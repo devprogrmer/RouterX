@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5C/M5AI/M6I",
+  "phase": "M6W",
   "status": "in_progress",
-  "active_task": "M5C-02",
+  "active_task": "M6W-01",
   "branch": "main",
-  "current": "Platform HTTPS, route controls, health and native packaging.",
-  "next_action": "Verify platform role, PostgreSQL bootstrap and Android disconnection, implement admin and player surfaces.",
-  "last_test": "49031549208 passed, Android rerun pending.",
-  "blockers": [
-    "AND-2"
-  ],
+  "current": "Bilingual web console with live player and operator workflows on native platform.",
+  "next_action": "Review hosted browser flow and screenshots. Keep qualification separate from production and field gates.",
+  "last_test": "49031549160 and 49031875389 passed.",
+  "blockers": [],
   "updated_at": "2026-12-13"
 }

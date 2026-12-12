@@ -22,3 +22,7 @@
 **/*.grant
 /out/
 /routerx-linux-*.tar.gz
+/control/internal/platform/public/
+/web/screens/
+/web/dist/
+/web/test-results/

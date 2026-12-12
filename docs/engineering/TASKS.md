@@ -35,3 +35,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5AI-01 in_progress, provider fixtures, strict routing decisions and deterministic fallback. M5C-01 preparing pinned PostgreSQL and password dependencies.
 - M5AI-01 verified policy and adapters only. M5C-01 and AND-2 in_progress, require hosted PostgreSQL races and Android interface teardown.
 - M5C-01 verified at store boundary. M5C-02 / M5AI-02 / M6I-02 in_progress, TLS API, role isolation, weight rollback and systemd service deployment.
+- M4-01c, M5C-02, M5AI-02 and M6I-02 verified for the cases in TEST_RESULTS.md. M6W-01 in_progress, bilingual portal and admin console with browser qualification.

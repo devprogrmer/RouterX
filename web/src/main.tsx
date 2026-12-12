@@ -1,0 +1,143 @@
+import {FormEvent,useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
+import '@fontsource-variable/vazirmatn'
+import '@fontsource-variable/space-grotesk'
+import Orbit from './Orbit'
+import './theme.css'
+
+type User={ID:number,Name:string,Role:string,Until:string,Seats:number}
+type Row=Record<string,string|number|boolean|null>
+type Data=Record<string,Row[]>
+type Input=Record<string,unknown>
+const tabs={
+ accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
+ devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
+ weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
+} as const
+const fields:Record<string,string>={
+ id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
+ code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',paid:'پرداخت',
+ question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
+ pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
+}
+type Tab=keyof typeof tabs
+async function api(action:string,body:Input={}){
+ const response=await fetch('/v1/'+action,{method:'POST',headers:{'X-RouterX':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!response.ok)throw Error(String(response.status))
+ return response.json()
+}
+function App(){
+ const [fa,language]=useState(localStorage.getItem('language')!=='en')
+ const t=(f:string,e:string)=>fa?f:e
+ const [mode,setMode]=useState('login')
+ const [account,setAccount]=useState<User>()
+ const [tab,select]=useState<Tab>('plans')
+ const [data,setData]=useState<Data>({})
+ const [busy,working]=useState(true)
+ const [message,notify]=useState('')
+ const [recovery,show]=useState('')
+ const [query,filter]=useState('')
+ const admin=account?.Role==='admin'
+ useEffect(()=>{
+   document.documentElement.lang=fa?'fa':'en'
+   document.documentElement.dir=fa?'rtl':'ltr'
+   document.title='RouterX · '+t('شبکه بازی','Game network')
+   localStorage.setItem('language',fa?'fa':'en')
+ },[fa])
+ const load=async(fresh=false)=>{
+   const user:User=await api('me')
+   const staff=user.Role==='admin'
+   const records=await api(staff?'admin-overview':'dashboard')
+   setData(records);setAccount(user)
+   if(fresh)select(staff?'accounts':'plans')
+ }
+ useEffect(()=>{load(true).catch(e=>{if(e.message!=='403')notify(t('ارتباط برقرار نشد','Service unreachable'))}).finally(()=>working(false))},[])
+ async function action(op:string,p:Input={},form?:HTMLFormElement){
+   if(busy)return
+   working(true);notify('')
+   try{
+     const result=await api(op,p)
+     form?.reset()
+     if(op==='logout'){setAccount(undefined);setData({});filter('');return}
+     if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
+     if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
+     else if(op!=='login')notify(t('ذخیره شد','Saved'))
+     await load(op==='login')
+   }catch(e){
+     const reason=(e as Error).message
+     notify(reason==='429'?t('کمی بعد تلاش کنید','Too many requests. Try again shortly.'):reason==='403'?t('درخواست پذیرفته نشد. اطلاعات و دسترسی را بررسی کنید.','Request denied. Check your details and permissions.'):t('ارتباط با سرویس برقرار نشد','Service unreachable'))
+   }finally{working(false)}
+ }
+ const submit=(op:string,extra:Input={})=>(event:FormEvent<HTMLFormElement>)=>{
+   event.preventDefault()
+   const form=event.currentTarget
+   const values:Input={...extra}
+   for(const input of Array.from(form.elements)){
+     if(input instanceof HTMLInputElement && input.name)values[input.name]=input.type==='number'?input.valueAsNumber:input.value
+   }
+   void action(op,values,form)
+ }
+ const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
+ const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
+ const rows=data[tab]||[]
+ const keys=Object.keys(rows[0]||{})
+ const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
+ const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
+ function value(k:string,v:Row[string]){
+   if(v==null)return '—'
+   if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
+   if(k==='toman')return money(Number(v))
+   if(['at','opened','paid','created','active_until'].includes(k))return new Date(String(v)).toLocaleDateString(fa?'fa-IR':'en-GB')
+   return String(v)
+ }
+ function controls(row:Row){
+   const Target=row.id
+   if(tab==='accounts' && row.role==='player')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
+   if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
+   if(tab==='devices'&&!row.revoked&&row.account===account?.ID)return <button disabled={busy} onClick={()=>void action('revoke',{Device:row.fingerprint})}>{t('لغو دسترسی','Revoke')}</button>
+   if(tab==='plans'&&!admin)return <form onSubmit={submit('order',{Plan:row.code})}><input name="Discount" placeholder={t('کد تخفیف','Discount code')} aria-label={t('کد تخفیف','Discount code')}/><button>{t('ثبت سفارش','Order')}</button></form>
+   if(tab==='weights' && row.source!=='rollback' && rows.find(v=>v.pair===row.pair)===row)return <button disabled={busy} onClick={()=>void action('admin-rollback',{Pair:row.pair,Revision:row.revision})}>{t('بازگردانی','Roll back')}</button>
+   return null
+ }
+ return <>
+ <header><strong dir="ltr"><img width="40" height="40" src="/mark.svg" alt=""/>ROUTERX</strong>
+ <div><button onClick={()=>language(!fa)}><Languages size={18}/>{t('English','فارسی')}</button>
+ {account&&<button disabled={busy} onClick={()=>void action('logout')}><LogOut size={17}/>{t('خروج','Sign out')}</button>}</div></header>
+ <div className="notice" role="status">{busy?t('در حال بررسی…','Working…'):message}</div>
+ {!account?<section className="entry">
+ <article><Orbit/><div className="intro"><small dir="ltr">ROUTERX / GPN</small>
+ <h1>{t('مسیر مخصوص','A private route')}<br/><em>{t('بازی تو','for your game')}</em></h1>
+ <p>{t('شبکه اختصاصی بازی برای ویندوز و اندروید. فقط بازی‌های تأییدشده از مسیر بازی عبور می‌کنند.','A dedicated gaming network for Windows and Android. Only approved game traffic uses the game route.')}</p></div></article>
+ <aside>
+ {recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
+ <><small><ShieldCheck size={18}/>{t('حساب روترایکس','RouterX account')}</small><h2>{mode==='login'?login:mode==='register'?register:reset}</h2>
+ <form key={mode} onSubmit={submit(mode)}>
+ <label>{t('نام کاربری','Username')}<input name="Name" autoComplete="username" required pattern={"[a-z0-9][a-z0-9_\\-]{2,31}"} dir="ltr" placeholder="player_01"/></label>
+ {mode==='register'&&<label>{t('معرف (اختیاری)','Referrer (optional)')}<input name="Referral" dir="ltr"/></label>}
+ {mode==='recover'&&<label>{t('کد بازیابی','Recovery code')}<input name="Recovery" type="password" dir="ltr" required/></label>}
+ <label>{t('گذرواژه','Password')}<input type="password" name="Password" required minLength={12} dir="ltr" autoComplete={mode==='login'?'current-password':'new-password'} placeholder={t('حداقل ۱۲ نویسه','12 or more characters')}/></label>
+ <button disabled={busy} className="primary">{mode==='login'?login:mode==='register'?register:reset}<ArrowUpRight size={19}/></button>
+ </form><div className="links">{['login','register','recover'].filter(op=>op!==mode).map(op=><button key={op} disabled={busy} onClick={()=>{setMode(op);notify('')}}>{op==='login'?login:op==='register'?register:reset}</button>)}</div></>}
+ </aside></section>:<section className="console">
+ <div className="bar"><div><small dir="ltr">{admin?'ROUTERX / OPS':'ROUTERX / PLAYER'} · {account.Name}</small>
+ <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
+ {!admin&&<p>{new Date(account.Until).getTime()>Date.now()?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
+ <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
+ <nav>{(Object.keys(tabs) as Tab[]).filter(key=>data[key]).map(key=>{
+   const [Icon,f,e]=tabs[key]
+   return <button key={key} aria-pressed={tab===key} onClick={()=>{select(key);filter('');notify('')}}><Icon size={17}/>{t(f,e)}</button>
+ })}</nav>
+ <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
+ <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
+ <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
+ <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k}><bdi>{value(k,row[k])}</bdi></td>)}<td>{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
+ {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label><button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
+ {tab==='plans'&&admin&&<>
+ <form onSubmit={submit('admin-plan',{Available:true})}><label>{t('نام طرح','Plan code')}<input dir="ltr" name="Plan" required/></label>{input('Days',t('روز','Days'))}{input('Seats',t('اتصال هم‌زمان','Seats'),1,10)}{input('Toman',t('تومان','Toman'),1,1000000000)}
+ <button className="primary">{t('ذخیره طرح','Save plan')}</button></form>
+ <form onSubmit={submit('admin-discount')}><label>{t('کد تخفیف','Discount code')}<input dir="ltr" name="Discount" required/></label>{input('Percent',t('درصد','Percent'),1,95)}{input('Days',t('روز','Days'))}<button>{t('ساخت تخفیف','Create discount')}</button></form></>}
+ </section></section>}
+ </>
+}
+createRoot(document.getElementById('root')!).render(<App/>)

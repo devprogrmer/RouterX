@@ -2,82 +2,122 @@
 package main
 
 import (
- "bufio"
- "context"
- "crypto/tls"
- "crypto/x509"
- "errors"
- "fmt"
- "net/http"
- "os"
- "os/signal"
- "path/filepath"
- "strings"
- "syscall"
- "time"
+	"bufio"
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
 
- "github.com/devprogrmer/RouterX/control/internal/advisor"
- "github.com/devprogrmer/RouterX/control/internal/platform"
+	"github.com/devprogrmer/RouterX/control/internal/advisor"
+	"github.com/devprogrmer/RouterX/control/internal/platform"
 )
 
-func main(){
- if run()!=nil{fmt.Fprintln(os.Stderr,"platform failed, check credentials, migration and listener");os.Exit(1)}
+func main() {
+	if run() != nil {
+		fmt.Fprintln(os.Stderr, "platform failed, check credentials, migration and listener")
+		os.Exit(1)
+	}
 }
 
-func run()error{
- bad:=errors.New("invalid arguments")
- if len(os.Args)!=3{return bad}
- op,dir:=os.Args[1],os.Args[2]
- raw,err:=os.ReadFile(filepath.Join(dir,"database"))
- if err!=nil{return err}
- ctx,stop:=signal.NotifyContext(context.Background(),syscall.SIGTERM,os.Interrupt);defer stop()
- startup,cancel:=context.WithTimeout(ctx,10*time.Second);defer cancel()
- var model advisor.Provider
- if kind:=os.Getenv("RX_MODEL_PROVIDER");kind!="" && kind!="off"{
- var key []byte
- if kind!="local"{
- key,err=os.ReadFile(filepath.Join(dir,"provider"))
- if err!=nil{return err}
- }
- model,err=advisor.New(kind,os.Getenv("RX_MODEL_URL"),os.Getenv("RX_MODEL_NAME"),strings.TrimSpace(string(key)),os.Getenv("RX_ALLOW_EXTERNAL_INFERENCE")=="yes")
- if err!=nil{return err}
- }
- s,err:=platform.Open(startup,strings.TrimSpace(string(raw)),model)
- if err!=nil{return err}
- defer s.Close()
- switch op{
- case "migrate":return s.Migrate(startup)
- case "bootstrap":
- // Two lines from a secure pipe. Refuse terminal input or an output path
- // that could leak the initial recovery secret to the journal.
- st,err:=os.Stdin.Stat()
- if err!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}
- input:=bufio.NewScanner(os.Stdin)
- if !input.Scan(){return bad}
- name:=input.Text()
- if !input.Scan(){return bad}
- file,err:=os.OpenFile(filepath.Join(dir,"initial-recovery"),os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600)
- if err!=nil{return err}
- defer file.Close()
- code,err:=s.Bootstrap(startup,name,input.Text())
- if err!=nil{os.Remove(file.Name());return err}
- if _,err=file.WriteString(code+"\n");err!=nil{return err}
- return file.Sync()
- }
- cert,err:=tls.LoadX509KeyPair(filepath.Join(dir,"leaf.pem"),filepath.Join(dir,"key.pem"))
- if err!=nil{return err}
- trust,err:=os.ReadFile(filepath.Join(dir,"trust.der"));if err!=nil{return err}
- ca,err:=x509.ParseCertificate(trust);if err!=nil{return err}
- roots:=x509.NewCertPool();roots.AddCert(ca)
- srv:=&http.Server{Addr:op,Handler:s.Handler(),ReadHeaderTimeout:4*time.Second,ReadTimeout:8*time.Second,
- WriteTimeout:10*time.Second,IdleTimeout:30*time.Second,MaxHeaderBytes:16384,
- TLSConfig:&tls.Config{Certificates:[]tls.Certificate{cert},MinVersion:tls.VersionTLS13,ClientCAs:roots,ClientAuth:tls.VerifyClientCertIfGiven}}
- done:=make(chan error,1)
- go func(){done<-srv.ListenAndServeTLS("","")}()
- select{
- case <-ctx.Done():
- drain,end:=context.WithTimeout(context.Background(),8*time.Second);defer end()
- return srv.Shutdown(drain)
- case err:=<-done:return err
- }
+func run() error {
+	bad := errors.New("invalid arguments")
+	if len(os.Args) != 3 {
+		return bad
+	}
+	op, dir := os.Args[1], os.Args[2]
+	raw, err := os.ReadFile(filepath.Join(dir, "database"))
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+	startup, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	var model advisor.Provider
+	if kind := os.Getenv("RX_MODEL_PROVIDER"); kind != "" && kind != "off" {
+		var key []byte
+		if kind != "local" {
+			key, err = os.ReadFile(filepath.Join(dir, "provider"))
+			if err != nil {
+				return err
+			}
+		}
+		model, err = advisor.New(kind, os.Getenv("RX_MODEL_URL"), os.Getenv("RX_MODEL_NAME"), strings.TrimSpace(string(key)), os.Getenv("RX_ALLOW_EXTERNAL_INFERENCE") == "yes")
+		if err != nil {
+			return err
+		}
+	}
+	s, err := platform.Open(startup, strings.TrimSpace(string(raw)), model)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	switch op {
+	case "migrate":
+		return s.Migrate(startup)
+	case "bootstrap":
+		// Two lines from a secure pipe. Refuse terminal input or an output path
+		// that could leak the initial recovery secret to the journal.
+		st, err := os.Stdin.Stat()
+		if err != nil || st.Mode()&os.ModeCharDevice != 0 {
+			return bad
+		}
+		input := bufio.NewScanner(os.Stdin)
+		if !input.Scan() {
+			return bad
+		}
+		name := input.Text()
+		if !input.Scan() {
+			return bad
+		}
+		file, err := os.OpenFile(filepath.Join(dir, "initial-recovery"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		code, err := s.Bootstrap(startup, name, input.Text())
+		if err != nil {
+			os.Remove(file.Name())
+			return err
+		}
+		if _, err = file.WriteString(code + "\n"); err != nil {
+			return err
+		}
+		return file.Sync()
+	}
+	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
+	if err != nil {
+		return err
+	}
+	trust, err := os.ReadFile(filepath.Join(dir, "trust.der"))
+	if err != nil {
+		return err
+	}
+	ca, err := x509.ParseCertificate(trust)
+	if err != nil {
+		return err
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(ca)
+	srv := &http.Server{Addr: op, Handler: s.Handler(), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
+		WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384,
+		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.VerifyClientCertIfGiven}}
+	done := make(chan error, 1)
+	go func() { done <- srv.ListenAndServeTLS("", "") }()
+	select {
+	case <-ctx.Done():
+		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
+		defer end()
+		return srv.Shutdown(drain)
+	case err := <-done:
+		return err
+	}
 }

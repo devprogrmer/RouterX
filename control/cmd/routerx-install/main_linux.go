@@ -25,9 +25,9 @@ const system = "/etc/systemd/system"
 
 var revisionPattern = regexp.MustCompile("^[0-9a-f]{40}$")
 var roles = map[string][]string{
- "platform":{"database","leaf.pem","key.pem","trust.der"},
-	"control": {"trust.der", "leaf.pem", "key.pem", "fabric.pub", "snapshot.signed"},
-	"relay":   {"trust.der", "leaf.der", "key.der", "authority.pub", "game.grant"},
+	"platform": {"database", "leaf.pem", "key.pem", "trust.der"},
+	"control":  {"trust.der", "leaf.pem", "key.pem", "fabric.pub", "snapshot.signed"},
+	"relay":    {"trust.der", "leaf.der", "key.der", "authority.pub", "game.grant"},
 }
 
 func main() {
@@ -158,13 +158,21 @@ func run(args []string) error {
 func activate(name string) error {
 	for _, op := range [][]string{{"daemon-reload"}, {"enable", name}, {"restart", name}} {
 		if err := ctl(op...); err != nil {
-			if op[0]!="restart" {return err}
-            // A sequence of explicit upgrades can exhaust the unit start burst.
-            // Never change its rate settings or retry general activation failures.
-            result,queryErr:=exec.Command("/usr/bin/systemctl","show","--property=Result","--value",name).Output()
-            if queryErr!=nil||strings.TrimSpace(string(result))!="start-limit-hit"{return err}
-            if resetErr:=ctl("reset-failed",name);resetErr!=nil{return errors.Join(err,resetErr)}
-            if retryErr:=ctl("restart",name);retryErr!=nil{return errors.Join(err,retryErr)}
+			if op[0] != "restart" {
+				return err
+			}
+			// A sequence of explicit upgrades can exhaust the unit start burst.
+			// Never change its rate settings or retry general activation failures.
+			result, queryErr := exec.Command("/usr/bin/systemctl", "show", "--property=Result", "--value", name).Output()
+			if queryErr != nil || strings.TrimSpace(string(result)) != "start-limit-hit" {
+				return err
+			}
+			if resetErr := ctl("reset-failed", name); resetErr != nil {
+				return errors.Join(err, resetErr)
+			}
+			if retryErr := ctl("restart", name); retryErr != nil {
+				return errors.Join(err, retryErr)
+			}
 		}
 	}
 	time.Sleep(1200 * time.Millisecond)
@@ -268,5 +276,3 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
-
-

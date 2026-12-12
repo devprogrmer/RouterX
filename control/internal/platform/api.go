@@ -1,170 +1,239 @@
 package platform
 
 import (
- "context"
- "database/sql"
- "encoding/json"
- "io"
- "mime"
- "net"
- "net/http"
- "strings"
- "sync"
- "time"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"io"
+	"mime"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
 
- "github.com/devprogrmer/RouterX/control/internal/advisor"
+	"github.com/devprogrmer/RouterX/control/internal/advisor"
 )
 
-const cookie="__Host-rx"
-type limit struct{
- sync.Mutex
- minute int64
- counts map[string]int
-}
-func(l *limit)allow(addr string)bool{
- host,_,err:=net.SplitHostPort(addr)
- if err!=nil{return false}
- l.Lock();defer l.Unlock()
- if n:=time.Now().Unix()/60;n!=l.minute{l.minute=n;l.counts=make(map[string]int)}
- if len(l.counts)>=4096 && l.counts[host]==0{return false}
- l.counts[host]++
- return l.counts[host]<=15
+const cookie = "__Host-rx"
+
+type limit struct {
+	sync.Mutex
+	minute int64
+	counts map[string]int
 }
 
-type request struct{
- Name,Password,Recovery,Referral,Device,Plan,Discount,Text,Pair string
- Target,Revision,Toman int64
- Days,Seats,Percent int
- Blocked,Available bool
- Window advisor.Window
+func (l *limit) allow(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return false
+	}
+	l.Lock()
+	defer l.Unlock()
+	if n := time.Now().Unix() / 60; n != l.minute {
+		l.minute = n
+		l.counts = make(map[string]int)
+	}
+	if len(l.counts) >= 4096 && l.counts[host] == 0 {
+		return false
+	}
+	l.counts[host]++
+	return l.counts[host] <= 15
 }
 
-func(s *Store)Handler()http.Handler{
- var attempts limit
- mux:=http.NewServeMux()
- mux.HandleFunc("GET /health",func(w http.ResponseWriter,r *http.Request){
- ctx,cancel:=context.WithTimeout(r.Context(),time.Second);defer cancel()
- var v int
- if err:=s.db.QueryRowContext(ctx,"SELECT max(version) FROM rx_schema").Scan(&v);err!=nil || v!=1{w.WriteHeader(503);return}
- w.WriteHeader(204)
- })
- mux.HandleFunc("POST /v1/{action}",func(w http.ResponseWriter,r *http.Request){
- w.Header().Set("Cache-Control","no-store")
- w.Header().Set("Content-Type","application/json")
- typ,_,err:=mime.ParseMediaType(r.Header.Get("Content-Type"))
- if err!=nil || typ!="application/json" || r.TLS==nil || r.Header.Get("X-RouterX")!="1" ||
- (r.Header.Get("Origin")!="" && r.Header.Get("Origin")!="https://"+r.Host){w.WriteHeader(403);return}
- var input request
- dec:=json.NewDecoder(http.MaxBytesReader(w,r.Body,8192))
- dec.DisallowUnknownFields()
- if dec.Decode(&input)!=nil || dec.Decode(new(any))!=io.EOF{w.WriteHeader(400);return}
- raw:=""
- if c,e:=r.Cookie(cookie);e==nil{raw=c.Value}
- op:=r.PathValue("action")
- ctx,cancel:=context.WithTimeout(r.Context(),5*time.Second);defer cancel()
- var result any=struct{}{}
- if op=="register" || op=="login" || op=="recover"{
- if !attempts.allow(r.RemoteAddr){w.WriteHeader(429);return}
- }
- switch op{
- case "register","recover":
- var code string
- if op=="register"{code,err=s.register(ctx,input.Name,input.Password,input.Referral,false)}else{code,err=s.recover(ctx,input.Name,input.Recovery,input.Password)}
- result=map[string]string{"recovery":code}
- case "login":
- raw,err=s.login(ctx,input.Name,input.Password)
- case "lease":
- if len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0{w.WriteHeader(403);return}
- result,err=s.Acquire(ctx,raw,[32]byte(digest(string(r.TLS.PeerCertificates[0].Raw))))
- default:
- err=s.authorized(ctx,raw,strings.HasPrefix(op,"admin-"),func(tx *sql.Tx,a account)error{
- var e error
- result,e=s.execute(ctx,tx,a,op,input,raw)
- return e
- })
- }
- if err!=nil{w.WriteHeader(403);return}
- if op=="login" || op=="logout"{
- age:=28800
- if op=="logout"{age=-1;raw=""}
- http.SetCookie(w,&http.Cookie{Name:cookie,Value:raw,Path:"/",MaxAge:age,Secure:true,HttpOnly:true,SameSite:http.SameSiteStrictMode})
- }
- json.NewEncoder(w).Encode(result)
- })
- return mux
+type request struct {
+	Name, Password, Recovery, Referral, Device, Plan, Discount, Text, Pair string
+	Target, Revision, Toman                                                int64
+	Days, Seats, Percent                                                   int
+	Blocked, Available                                                     bool
+	Window                                                                 advisor.Window
 }
 
-func(s *Store)execute(ctx context.Context,tx *sql.Tx,a account,op string,p request,raw string)(any,error){
- switch op{
- case "logout":
- _,err:=tx.ExecContext(ctx,"DELETE FROM rx_sessions WHERE digest=$1",digest(raw))
- return true,err
- case "me":return a,nil
- case "device","revoke":return true,device(ctx,tx,a,p.Device,op=="revoke")
- case "order":
- id,price,err:=order(ctx,tx,a,p.Plan,p.Discount)
- return map[string]any{"order":id,"toman":price},err
- case "ticket":
- if strings.TrimSpace(p.Text)=="" || len(p.Text)>3000{return nil,denied}
- _,err:=tx.ExecContext(ctx,"INSERT INTO rx_tickets(account,question) VALUES($1,$2)",a.ID,p.Text)
- if err!=nil{return nil,err}
- return true,audit(ctx,tx,a.ID,a.ID,"ticket_opened")
- case "dashboard":
- return snapshot(ctx,tx,a.ID,false)
- }
- if a.Role!="admin"{return nil,denied}
- switch op{
- case "admin-overview":return snapshot(ctx,tx,a.ID,true)
- case "admin-weight","admin-rollback":return s.adjust(ctx,tx,a,p.Pair,p.Revision,p.Window,op=="admin-rollback")
- case "admin-plan":
- if !handle.MatchString(p.Plan){return nil,denied}
- _,err:=tx.ExecContext(ctx,`INSERT INTO rx_plans VALUES($1,$2,$3,$4,$5)
- ON CONFLICT(code) DO UPDATE SET toman=excluded.toman,days=excluded.days,seats=excluded.seats,available=excluded.available`,p.Plan,p.Toman,p.Days,p.Seats,p.Available)
- if err!=nil{return nil,err}
- return true,audit(ctx,tx,a.ID,a.ID,"plan_changed")
- case "admin-discount":
- if !handle.MatchString(p.Discount) || p.Days<1 || p.Days>366{return nil,denied}
- _,err:=tx.ExecContext(ctx,"INSERT INTO rx_discounts VALUES($1,$2,now()+make_interval(days=>$3))",p.Discount,p.Percent,p.Days)
- if err!=nil{return nil,err}
- return true,audit(ctx,tx,a.ID,a.ID,"discount_created")
- case "admin-reply":
- if strings.TrimSpace(p.Text)=="" || len(p.Text)>3000{return nil,denied}
- var subject int64
- if err:=tx.QueryRowContext(ctx,"UPDATE rx_tickets SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING account",p.Text,p.Target).Scan(&subject);err!=nil{return nil,denied}
- return true,audit(ctx,tx,a.ID,subject,"ticket_answered")
- case "admin-block":
- var subject int64
- if err:=tx.QueryRowContext(ctx,"UPDATE rx_accounts SET blocked=$1 WHERE id=$2 AND role='player' AND blocked<>$1 RETURNING id",p.Blocked,p.Target).Scan(&subject);err!=nil{return nil,denied}
- kind:="unblocked"
- if p.Blocked{
- kind="blocked"
- if err:=invalidate(ctx,tx,subject);err!=nil{return nil,err}
- }
- return true,audit(ctx,tx,a.ID,subject,kind)
- }
- return nil,denied
+func (s *Store) Handler() http.Handler {
+	var attempts limit
+	mux := http.NewServeMux()
+ mux.Handle("GET /",portal())
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		var v int
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema").Scan(&v); err != nil || v != 1 {
+			w.WriteHeader(503)
+			return
+		}
+		w.WriteHeader(204)
+	})
+	mux.HandleFunc("POST /v1/{action}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
+		typ, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		if err != nil || typ != "application/json" || r.TLS == nil || r.Header.Get("X-RouterX") != "1" ||
+			(r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "https://"+r.Host) {
+			w.WriteHeader(403)
+			return
+		}
+		var input request
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		dec.DisallowUnknownFields()
+		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF {
+			w.WriteHeader(400)
+			return
+		}
+		raw := ""
+		if c, e := r.Cookie(cookie); e == nil {
+			raw = c.Value
+		}
+		op := r.PathValue("action")
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		var result any = struct{}{}
+		if op == "register" || op == "login" || op == "recover" {
+			if !attempts.allow(r.RemoteAddr) {
+				w.WriteHeader(429)
+				return
+			}
+		}
+		switch op {
+		case "register", "recover":
+			var code string
+			if op == "register" {
+				code, err = s.register(ctx, input.Name, input.Password, input.Referral, false)
+			} else {
+				code, err = s.recover(ctx, input.Name, input.Recovery, input.Password)
+			}
+			result = map[string]string{"recovery": code}
+		case "login":
+			raw, err = s.login(ctx, input.Name, input.Password)
+		case "lease":
+			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
+				w.WriteHeader(403)
+				return
+			}
+			result, err = s.Acquire(ctx, raw, [32]byte(digest(string(r.TLS.PeerCertificates[0].Raw))))
+		default:
+			err = s.authorized(ctx, raw, strings.HasPrefix(op, "admin-"), func(tx *sql.Tx, a account) error {
+				var e error
+				result, e = s.execute(ctx, tx, a, op, input, raw)
+				return e
+			})
+		}
+		if err != nil {
+			w.WriteHeader(403)
+			return
+		}
+		if op == "login" || op == "logout" {
+			age := 28800
+			if op == "logout" {
+				age = -1
+				raw = ""
+			}
+			http.SetCookie(w, &http.Cookie{Name: cookie, Value: raw, Path: "/", MaxAge: age, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		}
+		json.NewEncoder(w).Encode(result)
+	})
+	return mux
 }
 
-func snapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool)(map[string]json.RawMessage,error){
- // Only fixed projections. Never return hashes, raw credentials or session tokens.
- views:=map[string]string{
- "plans":"SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
- "devices":"SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
- "tickets":"SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
- "events":"SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
- "usage":"SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
- "orders":"SELECT account,plan,toman,paid,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
- }
- if admin{
- views["accounts"]="SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
- views["weights"]="SELECT * FROM rx_weights ORDER BY revision DESC LIMIT 50"
- }
- out:=map[string]json.RawMessage{}
- for k,q:=range views{
- var b []byte
- err:=tx.QueryRowContext(ctx,"SELECT coalesce(json_agg(s),'[]') FROM ("+q+") s WHERE $1::bigint>0 AND $2::boolean IS NOT NULL",id,admin).Scan(&b)
- if err!=nil{return nil,err}
- out[k]=b
- }
- return out,nil
+func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p request, raw string) (any, error) {
+	switch op {
+	case "logout":
+		_, err := tx.ExecContext(ctx, "DELETE FROM rx_sessions WHERE digest=$1", digest(raw))
+		return true, err
+	case "me":
+		return a, nil
+	case "device", "revoke":
+		return true, device(ctx, tx, a, p.Device, op == "revoke")
+	case "order":
+		id, price, err := order(ctx, tx, a, p.Plan, p.Discount)
+		return map[string]any{"order": id, "toman": price}, err
+	case "ticket":
+		if strings.TrimSpace(p.Text) == "" || len(p.Text) > 3000 {
+			return nil, denied
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO rx_tickets(account,question) VALUES($1,$2)", a.ID, p.Text)
+		if err != nil {
+			return nil, err
+		}
+		return true, audit(ctx, tx, a.ID, a.ID, "ticket_opened")
+	case "dashboard":
+		return snapshot(ctx, tx, a.ID, false)
+	}
+	if a.Role != "admin" {
+		return nil, denied
+	}
+	switch op {
+	case "admin-overview":
+		return snapshot(ctx, tx, a.ID, true)
+	case "admin-weight", "admin-rollback":
+		return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
+	case "admin-plan":
+		if !handle.MatchString(p.Plan) {
+			return nil, denied
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO rx_plans VALUES($1,$2,$3,$4,$5)
+ ON CONFLICT(code) DO UPDATE SET toman=excluded.toman,days=excluded.days,seats=excluded.seats,available=excluded.available`, p.Plan, p.Toman, p.Days, p.Seats, p.Available)
+		if err != nil {
+			return nil, err
+		}
+		return true, audit(ctx, tx, a.ID, a.ID, "plan_changed")
+	case "admin-discount":
+		if !handle.MatchString(p.Discount) || p.Days < 1 || p.Days > 366 {
+			return nil, denied
+		}
+		_, err := tx.ExecContext(ctx, "INSERT INTO rx_discounts VALUES($1,$2,now()+make_interval(days=>$3))", p.Discount, p.Percent, p.Days)
+		if err != nil {
+			return nil, err
+		}
+		return true, audit(ctx, tx, a.ID, a.ID, "discount_created")
+	case "admin-reply":
+		if strings.TrimSpace(p.Text) == "" || len(p.Text) > 3000 {
+			return nil, denied
+		}
+		var subject int64
+		if err := tx.QueryRowContext(ctx, "UPDATE rx_tickets SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING account", p.Text, p.Target).Scan(&subject); err != nil {
+			return nil, denied
+		}
+		return true, audit(ctx, tx, a.ID, subject, "ticket_answered")
+	case "admin-block":
+		var subject int64
+		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET blocked=$1 WHERE id=$2 AND role='player' AND blocked<>$1 RETURNING id", p.Blocked, p.Target).Scan(&subject); err != nil {
+			return nil, denied
+		}
+		kind := "unblocked"
+		if p.Blocked {
+			kind = "blocked"
+			if err := invalidate(ctx, tx, subject); err != nil {
+				return nil, err
+			}
+		}
+		return true, audit(ctx, tx, a.ID, subject, kind)
+	}
+	return nil, denied
 }
+
+func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string]json.RawMessage, error) {
+	// Only fixed projections. Never return hashes, raw credentials or session tokens.
+	views := map[string]string{
+		"plans":   "SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
+		"devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
+		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
+		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
+		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
+		"orders":  "SELECT account,plan,toman,paid,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
+	}
+	if admin {
+		views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
+		views["weights"] = "SELECT * FROM rx_weights ORDER BY revision DESC LIMIT 50"
+	}
+	out := map[string]json.RawMessage{}
+	for k, q := range views {
+		var b []byte
+		err := tx.QueryRowContext(ctx, "SELECT coalesce(json_agg(s),'[]') FROM ("+q+") s WHERE $1::bigint>0 AND $2::boolean IS NOT NULL", id, admin).Scan(&b)
+		if err != nil {
+			return nil, err
+		}
+		out[k] = b
+	}
+	return out, nil
+}
+
