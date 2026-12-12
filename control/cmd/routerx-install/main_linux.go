@@ -25,6 +25,7 @@ const system = "/etc/systemd/system"
 
 var revisionPattern = regexp.MustCompile("^[0-9a-f]{40}$")
 var roles = map[string][]string{
+ "platform":{"database","leaf.pem","key.pem","trust.der"},
 	"control": {"trust.der", "leaf.pem", "key.pem", "fabric.pub", "snapshot.signed"},
 	"relay":   {"trust.der", "leaf.der", "key.der", "authority.pub", "game.grant"},
 }
@@ -56,7 +57,7 @@ func ctl(args ...string) error {
 
 func run(args []string) error {
 	if len(args) < 2 || roles[args[1]] == nil {
-		return errors.New("expected install|dry-run|uninstall control|relay [bundle revision]")
+		return errors.New("expected install|dry-run|uninstall control|relay|platform [bundle revision]")
 	}
 	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
 		return errors.New("requires Linux x86_64 root")
@@ -267,4 +268,5 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 

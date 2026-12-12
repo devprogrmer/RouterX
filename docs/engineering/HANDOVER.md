@@ -1,7 +1,7 @@
-# Handover · main · M5C-01
+# Handover · main · M5C-02
 
-Implement transactional account and seat boundary and fix Android disconnect.
+Platform HTTPS, route controls, health and native packaging.
 
-Next: Check both workflows, add TLS platform API and audited route management.
+Next: Verify platform role, PostgreSQL bootstrap and Android disconnection, implement admin and player surfaces.
 
-49031211720 passed. 49031049630 failed on disconnect. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49031549208 passed, Android rerun pending. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

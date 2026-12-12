@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5C/M4",
+  "phase": "M5C/M5AI/M6I",
   "status": "in_progress",
-  "active_task": "M5C-01",
+  "active_task": "M5C-02",
   "branch": "main",
-  "current": "Implement transactional account and seat boundary and fix Android disconnect.",
-  "next_action": "Check both workflows, add TLS platform API and audited route management.",
-  "last_test": "49031211720 passed. 49031049630 failed on disconnect.",
+  "current": "Platform HTTPS, route controls, health and native packaging.",
+  "next_action": "Verify platform role, PostgreSQL bootstrap and Android disconnection, implement admin and player surfaces.",
+  "last_test": "49031549208 passed, Android rerun pending.",
   "blockers": [
     "AND-2"
   ],

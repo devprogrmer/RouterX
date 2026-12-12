@@ -25,3 +25,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 5b5d9a2 · 49010287296 WireGuard delivered 20/20 UDP round trips and the full binary test passed. Post-test shell exited 1 before confirming cleanup, so this gate remains failed.
 - 0c7b6ec · 49030551463 verified 20/20 round trips on kernel WireGuard, peer traffic, blocked unrelated port, and link cleanup. Android 49030551461 passed native packaging and negative emulator lifecycle with refreshed lock.
 - 2b3336d · 49031211720 verified provider fixtures, timeout, malformed output, directional limits and stale metrics plus Transport regression. 273a79f · Android 49031049630 passed 5/5, wrong application exclusion and mapping stability, then failed on disconnect.
+- 2d77469 · 49031549208 passed native PostgreSQL, concurrent payment retries and twelve contenders for one seat, device denial, usage idempotency, code rotation and session invalidation, race detector and transport regression.

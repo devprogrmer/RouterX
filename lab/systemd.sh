@@ -4,7 +4,7 @@ set -Eeuo pipefail
 umask 077
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
 [[ -d /run/systemd/system ]]
-for file in /opt/routerx /etc/routerx /etc/systemd/system/routerx-control.service /etc/systemd/system/routerx-relay.service; do
+for file in /opt/routerx /etc/routerx /etc/systemd/system/routerx-control.service /etc/systemd/system/routerx-relay.service /etc/systemd/system/routerx-platform.service; do
   if sudo test -e "$file"; then echo "refusing existing installation"; exit 1; fi
 done
 trap 'sudo journalctl -u routerx-control -u routerx-relay --no-pager -n 40' ERR
@@ -76,3 +76,29 @@ for role in relay control; do
   sudo test -s "/etc/routerx/$role/key.$([[ $role == control ]] && echo pem || echo der)"
 done
 echo "systemd fresh install, idempotency, mTLS pull, revision switch, failure rollback, restart repair and removal passed"
+# New isolated database and a one-time operator on this ephemeral VM.
+sudo -u postgres createuser --no-createdb --no-superuser --no-createrole rx_fixture
+sudo -u postgres createdb -O rx_fixture rx_fixture
+dbpass=$(openssl rand -hex 32)
+printf "ALTER ROLE rx_fixture PASSWORD '%s';\n" "$dbpass" | sudo -u postgres psql -v ON_ERROR_STOP=1 >/dev/null
+mkdir "$work/platform"
+printf 'host=127.0.0.1 dbname=rx_fixture user=rx_fixture password=%s sslmode=disable\n' "$dbpass" > "$work/platform/database"
+unset dbpass
+out/routerx-platform migrate "$work/platform"
+out/routerx-platform migrate "$work/platform"
+printf 'operator\n%s\n' "$(openssl rand -hex 32)" | out/routerx-platform bootstrap "$work/platform"
+[[ $(stat -c %a "$work/platform/initial-recovery") == 600 ]]
+sudo install -d -m700 /etc/routerx/platform
+sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem} "$work/platform/database" /etc/routerx/platform/
+echo 127.0.0.1:39502 | sudo tee /etc/routerx/platform/bind >/dev/null
+run_installer install platform "$work/good" "$GITHUB_SHA"
+probe_platform(){
+  [[ $(curl -sS --fail --max-time 5 --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 -o /dev/null -w '%{http_code}' https://relay.routerx.test:39502/health) == 204 ]]
+}
+probe_platform
+run_installer install platform "$work/upgrade" "$next"
+probe_platform
+run_installer uninstall platform
+if systemctl is-active --quiet routerx-platform || sudo test -e /etc/systemd/system/routerx-platform.service; then exit 1; fi
+echo 'PostgreSQL bootstrap, operator recovery file, systemd platform install, verified TLS health, upgrade and removal passed'
+

@@ -1,0 +1,73 @@
+package platform
+
+import (
+ "bytes"
+ "encoding/json"
+ "io"
+ "net/http"
+ "net/http/cookiejar"
+ "net/http/httptest"
+ "strings"
+ "testing"
+ "time"
+
+ "github.com/devprogrmer/RouterX/control/internal/advisor"
+)
+
+func TestPlatformHTTP(t *testing.T){
+ s:=database(t)
+ pass:=token()
+ _,err:=s.Bootstrap(t.Context(),"operator",pass);must(t,err)
+ if _,err=s.Bootstrap(t.Context(),"other",pass);err==nil{t.Fatal("second bootstrap")}
+ srv:=httptest.NewTLSServer(s.Handler());defer srv.Close()
+ client:=srv.Client()
+ client.Jar,_=cookiejar.New(nil)
+ call:=func(op string,p request,code int)[]byte{
+ t.Helper()
+ data,_:=json.Marshal(p)
+ req,err:=http.NewRequest("POST",srv.URL+"/v1/"+op,bytes.NewReader(data));must(t,err)
+ req.Header.Set("X-RouterX","1")
+ req.Header.Set("Content-Type","application/json")
+ req.Header.Set("Origin",srv.URL)
+ resp,err:=client.Do(req);must(t,err);defer resp.Body.Close()
+ if resp.StatusCode!=code{t.Fatalf("%s returned %d, want %d",op,resp.StatusCode,code)}
+ if op=="login" && code==200{
+ c:=resp.Cookies()[0]
+ if !c.Secure || !c.HttpOnly || c.SameSite!=http.SameSiteStrictMode{t.Fatal("unsafe cookie")}
+ }
+ out,err:=io.ReadAll(resp.Body);must(t,err)
+ return out
+ }
+ player:=request{Name:"second-player",Password:token()}
+ call("register",player,200)
+ call("login",player,200)
+ call("admin-overview",request{},403)
+ call("admin-plan",request{},403)
+ call("lease",request{},403)
+ call("ticket",request{Text:"test question"},200)
+ var me account
+ must(t,json.Unmarshal(call("me",request{},200),&me))
+ call("dashboard",request{},200)
+ call("logout",request{},200)
+ call("me",request{},403)
+ call("login",request{Name:"operator",Password:pass},200)
+ call("admin-plan",request{Plan:"premium",Days:7,Seats:2,Toman:120000,Available:true},200)
+ call("admin-discount",request{Discount:"first",Days:7,Percent:10},200)
+ data:=call("admin-overview",request{},200)
+ if strings.Contains(string(data),"digest") || !strings.Contains(string(data),"test question"){t.Fatal("invalid projections")}
+ var items struct{Tickets []struct{ID int64}}
+ must(t,json.Unmarshal(data,&items))
+ call("admin-reply",request{Target:items.Tickets[0].ID,Text:"resolved"},200)
+ call("admin-block",request{Target:me.ID,Blocked:true},200)
+ call("login",player,403)
+ w:=advisor.Window{End:time.Now().Unix(),Primary:advisor.Sample{Transport:1,Samples:100,MedianMS:40,TailMS:50},Reserve:advisor.Sample{Transport:1,Samples:100,MedianMS:80,TailMS:100}}
+ p:=request{Pair:"route-test",Window:w}
+ var applied,undo Weight
+ must(t,json.Unmarshal(call("admin-weight",p,200),&applied))
+ if applied.Primary!=53 || applied.Source!="deterministic"{t.Fatal(applied)}
+ call("admin-rollback",p,403)
+ p.Revision=applied.Revision
+ call("admin-weight",p,403)
+ must(t,json.Unmarshal(call("admin-rollback",p,200),&undo))
+ if undo.Primary!=50 || undo.Revision<=p.Revision{t.Fatal(undo)}
+}

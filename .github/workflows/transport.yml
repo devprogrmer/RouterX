@@ -67,7 +67,7 @@ jobs:
           mkdir -p out
           cargo build --locked --release --bin routerx-relay
           install -m755 target/release/routerx-relay out/
-          (cd control && go build -mod=readonly -trimpath -o ../out/ ./cmd/routerx-control ./cmd/routerx-node-agent ./cmd/routerx-install ./cmd/routerx-link)
+          (cd control && go build -mod=readonly -trimpath -o ../out/ ./cmd/routerx-control ./cmd/routerx-node-agent ./cmd/routerx-install ./cmd/routerx-link ./cmd/routerx-platform)
           printf '%s\n' "$GITHUB_SHA" > out/revision
           (cd out && sha256sum routerx-* revision > SHA256SUMS && sha256sum -c SHA256SUMS)
           bash lab/systemd.sh
@@ -79,5 +79,6 @@ jobs:
           path: routerx-linux-x86_64.tar.gz
           retention-days: 3
           if-no-files-found: error
+
 
 
