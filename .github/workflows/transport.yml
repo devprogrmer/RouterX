@@ -29,6 +29,9 @@ jobs:
         with:
           go-version: '1.25.8'
           cache-dependency-path: control/go.sum
+      - run: |
+          cargo metadata --format-version 1 > /dev/null
+          cargo metadata --manifest-path android/native/Cargo.toml --format-version 1 > /dev/null
       - run: cargo fmt
       - run: gofmt -w control
       - name: Control, Fabric, catalog and issuer
@@ -45,6 +48,7 @@ jobs:
           name: source-metadata
           path: |
             Cargo.lock
+            android/native/Cargo.lock
             src
             tests
             control

@@ -1,15 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M1A/M4",
   "status": "in_progress",
-  "active_task": "M4-01b",
+  "active_task": "M1A-04a",
   "branch": "main",
-  "current": "Android build fixes and locked JNI dependencies. FEC verification in parallel.",
-  "next_action": "Check mobile and transport job logs.",
-  "last_test": "49009310773 failed NDK invocation and Compose compilation",
-  "blockers": [
-    "AND-1",
-    "AND-2"
-  ],
+  "current": "TLS stream adapter and fallback lab plus Android qualification.",
+  "next_action": "Inspect both workflows and pin remote lockfile additions.",
+  "last_test": "49009582238 passed FEC, AND-1 and AND-2 retesting",
+  "blockers": [],
   "updated_at": "2026-12-12"
 }

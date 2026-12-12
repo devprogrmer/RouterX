@@ -17,3 +17,6 @@ A transit-udp or transit-tcp grant pins one game client to a specific relay sock
 ## Adaptive datagram profile
 
 Only an adaptive grant negotiates routerx/adaptive/1. Sequence numbers occupy 63 bits. Bit 63 identifies parity over an aligned block of four, with XOR of the four big-endian payload lengths and zero-padded data. Payload maximum 1148 bytes. Keep original frames unordered for latency, reject late reconstructions after 100ms, 32 retained blocks. Loss below 5 per mille disables repair. From 5 to 79 use parity, above that selectively duplicate. Cap repair bytes to 35% with one-frame credit. Low data and non-diverse legs suppress repair. Current return path uses QUIC cumulative loss, RTT and available send buffer. Different IPs do not establish physical independence.
+## Reliable stream fallback
+
+A tls grant permits only TCP application data. Require mutual TLS 1.3 with routerx/stream/1 ALPN, verified client leaf and unexpired assignment before dialing the game. Never translate UDP into a reliable stream. Changing protocol requires a new signed flow. Bound handshakes and origin connect to five seconds each, 64 concurrent sessions per listener and signed expiry.

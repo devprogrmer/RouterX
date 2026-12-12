@@ -18,6 +18,7 @@ async fn main() -> Result<()> {
         Grant::verify(&fs::read(dir.join("game.grant"))?, &authority, Grant::now())
             .ok_or("invalid grant")?,
     );
+    if grant.mode()==routerx_core::grant::Kind::Tls{return routerx_core::stream::serve(addr,dir,grant).await}
     let endpoint = tunnel::server(addr, dir, &grant)?;
     let shared = tunnel::shared(&grant).await?;
     let slots = Arc::new(Semaphore::new(64));
@@ -45,3 +46,4 @@ async fn main() -> Result<()> {
     endpoint.close(0u8.into(), b"shutdown");
     Ok(())
 }
+

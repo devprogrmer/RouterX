@@ -21,3 +21,4 @@
 - Added Kotlin/Compose, native Android VpnService, JNI, per-package certificate check and UDP-only /32 tunnel. Private signed inputs required. No operational credential provisioning yet.
 - Added adaptive QUIC ALPN and 4+1 XOR repair with a bounded 32-group decoder, 128-packet duplicate window and byte credits. Compare equal deterministic erasures with and without parity.
 - Pinned mobile Rust dependencies from hosted job and repaired Android tool invocation and Kotlin receivers.
+- Added TCP over TLS 1.3 adapter alongside QUIC, requiring separate ALPN, mutual trust and an exact signed tls grant. No silent transport downgrade.

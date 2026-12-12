@@ -53,7 +53,7 @@ pub fn frame(seq: u64, data: &[u8]) -> Result<Bytes> {
 pub struct Egress(mpsc::Sender<(Connection, Bytes)>);
 
 impl Egress {
-    pub async fn start(game: SocketAddr, adaptive:bool) -> Result<Self> {
+    pub async fn start(game: SocketAddr, adaptive: bool) -> Result<Self> {
         let socket = UdpSocket::bind(if game.is_ipv4() {
             "0.0.0.0:0"
         } else {
@@ -63,7 +63,7 @@ impl Egress {
         socket.connect(game).await?;
         let (tx, rx) = mpsc::channel(128);
         tokio::spawn(async move {
-            if forward(socket, rx,adaptive).await.is_err() {
+            if forward(socket, rx, adaptive).await.is_err() {
                 eprintln!("egress stopped");
             }
         });
@@ -81,10 +81,14 @@ impl Egress {
     }
 }
 
-async fn forward(socket: UdpSocket, mut rx: mpsc::Receiver<(Connection, Bytes)>,adaptive:bool) -> Result<()> {
+async fn forward(
+    socket: UdpSocket,
+    mut rx: mpsc::Receiver<(Connection, Bytes)>,
+    adaptive: bool,
+) -> Result<()> {
     let mut seq = 0u64;
-    let mut decoder=crate::fec::Decoder::default();
-    let mut scheduler=crate::fec::Scheduler::default();
+    let mut decoder = crate::fec::Decoder::default();
+    let mut scheduler = crate::fec::Scheduler::default();
     let mut paths: Vec<Connection> = Vec::with_capacity(2);
     let mut window = Window::default();
     let mut reply = [0; MAX_PACKET + 1];
@@ -153,4 +157,3 @@ mod tests {
         assert!(frame(0, &[0; MAX_PACKET + 1]).is_err());
     }
 }
-

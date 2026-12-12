@@ -18,7 +18,7 @@ use tokio::{
 };
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
-const ADAPTIVE:&[u8]=b"routerx/adaptive/1";
+const ADAPTIVE: &[u8] = b"routerx/adaptive/1";
 const ALPN: &[u8] = b"routerx/1";
 pub const MAX_PACKET: usize = 1150;
 const SETUP: Duration = Duration::from_secs(5);
@@ -53,35 +53,32 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
     let alpn = match grant.kind {
         Kind::ExitUdp => EXIT_UDP,
         Kind::ExitTcp => EXIT_TCP,
-        Kind::Adaptive=>ADAPTIVE,
+        Kind::Adaptive => ADAPTIVE,
         _ => ALPN,
     };
-    let Identity { roots, cert, key } = identity(dir)?;
-    let verifier = WebPkiClientVerifier::builder_with_provider(
-        Arc::new(roots),
-        Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
-    )
-    .build()?;
-    let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(
-        rustls::crypto::aws_lc_rs::default_provider(),
-    ))
-    .with_protocol_versions(&[&rustls::version::TLS13])?
-    .with_client_cert_verifier(verifier)
-    .with_single_cert(cert, key)?;
-    tls.alpn_protocols = vec![alpn.to_vec()];
+    let tls=server_tls(dir,alpn)?;
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?));
     config.transport_config(transport());
     Ok(Endpoint::server(config, bind)?)
 }
 
 pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
-    dial(addr, name, dir, ALPN,None).await
+    dial(addr, name, dir, ALPN, None).await
 }
-pub async fn connect_protected(addr:SocketAddr,name:&str,dir:&Path,socket:std::net::UdpSocket)->Result<(Endpoint,Connection)>{
-    dial(addr,name,dir,ALPN,Some(socket)).await
+pub async fn connect_protected(
+    addr: SocketAddr,
+    name: &str,
+    dir: &Path,
+    socket: std::net::UdpSocket,
+) -> Result<(Endpoint, Connection)> {
+    dial(addr, name, dir, ALPN, Some(socket)).await
 }
-pub async fn connect_adaptive(addr: SocketAddr, name:&str,dir:&Path)->Result<(Endpoint,Connection)>{
-    dial(addr,name,dir,ADAPTIVE,None).await
+pub async fn connect_adaptive(
+    addr: SocketAddr,
+    name: &str,
+    dir: &Path,
+) -> Result<(Endpoint, Connection)> {
+    dial(addr, name, dir, ADAPTIVE, None).await
 }
 async fn dial(
     addr: SocketAddr,
@@ -90,19 +87,15 @@ async fn dial(
     alpn: &[u8],
     socket: Option<std::net::UdpSocket>,
 ) -> Result<(Endpoint, Connection)> {
-    let Identity { roots, cert, key } = identity(dir)?;
-    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
-        rustls::crypto::aws_lc_rs::default_provider(),
-    ))
-    .with_protocol_versions(&[&rustls::version::TLS13])?
-    .with_root_certificates(roots)
-    .with_client_auth_cert(cert, key)?;
-    tls.alpn_protocols = vec![alpn.to_vec()];
+    let tls=client_tls(dir,alpn)?;
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(transport());
-    let mut ep=match socket{
-        Some(s)=>{s.set_nonblocking(true)?;Endpoint::new(Default::default(),None,s,Arc::new(quinn::TokioRuntime))?}
-        None=>Endpoint::client(wildcard(addr))?,
+    let mut ep = match socket {
+        Some(s) => {
+            s.set_nonblocking(true)?;
+            Endpoint::new(Default::default(), None, s, Arc::new(quinn::TokioRuntime))?
+        }
+        None => Endpoint::client(wildcard(addr))?,
     };
     ep.set_default_client_config(config);
     let conn = timeout(SETUP, ep.connect(addr, name)?).await??;
@@ -119,8 +112,10 @@ fn wildcard(addr: SocketAddr) -> SocketAddr {
 
 use crate::multipath::Egress;
 pub async fn shared(grant: &Grant) -> Result<Option<Egress>> {
-    if matches!(grant.kind,Kind::Redundant|Kind::Adaptive) {
-        Ok(Some(Egress::start(grant.game,grant.kind==Kind::Adaptive).await?))
+    if matches!(grant.kind, Kind::Redundant | Kind::Adaptive) {
+        Ok(Some(
+            Egress::start(grant.game, grant.kind == Kind::Adaptive).await?,
+        ))
     } else {
         Ok(None)
     }
@@ -146,7 +141,8 @@ pub async fn serve(
     }
     timeout(Duration::from_secs(ttl), async {
         match grant.kind {
-            Kind::Redundant|Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
+            Kind::Tls=>Err("wrong transport".into()),
+            Kind::Redundant | Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
             Kind::TransitUdp | Kind::TransitTcp => {
                 bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await
             }
@@ -212,7 +208,7 @@ const EXIT_TCP: &[u8] = b"routerx/exit-tcp/1";
 async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: bool) -> Result<()> {
     let name = fs::read_to_string(dir.join("server-name"))?;
     let alpn = if is_tcp { EXIT_TCP } else { EXIT_UDP };
-    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn,None).await?;
+    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn, None).await?;
     if is_tcp {
         let (toward_player, from_player) = timeout(SETUP, client.accept_bi()).await??;
         let (toward_game, from_game) = timeout(SETUP, exit.open_bi()).await??;
@@ -243,4 +239,28 @@ async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<
     Ok(())
 }
 
-
+pub(crate) fn server_tls(dir:&Path,alpn:&[u8])->Result<rustls::ServerConfig>{    let Identity { roots, cert, key } = identity(dir)?;
+    let verifier = WebPkiClientVerifier::builder_with_provider(
+        Arc::new(roots),
+        Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
+    )
+    .build()?;
+    let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&rustls::version::TLS13])?
+    .with_client_cert_verifier(verifier)
+    .with_single_cert(cert, key)?;
+    tls.alpn_protocols = vec![alpn.to_vec()];
+    Ok(tls)
+}
+pub(crate) fn client_tls(dir:&Path,alpn:&[u8])->Result<rustls::ClientConfig>{    let Identity { roots, cert, key } = identity(dir)?;
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&rustls::version::TLS13])?
+    .with_root_certificates(roots)
+    .with_client_auth_cert(cert, key)?;
+    tls.alpn_protocols = vec![alpn.to_vec()];
+    Ok(tls)
+}

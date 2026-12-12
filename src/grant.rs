@@ -5,9 +5,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    Tcp,
+    Tcp,Tls,
     Udp,
-    Redundant,Adaptive,
+    Redundant,
+    Adaptive,
     TransitUdp,
     TransitTcp,
     ExitUdp,
@@ -23,6 +24,7 @@ pub struct Grant {
 }
 
 impl Grant {
+    pub fn mode(&self)->Kind{self.kind}
     pub fn remaining(&self) -> u64 {
         self.expires.saturating_sub(Self::now())
     }
@@ -40,13 +42,14 @@ impl Grant {
             return None;
         }
         let kind = match f.next()? {
-            "tcp" => Kind::Tcp,
+            "tcp" => Kind::Tcp, "tls"=>Kind::Tls,
             "udp" => Kind::Udp,
             "transit-udp" => Kind::TransitUdp,
             "transit-tcp" => Kind::TransitTcp,
             "exit-udp" => Kind::ExitUdp,
             "exit-tcp" => Kind::ExitTcp,
-            "redundant" => Kind::Redundant, "adaptive"=>Kind::Adaptive,
+            "redundant" => Kind::Redundant,
+            "adaptive" => Kind::Adaptive,
             _ => return None,
         };
         let game: SocketAddr = f.next()?.parse().ok()?;

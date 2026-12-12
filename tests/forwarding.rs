@@ -67,6 +67,7 @@ fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result
 }
 
 async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result<()> {
+    tls_fallback(root,host,addr).await?;
     let game = UdpSocket::bind(host).await?;
     let _udp = launch(root, addr, "udp", game.local_addr()?)?;
     let name = "relay.routerx.test";
@@ -321,46 +322,99 @@ async fn two_hop(root: &Path) -> Result<()> {
     println!("Two-hop mTLS: UDP 20/20 and TCP FIN response arrived from isolated exit");
     Ok(())
 }
-async fn parity_delivery(root:&Path)->Result<()> {
-    use routerx_core::fec::{Leg,Scheduler};
+async fn parity_delivery(root: &Path) -> Result<()> {
+    use routerx_core::fec::{Leg, Scheduler};
     use std::collections::BTreeSet;
-    let game=UdpSocket::bind("203.0.113.1:0").await?;
-    let _relay=launch(root,"0.0.0.0:39120".parse()?,"adaptive",game.local_addr()?)?;
-    let client=root.join("client");
-    let name="relay.routerx.test";
-    let entry="192.0.2.2:39120".parse()?;
-    assert!(tunnel::connect(entry,name,&client).await.is_err());
-    let (_e1,a)=tunnel::connect_adaptive(entry,name,&client).await?;
-    let (_e2,b)=tunnel::connect_adaptive("198.51.100.2:39120".parse()?,name,&client).await?;
-    let mut scheduler=Scheduler::default();
-    let mut buf=[0;512];
-    let mut endpoint=None;
-    let mut totals=[0;2];
-    let mut overhead=0;
-    for block in 0..10u8{
-        let repair=block>=5;
-        let mut expected=BTreeSet::new();
+    let game = UdpSocket::bind("203.0.113.1:0").await?;
+    let _relay = launch(
+        root,
+        "0.0.0.0:39120".parse()?,
+        "adaptive",
+        game.local_addr()?,
+    )?;
+    let client = root.join("client");
+    let name = "relay.routerx.test";
+    let entry = "192.0.2.2:39120".parse()?;
+    assert!(tunnel::connect(entry, name, &client).await.is_err());
+    let (_e1, a) = tunnel::connect_adaptive(entry, name, &client).await?;
+    let (_e2, b) = tunnel::connect_adaptive("198.51.100.2:39120".parse()?, name, &client).await?;
+    let mut scheduler = Scheduler::default();
+    let mut buf = [0; 512];
+    let mut endpoint = None;
+    let mut totals = [0; 2];
+    let mut overhead = 0;
+    for block in 0..10u8 {
+        let repair = block >= 5;
+        let mut expected = BTreeSet::new();
         for index in 0..4 {
-            let value=block*4+index;
-            let data=[value;64];
-            let out=scheduler.schedule(&data,[Leg{rtt_ms:8,loss_per_mille:10,..Default::default()};2],true,!repair)?;
+            let value = block * 4 + index;
+            let data = [value; 64];
+            let out = scheduler.schedule(
+                &data,
+                [Leg {
+                    rtt_ms: 8,
+                    loss_per_mille: 10,
+                    ..Default::default()
+                }; 2],
+                true,
+                !repair,
+            )?;
             // Deterministically erase one original before QUIC on both trials.
-            if index!=block%4 {a.send_datagram(out.packet)?;}
-            if index!=block%4 || repair{expected.insert(value);}
-            if let Some(extra)=out.repair{overhead+=extra.len();b.send_datagram(extra)?;}
+            if index != block % 4 {
+                a.send_datagram(out.packet)?;
+            }
+            if index != block % 4 || repair {
+                expected.insert(value);
+            }
+            if let Some(extra) = out.repair {
+                overhead += extra.len();
+                b.send_datagram(extra)?;
+            }
         }
-        while !expected.is_empty(){
-            let (n,from)=timeout(Duration::from_secs(1),game.recv_from(&mut buf)).await??;
-            assert_eq!(endpoint.get_or_insert(from),&from);
-            assert_eq!(&buf[..n],&[buf[0];64]);
+        while !expected.is_empty() {
+            let (n, from) = timeout(Duration::from_secs(1), game.recv_from(&mut buf)).await??;
+            assert_eq!(endpoint.get_or_insert(from), &from);
+            assert_eq!(&buf[..n], &[buf[0]; 64]);
             assert!(expected.remove(&buf[0]));
-            totals[usize::from(repair)]+=1;
+            totals[usize::from(repair)] += 1;
         }
     }
-    assert!(timeout(Duration::from_millis(100),game.recv_from(&mut buf)).await.is_err());
-    assert_eq!(totals,[15,20]);
-    assert!(overhead*100<=35*72*20);
-    println!("Equal erasures, no parity {}/20, parity {}/20, repair bytes {overhead}/1440",totals[0],totals[1]);
+    assert!(
+        timeout(Duration::from_millis(100), game.recv_from(&mut buf))
+            .await
+            .is_err()
+    );
+    assert_eq!(totals, [15, 20]);
+    assert!(overhead * 100 <= 35 * 72 * 20);
+    println!(
+        "Equal erasures, no parity {}/20, parity {}/20, repair bytes {overhead}/1440",
+        totals[0], totals[1]
+    );
     Ok(())
 }
-
+async fn tls_fallback(root:&Path,host:SocketAddr,mut addr:SocketAddr)->Result<()>{
+    use routerx_core::stream;
+    addr.set_port(addr.port()+100);
+    let listener=TcpListener::bind(host).await?;
+    let _relay=launch(root,addr,"tls",listener.local_addr()?)?;
+    let name="relay.routerx.test";
+    assert!(stream::connect(addr,"wrong.test",&root.join("client")).await.is_err());
+    let mut other=stream::connect(addr,name,&root.join("unrelated")).await?;
+    let _=other.write_all(b"denied").await;
+    assert!(timeout(Duration::from_millis(250),listener.accept()).await.is_err());
+    let mut player=stream::connect(addr,name,&root.join("client")).await?;
+    player.write_all(b"gameplay").await?;
+    player.shutdown().await?;
+    let (mut game,from)=listener.accept().await?;
+    assert_eq!(from.ip(),addr.ip());
+    let mut data=Vec::new();
+    game.read_to_end(&mut data).await?;
+    assert_eq!(data,b"gameplay");
+    game.write_all(b"confirmed").await?;
+    game.shutdown().await?;
+    let mut answer=Vec::new();
+    player.read_to_end(&mut answer).await?;
+    assert_eq!(answer,b"confirmed");
+    println!("TLS TCP fallback {addr} half-close and negative authorization passed");
+    Ok(())
+}

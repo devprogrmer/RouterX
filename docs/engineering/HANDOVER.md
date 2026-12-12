@@ -1,7 +1,7 @@
-# Handover · main · M4-01b
+# Handover · main · M1A-04a
 
-Android build fixes and locked JNI dependencies. FEC verification in parallel.
+TLS stream adapter and fallback lab plus Android qualification.
 
-Next: Check mobile and transport job logs.
+Next: Inspect both workflows and pin remote lockfile additions.
 
-49009310773 failed NDK invocation and Compose compilation See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49009582238 passed FEC, AND-1 and AND-2 retesting See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
