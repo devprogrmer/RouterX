@@ -3,6 +3,8 @@
 package main
 import (
  "bytes"
+ "strings"
+ "github.com/devprogrmer/RouterX/control/internal/actuator"
  "context"
  "errors"
  "log"
@@ -18,6 +20,18 @@ import (
 )
 
 func main(){
+ if len(os.Args)==3 && os.Args[1]=="--link-child" {
+ if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{log.Fatal("restricted link activation failed")}
+ return
+ }
+ if len(os.Args)==4 && os.Args[3]=="--managed"{
+ read:=func(name string)string{
+ data,err:=os.ReadFile(filepath.Join(os.Args[1],name))
+ if err!=nil || len(data)>255{log.Fatal("missing node configuration")}
+ return strings.TrimSpace(string(data))
+ }
+ os.Args=[]string{os.Args[0],os.Args[1],os.Args[2],read("node.id"),read("controller"),read("tls.name"),"--watch"}
+ }
  if len(os.Args)!=6 && !(len(os.Args)==7 && os.Args[6]=="--watch"){
  log.Fatal("usage: routerx-node-agent CREDENTIAL_DIR PRIVATE_STATE NODE_ID CONTROL_ADDR TLS_NAME [--watch]")
  }
@@ -51,7 +65,7 @@ func(c *child)apply(dir string,proof []byte)error{
  if len(proof)==0{return nil}
  exe,err:=os.Executable()
  if err!=nil{return err}
- cmd:=exec.Command(filepath.Join(filepath.Dir(exe),"routerx-link"),dir,"--assigned")
+ cmd:=exec.Command(exe,"--link-child",dir)
  cmd.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
  cmd.Stdin=bytes.NewReader(proof)
  cmd.Stderr=os.Stderr
@@ -95,3 +109,4 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
+

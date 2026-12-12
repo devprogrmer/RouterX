@@ -102,3 +102,37 @@ run_installer uninstall platform
 if systemctl is-active --quiet routerx-platform || sudo test -e /etc/systemd/system/routerx-platform.service; then exit 1; fi
 echo 'PostgreSQL bootstrap, operator recovery file, systemd platform install, verified TLS health, upgrade and removal passed'
 
+# Confirm the installed agent can affect only its dedicated network namespace.
+node="$work/managed"
+mkdir "$node"
+bash lab/pki.sh "$node"
+(cd control && go run ./cmd/labwire "$node")
+sudo install -d -m700 /etc/routerx/node-agent
+sudo install -m600 "$node"/rxrelay/{trust.der,leaf.pem,key.pem,wire.key,fabric.pub} /etc/routerx/node-agent/
+printf '%s\n' rxrelay | sudo tee /etc/routerx/node-agent/node.id >/dev/null
+printf '%s\n' relay.routerx.test | sudo tee /etc/routerx/node-agent/tls.name >/dev/null
+printf '%s\n' 127.0.0.1:39503 | sudo tee /etc/routerx/node-agent/controller >/dev/null
+must_reject dry-run node-agent "$work/good" "$GITHUB_SHA"
+sudo ip netns add routerx-fabric
+sudo ip -n routerx-fabric link set lo up
+sudo ip netns exec routerx-fabric runuser -u "$USER" -- "$PWD/out/routerx-control" 127.0.0.1:39503 "$node/server" &
+owner=$!
+trap 'sudo journalctl -u routerx-node-agent --no-pager -n 40' ERR
+run_installer dry-run node-agent "$work/good" "$GITHUB_SHA"
+run_installer install node-agent "$work/good" "$GITHUB_SHA"
+for i in {1..100}; do
+  if sudo ip -n routerx-fabric link show rxwg0 2>/dev/null | grep -q 'mtu 1320';then break;fi
+  sleep .15
+done
+sudo ip -n routerx-fabric route show dev rxwg0 | grep -F '10.48.0.2'
+if ip link show rxwg0 2>/dev/null; then exit 1;fi
+pid=$(systemctl show -p MainPID --value routerx-node-agent)
+run_installer install node-agent "$work/good" "$GITHUB_SHA"
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-node-agent)" ]]
+run_installer uninstall node-agent
+if sudo ip -n routerx-fabric link show rxwg0 2>/dev/null; then exit 1;fi
+if sudo ip netns exec routerx-fabric nft list table inet routerx_wg 2>/dev/null; then exit 1;fi
+sudo ip netns pids routerx-fabric | xargs -r sudo kill -TERM
+wait "$owner" || [[ $? == 143 ]]
+sudo ip netns del routerx-fabric
+echo 'Managed node verified mTLS assignment, namespace isolation, idempotent install and link cleanup'

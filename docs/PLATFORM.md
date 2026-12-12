@@ -1,0 +1,19 @@
+# Native platform operations
+
+The Linux engineering bundle includes the player website and operator console inside routerx-platform. Its HTTPS listener is independent of the mTLS Fabric controller. No web build tool, database container or application source is needed on the server.
+
+## Bootstrap
+
+The current profile expects a private PostgreSQL database and protected configuration directory. The file named database holds a pgx connection string supplied at runtime. Use a protected local socket or TLS with server identity verification. Use a migration identity for the schema and grant the runtime principal only the table and sequence privileges it needs.
+
+Run the platform binary with migrate and the protected directory as arguments. Run bootstrap once, feeding the administrator handle and high-entropy password on separate lines through a secure pipe. Protect and escrow the one-use initial-recovery file created in that directory. The API cannot create an administrator. The installer consumes the database credential, web TLS key and certificate, and a distinct device CA trust anchor through systemd credentials.
+
+Only enable native admission after provisioning issuer.seed, catalog.pub, catalog.version and catalog.signed together. The catalog authority and relay grant signer are separate keys. A native device authenticates its TLS certificate and account before registering. Admission reserves a seat under an account row lock and issues a grant for one catalog match. Expiry is bounded by the device certificate, subscription, catalog and five-minute lease. A denied match rolls back the transaction. Existing offline grants may remain valid through expiry. Immediate distributed revocation and automatic distribution of grants to relay processes remain open.
+
+## Operational boundaries
+
+Use the operator console to create plans and discounts, respond to support tickets, inspect recent usage and access events, change player access and revert the most recent routing weight. Prices are integer Toman. Orders await a server-verified payment. The payment fixture lives only in hosted tests. No production gateway is enabled.
+
+Provider integrations default to deterministic evaluation without external calls. External model use requires explicit opt-in and separate runtime credentials. Pair adjustments are bounded and audited. They are control-plane records pending signed distribution to the route selector.
+
+The systemd installer currently uses a loopback listener for platform, control and relay. Hosted tests cover temporary trust material and local services. Do not treat this configuration as a public HTTPS edge or live fleet.

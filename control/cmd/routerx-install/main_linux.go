@@ -25,6 +25,7 @@ const system = "/etc/systemd/system"
 
 var revisionPattern = regexp.MustCompile("^[0-9a-f]{40}$")
 var roles = map[string][]string{
+ "node-agent":{"trust.der","leaf.pem","key.pem","wire.key","fabric.pub","node.id","tls.name","controller"},
 	"platform": {"database", "leaf.pem", "key.pem", "trust.der"},
 	"control":  {"trust.der", "leaf.pem", "key.pem", "fabric.pub", "snapshot.signed"},
 	"relay":    {"trust.der", "leaf.der", "key.der", "authority.pub", "game.grant"},
@@ -46,8 +47,13 @@ func unit(role, base string, addr netip.AddrPort) []byte {
 	for _, file := range roles[role] {
 		fmt.Fprintf(&b, "LoadCredential=%s:%s/%s/%s\n", file, config, role, file)
 	}
-	fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
-	b.WriteString("NoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nUMask=0077\nLimitNOFILE=8192\nTasksMax=128\nRestart=on-failure\nRestartSec=5\n[Install]\nWantedBy=multi-user.target\n")
+	if role=="node-agent"{
+ b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
+ fmt.Fprintf(&b,"ExecStart=%s/current/routerx-node-agent %%d /var/lib/routerx-node-agent --managed\n",base)
+ }else{
+ fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
+	}
+ b.WriteString("NoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nUMask=0077\nLimitNOFILE=8192\nTasksMax=128\nRestart=on-failure\nRestartSec=5\n[Install]\nWantedBy=multi-user.target\n")
 	return []byte(b.String())
 }
 
@@ -60,7 +66,7 @@ func ctl(args ...string) error {
 
 func run(args []string) error {
 	if len(args) < 2 || roles[args[1]] == nil {
-		return errors.New("expected install|dry-run|uninstall control|relay|platform [bundle revision]")
+		return errors.New("expected install|dry-run|uninstall control|relay|platform|node-agent [bundle revision]")
 	}
 	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
 		return errors.New("requires Linux x86_64 root")
@@ -269,7 +275,19 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 			return nil, zero, err
 		}
 	}
-	bind, err := bounded(config+"/"+role+"/bind", 128)
+	if role=="node-agent"{
+ for _,path:=range []string{"/usr/sbin/ip","/usr/sbin/nft","/usr/bin/wg","/run/netns/routerx-fabric"}{
+ if _,e:=os.Stat(path);e!=nil{return nil,zero,e}
+ }
+ ns,e:=os.Stat("/run/netns/routerx-fabric")
+ host,e2:=os.Stat("/proc/1/ns/net")
+ if e!=nil || e2!=nil || os.SameFile(ns,host){return nil,zero,bad}
+ read:=func(name string)string{b,e:=bounded(config+"/node-agent/"+name,255);if e!=nil{return ""};return strings.TrimSpace(string(b))}
+ dest,e:=netip.ParseAddrPort(read("controller"))
+ if e!=nil || dest.Port()==0 || dest.Addr().IsUnspecified() || dest.Addr().IsMulticast() || read("tls.name")=="" || !regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,62}$").MatchString(read("node.id")){return nil,zero,bad}
+ return binary,dest,nil
+ }
+ bind, err := bounded(config+"/"+role+"/bind", 128)
 	if err != nil {
 		return nil, zero, err
 	}
@@ -279,4 +297,5 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 

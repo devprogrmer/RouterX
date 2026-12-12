@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5C",
+  "phase": "M6I",
   "status": "in_progress",
-  "active_task": "M5C-03",
+  "active_task": "M6I-03",
   "branch": "main",
-  "current": "Connect mTLS device enrollment and entitlement to signed game grants.",
-  "next_action": "Check issuer tests, deployment and combined desktop package. Address residual coverage.",
-  "last_test": "49034688165 and 49035003044 passed.",
+  "current": "Managed agent provisioning in a dedicated namespace.",
+  "next_action": "Confirm systemd credentials, isolated network privileges, ACL teardown and idempotent install.",
+  "last_test": "49035003035 and 49035241814 passed.",
   "blockers": [
     "SEC-2"
   ],

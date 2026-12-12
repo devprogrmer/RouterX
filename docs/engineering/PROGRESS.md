@@ -38,3 +38,4 @@
 - Added watch mode for Fabric node agent, signed bidirectional assignment validation, per-node mTLS credentials, child lease expiry and drift recovery. Added live namespace assertions for controller-only quarantine and stale generation rollback.
 - Added OS-authorized SCM connect/disconnect and a desktop status projection. A route is bound to the detected PID and signed grant revision, and remains idle until requested.
 - Added native device registration with proof of certificate possession and catalog-backed admission with a single account-lock transaction. An expired subscription or invalid game rule cannot create a usable game grant.
+- Added native systemd node-agent profile with isolated network namespace, dynamic service user, bounded network admin capabilities and systemd credentials. Reused the WireGuard actuator within the verified service image.
