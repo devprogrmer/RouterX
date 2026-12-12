@@ -32,3 +32,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M5F-03 verified data path only at 87fddd8. M6I-01 in_progress, signed fixture verification, native systemd lifecycle and rollback for loopback profile.
 - M6I-01 blocked by DEP-1. M2-01 in_progress, SCM lifecycle and verified path discovery only. No driver interception.
 - M2-01 hosted SCM fixture verified 49005229504. M2-02 pending typed desktop bridge, installer and native startup.
+- M6I-01 verified loopback subset at a796380. M2-02 in_progress with separate per-user UI packaging.

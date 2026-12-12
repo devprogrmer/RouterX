@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6I/M2",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "DEP-1",
+  "active_task": "M2-02",
   "branch": "main",
-  "current": "Bounded installer-managed retry and SCM qualification in flight.",
-  "next_action": "Check gh run list and inspect both jobs, pin Windows Cargo.lock.",
-  "last_test": "49004924728 repair failed after successful rollback",
-  "blockers": [
-    "DEP-1"
-  ],
+  "current": "Desktop engineering UI with read-only SCM query and separate per-user packaging.",
+  "next_action": "Check desktop workflow, review FA/EN captures, lock metadata and inspect installer results.",
+  "last_test": "49005273883 passed Linux hosted lifecycle",
+  "blockers": [],
   "updated_at": "2026-12-12"
 }

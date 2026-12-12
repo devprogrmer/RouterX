@@ -1,0 +1,5 @@
+dist/
+screenshots/
+test-results/
+src-tauri/gen/
+src-tauri/icons/
