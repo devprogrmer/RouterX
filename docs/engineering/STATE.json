@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M2/M6W",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M2-04a",
+  "active_task": "WIN-1",
   "branch": "main",
-  "current": "WFP local admission and portal workflow verification.",
-  "next_action": "Inspect Windows and Linux runs, connect authorized application to QUIC via the gate.",
-  "last_test": "49032446911 passed TLS but stopped at ambiguous form.",
+  "current": "Inspect both ends of dynamic WFP enforcement. Resolve shared QUIC client graph in Actions.",
+  "next_action": "Check Windows receipt assertions, then exercise service-owned signed endpoints.",
+  "last_test": "49032631752 failed negative sender check.",
   "blockers": [
-    "WEB-1"
+    "WIN-1"
   ],
   "updated_at": "2026-12-13"
 }

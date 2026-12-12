@@ -30,3 +30,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49031875389 · bc7a011 verified role isolation over HTTPS, support, routing weight revision checks and rollback. Linux engineering artifact 16641119376 includes platform. Native install/upgrade/health/uninstall verified with isolated PostgreSQL and temporary signing material.
 - d905a9e · 49032308166 passed web build and API tests. Browser stopped at TLS handshake because the Ed25519 test leaf was unsupported by runner Chrome.
 - 49032446911 · Browser TLS connected and administrator signed in. Duplicate Days fields in the test locator stopped the flow. Reviewed Persian login screenshot.
+- e58d6b7 · Windows 49032631752 built and passed clippy. Approved app reached both address families. Negative probe hit TCP WSAEACCES while send_to had returned success. Receiver assertion never ran.
