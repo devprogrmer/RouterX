@@ -33,3 +33,4 @@
 - Stack compact records with localized headings on narrow screens, explicitly label absent subscriptions and assert visibility of the full reply.
 - Added signed, expiring endpoint support to Windows service. Service owns WFP and the QUIC client. Independent source assurance for source inventory, redacted history and dependency advisories.
 - Updated gRPC, pgx and Go x modules from hosted resolution and pinned workflow to the observed Go compiler. No OSV ignore rules.
+- Added adaptive QUIC reconnect workers and retained scheduler / decoder during leg replacement. Integrated signed backup endpoint into Windows service. Explicitly drop inputs while disconnected.

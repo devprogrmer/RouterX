@@ -201,6 +201,7 @@ async fn binary_forwarding() -> Result<()> {
     }
     timeout(Duration::from_secs(15),wireguard_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     Ok(())
@@ -449,3 +450,44 @@ async fn wireguard_hop(root: &Path) -> Result<()> {
         assert_eq!(conn.read_datagram().await?.as_ref(), data);
     }
     println!("WireGuard Fabric exit UDP 20/20"); Ok(()) }
+async fn recover_both(root:&Path)->Result<()> {
+ use routerx_core::continuity::Adaptive;
+ let game=UdpSocket::bind("203.0.113.1:0").await?;
+ let _relay=launch(root,"0.0.0.0:39122".parse()?,"adaptive",game.local_addr()?)?;
+ let paths=["192.0.2.2:39122".parse()?,"198.51.100.2:39122".parse()?];
+ let mut client=Adaptive::start(paths,"relay.routerx.test",&root.join("client"),false)?;
+ let mut egress=None;
+ let mut buf=[0;512];
+ for seq in 0..24u8 {
+ if seq==0 || seq==8 || seq==16{
+ while client.online()<2 {assert!(client.next_event().await?.is_empty())}
+ }
+ if seq==4{
+ client.retire(0);
+ assert_eq!(client.online(),1);
+ }
+ if seq==12{
+ client.retire(0);
+ client.retire(1);
+ assert_eq!(client.online(),0);
+ assert!(!client.send(b"stale input")?);
+ // There should be no output, including old duplicate packets.
+ assert!(timeout(Duration::from_millis(100),game.recv_from(&mut buf)).await.is_err());
+ while client.online()<2 {assert!(client.next_event().await?.is_empty())}
+ }
+ let payload=[seq;96];
+ assert!(client.send(&payload)?);
+ let (n,from)=timeout(Duration::from_secs(2),game.recv_from(&mut buf)).await??;
+ assert_eq!(&buf[..n],payload);
+ assert_eq!(*egress.get_or_insert(from),from);
+ game.send_to(&payload,from).await?;
+ loop{
+ let packets=client.next_event().await?;
+ if !packets.is_empty(){assert_eq!(packets.len(),1);assert_eq!(packets[0].as_ref(),payload);break}
+ }
+ }
+ assert!(timeout(Duration::from_millis(120),game.recv_from(&mut buf)).await.is_err());
+ println!("Adaptive reconnect 24/24 over single and dual transport replacement with stable origin mapping and no stale inputs");
+ Ok(())
+}
+

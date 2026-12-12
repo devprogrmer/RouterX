@@ -1,7 +1,7 @@
-# Handover · main · SEC-2
+# Handover · main · M3A-03
 
-Derive and scan Windows-specific dependency inventory, retaining source-wide gate.
+Adaptive QUIC paths with reconnect and origin mapping checks.
 
-Next: Check native Windows service and updated Transport. Implement adaptive reconnect with retained egress.
+Next: Verify single and dual replacement, extend packaged desktop integration.
 
-49033579971 removed all Go findings, 3 cross-platform Rust advisories remain. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49033337460 and 49033580035 passed, SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -1,134 +1,236 @@
 //! Opt-in local endpoint for titles supporting a configured server address.
 //! No route table changes and no arbitrary remote destination on the socket.
 use crate::wfp::Gate;
-use ring::{digest::{digest,SHA256},signature::{UnparsedPublicKey,ED25519}};
-use routerx_core::{grant::{Kind,Grant},tunnel::{self,Result,MAX_PACKET}};
-use routerx_service::{Profile,now};
-use std::{fs,net::{SocketAddr,Ipv4Addr},path::{Path,PathBuf},thread,time::Duration};
-use tokio::{net::{UdpSocket,TcpListener},io::AsyncWriteExt,sync::oneshot};
+use ring::{
+    digest::{SHA256, digest},
+    signature::{ED25519, UnparsedPublicKey},
+};
+use routerx_core::{
+    grant::{Grant, Kind},
+    tunnel::{self, MAX_PACKET, Result},
+};
+use routerx_service::{Profile, now};
+use std::{
+    fs,
+    net::{Ipv4Addr, SocketAddr},
+    path::{Path, PathBuf},
+    thread,
+    time::Duration,
+};
+use tokio::{
+    io::AsyncWriteExt,
+    net::{TcpListener, UdpSocket},
+    sync::oneshot,
+};
 
-#[derive(PartialEq,Eq)]
-struct Route{
- port:u16,
- remote:SocketAddr,
- tls_name:String,
- mode:Kind,
- expires:u64,
- identity:Profile,
+#[derive(PartialEq, Eq)]
+struct Route {
+    port: u16,
+    remote: SocketAddr,
+    backup: Option<SocketAddr>,
+    tls_name: String,
+    mode: Kind,
+    expires: u64,
+    identity: Profile,
 }
-fn load(root:&Path)->Option<Route>{
- let identity=Profile::load(root)?;
- let raw=fs::read(root.join("route.signed")).ok()?;
- let key:[u8;32]=fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
- if !(130..1024).contains(&raw.len()){return None}
- let (body,sig)=raw.split_at(raw.len()-64);
- UnparsedPublicKey::new(&ED25519,key).verify(body,sig).ok()?;
- let image=fs::read(root.join("image.signed")).ok()?;
- let client=root.join("client");
- let proof=fs::read(client.join("game.grant")).ok()?;
- if &body[..32]!=digest(&SHA256,&image).as_ref() || &body[32..64]!=digest(&SHA256,&proof).as_ref(){return None}
- let mut fields=std::str::from_utf8(&body[64..]).ok()?.split(' ');
- if fields.next()? != "routerx/windows-endpoint/1"{return None}
- let port=fields.next()?.parse().ok()?;
- let remote:SocketAddr=fields.next()?.parse().ok()?;
- let tls_name=fields.next()?.to_owned();
- let game=fields.next()?.parse().ok()?;
- let expires:u64=fields.next()?.parse().ok()?;
- if fields.next().is_some() || port<1024 || remote.port()==0 || remote.ip().is_unspecified() ||
- remote.ip().is_multicast() || expires<=now() || expires>identity.expires {return None}
- let grant=Grant::verify(&proof,&key,now())?;
- let cert=fs::read(client.join("leaf.der")).ok()?;
- let peer=digest(&SHA256,&cert);
- let mode=grant.mode();
- if !matches!(mode,Kind::Udp|Kind::Tcp) ||
- !grant.accepts(mode,game,peer.as_ref().try_into().ok()?,expires-1) {return None}
- Some(Route{port,remote,tls_name,mode,expires,identity})
+fn load(root: &Path) -> Option<Route> {
+    let identity = Profile::load(root)?;
+    let raw = fs::read(root.join("route.signed")).ok()?;
+    let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
+    if !(130..1024).contains(&raw.len()) {
+        return None;
+    }
+    let (body, sig) = raw.split_at(raw.len() - 64);
+    UnparsedPublicKey::new(&ED25519, key)
+        .verify(body, sig)
+        .ok()?;
+    let image = fs::read(root.join("image.signed")).ok()?;
+    let client = root.join("client");
+    let proof = fs::read(client.join("game.grant")).ok()?;
+    if &body[..32] != digest(&SHA256, &image).as_ref()
+        || &body[32..64] != digest(&SHA256, &proof).as_ref()
+    {
+        return None;
+    }
+    let mut fields = std::str::from_utf8(&body[64..]).ok()?.split(' ');
+    if fields.next()? != "routerx/windows-endpoint/1" {
+        return None;
+    }
+    let port = fields.next()?.parse().ok()?;
+    let remote: SocketAddr = fields.next()?.parse().ok()?;
+    let tls_name = fields.next()?.to_owned();
+    let game = fields.next()?.parse().ok()?;
+    let expires: u64 = fields.next()?.parse().ok()?;
+    let backup=match fields.next(){Some(s)=>Some(s.parse::<SocketAddr>().ok()?),None=>None};
+    if backup.is_some_and(|b|b==remote || b.port()==0 || b.ip().is_unspecified() || b.ip().is_multicast()) || fields.next().is_some()
+        || port < 1024
+        || remote.port() == 0
+        || remote.ip().is_unspecified()
+        || remote.ip().is_multicast()
+        || expires <= now()
+        || expires > identity.expires
+    {
+        return None;
+    }
+    let grant = Grant::verify(&proof, &key, now())?;
+    let cert = fs::read(client.join("leaf.der")).ok()?;
+    let peer = digest(&SHA256, &cert);
+    let mode = grant.mode();
+    if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive) || (mode==Kind::Adaptive)!=backup.is_some()
+        || !grant.accepts(mode, game, peer.as_ref().try_into().ok()?, expires - 1)
+    {
+        return None;
+    }
+    Some(Route {
+        port,
+        remote,
+        backup,
+        tls_name,
+        mode,
+        expires,
+        identity,
+    })
 }
 
-async fn pump(dir:&Path,route:&Route)->Result<()> {
- let client=dir.join("client");
- let (_endpoint,conn)=tunnel::connect(route.remote,&route.tls_name,&client).await?;
- let _gate=Gate::open(dir,route.port)?;
- if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
- let addr=(Ipv4Addr::LOCALHOST,route.port);
- let report=dir.join("state/endpoint");
- if route.mode==Kind::Udp{
- let socket=UdpSocket::bind(addr).await?;
- fs::write(&report,"ready")?;
- let mut buf=[0u8;MAX_PACKET+1];
- let mut source=None;
- loop{
- tokio::select!{
- item=socket.recv_from(&mut buf)=>{
- let(n,peer)=item?;
- if n>MAX_PACKET || source.is_some_and(|p|p!=peer){continue}
- source=Some(peer);
- conn.send_datagram(buf[..n].to_vec().into())?;
- }
- item=conn.read_datagram()=>{
- let data=item?;
- if let Some(peer)=source && data.len()<=MAX_PACKET{
- socket.send_to(&data,peer).await?;
- }
- }
- }
- }
- }
- let listener=TcpListener::bind(addr).await?;
- fs::write(&report,"ready")?;
- let(mut socket,_)=tokio::select!{
- item=listener.accept()=>item?,
- _=conn.closed()=>return Err("relay closed".into())
- };
- socket.set_nodelay(true)?;
- let (mut send,mut recv)=conn.open_bi().await?;
- let (mut read,mut write)=socket.split();
- let up=async{
- tokio::io::copy(&mut read,&mut send).await?;
- send.shutdown().await
- };
- let down=async{
- tokio::io::copy(&mut recv,&mut write).await?;
- write.shutdown().await
- };
- tokio::try_join!(up,down)?;
- Ok(())
+async fn pump(dir: &Path, route: &Route) -> Result<()> {
+    if let Some(backup)=route.backup{return adaptive(dir,route,backup).await}
+    let client = dir.join("client");
+    let (_endpoint, conn) = tunnel::connect(route.remote, &route.tls_name, &client).await?;
+    let _gate = Gate::open(dir, route.port)?;
+    if load(dir).as_ref() != Some(route) {
+        return Err("profile changed".into());
+    }
+    let addr = (Ipv4Addr::LOCALHOST, route.port);
+    let report = dir.join("state/endpoint");
+    if route.mode == Kind::Udp {
+        let socket = UdpSocket::bind(addr).await?;
+        fs::write(&report, "ready")?;
+        let mut buf = [0u8; MAX_PACKET + 1];
+        let mut source = None;
+        loop {
+            tokio::select! {
+            item=socket.recv_from(&mut buf)=>{
+            let(n,peer)=item?;
+            if n>MAX_PACKET || source.is_some_and(|p|p!=peer){continue}
+            source=Some(peer);
+            conn.send_datagram(buf[..n].to_vec().into())?;
+            }
+            item=conn.read_datagram()=>{
+            let data=item?;
+            if let Some(peer)=source && data.len()<=MAX_PACKET{
+            socket.send_to(&data,peer).await?;
+            }
+            }
+            }
+        }
+    }
+    let listener = TcpListener::bind(addr).await?;
+    fs::write(&report, "ready")?;
+    let (mut socket, _) = tokio::select! {
+    item=listener.accept()=>item?,
+    _=conn.closed()=>return Err("relay closed".into())
+    };
+    socket.set_nodelay(true)?;
+    let (mut send, mut recv) = conn.open_bi().await?;
+    let (mut read, mut write) = socket.split();
+    let up = async {
+        tokio::io::copy(&mut read, &mut send).await?;
+        send.shutdown().await
+    };
+    let down = async {
+        tokio::io::copy(&mut recv, &mut write).await?;
+        write.shutdown().await
+    };
+    tokio::try_join!(up, down)?;
+    Ok(())
 }
 
 pub struct Session {
- route:Route,
- cancel:Option<oneshot::Sender<()>>,
- worker:Option<thread::JoinHandle<()>>,
+    route: Route,
+    cancel: Option<oneshot::Sender<()>>,
+    worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
- pub fn reconcile(current:&mut Option<Self>,root:&Path,active:bool){
- let policy=if active{load(root)}else{None};
- if current.as_ref().is_some_and(|s|Some(&s.route)==policy.as_ref() && s.worker.as_ref().is_some_and(|w|!w.is_finished())){return}
- *current=None;
- let Some(route)=policy else{return};
- let dir=root.to_owned();
- let (cancel,stop)=oneshot::channel();
- let Some(checked)=load(root).filter(|v|*v==route) else{return};
- if let Ok(worker)=thread::Builder::new().name("RouterX game endpoint".into()).spawn(move||run(dir,checked,stop)){
- *current=Some(Self{route,cancel:Some(cancel),worker:Some(worker)});
- }
- }
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, active: bool) {
+        let policy = if active { load(root) } else { None };
+        if current.as_ref().is_some_and(|s| {
+            Some(&s.route) == policy.as_ref() && s.worker.as_ref().is_some_and(|w| !w.is_finished())
+        }) {
+            return;
+        }
+        *current = None;
+        let Some(route) = policy else { return };
+        let dir = root.to_owned();
+        let (cancel, stop) = oneshot::channel();
+        let Some(checked) = load(root).filter(|v| *v == route) else {
+            return;
+        };
+        if let Ok(worker) = thread::Builder::new()
+            .name("RouterX game endpoint".into())
+            .spawn(move || run(dir, checked, stop))
+        {
+            *current = Some(Self {
+                route,
+                cancel: Some(cancel),
+                worker: Some(worker),
+            });
+        }
+    }
 }
-fn run(dir:PathBuf,route:Route,stop:oneshot::Receiver<()>){
- if let Ok(rt)=tokio::runtime::Builder::new_current_thread().enable_all().build(){
- rt.block_on(async{
+fn run(dir: PathBuf, route: Route, stop: oneshot::Receiver<()>) {
+    if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    {
+        rt.block_on(async {
+            tokio::select! {
+            _=stop=>{},
+            _=tokio::time::sleep(Duration::from_secs(route.expires.saturating_sub(now())))=>{},
+            _=pump(&dir,&route)=>{}
+            }
+        })
+    }
+    let _ = fs::remove_file(dir.join("state/endpoint"));
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        if let Some(cancel) = self.cancel.take() {
+            let _ = cancel.send(());
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+    }
+}
+async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr)->Result<()>{
+ use routerx_core::{continuity::Adaptive,fec::LIMIT};
+ let mut client=Adaptive::start([route.remote,backup],&route.tls_name,&dir.join("client"),false)?;
+ while client.online()==0{client.next_event().await?;}
+ let _gate=Gate::open(dir,route.port)?;
+ if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
+ let socket=UdpSocket::bind((Ipv4Addr::LOCALHOST,route.port)).await?;
+ let report=dir.join("state/endpoint");
+ let mut status=None;
+ let mut buf=[0;LIMIT+1];
+ let mut source=None;
+ loop{
+ let online=client.online();
+ if status!=Some(online){
+ fs::write(&report,["recovering","single","dual"][online])?;
+ status=Some(online);
+ }
  tokio::select!{
- _=stop=>{},
- _=tokio::time::sleep(Duration::from_secs(route.expires.saturating_sub(now())))=>{},
- _=pump(&dir,&route)=>{}
+ item=socket.recv_from(&mut buf)=>{
+ let(n,peer)=item?;
+ if n>LIMIT || source.is_some_and(|p|p!=peer){continue}
+ source=Some(peer);
+ client.send(&buf[..n])?;
  }
- })
+ replies=client.next_event()=>{
+ let data=replies?;
+ if let Some(peer)=source{for payload in data{socket.send_to(&payload,peer).await?;}}
  }
- let _=fs::remove_file(dir.join("state/endpoint"));
+ }
+ }
 }
-impl Drop for Session{
- fn drop(&mut self){
- if let Some(cancel)=self.cancel.take(){let _=cancel.send(());}
- if let Some(worker)=self.worker.take(){let _=worker.join();}
- }
-}
+

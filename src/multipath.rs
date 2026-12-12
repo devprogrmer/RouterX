@@ -111,18 +111,7 @@ async fn forward(
                 if adaptive{
                     paths.retain(|p|p.close_reason().is_none());
                     if paths.is_empty() || n>crate::fec::LIMIT {continue}
-                    let legs=std::array::from_fn(|i|match paths.get(i){
-                        None=>crate::fec::Leg{down:true,..Default::default()},
-                        Some(c)=>{
-                            let stats=c.stats().path;
-                            crate::fec::Leg{
-                                rtt_ms:stats.rtt.as_millis().min(60000) as u32,
-                                loss_per_mille:(stats.lost_packets.saturating_mul(1000)/stats.sent_packets.max(1)).min(1000) as u32,
-                                congested:c.datagram_send_buffer_space()<2*MAX_PACKET,
-                                down:false,
-                            }
-                        }
-                    });
+                    let legs=std::array::from_fn(|i|crate::continuity::measure(paths.get(i)));
                     // A distinct remote address is necessary but does not establish physical independence.
                     let distinct=paths.len()==2 && paths[0].remote_address().ip()!=paths[1].remote_address().ip();
                     let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
@@ -157,3 +146,4 @@ mod tests {
         assert!(frame(0, &[0; MAX_PACKET + 1]).is_err());
     }
 }
+

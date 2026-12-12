@@ -5,3 +5,4 @@ pub mod multipath;
 pub mod routing;
 pub mod stream;
 pub mod tunnel;
+pub mod continuity;

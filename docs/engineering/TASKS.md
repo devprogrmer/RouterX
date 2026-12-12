@@ -17,12 +17,12 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 |M2-01|Windows SCM and signed image discovery|verified|49005502839|
 |M2-02|Tauri desktop NSIS, launch, exit, uninstall, Persian and English preferences|verified|49006032550|
 |M2-03|Reproduce package with pinned npm dependency graph|verified|49008984679|
-|M2-04|WFP TCP and UDP per-game enforcement, IPC, integrated signed install|pending|prove allowed flow delivery, unrelated isolation, cleanup|
-|M4-01|Android signed package policy, consent and VpnService, shared Rust adapter|in_progress|APK, AAB, JVM and emulator tests required|
+|M2-04|WFP TCP and UDP per-game enforcement, IPC, integrated signed install|in_progress|prove allowed flow delivery, unrelated isolation, cleanup|
+|M4-01|Android signed package policy, consent and VpnService, shared Rust adapter|in_progress|49031549160 signed IPv4 UDP, general coverage pending|
 |M1A-04|WireGuard, TLS fallback and native UDP adapter|in_progress|interoperability, failover and leakage checks|
 |M3A-02|Adaptive duplication, FEC and session recovery|in_progress|loss experiments against single path|
 |M5F-04|Enrollment and continuous leased edge actuation|pending|rotation, drain, drift and recovery|
-|M5C / M5AI|Commercial backend and bounded AI actions|pending|accounting, roles and provider safety tests|
+|M5C / M5AI|Commercial backend and bounded AI actions|in_progress|accounting, roles and provider safety tests|
 |M6 / M7|Full UI, administration, website, installer expansion, security, performance and release|pending|see ROADMAP.md and RELEASE_GATES.md|
 - M4-01a in_progress, Rust packet adapter and QUIC on OS-protected sockets. Exercise checksum corruption, truncation, unrelated flow and round trips.
 - M4-01b in_progress, signed Android /32 UDP forwarding, JNI, APK and AAB, denied-profile emulator lifecycle.
@@ -38,3 +38,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-01c, M5C-02, M5AI-02 and M6I-02 verified for the cases in TEST_RESULTS.md. M6W-01 in_progress, bilingual portal and admin console with browser qualification.
 - M2-04a in_progress, dynamic ALE application gate for reserved TCP/UDP game endpoints. Prove same-name different-path rejection, adjacent port and release on drop. Transparent redirection is separate.
 - M2-04a verified admission cases. M2-04b in_progress for configured game endpoints. M6S-01 in_progress, source and dependency checks.
+- M2-04b verified TCP/UDP endpoint on Windows. M3A-03 in_progress for both-path reconnect and preserved mapping.
+

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6S",
+  "phase": "M3A/M2",
   "status": "in_progress",
-  "active_task": "SEC-2",
+  "active_task": "M3A-03",
   "branch": "main",
-  "current": "Derive and scan Windows-specific dependency inventory, retaining source-wide gate.",
-  "next_action": "Check native Windows service and updated Transport. Implement adaptive reconnect with retained egress.",
-  "last_test": "49033579971 removed all Go findings, 3 cross-platform Rust advisories remain.",
+  "current": "Adaptive QUIC paths with reconnect and origin mapping checks.",
+  "next_action": "Verify single and dual replacement, extend packaged desktop integration.",
+  "last_test": "49033337460 and 49033580035 passed, SEC-2 open.",
   "blockers": [
     "SEC-2"
   ],
