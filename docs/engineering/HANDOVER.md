@@ -1,7 +1,7 @@
-# Handover · main · M2-04b
+# Handover · main · SEC-1
 
-Signed game endpoints, authenticated UDP and TCP via Windows service. Source assurance workflow.
+Resolve patched Go locks and trace desktop advisory dependency chains on hosted Linux.
 
-Next: Review Windows end-to-end forwarding and advisory results. Transparent WFP interception still pending.
+Next: Commit reviewed lock data, rerun affected tests and security gates. Verify Windows service.
 
-WFP cases in 49032858439 and browser in 49033041428 passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49033041428 passed. 49033337461 advisory gate failed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

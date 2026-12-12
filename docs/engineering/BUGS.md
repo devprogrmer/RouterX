@@ -20,3 +20,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-1 pending. Observe UDP enforcement at destination as well as sender. WSAEACCES on TCP required, any received denied datagram fails.
 - WEB-1 resolved 49032631855. WEB-2 in_progress, mobile record width and subscription status.
 - WIN-1 and WEB-2 resolved by receiver verification and responsive records.
+- SEC-1 release blocker. Update pgx, grpc, x/net and x/text. Check Windows dependency paths for chrono, proc-macro-error and glib while retaining lockfile scan.

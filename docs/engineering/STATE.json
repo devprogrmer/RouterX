@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M2/M6S",
+  "phase": "M6S",
   "status": "in_progress",
-  "active_task": "M2-04b",
+  "active_task": "SEC-1",
   "branch": "main",
-  "current": "Signed game endpoints, authenticated UDP and TCP via Windows service. Source assurance workflow.",
-  "next_action": "Review Windows end-to-end forwarding and advisory results. Transparent WFP interception still pending.",
-  "last_test": "WFP cases in 49032858439 and browser in 49033041428 passed.",
-  "blockers": [],
+  "current": "Resolve patched Go locks and trace desktop advisory dependency chains on hosted Linux.",
+  "next_action": "Commit reviewed lock data, rerun affected tests and security gates. Verify Windows service.",
+  "last_test": "49033041428 passed. 49033337461 advisory gate failed.",
+  "blockers": [
+    "SEC-1"
+  ],
   "updated_at": "2026-12-13"
 }
