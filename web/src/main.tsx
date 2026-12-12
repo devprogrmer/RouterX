@@ -87,6 +87,7 @@ function App(){
  function value(k:string,v:Row[string]){
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
+   if(k==='active_until' && new Date(String(v)).getTime()<=0)return t('بدون اشتراک','No subscription')
    if(k==='toman')return money(Number(v))
    if(['at','opened','paid','created','active_until'].includes(k))return new Date(String(v)).toLocaleDateString(fa?'fa-IR':'en-GB')
    return String(v)
@@ -131,7 +132,7 @@ function App(){
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
- <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k}><bdi>{value(k,row[k])}</bdi></td>)}<td>{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
+ <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
  {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label><button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
  {tab==='plans'&&admin&&<>
  <form onSubmit={submit('admin-plan',{Available:true})}><label>{t('نام طرح','Plan code')}<input dir="ltr" name="Plan" required/></label>{input('Days',t('روز','Days'))}{input('Seats',t('اتصال هم‌زمان','Seats'),1,10)}{input('Toman',t('تومان','Toman'),1,1000000000)}

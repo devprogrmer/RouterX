@@ -31,3 +31,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - d905a9e · 49032308166 passed web build and API tests. Browser stopped at TLS handshake because the Ed25519 test leaf was unsupported by runner Chrome.
 - 49032446911 · Browser TLS connected and administrator signed in. Duplicate Days fields in the test locator stopped the flow. Reviewed Persian login screenshot.
 - e58d6b7 · Windows 49032631752 built and passed clippy. Approved app reached both address families. Negative probe hit TCP WSAEACCES while send_to had returned success. Receiver assertion never ran.
+- e58d6b7 · 49032631855 passed portal and native bundle, including admin plan creation, player registration and order, operator response and subsequent player retrieval. Inspected 16642145189. Mobile support table clipped a reply and inactive dates displayed the Unix epoch.

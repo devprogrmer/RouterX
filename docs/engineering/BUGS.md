@@ -18,3 +18,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-2 closed 49031549160. The bound worker now relinquishes the fd before destruction. Verified with the Android OS interface list.
 - WEB-1 in_progress, supply separate P-256 web-facing test credentials. Retain TLS 1.3 and CA-verified health probe.
 - WIN-1 pending. Observe UDP enforcement at destination as well as sender. WSAEACCES on TCP required, any received denied datagram fails.
+- WEB-1 resolved 49032631855. WEB-2 in_progress, mobile record width and subscription status.

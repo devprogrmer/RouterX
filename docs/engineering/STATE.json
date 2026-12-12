@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M6W/M2",
   "status": "in_progress",
-  "active_task": "WIN-1",
+  "active_task": "WEB-2",
   "branch": "main",
-  "current": "Inspect both ends of dynamic WFP enforcement. Resolve shared QUIC client graph in Actions.",
-  "next_action": "Check Windows receipt assertions, then exercise service-owned signed endpoints.",
-  "last_test": "49032631752 failed negative sender check.",
+  "current": "Correct small-screen visibility and inactive plan state.",
+  "next_action": "Review portal rerun and Windows WFP receipt assertions.",
+  "last_test": "49032631855 passed, visual review revealed WEB-2.",
   "blockers": [
-    "WIN-1"
+    "WIN-1",
+    "WEB-2"
   ],
   "updated_at": "2026-12-13"
 }

@@ -56,3 +56,16 @@ td input{min-width:128px}
 @media(max-width:900px){.entry{grid-template-columns:1fr;gap:20px}.intro{padding:23px}article{min-height:305px}canvas{width:68%;inset-inline-end:-14%}h1{font-size:39px}.notice{min-height:31px;padding:4px 0}aside{max-width:none}header strong{font-size:16px;gap:4px}header{height:73px}nav{gap:4px}nav button,header button{padding:8px}header div{gap:5px}}
 @media(max-width:520px){header strong{font-size:0}article{min-height:0}h1{font-size:32px;margin:10px 0}.entry p{font-size:14px}.intro{background:linear-gradient(transparent,#090f1c 75%)}.panel{padding:14px}.bar input{width:100%}.links{gap:2px}.links button{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[dir=rtl] small[dir=ltr]{text-align:right}
+@media(max-width:680px){
+ .scroll{overflow:visible}
+ table,tbody,tr,td{display:block;width:100%}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ tr{border-top:1px solid var(--line);padding-block:15px}
+ td{display:grid;grid-template-columns: minmax(75px,32%) 1fr;gap:14px;padding:8px 0;border:none;text-align:end}
+ td[data-field]::before{content:attr(data-field);color:var(--dim);text-align:start;text-transform:capitalize}
+ td.tools{display:flex;padding:0;justify-content:end}
+ td form{min-width:0;width:100%;margin-top:0;flex-wrap:wrap}
+ td input{width:100%;min-width:0}
+ td button{margin-top:8px}
+}
