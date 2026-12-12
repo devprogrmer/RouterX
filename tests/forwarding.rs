@@ -1,9 +1,5 @@
-use routerx_core::{
-
-    tunnel::{self, Result},
-};
+use routerx_core::tunnel::{self, Result};
 use std::{
-
     io::{BufRead, BufReader},
     net::SocketAddr,
     path::Path,
@@ -29,7 +25,11 @@ impl Drop for Relay {
 fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result<Relay> {
     let dir = root.join("server");
 
-    let issued=Command::new(std::env::var("LAB_GRANT")?).arg(root).arg(kind).arg(game.to_string()).status()?;
+    let issued = Command::new(std::env::var("LAB_GRANT")?)
+        .arg(root)
+        .arg(kind)
+        .arg(game.to_string())
+        .status()?;
     assert!(issued.success());
     let mut child = Relay(
         Command::new("sudo")
@@ -232,4 +232,3 @@ async fn redundant(root: &Path) -> Result<()> {
     );
     Ok(())
 }
-

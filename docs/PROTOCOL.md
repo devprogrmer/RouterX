@@ -1,0 +1,13 @@
+# Contracts under development
+
+## Game grant v1
+
+Issue only after device and entitlement authorization. The current lab injects fixture identities. The signed catalog uses compact Go struct JSON in declared field order, followed by a raw Ed25519 signature over ASCII routerx/catalog/1, one NUL byte, then JSON. One exact game, region, application digest, traffic category and transport must match. Allow gameplay, authentication, matchmaking and voice only. No wildcards or updates.
+
+The issuer signs the raw 32-byte SHA256 of the client DER leaf followed by ASCII routerx/game/1, a space, mode (tcp, udp or redundant), a space, numeric socket address, a space and decimal expiry in Unix seconds. Append the 64-byte signature. No newline. Authority is a separate trusted raw Ed25519 public key. Go clamps TTL to five minutes and catalog expiry. Rust independently caps remaining lifetime to one hour. All credentials are runtime inputs. Use independent roots for server and client authentication.
+
+QUIC ALPN routerx/1 carries either one bidi stream with half-close or datagrams up to 1150 payload bytes. Redundant mode dedicates one grant and process to one UDP flow with up to two authenticated legs. Prefix each redundant payload with a big-endian unsigned 64-bit sequence per direction, starting at zero. Drop previously seen and >127 behind high-water. New flow requires a new grant. No duplicate identity continuity across process restarts. Fixed redundancy may double traffic, unsuitable as default. The binary lab uses synthetic profiles and isolated documentation ranges.
+
+## Fabric sync v1
+
+Proposed RPC envelope in api/routerx/v1. Node identity must match the transport principal. Authoritative snapshot uses canonical struct JSON with raw Ed25519 suffix, domain routerx/fabric/1 followed by NUL, dedicated signing key. Lease ≤900s. Verify before acting. Persist the accepted generation and digest atomically before opening links. Same digest and generation permit repair after drift. Conflicts and lower generations fail closed. Never reuse expired snapshots. Missing self or key mismatch requires immediate local isolation. Revoke unknown peers and rotated keys before replacements. Stage eligible paths before draining removed healthy links. Re-run after health confirmation. Planning is implemented separately from RPC, persistent fencing and tunnel actuation.

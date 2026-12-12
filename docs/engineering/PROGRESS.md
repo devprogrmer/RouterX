@@ -6,3 +6,4 @@
 - Added redundant grant and shared UDP socket for one signed flow per relay. This dependency of Fabric and MatchShield precedes full node automation so socket continuity can be tested independently.
 - Pinned the AWS-LC dependency graph. Expanded lab to two client legs and separate game link with controlled outage and restoration.
 - Added control/internal/catalog policy verifier and lab-only issuer. Cross-language authorization before adding live enrollment.
+- Added Fabric lease validator, graph safety tests, plan diff and proposed v1 RPC. No node-side state changes yet.

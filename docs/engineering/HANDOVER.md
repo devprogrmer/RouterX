@@ -1,7 +1,7 @@
-# Handover · main · M1A-03
+# Handover · main · M5F-01
 
-Go catalog policy and CI-only issuer now feed Rust namespace tests.
+Signed topology planner and tests in control/internal/fabric, contract in api and docs.
 
-Next: Inspect Go race/vet and interop tests, implement topology fences.
+Next: Inspect race and topology checks. Add durable fences and recovery.
 
-78c72c8 / 49003408851 dual-link lab passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+8e0bbfc / 49003613452 interop passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

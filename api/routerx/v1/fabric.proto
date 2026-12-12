@@ -1,0 +1,20 @@
+syntax = "proto3";
+package routerx.v1;
+option go_package = "github.com/devprogrmer/RouterX/control/api/routerx/v1;routerxv1";
+
+// Transport identity is established by mTLS outside these messages.
+service Fabric {
+  rpc Sync(NodeReport) returns (Assignment);
+}
+message NodeReport {
+  string node_id = 1;
+  uint64 applied_generation = 2;
+  bytes applied_sha256 = 3;
+  repeated string capabilities = 4;
+  repeated string healthy_peers = 5;
+}
+message Assignment {
+  // Signed payload includes its generation and expiry. Never trust an outer hint.
+  bytes signed_snapshot = 1;
+  uint32 retry_after_seconds = 2;
+}
