@@ -41,3 +41,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49033580035 · bbdd067 passed updated Go, database, browser, transport, clippy and Linux systemd package. 49033725529 · Windows-specific inventory of 224 passed OSV, source-wide advisory step still failed on three lock entries.
 - e0ac4f4 · Windows 49034062827 passed. Transport 49034062834 lab and clippy passed, packaging still pending at checkpoint.
 - 49034062834 · e0ac4f4 complete Transport and native Linux bundle passed, including 24/24 reconnect test and same UDP game address/port. Host or egress replacement remains unverified.
+- 0bcd5d1 · Desktop 49034328961 passed per-machine NSIS shell plus service integrity, SCM lifecycle, launch, exit and removal. Artifact 16642905597. 49034688165 Fabric namespace test and clippy passed, packaging under review.

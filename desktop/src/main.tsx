@@ -8,9 +8,11 @@ import './theme.css'
 
 const strings = {
  fa:{
+   available:'آماده اتصال',connecting:'در حال اتصال',ready:'مسیر آماده است',recovering:'در حال بازیابی مسیر',single:'یک مسیر متصل است',dual:'دو مسیر متصل هستند',start:'اتصال بازی',disconnect:'قطع اتصال',denied:'سرویس درخواست را نپذیرفت. مجوز و پروفایل بازی را بررسی کنید.',
    overview:'وضعیت بازی', active:'تشخیص بازی', service:'سرویس ویندوز', route:'مسیر بازی',
    detected:'بازی شناسایی شد', idle:'در انتظار اجرای بازی', offline:'سرویس در دسترس نیست', unknown:'وضعیت نامشخص', checking:'در حال بررسی',
    hints:{
+     available:'بازی شناسایی شد. مسیر تأییدشده برای اتصال آماده است.',connecting:'در حال برقراری ارتباط امن با رله…',ready:'مسیر بازی آماده است. هنوز میزان بهبود تأیید نشده است.',recovering:'اتصال قطع شده است. بسته‌های قدیمی دوباره فرستاده نمی‌شوند.',single:'یک مسیر فعال است و مسیر دوم در حال بازیابی است.',dual:'هر دو مسیر امن برای بازی در دسترس هستند.',
      detected:'فایل اجرایی بازی با پروفایل امضاشده مطابقت دارد. وضعیت مسیر را بررسی کنید.',
      idle:'سرویس در حال اجراست. برای شناسایی، بازی دارای پروفایل معتبر را باز کنید.',
      offline:'سرویس بازی اجرا نمی‌شود. وضعیت RouterX Game Network را در سرویس‌های ویندوز بررسی کنید.',
@@ -21,9 +23,11 @@ const strings = {
    privacy:'تشخیص روی همین دستگاه انجام می‌شود.', theme:'تغییر پوسته', build:'نسخهٔ مهندسی',automatic:'بررسی خودکار', seconds:'هر ۵ ثانیه'
  },
  en:{
+   available:'Ready to boost',connecting:'Connecting',ready:'Endpoint ready',recovering:'Restoring paths',single:'One path online',dual:'Two paths online',start:'Boost game',disconnect:'Disconnect',denied:'The service declined the request. Check access and the game profile.',
    overview:'Game status', active:'Game detection', service:'Windows service', route:'Game routing',
    detected:'Game detected', idle:'Waiting for a game', offline:'Service offline', unknown:'Status unavailable', checking:'Checking service',
    hints:{
+     available:'The game matches a signed endpoint. Connect to enable this game route.',connecting:'Opening an authenticated relay connection…',ready:'The game endpoint is listening. Latency improvement is unverified.',recovering:'Waiting for a working path. Old inputs will be dropped.',single:'One path is available while the other reconnects.',dual:'Both authenticated transport paths are available.',
      detected:'The running game matches a signed profile. Checking the game route.',
      idle:'The service is running. Launch a game with a valid signed profile to check detection.',
      offline:'The installed game service is offline. Check RouterX Game Network in Windows Services.',
@@ -77,7 +81,18 @@ function App(){
    document.addEventListener('visibilitychange',tick)
    return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',tick)}
  },[auto,busy,refresh])
- const running=status==='idle'||status==='detected'
+ const running=!['offline','unknown','checking'].includes(status)
+ const [sending,send]=useState(false)
+ const [error,failed]=useState(false)
+ const engaged=['connecting','recovering','ready','dual','single'].includes(status)
+ async function toggle(){
+   send(true);failed(false)
+   try{
+     if(!await invoke<boolean>('boost',{enable:!engaged})){failed(true);return}
+     await new Promise(resolve=>setTimeout(resolve,1300))
+     await refresh()
+   }catch{failed(true)}finally{send(false)}
+ }
  return <main className="mx-auto max-w-[1300px] px-8 py-6">
    <header className="flex items-center justify-between">
     <div dir="ltr" className="brand flex items-center gap-3"><img width="40" height="40" src="/mark.svg" alt=""/>ROUTER<span>X</span></div>
@@ -93,12 +108,13 @@ function App(){
      <div className="relative max-w-[59%]">
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
        <div aria-live="polite"><h2>{t[status]}</h2><p>{t.hints[status]}</p></div>
-       <button className="primary" disabled={busy} onClick={refresh}><RefreshCw size={17}/>{t.refresh}</button>
+       {(engaged||status==='available')?<button className="primary" disabled={busy||sending} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:engaged?t.disconnect:t.start}</button>:<button className="primary" disabled={busy} onClick={refresh}><RefreshCw size={17}/>{t.refresh}</button>}
+       {error&&<p role="alert">{t.denied}</p>}
      </div>
    </section>
    <section className="readings grid grid-cols-3">
     <div><Radio/><p>{t.service}</p><strong>{running?t.online:status==='offline'?t.offline:t.unconfirmed}</strong></div>
-    <div><CircleDot/><p>{t.route}</p><strong>{t.inactive}</strong></div>
+    <div><CircleDot/><p>{t.route}</p><strong>{engaged?t[status]:running?t.inactive:t.unconfirmed}</strong></div>
     <div><label className="flex justify-between gap-2 items-center"><span>{t.automatic}</span>
      <input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <strong>{auto?t.seconds:t.inactive}</strong></div>
@@ -108,4 +124,5 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
 

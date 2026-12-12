@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5F/M2",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M5F-04a",
+  "active_task": "M2-06",
   "branch": "main",
-  "current": "Automatic single-adjacency WireGuard reconciliation on enrolled nodes.",
-  "next_action": "Verify central desired state, drift, revocation and desktop installer.",
-  "last_test": "49034062834 passed. 49034328961 desktop pending.",
+  "current": "Desktop connect and disconnect and explicit Windows service approval of current route.",
+  "next_action": "Verify native service and package, distinguish IPC UI test from native delivery.",
+  "last_test": "49034328961 passed. Fabric 49034688165 namespace checks passed.",
   "blockers": [
     "SEC-2"
   ],

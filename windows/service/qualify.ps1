@@ -42,8 +42,19 @@ try {
     Wait-Discovery 'idle'
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     foreach ($mode in "udp","tcp"){
-        & "$dir\fixture.exe" $dir $mode
-        if ($LASTEXITCODE) {throw "service forwarding failed for $mode"}
+        $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
+        for ($i=0; $i -lt 50; $i++){
+            if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
+            Start-Sleep -Milliseconds 200
+        }
+        if ($i -eq 50 -or (Test-Path "$dir\state\endpoint")) {throw "endpoint enabled without consent or missing grant"}
+        sc.exe control RouterXService 128
+        if ($LASTEXITCODE) {throw "SCM connect rejected"}
+        if (!$flow.WaitForExit(35000)) {throw "SCM connection timeout"}
+        Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
+        if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
+        sc.exe control RouterXService 129
+        if ($LASTEXITCODE) {throw "SCM disconnect rejected"}
         Wait-Discovery "idle"
     }
     Restart-Service $name
@@ -57,5 +68,6 @@ try {
     Stop-Service $name -ErrorAction SilentlyContinue
     Remove-Service -Name $name
 }
+
 
 

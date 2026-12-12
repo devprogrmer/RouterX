@@ -13,6 +13,12 @@ enum Discovery {
     Offline,
     Idle,
     Detected,
+    Available,
+    Connecting,
+    Ready,
+    Recovering,
+    Single,
+    Dual,
     Unknown,
 }
 
@@ -47,12 +53,42 @@ fn snapshot() -> Option<Discovery> {
     let mut report=String::new();
     std::fs::File::open(binary.parent()?.join("state/discovery")).ok()?
         .take(64).read_to_string(&mut report).ok()?;
-    Some(parse(&report))
+    let status=parse(&report);
+    if status!=Discovery::Detected{return Some(status)}
+    let read=|name:&str|->Option<String>{
+        let mut state=String::new();
+        std::fs::File::open(binary.parent()?.join("state").join(name)).ok()?.take(32).read_to_string(&mut state).ok()?;
+        Some(state)
+    };
+    Some(match read("route").as_deref(){
+        Some("available")=>Discovery::Available,
+        Some("requested")=>match read("endpoint").as_deref(){
+            Some("ready")=>Discovery::Ready,
+            Some("single")=>Discovery::Single,
+            Some("dual")=>Discovery::Dual,
+            Some("recovering")=>Discovery::Recovering,
+            _=>Discovery::Connecting,
+        },
+        _=>status,
+    })
 }
 
 #[tauri::command]
 async fn discovery() -> Discovery {
     tauri::async_runtime::spawn_blocking(snapshot).await.ok().flatten().unwrap_or(Discovery::Unknown)
+}
+
+#[tauri::command]
+async fn boost(enable:bool)->bool{
+ tauri::async_runtime::spawn_blocking(move||->Option<()>{
+    use windows_service::service::UserEventCode;
+    if enable && snapshot()!=Some(Discovery::Available){return None}
+    let scm=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
+    let svc=scm.open_service("RouterXService",ServiceAccess::USER_DEFINED_CONTROL).ok()?;
+    let event=UserEventCode::from_raw(if enable{128}else{129}).ok()?;
+    svc.notify(event).ok()?;
+    Some(())
+ }).await.ok().flatten().is_some()
 }
 
 fn main() {
@@ -61,7 +97,7 @@ fn main() {
         std::process::exit(if setup::manage(&action).is_ok(){0}else{1})
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![discovery])
+        .invoke_handler(tauri::generate_handler![discovery,boost])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }
@@ -78,4 +114,5 @@ mod tests {
         }
     }
 }
+
 

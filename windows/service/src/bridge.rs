@@ -25,6 +25,7 @@ use tokio::{
 
 #[derive(PartialEq, Eq)]
 struct Route {
+    revision:[u8;32],
     port: u16,
     remote: SocketAddr,
     backup: Option<SocketAddr>,
@@ -82,6 +83,7 @@ fn load(root: &Path) -> Option<Route> {
         return None;
     }
     Some(Route {
+        revision:digest(&SHA256,body).as_ref().try_into().ok()?,
         port,
         remote,
         backup,
@@ -91,6 +93,8 @@ fn load(root: &Path) -> Option<Route> {
         identity,
     })
 }
+
+pub fn approval(root:&Path)->Option<[u8;32]> { Some(load(root)?.revision) }
 
 async fn pump(dir: &Path, route: &Route) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup).await}
@@ -151,8 +155,8 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, active: bool) {
-        let policy = if active { load(root) } else { None };
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, revision: Option<[u8;32]>) {
+        let policy = revision.and_then(|id|load(root).filter(|r|r.revision==id));
         if current.as_ref().is_some_and(|s| {
             Some(&s.route) == policy.as_ref() && s.worker.as_ref().is_some_and(|w| !w.is_finished())
         }) {
@@ -233,4 +237,5 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr)->Result<()>{
  }
  }
 }
+
 
