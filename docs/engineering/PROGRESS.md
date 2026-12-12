@@ -17,3 +17,4 @@
 - Added desktop/ Tauri, React, TypeScript, Tailwind and Persian/English game discovery UI. No boost action until a game-specific forwarding path exists. Windows installer and native startup checks queued.
 - Reviewed FA dark and EN light UI captures in CI. These illustrate missing service data, not game telemetry.
 - Verified remote main 9ef5dba and Windows NSIS lifecycle. Preserved CI-generated npm resolution and switched to npm ci. Android sources not yet present at resumption.
+- Added one-flow TUN IPv4/UDP framing and protected-socket connection API in Rust. Exact IPs, ports, lengths and checksums, no fragmentation. General TCP and IPv6 TUN remain pending.

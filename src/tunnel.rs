@@ -73,13 +73,17 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
 }
 
 pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
-    dial(addr, name, dir, ALPN).await
+    dial(addr, name, dir, ALPN,None).await
+}
+pub async fn connect_protected(addr:SocketAddr,name:&str,dir:&Path,socket:std::net::UdpSocket)->Result<(Endpoint,Connection)>{
+    dial(addr,name,dir,ALPN,Some(socket)).await
 }
 async fn dial(
     addr: SocketAddr,
     name: &str,
     dir: &Path,
     alpn: &[u8],
+    socket: Option<std::net::UdpSocket>,
 ) -> Result<(Endpoint, Connection)> {
     let Identity { roots, cert, key } = identity(dir)?;
     let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
@@ -91,7 +95,10 @@ async fn dial(
     tls.alpn_protocols = vec![alpn.to_vec()];
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(transport());
-    let mut ep = Endpoint::client(wildcard(addr))?;
+    let mut ep=match socket{
+        Some(s)=>{s.set_nonblocking(true)?;Endpoint::new(Default::default(),None,s,Arc::new(quinn::TokioRuntime))?}
+        None=>Endpoint::client(wildcard(addr))?,
+    };
     ep.set_default_client_config(config);
     let conn = timeout(SETUP, ep.connect(addr, name)?).await??;
     Ok((ep, conn))
@@ -200,7 +207,7 @@ const EXIT_TCP: &[u8] = b"routerx/exit-tcp/1";
 async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: bool) -> Result<()> {
     let name = fs::read_to_string(dir.join("server-name"))?;
     let alpn = if is_tcp { EXIT_TCP } else { EXIT_UDP };
-    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn).await?;
+    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn,None).await?;
     if is_tcp {
         let (toward_player, from_player) = timeout(SETUP, client.accept_bi()).await??;
         let (toward_game, from_game) = timeout(SETUP, exit.open_bi()).await??;
@@ -230,3 +237,4 @@ async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<
     }
     Ok(())
 }
+

@@ -1,7 +1,7 @@
-# Handover · main · M4-01
+# Handover · main · M4-01a
 
-Windows discovery NSIS passed. Desktop dependency resolution pinned. Full capture remains open.
+Shared Rust datagram adapter and protected socket API.
 
-Next: Implement a fail-closed Android game flow with package checks and hosted build. Verify locked desktop job.
+Next: Check Linux job. Wire Android JNI, protect before connect, authorize before TUN.
 
-9ef5dba / 49006032550 desktop passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49006032550 passed desktop installation See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M4",
   "status": "in_progress",
-  "active_task": "M4-01",
+  "active_task": "M4-01a",
   "branch": "main",
-  "current": "Windows discovery NSIS passed. Desktop dependency resolution pinned. Full capture remains open.",
-  "next_action": "Implement a fail-closed Android game flow with package checks and hosted build. Verify locked desktop job.",
-  "last_test": "9ef5dba / 49006032550 desktop passed",
+  "current": "Shared Rust datagram adapter and protected socket API.",
+  "next_action": "Check Linux job. Wire Android JNI, protect before connect, authorize before TUN.",
+  "last_test": "49006032550 passed desktop installation",
   "blockers": [],
   "updated_at": "2026-12-12"
 }
