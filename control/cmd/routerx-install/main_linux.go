@@ -2,179 +2,269 @@
 package main
 
 import (
- "bytes"
- "crypto/ed25519"
- "crypto/sha256"
- "encoding/hex"
- "errors"
- "fmt"
- "io"
- "net/netip"
- "os"
- "os/exec"
- "path/filepath"
- "regexp"
- "runtime"
- "strings"
- "syscall"
- "time"
+	"bytes"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/netip"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"syscall"
+	"time"
 )
 
-const config="/etc/routerx"
-const system="/etc/systemd/system"
-var revisionPattern=regexp.MustCompile("^[0-9a-f]{40}$")
-var roles=map[string][]string{
- "control":{"trust.der","leaf.pem","key.pem","fabric.pub","snapshot.signed"},
- "relay":{"trust.der","leaf.der","key.der","authority.pub","game.grant"},
+const config = "/etc/routerx"
+const system = "/etc/systemd/system"
+
+var revisionPattern = regexp.MustCompile("^[0-9a-f]{40}$")
+var roles = map[string][]string{
+	"control": {"trust.der", "leaf.pem", "key.pem", "fabric.pub", "snapshot.signed"},
+	"relay":   {"trust.der", "leaf.der", "key.der", "authority.pub", "game.grant"},
 }
 
-func main(){
- if err:=run(os.Args[1:]);err!=nil{
-  fmt.Fprintln(os.Stderr,err)
-  os.Exit(1)
- }
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 }
 
-func unit(role,base string,addr netip.AddrPort)[]byte{
- var b strings.Builder
- b.WriteString("[Unit]\nDescription=RouterX "+role+"\nAfter=network-online.target\n[Service]\nType=exec\nDynamicUser=yes\n")
- for _,file:=range roles[role]{
-  fmt.Fprintf(&b,"LoadCredential=%s:%s/%s/%s\n",file,config,role,file)
- }
- fmt.Fprintf(&b,"ExecStart=%s/current/routerx-%s %s %%d\n",base,role,addr)
- b.WriteString("NoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nUMask=0077\nLimitNOFILE=8192\nTasksMax=128\nRestart=on-failure\nRestartSec=5\n[Install]\nWantedBy=multi-user.target\n")
- return []byte(b.String())
+func unit(role, base string, addr netip.AddrPort) []byte {
+	var b strings.Builder
+	b.WriteString("[Unit]\nDescription=RouterX " + role + "\nAfter=network-online.target\n[Service]\nType=exec\nDynamicUser=yes\n")
+	for _, file := range roles[role] {
+		fmt.Fprintf(&b, "LoadCredential=%s:%s/%s/%s\n", file, config, role, file)
+	}
+	fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
+	b.WriteString("NoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nUMask=0077\nLimitNOFILE=8192\nTasksMax=128\nRestart=on-failure\nRestartSec=5\n[Install]\nWantedBy=multi-user.target\n")
+	return []byte(b.String())
 }
 
-func ctl(args ...string) error{
- c:=exec.Command("/usr/bin/systemctl",args...)
- c.Stdout=os.Stdout
- c.Stderr=os.Stderr
- return c.Run()
+func ctl(args ...string) error {
+	c := exec.Command("/usr/bin/systemctl", args...)
+	c.Stdout = os.Stdout
+	c.Stderr = os.Stderr
+	return c.Run()
 }
 
-func run(args []string)error{
- if len(args)<2||roles[args[1]]==nil{return errors.New("expected install|dry-run|uninstall control|relay [bundle revision]")}
- if runtime.GOARCH!="amd64"||os.Geteuid()!=0{return errors.New("requires Linux x86_64 root")}
- role:=args[1]
- base:="/opt/routerx/"+role
- service:="routerx-"+role+".service"
- unitPath:=filepath.Join(system,service)
- if args[0]=="dry-run"{
-  _,_,err:=verify(args)
-  if err==nil{fmt.Println("verified bundle for",service)}
-  return err
- }
- if args[0]!="install"&&args[0]!="uninstall"{return errors.New("unknown action")}
- lock,err:=os.OpenFile("/run/routerx-install.lock",os.O_CREATE|os.O_RDWR,0600)
- if err!=nil{return err}
- defer lock.Close()
- if err=syscall.Flock(int(lock.Fd()),syscall.LOCK_EX|syscall.LOCK_NB);err!=nil{return err}
- old,err:=os.Readlink(base+"/current")
- if err!=nil&&!errors.Is(err,os.ErrNotExist){return err}
- before,err:=os.ReadFile(unitPath)
- if err!=nil&&!errors.Is(err,os.ErrNotExist){return err}
- if before!=nil&&!bytes.Contains(before,[]byte("ExecStart="+base+"/current/routerx-"+role+" ")){return errors.New("foreign service unit")}
- if args[0]=="uninstall"{
-  if before==nil{return nil}
-  if err=ctl("disable","--now",service);err!=nil{return err}
-  if err=os.Remove(unitPath);err!=nil{return err}
-  if err=os.Remove(base+"/current");err!=nil&&!errors.Is(err,os.ErrNotExist){return err}
-  fmt.Println("retained version history and credentials")
-  return ctl("daemon-reload")
- }
- binary,addr,err:=verify(args)
- if err!=nil{return err}
- if err=os.MkdirAll(base,0755);err!=nil{return err}
- version:=fmt.Sprintf("%s-%x",args[3],sha256.Sum256(binary))
- dir:=filepath.Join(base,version)
- if err=os.MkdirAll(dir,0755);err!=nil{return err}
- exe:=filepath.Join(dir,"routerx-"+role)
- next:=unit(role,base,addr)
- existing,_:=os.ReadFile(exe)
- if old==version&&bytes.Equal(existing,binary)&&bytes.Equal(next,before)&&ctl("is-active","--quiet",service)==nil&&ctl("is-enabled","--quiet",service)==nil{return nil}
- if err=atomic(exe,binary,0755);err!=nil{return err}
- if err=switchVersion(base,version);err!=nil{return err}
- if err=atomic(unitPath,next,0644);err==nil{err=activate(service)}
- if err==nil{return nil}
- fmt.Fprintln(os.Stderr,"activation failed, reverting")
- if old!=""&&before!=nil{
-  if e:=switchVersion(base,old);e!=nil{return errors.Join(err,e)}
-  if e:=atomic(unitPath,before,0644);e!=nil{return errors.Join(err,e)}
-  return errors.Join(err,activate(service))
- }
- stop:=ctl("disable","--now",service)
- return errors.Join(err,stop,os.Remove(unitPath),os.Remove(base+"/current"),ctl("daemon-reload"))
+func run(args []string) error {
+	if len(args) < 2 || roles[args[1]] == nil {
+		return errors.New("expected install|dry-run|uninstall control|relay [bundle revision]")
+	}
+	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
+		return errors.New("requires Linux x86_64 root")
+	}
+	role := args[1]
+	base := "/opt/routerx/" + role
+	service := "routerx-" + role + ".service"
+	unitPath := filepath.Join(system, service)
+	if args[0] == "dry-run" {
+		_, _, err := verify(args)
+		if err == nil {
+			fmt.Println("verified bundle for", service)
+		}
+		return err
+	}
+	if args[0] != "install" && args[0] != "uninstall" {
+		return errors.New("unknown action")
+	}
+	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
+	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		return err
+	}
+	old, err := os.Readlink(base + "/current")
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	before, err := os.ReadFile(unitPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if before != nil && !bytes.Contains(before, []byte("ExecStart="+base+"/current/routerx-"+role+" ")) {
+		return errors.New("foreign service unit")
+	}
+	if args[0] == "uninstall" {
+		if before == nil {
+			return nil
+		}
+		if err = ctl("disable", "--now", service); err != nil {
+			return err
+		}
+		if err = os.Remove(unitPath); err != nil {
+			return err
+		}
+		if err = os.Remove(base + "/current"); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		fmt.Println("retained version history and credentials")
+		return ctl("daemon-reload")
+	}
+	binary, addr, err := verify(args)
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(base, 0755); err != nil {
+		return err
+	}
+	version := fmt.Sprintf("%s-%x", args[3], sha256.Sum256(binary))
+	dir := filepath.Join(base, version)
+	if err = os.MkdirAll(dir, 0755); err != nil {
+		return err
+	}
+	exe := filepath.Join(dir, "routerx-"+role)
+	next := unit(role, base, addr)
+	existing, _ := os.ReadFile(exe)
+	if old == version && bytes.Equal(existing, binary) && bytes.Equal(next, before) && ctl("is-active", "--quiet", service) == nil && ctl("is-enabled", "--quiet", service) == nil {
+		return nil
+	}
+	if err = atomic(exe, binary, 0755); err != nil {
+		return err
+	}
+	if err = switchVersion(base, version); err != nil {
+		return err
+	}
+	if err = atomic(unitPath, next, 0644); err == nil {
+		err = activate(service)
+	}
+	if err == nil {
+		return nil
+	}
+	fmt.Fprintln(os.Stderr, "activation failed, reverting")
+	if old != "" && before != nil {
+		if e := switchVersion(base, old); e != nil {
+			return errors.Join(err, e)
+		}
+		if e := atomic(unitPath, before, 0644); e != nil {
+			return errors.Join(err, e)
+		}
+		return errors.Join(err, activate(service))
+	}
+	stop := ctl("disable", "--now", service)
+	return errors.Join(err, stop, os.Remove(unitPath), os.Remove(base+"/current"), ctl("daemon-reload"))
 }
 
-func activate(name string)error{
- for _,op:=range [][]string{{"daemon-reload"},{"enable",name},{"restart",name}}{
-  if err:=ctl(op...);err!=nil{return err}
- }
- time.Sleep(1200*time.Millisecond)
- return ctl("is-active","--quiet",name)
+func activate(name string) error {
+	for _, op := range [][]string{{"daemon-reload"}, {"enable", name}, {"restart", name}} {
+		if err := ctl(op...); err != nil {
+			if op[0]!="restart" {return err}
+            // A sequence of explicit upgrades can exhaust the unit start burst.
+            // Never change its rate settings or retry general activation failures.
+            result,queryErr:=exec.Command("/usr/bin/systemctl","show","--property=Result","--value",name).Output()
+            if queryErr!=nil||strings.TrimSpace(string(result))!="start-limit-hit"{return err}
+            if resetErr:=ctl("reset-failed",name);resetErr!=nil{return errors.Join(err,resetErr)}
+            if retryErr:=ctl("restart",name);retryErr!=nil{return errors.Join(err,retryErr)}
+		}
+	}
+	time.Sleep(1200 * time.Millisecond)
+	return ctl("is-active", "--quiet", name)
 }
 
-func atomic(path string,b []byte,mode os.FileMode)error{
- f,err:=os.CreateTemp(filepath.Dir(path),".stage-*")
- if err!=nil{return err}
- defer os.Remove(f.Name())
- if _,err=f.Write(b);err==nil{err=f.Chmod(mode)}
- if err==nil{err=f.Sync()}
- closeErr:=f.Close()
- if err!=nil||closeErr!=nil{return errors.Join(err,closeErr)}
- return os.Rename(f.Name(),path)
+func atomic(path string, b []byte, mode os.FileMode) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".stage-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if _, err = f.Write(b); err == nil {
+		err = f.Chmod(mode)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil || closeErr != nil {
+		return errors.Join(err, closeErr)
+	}
+	return os.Rename(f.Name(), path)
 }
 
-func switchVersion(base,version string)error{
- dir,err:=os.MkdirTemp(base,".switch-*")
- if err!=nil{return err}
- defer os.Remove(dir)
- link:=dir+"/new"
- if err=os.Symlink(version,link);err!=nil{return err}
- defer os.Remove(link)
- return os.Rename(link,base+"/current")
+func switchVersion(base, version string) error {
+	dir, err := os.MkdirTemp(base, ".switch-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(dir)
+	link := dir + "/new"
+	if err = os.Symlink(version, link); err != nil {
+		return err
+	}
+	defer os.Remove(link)
+	return os.Rename(link, base+"/current")
 }
 
-func bounded(path string,max int64)([]byte,error){
- f,err:=os.Open(path)
- if err!=nil{return nil,err}
- defer f.Close()
- st,err:=f.Stat()
- if err!=nil||!st.Mode().IsRegular()||st.Size()>max{return nil,errors.New("invalid input file")}
- b,err:=io.ReadAll(io.LimitReader(f,max+1))
- if int64(len(b))>max{return nil,errors.New("oversized input")}
- return b,err
+func bounded(path string, max int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || !st.Mode().IsRegular() || st.Size() > max {
+		return nil, errors.New("invalid input file")
+	}
+	b, err := io.ReadAll(io.LimitReader(f, max+1))
+	if int64(len(b)) > max {
+		return nil, errors.New("oversized input")
+	}
+	return b, err
 }
 
-func verify(args []string)([]byte,netip.AddrPort,error){
- var zero netip.AddrPort
- bad:=errors.New("invalid bundle, signature, revision or configuration")
- if len(args)!=4||!revisionPattern.MatchString(args[3]){return nil,zero,bad}
- role,dir:=args[1],args[2]
- pub,e1:=bounded(config+"/release.pub",32)
- sums,e2:=bounded(dir+"/SHA256SUMS",1024)
- sig,e3:=bounded(dir+"/SHA256SUMS.sig",64)
- if e1!=nil||e2!=nil||e3!=nil||len(pub)!=32||!ed25519.Verify(pub,sums,sig){return nil,zero,bad}
- hashes:=map[string]string{}
- for _,line:=range strings.Split(strings.TrimSuffix(string(sums),"\n"),"\n"){
-  hash,file,ok:=strings.Cut(line,"  ")
-  if !ok||len(hash)!=64||hashes[file]!=""{return nil,zero,bad}
-  hashes[file]=hash
- }
- name:="routerx-"+role
- binary,err:=bounded(dir+"/"+name,128<<20)
- if err!=nil{return nil,zero,err}
- for file,b:=range map[string][]byte{name:binary,"revision":[]byte(args[3]+"\n")}{
-  got:=sha256.Sum256(b)
-  if hashes[file]!=hex.EncodeToString(got[:]){return nil,zero,bad}
- }
- for _,file:=range roles[role]{
-  if _,err=bounded(config+"/"+role+"/"+file,1<<20);err!=nil{return nil,zero,err}
- }
- bind,err:=bounded(config+"/"+role+"/bind",128)
- if err!=nil{return nil,zero,err}
- addr,err:=netip.ParseAddrPort(strings.TrimSpace(string(bind)))
- if err!=nil||addr.Port()==0||addr.Addr().Zone()!=""||!addr.Addr().IsLoopback(){return nil,zero,bad}
- return binary,addr,nil
+func verify(args []string) ([]byte, netip.AddrPort, error) {
+	var zero netip.AddrPort
+	bad := errors.New("invalid bundle, signature, revision or configuration")
+	if len(args) != 4 || !revisionPattern.MatchString(args[3]) {
+		return nil, zero, bad
+	}
+	role, dir := args[1], args[2]
+	pub, e1 := bounded(config+"/release.pub", 32)
+	sums, e2 := bounded(dir+"/SHA256SUMS", 1024)
+	sig, e3 := bounded(dir+"/SHA256SUMS.sig", 64)
+	if e1 != nil || e2 != nil || e3 != nil || len(pub) != 32 || !ed25519.Verify(pub, sums, sig) {
+		return nil, zero, bad
+	}
+	hashes := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSuffix(string(sums), "\n"), "\n") {
+		hash, file, ok := strings.Cut(line, "  ")
+		if !ok || len(hash) != 64 || hashes[file] != "" {
+			return nil, zero, bad
+		}
+		hashes[file] = hash
+	}
+	name := "routerx-" + role
+	binary, err := bounded(dir+"/"+name, 128<<20)
+	if err != nil {
+		return nil, zero, err
+	}
+	for file, b := range map[string][]byte{name: binary, "revision": []byte(args[3] + "\n")} {
+		got := sha256.Sum256(b)
+		if hashes[file] != hex.EncodeToString(got[:]) {
+			return nil, zero, bad
+		}
+	}
+	for _, file := range roles[role] {
+		if _, err = bounded(config+"/"+role+"/"+file, 1<<20); err != nil {
+			return nil, zero, err
+		}
+	}
+	bind, err := bounded(config+"/"+role+"/bind", 128)
+	if err != nil {
+		return nil, zero, err
+	}
+	addr, err := netip.ParseAddrPort(strings.TrimSpace(string(bind)))
+	if err != nil || addr.Port() == 0 || addr.Addr().Zone() != "" || !addr.Addr().IsLoopback() {
+		return nil, zero, bad
+	}
+	return binary, addr, nil
 }
+

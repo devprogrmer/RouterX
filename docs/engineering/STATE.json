@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "DEP-1",
   "branch": "main",
-  "current": "Windows service under hosted test. Installer recovery failed after rapid start sequence.",
-  "next_action": "Repair managed restart logic and inspect both workflows.",
-  "last_test": "49004924728 failed systemd start limit",
+  "current": "Bounded installer-managed retry and SCM qualification in flight.",
+  "next_action": "Check gh run list and inspect both jobs, pin Windows Cargo.lock.",
+  "last_test": "49004924728 repair failed after successful rollback",
   "blockers": [
     "DEP-1"
   ],

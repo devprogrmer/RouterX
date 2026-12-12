@@ -12,3 +12,4 @@
 - Two-hop transport under development. The ingress has a dedicated credential path and exit-only ALPN. Fixture assignments remain separate from control-plane tunnel actuation.
 - Added native routerx-install, lab snapshot issuer and hosted systemd test. No production changes. Test keys generated per run outside output directory.
 - Windows SCM service and hosted lifecycle fixture added independently of Linux installer. Single-image discovery is not game traffic authorization. Requires service-owned program directory, separate writable state folder and signed image binding.
+- Targeted systemd recovery for a verified bundle after a rate-limited manual restart. No unit rate settings changed. Windows service work remains separate.
