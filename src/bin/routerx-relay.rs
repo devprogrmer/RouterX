@@ -45,4 +45,3 @@ async fn main() -> Result<()> {
     endpoint.close(0u8.into(), b"shutdown");
     Ok(())
 }
-

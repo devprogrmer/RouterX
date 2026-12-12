@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Isolated standard hosted VM only. Never invoke against an existing installation.
+set -Eeuo pipefail
+umask 077
+[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+[[ -d /run/systemd/system ]]
+for file in /opt/routerx /etc/routerx /etc/systemd/system/routerx-control.service /etc/systemd/system/routerx-relay.service; do
+  if sudo test -e "$file"; then echo "refusing existing installation"; exit 1; fi
+done
+trap 'sudo journalctl -u routerx-control -u routerx-relay --no-pager -n 40' ERR
+work=$(mktemp -d)
+bash lab/pki.sh "$work"
+(cd control && go run ./cmd/labsnapshot "$work")
+"$LAB_GRANT" "$work" udp 192.0.2.1:5000
+mkdir "$work/state"
+openssl genpkey -algorithm ED25519 -out "$work/key"
+openssl pkey -in "$work/key" -pubout -outform DER | tail -c 32 > "$work/pub"
+sudo install -d -m700 /etc/routerx /etc/routerx/control /etc/routerx/relay
+sudo install -m600 "$work/pub" /etc/routerx/release.pub
+sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} /etc/routerx/control/
+sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} /etc/routerx/relay/
+echo 127.0.0.1:39500 | sudo tee /etc/routerx/control/bind >/dev/null
+echo 127.0.0.1:39501 | sudo tee /etc/routerx/relay/bind >/dev/null
+sign_bundle(){
+  (cd "$1" && sha256sum routerx-* revision > SHA256SUMS)
+  openssl pkeyutl -sign -inkey "$work/key" -rawin -in "$1/SHA256SUMS" -out "$1/SHA256SUMS.sig"
+}
+cp -r out "$work/good"
+sign_bundle "$work/good"
+installer="$PWD/out/routerx-install"
+run_installer(){
+  sudo "$installer" "$@"
+}
+sync_node(){
+  out/routerx-node-agent "$work/client" "$work/state" ci 127.0.0.1:39500 relay.routerx.test
+}
+must_reject(){
+  if run_installer "$@"; then echo "accepted invalid deployment"; exit 1; fi
+}
+run_installer dry-run control "$work/good" "$GITHUB_SHA"
+if sudo test -e /opt/routerx; then exit 1; fi
+must_reject install control "$work/good" 0000000000000000000000000000000000000000
+cp -r "$work/good" "$work/invalid"
+printf x >> "$work/invalid/routerx-control"
+must_reject install control "$work/invalid" "$GITHUB_SHA"
+cp "$work/good/routerx-control" "$work/invalid/"
+printf x >> "$work/invalid/SHA256SUMS.sig"
+must_reject install control "$work/invalid" "$GITHUB_SHA"
+run_installer install control "$work/good" "$GITHUB_SHA"
+sync_node
+pid=$(systemctl show -p MainPID --value routerx-control)
+run_installer install control "$work/good" "$GITHUB_SHA"
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-control)" ]]
+sudo systemctl restart routerx-control
+sync_node
+cp -r "$work/good" "$work/upgrade"
+next=$(printf '%s' "$GITHUB_SHA" | sha1sum | cut -d' ' -f1)
+echo "$next" > "$work/upgrade/revision"
+sign_bundle "$work/upgrade"
+run_installer install control "$work/upgrade" "$next"
+sync_node
+cp /usr/bin/false "$work/invalid/routerx-control"
+sign_bundle "$work/invalid"
+must_reject install control "$work/invalid" "$GITHUB_SHA"
+[[ "$(sudo readlink /opt/routerx/control/current)" == "$next-"* ]]
+sync_node
+sudo systemctl stop routerx-control
+run_installer install control "$work/upgrade" "$next"
+sync_node
+run_installer install relay "$work/good" "$GITHUB_SHA"
+sudo ss -lun | grep -F '127.0.0.1:39501'
+run_installer uninstall relay
+run_installer uninstall control
+for role in relay control; do
+  if systemctl is-active --quiet "routerx-$role" || sudo test -e "/etc/systemd/system/routerx-$role.service"; then exit 1; fi
+  sudo test -s "/etc/routerx/$role/key.$([[ $role == control ]] && echo pem || echo der)"
+done
+echo "systemd fresh install, idempotency, mTLS pull, revision switch, failure rollback, restart repair and removal passed"

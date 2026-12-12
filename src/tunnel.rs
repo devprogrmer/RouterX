@@ -48,8 +48,12 @@ fn transport() -> Arc<TransportConfig> {
     Arc::new(c)
 }
 
-pub fn server(bind: SocketAddr, dir: &Path, grant:&Grant) -> Result<Endpoint> {
-    let alpn=match grant.kind {Kind::ExitUdp=>EXIT_UDP,Kind::ExitTcp=>EXIT_TCP,_=>ALPN};
+pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
+    let alpn = match grant.kind {
+        Kind::ExitUdp => EXIT_UDP,
+        Kind::ExitTcp => EXIT_TCP,
+        _ => ALPN,
+    };
     let Identity { roots, cert, key } = identity(dir)?;
     let verifier = WebPkiClientVerifier::builder_with_provider(
         Arc::new(roots),
@@ -69,9 +73,14 @@ pub fn server(bind: SocketAddr, dir: &Path, grant:&Grant) -> Result<Endpoint> {
 }
 
 pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
-    dial(addr,name,dir,ALPN).await
+    dial(addr, name, dir, ALPN).await
 }
-async fn dial(addr:SocketAddr,name:&str,dir:&Path,alpn:&[u8])->Result<(Endpoint,Connection)>{
+async fn dial(
+    addr: SocketAddr,
+    name: &str,
+    dir: &Path,
+    alpn: &[u8],
+) -> Result<(Endpoint, Connection)> {
     let Identity { roots, cert, key } = identity(dir)?;
     let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),
@@ -107,7 +116,8 @@ pub async fn shared(grant: &Grant) -> Result<Option<Egress>> {
 pub async fn serve(
     incoming: quinn::Incoming,
     grant: Arc<Grant>,
-    shared: Option<Egress>, hop: std::path::PathBuf,
+    shared: Option<Egress>,
+    hop: std::path::PathBuf,
 ) -> Result<()> {
     let c = timeout(SETUP, incoming).await??;
     let certs = c
@@ -125,9 +135,11 @@ pub async fn serve(
     timeout(Duration::from_secs(ttl), async {
         match grant.kind {
             Kind::Redundant => shared.ok_or("no egress")?.join(&c).await,
-            Kind::TransitUdp|Kind::TransitTcp =>bridge(&c,grant.game,&hop,grant.kind==Kind::TransitTcp).await,
-            Kind::Udp|Kind::ExitUdp => udp(&c, grant.game).await,
-            Kind::Tcp|Kind::ExitTcp => tcp(&c, grant.game).await,
+            Kind::TransitUdp | Kind::TransitTcp => {
+                bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await
+            }
+            Kind::Udp | Kind::ExitUdp => udp(&c, grant.game).await,
+            Kind::Tcp | Kind::ExitTcp => tcp(&c, grant.game).await,
         }
     })
     .await?
@@ -182,32 +194,39 @@ async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
 
 // Transit only dials the signed next endpoint. Dedicated exit ALPN prevents
 // an ingress being used as the next ingress and forming a forwarding loop.
-const EXIT_UDP:&[u8]=b"routerx/exit-udp/1";
-const EXIT_TCP:&[u8]=b"routerx/exit-tcp/1";
+const EXIT_UDP: &[u8] = b"routerx/exit-udp/1";
+const EXIT_TCP: &[u8] = b"routerx/exit-tcp/1";
 
-async fn bridge(client:&Connection,target:SocketAddr,dir:&Path,is_tcp:bool)->Result<()> {
-    let name=fs::read_to_string(dir.join("server-name"))?;
-    let alpn=if is_tcp {EXIT_TCP}else{EXIT_UDP};
-    let (_endpoint,exit)=dial(target,name.trim(),dir,alpn).await?;
-    if is_tcp{
-        let (toward_player,from_player)=timeout(SETUP,client.accept_bi()).await??;
-        let (toward_game,from_game)=timeout(SETUP,exit.open_bi()).await??;
-        tokio::try_join!(pipe(from_player,toward_game),pipe(from_game,toward_player))?;
-        return Ok(())
+async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: bool) -> Result<()> {
+    let name = fs::read_to_string(dir.join("server-name"))?;
+    let alpn = if is_tcp { EXIT_TCP } else { EXIT_UDP };
+    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn).await?;
+    if is_tcp {
+        let (toward_player, from_player) = timeout(SETUP, client.accept_bi()).await??;
+        let (toward_game, from_game) = timeout(SETUP, exit.open_bi()).await??;
+        tokio::try_join!(
+            pipe(from_player, toward_game),
+            pipe(from_game, toward_player)
+        )?;
+        return Ok(());
     }
-    loop{
-        let (data,dest)=tokio::select!{
+    loop {
+        let (data, dest) = tokio::select! {
             data=client.read_datagram()=>(data?,&exit),
             data=exit.read_datagram()=>(data?,client),
         };
-        if data.len()>MAX_PACKET{return Err("oversize transit datagram".into())}
+        if data.len() > MAX_PACKET {
+            return Err("oversize transit datagram".into());
+        }
         dest.send_datagram(data)?;
     }
 }
 
-async fn pipe(mut from:quinn::RecvStream,mut to:quinn::SendStream)->Result<()>{
-    tokio::io::copy(&mut from,&mut to).await?;
+async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<()> {
+    tokio::io::copy(&mut from, &mut to).await?;
     to.finish()?;
-    if to.stopped().await?.is_some(){return Err("upstream reset".into())}
+    if to.stopped().await?.is_some() {
+        return Err("upstream reset".into());
+    }
     Ok(())
 }

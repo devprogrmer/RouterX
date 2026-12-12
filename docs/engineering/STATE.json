@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5F",
+  "phase": "M6I",
   "status": "in_progress",
-  "active_task": "M5F-03",
+  "active_task": "M6I-01",
   "branch": "main",
-  "current": "Added transit/exit modes and two-hop lab with separate client, relay and origin networks.",
-  "next_action": "Check transport job for exit source IP, response and half-close.",
-  "last_test": "8efe549 / 49004361294 checksums and routing tests passed",
+  "current": "Native installer and hosted systemd qualification. Two-hop transport passed.",
+  "next_action": "Review systemd job, repair failures and record artifact evidence.",
+  "last_test": "87fddd8 / 49004659369 two-hop TCP and UDP passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

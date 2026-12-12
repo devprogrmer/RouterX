@@ -57,9 +57,10 @@ jobs:
           mkdir -p out
           cargo build --locked --release --bin routerx-relay
           install -m755 target/release/routerx-relay out/
-          (cd control && go build -mod=readonly -trimpath -o ../out/ ./cmd/routerx-control ./cmd/routerx-node-agent)
+          (cd control && go build -mod=readonly -trimpath -o ../out/ ./cmd/routerx-control ./cmd/routerx-node-agent ./cmd/routerx-install)
           printf '%s\n' "$GITHUB_SHA" > out/revision
           (cd out && sha256sum routerx-* revision > SHA256SUMS && sha256sum -c SHA256SUMS)
+          bash lab/systemd.sh
           tar -czf routerx-linux-x86_64.tar.gz -C out .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[linux-binaries]')

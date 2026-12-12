@@ -10,3 +10,4 @@
 - Added control and single-pass agent binaries for signed assignment delivery. Sync authorization binds the authenticated certificate SPKI. Atomic Linux generation persistence uses private directory lock and fsync.
 - Added Rust scoring, cold start direct bias, cooldown and active egress constraints. Compare measured direct and impaired relay on same origin. Engineering-only Linux bundle requested via commit marker.
 - Two-hop transport under development. The ingress has a dedicated credential path and exit-only ALPN. Fixture assignments remain separate from control-plane tunnel actuation.
+- Added native routerx-install, lab snapshot issuer and hosted systemd test. No production changes. Test keys generated per run outside output directory.

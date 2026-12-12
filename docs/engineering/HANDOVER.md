@@ -1,7 +1,7 @@
-# Handover · main · M5F-03
+# Handover · main · M6I-01
 
-Added transit/exit modes and two-hop lab with separate client, relay and origin networks.
+Native installer and hosted systemd qualification. Two-hop transport passed.
 
-Next: Check transport job for exit source IP, response and half-close.
+Next: Review systemd job, repair failures and record artifact evidence.
 
-8efe549 / 49004361294 checksums and routing tests passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+87fddd8 / 49004659369 two-hop TCP and UDP passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

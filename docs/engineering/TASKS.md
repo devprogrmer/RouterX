@@ -29,3 +29,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M5F-02 one-time authenticated pull and persistent fence verified in 49004052902. M3B-01 in_progress, 100-observation quality windows and stable route decisions.
 - M5F-03 in_progress — transport two-hop forwarding, separate ingress and egress mTLS admission. Require actual UDP and TCP response via exit only.
 - M3B-01 verified for direct-vs-impaired and selector unit cases at 8efe549. ISP history, adaptive transport and integration in platform clients remain pending.
+- M5F-03 verified data path only at 87fddd8. M6I-01 in_progress, signed fixture verification, native systemd lifecycle and rollback for loopback profile.
