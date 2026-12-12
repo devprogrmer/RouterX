@@ -25,3 +25,4 @@
 - Added native routerx-link signed, time-bound Linux WireGuard links using wg, ip and nft in dedicated namespaces. Test actual relay traffic through a restricted adjacency.
 - Reconciled Android and WireGuard evidence. Pin Android lock including the new TLS dependency. Wait for namespace link teardown before checking both kernel resources.
 - Closed WG-1. Added emulator-only signed game and excluded twin probes with an origin isolated behind the real QUIC relay.
+- Android 49031049630 started. Added Go advisor for bounded path weights from numeric, aggregate telemetry. No external provider calls. Preparing commercial backend dependencies on hosted Linux.

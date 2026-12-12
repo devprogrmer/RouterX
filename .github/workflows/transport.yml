@@ -31,6 +31,10 @@ jobs:
           cache-dependency-path: control/go.sum
       - run: cargo fmt
       - run: gofmt -w control
+      - name: Resolve platform module graph for review
+        working-directory: control
+        run: |
+          go get github.com/jackc/pgx/v5/stdlib@v5.8.0 golang.org/x/crypto/argon2@v0.46.0
       - name: Control, Fabric, catalog and issuer
         working-directory: control
         run: |
@@ -73,3 +77,4 @@ jobs:
           path: routerx-linux-x86_64.tar.gz
           retention-days: 3
           if-no-files-found: error
+

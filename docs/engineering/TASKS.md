@@ -32,3 +32,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-01b verified build and denied-state subset. M4-01c positive instrumented VPN flow pending. WG-1 in_progress.
 - M1A-04b verified 49030551463. M4-01c in_progress, require 5 echoes, stable mapping, excluded app denial, UI confirmation and disconnect.
 
+- M5AI-01 in_progress, provider fixtures, strict routing decisions and deterministic fallback. M5C-01 preparing pinned PostgreSQL and password dependencies.
