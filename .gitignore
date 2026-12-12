@@ -16,3 +16,9 @@
 **/*.jks
 **/secrets/
 **/*.tfstate*
+**/*.der
+**/*.crt
+**/*.signed
+**/*.grant
+/out/
+/routerx-linux-*.tar.gz

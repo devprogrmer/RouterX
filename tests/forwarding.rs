@@ -92,6 +92,26 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
         assert_eq!(c.read_datagram().await?.as_ref(), bytes);
         latency.push(start.elapsed().as_micros());
     }
+    // The local path and the impaired relay target the same synthetic origin.
+    use routerx_core::routing::{Candidate, Decision, Path as Route, Selector};
+    let direct=UdpSocket::bind(host).await?;
+    direct.connect(game.local_addr()?).await?;
+    let mut baseline=[None;100];
+    for (index,sample) in baseline.iter_mut().enumerate(){
+        let payload=index.to_be_bytes();
+        let start=Instant::now();
+        direct.send(&payload).await?;
+        let (size,from)=game.recv_from(&mut buf).await?;
+        assert_eq!(from,direct.local_addr()?);
+        game.send_to(&buf[..size],from).await?;
+        let count=direct.recv(&mut buf).await?;
+        assert_eq!(&buf[..count],&payload);
+        *sample=Some(start.elapsed().as_micros().try_into()?);
+    }
+    let raw=Candidate{path:Route::Direct,measured_at:0,rtt_us:baseline,load_percent:0,extra_bytes_percent:0,compatible:true,warm:true};
+    let relayed=Candidate{path:Route::Relay{route:1,egress:1},rtt_us:std::array::from_fn(|i|Some(latency[i] as u32)),..raw};
+    println!("Measured direct {:?}, via QUIC {:?}",raw.metrics(),relayed.metrics());
+    assert_eq!(Selector::default().choose(0,&[relayed,raw],None,false,false),Decision::Use(Route::Direct));
     let jitter = latency
         .windows(2)
         .map(|w| w[0].abs_diff(w[1]))
@@ -232,3 +252,4 @@ async fn redundant(root: &Path) -> Result<()> {
     );
     Ok(())
 }
+

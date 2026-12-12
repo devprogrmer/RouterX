@@ -15,3 +15,9 @@
 **/secrets/**
 **/.terraform/**
 **/*.tfstate*
+**/*.pb.go
+**/vendor/**
+**/*.der
+**/*.crt
+**/*.signed
+**/*.grant

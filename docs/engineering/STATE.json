@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5F",
+  "phase": "M3B",
   "status": "in_progress",
-  "active_task": "M5F-02",
+  "active_task": "M3B-01",
   "branch": "main",
-  "current": "Added Sync service, node pull and durable Linux fence tests.",
-  "next_action": "Check CI for generated Go bindings, TLS RPC and interrupted state tests. Pin remote go.sum.",
-  "last_test": "759e178 / 49003829889 topology planner passed",
+  "current": "Rust route policy plus same-destination direct benchmark and engineering packaging.",
+  "next_action": "Inspect Actions score tests, binary artifact metadata and any failures.",
+  "last_test": "8d60274 / 49004052902 authenticated sync passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

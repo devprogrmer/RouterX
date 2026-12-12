@@ -26,3 +26,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M3A-01 verified for two emulated paths at 78c72c8. M1A-03 in_progress — bridge offline Go policy signer to Rust relay. M5F-01 next — generation-fenced Fabric planning.
 - M1A-03 verified in synthetic issuer/relay test at 8e0bbfc. M5F-01 in_progress, signed topology validation and reconciliation diff. Live RPC and actuation still pending.
 - M5F-01 graph diff verified 49003829889. M5F-02 in_progress — mTLS Sync, node key match, private disk fences across restarts. Still needs active links and enrollment.
+- M5F-02 one-time authenticated pull and persistent fence verified in 49004052902. M3B-01 in_progress, 100-observation quality windows and stable route decisions.

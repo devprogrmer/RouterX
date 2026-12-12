@@ -8,3 +8,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 78c72c8 · 49003408851 success. Independent veth links to one egress, 30 UDP round trips with forced primary outage for 10 rounds, no changed source mapping or repeated delivery. Synthetic only, full duplication in test. No physical independence claim.
 - 8e0bbfc · 49003613452 Go catalog race tests and Rust v4/v6 and dual-path lab passed with ephemeral Go-issued grants.
 - 759e178 · 49003829889 passed, including Fabric topology race tests (generation, quarantine, capacity, cycles, make-before-break plan).
+- 8d60274 · 49004052902 passed. Generated Go bindings, race-tested mTLS sync and negative peer and rollback checks, local-state interruption and corruption tests. Rust integration and lint repeated successfully.
