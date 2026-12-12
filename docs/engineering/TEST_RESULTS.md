@@ -42,3 +42,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - e0ac4f4 · Windows 49034062827 passed. Transport 49034062834 lab and clippy passed, packaging still pending at checkpoint.
 - 49034062834 · e0ac4f4 complete Transport and native Linux bundle passed, including 24/24 reconnect test and same UDP game address/port. Host or egress replacement remains unverified.
 - 0bcd5d1 · Desktop 49034328961 passed per-machine NSIS shell plus service integrity, SCM lifecycle, launch, exit and removal. Artifact 16642905597. 49034688165 Fabric namespace test and clippy passed, packaging under review.
+- 83f04ca · 49034688165 passed mTLS pair assignment, automatic link MTU repair, encrypted delivery, quarantine, stale policy refusal and clean teardown. Linux engineering artifact 16642401977. ebbe9cd · Windows service 49035003044 passed signed-profile activation via SCM, WFP and transport tests.

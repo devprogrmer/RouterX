@@ -1,7 +1,7 @@
-# Handover · main · M2-06
+# Handover · main · M5C-03
 
-Desktop connect and disconnect and explicit Windows service approval of current route.
+Connect mTLS device enrollment and entitlement to signed game grants.
 
-Next: Verify native service and package, distinguish IPC UI test from native delivery.
+Next: Check issuer tests, deployment and combined desktop package. Address residual coverage.
 
-49034328961 passed. Fabric 49034688165 namespace checks passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49034688165 and 49035003044 passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

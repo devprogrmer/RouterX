@@ -37,3 +37,4 @@
 - Added native SCM management via installer-only command-line modes, no privileged WebView command. Restrict elevated setup to Program Files. Linux and Windows signing remain external release gates.
 - Added watch mode for Fabric node agent, signed bidirectional assignment validation, per-node mTLS credentials, child lease expiry and drift recovery. Added live namespace assertions for controller-only quarantine and stale generation rollback.
 - Added OS-authorized SCM connect/disconnect and a desktop status projection. A route is bound to the detected PID and signed grant revision, and remains idle until requested.
+- Added native device registration with proof of certificate possession and catalog-backed admission with a single account-lock transaction. An expired subscription or invalid game rule cannot create a usable game grant.

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M5C",
   "status": "in_progress",
-  "active_task": "M2-06",
+  "active_task": "M5C-03",
   "branch": "main",
-  "current": "Desktop connect and disconnect and explicit Windows service approval of current route.",
-  "next_action": "Verify native service and package, distinguish IPC UI test from native delivery.",
-  "last_test": "49034328961 passed. Fabric 49034688165 namespace checks passed.",
+  "current": "Connect mTLS device enrollment and entitlement to signed game grants.",
+  "next_action": "Check issuer tests, deployment and combined desktop package. Address residual coverage.",
+  "last_test": "49034688165 and 49035003044 passed.",
   "blockers": [
     "SEC-2"
   ],

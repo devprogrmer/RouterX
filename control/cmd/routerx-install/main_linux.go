@@ -31,6 +31,9 @@ var roles = map[string][]string{
 }
 
 func main() {
+ if _,err:=os.Lstat(config+"/platform/issuer.seed");err==nil{
+ roles["platform"]=append(roles["platform"],"issuer.seed","catalog.pub","catalog.version","catalog.signed")
+ }
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -276,3 +279,4 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+

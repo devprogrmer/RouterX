@@ -25,6 +25,7 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ issuer *issuer
 	db    *sql.DB
 	model advisor.Provider
 	slots chan struct{}
@@ -46,7 +47,7 @@ func Open(ctx context.Context, dsn string, model advisor.Provider) (*Store, erro
 		db.Close()
 		return nil, err
 	}
-	return &Store{db, model, make(chan struct{}, 3)}, nil
+	return &Store{db:db, model:model, slots:make(chan struct{}, 3)}, nil
 }
 func (s *Store) Close() error { return s.db.Close() }
 
@@ -234,3 +235,4 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 		return fn(tx, a)
 	})
 }
+

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+ "encoding/hex"
 	"io"
 	"mime"
 	"net"
@@ -42,6 +43,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Game,Region,Category,Transport,Application string
 	Name, Password, Recovery, Referral, Device, Plan, Discount, Text, Pair string
 	Target, Revision, Toman                                                int64
 	Days, Seats, Percent                                                   int
@@ -104,12 +106,20 @@ func (s *Store) Handler() http.Handler {
 			result = map[string]string{"recovery": code}
 		case "login":
 			raw, err = s.login(ctx, input.Name, input.Password)
-		case "lease":
+		case "lease","device","admission":
 			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
 				w.WriteHeader(403)
 				return
 			}
-			result, err = s.Acquire(ctx, raw, [32]byte(digest(string(r.TLS.PeerCertificates[0].Raw))))
+			leaf:=r.TLS.PeerCertificates[0]
+ key:=digest(string(leaf.Raw))
+ switch op{
+ case "admission": result,err=s.admit(ctx,raw,leaf,input)
+ case "device":
+ if input.Device!=""{w.WriteHeader(403);return}
+ err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{return device(ctx,tx,a,hex.EncodeToString(key),false)})
+ default:result,err=s.Acquire(ctx,raw,[32]byte(key))
+ }
 		default:
 			err = s.authorized(ctx, raw, strings.HasPrefix(op, "admin-"), func(tx *sql.Tx, a account) error {
 				var e error
@@ -141,7 +151,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return true, err
 	case "me":
 		return a, nil
-	case "device", "revoke":
+	case "revoke":
 		return true, device(ctx, tx, a, p.Device, op == "revoke")
 	case "order":
 		id, price, err := order(ctx, tx, a, p.Plan, p.Discount)
@@ -236,4 +246,5 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	}
 	return out, nil
 }
+
 

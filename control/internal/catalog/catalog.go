@@ -53,7 +53,11 @@ func valid(r Rule) bool {
 // Issue receives the authenticated identity and current revision from the trusted
 // control plane. The request never chooses a target, lifetime or signing key.
 func Issue(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, revision uint64, req Request, now time.Time) ([]byte, error) {
-	if len(root) != ed25519.PublicKeySize || len(signer) != ed25519.PrivateKeySize ||
+	return IssueUntil(signed,root,signer,revision,req,now,now.Add(5*time.Minute))
+}
+
+func IssueUntil(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, revision uint64, req Request, now, until time.Time) ([]byte,error){
+ if until.Unix()<=now.Unix() || len(root) != ed25519.PublicKeySize || len(signer) != ed25519.PrivateKeySize ||
 		len(signed) <= ed25519.SignatureSize || len(signed) > 1<<20 || req.Peer == [32]byte{} || revision == 0 {
 		return nil, Denied
 	}
@@ -87,9 +91,10 @@ func Issue(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, rev
 	if !selected.IsValid() {
 		return nil, Denied
 	}
-	expires := min(now.Add(5*time.Minute).Unix(), policy.Expires)
+	expires := min(now.Add(5*time.Minute).Unix(), policy.Expires,until.Unix())
 	body := fmt.Appendf(req.Peer[:], "routerx/game/1 %s %s %d", req.Transport, selected, expires)
 	return append(body, ed25519.Sign(signer, body)...), nil
 }
 
 func Fingerprint(leafDER []byte) [32]byte { return sha256.Sum256(leafDER) }
+

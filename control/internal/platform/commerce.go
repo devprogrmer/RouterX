@@ -105,13 +105,9 @@ type Lease struct {
 func (s *Store) Acquire(ctx context.Context, session string, device [32]byte) (Lease, error) {
 	var v Lease
 	err := s.authorized(ctx, session, false, func(tx *sql.Tx, a account) error {
-		v.ID = token()
-		return tx.QueryRowContext(ctx, `INSERT INTO rx_leases(id,account,device,expires)
- SELECT $1,$2,$3,least($4::timestamptz,clock_timestamp()+interval '5 minutes')
- WHERE $4::timestamptz>clock_timestamp()
- AND EXISTS(SELECT FROM rx_devices WHERE fingerprint=$3 AND account=$2 AND NOT revoked)
- AND (SELECT count(*) FROM rx_leases WHERE account=$2 AND expires>clock_timestamp())<$5
- RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
+		var e error
+ v,e=reserve(ctx,tx,a,device)
+ return e
 	})
 	if err != nil {
 		return Lease{}, denied
@@ -128,4 +124,16 @@ func (s *Store) Usage(ctx context.Context, id string, received, sent int64) erro
 	var ack string
 	return s.db.QueryRowContext(ctx, `UPDATE rx_leases SET received=greatest(received,$1),sent=greatest(sent,$2)
  WHERE id=$3 RETURNING id`, received, sent, id).Scan(&ack)
+}
+
+func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,error){
+ var v Lease
+ v.ID = token()
+		err:=tx.QueryRowContext(ctx, `INSERT INTO rx_leases(id,account,device,expires)
+ SELECT $1,$2,$3,least($4::timestamptz,clock_timestamp()+interval '5 minutes')
+ WHERE $4::timestamptz>clock_timestamp()
+ AND EXISTS(SELECT FROM rx_devices WHERE fingerprint=$3 AND account=$2 AND NOT revoked)
+ AND (SELECT count(*) FROM rx_leases WHERE account=$2 AND expires>clock_timestamp())<$5
+ RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
+ return v,err
 }

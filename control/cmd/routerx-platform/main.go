@@ -93,7 +93,10 @@ func run() error {
 		}
 		return file.Sync()
 	}
-	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
+	if _,err:=os.Stat(filepath.Join(dir,"issuer.seed"));err==nil{
+ if err=s.ConfigureCatalog(dir);err!=nil{return err}
+ }else if !errors.Is(err,os.ErrNotExist){return err}
+ cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
 	if err != nil {
 		return err
 	}
@@ -121,3 +124,4 @@ func run() error {
 		return err
 	}
 }
+
