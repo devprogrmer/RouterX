@@ -28,3 +28,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 2d77469 · 49031549208 passed native PostgreSQL, concurrent payment retries and twelve contenders for one seat, device denial, usage idempotency, code rotation and session invalidation, race detector and transport regression.
 - 49031549160 · 2d77469 verified Android 5/5, separate app denial, stable egress, visible confirmation, user disconnect and OS TUN disappearance. Engineering artifact 16640434044.
 - 49031875389 · bc7a011 verified role isolation over HTTPS, support, routing weight revision checks and rollback. Linux engineering artifact 16641119376 includes platform. Native install/upgrade/health/uninstall verified with isolated PostgreSQL and temporary signing material.
+- d905a9e · 49032308166 passed web build and API tests. Browser stopped at TLS handshake because the Ed25519 test leaf was unsupported by runner Chrome.

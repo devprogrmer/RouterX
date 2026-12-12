@@ -16,3 +16,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WG-1 resolved in 49030551463. Wait for the agent to finish teardown before querying the namespace.
 - AND-2 · 49031049630 disconnect left the active service bound, waiting for onDestroy to release its own TUN.
 - AND-2 closed 49031549160. The bound worker now relinquishes the fd before destruction. Verified with the Android OS interface list.
+- WEB-1 in_progress, supply separate P-256 web-facing test credentials. Retain TLS 1.3 and CA-verified health probe.

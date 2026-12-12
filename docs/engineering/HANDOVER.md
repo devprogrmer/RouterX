@@ -1,7 +1,7 @@
-# Handover · main · M6W-01
+# Handover · main · WEB-1
 
-Bilingual web console with live player and operator workflows on native platform.
+Browser certificate interoperability.
 
-Next: Review hosted browser flow and screenshots. Keep qualification separate from production and field gates.
+Next: Inspect Playwright and native bundle, implement scoped Windows WFP controls.
 
-49031549160 and 49031875389 passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49032308166 failed browser handshake. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
