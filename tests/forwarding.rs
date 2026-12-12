@@ -199,6 +199,7 @@ async fn binary_forwarding() -> Result<()> {
         .await??;
     }
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     Ok(())
 }
@@ -320,3 +321,46 @@ async fn two_hop(root: &Path) -> Result<()> {
     println!("Two-hop mTLS: UDP 20/20 and TCP FIN response arrived from isolated exit");
     Ok(())
 }
+async fn parity_delivery(root:&Path)->Result<()> {
+    use routerx_core::fec::{Leg,Scheduler};
+    use std::collections::BTreeSet;
+    let game=UdpSocket::bind("203.0.113.1:0").await?;
+    let _relay=launch(root,"0.0.0.0:39120".parse()?,"adaptive",game.local_addr()?)?;
+    let client=root.join("client");
+    let name="relay.routerx.test";
+    let entry="192.0.2.2:39120".parse()?;
+    assert!(tunnel::connect(entry,name,&client).await.is_err());
+    let (_e1,a)=tunnel::connect_adaptive(entry,name,&client).await?;
+    let (_e2,b)=tunnel::connect_adaptive("198.51.100.2:39120".parse()?,name,&client).await?;
+    let mut scheduler=Scheduler::default();
+    let mut buf=[0;512];
+    let mut endpoint=None;
+    let mut totals=[0;2];
+    let mut overhead=0;
+    for block in 0..10u8{
+        let repair=block>=5;
+        let mut expected=BTreeSet::new();
+        for index in 0..4 {
+            let value=block*4+index;
+            let data=[value;64];
+            let out=scheduler.schedule(&data,[Leg{rtt_ms:8,loss_per_mille:10,..Default::default()};2],true,!repair)?;
+            // Deterministically erase one original before QUIC on both trials.
+            if index!=block%4 {a.send_datagram(out.packet)?;}
+            if index!=block%4 || repair{expected.insert(value);}
+            if let Some(extra)=out.repair{overhead+=extra.len();b.send_datagram(extra)?;}
+        }
+        while !expected.is_empty(){
+            let (n,from)=timeout(Duration::from_secs(1),game.recv_from(&mut buf)).await??;
+            assert_eq!(endpoint.get_or_insert(from),&from);
+            assert_eq!(&buf[..n],&[buf[0];64]);
+            assert!(expected.remove(&buf[0]));
+            totals[usize::from(repair)]+=1;
+        }
+    }
+    assert!(timeout(Duration::from_millis(100),game.recv_from(&mut buf)).await.is_err());
+    assert_eq!(totals,[15,20]);
+    assert!(overhead*100<=35*72*20);
+    println!("Equal erasures, no parity {}/20, parity {}/20, repair bytes {overhead}/1440",totals[0],totals[1]);
+    Ok(())
+}
+

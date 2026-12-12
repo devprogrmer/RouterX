@@ -53,7 +53,7 @@ pub fn frame(seq: u64, data: &[u8]) -> Result<Bytes> {
 pub struct Egress(mpsc::Sender<(Connection, Bytes)>);
 
 impl Egress {
-    pub async fn start(game: SocketAddr) -> Result<Self> {
+    pub async fn start(game: SocketAddr, adaptive:bool) -> Result<Self> {
         let socket = UdpSocket::bind(if game.is_ipv4() {
             "0.0.0.0:0"
         } else {
@@ -63,7 +63,7 @@ impl Egress {
         socket.connect(game).await?;
         let (tx, rx) = mpsc::channel(128);
         tokio::spawn(async move {
-            if forward(socket, rx).await.is_err() {
+            if forward(socket, rx,adaptive).await.is_err() {
                 eprintln!("egress stopped");
             }
         });
@@ -81,8 +81,10 @@ impl Egress {
     }
 }
 
-async fn forward(socket: UdpSocket, mut rx: mpsc::Receiver<(Connection, Bytes)>) -> Result<()> {
+async fn forward(socket: UdpSocket, mut rx: mpsc::Receiver<(Connection, Bytes)>,adaptive:bool) -> Result<()> {
     let mut seq = 0u64;
+    let mut decoder=crate::fec::Decoder::default();
+    let mut scheduler=crate::fec::Scheduler::default();
     let mut paths: Vec<Connection> = Vec::with_capacity(2);
     let mut window = Window::default();
     let mut reply = [0; MAX_PACKET + 1];
@@ -95,11 +97,39 @@ async fn forward(socket: UdpSocket, mut rx: mpsc::Receiver<(Connection, Bytes)>)
                     if paths.len()>=2 {path.close(1u8.into(),b"path limit");continue}
                     paths.push(path);
                 }
-                if let Some(data)=window.decode(packet){socket.send(&data).await?;}
+                if adaptive{
+                    for data in decoder.receive(packet,std::time::Instant::now()){socket.send(&data).await?;}
+                }else if let Some(data)=window.decode(packet){socket.send(&data).await?;}
             }
             n=socket.recv(&mut reply)=>{
                 let n=n?;
                 if n>MAX_PACKET {continue}
+                if adaptive{
+                    paths.retain(|p|p.close_reason().is_none());
+                    if paths.is_empty() || n>crate::fec::LIMIT {continue}
+                    let legs=std::array::from_fn(|i|match paths.get(i){
+                        None=>crate::fec::Leg{down:true,..Default::default()},
+                        Some(c)=>{
+                            let stats=c.stats().path;
+                            crate::fec::Leg{
+                                rtt_ms:stats.rtt.as_millis().min(60000) as u32,
+                                loss_per_mille:(stats.lost_packets.saturating_mul(1000)/stats.sent_packets.max(1)).min(1000) as u32,
+                                congested:c.datagram_send_buffer_space()<2*MAX_PACKET,
+                                down:false,
+                            }
+                        }
+                    });
+                    // A distinct remote address is necessary but does not establish physical independence.
+                    let distinct=paths.len()==2 && paths[0].remote_address().ip()!=paths[1].remote_address().ip();
+                    let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
+                    if let Some(repair)=dispatch.repair{
+                        let _=paths[1-dispatch.primary].send_datagram(repair);
+                    }
+                    if paths[dispatch.primary].send_datagram(dispatch.packet.clone()).is_err()&&paths.len()==2{
+                        let _=paths[1-dispatch.primary].send_datagram(dispatch.packet);
+                    }
+                    continue;
+                }
                 let packet=frame(seq,&reply[..n])?;
                 seq=seq.checked_add(1).ok_or("sequence exhausted")?;
                 paths.retain(|p|p.send_datagram(packet.clone()).is_ok());
@@ -123,3 +153,4 @@ mod tests {
         assert!(frame(0, &[0; MAX_PACKET + 1]).is_err());
     }
 }
+

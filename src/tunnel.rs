@@ -18,6 +18,7 @@ use tokio::{
 };
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
+const ADAPTIVE:&[u8]=b"routerx/adaptive/1";
 const ALPN: &[u8] = b"routerx/1";
 pub const MAX_PACKET: usize = 1150;
 const SETUP: Duration = Duration::from_secs(5);
@@ -52,6 +53,7 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
     let alpn = match grant.kind {
         Kind::ExitUdp => EXIT_UDP,
         Kind::ExitTcp => EXIT_TCP,
+        Kind::Adaptive=>ADAPTIVE,
         _ => ALPN,
     };
     let Identity { roots, cert, key } = identity(dir)?;
@@ -77,6 +79,9 @@ pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoi
 }
 pub async fn connect_protected(addr:SocketAddr,name:&str,dir:&Path,socket:std::net::UdpSocket)->Result<(Endpoint,Connection)>{
     dial(addr,name,dir,ALPN,Some(socket)).await
+}
+pub async fn connect_adaptive(addr: SocketAddr, name:&str,dir:&Path)->Result<(Endpoint,Connection)>{
+    dial(addr,name,dir,ADAPTIVE,None).await
 }
 async fn dial(
     addr: SocketAddr,
@@ -114,8 +119,8 @@ fn wildcard(addr: SocketAddr) -> SocketAddr {
 
 use crate::multipath::Egress;
 pub async fn shared(grant: &Grant) -> Result<Option<Egress>> {
-    if grant.kind == Kind::Redundant {
-        Ok(Some(Egress::start(grant.game).await?))
+    if matches!(grant.kind,Kind::Redundant|Kind::Adaptive) {
+        Ok(Some(Egress::start(grant.game,grant.kind==Kind::Adaptive).await?))
     } else {
         Ok(None)
     }
@@ -141,7 +146,7 @@ pub async fn serve(
     }
     timeout(Duration::from_secs(ttl), async {
         match grant.kind {
-            Kind::Redundant => shared.ok_or("no egress")?.join(&c).await,
+            Kind::Redundant|Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
             Kind::TransitUdp | Kind::TransitTcp => {
                 bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await
             }
@@ -237,4 +242,5 @@ async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<
     }
     Ok(())
 }
+
 

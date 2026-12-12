@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub enum Kind {
     Tcp,
     Udp,
-    Redundant,
+    Redundant,Adaptive,
     TransitUdp,
     TransitTcp,
     ExitUdp,
@@ -46,7 +46,7 @@ impl Grant {
             "transit-tcp" => Kind::TransitTcp,
             "exit-udp" => Kind::ExitUdp,
             "exit-tcp" => Kind::ExitTcp,
-            "redundant" => Kind::Redundant,
+            "redundant" => Kind::Redundant, "adaptive"=>Kind::Adaptive,
             _ => return None,
         };
         let game: SocketAddr = f.next()?.parse().ok()?;
@@ -104,3 +104,4 @@ mod tests {
         }
     }
 }
+

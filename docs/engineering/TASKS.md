@@ -26,3 +26,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 |M6 / M7|Full UI, administration, website, installer expansion, security, performance and release|pending|see ROADMAP.md and RELEASE_GATES.md|
 - M4-01a in_progress, Rust packet adapter and QUIC on OS-protected sockets. Exercise checksum corruption, truncation, unrelated flow and round trips.
 - M4-01b in_progress, signed Android /32 UDP forwarding, JNI, APK and AAB, denied-profile emulator lifecycle.
+- M2-03 and M4-01a verified in 49008984679 and 49009135129. M3A-02 in_progress for game datagrams, AND-1 pending.

@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M3A/M4",
   "status": "in_progress",
-  "active_task": "M4-01b",
+  "active_task": "M3A-02",
   "branch": "main",
-  "current": "Native Android source, debug APK and release AAB jobs, emulator lifecycle tests.",
-  "next_action": "Inspect Android NDK, Gradle and emulator failures. Retrieve small remote dependency metadata only.",
-  "last_test": "49006032550 passed desktop, new runs pending",
-  "blockers": [],
+  "current": "Adaptive UDP/FEC and Android qualification in flight.",
+  "next_action": "Inspect Android and transport Actions, resolve AND-1.",
+  "last_test": "49008984679 desktop and 49009135129 Rust passed",
+  "blockers": [
+    "AND-1"
+  ],
   "updated_at": "2026-12-12"
 }

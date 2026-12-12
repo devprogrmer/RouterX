@@ -17,3 +17,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 310e3d2 · 49005502839 locked Windows service passed. 52fb323 · 49005793330 Playwright FA/EN and keyboard checks passed, screenshots reviewed. Desktop packaging failed Tauri API minor version mismatch (Rust 2.12.7 vs JS 2.13.0).
 - 9ef5dba · 49006032550 verified success via GitHub CLI. Playwright, locked NSIS packaging, Rust tests, native install/launch/close/uninstall and upload passed. Artifact 16630735740, Actions SHA256 06220cffc3f224d45f69c8057a84de90d302f3daee1195f28e969cf66bf23da1. Separate service, discovery only. No live interception claim.
 - a9ac540 · 49009135129 Rust IP adapter checks queued. Android JNI build and emulator tests pending.
+- c045d1d · 49008984679 locked desktop installation and UI passed, artifact 16631488611. a9ac540 · 49009135129 Rust IP adapter plus existing transport checks passed. Android 49009310773 native step failed, pending logs.

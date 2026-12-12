@@ -10,3 +10,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - DEP-1 resolved a796380 · 49005273883. Repair succeeded with managed single retry. No service rate-limit settings changed.
 - UI-1 Tauri mismatched versions blocked NSIS. Restrict JavaScript API to 2.12.x and lock Rust.
 - UI-1 resolved in 49006032550 with JS API 2.12.5 and Rust runtime 2.12.7.
+- AND-1 Android native build failed in 49009310773. Inspect complete workflow logs including independent Gradle output.

@@ -14,3 +14,6 @@ Proposed RPC envelope in api/routerx/v1. Node identity must match the transport 
 ## Two-hop transport
 
 A transit-udp or transit-tcp grant pins one game client to a specific relay socket. The ingress uses a separate hop credential directory and a trusted server-name file. Only an exit-udp or exit-tcp listener accepts the corresponding routerx/exit-udp/1 or routerx/exit-tcp/1 ALPN. Exit grants bind the ingress leaf to one origin. No node links are issued by the game catalog. The two-hop fixture uses separate transient signing keys. Live Fabric provisioning and continuous reconciliation remain separate acceptance gates.
+## Adaptive datagram profile
+
+Only an adaptive grant negotiates routerx/adaptive/1. Sequence numbers occupy 63 bits. Bit 63 identifies parity over an aligned block of four, with XOR of the four big-endian payload lengths and zero-padded data. Payload maximum 1148 bytes. Keep original frames unordered for latency, reject late reconstructions after 100ms, 32 retained blocks. Loss below 5 per mille disables repair. From 5 to 79 use parity, above that selectively duplicate. Cap repair bytes to 35% with one-frame credit. Low data and non-diverse legs suppress repair. Current return path uses QUIC cumulative loss, RTT and available send buffer. Different IPs do not establish physical independence.
