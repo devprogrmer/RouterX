@@ -1,0 +1,9 @@
+# Windows engineering profile
+
+SCM owns RouterXService. Place the service in a machine administrator-controlled directory. Test fixture permissions are only appropriate on the disposable hosted VM. Serve one short-lived signed image hint per installation for now. Hint bytes are domain routerx/windows-image/1 with trailing NUL, expiry (u64 big endian), SHA256 of the file, UTF-8 absolute path and a final 64-byte Ed25519 signature. Check expiry and signature on every scan, cache successful discovery by profile, PID and creation time, discard on exit. This is a discovery hint only. Validate live process identity again at WFP classification. Never grant a route from a PID report.
+
+The desktop runs unprivileged from a separate per-user Tauri NSIS installer. Main window only. Read-only typed IPC queries SCM for service state and reads a bounded discovery report beside the registered binary if running. Treat missing reports as unavailable. Never accept a path, service command or shell input from WebView. No remote content. Visibility change pauses updates. Closing the window leaves the service alone. A later protected command pipe must validate session SID and independent signed catalog authority before any flow is enabled.
+
+UI has separate discovery and game routing states. Never imply detection means accelerated. Persian RTL and English LTR with saved preferences. Hosted checks must include both languages, offline and service states, installation and removal. Field driver signing and real game tests are separate.
+
+References: [Microsoft ALE](https://learn.microsoft.com/en-us/windows/win32/fwp/application-layer-enforcement--ale-), [SCM transitions](https://learn.microsoft.com/en-us/windows/win32/services/service-status-transitions), [Tauri capabilities](https://v2.tauri.app/security/capabilities/), [Tauri IPC](https://v2.tauri.app/develop/calling-rust/), [NSIS](https://v2.tauri.app/distribute/windows-installer/).

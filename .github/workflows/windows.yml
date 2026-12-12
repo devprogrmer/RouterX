@@ -22,22 +22,13 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup show active-toolchain
-      - run: cargo generate-lockfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
             ~/.cargo/registry
             windows/service/target
           key: windows-service-v1-${{ hashFiles('windows/service/Cargo.lock','windows/service/Cargo.toml') }}
-      - run: cargo fmt
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: windows-source
-          path: |
-            windows/service/Cargo.lock
-            windows/service/src
-            windows/service/examples
-          retention-days: 1
+      - run: cargo fmt --check
       - run: cargo build --locked --release --bins --examples
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: ./qualify.ps1

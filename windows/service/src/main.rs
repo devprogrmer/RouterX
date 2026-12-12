@@ -1,49 +1,73 @@
 use routerx_service::Discovery;
-use std::{ffi::OsString,sync::mpsc,time::Duration,fs};
-use windows_service::{define_windows_service,service_dispatcher,service::{ServiceControl,ServiceControlAccept,ServiceExitCode,ServiceState,ServiceStatus,ServiceType},service_control_handler::{self,ServiceControlHandlerResult}};
+use std::{ffi::OsString, fs, sync::mpsc, time::Duration};
+use windows_service::{
+    define_windows_service,
+    service::{
+        ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus,
+        ServiceType,
+    },
+    service_control_handler::{self, ServiceControlHandlerResult},
+    service_dispatcher,
+};
 
-const NAME:&str="RouterXService";
-define_windows_service!(entry,service_main);
+const NAME: &str = "RouterXService";
+define_windows_service!(entry, service_main);
 
-fn main()->windows_service::Result<()>{
-    service_dispatcher::start(NAME,entry)
+fn main() -> windows_service::Result<()> {
+    service_dispatcher::start(NAME, entry)
 }
 
-fn service_main(_:Vec<OsString>){
-    let _=run();
+fn service_main(_: Vec<OsString>) {
+    let _ = run();
 }
 
-fn run()->Result<(),Box<dyn std::error::Error>>{
-    let (sender,stop)=mpsc::sync_channel(1);
-    let handler=service_control_handler::register(NAME,move|control|match control{
-        ServiceControl::Stop|ServiceControl::Shutdown=>{
-            let _=sender.try_send(());
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let (sender, stop) = mpsc::sync_channel(1);
+    let handler = service_control_handler::register(NAME, move |control| match control {
+        ServiceControl::Stop | ServiceControl::Shutdown => {
+            let _ = sender.try_send(());
             ServiceControlHandlerResult::NoError
         }
-        ServiceControl::Interrogate=>ServiceControlHandlerResult::NoError,
-        _=>ServiceControlHandlerResult::NotImplemented,
+        ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
+        _ => ServiceControlHandlerResult::NotImplemented,
     })?;
-    let status=|state,accepted|handler.set_service_status(ServiceStatus{
-        service_type:ServiceType::OWN_PROCESS,current_state:state,
-        controls_accepted:accepted,exit_code:ServiceExitCode::Win32(0),
-        checkpoint:0,wait_hint:Duration::ZERO,process_id:None,
-    });
-    let exe=std::env::current_exe()?;
-    let root=exe.parent().ok_or("missing installation directory")?;
-    let report=root.join("state").join("discovery");
-    let mut detector=Discovery::default();
-    status(ServiceState::Running,ServiceControlAccept::STOP|ServiceControlAccept::SHUTDOWN)?;
-    let mut last=None;
-    loop{
-        let found=detector.detected(root);
-        if last!=Some(found){
-            let text=found.map_or_else(||"idle".to_string(),|pid|format!("detected {pid}"));
-            if fs::write(&report,text).is_ok(){last=Some(found)}
+    let status = |state, accepted| {
+        handler.set_service_status(ServiceStatus {
+            service_type: ServiceType::OWN_PROCESS,
+            current_state: state,
+            controls_accepted: accepted,
+            exit_code: ServiceExitCode::Win32(0),
+            checkpoint: 0,
+            wait_hint: Duration::ZERO,
+            process_id: None,
+        })
+    };
+    let exe = std::env::current_exe()?;
+    let root = exe.parent().ok_or("missing installation directory")?;
+    let report = root.join("state").join("discovery");
+    let mut detector = Discovery::default();
+    status(
+        ServiceState::Running,
+        ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
+    )?;
+    let mut last = None;
+    loop {
+        let found = detector.detected(root);
+        if last != Some(found) {
+            let text = found.map_or_else(|| "idle".to_string(), |pid| format!("detected {pid}"));
+            if fs::write(&report, text).is_ok() {
+                last = Some(found)
+            }
         }
-        if !matches!(stop.recv_timeout(Duration::from_secs(1)),Err(mpsc::RecvTimeoutError::Timeout)){break}
+        if !matches!(
+            stop.recv_timeout(Duration::from_secs(1)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
+            break;
+        }
     }
-    status(ServiceState::StopPending,ServiceControlAccept::empty())?;
-    let _=fs::remove_file(report);
-    status(ServiceState::Stopped,ServiceControlAccept::empty())?;
+    status(ServiceState::StopPending, ServiceControlAccept::empty())?;
+    let _ = fs::remove_file(report);
+    status(ServiceState::Stopped, ServiceControlAccept::empty())?;
     Ok(())
 }
