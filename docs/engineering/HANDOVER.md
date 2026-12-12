@@ -1,7 +1,7 @@
-# Handover · main · M3B-01
+# Handover · main · M5F-03
 
-Rust route policy plus same-destination direct benchmark and engineering packaging.
+Added transit/exit modes and two-hop lab with separate client, relay and origin networks.
 
-Next: Inspect Actions score tests, binary artifact metadata and any failures.
+Next: Check transport job for exit source IP, response and half-close.
 
-8d60274 / 49004052902 authenticated sync passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+8efe549 / 49004361294 checksums and routing tests passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

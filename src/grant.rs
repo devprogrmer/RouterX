@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub enum Kind {
     Tcp,
     Udp,
-    Redundant,
+    Redundant, TransitUdp, TransitTcp, ExitUdp, ExitTcp,
 }
 
 #[derive(Debug)]
@@ -38,6 +38,8 @@ impl Grant {
         let kind = match f.next()? {
             "tcp" => Kind::Tcp,
             "udp" => Kind::Udp,
+            "transit-udp"=>Kind::TransitUdp,"transit-tcp"=>Kind::TransitTcp,
+            "exit-udp"=>Kind::ExitUdp,"exit-tcp"=>Kind::ExitTcp,
             "redundant" => Kind::Redundant,
             _ => return None,
         };
@@ -96,3 +98,4 @@ mod tests {
         }
     }
 }
+

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M3B",
+  "phase": "M5F",
   "status": "in_progress",
-  "active_task": "M3B-01",
+  "active_task": "M5F-03",
   "branch": "main",
-  "current": "Rust route policy plus same-destination direct benchmark and engineering packaging.",
-  "next_action": "Inspect Actions score tests, binary artifact metadata and any failures.",
-  "last_test": "8d60274 / 49004052902 authenticated sync passed",
+  "current": "Added transit/exit modes and two-hop lab with separate client, relay and origin networks.",
+  "next_action": "Check transport job for exit source IP, response and half-close.",
+  "last_test": "8efe549 / 49004361294 checksums and routing tests passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

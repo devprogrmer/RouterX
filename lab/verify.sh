@@ -2,7 +2,7 @@
 set -euo pipefail
 export ROUTERX_FIXTURE
 ROUTERX_FIXTURE=$(mktemp -d)
-trap 'sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
+trap 'sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
 bash lab/pki.sh "$ROUTERX_FIXTURE"
 sudo ip netns add rxrelay
 sudo ip link add rxhost type veth peer name rxedge netns rxrelay
@@ -22,4 +22,19 @@ for pair in "backup 198.51.100" "origin 203.0.113"; do
   sudo ip -n rxrelay link set "r$link" up
   sudo ip -n rxrelay addr add "$subnet.2/30" dev "r$link"
 done
+mkdir "$ROUTERX_FIXTURE/server/hop"
+cp "$ROUTERX_FIXTURE"/unrelated/*.der "$ROUTERX_FIXTURE/server/hop/"
+echo relay.routerx.test > "$ROUTERX_FIXTURE/server/hop/server-name"
+sudo ip netns add rxexit
+sudo ip -n rxexit link set lo up
+sudo ip -n rxrelay link add transit type veth peer name entry netns rxexit
+sudo ip -n rxrelay link set transit up
+sudo ip -n rxrelay addr add 10.46.0.1/30 dev transit
+sudo ip -n rxexit link set entry up
+sudo ip -n rxexit addr add 10.46.0.2/30 dev entry
+sudo ip link add rxgame type veth peer name origin netns rxexit
+sudo ip link set rxgame up
+sudo ip addr add 10.47.0.1/30 dev rxgame
+sudo ip -n rxexit link set origin up
+sudo ip -n rxexit addr add 10.47.0.2/30 dev origin
 cargo test --locked --all-targets -- --nocapture

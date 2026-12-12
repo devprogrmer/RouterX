@@ -38,7 +38,7 @@ fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result
                 "ip",
                 "netns",
                 "exec",
-                "rxrelay",
+                if kind.starts_with("exit-") {"rxexit"}else{"rxrelay"},
                 "runuser",
                 "-u",
                 &std::env::var("USER")?,
@@ -94,24 +94,46 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
     }
     // The local path and the impaired relay target the same synthetic origin.
     use routerx_core::routing::{Candidate, Decision, Path as Route, Selector};
-    let direct=UdpSocket::bind(host).await?;
+    let direct = UdpSocket::bind(host).await?;
     direct.connect(game.local_addr()?).await?;
-    let mut baseline=[None;100];
-    for (index,sample) in baseline.iter_mut().enumerate(){
-        let payload=index.to_be_bytes();
-        let start=Instant::now();
+    let mut baseline = [None; 100];
+    for (index, sample) in baseline.iter_mut().enumerate() {
+        let payload = index.to_be_bytes();
+        let start = Instant::now();
         direct.send(&payload).await?;
-        let (size,from)=game.recv_from(&mut buf).await?;
-        assert_eq!(from,direct.local_addr()?);
-        game.send_to(&buf[..size],from).await?;
-        let count=direct.recv(&mut buf).await?;
-        assert_eq!(&buf[..count],&payload);
-        *sample=Some(start.elapsed().as_micros().try_into()?);
+        let (size, from) = game.recv_from(&mut buf).await?;
+        assert_eq!(from, direct.local_addr()?);
+        game.send_to(&buf[..size], from).await?;
+        let count = direct.recv(&mut buf).await?;
+        assert_eq!(&buf[..count], &payload);
+        *sample = Some(start.elapsed().as_micros().try_into()?);
     }
-    let raw=Candidate{path:Route::Direct,measured_at:0,rtt_us:baseline,load_percent:0,extra_bytes_percent:0,compatible:true,warm:true};
-    let relayed=Candidate{path:Route::Relay{route:1,egress:1},rtt_us:std::array::from_fn(|i|Some(latency[i] as u32)),..raw};
-    println!("Measured direct {:?}, via QUIC {:?}",raw.metrics(),relayed.metrics());
-    assert_eq!(Selector::default().choose(0,&[relayed,raw],None,false,false),Decision::Use(Route::Direct));
+    let raw = Candidate {
+        path: Route::Direct,
+        measured_at: 0,
+        rtt_us: baseline,
+        load_percent: 0,
+        extra_bytes_percent: 0,
+        compatible: true,
+        warm: true,
+    };
+    let relayed = Candidate {
+        path: Route::Relay {
+            route: 1,
+            egress: 1,
+        },
+        rtt_us: std::array::from_fn(|i| Some(latency[i] as u32)),
+        ..raw
+    };
+    println!(
+        "Measured direct {:?}, via QUIC {:?}",
+        raw.metrics(),
+        relayed.metrics()
+    );
+    assert_eq!(
+        Selector::default().choose(0, &[relayed, raw], None, false, false),
+        Decision::Use(Route::Direct)
+    );
     let jitter = latency
         .windows(2)
         .map(|w| w[0].abs_diff(w[1]))
@@ -172,6 +194,7 @@ async fn binary_forwarding() -> Result<()> {
         )
         .await??;
     }
+    timeout(Duration::from_secs(15),two_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     Ok(())
 }
@@ -252,4 +275,44 @@ async fn redundant(root: &Path) -> Result<()> {
     );
     Ok(())
 }
-
+async fn two_hop(root:&Path)->Result<()> {
+    let name="relay.routerx.test";
+    let client=root.join("client");
+    let game=UdpSocket::bind("10.47.0.1:0").await?;
+    let exit="10.46.0.2:39100".parse()?;
+    let entry="192.0.2.2:39101".parse()?;
+    let _out=launch(root,exit,"exit-udp",game.local_addr()?)?;
+    let _in=launch(root,entry,"transit-udp",exit)?;
+    let (_ep,conn)=tunnel::connect(entry,name,&client).await?;
+    let mut buffer=[0;512];
+    let mut stable=None;
+    for seq in 0..20u32{
+        let data=seq.to_be_bytes();
+        conn.send_datagram(data.to_vec().into())?;
+        let (n,from)=game.recv_from(&mut buffer).await?;
+        assert_eq!(from.ip().to_string(),"10.47.0.2");
+        assert_eq!(stable.get_or_insert(from),&from);
+        assert_eq!(&buffer[..n],&data);
+        game.send_to(&buffer[..n],from).await?;
+        assert_eq!(conn.read_datagram().await?.as_ref(),data);
+    }
+    let origin=TcpListener::bind("10.47.0.1:0").await?;
+    let exit="10.46.0.2:39102".parse()?;
+    let entry="192.0.2.2:39103".parse()?;
+    let _out_tcp=launch(root,exit,"exit-tcp",origin.local_addr()?)?;
+    let _in_tcp=launch(root,entry,"transit-tcp",exit)?;
+    let (_tcp_ep,conn)=tunnel::connect(entry,name,&client).await?;
+    let (mut send,mut recv)=conn.open_bi().await?;
+    send.write_all(b"two hops").await?;
+    send.finish()?;
+    let (mut socket,peer)=origin.accept().await?;
+    assert_eq!(peer.ip().to_string(),"10.47.0.2");
+    let mut got=Vec::new();
+    socket.read_to_end(&mut got).await?;
+    assert_eq!(got,b"two hops");
+    socket.write_all(&got).await?;
+    socket.shutdown().await?;
+    assert_eq!(recv.read_to_end(64).await?,got);
+    println!("Two-hop mTLS: UDP 20/20 and TCP FIN response arrived from isolated exit");
+    Ok(())
+}

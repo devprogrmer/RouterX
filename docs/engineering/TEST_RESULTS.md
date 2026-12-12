@@ -9,3 +9,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 8e0bbfc · 49003613452 Go catalog race tests and Rust v4/v6 and dual-path lab passed with ephemeral Go-issued grants.
 - 759e178 · 49003829889 passed, including Fabric topology race tests (generation, quarantine, capacity, cycles, make-before-break plan).
 - 8d60274 · 49004052902 passed. Generated Go bindings, race-tested mTLS sync and negative peer and rollback checks, local-state interruption and corruption tests. Rust integration and lint repeated successfully.
+- 8efe549 · 49004361294 Direct selected against deliberately impaired QUIC in both families, four Rust unit tests and lab, control checks and checksums. Unsigned Linux artifact 16629344331 (Actions archive SHA-256 0b0aa1060fa2e89cfac5e64f94906cc532a505bd50dab2b588230c8918ff8abd). Before two-hop support. No installer qualification.

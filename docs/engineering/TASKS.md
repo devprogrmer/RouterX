@@ -27,3 +27,5 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M1A-03 verified in synthetic issuer/relay test at 8e0bbfc. M5F-01 in_progress, signed topology validation and reconciliation diff. Live RPC and actuation still pending.
 - M5F-01 graph diff verified 49003829889. M5F-02 in_progress — mTLS Sync, node key match, private disk fences across restarts. Still needs active links and enrollment.
 - M5F-02 one-time authenticated pull and persistent fence verified in 49004052902. M3B-01 in_progress, 100-observation quality windows and stable route decisions.
+- M5F-03 in_progress — transport two-hop forwarding, separate ingress and egress mTLS admission. Require actual UDP and TCP response via exit only.
+- M3B-01 verified for direct-vs-impaired and selector unit cases at 8efe549. ISP history, adaptive transport and integration in platform clients remain pending.

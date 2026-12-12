@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+    "strings"
+    "fmt"
 )
 
 func must[T any](v T, err error) T {
@@ -28,7 +30,9 @@ func main() {
 	root := os.Args[1]
 	transport := os.Args[2]
 	target := netip.MustParseAddrPort(os.Args[3])
-	peer := catalog.Fingerprint(must(os.ReadFile(filepath.Join(root, "client/leaf.der"))))
+	identity:="client"
+    if strings.HasPrefix(transport,"exit-"){identity="unrelated"}
+    peer := catalog.Fingerprint(must(os.ReadFile(filepath.Join(root, identity,"leaf.der"))))
 	app := catalog.Fingerprint([]byte("synthetic-origin"))
 	rule := catalog.Rule{Game: "lab", Region: "ci", Category: "gameplay", Application: app, Transport: transport, Target: target}
 	authority, signer := key(), key()
@@ -36,10 +40,19 @@ func main() {
 	data := must(json.Marshal(catalog.Catalog{Version: 1, Expires: now.Unix() + 60, Rules: []catalog.Rule{rule}}))
 	signed := append(data, ed25519.Sign(authority, append([]byte(catalog.Domain), data...))...)
 	req := catalog.Request{Game: "lab", Region: "ci", Category: "gameplay", Application: app, Transport: transport, Peer: peer}
-	grant := must(catalog.Issue(signed, authority.Public().(ed25519.PublicKey), signer, 1, req, now))
+	var grant []byte
+    switch transport{
+    case "exit-tcp","exit-udp","transit-tcp","transit-udp":
+        // Internal grants use a separate fixture authority. Never extend the public catalog to issue node links.
+        body:=fmt.Appendf(peer[:],"routerx/game/1 %s %s %d",transport,target,now.Unix()+60)
+        grant=append(body,ed25519.Sign(signer,body)...)
+    default:
+        grant=must(catalog.Issue(signed, authority.Public().(ed25519.PublicKey), signer, 1, req, now))
+    }
 	for name, b := range map[string][]byte{"game.grant": grant, "authority.pub": signer.Public().(ed25519.PublicKey)} {
 		if err := os.WriteFile(filepath.Join(root, "server", name), b, 0600); err != nil {
 			panic(err)
 		}
 	}
 }
+
