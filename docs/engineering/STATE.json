@@ -2,11 +2,13 @@
   "schema_version": 1,
   "phase": "M1A/M4",
   "status": "in_progress",
-  "active_task": "M1A-04b",
+  "active_task": "WG-1",
   "branch": "main",
-  "current": "Added Linux signed WireGuard Fabric links and tests.",
-  "next_action": "Inspect WireGuard and Android jobs, then pin mobile lock from 49009970736.",
-  "last_test": "49009970736 TLS passed",
-  "blockers": [],
-  "updated_at": "2026-12-12"
+  "current": "WireGuard post-traffic diagnostics and mobile lock refresh.",
+  "next_action": "Check both workflows and build positive Android end-to-end coverage.",
+  "last_test": "49009713603 Android passed, 49010287296 failed after delivery.",
+  "blockers": [
+    "WG-1"
+  ],
+  "updated_at": "2026-12-13"
 }

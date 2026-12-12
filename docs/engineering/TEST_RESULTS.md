@@ -21,3 +21,5 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 930222f · 49009310773 failed both cargo-ndk invocation (-p parsed as package 29) and Compose onClick receiver (ColumnScope). No APK qualification.
 - fb42dec · 49009582238 verified 7 Rust unit tests, Go checks, two-path parity test (15/20 vs 20/20 equal synthetic erasures, 370 repair bytes / 1440 framed bytes). Dual-link QUIC and two-hop lab passed.
 - 564eea7 · 49009970736 passed dedicated TLS TCP transport, half-close and negative authorization over both address families. Explicit alternate mode only.
+- ebbe60e · 49009713603 Android ARM64/x86_64 JNI, APK, AAB and denied-profile emulator lifecycle passed. Artifact 16632441110. No positive VPN data path evidence yet.
+- 5b5d9a2 · 49010287296 WireGuard delivered 20/20 UDP round trips and the full binary test passed. Post-test shell exited 1 before confirming cleanup, so this gate remains failed.

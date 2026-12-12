@@ -3,8 +3,10 @@
 set -euo pipefail
 export RX_LINK="$RUNNER_TEMP/routerx-link"
 (cd control && go build -mod=readonly -o "$RX_LINK" ./cmd/routerx-link && go run ./cmd/labwire "$ROUTERX_FIXTURE")
+declare -A link_jobs
 for ns in rxrelay rxexit; do
   sudo ip netns exec "$ns" "$RX_LINK" "$ROUTERX_FIXTURE/$ns" &
+  link_jobs[$ns]=$!
 done
 for ns in rxrelay rxexit; do
   for i in {1..50}; do
@@ -38,3 +40,4 @@ except PermissionError:
     pass
 '
 wait "$listener"
+

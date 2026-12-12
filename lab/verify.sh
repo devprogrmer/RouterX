@@ -41,13 +41,17 @@ source lab/wireguard.sh
 cargo test --locked --all-targets -- --nocapture
 
 for ns in rxrelay rxexit; do
-  sudo ip netns exec "$ns" wg show rxwg0 transfer | awk '{ if ($2>0 && $3>0) ok=1 } END { exit !ok }'
+  echo "Checking $ns WireGuard traffic"
+  sudo ip netns exec "$ns" wg show rxwg0 transfer | awk '{ print "rx", $2, "tx", $3; if ($2>0 && $3>0) ok=1 } END { exit !ok }'
+done
+for ns in rxrelay rxexit; do
+  echo "Stopping $ns link agent"
   sudo ip netns pids "$ns" | xargs -r sudo kill -TERM
-  for i in {1..50}; do
-    if ! sudo ip -n "$ns" link show rxwg0 >/dev/null 2>&1; then break; fi
-    sleep .1
-  done
-  if sudo ip -n "$ns" link show rxwg0 >/dev/null 2>&1; then exit 1; fi
-  if sudo ip netns exec "$ns" nft list tables | grep -Fq routerx_wg; then exit 1; fi
+  wait "${link_jobs[$ns]}"
+  links=$(sudo ip -n "$ns" -o link show)
+  tables=$(sudo ip netns exec "$ns" nft list tables)
+  if grep -Fq 'rxwg0' <<<"$links"; then echo "$ns leaked device"; exit 1; fi
+  if grep -Fq routerx_wg <<<"$tables"; then echo "$ns leaked firewall table"; exit 1; fi
+  echo "$ns cleaned up"
 done
 echo 'WireGuard encrypted counters, port exclusion and cleanup passed'

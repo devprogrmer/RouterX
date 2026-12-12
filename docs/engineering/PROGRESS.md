@@ -23,3 +23,4 @@
 - Pinned mobile Rust dependencies from hosted job and repaired Android tool invocation and Kotlin receivers.
 - Added TCP over TLS 1.3 adapter alongside QUIC, requiring separate ALPN, mutual trust and an exact signed tls grant. No silent transport downgrade.
 - Added native routerx-link signed, time-bound Linux WireGuard links using wg, ip and nft in dedicated namespaces. Test actual relay traffic through a restricted adjacency.
+- Reconciled Android and WireGuard evidence. Pin Android lock including the new TLS dependency. Wait for namespace link teardown before checking both kernel resources.
