@@ -93,10 +93,18 @@ fn wildcard(addr: SocketAddr) -> SocketAddr {
 }
 
 use crate::multipath::Egress;
-pub async fn shared(grant:&Grant)->Result<Option<Egress>>{
-    if grant.kind==Kind::Redundant {Ok(Some(Egress::start(grant.game).await?))}else{Ok(None)}
+pub async fn shared(grant: &Grant) -> Result<Option<Egress>> {
+    if grant.kind == Kind::Redundant {
+        Ok(Some(Egress::start(grant.game).await?))
+    } else {
+        Ok(None)
+    }
 }
-pub async fn serve(incoming: quinn::Incoming, grant: Arc<Grant>, shared:Option<Egress>) -> Result<()> {
+pub async fn serve(
+    incoming: quinn::Incoming,
+    grant: Arc<Grant>,
+    shared: Option<Egress>,
+) -> Result<()> {
     let c = timeout(SETUP, incoming).await??;
     let certs = c
         .peer_identity()
@@ -166,4 +174,3 @@ async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
     tokio::try_join!(upload, download)?;
     Ok(())
 }
-

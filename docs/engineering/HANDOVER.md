@@ -1,7 +1,7 @@
 # Handover · main · M3A-01
 
-New multipath.rs, redundant grant, explicit AWS-LC TLS.
+lab/verify.sh and forwarding test now exercise three veth pairs.
 
-Next: Lock CI dependencies, test dual links and primary failure.
+Next: Verify restored path and stable mapping, then control-plane authorization.
 
-49003058853 packet tests passed, lint failed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+f5f819d / 49003234097 passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

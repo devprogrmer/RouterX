@@ -6,7 +6,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Tcp,
-    Udp, Redundant,
+    Udp,
+    Redundant,
 }
 
 #[derive(Debug)]
@@ -36,7 +37,8 @@ impl Grant {
         }
         let kind = match f.next()? {
             "tcp" => Kind::Tcp,
-            "udp" => Kind::Udp, "redundant" => Kind::Redundant,
+            "udp" => Kind::Udp,
+            "redundant" => Kind::Redundant,
             _ => return None,
         };
         let game: SocketAddr = f.next()?.parse().ok()?;
@@ -94,4 +96,3 @@ mod tests {
         }
     }
 }
-

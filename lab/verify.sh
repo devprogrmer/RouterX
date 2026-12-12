@@ -14,4 +14,12 @@ sudo ip -n rxrelay link set rxedge up
 sudo ip -n rxrelay addr add 192.0.2.2/30 dev rxedge
 sudo ip -n rxrelay -6 addr add fd42:7::2/64 dev rxedge nodad
 sudo ip netns exec rxrelay tc qdisc add dev rxedge root netem delay 5ms 1ms
+for pair in "backup 198.51.100" "origin 203.0.113"; do
+  read -r link subnet <<< "$pair"
+  sudo ip link add "h$link" type veth peer name "r$link" netns rxrelay
+  sudo ip link set "h$link" up
+  sudo ip addr add "$subnet.1/30" dev "h$link"
+  sudo ip -n rxrelay link set "r$link" up
+  sudo ip -n rxrelay addr add "$subnet.2/30" dev "r$link"
+done
 cargo test --locked --all-targets -- --nocapture

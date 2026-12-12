@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M1B/M3A",
+  "phase": "M3A",
   "status": "in_progress",
   "active_task": "M3A-01",
   "branch": "main",
-  "current": "New multipath.rs, redundant grant, explicit AWS-LC TLS.",
-  "next_action": "Lock CI dependencies, test dual links and primary failure.",
-  "last_test": "49003058853 packet tests passed, lint failed",
+  "current": "lab/verify.sh and forwarding test now exercise three veth pairs.",
+  "next_action": "Verify restored path and stable mapping, then control-plane authorization.",
+  "last_test": "f5f819d / 49003234097 passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

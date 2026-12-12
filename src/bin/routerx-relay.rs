@@ -19,7 +19,7 @@ async fn main() -> Result<()> {
             .ok_or("invalid grant")?,
     );
     let endpoint = tunnel::server(addr, dir)?;
-    let shared=tunnel::shared(&grant).await?;
+    let shared = tunnel::shared(&grant).await?;
     let slots = Arc::new(Semaphore::new(64));
     let expiry = tokio::time::sleep(std::time::Duration::from_secs(grant.remaining()));
     tokio::pin!(expiry);
@@ -44,4 +44,3 @@ async fn main() -> Result<()> {
     endpoint.close(0u8.into(), b"shutdown");
     Ok(())
 }
-

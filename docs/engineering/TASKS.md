@@ -22,3 +22,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M1A-01 initial negative unit cases verified in 49002668594. M1A-02 in_progress. M1B-01 next.
 - M1B-01 in_progress, namespace test covers wrong hostname, unrelated certificate, oversized UDP, echo and stable peer.
 - M3A-01 in_progress — 128-sequence duplicate window and two authenticated legs per shared UDP mapping. Require forced loss and restored path evidence.
+- M1B-01 verified for v4/v6 echo and rejection subset, run 49003234097. Additional impairment cases remain.
