@@ -88,8 +88,15 @@ def verify():
     screen('Received five echoes',[probe])
     start(app,'.MainActivity')
     screen('Traffic confirmed',[app])
+    if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+        raise RuntimeError('Missing active TUN')
     screen('Disconnect',[app],True)
     screen('Inactive',[app])
+    for _ in range(20):
+        if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+            return
+        time.sleep(.25)
+    raise RuntimeError('TUN survived disconnect')
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
@@ -116,3 +123,4 @@ finally:
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
+

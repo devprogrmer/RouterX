@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Button(modifier=Modifier.fillMaxWidth(),enabled=running||game!=null,onClick={
-                                if(running) stopService(Intent(this@MainActivity,GameService::class.java))
+                                if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
                             OutlinedButton(onClick={refresh++},enabled=!running,modifier=Modifier.fillMaxWidth()) {
@@ -83,3 +83,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+

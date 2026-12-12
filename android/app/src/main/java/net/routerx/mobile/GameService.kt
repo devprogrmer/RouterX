@@ -34,12 +34,19 @@ object Session { var phase by mutableStateOf(Phase.Idle) }
 
 class GameService : VpnService() {
     private val active = AtomicBoolean(false)
+    private val stopping = AtomicBoolean(false)
     @Volatile private var approved = ""
     private var lastCheck = 0L
     private external fun forward(dir: String, text: String): Int
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == STOP) {
+            stopping.set(true)
+            if (!active.get()) stopSelf()
+            return START_NOT_STICKY
+        }
         if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
+        stopping.set(false)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("gaming","RouterX", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -52,8 +59,9 @@ class GameService : VpnService() {
                 check(prepare(this) == null)
                 forward(filesDir.absolutePath, approved)
             }.getOrDefault(-1)
-            if (active.getAndSet(false)) {
-                Session.phase = if (result == 0) Phase.Idle else Phase.Failed
+            android.os.Handler(mainLooper).post {
+                if (!active.getAndSet(false)) return@post
+                Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
             }
         }, "RouterX-game").start()
@@ -62,7 +70,7 @@ class GameService : VpnService() {
 
     // JNI calls this after socket protection and QUIC authentication.
     fun openTun(): Int = runCatching {
-        if (!active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
+        if (stopping.get() || !active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
         val fields = approved.split(' ')
         val tun = Builder().setSession("RouterX").setMtu(1178).setBlocking(false)
             .addAddress("10.90.0.1",32)
@@ -75,7 +83,7 @@ class GameService : VpnService() {
     }.getOrDefault(-1)
 
     fun keepRunning(): Boolean {
-        if (!active.get()) return false
+        if (stopping.get() || !active.get()) return false
         val now = android.os.SystemClock.elapsedRealtime()
         if (now >= lastCheck + 2000L) {
             lastCheck = now
@@ -86,10 +94,12 @@ class GameService : VpnService() {
 
     fun confirmed() { if (active.get()) Session.phase = Phase.Forwarding }
 
-    override fun onRevoke() { active.set(false); stopSelf() }
+    override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         super.onDestroy()
     }
-    companion object { const val START = "net.routerx.mobile.START" }
+    companion object { const val STOP = "net.routerx.mobile.STOP"
+        const val START = "net.routerx.mobile.START" }
 }
+

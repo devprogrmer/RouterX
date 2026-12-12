@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M5AI/M4",
+  "phase": "M5C/M4",
   "status": "in_progress",
-  "active_task": "M5AI-01",
+  "active_task": "M5C-01",
   "branch": "main",
-  "current": "Provider adapters, deterministic path weighting and policy tests.",
-  "next_action": "Check CI for Android and advisor, implement durable entitlements, role checks and audited weight updates.",
-  "last_test": "49030551463 and 49030551461 passed.",
-  "blockers": [],
+  "current": "Implement transactional account and seat boundary and fix Android disconnect.",
+  "next_action": "Check both workflows, add TLS platform API and audited route management.",
+  "last_test": "49031211720 passed. 49031049630 failed on disconnect.",
+  "blockers": [
+    "AND-2"
+  ],
   "updated_at": "2026-12-13"
 }

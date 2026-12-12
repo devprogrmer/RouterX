@@ -14,3 +14,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-1 use CARGO_NDK_PLATFORM=29 with a single runner NDK root. AND-2 qualify activity receiver inside Compose. Rerun both checks.
 - AND-1/2 resolved by ebbe60e. WG-1 failed post-traffic checks, add counter and teardown evidence and wait for both agent exits before asserting cleanup.
 - WG-1 resolved in 49030551463. Wait for the agent to finish teardown before querying the namespace.
+- AND-2 · 49031049630 disconnect left the active service bound, waiting for onDestroy to release its own TUN.

@@ -31,10 +31,12 @@ jobs:
           cache-dependency-path: control/go.sum
       - run: cargo fmt
       - run: gofmt -w control
-      - name: Resolve platform module graph for review
-        working-directory: control
+      - name: Native disposable PostgreSQL
         run: |
-          go get github.com/jackc/pgx/v5/stdlib@v5.8.0 golang.org/x/crypto/argon2@v0.46.0
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-createdb --no-superuser --no-createrole "$USER"
+          sudo -u postgres createdb -O "$USER" routerx_test
+          echo "RX_TEST_DB=host=/var/run/postgresql dbname=routerx_test sslmode=disable" >> "$GITHUB_ENV"
       - name: Control, Fabric, catalog and issuer
         working-directory: control
         run: |
@@ -77,4 +79,5 @@ jobs:
           path: routerx-linux-x86_64.tar.gz
           retention-days: 3
           if-no-files-found: error
+
 

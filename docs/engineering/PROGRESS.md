@@ -26,3 +26,4 @@
 - Reconciled Android and WireGuard evidence. Pin Android lock including the new TLS dependency. Wait for namespace link teardown before checking both kernel resources.
 - Closed WG-1. Added emulator-only signed game and excluded twin probes with an origin isolated behind the real QUIC relay.
 - Android 49031049630 started. Added Go advisor for bounded path weights from numeric, aggregate telemetry. No external provider calls. Preparing commercial backend dependencies on hosted Linux.
+- Added PostgreSQL bootstrap, Argon2id credential store, one-use recovery, hashed sessions, devices, discount and order snapshots, idempotent settlement, seat enforcement and monotone usage totals. Added explicit Android stop signal to release the descriptor before service destruction.
