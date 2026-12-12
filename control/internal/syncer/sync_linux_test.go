@@ -1,0 +1,60 @@
+package syncer
+
+import (
+ "context"
+ "crypto/ed25519"
+ "encoding/json"
+ "net"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "testing"
+ "time"
+
+ "github.com/devprogrmer/RouterX/control/internal/fabric"
+ "google.golang.org/grpc/codes"
+ "google.golang.org/grpc/status"
+)
+func TestTLSDistribution(t *testing.T){
+ dir:=t.TempDir()
+ if out,err:=exec.Command("bash","../../../lab/pki.sh",dir).CombinedOutput();err!=nil{t.Fatalf("%v %s",err,out)}
+ pub,priv,err:=ed25519.GenerateKey(nil)
+ if err!=nil{t.Fatal(err)}
+ put:=func(path string,data []byte){
+  if e:=os.WriteFile(path,data,0600);e!=nil{t.Fatal(e)}
+ }
+ for _,name:=range []string{"client","server","unrelated"}{put(filepath.Join(dir,name,"fabric.pub"),pub)}
+ serverDir:=filepath.Join(dir,"server")
+ clientDir:=filepath.Join(dir,"client")
+ id,err:=load(clientDir)
+ if err!=nil{t.Fatal(err)}
+ now:=time.Now().Unix()
+ snapshot:=fabric.Snapshot{Generation:9,NotBefore:now-1,Expires:now+60,Nodes:[]fabric.Node{
+  {ID:"entry",Region:"ci",Role:"ingress",PublicKey:id.key,State:"active",MaxLinks:2},
+  {ID:"exit",Region:"ci",Role:"egress",PublicKey:[32]byte{3},State:"active",MaxLinks:2},
+ },Edges:[]fabric.Edge{{From:"entry",To:"exit"}}}
+ publish:=func(){
+  data,e:=json.Marshal(snapshot)
+  if e!=nil{t.Fatal(e)}
+  put(filepath.Join(serverDir,"snapshot.signed"),append(data,ed25519.Sign(priv,append([]byte(fabric.Domain),data...))...))
+ }
+ publish()
+ server,err:=Server(serverDir)
+ if err!=nil{t.Fatal(err)}
+ listener,err:=net.Listen("tcp","127.0.0.1:0")
+ if err!=nil{t.Fatal(err)}
+ go server.Serve(listener)
+ defer server.Stop()
+ state:=t.TempDir()
+ if err=os.Chmod(state,0700);err!=nil{t.Fatal(err)}
+ sync:=func(who,node string)(fabric.Plan,error){
+  return Pull(context.Background(),filepath.Join(dir,who),state,node,listener.Addr().String(),"relay.routerx.test",nil)
+ }
+ plan,err:=sync("client","entry")
+ if err!=nil||len(plan.Establish)!=1||plan.Establish[0].Peer!="exit"{t.Fatalf("bad plan %v %v",plan,err)}
+ if _,err=sync("unrelated","entry");status.Code(err)!=codes.PermissionDenied{t.Fatal("wrong client",err)}
+ if _,err=sync("client","exit");status.Code(err)!=codes.PermissionDenied{t.Fatal("wrong role",err)}
+ snapshot.Generation=8
+ publish()
+ if _,err=sync("client","entry");err!=fabric.Invalid{t.Fatal("rollback accepted",err)}
+}

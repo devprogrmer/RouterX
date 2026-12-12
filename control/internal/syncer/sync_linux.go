@@ -1,0 +1,95 @@
+// Package syncer distributes signed Fabric snapshots over mutually authenticated gRPC.
+package syncer
+
+import (
+ "context"
+ "crypto/ed25519"
+ "crypto/sha256"
+ "crypto/tls"
+ "crypto/x509"
+ "errors"
+ "io"
+ "net"
+ "os"
+ "path/filepath"
+ "time"
+
+ pb "github.com/devprogrmer/RouterX/control/api/routerx/v1"
+ "github.com/devprogrmer/RouterX/control/internal/fabric"
+ "google.golang.org/grpc"
+ "google.golang.org/grpc/codes"
+ "google.golang.org/grpc/credentials"
+ "google.golang.org/grpc/peer"
+ "google.golang.org/grpc/status"
+)
+
+type identity struct {
+ tls *tls.Config
+ root ed25519.PublicKey
+ key [32]byte
+}
+
+func load(dir string)(identity,error){
+ read:=func(name string)([]byte,error){return os.ReadFile(filepath.Join(dir,name))}
+ root,err:=read("fabric.pub")
+ if err!=nil||len(root)!=32{return identity{},errors.New("invalid trust anchor")}
+ ca,err:=read("trust.der")
+ if err!=nil{return identity{},err}
+ issuer,err:=x509.ParseCertificate(ca)
+ if err!=nil{return identity{},err}
+ roots:=x509.NewCertPool()
+ roots.AddCert(issuer)
+ cert,err:=tls.LoadX509KeyPair(filepath.Join(dir,"leaf.pem"),filepath.Join(dir,"key.pem"))
+ if err!=nil{return identity{},err}
+ leaf,err:=x509.ParseCertificate(cert.Certificate[0])
+ if err!=nil{return identity{},err}
+ cfg:=&tls.Config{Certificates:[]tls.Certificate{cert},RootCAs:roots,ClientCAs:roots,MinVersion:tls.VersionTLS13}
+ return identity{cfg,root,sha256.Sum256(leaf.RawSubjectPublicKeyInfo)},nil
+}
+
+type service struct{
+ pb.UnimplementedFabricServer
+ dir string
+ root ed25519.PublicKey
+}
+
+func (s *service) Sync(ctx context.Context,r *pb.NodeReport)(*pb.Assignment,error){
+ remote,ok:=peer.FromContext(ctx)
+ if !ok{return nil,status.Error(codes.Unauthenticated,"missing peer")}
+ auth,ok:=remote.AuthInfo.(credentials.TLSInfo)
+ if !ok||len(auth.State.VerifiedChains)==0{return nil,status.Error(codes.Unauthenticated,"missing verified peer")}
+ key:=sha256.Sum256(auth.State.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
+ f,err:=os.Open(filepath.Join(s.dir,"snapshot.signed"))
+ if err!=nil{return nil,status.Error(codes.Unavailable,"snapshot unavailable")}
+ defer f.Close()
+ blob,err:=io.ReadAll(io.LimitReader(f,(1<<20)+1))
+ if err!=nil{return nil,status.Error(codes.Unavailable,"snapshot unavailable")}
+ if _,err=fabric.Reconcile(s.root,blob,r.GetNodeId(),key,fabric.Fence{},nil,time.Now());err!=nil{
+  return nil,status.Error(codes.PermissionDenied,"assignment denied")
+ }
+ return &pb.Assignment{SignedSnapshot:blob,RetryAfterSeconds:30},nil
+}
+
+func Server(dir string)(*grpc.Server,error){
+ id,err:=load(dir)
+ if err!=nil{return nil,err}
+ id.tls.ClientAuth=tls.RequireAndVerifyClientCert
+ server:=grpc.NewServer(grpc.Creds(credentials.NewTLS(id.tls)),grpc.MaxRecvMsgSize(8192),grpc.MaxConcurrentStreams(8),grpc.ConnectionTimeout(5*time.Second))
+ pb.RegisterFabricServer(server,&service{dir:dir,root:id.root})
+ return server,nil
+}
+
+func Pull(ctx context.Context,dir,state,node,address,serverName string,links []fabric.Link)(fabric.Plan,error){
+ id,err:=load(dir)
+ if err!=nil{return fabric.Plan{},err}
+ if _,_,err=net.SplitHostPort(address);err!=nil||serverName==""{return fabric.Plan{},errors.New("invalid control address")}
+ id.tls.ServerName=serverName
+ conn,err:=grpc.NewClient("passthrough:///"+address,grpc.WithTransportCredentials(credentials.NewTLS(id.tls)),grpc.WithDisableRetry())
+ if err!=nil{return fabric.Plan{},err}
+ defer conn.Close()
+ ctx,cancel:=context.WithTimeout(ctx,5*time.Second)
+ defer cancel()
+ result,err:=pb.NewFabricClient(conn).Sync(ctx,&pb.NodeReport{NodeId:node},grpc.MaxCallRecvMsgSize((1<<20)+64))
+ if err!=nil{return fabric.Plan{},err}
+ return fabric.Apply(state,id.root,result.SignedSnapshot,node,id.key,links,time.Now())
+}

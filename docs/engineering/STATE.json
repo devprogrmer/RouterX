@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M5F",
   "status": "in_progress",
-  "active_task": "M5F-01",
+  "active_task": "M5F-02",
   "branch": "main",
-  "current": "Signed topology planner and tests in control/internal/fabric, contract in api and docs.",
-  "next_action": "Inspect race and topology checks. Add durable fences and recovery.",
-  "last_test": "8e0bbfc / 49003613452 interop passed",
+  "current": "Added Sync service, node pull and durable Linux fence tests.",
+  "next_action": "Check CI for generated Go bindings, TLS RPC and interrupted state tests. Pin remote go.sum.",
+  "last_test": "759e178 / 49003829889 topology planner passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

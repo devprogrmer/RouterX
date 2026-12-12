@@ -7,3 +7,4 @@
 - Pinned the AWS-LC dependency graph. Expanded lab to two client legs and separate game link with controlled outage and restoration.
 - Added control/internal/catalog policy verifier and lab-only issuer. Cross-language authorization before adding live enrollment.
 - Added Fabric lease validator, graph safety tests, plan diff and proposed v1 RPC. No node-side state changes yet.
+- Added control and single-pass agent binaries for signed assignment delivery. Sync authorization binds the authenticated certificate SPKI. Atomic Linux generation persistence uses private directory lock and fsync.

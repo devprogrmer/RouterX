@@ -20,3 +20,6 @@ for name in server client unrelated; do
   openssl pkcs8 -topk8 -nocrypt -in "$name/key.pem" -outform DER -out "$name/key.der"
   openssl x509 -in "$trust.crt" -outform DER -out "$name/trust.der"
 done
+for name in server client unrelated; do
+  openssl x509 -inform DER -in "$name/leaf.der" -out "$name/leaf.pem"
+done

@@ -7,3 +7,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - f5f819d · 49003234097 all steps passed, including strict lint, UDP/TCP namespace lab, sequence window and signed grant tests. AWS-LC lock generated remotely. Does not verify multipath forwarding yet.
 - 78c72c8 · 49003408851 success. Independent veth links to one egress, 30 UDP round trips with forced primary outage for 10 rounds, no changed source mapping or repeated delivery. Synthetic only, full duplication in test. No physical independence claim.
 - 8e0bbfc · 49003613452 Go catalog race tests and Rust v4/v6 and dual-path lab passed with ephemeral Go-issued grants.
+- 759e178 · 49003829889 passed, including Fabric topology race tests (generation, quarantine, capacity, cycles, make-before-break plan).

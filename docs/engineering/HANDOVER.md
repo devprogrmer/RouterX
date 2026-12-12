@@ -1,7 +1,7 @@
-# Handover · main · M5F-01
+# Handover · main · M5F-02
 
-Signed topology planner and tests in control/internal/fabric, contract in api and docs.
+Added Sync service, node pull and durable Linux fence tests.
 
-Next: Inspect race and topology checks. Add durable fences and recovery.
+Next: Check CI for generated Go bindings, TLS RPC and interrupted state tests. Pin remote go.sum.
 
-8e0bbfc / 49003613452 interop passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+759e178 / 49003829889 topology planner passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
