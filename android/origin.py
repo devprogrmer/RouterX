@@ -1,0 +1,31 @@
+from pathlib import Path
+import socket
+import subprocess as sp
+import sys
+import time
+
+# Only reachable in the namespace of the real relay.
+with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
+    origin.bind(('192.0.2.1',49100))
+    origin.settimeout(120)
+    relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]])
+    try:
+        peers=set()
+        for i in range(5):
+            data,addr=origin.recvfrom(1024)
+            if data!=f'net.routerx.probe-{i}'.encode():
+                raise RuntimeError('Unexpected packet or an excluded app entered the relay')
+            peers.add(addr)
+            origin.sendto(data,addr)
+        if len(peers)!=1:
+            raise RuntimeError('Egress mapping changed')
+        print('Android VpnService confirmed 5/5, wrong package excluded, stable mapping',flush=True)
+        for _ in range(120):
+            if (Path(sys.argv[1])/'done').exists():
+                break
+            time.sleep(.5)
+        else:
+            raise TimeoutError('Client did not disconnect')
+    finally:
+        relay.terminate()
+        relay.wait(timeout=10)

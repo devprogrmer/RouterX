@@ -1,0 +1,118 @@
+"""Hosted emulator only. Generate fresh trust material outside the package."""
+import hashlib
+import os
+import pathlib
+import re
+import subprocess as sp
+import tempfile
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+app = 'net.routerx.mobile'
+probe = 'net.routerx.probe'
+root = pathlib.Path(tempfile.mkdtemp())
+server = root / 'server'
+client = root / 'client'
+target = '192.0.2.1'
+port = 49100
+
+def run(*args, data=None):
+    return sp.check_output(args, input=data, timeout=45)
+
+def adb(*args, data=None):
+    return run('adb', *args, data=data).decode(errors='replace').strip()
+
+def screen(label, package, click=False):
+    nodes=[]
+    for _ in range(10):
+        doc = adb('shell', 'uiautomator', 'dump', '/sdcard/routerx-view.xml')
+        doc=adb('exec-out','cat','/sdcard/routerx-view.xml')
+        if '</hierarchy>' not in doc:
+            time.sleep(.5)
+            continue
+        tree = ET.fromstring(doc[:doc.index('</hierarchy>')+12])
+        nodes = [el.attrib for el in tree.iter('node')]
+        for item in nodes:
+            if item.get('package') not in package:
+                continue
+            if label not in [item.get('text'),item.get('resource-id')]:
+                continue
+            if click:
+                l,t,r,b = map(int,re.findall(r'\d+',item['bounds']))
+                adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
+            return
+        time.sleep(.3)
+    raise RuntimeError(f"Missing {label}, screen entries: {[(n.get('package'),n.get('text'),n.get('resource-id')) for n in nodes if n.get('text')][:16]}")
+
+def sign(name,body):
+    key = root / (name+'.pem')
+    run('openssl','genpkey','-algorithm','ED25519','-out',key)
+    public = run('openssl','pkey','-in',key,'-pubout','-outform','DER')[-32:]
+    (client / (name+'.pub')).write_bytes(public)
+    (root/'payload').write_bytes(body)
+    return body+run('openssl','pkeyutl','-sign','-inkey',key,'-rawin','-in',root/'payload')
+
+def start(package,activity):
+    adb('shell','am','start','-W','-n',package+'/'+activity)
+
+def provision():
+    run('bash','lab/pki.sh',root)
+    apk='android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk'
+    tool = pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'/'apksigner'
+    info=run(tool,'verify','--print-certs',apk).decode()
+    signer=re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})',info).group(1)
+    for path in [apk,apk.replace('allowed','excluded'),'android/app/build/outputs/apk/debug/app-debug.apk']:
+        adb('install','-r',path)
+    expiry=int(time.time())+270
+    peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
+    grant=sign('authority',peer+f'routerx/game/1 udp {target}:{port} {expiry}'.encode())
+    (server/'game.grant').write_bytes(grant)
+    (client/'game.grant').write_bytes(grant)
+    (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
+    profile=f'routerx/android/1 {probe} {signer} {target}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+    (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
+    for name in ['leaf.der','key.der','trust.der','authority.pub','catalog.pub','game.grant','mobile.signed']:
+        adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
+
+def verify():
+    start(app,'.MainActivity')
+    screen('English',[app],True)
+    screen(probe,[app])
+    screen('Boost game',[app],True)
+    screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
+    screen('Waiting for game traffic',[app])
+    start(probe+'.other',probe+'.Probe')
+    screen('No relay response',[probe+'.other'])
+    start(probe,'.Probe')
+    screen('Received five echoes',[probe])
+    start(app,'.MainActivity')
+    screen('Traffic confirmed',[app])
+    screen('Disconnect',[app],True)
+    screen('Inactive',[app])
+
+if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
+    raise SystemExit('Isolated emulator required')
+provision()
+run('sudo','ip','netns','add','rxmobile')
+try:
+    run('sudo','ip','link','add','rxemhost','type','veth','peer','name','rxorigin','netns','rxmobile')
+    run('sudo','ip','addr','add','10.123.191.1/30','dev','rxemhost')
+    run('sudo','ip','link','set','rxemhost','up')
+    run('sudo','ip','-n','rxmobile','link','set','lo','up')
+    run('sudo','ip','-n','rxmobile','link','set','rxorigin','up')
+    run('sudo','ip','-n','rxmobile','addr','add','10.123.191.2/30','dev','rxorigin')
+    run('sudo','ip','-n','rxmobile','addr','add',target+'/32','dev','lo')
+    # The origin exists only in rxmobile. Trap any direct attempt inside the CI VM.
+    run('sudo','ip','route','add','blackhole',target+'/32')
+    worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
+                     sys.executable,'android/origin.py',server])
+    verify()
+    (server/'done').touch()
+    if worker.wait(timeout=12)!=0:
+        raise RuntimeError("Origin did not verify per-app isolation")
+finally:
+    for pid in run('sudo','ip','netns','pids','rxmobile').split():
+        sp.run(['sudo','kill','-TERM',pid],check=False)
+    run('sudo','ip','netns','del','rxmobile')
+    sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)

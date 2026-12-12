@@ -23,3 +23,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 564eea7 · 49009970736 passed dedicated TLS TCP transport, half-close and negative authorization over both address families. Explicit alternate mode only.
 - ebbe60e · 49009713603 Android ARM64/x86_64 JNI, APK, AAB and denied-profile emulator lifecycle passed. Artifact 16632441110. No positive VPN data path evidence yet.
 - 5b5d9a2 · 49010287296 WireGuard delivered 20/20 UDP round trips and the full binary test passed. Post-test shell exited 1 before confirming cleanup, so this gate remains failed.
+- 0c7b6ec · 49030551463 verified 20/20 round trips on kernel WireGuard, peer traffic, blocked unrelated port, and link cleanup. Android 49030551461 passed native packaging and negative emulator lifecycle with refreshed lock.

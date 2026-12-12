@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M1A/M4",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "WG-1",
+  "active_task": "M4-01c",
   "branch": "main",
-  "current": "WireGuard post-traffic diagnostics and mobile lock refresh.",
-  "next_action": "Check both workflows and build positive Android end-to-end coverage.",
-  "last_test": "49009713603 Android passed, 49010287296 failed after delivery.",
-  "blockers": [
-    "WG-1"
-  ],
+  "current": "Verify signed game traffic using isolated emulator apps and real relay.",
+  "next_action": "Inspect emulator run and implement bounded routing controller.",
+  "last_test": "49030551463 and 49030551461 passed.",
+  "blockers": [],
   "updated_at": "2026-12-13"
 }
