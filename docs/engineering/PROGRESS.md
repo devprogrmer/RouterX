@@ -15,3 +15,4 @@
 - Targeted systemd recovery for a verified bundle after a rate-limited manual restart. No unit rate settings changed. Windows service work remains separate.
 - Pinned Windows lockfile produced in 49005229504. Offline UI and SCM lifecycle plan in docs/WINDOWS.md.
 - Added desktop/ Tauri, React, TypeScript, Tailwind and Persian/English game discovery UI. No boost action until a game-specific forwarding path exists. Windows installer and native startup checks queued.
+- Reviewed FA dark and EN light UI captures in CI. These illustrate missing service data, not game telemetry.

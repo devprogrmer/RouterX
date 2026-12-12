@@ -4,9 +4,11 @@
   "status": "in_progress",
   "active_task": "M2-02",
   "branch": "main",
-  "current": "Desktop engineering UI with read-only SCM query and separate per-user packaging.",
-  "next_action": "Check desktop workflow, review FA/EN captures, lock metadata and inspect installer results.",
-  "last_test": "49005273883 passed Linux hosted lifecycle",
-  "blockers": [],
+  "current": "Pinned Tauri API compatibility, desktop Rust lock.",
+  "next_action": "Verify native package, then pin npm resolution.",
+  "last_test": "49005793330 failed packaging, FA/EN UI passed",
+  "blockers": [
+    "UI-1"
+  ],
   "updated_at": "2026-12-12"
 }

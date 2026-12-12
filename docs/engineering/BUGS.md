@@ -8,3 +8,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - DEP-1 blocking: systemd refused a rapid activation after deliberate failure in 49004924728. Reproduce in lab/systemd.sh. Preserve service rate limits and reset failed state only for installer-managed transitions.
 - DEP-1 clarification after journal review: rollback restored service and mTLS Sync succeeded at 17:39:46 UTC. The subsequent repair of the intentionally stopped service hit the rate limit. Retry once only after reading an explicit start-limit-hit from the managed unit.
 - DEP-1 resolved a796380 · 49005273883. Repair succeeded with managed single retry. No service rate-limit settings changed.
+- UI-1 Tauri mismatched versions blocked NSIS. Restrict JavaScript API to 2.12.x and lock Rust.
