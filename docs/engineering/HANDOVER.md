@@ -1,7 +1,7 @@
 # Handover · main · SEC-1
 
-Resolve patched Go locks and trace desktop advisory dependency chains on hosted Linux.
+Apply reviewed Go graph, check advisories again.
 
-Next: Commit reviewed lock data, rerun affected tests and security gates. Verify Windows service.
+Next: Check post-update regression and remaining source inventory issues.
 
-49033041428 passed. 49033337461 advisory gate failed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49033474393 resolved dependencies, no Windows inverse paths for the three crates. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

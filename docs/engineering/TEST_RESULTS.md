@@ -35,3 +35,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - d29ead9 · 49032858439 WFP qualification passed TCP and UDP, loopback IPv4/IPv6, negative same-name executable, adjacent port, gate release and SCM. Not a transparent redirect.
 - 9649b9c · 49033041428 browser tests passed. Reviewed 390px Persian support screenshot, full reply visible.
 - 5b53653 · 49033337461 history check and SBOM passed, OSV failed with 15 findings across 7 packages. 49033041428 Transport including Linux native package passed.
+- 7962498 · 49033474393 resolved Go lock metadata with Go 1.27.5. Locked inverse cargo trees for x86_64-pc-windows-msvc showed no active path to glib, proc-macro-error or chrono. Cross-platform source lock remains flagged.

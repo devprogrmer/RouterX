@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "SEC-1",
   "branch": "main",
-  "current": "Resolve patched Go locks and trace desktop advisory dependency chains on hosted Linux.",
-  "next_action": "Commit reviewed lock data, rerun affected tests and security gates. Verify Windows service.",
-  "last_test": "49033041428 passed. 49033337461 advisory gate failed.",
+  "current": "Apply reviewed Go graph, check advisories again.",
+  "next_action": "Check post-update regression and remaining source inventory issues.",
+  "last_test": "49033474393 resolved dependencies, no Windows inverse paths for the three crates.",
   "blockers": [
     "SEC-1"
   ],

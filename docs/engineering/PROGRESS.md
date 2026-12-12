@@ -32,3 +32,4 @@
 - Scoped browser automation to the plan form. Added Windows SDK dynamic WFP filters and IPv4/IPv6 socket qualification. No production service activation yet.
 - Stack compact records with localized headings on narrow screens, explicitly label absent subscriptions and assert visibility of the full reply.
 - Added signed, expiring endpoint support to Windows service. Service owns WFP and the QUIC client. Independent source assurance for source inventory, redacted history and dependency advisories.
+- Updated gRPC, pgx and Go x modules from hosted resolution and pinned workflow to the observed Go compiler. No OSV ignore rules.
