@@ -1,0 +1,10 @@
+[package]
+name = "routerx-service"
+version = "0.0.1-rc.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+windows-service = "=0.8.1"
+ring = "0.17"
+sysinfo = { version = "=0.37.2", default-features = false, features = ["system"] }

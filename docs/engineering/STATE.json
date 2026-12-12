@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M6I",
+  "phase": "M6I/M2",
   "status": "in_progress",
-  "active_task": "M6I-01",
+  "active_task": "DEP-1",
   "branch": "main",
-  "current": "Native installer and hosted systemd qualification. Two-hop transport passed.",
-  "next_action": "Review systemd job, repair failures and record artifact evidence.",
-  "last_test": "87fddd8 / 49004659369 two-hop TCP and UDP passed",
-  "blockers": [],
+  "current": "Windows service under hosted test. Installer recovery failed after rapid start sequence.",
+  "next_action": "Repair managed restart logic and inspect both workflows.",
+  "last_test": "49004924728 failed systemd start limit",
+  "blockers": [
+    "DEP-1"
+  ],
   "updated_at": "2026-12-12"
 }

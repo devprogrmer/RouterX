@@ -5,3 +5,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - NET-1 deprecated implicit TLS builders blocked CI at 509e544. Explicit provider and protocol selected, pending rerun.
 - NET-1 continued at c2ee262. Explicit provider removed builder warnings but rustls deprecated its ring provider. Switching TLS to AWS-LC, retain ring for Ed25519 verification.
 - NET-1 resolved in 49003234097 with explicit AWS-LC provider. Strict warnings remain errors.
+- DEP-1 blocking: systemd refused a rapid activation after deliberate failure in 49004924728. Reproduce in lab/systemd.sh. Preserve service rate limits and reset failed state only for installer-managed transitions.
