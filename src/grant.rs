@@ -18,7 +18,9 @@ pub struct Grant {
 }
 
 impl Grant {
-    pub fn remaining(&self) -> u64 { self.expires.saturating_sub(Self::now()) }
+    pub fn remaining(&self) -> u64 {
+        self.expires.saturating_sub(Self::now())
+    }
     pub fn verify(blob: &[u8], authority: &[u8; 32], now: u64) -> Option<Self> {
         if !(65..=384).contains(&blob.len()) {
             return None;
@@ -92,4 +94,3 @@ mod tests {
         }
     }
 }
-

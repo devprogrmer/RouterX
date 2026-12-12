@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M1A",
+  "phase": "M1B",
   "status": "in_progress",
-  "active_task": "M1A-02",
+  "active_task": "M1B-01",
   "branch": "main",
-  "current": "Added src/tunnel.rs and src/bin/routerx-relay.rs, locked Rust dependencies, repaired repeated checkpoint.",
-  "next_action": "Check next Actions job. Add binary TCP/UDP lab with ephemeral test certificates.",
-  "last_test": "8493cfd / 49002668594 passed initial grant tests",
+  "current": "Explicit TLS provider and isolated transport lab.",
+  "next_action": "Inspect Actions lab and lint logs, resolve failures.",
+  "last_test": "509e544 49002834755 failed Clippy",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

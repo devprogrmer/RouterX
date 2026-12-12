@@ -1,22 +1,30 @@
-use routerx_core::{grant::Grant,tunnel::{self,Result}};
-use std::{path::Path,sync::Arc,fs};
+use routerx_core::{
+    grant::Grant,
+    tunnel::{self, Result},
+};
+use std::{fs, path::Path, sync::Arc};
 use tokio::sync::Semaphore;
 
-#[tokio::main(worker_threads=2)]
-async fn main()->Result<()>{
-    let mut args=std::env::args().skip(1);
-    let addr=args.next().ok_or("expected bind address")?.parse()?;
-    let dir=args.next().ok_or("expected credentials directory")?;
-    let dir=Path::new(&dir);
-    let authority:[u8;32]=fs::read(dir.join("authority.pub"))?.try_into().map_err(|_|"invalid authority")?;
-    let grant=Arc::new(Grant::verify(&fs::read(dir.join("game.grant"))?,&authority,Grant::now()).ok_or("invalid grant")?);
-    let endpoint=tunnel::server(addr,dir)?;
-    let slots=Arc::new(Semaphore::new(64));
-    let expiry=tokio::time::sleep(std::time::Duration::from_secs(grant.remaining()));
+#[tokio::main(worker_threads = 2)]
+async fn main() -> Result<()> {
+    let mut args = std::env::args().skip(1);
+    let addr = args.next().ok_or("expected bind address")?.parse()?;
+    let dir = args.next().ok_or("expected credentials directory")?;
+    let dir = Path::new(&dir);
+    let authority: [u8; 32] = fs::read(dir.join("authority.pub"))?
+        .try_into()
+        .map_err(|_| "invalid authority")?;
+    let grant = Arc::new(
+        Grant::verify(&fs::read(dir.join("game.grant"))?, &authority, Grant::now())
+            .ok_or("invalid grant")?,
+    );
+    let endpoint = tunnel::server(addr, dir)?;
+    let slots = Arc::new(Semaphore::new(64));
+    let expiry = tokio::time::sleep(std::time::Duration::from_secs(grant.remaining()));
     tokio::pin!(expiry);
     eprintln!("listening");
-    loop{
-        tokio::select!{
+    loop {
+        tokio::select! {
             _=tokio::signal::ctrl_c()=>break,
             _=&mut expiry=>break,
             incoming=endpoint.accept()=>{
@@ -31,6 +39,6 @@ async fn main()->Result<()>{
             }
         }
     }
-    endpoint.close(0u8.into(),b"shutdown");
+    endpoint.close(0u8.into(), b"shutdown");
     Ok(())
 }

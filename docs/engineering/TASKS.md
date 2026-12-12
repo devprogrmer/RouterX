@@ -20,3 +20,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - See ROADMAP.md for downstream dependencies, skills and acceptance evidence.
 - M1A-01 in_progress, see src/grant.rs. Initial CI generates metadata for locking.
 - M1A-01 initial negative unit cases verified in 49002668594. M1A-02 in_progress. M1B-01 next.
+- M1B-01 in_progress, namespace test covers wrong hostname, unrelated certificate, oversized UDP, echo and stable peer.
