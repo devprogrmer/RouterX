@@ -8,3 +8,5 @@ publish = false
 windows-service = "=0.8.1"
 ring = "0.17"
 sysinfo = { version = "=0.37.2", default-features = false, features = ["system"] }
+[build-dependencies]
+cc = "1"

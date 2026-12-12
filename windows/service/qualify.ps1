@@ -9,6 +9,8 @@ Copy-Item target/release/examples/fixture.exe $dir
 Copy-Item target/release/examples/fixture.exe "$dir\other"
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
+& target/release/examples/isolation.exe $dir
+if ($LASTEXITCODE) {throw "WFP isolation failed"}
 $state = "$dir\state\discovery"
 function Wait-Discovery([string]$Expected) {
     for ($i=0; $i -lt 60; $i++) {
@@ -49,3 +51,4 @@ try {
     Stop-Service $name -ErrorAction SilentlyContinue
     Remove-Service -Name $name
 }
+

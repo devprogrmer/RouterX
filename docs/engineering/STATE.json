@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6W",
+  "phase": "M2/M6W",
   "status": "in_progress",
-  "active_task": "WEB-1",
+  "active_task": "M2-04a",
   "branch": "main",
-  "current": "Browser certificate interoperability.",
-  "next_action": "Inspect Playwright and native bundle, implement scoped Windows WFP controls.",
-  "last_test": "49032308166 failed browser handshake.",
+  "current": "WFP local admission and portal workflow verification.",
+  "next_action": "Inspect Windows and Linux runs, connect authorized application to QUIC via the gate.",
+  "last_test": "49032446911 passed TLS but stopped at ambiguous form.",
   "blockers": [
     "WEB-1"
   ],

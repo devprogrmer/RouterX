@@ -10,6 +10,17 @@ fn main() {
         std::thread::sleep(std::time::Duration::from_secs(90));
         return;
     };
+    if arg=="probe" {
+        use std::net::{SocketAddr,TcpStream,UdpSocket};
+        let addr:SocketAddr=env::args().nth(2).unwrap().parse().unwrap();
+        assert!(addr.ip().is_loopback() && (49326..=49327).contains(&addr.port()));
+        let udp=UdpSocket::bind(SocketAddr::new(addr.ip(),0)).unwrap();
+        let sent=udp.send_to(b"fixture",addr);
+        let tcp=TcpStream::connect_timeout(&addr,std::time::Duration::from_secs(2));
+        if tcp.as_ref().is_err_and(|e|e.raw_os_error()==Some(10013)) && sent.as_ref().is_err_and(|e|e.raw_os_error()==Some(10013)){std::process::exit(21)}
+        sent.unwrap(); tcp.unwrap();
+        return;
+    }
     let dir = Path::new(&arg);
     let path = dir.join("fixture.exe");
     let secret = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
@@ -28,3 +39,4 @@ fn main() {
     body[2] ^= 1;
     assert!(Profile::parse(&body, key, now()).is_none());
 }
+

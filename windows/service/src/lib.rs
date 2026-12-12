@@ -43,9 +43,9 @@ pub fn hash(file: &Path) -> io::Result<[u8; 32]> {
 // identity check against the live process at classification time.
 #[derive(PartialEq, Eq)]
 pub struct Profile {
-    path: PathBuf,
-    expected: [u8; 32],
-    expires: u64,
+    pub path: PathBuf,
+    pub expected: [u8; 32],
+    pub expires: u64,
 }
 
 impl Profile {
@@ -132,3 +132,4 @@ impl Discovery {
         None
     }
 }
+

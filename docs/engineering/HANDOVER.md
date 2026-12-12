@@ -1,7 +1,7 @@
-# Handover · main · WEB-1
+# Handover · main · M2-04a
 
-Browser certificate interoperability.
+WFP local admission and portal workflow verification.
 
-Next: Inspect Playwright and native bundle, implement scoped Windows WFP controls.
+Next: Inspect Windows and Linux runs, connect authorized application to QUIC via the gate.
 
-49032308166 failed browser handshake. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49032446911 passed TLS but stopped at ambiguous form. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

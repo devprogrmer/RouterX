@@ -21,7 +21,7 @@ test('player order and support to operator and back',async({page})=>{
  await click('English')
  await login('operator',process.env.OPERATOR_PASS!)
  await click('Plans')
- await field('Plan','tournament');await field('Days','28');await field('Seats','2');await field('Toman','175000')
+ await field('Plan','tournament');await page.locator('form').filter({has:page.locator('input[name=Plan]')}).getByLabel('Days').fill('28');await field('Seats','2');await field('Toman','175000')
  await click('Save plan')
  await expect(page.getByText('175,000 Toman')).toBeVisible()
  await click('Sign out')
