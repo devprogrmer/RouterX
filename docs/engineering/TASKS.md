@@ -25,3 +25,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 |M5C / M5AI|Commercial backend and bounded AI actions|pending|accounting, roles and provider safety tests|
 |M6 / M7|Full UI, administration, website, installer expansion, security, performance and release|pending|see ROADMAP.md and RELEASE_GATES.md|
 - M4-01a in_progress, Rust packet adapter and QUIC on OS-protected sockets. Exercise checksum corruption, truncation, unrelated flow and round trips.
+- M4-01b in_progress, signed Android /32 UDP forwarding, JNI, APK and AAB, denied-profile emulator lifecycle.

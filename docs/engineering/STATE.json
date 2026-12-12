@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M4",
   "status": "in_progress",
-  "active_task": "M4-01a",
+  "active_task": "M4-01b",
   "branch": "main",
-  "current": "Shared Rust datagram adapter and protected socket API.",
-  "next_action": "Check Linux job. Wire Android JNI, protect before connect, authorize before TUN.",
-  "last_test": "49006032550 passed desktop installation",
+  "current": "Native Android source, debug APK and release AAB jobs, emulator lifecycle tests.",
+  "next_action": "Inspect Android NDK, Gradle and emulator failures. Retrieve small remote dependency metadata only.",
+  "last_test": "49006032550 passed desktop, new runs pending",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

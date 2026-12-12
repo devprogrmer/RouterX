@@ -1,0 +1,95 @@
+package net.routerx.mobile
+
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.system.OsConstants
+import androidx.compose.runtime.*
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
+
+object Signed {
+    init { System.loadLibrary("routerx_mobile") }
+    private external fun profile(path: String): String?
+
+    fun installed(context: Context): String? = runCatching {
+        val text = profile(context.filesDir.absolutePath) ?: return null
+        val parts = text.split(' ')
+        if (parts.size != 7 || parts[1] == context.packageName) return null
+        val pm = context.packageManager
+        val pkg = pm.getPackageInfo(parts[1], PackageManager.GET_SIGNING_CERTIFICATES)
+        val info = pkg.applicationInfo ?: return null
+        if (!info.enabled || pkg.sharedUserId != null || pm.getPackagesForUid(info.uid)?.singleOrNull() != parts[1]) return null
+        val cert = pkg.signingInfo?.apkContentsSigners?.singleOrNull() ?: return null
+        val hash = MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()).joinToString("") { "%02x".format(it) }
+        text.takeIf { hash == parts[2] }
+    }.getOrNull()
+}
+
+enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
+object Session { var phase by mutableStateOf(Phase.Idle) }
+
+class GameService : VpnService() {
+    private val active = AtomicBoolean(false)
+    @Volatile private var approved = ""
+    private var lastCheck = 0L
+    private external fun forward(dir: String, text: String): Int
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel("gaming","RouterX", NotificationManager.IMPORTANCE_LOW))
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        startForeground(41,Notification.Builder(this,"gaming").setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentTitle("RouterX").setContentIntent(open).setOngoing(true).build())
+        Session.phase = Phase.Connecting
+        Thread({
+            val result = runCatching {
+                approved = requireNotNull(Signed.installed(this))
+                check(prepare(this) == null)
+                forward(filesDir.absolutePath, approved)
+            }.getOrDefault(-1)
+            if (active.getAndSet(false)) {
+                Session.phase = if (result == 0) Phase.Idle else Phase.Failed
+                stopSelf()
+            }
+        }, "RouterX-game").start()
+        return START_NOT_STICKY
+    }
+
+    // JNI calls this after socket protection and QUIC authentication.
+    fun openTun(): Int = runCatching {
+        if (!active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
+        val fields = approved.split(' ')
+        val tun = Builder().setSession("RouterX").setMtu(1178).setBlocking(false)
+            .addAddress("10.90.0.1",32)
+            .addAllowedApplication(fields[1])
+            .addRoute(fields[3].substringBefore(':'),32)
+            .allowFamily(OsConstants.AF_INET6)
+            .establish() ?: return -1
+        Session.phase = Phase.Waiting
+        tun.use { it.detachFd() }
+    }.getOrDefault(-1)
+
+    fun keepRunning(): Boolean {
+        if (!active.get()) return false
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now >= lastCheck + 2000L) {
+            lastCheck = now
+            if (approved != Signed.installed(this)) return false
+        }
+        return true
+    }
+
+    fun confirmed() { if (active.get()) Session.phase = Phase.Forwarding }
+
+    override fun onRevoke() { active.set(false); stopSelf() }
+    override fun onDestroy() {
+        if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
+        super.onDestroy()
+    }
+    companion object { const val START = "net.routerx.mobile.START" }
+}

@@ -1,7 +1,7 @@
-# Handover · main · M4-01a
+# Handover · main · M4-01b
 
-Shared Rust datagram adapter and protected socket API.
+Native Android source, debug APK and release AAB jobs, emulator lifecycle tests.
 
-Next: Check Linux job. Wire Android JNI, protect before connect, authorize before TUN.
+Next: Inspect Android NDK, Gradle and emulator failures. Retrieve small remote dependency metadata only.
 
-49006032550 passed desktop installation See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49006032550 passed desktop, new runs pending See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
