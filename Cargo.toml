@@ -1,0 +1,15 @@
+[package]
+name = "routerx-core"
+version = "0.0.1-rc.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+tokio = { version = "1.48", features = ["rt-multi-thread", "macros", "net", "io-util", "time", "sync", "signal"] }
+quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+ring = "0.17"
+bytes = "1"
+
+[lints.rust]
+unsafe_code = "forbid"

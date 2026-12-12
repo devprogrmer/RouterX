@@ -1,0 +1,18 @@
+# RouterX bootstrap exclusions
+/graphify-out/
+/docs/engineering/GIT_CHECKPOINT.json
+/docs/engineering/GIT_CHECKPOINT.json.tmp
+**/node_modules/
+**/target/
+**/.gradle/
+**/.terraform/
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/secrets/
+**/*.tfstate*

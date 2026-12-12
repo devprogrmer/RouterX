@@ -1,0 +1,21 @@
+# Task registry
+
+| ID | Task | State | Acceptance evidence |
+|---|---|---|---|
+| M0-001 | Verify toolchain and approved requirements; create traceability, ADRs and repository build/test skeleton | pending | None |
+| M1-001 | Shared network core and relay vertical slice | pending | None |
+| M2-001 | Windows native client and gaming traffic service | pending | None |
+| M3-001 | Smart routing, multipath, FEC and session continuity | pending | None |
+| M4-001 | Android native client and gaming traffic service | pending | None |
+| M5-001 | Control plane, infrastructure, commercial services and AI policy | pending | None |
+| M6-001 | UI polish, observability, full automated qualification | pending | None |
+| M7-001 | Release gates and field validation | pending | None |
+
+Expand tasks into testable subtasks before implementation. Use pending/in_progress/blocked/verified. No verified task without evidence.
+## Active breakdown (supersedes initial rows)
+- M0-001 in_progress — discovery complete, scope and design recorded. Require remote toolchain and reproducible checks.
+- M1A-01 pending — enforce signed, time-bound, protocol-specific destination binding. Reject tamper and expiry.
+- M1A-02 pending — mutual TLS QUIC, TCP half-close, UDP datagrams, deadlines and limits.
+- M1B-01 pending — independent binary peers and synthetic game, both address families, negative tests and path impairment.
+- See ROADMAP.md for downstream dependencies, skills and acceptance evidence.
+- M1A-01 in_progress, see src/grant.rs. Initial CI generates metadata for locking.

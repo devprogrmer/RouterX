@@ -1,0 +1,22 @@
+# Execution and requirement traceability
+
+Use the section numbers in [the product requirements](docs/REQUIREMENTS.md). The engineering directive overrides the old local CI suggestion. M numbers remain stable identifiers, ordered below by owner phase. Every row is pending until linked to a SHA, runner, result and relevant field evidence in the ledger. Subtasks inherit the release gates.
+
+|Phase · ID · sections|Depends on|Deliverable and major risk|Required evidence|Skills (routerx prefix implicit)|
+|---|---|---|---|---|
+|1–3 M0 · 1–7,23,28–30|bootstrap|public clean tree, contracts, pinned CI, offline navigation|review scope, first remote test, repeat from lock|architecture, checkpoint, graphify, github-actions-templates|
+|4 M1A · 8,9,15,22|M0|authenticated restricted transport, signed authorization, no unrestricted relay|IPv4/6 TCP and UDP, invalid peer, expiry, corrupt framing, resource ceilings|protocol-engine, game-detection, rust-networking|
+|5 M1B · 24,25,27|M1A|binary lab, loss, reordered and oversize packets|publish baseline and failure deltas in job summary, capture actual delivery|network-testing, rust-testing|
+|6 M5F · 10,21|M1A|credentialed enrollment and leased topology, split brain|replay, cycles, partition, crash, convergence and revocation|tunnel-fabric, server-automation, golang-grpc|
+|7 M3A · 11,12|M5F,M1B|scheduler, bounded recovery, stable egress|independent links vs correlated links, TCP continuity, UDP duplicates, FEC cost|multipath, rust-performance|
+|8 M3B · 13|M3A|direct baseline and region/ISP estimates, stale bias|held-out traces, oscillation, opt-out, provider outage|smart-routing, property-based-testing|
+|9 M2 · 15,16|M3B|signed Windows service and desktop, traffic leak|WFP v4/v6, unrelated process, sleep, driver/service teardown, MSI upgrade|windows-networking, tauri-ipc|
+|10 M4 · 15,17|M3B|Compose and native per-game service, lifecycle leaks|emulator revoke/rotate/reconnect, APK and bundle, physical radio tests|android-networking, android-jni-security|
+|11 M5C · 19,22|M5F|accounts, quotas and payments, double spend|transaction race, session expiry, replay webhook, refund and access tests|golang-database, golang-security|
+|12 M5AI · 14|M5C|provider adapters, untrusted actions|deny unknown targets, audit, fixture failures and rollback|ai-controller, golang-testing|
+|13 M6D · 18|M2,M4|native screens and accessible themes, GPU cost|keyboard, touch, RTL snapshots, actual metrics and power profiles|premium-design, accessibility-compliance|
+|14 M6W · 19|M5C,M5AI|admin operations and public site, role escape|role isolation, config rollback, FA/EN purchase and support journey|premium-design, e2e-testing-patterns|
+|15 M6I · 20,21,26|M5F,M5C|native Linux installer, partial migrations|clean systemd VM through uninstall, backup restore and interrupted update|server-automation, bats-testing-patterns|
+|16 M6Q/M7 · 22–27,31–34|all|qualify 0.0.1-rc.1 and separate field gate|RELEASE_GATES.md plus every required artifact digest and limitations|release-engineering, cargo-fuzz|
+
+First implement a constrained authorization slice before client interception. A fixed synthetic game origin allows the real relay path to be tested safely before distributing game catalogs. Shared transport and lab precede OS adapters to avoid duplicating networking logic.

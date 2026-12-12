@@ -1,0 +1,8 @@
+# Release gates
+
+- Reproducible Windows, Android, relay and control-plane builds; versioned artifacts, SBOM/license checks and dependency/secret scans.
+- Relevant unit, integration, contract, fuzz, E2E and network impairment tests pass; no known blocking defects; record commit and actual outputs.
+- Gaming-only isolation, authentication, key handling, rollback, failure recovery and stable egress tests pass under supported conditions.
+- Native installer, update, uninstall, permissions, signed artifacts, physical-device and real game/ISP verification as applicable; pending external tests block claims of production readiness.
+- UI FA/EN and RTL, accessibility, performance and real telemetry acceptance; documented baseline and limitations.
+- No public deployment, release, spending or paid signing without owner approval. Distinguish local alpha, field-test candidate and production ready.

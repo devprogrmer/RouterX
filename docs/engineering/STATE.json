@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "phase": "M1A",
+  "status": "in_progress",
+  "active_task": "M1A-01",
+  "branch": "main",
+  "current": "Architecture, CI bootstrap and signed game grant in src/grant.rs. Initial remote verification pending.",
+  "next_action": "Inspect gh run list and lock dependency resolution from CI. Implement QUIC relay.",
+  "last_test": null,
+  "blockers": [],
+  "updated_at": "2026-12-12"
+}
