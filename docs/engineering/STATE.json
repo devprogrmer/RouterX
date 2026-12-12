@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M2-02",
+  "active_task": "M4-01",
   "branch": "main",
-  "current": "Pinned Tauri API compatibility, desktop Rust lock.",
-  "next_action": "Verify native package, then pin npm resolution.",
-  "last_test": "49005793330 failed packaging, FA/EN UI passed",
-  "blockers": [
-    "UI-1"
-  ],
+  "current": "Windows discovery NSIS passed. Desktop dependency resolution pinned. Full capture remains open.",
+  "next_action": "Implement a fail-closed Android game flow with package checks and hosted build. Verify locked desktop job.",
+  "last_test": "9ef5dba / 49006032550 desktop passed",
+  "blockers": [],
   "updated_at": "2026-12-12"
 }

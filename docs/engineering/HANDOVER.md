@@ -1,7 +1,7 @@
-# Handover · main · M2-02
+# Handover · main · M4-01
 
-Pinned Tauri API compatibility, desktop Rust lock.
+Windows discovery NSIS passed. Desktop dependency resolution pinned. Full capture remains open.
 
-Next: Verify native package, then pin npm resolution.
+Next: Implement a fail-closed Android game flow with package checks and hosted build. Verify locked desktop job.
 
-49005793330 failed packaging, FA/EN UI passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+9ef5dba / 49006032550 desktop passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
