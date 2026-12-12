@@ -32,6 +32,7 @@
   },
   "bundle": {
     "active": true,
+    "resources": ["routerx-service.exe"],
     "targets": [
       "nsis"
     ],
@@ -40,8 +41,10 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "perMachine",
+        "installerHooks": "./hooks.nsh"
       }
     }
   }
 }
+

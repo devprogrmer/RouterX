@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod setup;
 use std::{io::Read, path::Path};
 use windows_service::{
     service::{ServiceAccess, ServiceState},
@@ -55,6 +56,10 @@ async fn discovery() -> Discovery {
 }
 
 fn main() {
+    if let Some(action)=std::env::args().nth(1)
+        && matches!(action.as_str(),"--register-service"|"--pause-service"|"--remove-service"){
+        std::process::exit(if setup::manage(&action).is_ok(){0}else{1})
+    }
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![discovery])
         .run(tauri::generate_context!())
@@ -73,3 +78,4 @@ mod tests {
         }
     }
 }
+

@@ -1,9 +1,9 @@
 name: Desktop
 on:
   push:
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
+    paths: ['desktop/**', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,15 @@ jobs:
           name: desktop-ui
           path: desktop/screenshots/
           retention-days: 2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: windows/service/target
+          key: nsis-service-1-${{ hashFiles('windows/service/Cargo.lock') }}
+      - name: Build native service for machine-wide bundle
+        run: |
+          cargo build --locked --release --manifest-path ../windows/service/Cargo.toml --bin routerx-service
+          if ($LASTEXITCODE) {throw "service build failed"}
+          Copy-Item ../windows/service/target/release/routerx-service.exe src-tauri/
       - run: npm run tauri -- icon public/mark.svg
       - run: npm run tauri -- build --bundles nsis -- --locked
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
@@ -46,3 +55,4 @@ jobs:
           path: desktop/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 3
+

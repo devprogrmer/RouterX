@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M3A/M2",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M3A-03",
+  "active_task": "M2-05",
   "branch": "main",
-  "current": "Adaptive QUIC paths with reconnect and origin mapping checks.",
-  "next_action": "Verify single and dual replacement, extend packaged desktop integration.",
-  "last_test": "49033337460 and 49033580035 passed, SEC-2 open.",
+  "current": "Integrate Tauri NSIS and native WFP service lifecycle.",
+  "next_action": "Check hosted machine-wide install, update UI to reflect endpoint status and review transport evidence.",
+  "last_test": "49034062827 passed. 49034062834 transport lab passed.",
   "blockers": [
     "SEC-2"
   ],

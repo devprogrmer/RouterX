@@ -40,3 +40,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-04a verified admission cases. M2-04b in_progress for configured game endpoints. M6S-01 in_progress, source and dependency checks.
 - M2-04b verified TCP/UDP endpoint on Windows. M3A-03 in_progress for both-path reconnect and preserved mapping.
 
+- M2-05 in_progress. Bundle service in per-machine installer and verify registration, image equality, restart, window and uninstall.

@@ -34,3 +34,4 @@
 - Added signed, expiring endpoint support to Windows service. Service owns WFP and the QUIC client. Independent source assurance for source inventory, redacted history and dependency advisories.
 - Updated gRPC, pgx and Go x modules from hosted resolution and pinned workflow to the observed Go compiler. No OSV ignore rules.
 - Added adaptive QUIC reconnect workers and retained scheduler / decoder during leg replacement. Integrated signed backup endpoint into Windows service. Explicitly drop inputs while disconnected.
+- Added native SCM management via installer-only command-line modes, no privileged WebView command. Restrict elevated setup to Program Files. Linux and Windows signing remain external release gates.

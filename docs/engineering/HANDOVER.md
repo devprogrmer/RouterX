@@ -1,7 +1,7 @@
-# Handover · main · M3A-03
+# Handover · main · M2-05
 
-Adaptive QUIC paths with reconnect and origin mapping checks.
+Integrate Tauri NSIS and native WFP service lifecycle.
 
-Next: Verify single and dual replacement, extend packaged desktop integration.
+Next: Check hosted machine-wide install, update UI to reflect endpoint status and review transport evidence.
 
-49033337460 and 49033580035 passed, SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49034062827 passed. 49034062834 transport lab passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -11,9 +11,9 @@ const strings = {
    overview:'وضعیت بازی', active:'تشخیص بازی', service:'سرویس ویندوز', route:'مسیر بازی',
    detected:'بازی شناسایی شد', idle:'در انتظار اجرای بازی', offline:'سرویس در دسترس نیست', unknown:'وضعیت نامشخص', checking:'در حال بررسی',
    hints:{
-     detected:'فایل اجرایی بازی با پروفایل امضاشده مطابقت دارد. شتاب‌دهی هنوز فعال نیست.',
+     detected:'فایل اجرایی بازی با پروفایل امضاشده مطابقت دارد. وضعیت مسیر را بررسی کنید.',
      idle:'سرویس در حال اجراست. برای شناسایی، بازی دارای پروفایل معتبر را باز کنید.',
-     offline:'نصب‌کنندهٔ این نسخه فقط برنامهٔ دسکتاپ را نصب می‌کند. برای تشخیص بازی، سرویس RouterX باید جداگانه نصب و اجرا شود.',
+     offline:'سرویس بازی اجرا نمی‌شود. وضعیت RouterX Game Network را در سرویس‌های ویندوز بررسی کنید.',
      unknown:'وضعیت سرویس خوانده نشد. مجوز دسترسی و نصب سرویس را بررسی کنید.',
      checking:'در حال خواندن وضعیت سرویس از ویندوز…'
    },
@@ -24,9 +24,9 @@ const strings = {
    overview:'Game status', active:'Game detection', service:'Windows service', route:'Game routing',
    detected:'Game detected', idle:'Waiting for a game', offline:'Service offline', unknown:'Status unavailable', checking:'Checking service',
    hints:{
-     detected:'The running game matches a signed profile. Acceleration is still inactive.',
+     detected:'The running game matches a signed profile. Checking the game route.',
      idle:'The service is running. Launch a game with a valid signed profile to check detection.',
-     offline:'This installer includes the desktop app only. Game detection requires the separate RouterX service to be installed and running.',
+     offline:'The installed game service is offline. Check RouterX Game Network in Windows Services.',
      unknown:'Could not read the service report. Check installation and access permissions.',
      checking:'Reading the Windows service status…'
    },
@@ -108,3 +108,4 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+

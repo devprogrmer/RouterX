@@ -39,3 +39,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - bbdd067 · 49033579971 updated scan has zero findings in Go, three remaining in the desktop Cargo.lock. Source assurance remains failed. Add separate OSV scan of Windows build and runtime closure, no exclusions from the lockfile gate.
 - 49033337460 · 5b53653 passed service-owned room endpoints, TCP FIN, UDP stable replies, revocation and cleanup on Windows. Artifact 16641727247. Configured endpoints only.
 - 49033580035 · bbdd067 passed updated Go, database, browser, transport, clippy and Linux systemd package. 49033725529 · Windows-specific inventory of 224 passed OSV, source-wide advisory step still failed on three lock entries.
+- e0ac4f4 · Windows 49034062827 passed. Transport 49034062834 lab and clippy passed, packaging still pending at checkpoint.
