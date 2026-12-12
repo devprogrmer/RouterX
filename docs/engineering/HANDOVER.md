@@ -1,7 +1,7 @@
-# Handover · main · M3A-02
+# Handover · main · M4-01b
 
-Adaptive UDP/FEC and Android qualification in flight.
+Android build fixes and locked JNI dependencies. FEC verification in parallel.
 
-Next: Inspect Android and transport Actions, resolve AND-1.
+Next: Check mobile and transport job logs.
 
-49008984679 desktop and 49009135129 Rust passed See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49009310773 failed NDK invocation and Compose compilation See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

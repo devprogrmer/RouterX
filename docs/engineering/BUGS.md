@@ -11,3 +11,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - UI-1 Tauri mismatched versions blocked NSIS. Restrict JavaScript API to 2.12.x and lock Rust.
 - UI-1 resolved in 49006032550 with JS API 2.12.5 and Rust runtime 2.12.7.
 - AND-1 Android native build failed in 49009310773. Inspect complete workflow logs including independent Gradle output.
+- AND-1 use CARGO_NDK_PLATFORM=29 with a single runner NDK root. AND-2 qualify activity receiver inside Compose. Rerun both checks.

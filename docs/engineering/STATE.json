@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
-  "phase": "M3A/M4",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M3A-02",
+  "active_task": "M4-01b",
   "branch": "main",
-  "current": "Adaptive UDP/FEC and Android qualification in flight.",
-  "next_action": "Inspect Android and transport Actions, resolve AND-1.",
-  "last_test": "49008984679 desktop and 49009135129 Rust passed",
+  "current": "Android build fixes and locked JNI dependencies. FEC verification in parallel.",
+  "next_action": "Check mobile and transport job logs.",
+  "last_test": "49009310773 failed NDK invocation and Compose compilation",
   "blockers": [
-    "AND-1"
+    "AND-1",
+    "AND-2"
   ],
   "updated_at": "2026-12-12"
 }

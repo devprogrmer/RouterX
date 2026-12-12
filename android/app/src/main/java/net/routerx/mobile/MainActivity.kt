@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 game = withContext(Dispatchers.IO) { Signed.installed(applicationContext)?.split(' ')?.get(1) }
             }
             fun connect() {
-                startForegroundService(Intent(this,GameService::class.java).setAction(GameService.START))
+                startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START))
             }
             val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                 if (it.resultCode == Activity.RESULT_OK) connect()
@@ -69,8 +69,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             Button(modifier=Modifier.fillMaxWidth(),enabled=running||game!=null,onClick={
-                                if(running) stopService(Intent(this,GameService::class.java))
-                                else VpnService.prepare(this)?.let { consent.launch(it) } ?: connect()
+                                if(running) stopService(Intent(this@MainActivity,GameService::class.java))
+                                else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
                             OutlinedButton(onClick={refresh++},enabled=!running,modifier=Modifier.fillMaxWidth()) {
                                 Text(tr("بررسی دوباره","Check again"))

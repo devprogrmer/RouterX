@@ -18,3 +18,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 9ef5dba · 49006032550 verified success via GitHub CLI. Playwright, locked NSIS packaging, Rust tests, native install/launch/close/uninstall and upload passed. Artifact 16630735740, Actions SHA256 06220cffc3f224d45f69c8057a84de90d302f3daee1195f28e969cf66bf23da1. Separate service, discovery only. No live interception claim.
 - a9ac540 · 49009135129 Rust IP adapter checks queued. Android JNI build and emulator tests pending.
 - c045d1d · 49008984679 locked desktop installation and UI passed, artifact 16631488611. a9ac540 · 49009135129 Rust IP adapter plus existing transport checks passed. Android 49009310773 native step failed, pending logs.
+- 930222f · 49009310773 failed both cargo-ndk invocation (-p parsed as package 29) and Compose onClick receiver (ColumnScope). No APK qualification.

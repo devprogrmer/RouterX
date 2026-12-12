@@ -20,3 +20,4 @@
 - Added one-flow TUN IPv4/UDP framing and protected-socket connection API in Rust. Exact IPs, ports, lengths and checksums, no fragmentation. General TCP and IPv6 TUN remain pending.
 - Added Kotlin/Compose, native Android VpnService, JNI, per-package certificate check and UDP-only /32 tunnel. Private signed inputs required. No operational credential provisioning yet.
 - Added adaptive QUIC ALPN and 4+1 XOR repair with a bounded 32-group decoder, 128-packet duplicate window and byte credits. Compare equal deterministic erasures with and without parity.
+- Pinned mobile Rust dependencies from hosted job and repaired Android tool invocation and Kotlin receivers.
