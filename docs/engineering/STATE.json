@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M1B",
+  "phase": "M1B/M3A",
   "status": "in_progress",
-  "active_task": "M1B-01",
+  "active_task": "M3A-01",
   "branch": "main",
-  "current": "Explicit TLS provider and isolated transport lab.",
-  "next_action": "Inspect Actions lab and lint logs, resolve failures.",
-  "last_test": "509e544 49002834755 failed Clippy",
+  "current": "New multipath.rs, redundant grant, explicit AWS-LC TLS.",
+  "next_action": "Lock CI dependencies, test dual links and primary failure.",
+  "last_test": "49003058853 packet tests passed, lint failed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

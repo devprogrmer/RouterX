@@ -1,91 +1,148 @@
-use ring::{digest::{digest,SHA256},signature::{KeyPair,Ed25519KeyPair},rand::SystemRandom};
-use routerx_core::{grant::Grant,tunnel::{self,Result}};
-use std::{io::{BufRead,BufReader},process::{Command,Stdio,Child},time::{Duration,Instant},net::SocketAddr,fs,path::Path};
-use tokio::{net::{UdpSocket,TcpListener},time::timeout,io::{AsyncWriteExt,AsyncReadExt}};
+use ring::{
+    digest::{SHA256, digest},
+    rand::SystemRandom,
+    signature::{Ed25519KeyPair, KeyPair},
+};
+use routerx_core::{
+    grant::Grant,
+    tunnel::{self, Result},
+};
+use std::{
+    fs,
+    io::{BufRead, BufReader},
+    net::SocketAddr,
+    path::Path,
+    process::{Child, Command, Stdio},
+    time::{Duration, Instant},
+};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    net::{TcpListener, UdpSocket},
+    time::timeout,
+};
 
 struct Relay(Child);
 impl Drop for Relay {
-    fn drop(&mut self){
-        let _=Command::new("sudo").args(["kill","-TERM",&self.0.id().to_string()]).status();
-        let _=self.0.wait();
+    fn drop(&mut self) {
+        let _ = Command::new("sudo")
+            .args(["kill", "-TERM", &self.0.id().to_string()])
+            .status();
+        let _ = self.0.wait();
     }
 }
 
-fn launch(root:&Path,addr:SocketAddr,kind:&str,game:SocketAddr)->Result<Relay>{
-    let dir=root.join("server");
-    let keys=Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
-    let signer=Ed25519KeyPair::from_pkcs8(keys.as_ref()).unwrap();
-    fs::write(dir.join("authority.pub"),signer.public_key().as_ref())?;
-    let leaf=fs::read(root.join("client/leaf.der"))?;
-    let mut body=digest(&SHA256,&leaf).as_ref().to_vec();
-    body.extend(format!("routerx/game/1 {kind} {game} {}",Grant::now()+60).as_bytes());
+fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result<Relay> {
+    let dir = root.join("server");
+    let keys = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
+    let signer = Ed25519KeyPair::from_pkcs8(keys.as_ref()).unwrap();
+    fs::write(dir.join("authority.pub"), signer.public_key().as_ref())?;
+    let leaf = fs::read(root.join("client/leaf.der"))?;
+    let mut body = digest(&SHA256, &leaf).as_ref().to_vec();
+    body.extend(format!("routerx/game/1 {kind} {game} {}", Grant::now() + 60).as_bytes());
     body.extend_from_slice(signer.sign(&body).as_ref());
-    fs::write(dir.join("game.grant"),body)?;
-    let mut child=Relay(Command::new("sudo").args(["-n","ip","netns","exec","rxrelay","runuser","-u",&std::env::var("USER")?,"--",env!("CARGO_BIN_EXE_routerx-relay"),&addr.to_string()]).arg(dir).stderr(Stdio::piped()).spawn()?);
-    let mut line=String::new();
-    let mut pipe=BufReader::new(child.0.stderr.take().unwrap());
+    fs::write(dir.join("game.grant"), body)?;
+    let mut child = Relay(
+        Command::new("sudo")
+            .args([
+                "-n",
+                "ip",
+                "netns",
+                "exec",
+                "rxrelay",
+                "runuser",
+                "-u",
+                &std::env::var("USER")?,
+                "--",
+                env!("CARGO_BIN_EXE_routerx-relay"),
+                &addr.to_string(),
+            ])
+            .arg(dir)
+            .stderr(Stdio::piped())
+            .spawn()?,
+    );
+    let mut line = String::new();
+    let mut pipe = BufReader::new(child.0.stderr.take().unwrap());
     pipe.read_line(&mut line)?;
-    std::thread::spawn(move||{for entry in pipe.lines().map_while(std::result::Result::ok) {eprintln!("{entry}");}});
-    assert_eq!(line.trim(),"listening");
+    std::thread::spawn(move || {
+        for entry in pipe.lines().map_while(std::result::Result::ok) {
+            eprintln!("{entry}");
+        }
+    });
+    assert_eq!(line.trim(), "listening");
     Ok(child)
 }
 
-async fn exercise(root:&Path,host:SocketAddr,mut addr:SocketAddr)->Result<()>{
-    let game=UdpSocket::bind(host).await?;
-    let _udp=launch(root,addr,"udp",game.local_addr()?)?;
-    let name="relay.routerx.test";
-    let client=root.join("client");
-    assert!(tunnel::connect(addr,"wrong.test",&client).await.is_err());
-    let (_ep,other)=tunnel::connect(addr,name,&root.join("unrelated")).await?;
-    let _=other.send_datagram(b"not authorized".to_vec().into());
-    let mut buf=[0;2048];
-    timeout(Duration::from_secs(2),other.closed()).await?;
-    assert!(timeout(Duration::from_millis(200),game.recv_from(&mut buf)).await.is_err());
-    let (_ep,c)=tunnel::connect(addr,name,&client).await?;
-    let mut latency=vec![];
-    let mut source=None;
-    for n in [0,1,1150].into_iter().chain(2..99){
-        let bytes=vec![n as u8;n];
-        let start=Instant::now();
+async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result<()> {
+    let game = UdpSocket::bind(host).await?;
+    let _udp = launch(root, addr, "udp", game.local_addr()?)?;
+    let name = "relay.routerx.test";
+    let client = root.join("client");
+    assert!(tunnel::connect(addr, "wrong.test", &client).await.is_err());
+    let (_ep, other) = tunnel::connect(addr, name, &root.join("unrelated")).await?;
+    let _ = other.send_datagram(b"not authorized".to_vec().into());
+    let mut buf = [0; 2048];
+    timeout(Duration::from_secs(2), other.closed()).await?;
+    assert!(
+        timeout(Duration::from_millis(200), game.recv_from(&mut buf))
+            .await
+            .is_err()
+    );
+    let (_ep, c) = tunnel::connect(addr, name, &client).await?;
+    let mut latency = vec![];
+    let mut source = None;
+    for n in [0, 1, 1150].into_iter().chain(2..99) {
+        let bytes = vec![n as u8; n];
+        let start = Instant::now();
         c.send_datagram(bytes.clone().into())?;
-        let (size,from)=game.recv_from(&mut buf).await?;
-        assert_eq!(&buf[..size],&bytes);
-        assert_eq!(from.ip(),addr.ip());
-        assert_eq!(source.get_or_insert(from),&from);
-        game.send_to(&buf[..size],from).await?;
-        assert_eq!(c.read_datagram().await?.as_ref(),bytes);
+        let (size, from) = game.recv_from(&mut buf).await?;
+        assert_eq!(&buf[..size], &bytes);
+        assert_eq!(from.ip(), addr.ip());
+        assert_eq!(source.get_or_insert(from), &from);
+        game.send_to(&buf[..size], from).await?;
+        assert_eq!(c.read_datagram().await?.as_ref(), bytes);
         latency.push(start.elapsed().as_micros());
     }
-    let jitter=latency.windows(2).map(|w|w[0].abs_diff(w[1])).sum::<u128>()/99;
+    let jitter = latency
+        .windows(2)
+        .map(|w| w[0].abs_diff(w[1]))
+        .sum::<u128>()
+        / 99;
     latency.sort_unstable();
-    println!("{addr}: UDP 100/100, us p50={} p95={} p99={} mean adjacent delta={jitter}",latency[49],latency[94],latency[98]);
-    c.send_datagram(vec![0;1151].into())?;
-    timeout(Duration::from_secs(2),c.closed()).await?;
-    assert!(timeout(Duration::from_millis(200),game.recv_from(&mut buf)).await.is_err());
+    println!(
+        "{addr}: UDP 100/100, us p50={} p95={} p99={} mean adjacent delta={jitter}",
+        latency[49], latency[94], latency[98]
+    );
+    c.send_datagram(vec![0; 1151].into())?;
+    timeout(Duration::from_secs(2), c.closed()).await?;
+    assert!(
+        timeout(Duration::from_millis(200), game.recv_from(&mut buf))
+            .await
+            .is_err()
+    );
 
-    addr.set_port(addr.port()+1);
-    let listener=TcpListener::bind(host).await?;
-    let _tcp=launch(root,addr,"tcp",listener.local_addr()?)?;
-    let (_ep,c)=tunnel::connect(addr,name,&client).await?;
-    let (mut send,mut recv)=c.open_bi().await?;
-    let bytes=vec![0xa7;524288];
-    let origin=async{
-        let (mut stream,peer)=listener.accept().await?;
-        assert_eq!(peer.ip(),addr.ip());
-        let mut got=Vec::new();
+    addr.set_port(addr.port() + 1);
+    let listener = TcpListener::bind(host).await?;
+    let _tcp = launch(root, addr, "tcp", listener.local_addr()?)?;
+    let (_ep, c) = tunnel::connect(addr, name, &client).await?;
+    let (mut send, mut recv) = c.open_bi().await?;
+    let bytes = vec![0xa7; 524288];
+    let origin = async {
+        let (mut stream, peer) = listener.accept().await?;
+        assert_eq!(peer.ip(), addr.ip());
+        let mut got = Vec::new();
         stream.read_to_end(&mut got).await?;
-        assert_eq!(got,bytes);
+        assert_eq!(got, bytes);
         stream.write_all(&got).await?;
         stream.shutdown().await?;
-        Ok::<(),std::io::Error>(())
+        Ok::<(), std::io::Error>(())
     };
-    let player=async{
+    let player = async {
         send.write_all(&bytes).await?;
         send.finish()?;
-        assert_eq!(recv.read_to_end(bytes.len()).await?,bytes);
-        Ok::<(),Box<dyn std::error::Error+Send+Sync>>(())
+        assert_eq!(recv.read_to_end(bytes.len()).await?, bytes);
+        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
     };
-    let (a,b)=tokio::join!(origin,player);
+    let (a, b) = tokio::join!(origin, player);
     a?;
     b?;
     println!("{addr}: TCP 512 KiB exact echo after FIN");
@@ -93,10 +150,17 @@ async fn exercise(root:&Path,host:SocketAddr,mut addr:SocketAddr)->Result<()>{
 }
 
 #[tokio::test]
-async fn binary_forwarding()->Result<()>{
-    let dir=std::env::var("ROUTERX_FIXTURE")?;
-    for (host,addr) in [("192.0.2.1:0","192.0.2.2:39000"),("[fd42:7::1]:0","[fd42:7::2]:39002")]{
-        timeout(Duration::from_secs(25),exercise(Path::new(&dir),host.parse()?,addr.parse()?)).await??;
+async fn binary_forwarding() -> Result<()> {
+    let dir = std::env::var("ROUTERX_FIXTURE")?;
+    for (host, addr) in [
+        ("192.0.2.1:0", "192.0.2.2:39000"),
+        ("[fd42:7::1]:0", "[fd42:7::2]:39002"),
+    ] {
+        timeout(
+            Duration::from_secs(25),
+            exercise(Path::new(&dir), host.parse()?, addr.parse()?),
+        )
+        .await??;
     }
     Ok(())
 }

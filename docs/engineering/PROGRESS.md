@@ -3,3 +3,4 @@
 - M0 specification, traceability and ADRs recorded. M1A signed endpoint and peer binding under remote verification.
 - M1A initial grant checks passed. Added relay, QUIC connector, bounded UDP and half-close aware TCP path. Not yet packet tested.
 - Added lab/ and tests/forwarding.rs with ephemeral roots and separate network namespace for relay.
+- Added redundant grant and shared UDP socket for one signed flow per relay. This dependency of Fabric and MatchShield precedes full node automation so socket continuity can be tested independently.

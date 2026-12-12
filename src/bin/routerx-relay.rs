@@ -19,6 +19,7 @@ async fn main() -> Result<()> {
             .ok_or("invalid grant")?,
     );
     let endpoint = tunnel::server(addr, dir)?;
+    let shared=tunnel::shared(&grant).await?;
     let slots = Arc::new(Semaphore::new(64));
     let expiry = tokio::time::sleep(std::time::Duration::from_secs(grant.remaining()));
     tokio::pin!(expiry);
@@ -32,9 +33,10 @@ async fn main() -> Result<()> {
                 if !i.remote_address_validated() && i.may_retry() {i.retry().map_err(|_|"retry failed")?; continue}
                 let Ok(permit)=slots.clone().try_acquire_owned() else {i.refuse();continue};
                 let policy=grant.clone();
+                let shared=shared.clone();
                 tokio::spawn(async move{
                     let _permit=permit;
-                    if tunnel::serve(i,policy).await.is_err(){eprintln!("flow ended with error");}
+                    if tunnel::serve(i,policy,shared).await.is_err(){eprintln!("flow ended with error");}
                 });
             }
         }
@@ -42,3 +44,4 @@ async fn main() -> Result<()> {
     endpoint.close(0u8.into(), b"shutdown");
     Ok(())
 }
+
