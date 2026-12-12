@@ -1,14 +1,9 @@
-use ring::{
-    digest::{SHA256, digest},
-    rand::SystemRandom,
-    signature::{Ed25519KeyPair, KeyPair},
-};
 use routerx_core::{
-    grant::Grant,
+
     tunnel::{self, Result},
 };
 use std::{
-    fs,
+
     io::{BufRead, BufReader},
     net::SocketAddr,
     path::Path,
@@ -33,14 +28,9 @@ impl Drop for Relay {
 
 fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result<Relay> {
     let dir = root.join("server");
-    let keys = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
-    let signer = Ed25519KeyPair::from_pkcs8(keys.as_ref()).unwrap();
-    fs::write(dir.join("authority.pub"), signer.public_key().as_ref())?;
-    let leaf = fs::read(root.join("client/leaf.der"))?;
-    let mut body = digest(&SHA256, &leaf).as_ref().to_vec();
-    body.extend(format!("routerx/game/1 {kind} {game} {}", Grant::now() + 60).as_bytes());
-    body.extend_from_slice(signer.sign(&body).as_ref());
-    fs::write(dir.join("game.grant"), body)?;
+
+    let issued=Command::new(std::env::var("LAB_GRANT")?).arg(root).arg(kind).arg(game.to_string()).status()?;
+    assert!(issued.success());
     let mut child = Relay(
         Command::new("sudo")
             .args([
@@ -162,45 +152,84 @@ async fn binary_forwarding() -> Result<()> {
         )
         .await??;
     }
-    timeout(Duration::from_secs(15),redundant(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     Ok(())
 }
-async fn redundant(root:&Path)->Result<()> {
-    use routerx_core::multipath::{Window,frame};
-    let game=UdpSocket::bind("203.0.113.1:0").await?;
-    let _relay=launch(root,"0.0.0.0:39010".parse()?,"redundant",game.local_addr()?)?;
-    let connect=|addr| async move {tunnel::connect(addr,"relay.routerx.test",&root.join("client")).await};
-    let (_e1,a)=connect("192.0.2.2:39010".parse()?).await?;
-    let (_e2,b)=connect("198.51.100.2:39010".parse()?).await?;
-    let mut source=None;
-    let mut buf=[0;512];
-    let mut replies=Window::default();
+async fn redundant(root: &Path) -> Result<()> {
+    use routerx_core::multipath::{Window, frame};
+    let game = UdpSocket::bind("203.0.113.1:0").await?;
+    let _relay = launch(
+        root,
+        "0.0.0.0:39010".parse()?,
+        "redundant",
+        game.local_addr()?,
+    )?;
+    let connect = |addr| async move {
+        tunnel::connect(addr, "relay.routerx.test", &root.join("client")).await
+    };
+    let (_e1, a) = connect("192.0.2.2:39010".parse()?).await?;
+    let (_e2, b) = connect("198.51.100.2:39010".parse()?).await?;
+    let mut source = None;
+    let mut buf = [0; 512];
+    let mut replies = Window::default();
     for seq in 0..30u64 {
         // Impair both directions of the primary QUIC link. The origin return link remains up.
-        if seq==10 || seq==20 {
-            let loss=if seq==10 {"100%"}else{"0%"};
-            assert!(Command::new("sudo").args(["tc","qdisc","replace","dev","rxhost","root","netem","loss",loss]).status()?.success());
-            assert!(Command::new("sudo").args(["ip","netns","exec","rxrelay","tc","qdisc","replace","dev","rxedge","root","netem","loss",loss]).status()?.success());
+        if seq == 10 || seq == 20 {
+            let loss = if seq == 10 { "100%" } else { "0%" };
+            assert!(
+                Command::new("sudo")
+                    .args([
+                        "tc", "qdisc", "replace", "dev", "rxhost", "root", "netem", "loss", loss
+                    ])
+                    .status()?
+                    .success()
+            );
+            assert!(
+                Command::new("sudo")
+                    .args([
+                        "ip", "netns", "exec", "rxrelay", "tc", "qdisc", "replace", "dev",
+                        "rxedge", "root", "netem", "loss", loss
+                    ])
+                    .status()?
+                    .success()
+            );
         }
-        let payload=seq.to_be_bytes();
-        let data=frame(seq,&payload)?;
+        let payload = seq.to_be_bytes();
+        let data = frame(seq, &payload)?;
         a.send_datagram(data.clone())?;
-        if seq==10 {
-            assert!(timeout(Duration::from_millis(200),game.recv_from(&mut buf)).await.is_err());
+        if seq == 10 {
+            assert!(
+                timeout(Duration::from_millis(200), game.recv_from(&mut buf))
+                    .await
+                    .is_err()
+            );
         }
-        if seq!=0 && seq!=20 {b.send_datagram(data)?;}
-        let (size,from)=timeout(Duration::from_secs(2),game.recv_from(&mut buf)).await??;
-        assert_eq!(&buf[..size],&payload);
-        assert_eq!(source.get_or_insert(from),&from);
-        assert!(timeout(Duration::from_millis(25),game.recv_from(&mut buf)).await.is_err());
-        game.send_to(&payload,from).await?;
-        let first=if seq==0 {a.read_datagram().await?} else {b.read_datagram().await?};
-        assert_eq!(replies.decode(first).unwrap().as_ref(),payload);
-        if seq>0 && !(10..20).contains(&seq) {
-            let twin=a.read_datagram().await?;
+        if seq != 0 && seq != 20 {
+            b.send_datagram(data)?;
+        }
+        let (size, from) = timeout(Duration::from_secs(2), game.recv_from(&mut buf)).await??;
+        assert_eq!(&buf[..size], &payload);
+        assert_eq!(source.get_or_insert(from), &from);
+        assert!(
+            timeout(Duration::from_millis(25), game.recv_from(&mut buf))
+                .await
+                .is_err()
+        );
+        game.send_to(&payload, from).await?;
+        let first = if seq == 0 {
+            a.read_datagram().await?
+        } else {
+            b.read_datagram().await?
+        };
+        assert_eq!(replies.decode(first).unwrap().as_ref(), payload);
+        if seq > 0 && !(10..20).contains(&seq) {
+            let twin = a.read_datagram().await?;
             assert!(replies.decode(twin).is_none());
         }
     }
-    println!("Redundant UDP 30/30, 10 rounds of primary link failure, one egress, no repeated game deliveries");
+    println!(
+        "Redundant UDP 30/30, 10 rounds of primary link failure, one egress, no repeated game deliveries"
+    );
     Ok(())
 }
+

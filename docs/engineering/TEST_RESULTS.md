@@ -5,3 +5,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 509e544 · 49002834755 failed strict Clippy on three deprecated rustls builders. Unit tests passed. No suppression. Recheck with explicit ring provider and TLS 1.3.
 - c2ee262 · 49003058853 binary namespace checks passed. IPv4 and IPv6 each delivered 100/100 UDP and a 512 KiB TCP echo after FIN. Wrong hostname, unauthorized client leaf and oversize checks passed. Overall FAILED strict lint for deprecated ring TLS provider.
 - f5f819d · 49003234097 all steps passed, including strict lint, UDP/TCP namespace lab, sequence window and signed grant tests. AWS-LC lock generated remotely. Does not verify multipath forwarding yet.
+- 78c72c8 · 49003408851 success. Independent veth links to one egress, 30 UDP round trips with forced primary outage for 10 rounds, no changed source mapping or repeated delivery. Synthetic only, full duplication in test. No physical independence claim.
