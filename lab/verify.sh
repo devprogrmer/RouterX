@@ -44,6 +44,25 @@ for ns in rxrelay rxexit; do
   echo "Checking $ns WireGuard traffic"
   sudo ip netns exec "$ns" wg show rxwg0 transfer | awk '{ print "rx", $2, "tx", $3; if ($2>0 && $3>0) ok=1 } END { exit !ok }'
 done
+# Replace desired state on the controller alone. Both agents must converge.
+server="$ROUTERX_FIXTURE/server"
+mv "$server/quarantine.signed" "$server/snapshot.signed"
+for ns in rxrelay rxexit; do
+  for i in {1..100}; do
+    if ! sudo ip -n "$ns" link show rxwg0 2>/dev/null && ! sudo ip netns exec "$ns" nft list table inet routerx_wg 2>/dev/null; then break; fi
+    sleep .15
+  done
+  sudo test -s "$ROUTERX_FIXTURE/$ns/state/generation"
+  if sudo ip -n "$ns" link show rxwg0 2>/dev/null; then exit 1; fi
+done
+mv "$server/old.signed" "$server/snapshot.signed"
+sleep 5
+for ns in rxrelay rxexit; do
+  kill -0 "${link_jobs[$ns]}"
+  if sudo ip -n "$ns" link show rxwg0 2>/dev/null; then exit 1; fi
+done
+echo "Central quarantine and old snapshot rejection passed"
+kill "${controllers[@]}"
 for ns in rxrelay rxexit; do
   echo "Stopping $ns link agent"
   sudo ip netns pids "$ns" | xargs -r sudo kill -TERM
@@ -55,3 +74,4 @@ for ns in rxrelay rxexit; do
   echo "$ns cleaned up"
 done
 echo 'WireGuard encrypted counters, port exclusion and cleanup passed'
+

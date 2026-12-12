@@ -30,6 +30,7 @@ type Snapshot struct {
 	NotBefore, Expires int64
 	Nodes              []Node
 	Edges              []Edge
+ Wires []WirePair `json:",omitempty"`
 }
 type Fence struct {
 	Generation uint64
@@ -40,7 +41,8 @@ type Link struct {
 	PeerKey [32]byte
 }
 type Plan struct {
-	Next                     Fence
+	Wire []byte
+ Next                     Fence
 	Until                    int64
 	Establish, Drain, Revoke []Link
 }
@@ -133,7 +135,9 @@ func Reconcile(root ed25519.PublicKey, signed []byte, local string, key [32]byte
 	if err != nil || !ok || self.PublicKey != key {
 		return Plan{}, Invalid
 	}
-	p := Plan{Next: next, Until: s.Expires}
+	wire,err:=s.assignment(root,local,now)
+ if err!=nil{return Plan{},err}
+ p := Plan{Next: next, Until: s.Expires,Wire:wire}
 	desired := map[Link]bool{}
 	for _, e := range s.Edges {
 		if e.From != local {
@@ -156,3 +160,4 @@ func Reconcile(root ed25519.PublicKey, signed []byte, local string, key [32]byte
 	}
 	return p, nil
 }
+

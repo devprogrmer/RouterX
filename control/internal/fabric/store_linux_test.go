@@ -20,7 +20,7 @@ func TestRestartAndInterruptedUpdate(t *testing.T) {
 	}
 	local := [32]byte{1}
 	issue := func(gen uint64, region string) error {
-		s := Snapshot{gen, 10, 20, []Node{{"exit", region, "egress", local, "active", 1}}, nil}
+		s := Snapshot{gen, 10, 20, []Node{{"exit", region, "egress", local, "active", 1}}, nil,nil}
 		b, err := json.Marshal(s)
 		if err != nil {
 			t.Fatal(err)
@@ -51,3 +51,4 @@ func TestRestartAndInterruptedUpdate(t *testing.T) {
 		t.Fatal("corrupt fence did not fail closed")
 	}
 }
+

@@ -41,3 +41,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-04b verified TCP/UDP endpoint on Windows. M3A-03 in_progress for both-path reconnect and preserved mapping.
 
 - M2-05 in_progress. Bundle service in per-machine installer and verify registration, image equality, restart, window and uninstall.
+- M3A-03 verified in 49034062834 for UDP transport replacement. M5F-04a in_progress, single WireGuard adjacency per node pulled, repaired, and revoked automatically.

@@ -40,3 +40,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49033337460 · 5b53653 passed service-owned room endpoints, TCP FIN, UDP stable replies, revocation and cleanup on Windows. Artifact 16641727247. Configured endpoints only.
 - 49033580035 · bbdd067 passed updated Go, database, browser, transport, clippy and Linux systemd package. 49033725529 · Windows-specific inventory of 224 passed OSV, source-wide advisory step still failed on three lock entries.
 - e0ac4f4 · Windows 49034062827 passed. Transport 49034062834 lab and clippy passed, packaging still pending at checkpoint.
+- 49034062834 · e0ac4f4 complete Transport and native Linux bundle passed, including 24/24 reconnect test and same UDP game address/port. Host or egress replacement remains unverified.

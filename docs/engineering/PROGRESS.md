@@ -35,3 +35,4 @@
 - Updated gRPC, pgx and Go x modules from hosted resolution and pinned workflow to the observed Go compiler. No OSV ignore rules.
 - Added adaptive QUIC reconnect workers and retained scheduler / decoder during leg replacement. Integrated signed backup endpoint into Windows service. Explicitly drop inputs while disconnected.
 - Added native SCM management via installer-only command-line modes, no privileged WebView command. Restrict elevated setup to Program Files. Linux and Windows signing remain external release gates.
+- Added watch mode for Fabric node agent, signed bidirectional assignment validation, per-node mTLS credentials, child lease expiry and drift recovery. Added live namespace assertions for controller-only quarantine and stale generation rollback.

@@ -4,6 +4,8 @@ package main
 
 import(
  "context"
+ "io"
+ "net"
  "crypto/ecdh"
  "encoding/base64"
  "errors"
@@ -34,11 +36,12 @@ func main(){
 }
 
 func start()(err error){
- if len(os.Args)!=2{return errors.New("usage: routerx-link PRIVATE_DIR")}
+ if len(os.Args)!=2 && !(len(os.Args)==3 && os.Args[2]=="--assigned"){return errors.New("usage: routerx-link PRIVATE_DIR")}
  dir:=os.Args[1]
  st,err:=os.Lstat(dir)
  if err!=nil||!st.IsDir()||st.Mode().Perm()&0077!=0{return errors.New("private directory required")}
- raw,err:=os.ReadFile(filepath.Join(dir,"wire.signed"))
+ var raw []byte
+ if len(os.Args)==3 {raw,err=io.ReadAll(io.LimitReader(os.Stdin,2049))}else{raw,err=os.ReadFile(filepath.Join(dir,"wire.signed"))}
  if err!=nil{return err}
  authority,err:=os.ReadFile(filepath.Join(dir,"fabric.pub"))
  if err!=nil{return err}
@@ -96,6 +99,21 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
   if err=run("",ip,args...);err!=nil{return err}
  }
  log.Print("restricted WireGuard link ready")
- select{case <-ctx.Done():case <-time.After(time.Until(until)):}
+ timer:=time.NewTimer(time.Until(until))
+ defer timer.Stop()
+ scan:=time.NewTicker(time.Second)
+ defer scan.Stop()
+ for{
+ select{
+ case <-ctx.Done():return nil
+ case <-timer.C:return nil
+ case <-scan.C:
+ device,e:=net.InterfaceByName(dev)
+ if e!=nil || device.Flags&net.FlagUp==0 || device.MTU!=1320{
+ log.Print("owned link drift, relinquishing assignment")
  return nil
+ }
+ }
+ }
 }
+

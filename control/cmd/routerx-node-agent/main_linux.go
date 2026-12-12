@@ -1,20 +1,97 @@
-// One synchronization pass. Output describes requested changes, not established tunnels.
+// One-pass planning by default. Explicit watch mode owns the restricted
+// link child inside the node's dedicated Fabric namespace.
 package main
-
 import (
-	"context"
-	"github.com/devprogrmer/RouterX/control/internal/syncer"
-	"log"
-	"os"
+ "bytes"
+ "context"
+ "errors"
+ "log"
+ "os"
+ "os/exec"
+ "os/signal"
+ "path/filepath"
+ "syscall"
+ "time"
+
+ "github.com/devprogrmer/RouterX/control/internal/fabric"
+ "github.com/devprogrmer/RouterX/control/internal/syncer"
 )
 
-func main() {
-	if len(os.Args) != 6 {
-		log.Fatal("usage: routerx-node-agent CREDENTIAL_DIR PRIVATE_STATE NODE_ID CONTROL_ADDR TLS_NAME")
-	}
-	p, err := syncer.Pull(context.Background(), os.Args[1], os.Args[2], os.Args[3], os.Args[4], os.Args[5], nil)
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Printf("accepted generation=%d expires=%d requested_links=%d", p.Next.Generation, p.Until, len(p.Establish))
+func main(){
+ if len(os.Args)!=6 && !(len(os.Args)==7 && os.Args[6]=="--watch"){
+ log.Fatal("usage: routerx-node-agent CREDENTIAL_DIR PRIVATE_STATE NODE_ID CONTROL_ADDR TLS_NAME [--watch]")
+ }
+ ctx,cancel:=signal.NotifyContext(context.Background(),syscall.SIGTERM,os.Interrupt)
+ defer cancel()
+ pull:=func()(fabric.Plan,error){return syncer.Pull(ctx,os.Args[1],os.Args[2],os.Args[3],os.Args[4],os.Args[5],nil)}
+ if len(os.Args)==6{
+ p,err:=pull()
+ if err!=nil{log.Fatal("assignment refused")}
+ log.Printf("accepted generation=%d expires=%d requested_links=%d",p.Next.Generation,p.Until,len(p.Establish))
+ return
+ }
+ if err:=watch(ctx,os.Args[1],pull);err!=nil{log.Fatal("agent stopped")}
+}
+
+type child struct {
+ cmd *exec.Cmd
+ done chan error
+ proof []byte
+}
+func(c *child)stop()error{
+ if c.cmd==nil{return nil}
+ if err:=c.cmd.Process.Signal(syscall.SIGTERM);err!=nil && !errors.Is(err,os.ErrProcessDone){return err}
+ err:=<-c.done
+ *c=child{}
+ return err
+}
+func(c *child)apply(dir string,proof []byte)error{
+ if bytes.Equal(c.proof,proof){return nil}
+ if err:=c.stop();err!=nil{return err}
+ if len(proof)==0{return nil}
+ exe,err:=os.Executable()
+ if err!=nil{return err}
+ cmd:=exec.Command(filepath.Join(filepath.Dir(exe),"routerx-link"),dir,"--assigned")
+ cmd.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
+ cmd.Stdin=bytes.NewReader(proof)
+ cmd.Stderr=os.Stderr
+ if err=cmd.Start();err!=nil{return err}
+ done:=make(chan error,1)
+ *c=child{cmd,done,proof}
+ go func(){done<-cmd.Wait()}()
+ return nil
+}
+func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err error){
+ var current child
+ defer func(){err=errors.Join(err,current.stop())}()
+ tick:=time.NewTimer(0)
+ defer tick.Stop()
+ backoff:=2*time.Second
+ var accepted uint64
+ for {
+ select{
+ case <-ctx.Done():return nil
+ case <-current.done:
+ current=child{}
+ log.Print("restricted link exited, reconciling")
+ case <-tick.C:
+ // Never extend a lease on a failed pull. Kernel ACL timeout is
+ // independent of gRPC, child process and parent liveness.
+ p,e:=pull()
+ if ctx.Err()!=nil{return nil}
+ if e!=nil{
+ log.Print("assignment unavailable")
+ tick.Reset(backoff)
+ backoff=min(30*time.Second,2*backoff)
+ continue
+ }
+ backoff=2*time.Second
+ if p.Next.Generation!=accepted{
+ log.Printf("accepted generation=%d wire=%t",p.Next.Generation,len(p.Wire)>0)
+ accepted=p.Next.Generation
+ }
+ if e=current.apply(dir,p.Wire);e!=nil{return e}
+ tick.Reset(3*time.Second)
+ }
+ }
 }
