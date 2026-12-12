@@ -19,3 +19,4 @@ Expand tasks into testable subtasks before implementation. Use pending/in_progre
 - M1B-01 pending — independent binary peers and synthetic game, both address families, negative tests and path impairment.
 - See ROADMAP.md for downstream dependencies, skills and acceptance evidence.
 - M1A-01 in_progress, see src/grant.rs. Initial CI generates metadata for locking.
+- M1A-01 initial negative unit cases verified in 49002668594. M1A-02 in_progress. M1B-01 next.

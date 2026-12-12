@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "M1A-01",
+  "active_task": "M1A-02",
   "branch": "main",
-  "current": "Architecture, CI bootstrap and signed game grant in src/grant.rs. Initial remote verification pending.",
-  "next_action": "Inspect gh run list and lock dependency resolution from CI. Implement QUIC relay.",
-  "last_test": null,
+  "current": "Added src/tunnel.rs and src/bin/routerx-relay.rs, locked Rust dependencies, repaired repeated checkpoint.",
+  "next_action": "Check next Actions job. Add binary TCP/UDP lab with ephemeral test certificates.",
+  "last_test": "8493cfd / 49002668594 passed initial grant tests",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

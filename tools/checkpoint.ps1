@@ -12,5 +12,6 @@ $Data = [ordered]@{ captured_at = [DateTime]::UtcNow.ToString('o'); branch = $Br
 $Dest = Join-Path $Root 'docs/engineering/GIT_CHECKPOINT.json'
 $Temp = "$Dest.tmp"
 [IO.File]::WriteAllText($Temp, ($Data | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding($false)))
-if ([IO.File]::Exists($Dest)) { [IO.File]::Replace($Temp,$Dest,$null) } else { [IO.File]::Move($Temp,$Dest) }
+if ([IO.File]::Exists($Dest)) { [IO.File]::Replace($Temp,$Dest,[NullString]::Value) } else { [IO.File]::Move($Temp,$Dest) }
 Write-Host "Checkpoint captured: $Dest (Git metadata only; update STATE and HANDOVER separately)"
+
