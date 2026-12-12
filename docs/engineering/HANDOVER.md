@@ -1,7 +1,7 @@
-# Handover · main · SEC-1
+# Handover · main · SEC-2
 
-Apply reviewed Go graph, check advisories again.
+Derive and scan Windows-specific dependency inventory, retaining source-wide gate.
 
-Next: Check post-update regression and remaining source inventory issues.
+Next: Check native Windows service and updated Transport. Implement adaptive reconnect with retained egress.
 
-49033474393 resolved dependencies, no Windows inverse paths for the three crates. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49033579971 removed all Go findings, 3 cross-platform Rust advisories remain. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

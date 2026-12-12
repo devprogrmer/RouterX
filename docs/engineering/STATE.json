@@ -2,13 +2,13 @@
   "schema_version": 1,
   "phase": "M6S",
   "status": "in_progress",
-  "active_task": "SEC-1",
+  "active_task": "SEC-2",
   "branch": "main",
-  "current": "Apply reviewed Go graph, check advisories again.",
-  "next_action": "Check post-update regression and remaining source inventory issues.",
-  "last_test": "49033474393 resolved dependencies, no Windows inverse paths for the three crates.",
+  "current": "Derive and scan Windows-specific dependency inventory, retaining source-wide gate.",
+  "next_action": "Check native Windows service and updated Transport. Implement adaptive reconnect with retained egress.",
+  "last_test": "49033579971 removed all Go findings, 3 cross-platform Rust advisories remain.",
   "blockers": [
-    "SEC-1"
+    "SEC-2"
   ],
   "updated_at": "2026-12-13"
 }

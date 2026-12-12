@@ -36,3 +36,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 9649b9c · 49033041428 browser tests passed. Reviewed 390px Persian support screenshot, full reply visible.
 - 5b53653 · 49033337461 history check and SBOM passed, OSV failed with 15 findings across 7 packages. 49033041428 Transport including Linux native package passed.
 - 7962498 · 49033474393 resolved Go lock metadata with Go 1.27.5. Locked inverse cargo trees for x86_64-pc-windows-msvc showed no active path to glib, proc-macro-error or chrono. Cross-platform source lock remains flagged.
+- bbdd067 · 49033579971 updated scan has zero findings in Go, three remaining in the desktop Cargo.lock. Source assurance remains failed. Add separate OSV scan of Windows build and runtime closure, no exclusions from the lockfile gate.

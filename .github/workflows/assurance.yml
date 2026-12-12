@@ -53,6 +53,23 @@ jobs:
           path: ${{ runner.temp }}/routerx.cdx.json
           retention-days: 2
           if-no-files-found: error
+      - name: Windows target dependency inventory and advisory gate
+        working-directory: desktop/src-tauri
+        run: |
+          cargo tree --locked --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > "$RUNNER_TEMP/tree.txt"
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          work = pathlib.Path(os.environ["RUNNER_TEMP"])
+          packages = tomllib.loads(pathlib.Path("Cargo.lock").read_text())["package"]
+          rows = {line.split()[0]+" "+line.split()[1] for line in (work/"tree.txt").read_text().splitlines() if line.strip()}
+          active = {p["name"]+" v"+p["version"]:p for p in packages if p["name"]+" v"+p["version"] in rows}
+          if set(active) != rows or not any(p['name']=='tauri' for p in active.values()):
+              raise ValueError("unresolved cargo tree")
+          components = [dict(type="library", name=p['name'], version=p['version'],purl=f"pkg:cargo/{p['name']}@{p['version']}") for p in active.values() if 'source' in p]
+          print(len(components),"third-party Windows runtime and build dependencies")
+          (work/"windows.cdx.json").write_text(json.dumps(dict(bomFormat="CycloneDX",specVersion="1.5",version=1,components=components)))
+          PY
+          osv-scanner scan source --sbom "$RUNNER_TEMP/windows.cdx.json"
       - name: Dependency advisory gate
         if: success() || failure()
         run: osv-scanner scan source --recursive --format table .
