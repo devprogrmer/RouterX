@@ -1,0 +1,34 @@
+package fabric
+
+import (
+ "bytes"
+ "crypto/ed25519"
+ "encoding/json"
+ "net/netip"
+ "time"
+)
+
+// Each WireGuard interface is a single, time-limited, point-to-point Fabric
+// adjacency. No routes to games or Internet prefixes are installed here.
+type WireLease struct {
+ LocalKey,PeerKey [32]byte
+ Local,Remote netip.Addr
+ Underlay netip.AddrPort
+ Listen,Port uint16
+ Ingress bool
+ Expires int64
+}
+const WireDomain="routerx/fabric/wireguard/1\x00"
+
+func VerifyWire(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)(WireLease,error){
+ var w WireLease
+ if len(pub)!=32||len(raw)<=64||len(raw)>2048{return w,Invalid}
+ body,sig:=raw[:len(raw)-64],raw[len(raw)-64:]
+ if !ed25519.Verify(pub,append([]byte(WireDomain),body...),sig)||json.Unmarshal(body,&w)!=nil{return WireLease{},Invalid}
+ data,err:=json.Marshal(w)
+ if err!=nil||!bytes.Equal(body,data)||w.LocalKey!=local||local==[32]byte{}||w.PeerKey==local||w.PeerKey==[32]byte{}||
+ !w.Local.Is4()||!w.Remote.Is4()||!w.Local.IsPrivate()||!w.Remote.IsPrivate()||w.Local==w.Remote||
+ !w.Underlay.Addr().IsGlobalUnicast()||w.Underlay.Addr().Zone()!=""||w.Underlay.Addr()==w.Remote||w.Underlay.Port()==0||
+ w.Port==0||w.Listen==0||w.Expires<=now.Unix()||w.Expires>now.Unix()+900{return WireLease{},Invalid}
+ return w,nil
+}

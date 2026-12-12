@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A/M4",
   "status": "in_progress",
-  "active_task": "M1A-04a",
+  "active_task": "M1A-04b",
   "branch": "main",
-  "current": "TLS stream adapter and fallback lab plus Android qualification.",
-  "next_action": "Inspect both workflows and pin remote lockfile additions.",
-  "last_test": "49009582238 passed FEC, AND-1 and AND-2 retesting",
+  "current": "Added Linux signed WireGuard Fabric links and tests.",
+  "next_action": "Inspect WireGuard and Android jobs, then pin mobile lock from 49009970736.",
+  "last_test": "49009970736 TLS passed",
   "blockers": [],
   "updated_at": "2026-12-12"
 }

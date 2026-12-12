@@ -20,3 +20,6 @@ Only an adaptive grant negotiates routerx/adaptive/1. Sequence numbers occupy 63
 ## Reliable stream fallback
 
 A tls grant permits only TCP application data. Require mutual TLS 1.3 with routerx/stream/1 ALPN, verified client leaf and unexpired assignment before dialing the game. Never translate UDP into a reliable stream. Changing protocol requires a new signed flow. Bound handshakes and origin connect to five seconds each, 64 concurrent sessions per listener and signed expiry.
+## WireGuard Fabric adjacency
+
+routerx-link runs in a dedicated namespace. A separate signed 15-minute-or-shorter WireLease specifies a single IPv4 /32 remote, local public key, peer, underlay, listen port, direction and one permitted UDP relay port. Kernel nftables denies forwarding and expires the port independently of process lifetime. SIGTERM removes the owned rxwg0 link and table. The service refuses existing objects. A hard crash requires cleanup in the disposable namespace. Node provisioning of live keys is pending. See [WireGuard namespaces](https://www.wireguard.com/netns/).

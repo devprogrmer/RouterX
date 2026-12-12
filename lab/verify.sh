@@ -37,4 +37,17 @@ sudo ip link set rxgame up
 sudo ip addr add 10.47.0.1/30 dev rxgame
 sudo ip -n rxexit link set origin up
 sudo ip -n rxexit addr add 10.47.0.2/30 dev origin
+source lab/wireguard.sh
 cargo test --locked --all-targets -- --nocapture
+
+for ns in rxrelay rxexit; do
+  sudo ip netns exec "$ns" wg show rxwg0 transfer | awk '{ if ($2>0 && $3>0) ok=1 } END { exit !ok }'
+  sudo ip netns pids "$ns" | xargs -r sudo kill -TERM
+  for i in {1..50}; do
+    if ! sudo ip -n "$ns" link show rxwg0 >/dev/null 2>&1; then break; fi
+    sleep .1
+  done
+  if sudo ip -n "$ns" link show rxwg0 >/dev/null 2>&1; then exit 1; fi
+  if sudo ip netns exec "$ns" nft list tables | grep -Fq routerx_wg; then exit 1; fi
+done
+echo 'WireGuard encrypted counters, port exclusion and cleanup passed'

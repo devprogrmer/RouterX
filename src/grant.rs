@@ -5,7 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    Tcp,Tls,
+    Tcp,
+    Tls,
     Udp,
     Redundant,
     Adaptive,
@@ -24,7 +25,9 @@ pub struct Grant {
 }
 
 impl Grant {
-    pub fn mode(&self)->Kind{self.kind}
+    pub fn mode(&self) -> Kind {
+        self.kind
+    }
     pub fn remaining(&self) -> u64 {
         self.expires.saturating_sub(Self::now())
     }
@@ -42,7 +45,8 @@ impl Grant {
             return None;
         }
         let kind = match f.next()? {
-            "tcp" => Kind::Tcp, "tls"=>Kind::Tls,
+            "tcp" => Kind::Tcp,
+            "tls" => Kind::Tls,
             "udp" => Kind::Udp,
             "transit-udp" => Kind::TransitUdp,
             "transit-tcp" => Kind::TransitTcp,
@@ -107,4 +111,3 @@ mod tests {
         }
     }
 }
-

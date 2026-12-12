@@ -67,7 +67,7 @@ fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result
 }
 
 async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result<()> {
-    tls_fallback(root,host,addr).await?;
+    tls_fallback(root, host, addr).await?;
     let game = UdpSocket::bind(host).await?;
     let _udp = launch(root, addr, "udp", game.local_addr()?)?;
     let name = "relay.routerx.test";
@@ -199,6 +199,7 @@ async fn binary_forwarding() -> Result<()> {
         )
         .await??;
     }
+    timeout(Duration::from_secs(15),wireguard_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
@@ -392,29 +393,59 @@ async fn parity_delivery(root: &Path) -> Result<()> {
     );
     Ok(())
 }
-async fn tls_fallback(root:&Path,host:SocketAddr,mut addr:SocketAddr)->Result<()>{
+async fn tls_fallback(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result<()> {
     use routerx_core::stream;
-    addr.set_port(addr.port()+100);
-    let listener=TcpListener::bind(host).await?;
-    let _relay=launch(root,addr,"tls",listener.local_addr()?)?;
-    let name="relay.routerx.test";
-    assert!(stream::connect(addr,"wrong.test",&root.join("client")).await.is_err());
-    let mut other=stream::connect(addr,name,&root.join("unrelated")).await?;
-    let _=other.write_all(b"denied").await;
-    assert!(timeout(Duration::from_millis(250),listener.accept()).await.is_err());
-    let mut player=stream::connect(addr,name,&root.join("client")).await?;
+    addr.set_port(addr.port() + 100);
+    let listener = TcpListener::bind(host).await?;
+    let _relay = launch(root, addr, "tls", listener.local_addr()?)?;
+    let name = "relay.routerx.test";
+    assert!(
+        stream::connect(addr, "wrong.test", &root.join("client"))
+            .await
+            .is_err()
+    );
+    let mut other = stream::connect(addr, name, &root.join("unrelated")).await?;
+    let _ = other.write_all(b"denied").await;
+    assert!(
+        timeout(Duration::from_millis(250), listener.accept())
+            .await
+            .is_err()
+    );
+    let mut player = stream::connect(addr, name, &root.join("client")).await?;
     player.write_all(b"gameplay").await?;
     player.shutdown().await?;
-    let (mut game,from)=listener.accept().await?;
-    assert_eq!(from.ip(),addr.ip());
-    let mut data=Vec::new();
+    let (mut game, from) = listener.accept().await?;
+    assert_eq!(from.ip(), addr.ip());
+    let mut data = Vec::new();
     game.read_to_end(&mut data).await?;
-    assert_eq!(data,b"gameplay");
+    assert_eq!(data, b"gameplay");
     game.write_all(b"confirmed").await?;
     game.shutdown().await?;
-    let mut answer=Vec::new();
+    let mut answer = Vec::new();
     player.read_to_end(&mut answer).await?;
-    assert_eq!(answer,b"confirmed");
+    assert_eq!(answer, b"confirmed");
     println!("TLS TCP fallback {addr} half-close and negative authorization passed");
     Ok(())
 }
+async fn wireguard_hop(root: &Path) -> Result<()> {
+    let name = "relay.routerx.test";
+    let client = root.join("client");
+    let game = UdpSocket::bind("10.47.0.1:0").await?;
+    let exit = "10.48.0.2:39100".parse()?;
+    let entry = "192.0.2.2:39195".parse()?;
+    let _out = launch(root, exit, "exit-udp", game.local_addr()?)?;
+    let _in = launch(root, entry, "transit-udp", exit)?;
+    let (_ep, conn) = tunnel::connect(entry, name, &client).await?;
+    let mut buffer = [0; 512];
+    let mut stable = None;
+    for seq in 0..20u32 {
+        let data = seq.to_be_bytes();
+        conn.send_datagram(data.to_vec().into())?;
+        let (n, from) = game.recv_from(&mut buffer).await?;
+        assert_eq!(from.ip().to_string(), "10.47.0.2");
+        assert_eq!(stable.get_or_insert(from), &from);
+        assert_eq!(&buffer[..n], &data);
+        game.send_to(&buffer[..n], from).await?;
+        assert_eq!(conn.read_datagram().await?.as_ref(), data);
+    }
+    println!("WireGuard Fabric exit UDP 20/20"); Ok(()) }

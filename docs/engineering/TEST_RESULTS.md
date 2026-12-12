@@ -20,3 +20,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - c045d1d · 49008984679 locked desktop installation and UI passed, artifact 16631488611. a9ac540 · 49009135129 Rust IP adapter plus existing transport checks passed. Android 49009310773 native step failed, pending logs.
 - 930222f · 49009310773 failed both cargo-ndk invocation (-p parsed as package 29) and Compose onClick receiver (ColumnScope). No APK qualification.
 - fb42dec · 49009582238 verified 7 Rust unit tests, Go checks, two-path parity test (15/20 vs 20/20 equal synthetic erasures, 370 repair bytes / 1440 framed bytes). Dual-link QUIC and two-hop lab passed.
+- 564eea7 · 49009970736 passed dedicated TLS TCP transport, half-close and negative authorization over both address families. Explicit alternate mode only.

@@ -56,7 +56,7 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
         Kind::Adaptive => ADAPTIVE,
         _ => ALPN,
     };
-    let tls=server_tls(dir,alpn)?;
+    let tls = server_tls(dir, alpn)?;
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?));
     config.transport_config(transport());
     Ok(Endpoint::server(config, bind)?)
@@ -87,7 +87,7 @@ async fn dial(
     alpn: &[u8],
     socket: Option<std::net::UdpSocket>,
 ) -> Result<(Endpoint, Connection)> {
-    let tls=client_tls(dir,alpn)?;
+    let tls = client_tls(dir, alpn)?;
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(transport());
     let mut ep = match socket {
@@ -141,7 +141,7 @@ pub async fn serve(
     }
     timeout(Duration::from_secs(ttl), async {
         match grant.kind {
-            Kind::Tls=>Err("wrong transport".into()),
+            Kind::Tls => Err("wrong transport".into()),
             Kind::Redundant | Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
             Kind::TransitUdp | Kind::TransitTcp => {
                 bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await
@@ -239,7 +239,8 @@ async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<
     Ok(())
 }
 
-pub(crate) fn server_tls(dir:&Path,alpn:&[u8])->Result<rustls::ServerConfig>{    let Identity { roots, cert, key } = identity(dir)?;
+pub(crate) fn server_tls(dir: &Path, alpn: &[u8]) -> Result<rustls::ServerConfig> {
+    let Identity { roots, cert, key } = identity(dir)?;
     let verifier = WebPkiClientVerifier::builder_with_provider(
         Arc::new(roots),
         Arc::new(rustls::crypto::aws_lc_rs::default_provider()),
@@ -254,7 +255,8 @@ pub(crate) fn server_tls(dir:&Path,alpn:&[u8])->Result<rustls::ServerConfig>{   
     tls.alpn_protocols = vec![alpn.to_vec()];
     Ok(tls)
 }
-pub(crate) fn client_tls(dir:&Path,alpn:&[u8])->Result<rustls::ClientConfig>{    let Identity { roots, cert, key } = identity(dir)?;
+pub(crate) fn client_tls(dir: &Path, alpn: &[u8]) -> Result<rustls::ClientConfig> {
+    let Identity { roots, cert, key } = identity(dir)?;
     let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),
     ))

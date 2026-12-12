@@ -22,3 +22,4 @@
 - Added adaptive QUIC ALPN and 4+1 XOR repair with a bounded 32-group decoder, 128-packet duplicate window and byte credits. Compare equal deterministic erasures with and without parity.
 - Pinned mobile Rust dependencies from hosted job and repaired Android tool invocation and Kotlin receivers.
 - Added TCP over TLS 1.3 adapter alongside QUIC, requiring separate ALPN, mutual trust and an exact signed tls grant. No silent transport downgrade.
+- Added native routerx-link signed, time-bound Linux WireGuard links using wg, ip and nft in dedicated namespaces. Test actual relay traffic through a restricted adjacency.
