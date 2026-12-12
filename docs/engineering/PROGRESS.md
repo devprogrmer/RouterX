@@ -31,3 +31,4 @@
 - Wired the account and operator web surfaces to the native HTTPS API. Reuse locked frontend dependencies in isolated web build. Added an ephemeral end-to-end account, order and support journey.
 - Scoped browser automation to the plan form. Added Windows SDK dynamic WFP filters and IPv4/IPv6 socket qualification. No production service activation yet.
 - Stack compact records with localized headings on narrow screens, explicitly label absent subscriptions and assert visibility of the full reply.
+- Added signed, expiring endpoint support to Windows service. Service owns WFP and the QUIC client. Independent source assurance for source inventory, redacted history and dependency advisories.

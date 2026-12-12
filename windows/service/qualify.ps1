@@ -40,6 +40,12 @@ try {
     Wait-Discovery "detected $($game.Id)"
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
+    Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
+    foreach ($mode in "udp","tcp"){
+        & "$dir\fixture.exe" $dir $mode
+        if ($LASTEXITCODE) {throw "service forwarding failed for $mode"}
+        Wait-Discovery "idle"
+    }
     Restart-Service $name
     Wait-Discovery 'idle'
     Stop-Service $name
@@ -51,4 +57,5 @@ try {
     Stop-Service $name -ErrorAction SilentlyContinue
     Remove-Service -Name $name
 }
+
 

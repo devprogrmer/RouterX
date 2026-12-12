@@ -44,7 +44,82 @@ fn main() {
     assert!(Profile::parse(&body, key, until).is_none());
     fs::write(dir.join("authority.pub"), key).unwrap();
     fs::write(dir.join("image.signed"), &body).unwrap();
+    if let Some(mode)=env::args().nth(2){endpoint(dir,&mode,&signer,&body,until);}
     body[2] ^= 1;
     assert!(Profile::parse(&body, key, now()).is_none());
+}
+
+fn endpoint(dir:&Path, mode:&str,signer:&Ed25519KeyPair,image:&[u8],until:u64){
+ use ring::digest::{SHA256,digest};
+ use routerx_core::{grant::Grant,tunnel};
+ use tokio::{net::{UdpSocket,TcpStream,TcpListener},io::{AsyncWriteExt,AsyncReadExt},time::{sleep,timeout,Duration}};
+ assert!(matches!(mode,"udp"|"tcp"));
+ let client=dir.join("client");
+ let cert=fs::read(client.join("leaf.der")).unwrap();
+ let game="127.0.0.1:49349";
+ let relay="127.0.0.1:49348";
+ let local="127.0.0.1:49345";
+ let mut proof=digest(&SHA256,&cert).as_ref().to_vec();
+ proof.extend_from_slice(format!("routerx/game/1 {mode} {game} {until}").as_bytes());
+ proof.extend_from_slice(signer.sign(&proof).as_ref());
+ fs::write(client.join("game.grant"),&proof).unwrap();
+ let grant=Grant::verify(&proof,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap();
+ let mut route=digest(&SHA256,image).as_ref().to_vec();
+ route.extend_from_slice(digest(&SHA256,&proof).as_ref());
+ route.extend_from_slice(format!("routerx/windows-endpoint/1 49345 {relay} relay.routerx.test {game} {until}").as_bytes());
+ route.extend_from_slice(signer.sign(&route).as_ref());
+ let rt=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+ rt.block_on(async{
+ timeout(Duration::from_secs(30),async{
+ let server=tunnel::server(relay.parse().unwrap(),&dir.join("server"),&grant).unwrap();
+ let grant=std::sync::Arc::new(grant);
+ let hop=dir.join("unused");
+ let relay_task=tokio::spawn(async move{
+ let incoming=server.accept().await.unwrap();
+ let result=tunnel::serve(incoming,grant,None,hop).await;
+ server.wait_idle().await;
+ result
+ });
+ fs::write(dir.join("route.signed"),&route).unwrap();
+ let ready=dir.join("state/endpoint");
+ while fs::read(&ready).ok().as_deref()!=Some(b"ready"){sleep(Duration::from_millis(100)).await}
+ let mut buffer=[0;512];
+ if mode=="udp"{
+ let destination=UdpSocket::bind(game).await.unwrap();
+ let source=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+ source.connect(local).await.unwrap();
+ let mut mapping=None;
+ for i in 0..10u8{
+ let payload=[i;256];
+ source.send(&payload).await.unwrap();
+ let (len,peer)=destination.recv_from(&mut buffer).await.unwrap();
+ assert_eq!(&buffer[..len],payload);
+ assert_eq!(*mapping.get_or_insert(peer),peer);
+ destination.send_to(&payload,peer).await.unwrap();
+ let n=source.recv(&mut buffer).await.unwrap();
+ assert_eq!(&buffer[..n],payload);
+ }
+ }else{
+ let destination=TcpListener::bind(game).await.unwrap();
+ let mut source=TcpStream::connect(local).await.unwrap();
+ source.write_all(b"gaming").await.unwrap();
+ source.shutdown().await.unwrap();
+ let(mut origin,_)=destination.accept().await.unwrap();
+ let mut data=Vec::new();
+ origin.read_to_end(&mut data).await.unwrap();
+ assert_eq!(data,b"gaming");
+ origin.write_all(b"response").await.unwrap();
+ origin.shutdown().await.unwrap();
+ data.clear();
+ source.read_to_end(&mut data).await.unwrap();
+ assert_eq!(data,b"response");
+ }
+ // Removing only the endpoint grant must stop the worker with the image still active.
+ fs::remove_file(dir.join("route.signed")).unwrap();
+ while ready.exists(){sleep(Duration::from_millis(100)).await}
+ relay_task.abort();
+ println!("SCM WFP -> authenticated QUIC -> {mode} verified and revoked");
+ }).await.unwrap()
+ });
 }
 

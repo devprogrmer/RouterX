@@ -1,15 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6W/M2",
+  "phase": "M2/M6S",
   "status": "in_progress",
-  "active_task": "WEB-2",
+  "active_task": "M2-04b",
   "branch": "main",
-  "current": "Correct small-screen visibility and inactive plan state.",
-  "next_action": "Review portal rerun and Windows WFP receipt assertions.",
-  "last_test": "49032631855 passed, visual review revealed WEB-2.",
-  "blockers": [
-    "WIN-1",
-    "WEB-2"
-  ],
+  "current": "Signed game endpoints, authenticated UDP and TCP via Windows service. Source assurance workflow.",
+  "next_action": "Review Windows end-to-end forwarding and advisory results. Transparent WFP interception still pending.",
+  "last_test": "WFP cases in 49032858439 and browser in 49033041428 passed.",
+  "blockers": [],
   "updated_at": "2026-12-13"
 }

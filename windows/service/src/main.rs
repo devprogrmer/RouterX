@@ -1,3 +1,5 @@
+mod bridge;
+mod wfp;
 use routerx_service::Discovery;
 use std::{ffi::OsString, fs, sync::mpsc, time::Duration};
 use windows_service::{
@@ -51,8 +53,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
     )?;
     let mut last = None;
+    let mut endpoint=None;
+    let _=fs::remove_file(root.join("state/endpoint"));
     loop {
         let found = detector.detected(root);
+        bridge::Session::reconcile(&mut endpoint,root,found.is_some());
         if last != Some(found) {
             let text = found.map_or_else(|| "idle".to_string(), |pid| format!("detected {pid}"));
             if fs::write(&report, text).is_ok() {
@@ -67,7 +72,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     status(ServiceState::StopPending, ServiceControlAccept::empty())?;
+    drop(endpoint);
     let _ = fs::remove_file(report);
     status(ServiceState::Stopped, ServiceControlAccept::empty())?;
     Ok(())
 }
+

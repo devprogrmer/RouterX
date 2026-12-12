@@ -37,3 +37,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5C-01 verified at store boundary. M5C-02 / M5AI-02 / M6I-02 in_progress, TLS API, role isolation, weight rollback and systemd service deployment.
 - M4-01c, M5C-02, M5AI-02 and M6I-02 verified for the cases in TEST_RESULTS.md. M6W-01 in_progress, bilingual portal and admin console with browser qualification.
 - M2-04a in_progress, dynamic ALE application gate for reserved TCP/UDP game endpoints. Prove same-name different-path rejection, adjacent port and release on drop. Transparent redirection is separate.
+- M2-04a verified admission cases. M2-04b in_progress for configured game endpoints. M6S-01 in_progress, source and dependency checks.
