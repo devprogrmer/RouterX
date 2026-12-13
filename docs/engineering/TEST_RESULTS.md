@@ -85,3 +85,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - f41a15e Windows service 49169874883 passed wrong client and stale grant rejection, legitimate Boost and Disconnect, SCM 128 and 129 isolation, IPv4 and IPv6 TCP and UDP, adaptive 10/10 retaining one mapping, and shutdown cleanup.
 - 244ebb3 Desktop 49170321188 passed NSIS installation, service integrity and restart, WebView2 UIA English, Boost game and Disconnect through real installed IPC, UDP forwarding, valid-grant disconnect, clean close and uninstall.
 - 62894f9 run 49170527635 passed native unit tests, APK/AAB, two instrumentation tests, then failed on the IPv4 probe before the first migration. Added per-round and per-slot diagnostics in test code.
+- b94e353 49171204937 captured only three outbound packets, no replies. The origin received slots 0, 3 and 2 in round zero and waited for slot 1.

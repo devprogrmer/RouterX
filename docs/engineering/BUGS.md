@@ -39,3 +39,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-4 resolved 49168742584 after confirming both loopback families were free for TCP and UDP.
 - WIN-5 run 49169106840 observed sc.exe delivery status zero for an unimplemented control. Delivery did not establish whether the service acted on the event. Require no authorization or listener change for 128 while inactive and 129 while forwarding across two polls.
 - WIN-5 resolved 49169874883. Both legacy event deliveries returned zero, authorization and listener were unchanged. WIN-6 49169478356 could not receive a negative reply. Adding FILE_READ_ATTRIBUTES to the client and logon ACE enabled the peer check and response on 49169874883. No create-instance right added.
+- AND-5 cold concurrent handshakes lost an opening packet. Authenticate four connections before enabling TUN, keep the same response and exclusion assertions.

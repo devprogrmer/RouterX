@@ -135,6 +135,19 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .build()?;
     let (endpoint, conn) =
         runtime.block_on(tunnel::connect_protected(relay, fields[5], &dir, socket))?;
+    // Authenticate the bounded initial set before capturing any game packet.
+    // Avoid racing several cold handshakes against the first burst. All four
+    // use the protected UDP socket and share its later network changes.
+    let mut paths: Paths = [Some(conn), None, None, None];
+    runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(6), async {
+            for path in &mut paths[1..] {
+                *path = Some(endpoint.connect(relay, fields[5])?.await?);
+            }
+            Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+        })
+        .await?
+    })?;
     let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
     if fd < 0 {
         return Err("permission".into());
@@ -145,7 +158,6 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     runtime.block_on(async{
         let device=AsyncFd::new(tun)?;
         let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
-        let mut paths:Paths=[Some(conn),None,None,None];
         let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
@@ -174,7 +186,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         }
                     }
                     if published.is_none_or(|last:std::time::Instant|last.elapsed()>=interval){
-                        let Some(conn)=paths.iter().flatten().next() else {continue};
+                        let Some(conn)=paths.iter().enumerate().find_map(|(i,c)|flows[i].as_ref().and(c.as_ref()))
+                            .or_else(||paths.iter().flatten().next()) else {continue};
                         let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
                         let sample=routerx_core::continuity::reading(conn);
                         let delta=match (previous,sample) {
