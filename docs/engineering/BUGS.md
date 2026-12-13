@@ -37,3 +37,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - CP-2 fixed in d0071a9 with hosted Windows contention, alternate capture and recovery verified on 49168183773.
 - WIN-4 49168416112 failed IPv4 UDP baseline bind with WSAEACCES 10013 before any WFP transaction. Probe dual-stack fixture port blocks for availability without touching host reservations.
 - WIN-4 resolved 49168742584 after confirming both loopback families were free for TCP and UDP.
+- WIN-5 run 49169106840 observed sc.exe delivery status zero for an unimplemented control. Delivery did not establish whether the service acted on the event. Require no authorization or listener change for 128 while inactive and 129 while forwarding across two polls.

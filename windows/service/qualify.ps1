@@ -22,6 +22,22 @@ function Wait-Discovery([string]$Expected) {
     }
     throw "Expected $Expected, observed $actual"
 }
+function Assert-LegacyIgnored([int]$Code,[string]$Expected,[bool]$Active) {
+    # SCM can report delivery even if the handler doesn't implement the code.
+    # Check actual authorization and listener state across two service polls.
+    sc.exe control RouterXService $Code
+    $delivery = $LASTEXITCODE
+    if ($delivery -notin 0,1052,120) {throw "Unexpected SCM delivery result $delivery"}
+    for ($i=0; $i -lt 12; $i++) {
+        Start-Sleep -Milliseconds 200
+        if ((Get-Content "$dir\state\route" -Raw) -ne $Expected -or
+            (Test-Path "$dir\state\endpoint") -ne $Active -or
+            (Get-Service RouterXService).Status -ne 'Running') {
+            throw "Legacy control $Code changed service state"
+        }
+    }
+    Write-Host "Control $Code delivery=$delivery, unchanged authorization=$Expected listener=$Active"
+}
 $other = $null
 $game = $null
 New-Service -Name $name -BinaryPathName ('"' + $dir + '\routerx-service.exe"') -StartupType Manual | Out-Null
@@ -51,8 +67,7 @@ try {
         }
         if ($i -eq 50 -or (Test-Path "$dir\state\endpoint")) {throw "endpoint enabled without consent or missing grant"}
         if ($mode -eq 'udp'){
-            sc.exe control RouterXService 128
-            if (!$LASTEXITCODE) {throw "Legacy SCM event accepted"}
+            Assert-LegacyIgnored 128 'available' $false
             & "$dir\other\routerx.exe" $dir reject
             if ($LASTEXITCODE -or (Test-Path "$dir\state\endpoint")) {throw "Wrong desktop image accepted"}
             & "$dir\routerx.exe" $dir stale
@@ -68,15 +83,13 @@ try {
                 Start-Sleep -Milliseconds 200
             }
             if ($i -eq 50) {throw 'Expected active flow before disconnect'}
+            Assert-LegacyIgnored 129 'requested' $true
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
         }
         if (!$flow.WaitForExit(35000)) {throw "SCM connection timeout"}
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
-        sc.exe control RouterXService 129
-        if (!$LASTEXITCODE) {throw "Legacy SCM disconnect accepted"}
-        $global:LASTEXITCODE=0
         Wait-Discovery "idle"
     }
     Restart-Service $name
