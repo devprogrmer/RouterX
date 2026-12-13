@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/inventory.py', '.github/workflows/inventory.yml']
+    paths: ['tools/inventory.py', 'tools/package_evidence.py', 'tools/test_package_evidence.py', '.github/workflows/inventory.yml']
 permissions:
   contents: read
   actions: read
@@ -16,6 +16,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Reject mislabeled binary and archive fixtures
+        run: python3 tools/test_package_evidence.py
       - name: Verify engineering artifact digests and source revisions
         env:
           GH_TOKEN: ${{ github.token }}

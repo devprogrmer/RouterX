@@ -7,6 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import zipfile
+from package_evidence import check_elf, check_pe, check_mobile
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -41,34 +42,36 @@ def api(route):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def payload(name,data):
+def payload(name,data,component,entry,sha):
     if name.endswith(".tar.gz"):
         with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz") as archive:
             inner={}
+            total=0
             for item in archive:
                 if item.isdir() and item.name in (".","./"):
                     continue
                 file=item.name.removeprefix("./")
                 require(item.isfile() and "/" not in file and file not in inner and
                         0 < item.size <= 128*1024**2,"unsafe native archive")
+                total+=item.size
+                require(len(inner)<8 and total<=256*1024**2,"oversized native archive")
                 inner[file]=archive.extractfile(item).read()
             roles={"routerx-"+r for r in ("control","node-agent","platform","install","link","relay")}
             require(set(inner)==roles|{"revision","SHA256SUMS"},"unexpected Linux contents")
-            listed=set(inner["SHA256SUMS"].decode().splitlines())
+            lines=inner["SHA256SUMS"].decode().splitlines()
+            require(len(lines)==len(roles)+1,"unexpected Linux manifest entry count")
+            listed=set(lines)
             require(listed=={digest(inner[k])+"  "+k for k in roles|{"revision"}},"Linux manifest mismatch")
             require(inner["revision"].decode().strip()==sha,"Linux revision mismatch")
             for k in sorted(roles):
-                require(inner[k][:4]==b"\x7fELF","invalid ELF header")
+                check_elf(inner[k],62)
                 sums.append(digest(inner[k])+"  linux/"+k)
     elif name.endswith(".exe"):
-        require(data.startswith(b"MZ"),"invalid Windows image")
+        entry["pe_machine"]=check_pe(data, component=="desktop")
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
     else:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            for abi in ("arm64-v8a","x86_64"):
-                prefix="base/" if name.endswith(".aab") else ""
-                require(prefix+"lib/"+abi+"/librouterx_mobile.so" in archive.namelist(),"missing JNI library")
+        entry.setdefault("jni",{})[name]=check_mobile(name.rsplit(".",1)[-1],data)
 
 for component,(paths,artifact,extensions) in targets.items():
     wf=component+".yml"
@@ -81,6 +84,17 @@ for component,(paths,artifact,extensions) in targets.items():
     sp.run(["git","diff","--quiet",sha,head,"--",".github/workflows/"+wf,*paths],check=True)
     entry=dict(url=run["html_url"],revision=sha,result=run["conclusion"])
     report["runs"][component]=entry
+    if component=="assurance":
+        jobs=json.loads(api("runs/"+str(run["id"])+"/jobs"))["jobs"]
+        steps={step["name"]:step["conclusion"] for job in jobs for step in job["steps"]}
+        for required in ("Check revision history without printing matched content",
+                         "Source component and license inventory",
+                         "Windows target dependency inventory and advisory gate"):
+            require(steps.get(required)=="success","required source gate did not pass")
+        entry["full_advisory_scan"]=steps["Dependency advisory gate"]
+        require(entry["full_advisory_scan"]==entry["result"],"inconsistent advisory result")
+        if entry["result"]!="success":
+            report["limitations"].append("Full source dependency advisory gate failed")
     print(component,run["id"],entry["result"],flush=True)
     if artifact is None:
         continue
@@ -99,7 +113,7 @@ for component,(paths,artifact,extensions) in targets.items():
             require(not file.is_absolute() and ".." not in file.parts and file.suffix in extensions
                     and item.file_size<256*1024**2 and file.name.isprintable(),"invalid artifact entry")
             data=z.read(item)
-            payload(file.name,data)
+            payload(file.name,data,component,entry,sha)
             entry["files"][item.filename]=digest(data)
             sums.append(digest(data)+"  "+component+"/"+file.name)
         require({PurePosixPath(i).suffix for i in entry["files"]}==extensions,"missing package")

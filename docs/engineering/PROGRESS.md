@@ -60,3 +60,4 @@
 - Added signed IPv6 destination routing for one approved app, explicit /128 scope, strict length, source-port and checksum guards. Verify both IP families on fresh installs.
 - Android Details adds measured QUIC transport loss and an RTT change only across advancing samples. Native light theme and slower display refresh are persisted separately from the service grant. Validate settings and screenshots on the emulator.
 - Route history stores aggregate direction only and deduplicates by UTC day for each three-hour interval. Historical disagreement can limit a nonemergency weight change to one point. No external inference or player-level history.
+- Added binary header and architecture verification on the inventory runner. Mislabeled or duplicate Android library entries are rejected. The NSIS bootstrap can be x86 but the standalone service must be x64.

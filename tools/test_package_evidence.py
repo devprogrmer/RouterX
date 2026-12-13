@@ -1,0 +1,59 @@
+"""Tests run only on the hosted inventory job."""
+import io
+import unittest
+import zipfile
+
+from package_evidence import check_elf, check_pe, check_mobile
+
+
+def elf(machine):
+    header = bytearray(64)
+    header[:7] = b"\x7fELF\x02\x01\x01"
+    header[16:18] = (3).to_bytes(2, "little")
+    header[18:20] = machine.to_bytes(2, "little")
+    return bytes(header)
+
+
+class BinaryIdentity(unittest.TestCase):
+    def test_mobile(self):
+        for prefix, extension in [("", "apk"), ("base/", "aab")]:
+            for bad in [None, "swap", "missing", "extra"]:
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w") as archive:
+                    for abi, machine in [("arm64-v8a", 183), ("x86_64", 62)]:
+                        if bad == "missing" and machine == 62:
+                            continue
+                        archive.writestr(prefix+"lib/"+abi+"/librouterx_mobile.so",
+                                         elf(245-machine if bad == "swap" else machine))
+                    if bad == "extra":
+                        archive.writestr(prefix+"lib/x86/librouterx_mobile.so", elf(3))
+                if bad:
+                    with self.assertRaises(ValueError):
+                        check_mobile(extension, buf.getvalue())
+                else:
+                    self.assertEqual(len(check_mobile(extension, buf.getvalue())), 2)
+
+    def test_native_headers(self):
+        for machine in (62, 183):
+            check_elf(elf(machine), machine)
+            with self.assertRaises(ValueError):
+                check_elf(elf(machine), 3)
+        pe = bytearray(512)
+        pe[:2] = b"MZ"
+        pe[60:64] = (128).to_bytes(4, "little")
+        pe[128:134] = b"PE\0\0\x64\x86"
+        self.assertEqual(check_pe(pe, False), "x86_64")
+        pe[132:134] = b"\x4c\x01"
+        self.assertEqual(check_pe(pe, True), "x86")
+        with self.assertRaises(ValueError):
+            check_pe(pe, False)
+        for size in (0, 60, 127, 133):
+            with self.assertRaises(ValueError):
+                check_pe(pe[:size], True)
+        pe[60:64] = b"\xff"*4
+        with self.assertRaises(ValueError):
+            check_pe(pe, True)
+
+
+if __name__ == "__main__":
+    unittest.main()

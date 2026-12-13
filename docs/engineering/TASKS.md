@@ -70,3 +70,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-05 in progress. Native IPv6 UDP flow over the protected relay, dual-stack integrity checks and per-family Android qualification.
 - M4-05 passed on API 35. M4-06 in progress for native details, measured loss, RTT change, light theme and refresh preferences.
 - M3B-03 in progress with M4-06. Condition fresh pair adjustments on prior-day consensus for the same time and transports. Preserve health exclusions, signed grants, rollback and isolation.
+- M7-03 in progress. Inspect native library machine types, require all upstream scan steps and record the full advisory outcome in the engineering manifest.
+- M4-06 passed 49144770331. M3B-03 passed 49145139025. Reconcile all source revisions through M7-03.

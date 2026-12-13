@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M3B",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M3B-03",
+  "active_task": "M7-03",
   "branch": "main",
-  "current": "Time-of-day damping of otherwise eligible weight changes with reversible pair votes. The Android details and settings run 49144770331 is separate.",
-  "next_action": "Review PostgreSQL transaction tests, native installation, Android dual-stack emulator and refresh the artifact inventory.",
-  "last_test": "49143864050 dual-stack Android packet path passed. Current client changes in progress.",
+  "current": "Compare Android and Linux architecture headers, Windows executable type, source advisory outcome and component digests.",
+  "next_action": "Inspect the revised hosted inventory and update artifact references and release gates.",
+  "last_test": "49144770331 Android and 49145139025 Linux passed. 49145140508 SEC-2 still fails.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
