@@ -5,6 +5,9 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,17 +29,14 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Keep both system bars on the same ink backdrop after a modal closes.
+        val bars=SystemBarStyle.dark(0xFF080B12.toInt())
+        enableEdgeToEdge(statusBarStyle=bars,navigationBarStyle=bars)
         setContent {
             var fa by rememberSaveable { mutableStateOf(getPreferences(MODE_PRIVATE).getBoolean("fa",true)) }
             var light by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("light",false)) }
             var slow by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("slow",false)) }
             var details by rememberSaveable { mutableStateOf(false) }
-            SideEffect {
-                androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply {
-                    isAppearanceLightStatusBars=light
-                    isAppearanceLightNavigationBars=light
-                }
-            }
             var game by remember { mutableStateOf<String?>(null) }
             var refresh by remember { mutableIntStateOf(0) }
             val phase = Session.phase
@@ -61,7 +61,8 @@ class MainActivity : ComponentActivity() {
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
                         { details=false })
-                    Surface(Modifier.fillMaxSize()) {
+                    Surface(Modifier.fillMaxSize().background(Color(0xFF080B12))
+                        .windowInsetsPadding(WindowInsets.systemBars)) {
                         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                             verticalArrangement=Arrangement.spacedBy(12.dp)) {
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -88,7 +89,7 @@ class MainActivity : ComponentActivity() {
                             if (!running) OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                 Text(tr("بررسی دوباره","Check again"))
                             }
-                            Text(tr("فقط بازی تأییدشده و مقصد مشخص آن وارد مسیر بازی می‌شوند.","Only the approved game and its designated destination enter the tunnel."))
+                            Text(tr("فقط مقصد تأییدشدهٔ بازی از تونل می‌گذرد.","Only the approved game destination uses this tunnel."))
                         }
                     }
                 }

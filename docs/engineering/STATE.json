@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-03",
+  "active_task": "M4-07",
   "branch": "main",
-  "current": "Compare Android and Linux architecture headers, Windows executable type, source advisory outcome and component digests.",
-  "next_action": "Inspect the revised hosted inventory and update artifact references and release gates.",
-  "last_test": "49144770331 Android and 49145139025 Linux passed. 49145140508 SEC-2 still fails.",
+  "current": "Keep system bars legible after changing the Android display theme. Preserve the verified mobile path checks.",
+  "next_action": "Review English and Persian screen captures and refresh evidence after successful packaging.",
+  "last_test": "49144770331 dual-stack and UI tests passed, AND-4 found visually. 49145830304 passed package inventory.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
