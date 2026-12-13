@@ -89,6 +89,7 @@ async fn forward(
     let mut seq = 0u64;
     let mut decoder = crate::fec::Decoder::default();
     let mut scheduler = crate::fec::Scheduler::default();
+ let mut diversity=crate::diversity::Diversity::default();
     let mut paths: Vec<Connection> = Vec::with_capacity(2);
     let mut window = Window::default();
     let mut reply = [0; MAX_PACKET + 1];
@@ -113,7 +114,7 @@ async fn forward(
                     if paths.is_empty() || n>crate::fec::LIMIT {continue}
                     let legs=std::array::from_fn(|i|crate::continuity::measure(paths.get(i)));
                     // A distinct remote address is necessary but does not establish physical independence.
-                    let distinct=paths.len()==2 && paths[0].remote_address().ip()!=paths[1].remote_address().ip();
+                    let distinct=diversity.eligible([paths.first(),paths.get(1)]);
                     let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
                     if let Some(repair)=dispatch.repair{
                         let _=paths[1-dispatch.primary].send_datagram(repair);
@@ -146,4 +147,5 @@ mod tests {
         assert!(frame(0, &[0; MAX_PACKET + 1]).is_err());
     }
 }
+
 

@@ -11,6 +11,7 @@ enum Event { Up(usize,Connection), Data(Bytes),Lost }
 
 pub struct Adaptive {
  paths:[Option<Connection>;2],
+ diversity:crate::diversity::Diversity,
  schedule:Scheduler,
  decoder:Decoder,
  rx:mpsc::Receiver<Event>,
@@ -41,7 +42,7 @@ impl Adaptive {
  }
  });
  }
- Ok(Self{paths:[None,None],schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
+ Ok(Self{paths:[None,None],diversity:Default::default(),schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
  }
 
  pub fn online(&self)->usize{
@@ -64,7 +65,7 @@ impl Adaptive {
  if self.online()==0{return Ok(false)}
  let legs:[Leg;2]=std::array::from_fn(|i|measure(self.paths[i].as_ref()));
  if legs.iter().all(|l|l.down){return Ok(false)}
- let diverse=matches!(&self.paths,[Some(a),Some(b)] if a.remote_address().ip()!=b.remote_address().ip());
+ let diverse=self.diversity.eligible([self.paths[0].as_ref(),self.paths[1].as_ref()]);
  let out=self.schedule.schedule(payload,legs,diverse,self.low_data)?;
  let other=1-out.primary;
  let send=|i:usize,data| self.paths[i].as_ref().is_some_and(|c|c.send_datagram(data).is_ok());
@@ -97,3 +98,4 @@ pub(crate) fn measure(path:Option<&Connection>)->Leg{
  down:false,
  }
 }
+

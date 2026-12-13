@@ -47,3 +47,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-06 and M5C-03 verified at described boundaries. M6I-03 in_progress, managed systemd WireGuard link lifecycle.
 - M4-02 in_progress. Compose responsive game card and relay RTT, sender and receiver counters from the native path.
 - M6Q-01 in_progress, seeded repair and duplicate cost matrix on optimized hosted build.
+- M6I-03, M4-02 and M6Q-01 verified at recorded boundaries. M3A-04 in_progress for repeated common loss.

@@ -1,7 +1,7 @@
-# Handover · main · FAB-2
+# Handover · main · M3A-04
 
-Isolate link-worker key references under a private runtime directory.
+Suppress FEC waste after repeated simultaneous QUIC loss.
 
-Next: Check hosted systemd activation and review mobile and benchmark results.
+Next: Inspect hosted regression and extend Android lifecycle coverage.
 
-49103654732 accepted assignment but failed link activation. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49104139608, 49103960105 and 49103787148 passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
