@@ -1,17 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-02",
+  "active_task": "M4-05",
   "branch": "main",
-  "current": "Recorded verified native renewal, monitoring, Windows kernel package validation and per-component hashes at d05b064. SEC-2 and live client paths remain open.",
-  "next_action": "Continue Windows service integration under the signed game policy and Android transport coverage. Preserve activation and field gates. Refresh the inventory after changing covered inputs.",
-  "last_test": "49142663079 and 49143283579 passed. Inventory 49143492558 verified component hashes. Full advisory scan 49143301372 failed. See QUALIFICATION.md.",
+  "current": "Qualify Android IPv6 UDP and retain existing IPv4 emulator acceptance.",
+  "next_action": "Review hosted format, packet tests, NDK, APK/AAB, two emulator workflows, package inventory and release evidence.",
+  "last_test": "Prior inventory 49143492558 at d05b064.",
   "blockers": [
-    "SEC-2 desktop lockfile",
-    "Trusted kernel and app signing",
-    "Physical device and Iranian ISP trials",
-    "Payment gateway and production credentials"
+    "SEC-2",
+    "Windows production signing",
+    "Physical device trials"
   ],
   "updated_at": "2026-12-13"
 }

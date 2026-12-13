@@ -1,4 +1,6 @@
 //! JNI calls execute on a dedicated service thread. No JNIEnv or object escapes a call.
+mod flow;
+use flow::Flow;
 use jni::{
     objects::{JObject, JString, JValue},
     sys::{jint, jstring},
@@ -6,13 +8,12 @@ use jni::{
 };
 use routerx_core::{
     grant::{Grant, Kind},
-    ip::DatagramFlow,
     tunnel::{self, Result, MAX_PACKET},
 };
 use std::{
     fs::{self, File},
     io::{Read, Write},
-    net::{SocketAddr, SocketAddrV4, UdpSocket},
+    net::{SocketAddr, UdpSocket},
     os::fd::{AsRawFd, FromRawFd},
     path::{Path, PathBuf},
     time::Duration,
@@ -37,13 +38,9 @@ fn profile(dir: &Path) -> Result<String> {
     {
         return Err("invalid profile".into());
     }
-    let game: SocketAddrV4 = fields[3].parse()?;
+    let game: SocketAddr = fields[3].parse()?;
     let _: SocketAddr = fields[4].parse()?;
-    if game.ip().is_unspecified()
-        || game.ip().is_loopback()
-        || game.ip().is_multicast()
-        || game.ip().is_broadcast()
-    {
+    if Flow::new(game).is_none() || fields[3] != game.to_string() {
         return Err("invalid origin".into());
     }
     let authority = fs::read(dir.join("authority.pub"))?
@@ -53,12 +50,7 @@ fn profile(dir: &Path) -> Result<String> {
         .ok_or("grant")?;
     let cert = fs::read(dir.join("leaf.der"))?;
     let peer = ring::digest::digest(&ring::digest::SHA256, &cert);
-    if !grant.accepts(
-        Kind::Udp,
-        SocketAddr::V4(game),
-        peer.as_ref().try_into()?,
-        Grant::now(),
-    ) {
+    if !grant.accepts(Kind::Udp, game, peer.as_ref().try_into()?, Grant::now()) {
         return Err("scope".into());
     }
     Ok(text.to_owned())
@@ -85,7 +77,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     }
     let fields: Vec<_> = checked.split(' ').collect();
     let relay: SocketAddr = fields[4].parse()?;
-    let game: SocketAddrV4 = fields[3].parse()?;
+    let game: SocketAddr = fields[3].parse()?;
     let expires: u64 = fields[6].parse()?;
     let socket = UdpSocket::bind(if relay.is_ipv4() {
         "0.0.0.0:0"
@@ -113,7 +105,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     let tun = unsafe { File::from_raw_fd(fd) };
     runtime.block_on(async{
         let device=AsyncFd::new(tun)?;
-        let mut flow=DatagramFlow::new([10,90,0,1],game);
+        let mut flow=Flow::new(game).ok_or("invalid tuple")?;
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;

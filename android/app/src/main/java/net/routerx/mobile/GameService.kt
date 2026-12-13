@@ -98,12 +98,22 @@ class GameService : VpnService() {
     fun openTun(): Int = runCatching {
         if (stopping.get() || !active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
         val fields = approved.split(' ')
-        val tun = Builder().setSession("RouterX").setMtu(1178).setBlocking(false)
-            .addAddress("10.90.0.1",32)
+        val target = fields[3]
+        val builder = Builder().setSession("RouterX").setBlocking(false)
             .addAllowedApplication(fields[1])
-            .addRoute(fields[3].substringBefore(':'),32)
-            .allowFamily(OsConstants.AF_INET6)
-            .establish() ?: return -1
+        // Native validation requires a canonical signed socket address.
+        if (target.startsWith("[")) {
+            builder.setMtu(1280)
+                .addAddress("fd00:90::1",128)
+                .addRoute(target.substringAfter('[').substringBefore(']'),128)
+                .allowFamily(OsConstants.AF_INET)
+        } else {
+            builder.setMtu(1178)
+                .addAddress("10.90.0.1",32)
+                .addRoute(target.substringBefore(':'),32)
+                .allowFamily(OsConstants.AF_INET6)
+        }
+        val tun = builder.establish() ?: return -1
         Session.phase = Phase.Waiting
         tun.use { it.detachFd() }
     }.getOrDefault(-1)
@@ -144,6 +154,3 @@ class GameService : VpnService() {
     companion object { const val STOP = "net.routerx.mobile.STOP"
         const val START = "net.routerx.mobile.START" }
 }
-
-
-

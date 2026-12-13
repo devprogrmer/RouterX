@@ -14,7 +14,12 @@ probe = 'net.routerx.probe'
 root = pathlib.Path(tempfile.mkdtemp())
 server = root / 'server'
 client = root / 'client'
-target = '192.0.2.1'
+v6 = sys.argv[1:] == ['v6']
+target = '2001:db8:90::2' if v6 else '192.0.2.1'
+endpoint = f'[{target}]' if v6 else target
+prefix = '/128' if v6 else '/32'
+family = '-6' if v6 else '-4'
+local = 'fd00:90::1/' if v6 else '10.90.0.1/'
 port = 49100
 
 def run(*args, data=None):
@@ -54,7 +59,7 @@ def sign(name,body):
     return body+run('openssl','pkeyutl','-sign','-inkey',key,'-rawin','-in',root/'payload')
 
 def start(package,activity):
-    adb('shell','am','start','-W','-n',package+'/'+activity)
+    adb('shell','am','start','-W','-n',package+'/'+activity,'--ez','ipv6',str(v6).lower())
 
 def provision():
     run('bash','lab/pki.sh',root)
@@ -66,11 +71,11 @@ def provision():
         adb('install','-r',path)
     expiry=int(time.time())+270
     peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
-    grant=sign('authority',peer+f'routerx/game/1 udp {target}:{port} {expiry}'.encode())
+    grant=sign('authority',peer+f'routerx/game/1 udp {endpoint}:{port} {expiry}'.encode())
     (server/'game.grant').write_bytes(grant)
     (client/'game.grant').write_bytes(grant)
     (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
-    profile=f'routerx/android/1 {probe} {signer} {target}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+    profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
     (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
     for name in ['leaf.der','key.der','trust.der','authority.pub','catalog.pub','game.grant','mobile.signed']:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
@@ -78,8 +83,8 @@ def provision():
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
-    captures=pathlib.Path('android/screens')
-    captures.mkdir(exist_ok=True)
+    captures=pathlib.Path('android/screens') / ('ipv6' if v6 else 'ipv4')
+    captures.mkdir(parents=True,exist_ok=True)
     (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
     screen(probe,[app])
@@ -95,7 +100,7 @@ def verify():
     screen('5 / 5',[app])
     screen('Relay RTT',[app])
     (captures/'forwarding-en.png').write_bytes(run('adb','exec-out','screencap','-p'))
-    if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+    if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Missing active TUN')
     screen('Refresh path',[app],True)
     screen('Waiting for game traffic',[app])
@@ -108,7 +113,7 @@ def verify():
     wait_closed()
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
-    if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+    if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Second session did not restore tunnel')
     adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
     wait_closed()
@@ -119,13 +124,17 @@ def wait_closed():
     screen('Inactive',[app])
     screen('—',[app])
     for _ in range(20):
-        if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+        if local not in adb('shell','ip',family,'addr','show'):
             return
         time.sleep(.25)
     raise RuntimeError('TUN survived disconnect')
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
+if v6:
+    for package in [probe,probe+'.other',app]:
+        adb('uninstall',package)
+print("Qualifying per-app UDP",family,flush=True)
 provision()
 run('sudo','ip','netns','add','rxmobile')
 try:
@@ -135,11 +144,11 @@ try:
     run('sudo','ip','-n','rxmobile','link','set','lo','up')
     run('sudo','ip','-n','rxmobile','link','set','rxorigin','up')
     run('sudo','ip','-n','rxmobile','addr','add','10.123.191.2/30','dev','rxorigin')
-    run('sudo','ip','-n','rxmobile','addr','add',target+'/32','dev','lo')
+    run('sudo','ip','-n','rxmobile','addr','add',target+prefix,'dev','lo')
     # The origin exists only in rxmobile. Trap any direct attempt inside the CI VM.
-    run('sudo','ip','route','add','blackhole',target+'/32')
+    run('sudo','ip','route','add','blackhole',target+prefix)
     worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
-                     sys.executable,'android/origin.py',server])
+                     sys.executable,'android/origin.py',server,target])
     verify()
     (server/'done').touch()
     if worker.wait(timeout=12)!=0:
@@ -148,9 +157,4 @@ finally:
     for pid in run('sudo','ip','netns','pids','rxmobile').split():
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
-    sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
-
-
-
-
-
+    sp.run(['sudo','ip','route','del','blackhole',target+prefix],check=False)

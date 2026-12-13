@@ -67,3 +67,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-09 in progress alongside M6O-02. Validate a demand-start Windows driver package with pinned WDK tools. Never install or upload unsigned kernel code.
 - M2-09 package verification passed 49142835308. M2-10 in progress for WFP flow context binding and rejection of unredirected connections.
 - M6O-02 passed 49142663079. M2-10 negative and staging cases passed 49143283579. Positive live interception, authenticated service integration and multi-flow transport remain open. M7-02 inventory passed, SEC-2 unresolved.
+- M4-05 in progress. Native IPv6 UDP flow over the protected relay, dual-stack integrity checks and per-family Android qualification.

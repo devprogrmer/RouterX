@@ -5,8 +5,11 @@ import sys
 import time
 
 # Only reachable in the namespace of the real relay.
-with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
-    origin.bind(('192.0.2.1',49100))
+target = sys.argv[2]
+if target not in ('192.0.2.1','2001:db8:90::2'):
+    raise ValueError("Unexpected qualification target")
+with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.SOCK_DGRAM) as origin:
+    origin.bind((target,49100))
     origin.settimeout(120)
     relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]])
     try:
@@ -29,5 +32,3 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
     finally:
         relay.terminate()
         relay.wait(timeout=10)
-
-
