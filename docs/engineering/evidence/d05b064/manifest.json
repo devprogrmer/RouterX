@@ -1,0 +1,74 @@
+{
+  "version": "0.0.1-rc.1",
+  "revision": "d05b064d4830019bcb1ad37694fd9066e107773f",
+  "release_qualified": false,
+  "limitations": [
+    "Unsigned engineering bundles",
+    "Field validation incomplete",
+    "Driver compiled without loading",
+    "Independent component builds"
+  ],
+  "runs": {
+    "desktop": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49107268064",
+      "revision": "75676957beb9f994a0ee19b216fd9040b6606a7e",
+      "result": "success",
+      "artifact": 16673666807,
+      "digest": "sha256:3079562750879b3233da250308e145cdd41660a49a234b37c8193b22d958f84f",
+      "files": {
+        "RouterX_0.0.1-rc.1_x64-setup.exe": "1afb27c65875d6f54b3e688ae2deae3ec845428b3aafdf7daa5b21f93b711943"
+      }
+    },
+    "windows": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49107268090",
+      "revision": "75676957beb9f994a0ee19b216fd9040b6606a7e",
+      "result": "success",
+      "artifact": 16672639301,
+      "digest": "sha256:775664536b64e1b6bca2830ef3bc7887090ea01104635b4f494c7bf96f6c10d9",
+      "files": {
+        "routerx-service.exe": "3ad3bebba31ddbce7d5f5e535d1ff462ed9e61e2666afaa79765d86591b65e17"
+      }
+    },
+    "android": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49107268086",
+      "revision": "75676957beb9f994a0ee19b216fd9040b6606a7e",
+      "result": "success",
+      "artifact": 16673851018,
+      "digest": "sha256:ad404619dc93c313072985ed5b3c889ced78a5d4e3d09fe97eed6657d8ec45dc",
+      "files": {
+        "apk/debug/app-debug.apk": "fa6663d7423209a72d25fc8d9c3383494c60478eee35ef02cd6562edfb352208",
+        "bundle/release/app-release.aab": "eb6b5d5130a2ac74840bab94d0be2cf4c259521d0ec202f0ed2fadcfc7cc11b9"
+      }
+    },
+    "transport": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49142663079",
+      "revision": "d58fb6a7378abbfb9845010e257fbbe806fbc798",
+      "result": "success",
+      "artifact": 16688376471,
+      "digest": "sha256:0d79d9d6e48fc74be53e3d7e48ad40f40b0ea42c56c3de75b210c524d58d276d",
+      "files": {
+        "routerx-linux-x86_64.tar.gz": "19d76b634c14bd3db7e886623b665a54e5551c30b95582635eeeff6e028f3075"
+      }
+    },
+    "driver": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49143283579",
+      "revision": "d05b064d4830019bcb1ad37694fd9066e107773f",
+      "result": "success"
+    },
+    "benchmark": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49107280344",
+      "revision": "75676957beb9f994a0ee19b216fd9040b6606a7e",
+      "result": "success"
+    },
+    "assurance": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49143301372",
+      "revision": "d05b064d4830019bcb1ad37694fd9066e107773f",
+      "result": "failure",
+      "artifact": 16687974877,
+      "digest": "sha256:d55ad3e8daf03c13f07e8fda62a870617658f63522af94792b378687c87f26d4",
+      "files": {
+        "routerx.cdx.json": "3997ff65ba0a55e0c0adfc9f3f5acec201f67627e188b4aacbf8fe0341ee7f15"
+      }
+    }
+  }
+}

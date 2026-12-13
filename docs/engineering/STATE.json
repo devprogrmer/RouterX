@@ -1,16 +1,17 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M2-10",
+  "active_task": "M7-02",
   "branch": "main",
-  "current": "Validate redirect metadata and rejection of unredirected TCP connections on Windows. Do not enable a driver or disable platform checks.",
-  "next_action": "Verify hosted builds, monitor and renewal evidence, then refresh artifact inventory.",
-  "last_test": "49142835308 passed unsigned driver package checks.",
+  "current": "Recorded verified native renewal, monitoring, Windows kernel package validation and per-component hashes at d05b064. SEC-2 and live client paths remain open.",
+  "next_action": "Continue Windows service integration under the signed game policy and Android transport coverage. Preserve activation and field gates. Refresh the inventory after changing covered inputs.",
+  "last_test": "49142663079 and 49143283579 passed. Inventory 49143492558 verified component hashes. Full advisory scan 49143301372 failed. See QUALIFICATION.md.",
   "blockers": [
-    "SEC-2",
-    "Windows driver signing",
-    "Field testing"
+    "SEC-2 desktop lockfile",
+    "Trusted kernel and app signing",
+    "Physical device and Iranian ISP trials",
+    "Payment gateway and production credentials"
   ],
   "updated_at": "2026-12-13"
 }

@@ -23,3 +23,8 @@ Before live activation, bind every rule to a verified endpoint grant and active 
 ## Measured desktop data
 
 The service writes the latest aggregate connection statistics to protected state. The IPC parser accepts at most two paths, checks ranges and drops stale reports. RTT change is the absolute difference from the previous observation when new QUIC packets were sent. Packet loss is cumulative at the QUIC layer. These values do not measure end-to-end gameplay latency. The desktop visual test supplies fixed example data. The separate Windows service test verifies runtime values and cleanup.
+## Driver package boundary
+
+The driver targets Windows 10 version 2004 and newer x64. Windows CI validates the demand-start [primitive driver manifest](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/creating-a-primitive-driver) with InfVerif and runs [Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) for Windows 10 VB and Windows 11 GE. No driver binary or catalog enters the NSIS installer.
+
+The [WFP redirect context](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-bind-or-connect-redirection) carries the actual filter ID, process pair, listener, protocol and original peer. The TCP helper checks this 40-byte record against trusted expectations and transfers opaque records only to a separate outbound socket. The negative test changes each byte in turn and rejects an ordinary local TCP connection. No successful driver-originated connection has been tested. The helper is separate from the shipping service. Live activation requires trusted signing, a per-flow transport strategy and a validated UDP path. Never attach one game's redirect records to a shared QUIC endpoint.

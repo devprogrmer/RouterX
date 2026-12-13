@@ -56,3 +56,4 @@
 - Native Ansible join passed. Exercise authorized node renewal and concurrent delivery retries over HTTPS on a disposable PostgreSQL instance.
 - The node agent requests a replacement in the final six hours, retaining the existing local keys. Extend monitoring with management-only counts and a warning two hours before certificate expiry. Confirm transitions with an actual browser and separate managed node process.
 - Added an amd64 primitive driver INF, user-mode package validation, catalog generation and hashes on the hosted Windows runner. No OS trust changes.
+- Verified managed renewal, expiry warning, audited stop, unchanged generation on restart and repeat native package acceptance. WDK unsigned catalog and redirect context negative tests passed. Preserved component revisions and hashes in evidence/d05b064. The release gate remains closed.

@@ -70,3 +70,5 @@ No workflows existed on discovery. Local inspection is not product verification.
 - Inventory 49141801418 artifact 16688101271 verified b370e63 engineering packages. No release authorization.
 - 4833b7a 49142070126 passed concurrent renewal, lost response retry, suspension, first-run authorization and native packaging. Full source 49142085521 still has SEC-2.
 - c7d7f76 49142835308 passed InfVerif /w, Windows 10 and 11 x64 Inf2Cat, four BFE filter rollbacks. No driver loading or installation.
+- d58fb6a 49142663079 passed 135619 snapshot fuzz cases, automated leaf replacement, mTLS restart without original leaf, stable signed generation, authenticated metrics, five rules, browser cancel, stop and audit. Reviewed the enrollment screenshot. Native deployment and restore, 24/24 reconnect and Linux artifact 16688376471 passed.
+- d05b064 49143283579 passed x64 WDK and INF/catalog checks, changed context and ordinary socket rejection, staged IPv4/IPv6 rules with nonzero filter IDs. No live redirect. 49143301372 failed SEC-2. Inventory 49143492558 artifact 16688621324 compared all component revisions and digests. Qualification remains false.

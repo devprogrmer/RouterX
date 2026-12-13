@@ -8,13 +8,36 @@
 | --- | --- | --- |
 | Windows desktop | [NSIS package](https://github.com/devprogrmer/RouterX/actions/runs/49107268064) with Tauri, bundled SCM service, startup, UI initialization, exit and removal | Signing, in-place update rollback, multi-session identity, physical Windows validation |
 | Windows data path | [WFP application and user filtering](https://github.com/devprogrmer/RouterX/actions/runs/49107268090), configured game endpoint, measured relay RTT, RTT change and QUIC loss | Transparent interception, broader titles, IPv6 endpoint, anti-cheat compatibility |
-| Windows kernel | [WDK and BFE validation](https://github.com/devprogrmer/RouterX/actions/runs/49106754361) compiled a driver and aborted temporary transactions | No driver was loaded. The installed service has no live transparent path. Complete the signed driver package, authenticated proxy metadata handling, unload and restoration tests before activation |
+| Windows kernel | [WDK and BFE validation](https://github.com/devprogrmer/RouterX/actions/runs/49143283579) compiled the driver, validated the INF and unsigned catalog, rolled back temporary transactions, rejected changed metadata and an ordinary TCP connection | No driver was loaded. The installed service has no live transparent path. Require trusted signing, service integration, positive redirect record transfer, UDP handling, unload and restoration tests before activation |
 | Mobile | [APK and AAB](https://github.com/devprogrmer/RouterX/actions/runs/49107268086) with arm64 and x86-64 native code. [Ten echoes across protected socket replacement](https://github.com/devprogrmer/RouterX/actions/runs/49106514823), one egress, excluded app, profile withdrawal | One IPv4 UDP flow. Real radio handoff, OEM battery behavior, TCP, IPv6 and production app signing are outstanding |
-| Network | [QUIC, TLS, two-hop, WireGuard and stable egress](https://github.com/devprogrmer/RouterX/actions/runs/49107720756), [optimized framing matrix](https://github.com/devprogrmer/RouterX/actions/runs/49107280344) | No proof on Iranian access networks or commercial matches. Redundancy cannot restore simultaneous loss on every leg. Loss of the egress itself can break a session |
-| Platform | [Native HTTPS operator and player workflows](https://github.com/devprogrmer/RouterX/actions/runs/49107720756) include plans, device admission, tickets, bilingual incidents, signed desired topology and certificate-pinned metrics | Payment settlement uses fixtures. The topology shows signed intent. Fleet link monitoring and automatic incident attribution remain incomplete |
+| Network | [QUIC, TLS, two-hop, WireGuard and stable egress](https://github.com/devprogrmer/RouterX/actions/runs/49142663079), [optimized framing matrix](https://github.com/devprogrmer/RouterX/actions/runs/49107280344) | No proof on Iranian access networks or commercial matches. Redundancy cannot restore simultaneous loss on every leg. Loss of the egress itself can break a session |
+| Platform | [Native HTTPS operator and player workflows](https://github.com/devprogrmer/RouterX/actions/runs/49142663079) include plans, device admission, tickets, bilingual incidents, signed desired topology and certificate-pinned metrics | Payment settlement uses fixtures. The topology shows signed intent. Fleet link monitoring and automatic incident attribution remain incomplete |
 | Routing policy | [Signed per-pair grants](https://github.com/devprogrmer/RouterX/actions/runs/49105502964), local evaluation, controlled provider fixtures and rollback | No paid calls. The weight seeds new sessions when both legs are healthy. Provider production operation, continuous fleet measurements and calibration remain open |
 
 The engineering inventory workflow fetches artifacts from qualifying component runs on main and compares source trees. Its manifest records independent build revisions, archive digests and payload checksums. The source SBOM is separate from signed binary provenance. Preserve all relevant gates even when the inventory succeeds.
+
+## Engineering downloads
+
+The [inventory run](https://github.com/devprogrmer/RouterX/actions/runs/49143492558) compared relevant source paths for each component at d05b064. The archived [manifest](evidence/d05b064/manifest.json) and [SHA-256 list](evidence/d05b064/SHA256SUMS) remain available after the Actions downloads expire. A hash identifies this build only. It cannot replace a trusted release signature.
+
+| GitHub Actions artifact | Source | Status |
+| --- | --- | --- |
+| [Windows x64 NSIS](https://github.com/devprogrmer/RouterX/actions/runs/49107268064/artifacts/16673666807) | 7567695 | Includes the service and configured endpoint mode. No kernel driver |
+| [Windows x64 service](https://github.com/devprogrmer/RouterX/actions/runs/49107268090/artifacts/16672639301) | 7567695 | Standalone engineering executable |
+| [Android APK and AAB](https://github.com/devprogrmer/RouterX/actions/runs/49107268086/artifacts/16673851018) | 7567695 | Debug APK and release variant AAB without production signing |
+| [Linux x86-64](https://github.com/devprogrmer/RouterX/actions/runs/49142663079/artifacts/16688376471) | d58fb6a | Relay, control, link, node agent, platform and installer. Production signatures absent |
+| [Source SBOM](https://github.com/devprogrmer/RouterX/actions/runs/49143301372/artifacts/16687974877) | d05b064 | Dependency gate failed |
+| [Inventory](https://github.com/devprogrmer/RouterX/actions/runs/49143492558/artifacts/16688621324) | d05b064 | Integrity checks passed with release qualification false |
+
+Downloads require GitHub sign-in and are subject to short retention. The unsigned driver and its catalog stayed on the disposable runner. No release was published.
+
+### Evidence and limitations
+
+The [hosted deployment](https://github.com/devprogrmer/RouterX/actions/runs/49142663079) verified pinned installer rejection, idempotency, backup restore, isolated WireGuard device cleanup, 24 of 24 reconnect scenarios and five monitoring rules. The enrollment test exercised the agent against the HTTPS platform and PostgreSQL. A temporary CA issued a short-lived test leaf to enter the renewal window. The agent renewed it, restarted without the bootstrap leaf and authenticated under the original signed generation. The alert count fell from one to zero. A browser then stopped future renewal and checked the audit event. This does not revoke the existing certificate. The independent [concurrent retry test](https://github.com/devprogrmer/RouterX/actions/runs/49142070126) verified identical replacement certificates after duplicate requests.
+
+The [controlled FEC comparison](https://github.com/devprogrmer/RouterX/actions/runs/49103960105) delivered 40,000 of 40,000 packets under independent repair loss and 37,500 with common loss. At 256 bytes the repair traffic added 2,660,000 bytes to 10,560,000 framed bytes. The harness excludes encryption and network latency. These figures cannot predict match latency.
+
+The [full advisory scan](https://github.com/devprogrmer/RouterX/actions/runs/49143301372) still fails on chrono 0.4.46 (RUSTSEC-2026-0543), glib 0.18.5 (RUSTSEC-2024-0429) and proc-macro-error 1.0.4 (RUSTSEC-2024-0370) in the cross-platform desktop lockfile. The separate active Windows dependency scan and history secret scan passed. SEC-2 remains open. Check upstream dependency resolution and repeat the complete scan before qualification.
 
 ## Deployment and prerequisites
 
