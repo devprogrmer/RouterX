@@ -22,6 +22,8 @@ public class Probe extends Activity {
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         new Thread(() -> {
             String result;
+            int round=0;
+            int waiting=-1;
             try (DatagramSocket first = new DatagramSocket();
                  DatagramSocket second = new DatagramSocket();
                  DatagramSocket third = new DatagramSocket();
@@ -34,6 +36,7 @@ public class Probe extends Activity {
                     socket.setSoTimeout(3000);
                 }
                 for (int i=0;i<10;i++) {
+                    round=i;
                     if (i==5) {
                         // A fifth socket must not displace a live flow or reach the origin.
                         extra.connect(destination,49100);
@@ -53,6 +56,7 @@ public class Probe extends Activity {
                     }
                     for (int k=sockets.length-1;k>=0;k--) {
                         DatagramPacket reply=new DatagramPacket(new byte[256],256);
+                        waiting=k;
                         sockets[k].receive(reply);
                         if (!Arrays.equals(payload[k],Arrays.copyOf(reply.getData(),reply.getLength()))) {
                             throw new IllegalStateException("mismatched reply");
@@ -61,7 +65,8 @@ public class Probe extends Activity {
                 }
                 result="Four flows at ten echoes each";
             } catch (Exception e) {
-                result="No relay response";
+                result=getPackageName().endsWith(".other") ? "No relay response" :
+                    "round="+round+" slot="+waiting+" "+e.getClass().getSimpleName();
             }
             final String output=result;
             runOnUiThread(() -> view.setText(output));

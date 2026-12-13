@@ -164,7 +164,18 @@ try:
     run('sudo','ip','route','add','blackhole',target+prefix)
     worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
                      sys.executable,'android/origin.py',server,target])
-    verify()
+    try:
+        verify()
+    except Exception:
+        start(app,'.MainActivity')
+        time.sleep(2)
+        adb('shell','uiautomator','dump','/sdcard/routerx-view.xml')
+        view=ET.fromstring(adb('exec-out','cat','/sdcard/routerx-view.xml'))
+        for el in view.iter('node'):
+            item=el.attrib
+            if item.get('package')==app and re.fullmatch(r'[0-9]+ / [0-9]+|Traffic confirmed|Waiting for game traffic|Inactive',item.get('text','')):
+                print('app:',item['text'],flush=True)
+        raise
     (server/'done').touch()
     if worker.wait(timeout=12)!=0:
         raise RuntimeError("Origin did not verify per-app isolation")

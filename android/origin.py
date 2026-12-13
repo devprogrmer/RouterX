@@ -22,6 +22,7 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
                 if data not in expected:
                     raise RuntimeError('Duplicate, unexpected socket, excluded app or out of sequence')
                 slot=expected.pop(data)
+                print(f'origin round={i} slot={slot}',flush=True)
                 if peers.setdefault(slot,addr)!=addr:
                     raise RuntimeError('Egress mapping changed')
                 batch.append((data,addr))
