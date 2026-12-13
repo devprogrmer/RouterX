@@ -16,6 +16,7 @@ import (
 
 	pb "github.com/devprogrmer/RouterX/control/api/routerx/v1"
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+ "github.com/devprogrmer/RouterX/control/internal/join"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -29,7 +30,8 @@ type identity struct {
 	key  [32]byte
 }
 
-func load(dir string) (identity, error) {
+func load(dir string) (identity, error) {return loadState(dir,"")}
+func loadState(dir,state string) (identity, error) {
 	read := func(name string) ([]byte, error) { return os.ReadFile(filepath.Join(dir, name)) }
 	root, err := read("fabric.pub")
 	if err != nil || len(root) != 32 {
@@ -45,7 +47,7 @@ func load(dir string) (identity, error) {
 	}
 	roots := x509.NewCertPool()
 	roots.AddCert(issuer)
-	cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
+	cert, err := join.Pair(dir,state)
 	if err != nil {
 		return identity{}, err
 	}
@@ -100,7 +102,7 @@ func Server(dir string) (*grpc.Server, error) {
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {
-	id, err := load(dir)
+	id, err := loadState(dir,state)
 	if err != nil {
 		return fabric.Plan{}, err
 	}

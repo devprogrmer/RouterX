@@ -61,6 +61,8 @@ func run() error {
 	}
 	defer s.Close()
 	switch op {
+ case "enable-renewal","stop-renewal":
+  return s.AllowRenewal(startup,dir,op=="enable-renewal")
  case "invite":
   return s.Invite(startup,dir)
 	case "migrate":
@@ -128,6 +130,3 @@ func run() error {
 		return err
 	}
 }
-
-
-

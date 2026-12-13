@@ -57,7 +57,7 @@ sudo install -d -m700 "$enroll/managed"
 sudo install -m600 "$enroll/identity/node-agent/node.id" "$enroll"/client/{join-ca.pem,node-ca.pem,enroll.url} "$enroll/managed/"
 auto_join(){
  /usr/bin/ansible-playbook -i localhost, lab/enrollment.yml \
-  -e "rx_identity=$enroll/identity" -e "rx_join_path=$enroll/managed" \
+  -e rx_authorize_renewal=true -e "rx_identity=$enroll/identity" -e "rx_join_path=$enroll/managed" \
   -e "rx_join_agent=$enroll/agent" -e "rx_join_authority=$work/platform" \
   -e "rx_join_database=$work/server/database" \
   -e "rx_agent_sha256=$(sha256sum "$enroll/agent" | cut -d' ' -f1)" \
@@ -68,5 +68,5 @@ sudo test -s "$enroll/managed/leaf.pem"
 if sudo test -e "$enroll/managed/invite.once";then exit 1;fi
 auto_join | tee "$enroll/repeated"
 grep -Eq 'changed=0[[:space:]]' "$enroll/repeated"
+[[ $(psql -d routerx_portal -Atc "select count(*) from rx_enrollment where node='auto-ci' and renew_until>now() and current_leaf is not null") == 1 ]]
 echo 'Automated enrollment and idempotent retry passed'
-

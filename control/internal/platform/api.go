@@ -57,6 +57,7 @@ func (s *Store) Handler() http.Handler {
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
  mux.HandleFunc("POST /v1/enroll",s.enrollmentHandler())
+ mux.HandleFunc("POST /v1/renew",s.renewalHandler())
  mux.Handle("GET /",portal())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
@@ -256,8 +257,3 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	}
 	return out, nil
 }
-
-
-
-
-

@@ -82,7 +82,7 @@ func(s *Store) redeem(ctx context.Context,claim join.Claim)([]byte,error){
    ExtKeyUsage:[]x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},BasicConstraintsValid:true}
   leaf,e=x509.CreateCertificate(rand.Reader,&tpl,a.ca,csr.PublicKey,a.signer)
   if e!=nil{return e}
-  _,e=tx.ExecContext(ctx,"UPDATE rx_enrollment SET public_key=$1, wire_key=decode($2,'hex'),valid_until=$3 WHERE node=$4",digest(string(csr.RawSubjectPublicKeyInfo)),csr.Subject.SerialNumber,expires,id)
+  _,e=tx.ExecContext(ctx,"UPDATE rx_enrollment SET public_key=$1, wire_key=decode($2,'hex'),valid_until=$3,current_leaf=$5 WHERE node=$4",digest(string(csr.RawSubjectPublicKeyInfo)),csr.Subject.SerialNumber,expires,id,leaf)
   return e
  })
  if err!=nil{return nil,denied}

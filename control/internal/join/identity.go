@@ -112,8 +112,11 @@ func Enroll(dir string)error{
 // Check validates a repeat deployment without sending another invitation.
 func Check(dir string)error{
  if !Private(dir){return denied}
+ return CheckState(dir,"")
+}
+func CheckState(dir,state string)error{
  read:=func(name string)[]byte{v,_:=os.ReadFile(filepath.Join(dir,name));return v}
- pair,e:=tls.LoadX509KeyPair(filepath.Join(dir,"leaf.pem"),filepath.Join(dir,"key.pem"))
+ pair,e:=Pair(dir,state)
  if e!=nil{return denied}
  leaf,e:=x509.ParseCertificate(pair.Certificate[0])
  if e!=nil || leaf.IsCA || leaf.Subject.CommonName!=strings.TrimSpace(string(read("node.id"))) || leaf.PublicKeyAlgorithm!=x509.Ed25519{return denied}

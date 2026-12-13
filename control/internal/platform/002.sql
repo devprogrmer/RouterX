@@ -13,3 +13,6 @@ CREATE TABLE IF NOT EXISTS rx_enrollment (
  expires timestamptz NOT NULL, used timestamptz,
  public_key bytea UNIQUE, wire_key bytea UNIQUE, valid_until timestamptz
 );
+ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS current_leaf bytea;
+ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS previous_hash bytea;
+ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS renew_until timestamptz;

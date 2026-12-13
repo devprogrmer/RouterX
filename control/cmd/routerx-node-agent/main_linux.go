@@ -22,7 +22,10 @@ import (
 
 func main(){
  if len(os.Args)==3 && os.Args[1]=="--check-identity"{
-  if join.Check(os.Args[2])!=nil{log.Fatal("invalid node identity")}
+  dir:=os.Args[2]
+  state:=""
+  if dir=="/etc/routerx/node-agent"{state="/var/lib/private/routerx-node-agent"}
+  if join.CheckState(dir,state)!=nil{log.Fatal("invalid node identity")}
   return
  }
  if len(os.Args)==3 && (os.Args[1]=="--prepare" || os.Args[1]=="--enroll"){
@@ -58,6 +61,18 @@ func main(){
  if err!=nil{log.Fatal("assignment refused")}
  log.Printf("accepted generation=%d expires=%d requested_links=%d",p.Next.Generation,p.Until,len(p.Establish))
  return
+ }
+ if _,e:=os.Stat(filepath.Join(os.Args[1],"enroll.url"));e==nil{
+ // Renewal never holds up a signed link reconciliation. The next pull
+ // opens the new leaf without restarting or removing kernel interfaces.
+ go func(){
+  ticker:=time.NewTicker(5*time.Minute)
+  defer ticker.Stop()
+  for{
+   if join.Refresh(ctx,os.Args[1],os.Args[2])!=nil && ctx.Err()==nil{log.Print("node certificate renewal unavailable")}
+   select{case <-ctx.Done():return;case <-ticker.C:}
+  }
+ }()
  }
  linkDir:=os.Args[1]
  if os.Getenv("CREDENTIALS_DIRECTORY")==linkDir && os.Getenv("RUNTIME_DIRECTORY")=="/run/routerx-node-agent"{
@@ -138,8 +153,3 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
-
-
-
-
-

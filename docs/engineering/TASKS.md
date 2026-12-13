@@ -62,3 +62,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6D-04 measured service telemetry and rendering verified separately. M6O-01 in_progress, signed topology projection and pinned Prometheus endpoint, snapshot fuzzing.
 - M6O-01 verified. M5F-05 in_progress for one-time TLS enrollment, signed CSR binding, client key custody and assignment gates.
 - M5F-05 verified with 49140613656 on isolated hosts. M5F-06 in_progress, Ansible invitation and second-run verification.
+- M5F-06 verified on 49141215322. M5F-07 in progress for bounded renewal with restricted authorization and lost-response handling.

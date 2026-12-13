@@ -71,6 +71,13 @@
       ansible.builtin.command:
         argv: ["{{ rx_join_agent }}", --enroll, "{{ rx_join_path }}"]
       no_log: true
+    - name: Approve the enrolled signing request for a bounded renewal window
+      ansible.builtin.command:
+        argv: ["{{ rx_join_authority }}", enable-renewal, "{{ invitation.path }}"]
+      delegate_to: localhost
+      become: false
+      when: rx_authorize_renewal | default(false) | bool
+      no_log: true
   always:
     - name: Clean up only the temporary controller directory
       ansible.builtin.file:
