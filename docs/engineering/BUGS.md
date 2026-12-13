@@ -29,3 +29,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-2 passed with application-ready check and zero exit in 49105118336.
 - AND-3 49105971386 Android remained waiting with 5/5 after starting path migration. Inspect native and game probe timing.
 - AND-3 49105971386 failed at the second traffic assertion. Resume the same foreground game activity with a latch across migration and check ten echoes in the probe before checking service counters.
+- WIN-3 49106483108 policy executable ran, kernel header conflict from user CRT stdint.h. Replace shared types with MSVC fixed-width names and retain warnings-as-errors.
