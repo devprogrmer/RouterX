@@ -117,24 +117,32 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;
+        let mut sent=0i64;
+        let mut received=0i64;
+        let mut published=None;
         loop {
             tokio::select!{
                 _=tick.tick()=>{
                     if Grant::now()>=expires || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
+                    if published.is_none_or(|last:std::time::Instant|last.elapsed()>=Duration::from_secs(1)){
+                        let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
+                        env.call_method(svc,"metrics","(JJJ)V",&[JValue::Long(micros),JValue::Long(sent),JValue::Long(received)])?;
+                        published=Some(std::time::Instant::now());
+                    }
                 }
                 ready=device.readable()=>{
                     let mut guard=ready?;
                     let Ok(n)=guard.try_io(|d|d.get_ref().read(&mut buffer))else{continue};
                     let n=n?;
                     if n==0{ return Err("tun closed".into()) }
-                    if let Some(data)=flow.outbound(&buffer[..n]){conn.send_datagram(data.to_vec().into())?;}
+                    if let Some(data)=flow.outbound(&buffer[..n]){conn.send_datagram(data.to_vec().into())?;sent+=1;}
                 }
                 packet=conn.read_datagram()=>{
                     let bytes=packet?;
                     if bytes.len()>MAX_PACKET{continue}
                     if let Some(ip)=flow.inbound(&bytes){
                         match device.get_ref().write(&ip){
-                            Ok(n) if n==ip.len()=>{if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
+                            Ok(n) if n==ip.len()=>{received+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
                             Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>continue,
                             _=>return Err("tun write".into())
                         }

@@ -77,6 +77,10 @@ def provision():
 
 def verify():
     start(app,'.MainActivity')
+    screen('English',[app])
+    captures=pathlib.Path('android/screens')
+    captures.mkdir(exist_ok=True)
+    (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
     screen(probe,[app])
     screen('Boost game',[app],True)
@@ -88,10 +92,14 @@ def verify():
     screen('Received five echoes',[probe])
     start(app,'.MainActivity')
     screen('Traffic confirmed',[app])
+    screen('5 / 5',[app])
+    screen('Relay RTT',[app])
+    (captures/'forwarding-en.png').write_bytes(run('adb','exec-out','screencap','-p'))
     if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
         raise RuntimeError('Missing active TUN')
     screen('Disconnect',[app],True)
     screen('Inactive',[app])
+    screen('—',[app])
     for _ in range(20):
         if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
             return
@@ -123,4 +131,5 @@ finally:
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
+
 

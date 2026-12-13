@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6I",
+  "phase": "M4/M6I",
   "status": "in_progress",
-  "active_task": "FAB-2",
+  "active_task": "M4-02",
   "branch": "main",
-  "current": "Resolve systemd private state path for managed agent.",
-  "next_action": "Inspect managed agent mTLS pull and post-install lifetime.",
-  "last_test": "49035651522 failed managed assignment.",
+  "current": "Android real transport readings and managed installer verification.",
+  "next_action": "Review both runs, resolve FAB-2 and inspect mobile screenshots.",
+  "last_test": "49035651522 failed managed assignment, rerun pending.",
   "blockers": [
     "SEC-2",
     "FAB-2"

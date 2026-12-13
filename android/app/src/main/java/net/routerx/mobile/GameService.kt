@@ -30,7 +30,10 @@ object Signed {
 }
 
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
-object Session { var phase by mutableStateOf(Phase.Idle) }
+object Session {
+    var phase by mutableStateOf(Phase.Idle)
+    var traffic by mutableStateOf<Traffic?>(null)
+}
 
 class GameService : VpnService() {
     private val active = AtomicBoolean(false)
@@ -52,6 +55,7 @@ class GameService : VpnService() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         startForeground(41,Notification.Builder(this,"gaming").setSmallIcon(android.R.drawable.ic_menu_compass)
             .setContentTitle("RouterX").setContentIntent(open).setOngoing(true).build())
+        Session.traffic = null
         Session.phase = Phase.Connecting
         Thread({
             val result = runCatching {
@@ -61,6 +65,7 @@ class GameService : VpnService() {
             }.getOrDefault(-1)
             android.os.Handler(mainLooper).post {
                 if (!active.getAndSet(false)) return@post
+                Session.traffic = null
                 Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
             }
@@ -92,14 +97,20 @@ class GameService : VpnService() {
         return true
     }
 
+    fun metrics(micros: Long, sent: Long, received: Long) {
+        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent,received)
+    }
+
     fun confirmed() { if (active.get()) Session.phase = Phase.Forwarding }
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
+        Session.traffic = null
         super.onDestroy()
     }
     companion object { const val STOP = "net.routerx.mobile.STOP"
         const val START = "net.routerx.mobile.START" }
 }
+
 

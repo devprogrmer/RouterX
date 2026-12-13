@@ -1,7 +1,7 @@
-# Handover · main · FAB-2
+# Handover · main · M4-02
 
-Resolve systemd private state path for managed agent.
+Android real transport readings and managed installer verification.
 
-Next: Inspect managed agent mTLS pull and post-install lifetime.
+Next: Review both runs, resolve FAB-2 and inspect mobile screenshots.
 
-49035651522 failed managed assignment. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49035651522 failed managed assignment, rerun pending. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
