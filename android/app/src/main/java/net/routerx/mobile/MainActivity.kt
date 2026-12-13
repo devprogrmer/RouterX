@@ -28,6 +28,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             var fa by rememberSaveable { mutableStateOf(getPreferences(MODE_PRIVATE).getBoolean("fa",true)) }
+            var light by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("light",false)) }
+            var slow by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("slow",false)) }
+            var details by rememberSaveable { mutableStateOf(false) }
+            SideEffect {
+                androidx.core.view.WindowCompat.getInsetsController(window,window.decorView).apply {
+                    isAppearanceLightStatusBars=light
+                    isAppearanceLightNavigationBars=light
+                }
+            }
             var game by remember { mutableStateOf<String?>(null) }
             var refresh by remember { mutableIntStateOf(0) }
             val phase = Session.phase
@@ -43,7 +52,15 @@ class MainActivity : ComponentActivity() {
             }
             fun tr(persian: String, english: String) = if (fa) persian else english
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12))) {
+                val colors=if(light) lightColorScheme(primary=Color(0xFF00606A),surface=Color(0xFFF3F7FC),
+                    onSurface=Color(0xFF101A31),surfaceVariant=Color(0xFFDEEAF4),onSurfaceVariant=Color(0xFF3B4D61))
+                    else darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12),
+                        surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
+                MaterialTheme(colorScheme=colors) {
+                    if(details) Details(fa,light,slow,
+                        { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
+                        { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
+                        { details=false })
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                             verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -54,7 +71,10 @@ class MainActivity : ComponentActivity() {
                                     getPreferences(MODE_PRIVATE).edit().putBoolean("fa",fa).apply()
                                 }) { Text(tr("English","فارسی")) }
                             }
-                            Text(tr("مسیر بازی","Game routing"),style=MaterialTheme.typography.headlineLarge)
+                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                                Text(tr("مسیر بازی","Game routing"),Modifier.weight(1f),style=MaterialTheme.typography.headlineMedium)
+                                TextButton(onClick={ details=true }) { Text(tr("جزئیات","Details")) }
+                            }
                             RouteCard(phase,game,fa)
                             Measurements(fa)
                             Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||game!=null,onClick={
@@ -76,7 +96,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-
-
-

@@ -9,6 +9,28 @@ import org.junit.Assert.assertNull
 class IdentityTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun connectionPreferencesSurviveRecreation() {
+        val ctx=ui.activity
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Details").performClick()
+            ui.onNodeWithText("QUIC loss").assertExists()
+            ui.onNodeWithText("Light theme").assertIsOff().performClick()
+            ui.onNodeWithText("Slower refresh").assertIsOff().performClick()
+            ui.onNodeWithText("Statistics update every five seconds.").assertExists()
+            ui.onNodeWithText("Done").performClick()
+            ui.activityRule.scenario.recreate()
+            ui.onNodeWithText("Details").performClick()
+            ui.onNodeWithText("Light theme").assertIsOn()
+            ui.onNodeWithText("Slower refresh").assertIsOn()
+            ui.onNodeWithText("Done").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+        } finally {
+            ctx.displayPrefs().edit().clear().commit()
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
+
     @Test fun missingOrCorruptGrantNeverOffersRouting() {
         val ctx = ui.activity
         val file = java.io.File(ctx.filesDir,"mobile.signed")

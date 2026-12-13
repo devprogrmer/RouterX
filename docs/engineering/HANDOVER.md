@@ -1,7 +1,7 @@
-# Handover · main · M4-05
+# Handover · main · M4-06
 
-Qualify Android IPv6 UDP and retain existing IPv4 emulator acceptance.
+Android details panel, native light theme and persistent slow telemetry refresh. Retain dual family coverage and update hosted Java and Gradle actions.
 
-Next: Review hosted format, packet tests, NDK, APK/AAB, two emulator workflows, package inventory and release evidence.
+Next: Review Android UI captures, qualification, active target scan and refreshed artifact inventory.
 
-Prior inventory 49143492558 at d05b064. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49143864050 passed both game address families on the emulator. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

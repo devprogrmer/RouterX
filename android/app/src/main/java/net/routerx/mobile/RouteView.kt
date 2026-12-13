@@ -15,7 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-data class Traffic(val relayMicros: Long, val sent: Long, val received: Long)
+data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, val changeMicros: Long, val lossBasisPoints: Long)
 
 @Composable
 fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
@@ -30,7 +30,7 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
             .background(Brush.linearGradient(listOf(Color(0xFF202C50),Color(0xFF131A2B),Color(0xFF101728))))
     ) {
         // Static relief keeps decorative rendering out of the game loop.
-        Canvas(Modifier.fillMaxWidth().height(78.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(64.dp)) {
             val ink = Brush.horizontalGradient(listOf(Color(0xFF9582FF),accent))
             repeat(24) { j ->
                 val path = Path()
@@ -67,13 +67,12 @@ fun Measurements(fa: Boolean) {
         listOf((if(fa) "رفت‌وبرگشت رله" else "Relay RTT") to ms,
             (if(fa) "بسته ارسالی / دریافتی" else "Packets sent / received") to count).forEach { (name,value) ->
             Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF141B2D)).padding(14.dp),
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp),
                 horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.SpaceBetween) {
-                Text(name,color=Color(0xFFB7C7E4),fontSize=13.sp,lineHeight=18.sp)
-                Text(value,color=Color.White,fontWeight=FontWeight.Bold,fontSize=21.sp,
+                Text(name,color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=18.sp)
+                Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=21.sp,
                     style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
             }
         }
     }
 }
-

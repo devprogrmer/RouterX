@@ -128,8 +128,9 @@ class GameService : VpnService() {
         return true
     }
 
-    fun metrics(micros: Long, sent: Long, received: Long) {
-        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent,received)
+    fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long): Boolean {
+        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent,received,delta,loss)
+        return displayPrefs().getBoolean("slow",false)
     }
 
     fun needsRebind() = Session.refresh.getAndSet(false)

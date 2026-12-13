@@ -58,3 +58,4 @@
 - Added an amd64 primitive driver INF, user-mode package validation, catalog generation and hashes on the hosted Windows runner. No OS trust changes.
 - Verified managed renewal, expiry warning, audited stop, unchanged generation on restart and repeat native package acceptance. WDK unsigned catalog and redirect context negative tests passed. Preserved component revisions and hashes in evidence/d05b064. The release gate remains closed.
 - Added signed IPv6 destination routing for one approved app, explicit /128 scope, strict length, source-port and checksum guards. Verify both IP families on fresh installs.
+- Android Details adds measured QUIC transport loss and an RTT change only across advancing samples. Native light theme and slower display refresh are persisted separately from the service grant. Validate settings and screenshots on the emulator.

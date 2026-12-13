@@ -112,6 +112,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut sent=0i64;
         let mut received=0i64;
         let mut published=None;
+        let mut interval=Duration::from_secs(1);
+        let mut previous:Option<[u64;4]>=None;
         let mut last_rebind=None;
         loop {
             tokio::select!{
@@ -125,12 +127,22 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                                && next.set_nonblocking(true).is_ok() && endpoint.rebind(next).is_ok() {
                                 env.call_method(svc,"rebound","()V",&[])?;
                                 seen=false;
+                                previous=None;
+                                published=None;
                             }
                         }
                     }
-                    if published.is_none_or(|last:std::time::Instant|last.elapsed()>=Duration::from_secs(1)){
+                    if published.is_none_or(|last:std::time::Instant|last.elapsed()>=interval){
                         let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
-                        env.call_method(svc,"metrics","(JJJ)V",&[JValue::Long(micros),JValue::Long(sent),JValue::Long(received)])?;
+                        let sample=routerx_core::continuity::reading(&conn);
+                        let delta=match (previous,sample) {
+                            (Some([id,before,count,_]),Some([next,after,n,_])) if id==next && n>count => after.abs_diff(before) as i64,
+                            _=>-1,
+                        };
+                        let loss=sample.map(|[_,_,n,l]| (l.saturating_mul(10000)/n.max(1)).min(10000) as i64).unwrap_or(-1);
+                        previous=sample;
+                        let slow=env.call_method(svc,"metrics","(JJJJJ)Z",&[JValue::Long(micros),JValue::Long(sent),JValue::Long(received),JValue::Long(delta),JValue::Long(loss)])?.z()?;
+                        interval=Duration::from_secs(if slow{5}else{1});
                         published=Some(std::time::Instant::now());
                     }
                 }
