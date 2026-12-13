@@ -1,3 +1,4 @@
+mod ports;
 #[path = "../src/wfp.rs"]
 mod wfp;
 use std::{
@@ -37,7 +38,8 @@ fn probe(program: &Path, allow: bool, port: u16) {
 fn main() {
     let arg = std::env::args_os().nth(1).unwrap();
     let dir = Path::new(&arg);
-    let port = 49326;
+    let port = ports::choose();
+    assert!(ports::is_probe(port) && ports::is_probe(port+1));
     let approved = dir.join("fixture.exe");
     let other = dir.join("other/fixture.exe");
     probe(&other, true, port);
@@ -52,4 +54,3 @@ fn main() {
     game.wait().unwrap();
     probe(&other, true, port);
 }
-

@@ -63,3 +63,4 @@
 - Added binary header and architecture verification on the inventory runner. Mislabeled or duplicate Android library entries are rejected. The NSIS bootstrap can be x86 but the standalone service must be x64.
 - CP-2 uses a unique private scratch file, bounded atomic retry and an ignored alternate snapshot if Windows holds the primary open. For recovery compare captured_at in GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json with current Git metadata. Ignore the old .tmp scratch file.
 - The signed endpoint policy can select v4 or v6 independently of the origin and outer path. Extend the hosted Windows service matrix to IPv6 and force a primary QUIC closure during the adaptive game flow.
+- Avoid reserved fixed Windows runner ports. Use a short list of loopback test blocks and confirm TCP and UDP can bind both families before the WFP assertions.

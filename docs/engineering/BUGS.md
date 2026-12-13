@@ -35,3 +35,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-4 light mode system icons were low contrast after dismissing Details on API 35. Use a reserved dark system bar background and verify English and Persian captures. CP-2 transient Windows sharing violation during atomic checkpoint replacement, prior checkpoint intact.
 - AND-4 resolved by visual inspection of API 35 captures in 49145994996.
 - CP-2 fixed in d0071a9 with hosted Windows contention, alternate capture and recovery verified on 49168183773.
+- WIN-4 49168416112 failed IPv4 UDP baseline bind with WSAEACCES 10013 before any WFP transaction. Probe dual-stack fixture port blocks for availability without touching host reservations.

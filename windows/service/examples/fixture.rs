@@ -1,3 +1,4 @@
+mod ports;
 use ring::{
     rand::SystemRandom,
     signature::{Ed25519KeyPair, KeyPair},
@@ -13,7 +14,7 @@ fn main() {
     if arg == "probe" {
         use std::net::{SocketAddr, TcpStream, UdpSocket};
         let addr: SocketAddr = env::args().nth(2).unwrap().parse().unwrap();
-        assert!(addr.ip().is_loopback() && (49326..=49327).contains(&addr.port()));
+        assert!(addr.ip().is_loopback() && ports::is_probe(addr.port()));
         let udp = UdpSocket::bind(SocketAddr::new(addr.ip(), 0)).unwrap();
         let sent = udp.connect(addr).and_then(|_| udp.send(b"fixture"));
         println!("probe UDP result {sent:?}");
@@ -70,10 +71,13 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let adaptive=mode=="adaptive";
     let client = dir.join("client");
     let cert = fs::read(client.join("leaf.der")).unwrap();
-    let game = if v6 {"[::1]:49349"}else{"127.0.0.1:49349"};
-    let relay = "127.0.0.1:49348";
-    let local = if v6 {"[::1]:49345"}else{"127.0.0.1:49345"};
-    let backup="[::1]:49347";
+    let base=ports::choose();
+    let host=if v6 {"[::1]"}else{"127.0.0.1"};
+    let game=format!("{host}:{}",base+2);
+    let relay=format!("127.0.0.1:{}",base+3);
+    let local=format!("{host}:{}",base+4);
+    let backup=format!("[::1]:{}",base+5);
+    let listener=base+4;
     let header=if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
     let mut proof = digest(&SHA256, &cert).as_ref().to_vec();
     let request=if adaptive {format!("routerx/game/2 adaptive {game} {until} 65 9")}
@@ -90,7 +94,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let mut route = digest(&SHA256, image).as_ref().to_vec();
     route.extend_from_slice(digest(&SHA256, &proof).as_ref());
     route.extend_from_slice(
-        format!("{header} 49345 {relay} relay.routerx.test {game} {until}")
+        format!("{header} {listener} {relay} relay.routerx.test {game} {until}")
             .as_bytes(),
     );
     if adaptive{
@@ -150,7 +154,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             if mode == "udp" || adaptive {
                 let destination = UdpSocket::bind(game).await.unwrap();
                 let source = UdpSocket::bind(if v6{"[::1]:0"}else{"127.0.0.1:0"}).await.unwrap();
-                source.connect(local).await.unwrap();
+                source.connect(&local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
                     if i==5 && adaptive {
@@ -170,7 +174,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 }
             } else {
                 let destination = TcpListener::bind(game).await.unwrap();
-                let mut source = TcpStream::connect(local).await.unwrap();
+                let mut source = TcpStream::connect(&local).await.unwrap();
                 source.write_all(b"gaming").await.unwrap();
                 source.shutdown().await.unwrap();
                 let (mut origin, _) = destination.accept().await.unwrap();
