@@ -9,6 +9,11 @@ import java.nio.charset.StandardCharsets;
 
 // CI only. No variable destination or payload can be supplied by another app.
 public class Probe extends Activity {
+    private final java.util.concurrent.CountDownLatch resume = new java.util.concurrent.CountDownLatch(1);
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        resume.countDown();
+    }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         TextView view=new TextView(this);
@@ -21,10 +26,10 @@ public class Probe extends Activity {
                 socket.setSoTimeout(2000);
                 for (int i=0;i<10;i++) {
                     if (i==5) {
-                        java.io.File resume=new java.io.File(getFilesDir(),"resume");
+                        
                         runOnUiThread(() -> view.setText("Received five echoes"));
-                        for(int j=0;j<800 && !resume.exists();j++) Thread.sleep(50);
-                        if (!resume.exists()) throw new IllegalStateException("migration timeout");
+                        
+                        if (!resume.await(40,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("migration timeout");
                     }
                     byte[] data=(getPackageName()+"-"+i).getBytes(StandardCharsets.US_ASCII);
                     socket.send(new DatagramPacket(data,data.length));
@@ -43,4 +48,5 @@ public class Probe extends Activity {
         }).start();
     }
 }
+
 

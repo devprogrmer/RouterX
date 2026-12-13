@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M2-08",
+  "active_task": "M4-04",
   "branch": "main",
-  "current": "Compile Windows WFP connect callout and test policy. No driver loading.",
-  "next_action": "Review driver build, Android migration and Ansible qualification.",
-  "last_test": "49105868159 portal passed. 49105971386 Android migration failed.",
+  "current": "Resume the existing Android probe activity after replacing the protected socket.",
+  "next_action": "Check all ten echoes, original egress identity and disconnect on the hosted emulator.",
+  "last_test": "49105971386 lacked second traffic confirmation.",
   "blockers": [
     "SEC-2",
     "AND-3",

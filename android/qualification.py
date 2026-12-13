@@ -99,7 +99,9 @@ def verify():
         raise RuntimeError('Missing active TUN')
     screen('Refresh path',[app],True)
     screen('Waiting for game traffic',[app])
-    adb('shell','run-as',probe,'touch','files/resume')
+    start(probe,'.Probe')
+    screen('Received ten echoes',[probe])
+    start(app,'.MainActivity')
     screen('Traffic confirmed',[app])
     screen('10 / 10',[app])
     screen('Disconnect',[app],True)
@@ -147,6 +149,7 @@ finally:
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
+
 
 
 
