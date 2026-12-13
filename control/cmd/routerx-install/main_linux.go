@@ -48,7 +48,7 @@ func unit(role, base string, addr netip.AddrPort) []byte {
 		fmt.Fprintf(&b, "LoadCredential=%s:%s/%s/%s\n", file, config, role, file)
 	}
 	if role=="node-agent"{
- b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
+ b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nRuntimeDirectory=routerx-node-agent\nRuntimeDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
  fmt.Fprintf(&b,"ExecStart=%s/current/routerx-node-agent %%d /var/lib/routerx-node-agent --managed\n",base)
  }else{
  fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
@@ -297,5 +297,6 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 
 

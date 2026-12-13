@@ -23,3 +23,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - SEC-1 release blocker. Update pgx, grpc, x/net and x/text. Check Windows dependency paths for chrono, proc-macro-error and glib while retaining lockfile scan.
 - SEC-1 Go advisories resolved 49033579971. SEC-2 open, three transitive Tauri lock entries (glib, proc-macro-error and chrono) absent in Windows inverse tree. Keep full scan.
 - FAB-2 pending. Investigate systemd DynamicUser state directory indirection without weakening the durable fence or directory permissions.
+- FAB-2 controller assignment fixed. Provide the link actuator a private runtime directory with references to its two systemd credentials. Keep secret values off disk and out of logs.

@@ -21,7 +21,7 @@ import (
 
 func main(){
  if len(os.Args)==3 && os.Args[1]=="--link-child" {
- if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{log.Fatalf("restricted link activation failed (%T)",err)}
+ if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{if errors.Is(err,fabric.Invalid){log.Fatal("link policy denied")};log.Fatalf("restricted link activation failed (%T)",err)}
  return
  }
  if len(os.Args)==4 && os.Args[3]=="--managed"{
@@ -48,7 +48,21 @@ func main(){
  log.Printf("accepted generation=%d expires=%d requested_links=%d",p.Next.Generation,p.Until,len(p.Establish))
  return
  }
- if err:=watch(ctx,os.Args[1],pull);err!=nil{log.Fatal("agent stopped")}
+ linkDir:=os.Args[1]
+ if os.Getenv("CREDENTIALS_DIRECTORY")==linkDir && os.Getenv("RUNTIME_DIRECTORY")=="/run/routerx-node-agent"{
+ // systemd may grant the service access using an ACL on a root-owned
+ // credentials directory. Keep actuator inputs private, without copying keys.
+ dir,err:=os.MkdirTemp("/run/routerx-node-agent","link-")
+ if err!=nil{log.Fatal("private link runtime unavailable")}
+ defer os.Remove(dir)
+ for _,file:=range []string{"fabric.pub","wire.key"}{
+ name:=filepath.Join(dir,file)
+ if err=os.Symlink(filepath.Join(linkDir,file),name);err!=nil{log.Fatal("credential reference failed")}
+ defer os.Remove(name)
+ }
+ linkDir=dir
+ }
+ if err:=watch(ctx,linkDir,pull);err!=nil{log.Fatal("agent stopped")}
 }
 
 type child struct {
@@ -113,5 +127,6 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
+
 
 

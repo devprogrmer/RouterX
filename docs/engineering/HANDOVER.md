@@ -1,7 +1,7 @@
-# Handover · main · M6Q-01
+# Handover · main · FAB-2
 
-Cost and delivery under identical synthetic loss matrices.
+Isolate link-worker key references under a private runtime directory.
 
-Next: Check hosted frame, Android and managed installation results.
+Next: Check hosted systemd activation and review mobile and benchmark results.
 
-No new qualification claims. See TEST_RESULTS.md. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49103654732 accepted assignment but failed link activation. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
