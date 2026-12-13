@@ -46,3 +46,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5F-04a verified. M5C-03 in_progress for atomic native entitlement to grant issuance.
 - M2-06 and M5C-03 verified at described boundaries. M6I-03 in_progress, managed systemd WireGuard link lifecycle.
 - M4-02 in_progress. Compose responsive game card and relay RTT, sender and receiver counters from the native path.
+- M6Q-01 in_progress, seeded repair and duplicate cost matrix on optimized hosted build.

@@ -1,7 +1,7 @@
-# Handover · main · M4-02
+# Handover · main · M6Q-01
 
-Android real transport readings and managed installer verification.
+Cost and delivery under identical synthetic loss matrices.
 
-Next: Review both runs, resolve FAB-2 and inspect mobile screenshots.
+Next: Check hosted frame, Android and managed installation results.
 
-49035651522 failed managed assignment, rerun pending. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+No new qualification claims. See TEST_RESULTS.md. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

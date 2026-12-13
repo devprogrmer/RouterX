@@ -1,0 +1,34 @@
+name: Gaming frame benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths: ['src/fec.rs','src/multipath.rs','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+  pull_request:
+    paths: ['src/fec.rs','src/multipath.rs','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-rust-1.91-${{ hashFiles('Cargo.toml','Cargo.lock') }}
+      - name: Locked optimized harness
+        run: |
+          cargo clippy --locked --example packet_bench -- -D warnings
+          cargo build --locked --release --example packet_bench
+      - name: Measure fixed loss matrix
+        run: |
+          set -o pipefail
+          echo "Revision $GITHUB_SHA on $RUNNER_OS $RUNNER_ARCH" >> "$GITHUB_STEP_SUMMARY"
+          rustc --version >> "$GITHUB_STEP_SUMMARY"
+          /usr/bin/time -f 'User CPU %U s, system CPU %S s, peak resident memory %M KiB' -o "$RUNNER_TEMP/cost" target/release/examples/packet_bench | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/cost" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4/M6I",
+  "phase": "M6Q/M4/M6I",
   "status": "in_progress",
-  "active_task": "M4-02",
+  "active_task": "M6Q-01",
   "branch": "main",
-  "current": "Android real transport readings and managed installer verification.",
-  "next_action": "Review both runs, resolve FAB-2 and inspect mobile screenshots.",
-  "last_test": "49035651522 failed managed assignment, rerun pending.",
+  "current": "Cost and delivery under identical synthetic loss matrices.",
+  "next_action": "Check hosted frame, Android and managed installation results.",
+  "last_test": "No new qualification claims. See TEST_RESULTS.md.",
   "blockers": [
     "SEC-2",
     "FAB-2"

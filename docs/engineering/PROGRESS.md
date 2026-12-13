@@ -40,3 +40,4 @@
 - Added native device registration with proof of certificate possession and catalog-backed admission with a single account-lock transaction. An expired subscription or invalid game rule cannot create a usable game grant.
 - Added native systemd node-agent profile with isolated network namespace, dynamic service user, bounded network admin capabilities and systemd credentials. Reused the WireGuard actuator within the verified service image.
 - Added one-second native metric publication, clearing readings at disconnect. Emulator checks five actual outgoing and returning application datagrams and captures Persian and English states.
+- Added reproducible 64, 256 and maximum-payload comparison with loss, reorder, duplicates and shared-failure cases. Control and packet policy limits remain enforced.
