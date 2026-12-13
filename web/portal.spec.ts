@@ -20,6 +20,11 @@ test('player order and support to operator and back',async({page})=>{
  await page.screenshot({path:'screens/fa.png',fullPage:true})
  await click('English')
  await login('operator',process.env.OPERATOR_PASS!)
+ await click('Desired topology')
+ await expect(page.getByText('egress',{exact:true})).toBeVisible()
+ await expect(page.getByText('ci',{exact:true})).toBeVisible()
+ await page.screenshot({path:'screens/topology.png',fullPage:true})
+ await click('Accounts')
  await click('Network status')
  await field('Persian','در حال بررسی مسیر اروپا')
  await field('English','Checking the Europe route')
@@ -40,6 +45,7 @@ test('player order and support to operator and back',async({page})=>{
  await login('player_01',pass)
  await expect(page.getByRole('button',{name:'Accounts'})).toHaveCount(0)
  await expect(page.getByText('Checking the Europe route')).toBeVisible()
+ await expect(page.getByRole('button',{name:'Desired topology'})).toHaveCount(0)
  await click('Order')
  await expect(page.getByRole('status')).toContainText('Payment is pending')
  await click('Support')
@@ -48,6 +54,11 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByText('Can I use a second device?')).toBeVisible()
  await click('Sign out')
  await login('operator',process.env.OPERATOR_PASS!)
+ await click('Desired topology')
+ await expect(page.getByText('egress',{exact:true})).toBeVisible()
+ await expect(page.getByText('ci',{exact:true})).toBeVisible()
+ await page.screenshot({path:'screens/topology.png',fullPage:true})
+ await click('Accounts')
  await expect(page.getByText('No subscription')).toHaveCount(2)
  await click('Network status')
  await click('Start monitoring')
@@ -79,5 +90,6 @@ test('player order and support to operator and back',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  expect(errors).toEqual([])
 })
+
 
 

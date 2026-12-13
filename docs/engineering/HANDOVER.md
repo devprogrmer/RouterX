@@ -1,7 +1,7 @@
-# Handover · main · M6D-04
+# Handover · main · M6O-01
 
-Show per-leg relay RTT, RTT change and QUIC loss on desktop.
+Validate desired topology, pinned metrics, alert rules and malformed snapshots.
 
-Next: Review native Windows telemetry assertions and new desktop captures. Regenerate engineering inventory after builds.
+Next: Inspect role tests, native platform upgrade, hosted Android regression and refresh inventory.
 
-49107024745 engineering inventory passed, SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49107268064 desktop, 49107268090 native Windows, 49107268097 Linux and 49107280344 benchmark passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

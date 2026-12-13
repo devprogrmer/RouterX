@@ -55,6 +55,7 @@ type request struct {
 func (s *Store) Handler() http.Handler {
 	var attempts limit
 	mux := http.NewServeMux()
+ mux.HandleFunc("GET /metrics",s.metrics)
  mux.Handle("GET /",portal())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
@@ -114,6 +115,7 @@ func (s *Store) Handler() http.Handler {
 			}
 			leaf:=r.TLS.PeerCertificates[0]
  key:=digest(string(leaf.Raw))
+ if [32]byte(key)==s.observation.fingerprint{w.WriteHeader(403);return}
  switch op{
  case "admission": result,err=s.admit(ctx,raw,leaf,input)
  case "device":
@@ -178,7 +180,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
  case "admin-revoke":
   return true,revokePlayer(ctx,tx,a,p)
  case "admin-overview":
-		return snapshot(ctx, tx, a.ID, true)
+		return s.overview(ctx,tx,a.ID)
 	case "admin-weight", "admin-rollback":
 		return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
 	case "admin-plan":
@@ -252,6 +254,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	}
 	return out, nil
 }
+
 
 
 

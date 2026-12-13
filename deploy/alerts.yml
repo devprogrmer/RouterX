@@ -1,0 +1,32 @@
+groups:
+  - name: routerx-platform
+    interval: 15s
+    rules:
+      - alert: RouterXPlatformScrapeUnavailable
+        expr: up{job="routerx-platform"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: Check platform health, TLS trust and scraper authorization
+      - alert: RouterXTopologyUnavailable
+        expr: routerx_desired_nodes{job="routerx-platform"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: No valid signed topology is available to the platform
+      - alert: RouterXTopologyExpiring
+        expr: (routerx_topology_expiry_timestamp_seconds{job="routerx-platform"} - time() < 90) and (routerx_topology_expiry_timestamp_seconds{job="routerx-platform"} > 0)
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: Verify controller renewal and signed configuration delivery
+      - alert: RouterXIncidentUnresolved
+        expr: routerx_incidents{job="routerx-platform"} > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: Review unresolved incidents and update player notices

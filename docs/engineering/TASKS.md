@@ -59,3 +59,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6I-05 hosted platform acceptance passed. M2-08 WDK compile passed. Adding real BFE transaction validation with rollback.
 - M4-04 manual migration and M2-08 staged filters verified. M7-01 in_progress, hosted manifest and artifact digests with tracked build revisions.
 - M7-01 inventory passed. M6D-04 in_progress per-path QUIC transport telemetry and localized desktop rendering.
+- M6D-04 measured service telemetry and rendering verified separately. M6O-01 in_progress, signed topology projection and pinned Prometheus endpoint, snapshot fuzzing.

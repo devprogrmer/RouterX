@@ -1,0 +1,113 @@
+package platform
+
+import (
+ "context"
+ "crypto/sha256"
+ "database/sql"
+ "encoding/json"
+ "errors"
+ "fmt"
+ "net/http"
+ "os"
+ "path/filepath"
+ "strings"
+ "time"
+
+ "github.com/devprogrmer/RouterX/control/internal/fabric"
+)
+
+type observation struct {
+ fingerprint [32]byte
+ plan []byte
+ key []byte
+}
+
+// Credentials are loaded once, before the HTTPS listener starts. Dashboard
+// data is a projection of signed intent. No private addresses or keys escape.
+func (s *Store) ConfigureMonitoring(dir string)error{
+ read:=func(name string)([]byte,error){return os.ReadFile(filepath.Join(dir,name))}
+ var settings observation
+ pin,err:=read("monitor.sha256")
+ if err==nil{
+  if len(pin)!=32 || [32]byte(pin)==[32]byte{}{return denied}
+  settings.fingerprint=[32]byte(pin)
+ }else if !errors.Is(err,os.ErrNotExist){return err}
+ root,err:=read("fabric.pub")
+ if err==nil{
+  plan,e:=read("snapshot.signed")
+  if e!=nil || len(root)!=32 || len(plan)>1<<20{return denied}
+  settings.key=root
+  settings.plan=plan
+ }else if !errors.Is(err,os.ErrNotExist){return err}
+ s.observation=settings
+ return nil
+}
+
+type publicNode struct{
+ Node string `json:"node"`
+ Role string `json:"role"`
+ Region string `json:"region"`
+ State string `json:"state"`
+ Outbound string `json:"outbound"`
+ Links int `json:"links"`
+ Capacity int `json:"capacity"`
+ Generation string `json:"generation"`
+ Expires time.Time `json:"expires"`
+}
+
+func(s *Store)desired(now time.Time)[]publicNode{
+ rows:=[]publicNode{}
+ blob:=s.observation.plan
+ if len(blob)<=64{return rows}
+ var snapshot fabric.Snapshot
+ if json.Unmarshal(blob[:len(blob)-64],&snapshot)!=nil || len(snapshot.Nodes)==0{return rows}
+ first:=snapshot.Nodes[0]
+ if _,e:=fabric.Reconcile(s.observation.key,blob,first.ID,first.PublicKey,fabric.Fence{},nil,now);e!=nil{return rows}
+ next:=map[string][]string{}
+ degree:=map[string]int{}
+ for _,edge:=range snapshot.Edges{
+ next[edge.From]=append(next[edge.From],edge.To)
+ degree[edge.From]++
+ degree[edge.To]++
+ }
+ for _,n:=range snapshot.Nodes{
+ rows=append(rows, publicNode{n.ID,n.Role,n.Region,n.State,strings.Join(next[n.ID],", "),degree[n.ID],int(n.MaxLinks),fmt.Sprint(snapshot.Generation),time.Unix(snapshot.Expires,0).UTC()})
+ }
+ return rows
+}
+
+func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]json.RawMessage,error){
+ views,e:=snapshot(ctx,tx,id,true)
+ if e!=nil{return nil,e}
+ views["topology"],e=json.Marshal(s.desired(time.Now()))
+ return views,e
+}
+
+func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
+ w.Header().Set("Cache-Control","no-store")
+ pin:=s.observation.fingerprint
+ if pin==[32]byte{} || r.TLS==nil || len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0 ||
+  sha256.Sum256(r.TLS.PeerCertificates[0].Raw)!=pin{w.WriteHeader(http.StatusForbidden);return}
+ ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
+ defer cancel()
+ var sessions,leases,incidents int64
+ if e:=s.db.QueryRowContext(ctx,`SELECT
+ (SELECT count(*) FROM rx_sessions WHERE expires>now()),
+ (SELECT count(*) FROM rx_leases WHERE expires>now()),
+ (SELECT count(*) FROM rx_incidents a WHERE revision=1 AND NOT EXISTS
+  (SELECT 1 FROM rx_incidents b WHERE b.id=a.id AND b.revision=3))`).Scan(&sessions,&leases,&incidents);e!=nil{
+  w.WriteHeader(http.StatusServiceUnavailable);return
+ }
+ w.Header().Set("Content-Type","text/plain; version=0.0.4; charset=utf-8")
+ gauge:=func(name,help string,value int64){
+  fmt.Fprintf(w,"# HELP routerx_%s %s\n# TYPE routerx_%s gauge\nrouterx_%s %d\n",name,help,name,name,value)
+ }
+ gauge("sessions","Unexpired account sessions.",sessions)
+ gauge("leases","Unexpired game seat reservations.",leases)
+ gauge("incidents","Open or monitored incidents.",incidents)
+ nodes:=s.desired(time.Now())
+ gauge("desired_nodes","Nodes in the current valid signed topology.",int64(len(nodes)))
+ var expiry int64
+ if len(nodes)>0{expiry=nodes[0].Expires.Unix()}
+ gauge("topology_expiry_timestamp_seconds","Signed plan expiry or zero if unavailable.",expiry)
+}

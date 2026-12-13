@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6D",
+  "phase": "M6O",
   "status": "in_progress",
-  "active_task": "M6D-04",
+  "active_task": "M6O-01",
   "branch": "main",
-  "current": "Show per-leg relay RTT, RTT change and QUIC loss on desktop.",
-  "next_action": "Review native Windows telemetry assertions and new desktop captures. Regenerate engineering inventory after builds.",
-  "last_test": "49107024745 engineering inventory passed, SEC-2 open.",
+  "current": "Validate desired topology, pinned metrics, alert rules and malformed snapshots.",
+  "next_action": "Inspect role tests, native platform upgrade, hosted Android regression and refresh inventory.",
+  "last_test": "49107268064 desktop, 49107268090 native Windows, 49107268097 Linux and 49107280344 benchmark passed.",
   "blockers": [
     "SEC-2",
     "Windows driver signing",

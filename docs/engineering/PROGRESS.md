@@ -50,3 +50,4 @@
 - Existing-host playbook stages only pinned installer and signed service inputs. Negative cases for wrong installer hash and credential drift on hosted VM.
 - Windows kernel driver builds and BFE validates reversible transactions without activating the driver. New verification inventory links component runs and hashes, always explicitly unqualified.
 - Service publishes bounded aggregate path metrics with no addresses. UI rejects expired measurements, labels last RTT change separately from transport packet loss and clears on disconnect.
+- Signed desired topology in operator panel and mTLS-pinned aggregate metrics. Add Prometheus alert rules, promtool validation and hosted signed-snapshot fuzzing.

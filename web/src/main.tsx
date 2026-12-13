@@ -1,6 +1,6 @@
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
+import {Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import Orbit from './Orbit'
@@ -13,12 +13,13 @@ type Input=Record<string,unknown>
 const tabs={
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
- incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
+ topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
  id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',paid:'پرداخت',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
+ node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
 }
 type Tab=keyof typeof tabs
@@ -88,7 +89,7 @@ function App(){
  const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
-   if(k==="updated")return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
+   if(k==="updated"||k==="expires")return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
    if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
@@ -140,6 +141,7 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
+ {tab==="topology"&&<p>{t("این نما فقط پیکربندی امضاشده و معتبر را نشان می‌دهد. سلامت لحظه‌ای پیوندها تأیید نشده است.","Signed desired state and configured link capacity. Live link health is unverified.")}</p>}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
  <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
  {tab==='incidents'&&admin&&<form key={String(editing?.id)} onSubmit={submit('admin-publish',editing?{Target:editing.id,Revision:editing.revision}:{})}>
@@ -156,4 +158,5 @@ function App(){
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
 

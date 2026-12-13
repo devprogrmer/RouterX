@@ -23,3 +23,10 @@ On a dedicated host with native PostgreSQL running, local peer authentication, s
 
 Version changes on the managed database require a successful pg_dump into /var/backups/routerx. The root-only dump contains sensitive account data. Provide external encrypted retention and rotate after verified restore. Binary rollback does not revert database writes. Require backwards-compatible schema changes. The hosted restore test imports the archive into a separate database and verifies a marker and schema version. Live restore, operator secret handoff and off-host backup are separate operations.
 
+## Topology, incidents and telemetry
+
+An operator can publish Persian and English updates through investigation, monitoring and resolution. Players see active notices on refresh. The next update requires the current revision. Operator device revocation expires the associated database leases. Already-issued grants remain bounded by their original expiry.
+
+For an admin projection, provision fabric.pub and snapshot.signed together. The projection lists only logical nodes, roles, regions, desired links and configured limits. Invalid and expired snapshots yield no rows. This describes the supplied snapshot, without claiming that every node is on that revision. Refresh systemd credentials on rotation.
+
+The optional monitor.sha256 file contains the raw 32-byte SHA-256 digest of a dedicated scraper leaf certificate. Use a separate approved client identity under the TLS trust anchor. GET /metrics requires verified mTLS and that exact pin. It exposes five aggregate gauges without per-account or per-node labels. Use an authenticated HTTPS scrape job named routerx-platform. Load deploy/alerts.yml only for installations with signed topology reporting enabled.
