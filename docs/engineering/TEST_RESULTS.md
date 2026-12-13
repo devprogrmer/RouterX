@@ -76,3 +76,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 246a0ba 49145139025 passed PostgreSQL history, pair isolation, sparse-day, health bypass and rollback assertions, 228123 signed topology fuzz inputs, 24/24 reconnect, automated renewal, native rollback and restore. Artifact 16689726163. Source assurance 49145140508 still failed SEC-2.
 - 5036115 49144770331 passed Android native library, persisted theme/interval recreation, measured QUIC loss display and emulator integration on both IP families.
 - 22b189c 49145830304 passed binary metadata fixture rejection, real PE/ELF and JNI validation, preserved advisory failure. Reviewed 49144770331 UI and found AND-4.
+- 96a5083 Android run 49145994996 passed 10/10 IPv4 and IPv6 separately with protected socket change, unrelated package exclusion, stable mapping, restart and profile withdrawal. Reviewed FA and EN light and dark captures. Status icons are legible.

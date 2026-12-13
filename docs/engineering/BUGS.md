@@ -33,3 +33,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-3 compile resolved 49106586065.
 - AND-3 resolved on API 35 by returning the probe to foreground and resuming its original socket via intent. 49106514823.
 - AND-4 light mode system icons were low contrast after dismissing Details on API 35. Use a reserved dark system bar background and verify English and Persian captures. CP-2 transient Windows sharing violation during atomic checkpoint replacement, prior checkpoint intact.
+- AND-4 resolved by visual inspection of API 35 captures in 49145994996.

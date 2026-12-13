@@ -2,6 +2,8 @@
 /graphify-out/
 /docs/engineering/GIT_CHECKPOINT.json
 /docs/engineering/GIT_CHECKPOINT.json.tmp
+/docs/engineering/GIT_CHECKPOINT.json.*.tmp
+/docs/engineering/GIT_CHECKPOINT.pending.json
 **/node_modules/
 **/target/
 **/.gradle/

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M4-07",
+  "active_task": "CP-2",
   "branch": "main",
-  "current": "Keep system bars legible after changing the Android display theme. Preserve the verified mobile path checks.",
-  "next_action": "Review English and Persian screen captures and refresh evidence after successful packaging.",
-  "last_test": "49144770331 dual-stack and UI tests passed, AND-4 found visually. 49145830304 passed package inventory.",
+  "current": "Atomic Windows checkpoint retry and alternate snapshot. No content diff in three Android files flagged by the Git index.",
+  "next_action": "Verify the hosted Windows lock scenario and refresh package evidence.",
+  "last_test": "49145994996 passed. SEC-2 open.",
   "blockers": [
     "SEC-2",
-    "Windows production signing",
+    "Signing",
     "Physical device trials"
   ],
-  "updated_at": "2026-12-13"
+  "updated_at": "2026-12-14"
 }

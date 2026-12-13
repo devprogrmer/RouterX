@@ -1,0 +1,37 @@
+name: Checkpoint resilience
+on:
+  push:
+    paths: ['tools/checkpoint.ps1', '.github/workflows/checkpoint.yml']
+  pull_request:
+    paths: ['tools/checkpoint.ps1', '.github/workflows/checkpoint.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkpoint:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate Windows file contention and recovery
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $dest = 'docs/engineering/GIT_CHECKPOINT.json'
+          $alt = 'docs/engineering/GIT_CHECKPOINT.pending.json'
+          & ./tools/checkpoint.ps1
+          $before = Get-Content -Raw -LiteralPath $dest
+          $held = [IO.File]::Open((Resolve-Path $dest).Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+          try {
+            & ./tools/checkpoint.ps1
+            if ((Get-Content -Raw -LiteralPath $dest) -ne $before) {throw 'Original checkpoint mutated'}
+            $fallback = Get-Content -Raw -LiteralPath $alt | ConvertFrom-Json
+            if ($fallback.head -ne $env:GITHUB_SHA) {throw 'Fallback captured wrong commit'}
+          } finally { $held.Dispose() }
+          & ./tools/checkpoint.ps1
+          $now = Get-Content -Raw -LiteralPath $dest | ConvertFrom-Json
+          if ($now.head -ne $env:GITHUB_SHA -or $now.captured_at -le $fallback.captured_at) {throw 'Primary failed to recover'}
+          if (Get-ChildItem docs/engineering -Filter 'GIT_CHECKPOINT.json.*.tmp') {throw 'Temporary snapshot leaked'}
+          if (git status --porcelain) {throw 'Metadata must remain private'}

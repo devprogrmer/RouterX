@@ -61,3 +61,4 @@
 - Android Details adds measured QUIC transport loss and an RTT change only across advancing samples. Native light theme and slower display refresh are persisted separately from the service grant. Validate settings and screenshots on the emulator.
 - Route history stores aggregate direction only and deduplicates by UTC day for each three-hour interval. Historical disagreement can limit a nonemergency weight change to one point. No external inference or player-level history.
 - Added binary header and architecture verification on the inventory runner. Mislabeled or duplicate Android library entries are rejected. The NSIS bootstrap can be x86 but the standalone service must be x64.
+- CP-2 uses a unique private scratch file, bounded atomic retry and an ignored alternate snapshot if Windows holds the primary open. For recovery compare captured_at in GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json with current Git metadata. Ignore the old .tmp scratch file.

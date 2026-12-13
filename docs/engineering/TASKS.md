@@ -73,3 +73,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-03 in progress. Inspect native library machine types, require all upstream scan steps and record the full advisory outcome in the engineering manifest.
 - M4-06 passed 49144770331. M3B-03 passed 49145139025. Reconcile all source revisions through M7-03.
 - M7-03 passed 49145830304. M4-07 in progress for system bar contrast on Android 15 and CP-2 contention recovery.
+- M4-07 passed 49145994996. CP-2 hosted contention and recovery test in progress.
