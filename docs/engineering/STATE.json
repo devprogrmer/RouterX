@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M4-04",
+  "active_task": "M2-08",
   "branch": "main",
-  "current": "Resume the existing Android probe activity after replacing the protected socket.",
-  "next_action": "Check all ten echoes, original egress identity and disconnect on the hosted emulator.",
-  "last_test": "49105971386 lacked second traffic confirmation.",
+  "current": "Verify real WFP redirect filter transactions without activating the kernel callout.",
+  "next_action": "Review signed-driver prerequisites and Android migration results.",
+  "last_test": "49106586065 WDK and 49106254016 hosted native deployment passed.",
   "blockers": [
     "SEC-2",
     "AND-3",

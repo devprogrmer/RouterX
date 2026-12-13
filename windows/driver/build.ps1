@@ -18,3 +18,8 @@ if ($LASTEXITCODE){throw 'Kernel link failed'}
 dumpbin.exe /dependents routerx-wfp.sys
 if ($LASTEXITCODE){throw 'Invalid driver image'}
 Write-Host 'Unsigned engineering image compiled only. Never loaded or published.'
+cl.exe /nologo /EHsc /std:c++17 /W3 /WX transaction_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib
+if ($LASTEXITCODE){throw 'Filter staging compilation failed'}
+./transaction_test.exe
+if ($LASTEXITCODE){throw "WFP rejected staged transaction $LASTEXITCODE"}
+Write-Host 'TCP and UDP redirect filters validated and rolled back for IPv4 and IPv6'

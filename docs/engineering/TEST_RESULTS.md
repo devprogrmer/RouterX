@@ -58,3 +58,5 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49105118336 19f47f9 Windows NSIS 16672099345 passed IPC-ready window, clean exit, service and uninstall.
 - be4f951 49105502964 signed fresh/stale admission, Go-issued adaptive grants on Rust and Linux systemd passed. 49105503014 Desktop NSIS, 49105503061 Windows WFP and 49105503107 framing benchmark passed. No provider traffic or live fleet.
 - 49105868159 c385f72 passed incident publishing, stale transition and role rejection, device revocation, browser notification, native migration and platform install. Latest verified NSIS 49105503014 artifact 16671794897.
+- f743162 49106254016 native hosted Ansible platform first install, wrong installer pin rejection, zero changes on repeat, credential drift refusal and independent database restore verified. Linux engineering artifact 16673067110.
+- ce0c300 49106586065 WDK linked unsigned x64 driver with integrity checks. Policy tests passed. No driver execution.

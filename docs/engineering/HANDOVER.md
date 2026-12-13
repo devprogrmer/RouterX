@@ -1,7 +1,7 @@
-# Handover · main · M4-04
+# Handover · main · M2-08
 
-Resume the existing Android probe activity after replacing the protected socket.
+Verify real WFP redirect filter transactions without activating the kernel callout.
 
-Next: Check all ten echoes, original egress identity and disconnect on the hosted emulator.
+Next: Review signed-driver prerequisites and Android migration results.
 
-49105971386 lacked second traffic confirmation. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49106586065 WDK and 49106254016 hosted native deployment passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
