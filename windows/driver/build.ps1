@@ -11,13 +11,18 @@ cl.exe /nologo /W4 /WX /O2 /TC policy_test.c
 if ($LASTEXITCODE){throw 'Policy compilation failed'}
 ./policy_test.exe
 if ($LASTEXITCODE){throw 'Invalid redirect accepted'}
-cl.exe /nologo /c /TC /kernel /GS /guard:cf /Zl /W3 /WX /O2 /Zi /D_AMD64_ /DAMD64 /DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=0x0A000000 /DNDIS_SUPPORT_NDIS6=1 "/I$km" "/I$km\crt" "/I$km\..\shared" redirect.c
+cl.exe /nologo /c /TC /kernel /GS /guard:cf /Zl /W3 /WX /O2 /Zi /D_AMD64_ /DAMD64 /DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=NTDDI_WIN10_VB /DNDIS_SUPPORT_NDIS6=1 "/I$km" "/I$km\crt" "/I$km\..\shared" redirect.c
 if ($LASTEXITCODE){throw 'Callout compilation failed'}
 link.exe /nologo /driver /subsystem:native /machine:x64 /entry:GsDriverEntry /nodefaultlib /dynamicbase /nxcompat /guard:cf /integritycheck /out:routerx-wfp.sys "/libpath:$lib" redirect.obj ntoskrnl.lib fwpkclnt.lib BufferOverflowFastFailK.lib
 if ($LASTEXITCODE){throw 'Kernel link failed'}
 dumpbin.exe /dependents routerx-wfp.sys
 if ($LASTEXITCODE){throw 'Invalid driver image'}
 Write-Host 'Unsigned engineering image compiled only. Never loaded or published.'
+cl.exe /nologo /EHsc /std:c++17 /W4 /WX /D_WIN32_WINNT=0x0A00 proxy_test.cpp ws2_32.lib
+if ($LASTEXITCODE){throw 'Proxy record build failed'}
+./proxy_test.exe
+if ($LASTEXITCODE){throw 'Proxy context acceptance failed'}
+Write-Host 'Rejected altered redirect contexts and ordinary TCP connection'
 cl.exe /nologo /EHsc /std:c++17 /W3 /WX transaction_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib
 if ($LASTEXITCODE){throw 'Filter staging compilation failed'}
 ./transaction_test.exe

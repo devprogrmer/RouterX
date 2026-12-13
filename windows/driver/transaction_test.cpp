@@ -26,9 +26,11 @@ int main(){
             sub.displayData.name=name;
             assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
             assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
+            UINT64 filterId=1;
             SOCKADDR_STORAGE peer{};
             peer.ss_family=(ADDRESS_FAMILY)family;
-            assert(RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol)==ERROR_INVALID_PARAMETER);
+            assert(RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId)==ERROR_INVALID_PARAMETER);
+            assert(!filterId);
             if(family==AF_INET) {
                 auto& v4=reinterpret_cast<SOCKADDR_IN&>(peer);
                 v4.sin_port=htons(49100);
@@ -38,8 +40,9 @@ int main(){
                 v6.sin6_port=htons(49100);
                 assert(InetPtonW(AF_INET6,L"2001:db8::1",&v6.sin6_addr)==1);
             }
-            auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol);
+            auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId);
             if(status){FwpmTransactionAbort0(engine);return (int)status;}
+            assert(filterId!=0);
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);

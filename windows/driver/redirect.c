@@ -3,7 +3,8 @@
 #include <ntddk.h>
 #include <ndis.h>
 #include <fwpsk.h>
-#include "policy.h"
+#include "redirect_info.h"
+C_ASSERT(sizeof(RX_REDIRECT_INFO)==40);
 #include "keys.h"
 
 static HANDLE redirect;
@@ -42,12 +43,38 @@ static VOID NTAPI RxClassify(const FWPS_INCOMING_VALUES0* values,
 
     UINT64 handle = 0;
     if (!NT_SUCCESS(FwpsAcquireClassifyHandle0((VOID*)ctx,0,&handle))) return;
+    RX_REDIRECT_INFO* original = (RX_REDIRECT_INFO*)ExAllocatePool2(
+        POOL_FLAG_NON_PAGED,sizeof(RX_REDIRECT_INFO),'IfXR');
+    if (!original) {
+        FwpsReleaseClassifyHandle0(handle);
+        return;
+    }
     FWPS_CONNECT_REQUEST0* request = NULL;
     NTSTATUS status = FwpsAcquireWritableLayerDataPointer0(handle,filter->filterId,0,
         (VOID**)&request,out);
     if (NT_SUCCESS(status)) {
         SOCKADDR_STORAGE* addr = &request->remoteAddressAndPort;
-        if (addr->ss_family == (v6 ? AF_INET6 : AF_INET)) {
+        if (addr->ss_family == (v6 ? AF_INET6 : AF_INET) &&
+            !request->localRedirectContext && !request->localRedirectHandle &&
+            (!v6 || !((SOCKADDR_IN6*)addr)->sin6_scope_id)) {
+            original->version = 1;
+            original->policy = policy;
+            original->filterId = filter->filterId;
+            original->family = (RX8)addr->ss_family;
+            original->protocol = values->incomingValue[proto].value.uint8;
+            if (v6) {
+                SOCKADDR_IN6* peer = (SOCKADDR_IN6*)addr;
+                original->port = peer->sin6_port;
+                RtlCopyMemory(original->address,&peer->sin6_addr,sizeof(peer->sin6_addr));
+            } else {
+                SOCKADDR_IN* peer = (SOCKADDR_IN*)addr;
+                original->port = peer->sin_port;
+                RtlCopyMemory(original->address,&peer->sin_addr,sizeof(peer->sin_addr));
+            }
+            // WFP owns the context after the modified request is applied.
+            request->localRedirectContext = original;
+            request->localRedirectContextSize = sizeof(*original);
+            original = NULL;
             RtlZeroMemory(addr,sizeof(*addr));
             if (v6) {
                 SOCKADDR_IN6* peer = (SOCKADDR_IN6*)addr;
@@ -67,6 +94,7 @@ static VOID NTAPI RxClassify(const FWPS_INCOMING_VALUES0* values,
         }
         FwpsApplyModifiedLayerData0(handle,request,0);
     }
+    if (original) ExFreePoolWithTag(original,'IfXR');
     FwpsReleaseClassifyHandle0(handle);
 }
 

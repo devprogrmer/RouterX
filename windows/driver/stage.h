@@ -8,7 +8,9 @@
 static DWORD RxStageRedirect(HANDLE engine, const GUID& sublayer,
                              FWP_BYTE_BLOB* image, FWP_BYTE_BLOB* user,
                              DWORD game, DWORD service, UINT16 local,
-                             const SOCKADDR_STORAGE& origin, UINT8 proto) {
+                             const SOCKADDR_STORAGE& origin, UINT8 proto, UINT64* filterId) {
+    if (!filterId) return ERROR_INVALID_PARAMETER;
+    *filterId=0;
     auto context = RxPack(game,service,local);
     bool v6 = origin.ss_family == AF_INET6;
     if (!context || !image || !user || !image->size || !user->size ||
@@ -67,5 +69,5 @@ static DWORD RxStageRedirect(HANDLE engine, const GUID& sublayer,
     rule.filterCondition=scope;
     rule.numFilterConditions=ARRAYSIZE(scope);
     rule.weight.type=FWP_EMPTY;
-    return FwpmFilterAdd0(engine,&rule,nullptr,nullptr);
+    return FwpmFilterAdd0(engine,&rule,nullptr,filterId);
 }

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M6O",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M6O-02",
+  "active_task": "M2-10",
   "branch": "main",
-  "current": "Verify automatic renewal and assignment persistence in a separate agent process. Test audited renewal suspension and metrics with the HTTPS portal.",
-  "next_action": "Review hosted network acceptance, portal visuals, latest advisories and artifact inventory.",
-  "last_test": "49142070126 passed bounded renewal tests, Linux and Ansible deployment.",
+  "current": "Validate redirect metadata and rejection of unredirected TCP connections on Windows. Do not enable a driver or disable platform checks.",
+  "next_action": "Verify hosted builds, monitor and renewal evidence, then refresh artifact inventory.",
+  "last_test": "49142835308 passed unsigned driver package checks.",
   "blockers": [
     "SEC-2",
-    "Windows signing and driver activation",
-    "Field tests"
+    "Windows driver signing",
+    "Field testing"
   ],
   "updated_at": "2026-12-13"
 }

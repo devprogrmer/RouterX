@@ -65,3 +65,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5F-06 verified on 49141215322. M5F-07 in progress for bounded renewal with restricted authorization and lost-response handling.
 - M5F-07 passed 49142070126. M6O-02 in progress for observed renewal, authenticated monitoring and a browser stop control.
 - M2-09 in progress alongside M6O-02. Validate a demand-start Windows driver package with pinned WDK tools. Never install or upload unsigned kernel code.
+- M2-09 package verification passed 49142835308. M2-10 in progress for WFP flow context binding and rejection of unredirected connections.
