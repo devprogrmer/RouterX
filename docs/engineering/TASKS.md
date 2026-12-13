@@ -83,3 +83,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - AND-5 use a bounded six-second startup budget for additional authenticated connections. Account for relay and battery cost during qualification.
 - M5C-07 and M5C-08 passed 49171087470 and 49171695337. M7-04 require standard runner labels, successful mandatory job steps and matching artifact revision evidence for component builds.
 - M4-08 passed on API 35. Keep startup and radio energy measurements pending before increasing capacity.
+- M7-04 passed. M4-09 in progress for authenticated QUIC teardown evidence on both address families.

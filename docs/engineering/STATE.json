@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-04",
+  "active_task": "M4-09",
   "branch": "main",
-  "current": "Bind each package to its build revision and hosted runner label. Require explicit verification steps and preserve the failed advisory result.",
-  "next_action": "Review the latest inventory, reconcile component manifests and record the next engineering task.",
-  "last_test": "Windows 49169874883, installed desktop 49170321188, Linux platform 49171695337. Source gate 49171896234 still reports SEC-2.",
+  "current": "Check explicit close on Android disconnect and profile withdrawal. The earlier probe passed data forwarding but the relay logged four generic errors per address family after the last echoes.",
+  "next_action": "Require a clean close per authenticated slot without treating failures as normal. Revalidate affected components and refresh inventory.",
+  "last_test": "Inventory 49172681948 artifact 16700104635 passed on af59ac1 with release_qualified false. SEC-2 open on 49171896234.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
-    "Payment provider sandbox",
-    "Physical devices and Iranian ISP trials"
+    "Physical device trials",
+    "Production integrations"
   ],
   "updated_at": "2026-12-14"
 }

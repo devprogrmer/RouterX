@@ -41,3 +41,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-5 resolved 49169874883. Both legacy event deliveries returned zero, authorization and listener were unchanged. WIN-6 49169478356 could not receive a negative reply. Adding FILE_READ_ATTRIBUTES to the client and logon ACE enabled the peer check and response on 49169874883. No create-instance right added.
 - AND-5 cold concurrent handshakes lost an opening packet. Authenticate four connections before enabling TUN, keep the same response and exclusion assertions.
 - AND-5 initial burst passed 49171881343 with all four sessions authenticated before TUN. A bounded deadline can now refuse startup on insufficient relay capacity. Test cold start and cost on physical devices.
+- AND-6 run 49171881343 logged four generic flow errors per family after 40/40 during lifecycle checks. Require evidence for each connection after explicit disconnect and signed profile withdrawal.
