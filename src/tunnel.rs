@@ -160,7 +160,18 @@ async fn udp(c: &Connection, game: SocketAddr) -> Result<()> {
     loop {
         tokio::select! {
             packet=c.read_datagram()=>{
-                let packet=packet?;
+                let packet=match packet {
+                    Ok(bytes)=>bytes,
+                    Err(quinn::ConnectionError::ApplicationClosed(close))
+                        if close.error_code==0u8.into() && close.reason.as_ref()==b"routerx/disconnect"=>{
+                            // The authenticated peer explicitly ended this session.
+                            drop(socket);
+                            #[cfg(debug_assertions)]
+                            eprintln!("authenticated UDP disconnect");
+                            return Ok(());
+                        }
+                    Err(error)=>return Err(error.into()),
+                };
                 if packet.len()>MAX_PACKET {return Err("oversize datagram".into())}
                 socket.send(&packet).await?;
             }

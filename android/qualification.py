@@ -126,14 +126,28 @@ def verify():
     screen('English',[app],True)
     screen('Disconnect',[app],True)
     wait_closed()
+    wait_released(4)
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
     if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Second session did not restore tunnel')
     adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
     wait_closed()
+    wait_released(8)
     screen('No valid profile for an installed game.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+
+def wait_released(expected):
+    for _ in range(25):
+        lines=(server/'relay-status').read_bytes().splitlines()
+        count=lines.count(b'authenticated UDP disconnect')
+        if b'flow ended with error' in lines or count>expected:
+            raise RuntimeError('Unexpected relay close result')
+        if count==expected:
+            print(f'Confirmed {count} released UDP sockets at authenticated relay',flush=True)
+            return
+        time.sleep(.2)
+    raise RuntimeError(f'Relay released {count} of {expected} expected slots')
 
 def wait_closed():
     screen('Inactive',[app])

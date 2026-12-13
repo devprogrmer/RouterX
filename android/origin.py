@@ -11,7 +11,9 @@ if target not in ('192.0.2.1','2001:db8:90::2'):
 with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.SOCK_DGRAM) as origin:
     origin.bind((target,49100))
     origin.settimeout(120)
-    relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]])
+    log=Path(sys.argv[1])/'relay-status'
+    status=log.open('xb')
+    relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]],stderr=status)
     try:
         peers={}
         for i in range(10):
@@ -33,11 +35,17 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
                 origin.sendto(data,addr)
         print('Android VpnService confirmed 40/40 across migration, four distinct stable mappings, fifth and excluded app denied',flush=True)
         for _ in range(240):
-            if (Path(sys.argv[1])/'done').exists():
+            lines=log.read_bytes().splitlines()
+            if b'flow ended with error' in lines:
+                raise RuntimeError('Abnormal flow termination after forwarding')
+            closes=lines.count(b'authenticated UDP disconnect')
+            if (Path(sys.argv[1])/'done').exists() and closes==8:
+                print('All eight authenticated slots closed across disconnect and withdrawal',flush=True)
                 break
             time.sleep(.5)
         else:
-            raise TimeoutError('Client did not disconnect')
+            raise TimeoutError(f'Observed {closes}/8 authenticated disconnects')
     finally:
         relay.terminate()
         relay.wait(timeout=10)
+        status.close()

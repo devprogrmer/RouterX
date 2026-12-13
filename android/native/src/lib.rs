@@ -155,7 +155,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     // SAFETY: openTun detaches a fresh ParcelFileDescriptor exactly once.
     // Rust now owns it. File drops it on every exit including failed registration.
     let tun = unsafe { File::from_raw_fd(fd) };
-    runtime.block_on(async{
+    let outcome: Result<()> = runtime.block_on(async{
         let device=AsyncFd::new(tun)?;
         let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
         let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
@@ -255,7 +255,16 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 }
             }
         }
-    })
+    });
+    // The TUN has been dropped. Leave the protected socket and runtime alive
+    // briefly so QUIC can actually transmit close frames for each live slot.
+    if outcome.is_ok() {
+        endpoint.close(0u8.into(), b"routerx/disconnect");
+        runtime.block_on(async {
+            let _ = tokio::time::timeout(Duration::from_secs(1), endpoint.wait_idle()).await;
+        });
+    }
+    outcome
 }
 
 #[no_mangle]
