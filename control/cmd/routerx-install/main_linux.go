@@ -51,7 +51,7 @@ func unit(role, base string, addr netip.AddrPort) []byte {
  b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nRuntimeDirectory=routerx-node-agent\nRuntimeDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
  fmt.Fprintf(&b,"ExecStart=%s/current/routerx-node-agent %%d /var/lib/routerx-node-agent --managed\n",base)
  }else{
- if role=="platform" {
+ if data,e:=bounded(dbFile,1024); role=="platform" && e==nil && string(data)==peerDSN {
   fmt.Fprintf(&b,"ExecStartPre=%s/current/routerx-platform migrate %%d\n",base)
  }
  fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
@@ -314,6 +314,7 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 
 
 

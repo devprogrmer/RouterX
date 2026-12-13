@@ -59,7 +59,13 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil{return err}
  bound:=seat.Until
  if leaf.NotAfter.Before(bound){bound=leaf.NotAfter}
- signed,err:=catalog.IssueUntil(v.policy,v.root,v.signer,v.revision,req,time.Now(),bound)
+ lookup:=func(pair string)(int,int64,error){
+  w,err:=weight(ctx,tx,pair,0)
+  if err!=nil{return 0,0,err}
+  if w.Revision==0 || w.At.After(time.Now()) || time.Since(w.At)>5*time.Minute{return 50,0,nil}
+  return w.Primary,w.Revision,nil
+ }
+ signed,err:=catalog.IssueWithWeights(v.policy,v.root,v.signer,v.revision,req,time.Now(),bound,lookup)
  if err!=nil{return err}
  out.Lease=seat;out.Grant=signed
  return audit(ctx,tx,a.ID,a.ID,"game_admitted")
@@ -67,3 +73,4 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil{return Admission{},denied}
  return out,nil
 }
+

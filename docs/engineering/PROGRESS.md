@@ -44,3 +44,4 @@
 - Hosted managed link, mobile metrics and synthetic framing matrix passed. Feed coincident QUIC loss into both FEC senders.
 - Native provision platform uses local peer auth and systemd service identity. Hosted restore check includes data and schema.
 - Match authorization at ALE by signed executable and primary process user. A mismatched live process must fail gate creation.
+- Sign bounded session-start preferences through native admission. Keep ACLs, transport health and addressing independent of model output.

@@ -456,6 +456,12 @@ async fn recover_both(root:&Path)->Result<()> {
  let _relay=launch(root,"0.0.0.0:39122".parse()?,"adaptive",game.local_addr()?)?;
  let paths=["192.0.2.2:39122".parse()?,"198.51.100.2:39122".parse()?];
  let mut client=Adaptive::start(paths,"relay.routerx.test",&root.join("client"),false)?;
+ let pubkey=std::fs::read(root.join("server/authority.pub"))?;
+ let proof=std::fs::read(root.join("server/game.grant"))?;
+ use routerx_core::grant::Grant;
+ let policy=Grant::verify(&proof,pubkey.as_slice().try_into()?,Grant::now()).ok_or("unsigned routing policy")?;
+ assert!(policy.preference().is_some());
+ client.initial_preference(policy.preference());
  let mut egress=None;
  let mut buf=[0;512];
  for seq in 0..24u8 {
@@ -490,4 +496,5 @@ async fn recover_both(root:&Path)->Result<()> {
  println!("Adaptive reconnect 24/24 over single and dual transport replacement with stable origin mapping and no stale inputs");
  Ok(())
 }
+
 

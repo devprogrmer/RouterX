@@ -18,7 +18,7 @@ func TestAuthorization(t *testing.T) {
 		t.Fatal(err)
 	}
 	app := Fingerprint([]byte("binary"))
-	r := Rule{"game", "eu", app, "gameplay", "udp", netip.MustParseAddrPort("192.0.2.1:5000")}
+	r := Rule{"game", "eu", app, "gameplay", "udp", netip.MustParseAddrPort("192.0.2.1:5000"),""}
 	q := Request{r.Game, r.Region, r.Category, r.Transport, app, Fingerprint([]byte("client"))}
 	sign := func(rules ...Rule) []byte {
 		b, e := json.Marshal(Catalog{7, 2000, rules})
@@ -59,3 +59,4 @@ func TestAuthorization(t *testing.T) {
 		t.Fatal("tampered catalog")
 	}
 }
+

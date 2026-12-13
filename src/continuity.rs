@@ -12,6 +12,7 @@ enum Event { Up(usize,Connection), Data(Bytes),Lost }
 pub struct Adaptive {
  paths:[Option<Connection>;2],
  diversity:crate::diversity::Diversity,
+ initial:Option<(usize,Instant)>,
  schedule:Scheduler,
  decoder:Decoder,
  rx:mpsc::Receiver<Event>,
@@ -42,13 +43,16 @@ impl Adaptive {
  }
  });
  }
- Ok(Self{paths:[None,None],diversity:Default::default(),schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
+ Ok(Self{paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
  }
 
  pub fn online(&self)->usize{
  self.paths.iter().flatten().filter(|c|c.close_reason().is_none()).count()
  }
  // Explicitly retire an interface after an OS address or route change.
+ pub fn initial_preference(&mut self,preferred:Option<usize>){
+ self.initial=preferred.map(|leg|(leg,Instant::now()));
+ }
  pub fn retire(&mut self,slot:usize){
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
  }
@@ -65,6 +69,13 @@ impl Adaptive {
  if self.online()==0{return Ok(false)}
  let legs:[Leg;2]=std::array::from_fn(|i|measure(self.paths[i].as_ref()));
  if legs.iter().all(|l|l.down){return Ok(false)}
+ if let Some((leg,t))=self.initial {
+ if t.elapsed()>Duration::from_secs(2){self.initial=None}
+ else if legs.iter().all(|l| !l.down && !l.congested){
+ self.schedule.seed(leg);
+ self.initial=None;
+ }
+ }
  let diverse=self.diversity.eligible([self.paths[0].as_ref(),self.paths[1].as_ref()]);
  let out=self.schedule.schedule(payload,legs,diverse,self.low_data)?;
  let other=1-out.primary;
@@ -98,4 +109,5 @@ pub(crate) fn measure(path:Option<&Connection>)->Leg{
  down:false,
  }
 }
+
 

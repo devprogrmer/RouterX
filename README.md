@@ -11,7 +11,7 @@ RouterX is a gaming network for Iranian players with Persian and English clients
 | [Core](docs/PROTOCOL.md) | Single- and two-hop transport, TLS stream fallback, dual-path delivery, replay protection, bounded XOR parity and UDP reconnects | Retaining a game-facing socket requires the original egress to survive. No guarantee of improved latency. |
 | Fabric | mTLS node sync, signed generations, restricted WireGuard adjacencies, drift repair and quarantine | One active WireGuard pair per enrolled node. Fleet enrollment and broad failure testing are incomplete. |
 | [Platform](docs/PLATFORM.md) | PostgreSQL accounts, roles, plans, Toman orders, support tickets and authenticated device admission | Test settlement only. Catalog and issuer credentials require secure provisioning. |
-| Routing controller | Numeric telemetry, bounded provider recommendations, deterministic fallback, revision checks and rollback | External inference disabled by default. Route weights still need distribution to forwarding clients. |
+| Routing controller | Numeric telemetry, bounded provider recommendations, deterministic fallback, revision checks and rollback | External inference disabled by default. New adaptive grants can carry a signed initial path preference. Automatic device provisioning is pending. |
 
 ## Verification
 
@@ -20,3 +20,4 @@ The [Actions runs](https://github.com/devprogrmer/RouterX/actions) contain the h
 [Roadmap](ROADMAP.md) · [Architecture](docs/ARCHITECTURE.md) · [Release gates](RELEASE_GATES.md) · [Active engineering state](docs/engineering/STATE.json)
 
 Never place credentials, live endpoints, signing material or user identity data in a commit, issue, artifact or log. The Linux services use native executables and systemd. The production environment must supply protected configuration, trusted release signatures and approved infrastructure.
+

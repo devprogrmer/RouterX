@@ -26,3 +26,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - FAB-2 controller assignment fixed. Provide the link actuator a private runtime directory with references to its two systemd credentials. Keep secret values off disk and out of logs.
 - FAB-2 resolved for isolated hosted systemd agent in 49104139608.
 - WIN-2 49104572895 reached window title but failed close. Require completed discovery and loaded fonts before signaling readiness. Distinguish rejected close, hang and exit code.
+- WIN-2 passed with application-ready check and zero exit in 49105118336.

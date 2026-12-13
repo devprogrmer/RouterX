@@ -25,6 +25,7 @@ use tokio::{
 
 #[derive(PartialEq, Eq)]
 struct Route {
+    preferred:Option<usize>,
     revision:[u8;32],
     port: u16,
     remote: SocketAddr,
@@ -83,6 +84,7 @@ fn load(root: &Path) -> Option<Route> {
         return None;
     }
     Some(Route {
+        preferred:grant.preference(),
         revision:digest(&SHA256,body).as_ref().try_into().ok()?,
         port,
         remote,
@@ -212,6 +214,7 @@ impl Drop for Session {
 async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  use routerx_core::{continuity::Adaptive,fec::LIMIT};
  let mut client=Adaptive::start([route.remote,backup],&route.tls_name,&dir.join("client"),false)?;
+ client.initial_preference(route.preferred);
  while client.online()==0{client.next_event().await?;}
  let _gate=Gate::open(dir,route.port,pid)?;
  if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
@@ -240,6 +243,7 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  }
  }
 }
+
 
 
 

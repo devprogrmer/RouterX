@@ -37,7 +37,8 @@ func main() {
 	peer := catalog.Fingerprint(must(os.ReadFile(filepath.Join(root, identity, "leaf.der"))))
 	app := catalog.Fingerprint([]byte("synthetic-origin"))
 	rule := catalog.Rule{Game: "lab", Region: "ci", Category: "gameplay", Application: app, Transport: transport, Target: target}
-	authority, signer := key(), key()
+	if transport=="adaptive"{rule.Pair="ci-test"}
+ authority, signer := key(), key()
 	now := time.Now()
 	data := must(json.Marshal(catalog.Catalog{Version: 1, Expires: now.Unix() + 60, Rules: []catalog.Rule{rule}}))
 	signed := append(data, ed25519.Sign(authority, append([]byte(catalog.Domain), data...))...)
@@ -49,7 +50,10 @@ func main() {
 		body := fmt.Appendf(peer[:], "routerx/game/1 %s %s %d", transport, target, now.Unix()+60)
 		grant = append(body, ed25519.Sign(signer, body)...)
 	default:
-		grant = must(catalog.Issue(signed, authority.Public().(ed25519.PublicKey), signer, 1, req, now))
+		grant = must(catalog.IssueWithWeights(signed, authority.Public().(ed25519.PublicKey), signer, 1, req, now,now.Add(time.Minute),func(pair string)(int,int64,error){
+ if pair!="ci-test"{panic("unexpected policy")}
+ return 60,42,nil
+ }))
 	}
 	for name, b := range map[string][]byte{"game.grant": grant, "authority.pub": signer.Public().(ed25519.PublicKey)} {
 		if err := os.WriteFile(filepath.Join(root, "server", name), b, 0600); err != nil {
@@ -57,3 +61,4 @@ func main() {
 		}
 	}
 }
+

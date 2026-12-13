@@ -51,3 +51,8 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49103960105 cb42684 optimized framing harness passed. Across 64/256/1148 B, independent repair delivered 40000/40000 versus 37500 common loss, zero duplicates delivered. At 256 B, 2660000 extra repair bytes over 10560000 framed. Four-frame group p50/p95/p99 931/961/992 ns. Process 0.13 s user, 2720 KiB peak RSS. Synthetic loss, excludes crypto and network.
 - 49104139608 log confirms namespace isolation, idempotent install, MTU drift repair, central quarantine and cleanup. 24/24 reconnect regression passed.
 - e25f7a7 49104572834 hosted Transport, 49104572821 Windows service, 49104572864 benchmark passed. Desktop 49104572895 failed, investigating.
+- 49104630313 0b9502c Android APK/AAB, consent retention, second tunnel, active signed profile withdrawal and teardown passed. Reviewed EN and FA captures again. Mobile artifact 16672650964.
+- 49104961116 55288f3 Linux verified managed PostgreSQL peer provisioning, systemd schema migration and pinned TLS health. Upgrade backup restored into a separate database with schema and marker intact.
+- 49105118446 19f47f9 Windows WFP process check and same-user admission passed. Separate interactive users still need verification.
+- 49105133668 full advisory gate remains red for glib, proc-macro-error and chrono in desktop lock. History, SBOM and target-specific Windows dependency steps passed.
+- 49105118336 19f47f9 Windows NSIS 16672099345 passed IPC-ready window, clean exit, service and uninstall.

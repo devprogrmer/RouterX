@@ -1,7 +1,7 @@
-# Handover · main · M2-07
+# Handover · main · M5AI-03
 
-Bind WFP admission to the discovered user and application. Verify native UI shutdown after IPC.
+Issue and consume fresh bounded per-pair session preferences.
 
-Next: Review Android lifecycle, installer, desktop and WFP jobs.
+Next: Inspect signed policy, native Linux and Windows qualification.
 
-49104572821 passed before SID filter. Desktop close failed 49104572895. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49105118336 desktop, 49105118446 WFP, 49104961116 native provision and 49104630313 Android passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

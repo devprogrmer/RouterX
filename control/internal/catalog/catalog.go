@@ -17,6 +17,7 @@ import (
 const Domain = "routerx/catalog/1\x00"
 
 var Denied = errors.New("game authorization denied")
+var pairName = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 var ident = regexp.MustCompile("^[a-z0-9][a-z0-9._-]{0,62}$")
 
 type Rule struct {
@@ -26,6 +27,7 @@ type Rule struct {
 	Category    string
 	Transport   string
 	Target      netip.AddrPort
+ Pair string `json:",omitempty"`
 }
 type Catalog struct {
 	Version uint64
@@ -39,7 +41,8 @@ type Request struct {
 }
 
 func valid(r Rule) bool {
-	a := r.Target.Addr()
+	if r.Pair!="" && (r.Transport!="adaptive" || !pairName.MatchString(r.Pair)){return false}
+ a := r.Target.Addr()
 	switch r.Category {
 	case "gameplay", "voice", "authentication", "matchmaking":
 	default:
@@ -57,6 +60,12 @@ func Issue(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, rev
 }
 
 func IssueUntil(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, revision uint64, req Request, now, until time.Time) ([]byte,error){
+ return IssueWithWeights(signed,root,signer,revision,req,now,until,nil)
+}
+
+// Only the offline signed catalog may identify a policy. Never derive pair
+// identity from any user-controlled request field or model output.
+func IssueWithWeights(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey, revision uint64, req Request, now, until time.Time, lookup func(string)(int,int64,error)) ([]byte,error){
  if until.Unix()<=now.Unix() || len(root) != ed25519.PublicKeySize || len(signer) != ed25519.PrivateKeySize ||
 		len(signed) <= ed25519.SignatureSize || len(signed) > 1<<20 || req.Peer == [32]byte{} || revision == 0 {
 		return nil, Denied
@@ -76,7 +85,8 @@ func IssueUntil(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey
 	if err != nil || !bytes.Equal(canonical, data) {
 		return nil, Denied
 	}
-	var selected netip.AddrPort
+	var pair string
+ var selected netip.AddrPort
 	for _, r := range policy.Rules {
 		if !valid(r) {
 			return nil, Denied
@@ -86,6 +96,7 @@ func IssueUntil(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey
 				return nil, Denied
 			}
 			selected = r.Target
+   pair=r.Pair
 		}
 	}
 	if !selected.IsValid() {
@@ -93,8 +104,16 @@ func IssueUntil(signed []byte, root ed25519.PublicKey, signer ed25519.PrivateKey
 	}
 	expires := min(now.Add(5*time.Minute).Unix(), policy.Expires,until.Unix())
 	body := fmt.Appendf(req.Peer[:], "routerx/game/1 %s %s %d", req.Transport, selected, expires)
-	return append(body, ed25519.Sign(signer, body)...), nil
+	if pair!="" && lookup!=nil {
+  primary,version,err:=lookup(pair)
+  if err!=nil || primary<20 || primary>80 || version<0{return nil,Denied}
+  if version>0{
+   body=fmt.Appendf(req.Peer[:],"routerx/game/2 adaptive %s %d %d %d",selected,expires,primary,version)
+  }
+ }
+ return append(body, ed25519.Sign(signer, body)...), nil
 }
 
 func Fingerprint(leafDER []byte) [32]byte { return sha256.Sum256(leafDER) }
+
 

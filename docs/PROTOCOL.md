@@ -23,3 +23,8 @@ A tls grant permits only TCP application data. Require mutual TLS 1.3 with route
 ## WireGuard Fabric adjacency
 
 routerx-link runs in a dedicated namespace. A separate signed 15-minute-or-shorter WireLease specifies a single IPv4 /32 remote, local public key, peer, underlay, listen port, direction and one permitted UDP relay port. Kernel nftables denies forwarding and expires the port independently of process lifetime. SIGTERM removes the owned rxwg0 link and table. The service refuses existing objects. A hard crash requires cleanup in the disposable namespace. Node provisioning of live keys is pending. See [WireGuard namespaces](https://www.wireguard.com/netns/).
+## Adaptive grant weights
+
+For adaptive catalog entries with an optional Pair, admission reads the last committed policy for that identifier in the seat transaction. Missing, future or older than five minutes falls back to version 1. A version 2 body uses the same 32-byte peer digest followed by UTF-8 "routerx/game/2 adaptive target expiry primary revision" and the same Ed25519 signature envelope. Primary is an integer 20 through 80 and revision is positive. Other modes reject version 2. Operators must provision both ends with readers supporting version 2 before enabling Pair.
+
+The Windows endpoint policy binds the ordered legs and the hash of the grant. The first four certificate digest bytes modulo 100 select the initial leg against the primary percentage. This spreads similar sessions across devices, without splitting each flow by percentage. Apply once within the first two seconds when both legs are healthy. Measured local cost, disconnection and congestion override the hint. A policy never grants access to an address.

@@ -14,6 +14,12 @@ Only enable native admission after provisioning issuer.seed, catalog.pub, catalo
 
 Use the operator console to create plans and discounts, respond to support tickets, inspect recent usage and access events, change player access and revert the most recent routing weight. Prices are integer Toman. Orders await a server-verified payment. The payment fixture lives only in hosted tests. No production gateway is enabled.
 
-Provider integrations default to deterministic evaluation without external calls. External model use requires explicit opt-in and separate runtime credentials. Pair adjustments are bounded and audited. They are control-plane records pending signed distribution to the route selector.
+Provider integrations default to deterministic evaluation without external calls. External model use requires explicit opt-in and separate runtime credentials. Pair adjustments are bounded and audited. An adaptive catalog entry can opt in by naming an ordered pair. Admission includes a fresh weight in its signed grant for initial leg selection. Existing grants remain unchanged through expiry. Delivery of credentials to individual devices and relays still requires provisioning.
 
 The systemd installer currently uses a loopback listener for platform, control and relay. Hosted tests cover temporary trust material and local services. Do not treat this configuration as a public HTTPS edge or live fleet.
+## Managed local PostgreSQL
+
+On a dedicated host with native PostgreSQL running, local peer authentication, systemd, trusted installer, release public key and platform TLS credentials, use routerx-install provision platform BUNDLE REVISION. The installer checks the signed manifest, binary, revision and configuration. It reserves a dedicated service role and database and migrates as the systemd user before activation. It verifies the local certificate and schema over HTTPS. For an external database, migrate separately and use the install action.
+
+Version changes on the managed database require a successful pg_dump into /var/backups/routerx. The root-only dump contains sensitive account data. Provide external encrypted retention and rotate after verified restore. Binary rollback does not revert database writes. Require backwards-compatible schema changes. The hosted restore test imports the archive into a separate database and verifies a marker and schema version. Live restore, operator secret handoff and off-host backup are separate operations.
+

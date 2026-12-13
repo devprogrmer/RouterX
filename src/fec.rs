@@ -149,6 +149,9 @@ pub struct Scheduler {
     primary: usize,
 }
 impl Scheduler {
+    pub(crate) fn seed(&mut self, preference:usize){
+        if preference<2 {self.primary=preference;}
+    }
     // At most 35 extra application framing bytes per 100 original bytes.
     // One-frame credit cap prevents long idle periods accumulating a burst.
     pub fn schedule(
@@ -210,6 +213,15 @@ impl Scheduler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn signed_preference_yields_to_local_health() {
+        let mut scheduler=Scheduler::default();
+        scheduler.seed(1);
+        assert_eq!(scheduler.schedule(b"x",legs(),true,false).unwrap().primary,1);
+        let mut degraded=legs();
+        degraded[1].congested=true;
+        assert_eq!(scheduler.schedule(b"x",degraded,true,false).unwrap().primary,0);
+    }
     fn legs() -> [Leg; 2] {
         [Leg {
             loss_per_mille: 10,
@@ -279,3 +291,4 @@ mod tests {
         }
     }
 }
+

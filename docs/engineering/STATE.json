@@ -1,15 +1,14 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M5AI",
   "status": "in_progress",
-  "active_task": "M2-07",
+  "active_task": "M5AI-03",
   "branch": "main",
-  "current": "Bind WFP admission to the discovered user and application. Verify native UI shutdown after IPC.",
-  "next_action": "Review Android lifecycle, installer, desktop and WFP jobs.",
-  "last_test": "49104572821 passed before SID filter. Desktop close failed 49104572895.",
+  "current": "Issue and consume fresh bounded per-pair session preferences.",
+  "next_action": "Inspect signed policy, native Linux and Windows qualification.",
+  "last_test": "49105118336 desktop, 49105118446 WFP, 49104961116 native provision and 49104630313 Android passed.",
   "blockers": [
-    "SEC-2",
-    "WIN-2"
+    "SEC-2"
   ],
   "updated_at": "2026-12-13"
 }
