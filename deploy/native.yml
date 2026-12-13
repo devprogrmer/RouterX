@@ -13,6 +13,8 @@
       control: [bind, trust.der, leaf.pem, key.pem, fabric.pub, snapshot.signed]
       relay: [bind, trust.der, leaf.der, key.der, authority.pub, game.grant]
       node-agent: [trust.der, leaf.pem, key.pem, wire.key, fabric.pub, node.id, tls.name, controller]
+    automated_join: "{{ rx_role == 'node-agent' and (rx_enroll | default(false) | bool) }}"
+    node_inputs: [trust.der, fabric.pub, node.id, tls.name, controller, join-ca.pem, node-ca.pem, enroll.url]
     dependencies:
       platform: [postgresql, postgresql-client]
       control: [ca-certificates]
@@ -68,7 +70,7 @@
         dest: "{{ stage }}/{{ item }}"
         owner: root
         group: root
-        mode: "{{ '0700' if item == 'routerx-install' else '0600' }}"
+        mode: "{{ '0700' if item in ['routerx-install','routerx-node-agent'] else '0600' }}"
       loop: "{{ bundle_files }}"
     - name: Install bootstrap trust without replacing existing trust
       ansible.builtin.copy:
@@ -96,7 +98,7 @@
         group: root
         mode: '0600'
         force: false
-      loop: "{{ role_files[rx_role] }}"
+      loop: "{{ node_inputs if automated_join | bool else role_files[rx_role] }}"
       no_log: true
       diff: false
     - name: Reject identity drift and require separate coordinated rotation
@@ -107,11 +109,17 @@
         group: root
         mode: '0600'
       check_mode: true
-      loop: "{{ role_files[rx_role] }}"
+      loop: "{{ node_inputs if automated_join | bool else role_files[rx_role] }}"
       register: identity_check
       failed_when: identity_check.changed
       no_log: true
       diff: false
+    - name: Enroll local node keys
+      ansible.builtin.include_tasks: enroll.yml
+      when: automated_join | bool
+      vars:
+        rx_join_agent: "{{ stage }}/routerx-node-agent"
+        rx_join_path: /etc/routerx/node-agent
     - name: Install native runtime dependencies
       ansible.builtin.apt:
         name: "{{ dependencies[rx_role] }}"
@@ -139,3 +147,4 @@
       ansible.builtin.command:
         argv: ["/usr/bin/systemctl", "is-active", "--quiet", "routerx-{{ rx_role }}.service"]
       changed_when: false
+

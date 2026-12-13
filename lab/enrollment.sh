@@ -24,6 +24,10 @@ cp "$enroll/operator/invite.once" "$enroll/client/"
 if "$enroll/agent" --enroll "$enroll/other";then exit 1;fi
 "$enroll/agent" --enroll "$enroll/client"
 [[ ! -e "$enroll/client/invite.once" ]]
+"$enroll/agent" --check-identity "$enroll/client"
+echo changed > "$enroll/client/node.id"
+if "$enroll/agent" --check-identity "$enroll/client";then exit 1;fi
+echo ci > "$enroll/client/node.id"
 openssl verify -purpose sslclient -CAfile "$work/server/node-ca.pem" "$enroll/client/leaf.pem"
 mv "$enroll/client/leaf.pem" "$enroll/client/issued.pem"
 cp "$enroll/operator/invite.once" "$enroll/client/"
@@ -46,3 +50,23 @@ done
 [[ -s "$enroll/state/generation" ]]
 if "$enroll/agent" "$enroll/client" "$enroll/state" other 127.0.0.1:39519 relay.routerx.test;then exit 1;fi
 echo 'Enrolled node verified via mTLS. Different CSR, replay and wrong assignment rejected'
+# Use a second approved identity to exercise actual unattended provisioning.
+mkdir -p "$enroll/identity/node-agent"
+echo auto-ci > "$enroll/identity/node-agent/node.id"
+sudo install -d -m700 "$enroll/managed"
+sudo install -m600 "$enroll/identity/node-agent/node.id" "$enroll"/client/{join-ca.pem,node-ca.pem,enroll.url} "$enroll/managed/"
+auto_join(){
+ /usr/bin/ansible-playbook -i localhost, lab/enrollment.yml \
+  -e "rx_identity=$enroll/identity" -e "rx_join_path=$enroll/managed" \
+  -e "rx_join_agent=$enroll/agent" -e "rx_join_authority=$work/platform" \
+  -e "rx_join_database=$work/server/database" \
+  -e "rx_agent_sha256=$(sha256sum "$enroll/agent" | cut -d' ' -f1)" \
+  -e "rx_authority_sha256=$(sha256sum "$work/platform" | cut -d' ' -f1)"
+}
+auto_join
+sudo test -s "$enroll/managed/leaf.pem"
+if sudo test -e "$enroll/managed/invite.once";then exit 1;fi
+auto_join | tee "$enroll/repeated"
+grep -Eq 'changed=0[[:space:]]' "$enroll/repeated"
+echo 'Automated enrollment and idempotent retry passed'
+

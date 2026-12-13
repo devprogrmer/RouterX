@@ -21,6 +21,7 @@ test('player order and support to operator and back',async({page})=>{
  await click('English')
  await login('operator',process.env.OPERATOR_PASS!)
  await click('Enrollment')
+ await expect(page.getByText('auto-ci',{exact:true})).toBeVisible()
  await expect(page.getByText('ci',{exact:true})).toBeVisible()
  await click('Desired topology')
  await expect(page.getByText('egress',{exact:true})).toBeVisible()
@@ -58,6 +59,7 @@ test('player order and support to operator and back',async({page})=>{
  await click('Sign out')
  await login('operator',process.env.OPERATOR_PASS!)
  await click('Enrollment')
+ await expect(page.getByText('auto-ci',{exact:true})).toBeVisible()
  await expect(page.getByText('ci',{exact:true})).toBeVisible()
  await click('Desired topology')
  await expect(page.getByText('egress',{exact:true})).toBeVisible()
@@ -95,6 +97,7 @@ test('player order and support to operator and back',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  expect(errors).toEqual([])
 })
+
 
 
 

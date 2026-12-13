@@ -1,0 +1,97 @@
+---
+# Included only for a managed node role. Authority and database stay on
+# the protected Ansible controller. Private keys never leave the target.
+- name: Verify native enrollment tools against independent approval pins
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    checksum_algorithm: sha256
+    follow: false
+  delegate_to: "{{ item.host }}"
+  become: "{{ item.remote }}"
+  loop:
+    - {path: "{{ rx_join_agent }}", host: "{{ inventory_hostname }}", remote: true, pin: "{{ rx_agent_sha256 }}"}
+    - {path: "{{ rx_join_authority }}", host: localhost, remote: false, pin: "{{ rx_authority_sha256 }}"}
+  register: join_tool
+  failed_when: not join_tool.stat.isreg or join_tool.stat.checksum != item.pin
+  no_log: true
+- name: Inspect existing certificate without transferring it
+  ansible.builtin.stat:
+    path: "{{ rx_join_path }}/leaf.pem"
+    follow: false
+  register: prior_cert
+  failed_when: prior_cert.stat.exists and (not prior_cert.stat.isreg or prior_cert.stat.mode != '0600' or prior_cert.stat.uid != 0)
+- name: Register a new credential exactly once
+  when: not prior_cert.stat.exists
+  block:
+    - name: Produce signing request on target
+      ansible.builtin.command:
+        argv: ["{{ rx_join_agent }}", --prepare, "{{ rx_join_path }}"]
+        creates: "{{ rx_join_path }}/join.csr"
+    - name: Create restricted local invitation workspace
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: routerx-join-
+      become: false
+      delegate_to: localhost
+      register: invitation
+    - name: Retrieve only the signed public request
+      ansible.builtin.fetch:
+        src: "{{ rx_join_path }}/join.csr"
+        dest: "{{ invitation.path }}/join.csr"
+        flat: true
+      no_log: true
+    - name: Supply approved identity and database from controller storage
+      ansible.builtin.copy:
+        src: "{{ item.path }}"
+        dest: "{{ invitation.path }}/{{ item.name }}"
+        mode: '0600'
+      become: false
+      delegate_to: localhost
+      loop:
+        - {path: "{{ rx_join_database }}", name: database}
+        - {path: "{{ rx_identity }}/node-agent/node.id", name: node.id}
+      no_log: true
+      diff: false
+    - name: Issue five-minute invitation for this signing request
+      ansible.builtin.command:
+        argv: ["{{ rx_join_authority }}", invite, "{{ invitation.path }}"]
+      delegate_to: localhost
+      become: false
+      no_log: true
+    - name: Deliver proof through authenticated provisioning channel
+      ansible.builtin.copy:
+        src: "{{ invitation.path }}/invite.once"
+        dest: "{{ rx_join_path }}/invite.once"
+        mode: '0600'
+        owner: root
+        group: root
+      no_log: true
+      diff: false
+    - name: Redeem proof and validate certificate on target
+      ansible.builtin.command:
+        argv: ["{{ rx_join_agent }}", --enroll, "{{ rx_join_path }}"]
+      no_log: true
+  always:
+    - name: Clean up only the temporary controller directory
+      ansible.builtin.file:
+        state: absent
+        path: "{{ invitation.path }}"
+      when: invitation.path is defined
+      delegate_to: localhost
+      become: false
+      no_log: true
+- name: Require protected regular target key files
+  ansible.builtin.stat:
+    path: "{{ rx_join_path }}/{{ item }}"
+    follow: false
+    get_checksum: false
+    get_mime: false
+  loop: [key.pem, wire.key, leaf.pem]
+  register: protected_input
+  failed_when: not protected_input.stat.isreg or protected_input.stat.uid != 0 or protected_input.stat.mode != '0600'
+  no_log: true
+- name: Verify the installed identity, validity period and WireGuard public key binding
+  ansible.builtin.command:
+    argv: ["{{ rx_join_agent }}", --check-identity, "{{ rx_join_path }}"]
+  changed_when: false
+  no_log: true

@@ -64,6 +64,10 @@ jobs:
             control
             !control/internal/platform/public
           retention-days: 1
+      - name: Provision controller automation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ansible-core
       - name: Browser against native TLS platform
         run: bash lab/portal.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -75,8 +79,7 @@ jobs:
           if-no-files-found: ignore
       - name: Provision kernel networking tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wireguard-tools nftables ansible-core
+          sudo apt-get install -y --no-install-recommends wireguard-tools nftables
           mkdir -p "$RUNNER_TEMP/prom"
           (cd "$RUNNER_TEMP/prom" && apt-get download prometheus && dpkg-deb -x prometheus_*.deb .)
           "$RUNNER_TEMP/prom/usr/bin/promtool" check rules deploy/alerts.yml
@@ -101,6 +104,7 @@ jobs:
           path: routerx-linux-x86_64.tar.gz
           retention-days: 3
           if-no-files-found: error
+
 
 
 

@@ -109,3 +109,20 @@ func Enroll(dir string)error{
  if e=Save(dir,"leaf.pem",pem.EncodeToMemory(&pem.Block{Type:"CERTIFICATE",Bytes:leaf}));e!=nil{return e}
  return os.Remove(filepath.Join(dir,"invite.once"))
 }
+// Check validates a repeat deployment without sending another invitation.
+func Check(dir string)error{
+ if !Private(dir){return denied}
+ read:=func(name string)[]byte{v,_:=os.ReadFile(filepath.Join(dir,name));return v}
+ pair,e:=tls.LoadX509KeyPair(filepath.Join(dir,"leaf.pem"),filepath.Join(dir,"key.pem"))
+ if e!=nil{return denied}
+ leaf,e:=x509.ParseCertificate(pair.Certificate[0])
+ if e!=nil || leaf.IsCA || leaf.Subject.CommonName!=strings.TrimSpace(string(read("node.id"))) || leaf.PublicKeyAlgorithm!=x509.Ed25519{return denied}
+ roots:=x509.NewCertPool()
+ if !roots.AppendCertsFromPEM(read("node-ca.pem")){return denied}
+ if _,e=leaf.Verify(x509.VerifyOptions{Roots:roots,KeyUsages:[]x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}});e!=nil{return denied}
+ raw,e:=base64.StdEncoding.DecodeString(strings.TrimSpace(string(read("wire.key"))))
+ if e!=nil{return denied}
+ wire,e:=ecdh.X25519().NewPrivateKey(raw)
+ if e!=nil || leaf.Subject.SerialNumber!=hex.EncodeToString(wire.PublicKey().Bytes()){return denied}
+ return nil
+}

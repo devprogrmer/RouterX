@@ -14,3 +14,12 @@ The hosted x64 NSIS bundle installs the Tauri desktop and the Windows service un
 
 Transparent per-title redirection needs a signed and qualified interception path, process identity checks at classification, route restoration, IPv6 forwarding and cross-user isolation. Test driver interactions, reboots, sleep, launcher changes, update and anti-cheat compatibility on authorized devices. Never inject into a game or disable OS driver checks.
 
+## Transparent redirect qualification boundary
+
+The separate WDK build compiles two ALE connect-redirect callouts. Hosted Windows validates application ID, user SID, protocol, destination address and port in temporary WFP transactions. The policy also checks the game PID, proxy PID, local port, loopback and prior redirection. The transaction test aborts every change and checks that no callout object remains. No unsigned driver is installed or loaded. The shipping service still requires a configured endpoint.
+
+Before live activation, bind every rule to a verified endpoint grant and active service instance. Integrate redirect record transfer on proxy sockets and handle filter replacement and driver removal under load. Qualify an approved driver package and signed update chain on authorized Windows machines. The workflow never disables Windows signature checks.
+
+## Measured desktop data
+
+The service writes the latest aggregate connection statistics to protected state. The IPC parser accepts at most two paths, checks ranges and drops stale reports. RTT change is the absolute difference from the previous observation when new QUIC packets were sent. Packet loss is cumulative at the QUIC layer. These values do not measure end-to-end gameplay latency. The desktop visual test supplies fixed example data. The separate Windows service test verifies runtime values and cleanup.

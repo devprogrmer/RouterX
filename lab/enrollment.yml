@@ -1,0 +1,13 @@
+---
+- name: Exercise the production enrollment tasks with a private temporary directory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Require ephemeral Actions
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env','RUNNER_ENVIRONMENT') == 'github-hosted'
+    - name: Enroll through the real node-agent and native platform
+      ansible.builtin.include_tasks: ../deploy/enroll.yml

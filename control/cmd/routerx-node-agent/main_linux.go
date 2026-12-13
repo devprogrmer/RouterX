@@ -21,6 +21,10 @@ import (
 )
 
 func main(){
+ if len(os.Args)==3 && os.Args[1]=="--check-identity"{
+  if join.Check(os.Args[2])!=nil{log.Fatal("invalid node identity")}
+  return
+ }
  if len(os.Args)==3 && (os.Args[1]=="--prepare" || os.Args[1]=="--enroll"){
   action:=join.Prepare
   if os.Args[1]=="--enroll"{action=join.Enroll}
@@ -134,6 +138,7 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
+
 
 
 
