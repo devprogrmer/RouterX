@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5AI",
+  "phase": "M6W",
   "status": "in_progress",
-  "active_task": "M5AI-03",
+  "active_task": "M6W-04",
   "branch": "main",
-  "current": "Issue and consume fresh bounded per-pair session preferences.",
-  "next_action": "Inspect signed policy, native Linux and Windows qualification.",
-  "last_test": "49105118336 desktop, 49105118446 WFP, 49104961116 native provision and 49104630313 Android passed.",
+  "current": "Publish bilingual incident updates, revoke player devices and expire leases.",
+  "next_action": "Inspect HTTPS portal and native platform upgrade. Extend protected Android socket migration.",
+  "last_test": "be4f951 Windows, Linux, signed policy and benchmark passed.",
   "blockers": [
     "SEC-2"
   ],

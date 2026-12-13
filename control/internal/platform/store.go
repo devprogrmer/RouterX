@@ -21,6 +21,9 @@ import (
 
 //go:embed 001.sql
 var initial string
+
+//go:embed 002.sql
+var incidents string
 var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
@@ -77,15 +80,18 @@ func (s *Store) Migrate(ctx context.Context) error {
 			return err
 		}
 		if v == 1 {
-			return nil
-		}
+   _,err:=tx.ExecContext(ctx,incidents)
+   return err
+  }
+
 		if v != 0 {
 			return denied
 		}
 		if _, err := tx.ExecContext(ctx, initial); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
+		if _,err:=tx.ExecContext(ctx,incidents);err!=nil{return err}
+  _, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
 		return err
 	})
 }
@@ -235,4 +241,5 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 		return fn(tx, a)
 	})
 }
+
 

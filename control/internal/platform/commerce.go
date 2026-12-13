@@ -87,13 +87,19 @@ func device(ctx context.Context, tx *sql.Tx, a account, fingerprint string, revo
 		}
 		return audit(ctx, tx, a.ID, a.ID, "device_added")
 	}
-	if err := tx.QueryRowContext(ctx, "UPDATE rx_devices SET revoked=true WHERE account=$1 AND fingerprint=$2 AND NOT revoked RETURNING account", a.ID, key).Scan(&a.ID); err != nil {
+	return revokeDevice(ctx,tx,a.ID,a.ID,fingerprint)
+}
+
+func revokeDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,fingerprint string)error{
+ key,err:=hex.DecodeString(fingerprint)
+ if err!=nil || len(key)!=32{return denied}
+ if err := tx.QueryRowContext(ctx, "UPDATE rx_devices SET revoked=true WHERE account=$1 AND fingerprint=$2 AND NOT revoked RETURNING account", subject, key).Scan(&subject); err != nil {
 		return denied
 	}
 	if _, err := tx.ExecContext(ctx, "UPDATE rx_leases SET expires=now() WHERE device=$1 AND expires>now()", key); err != nil {
 		return err
 	}
-	return audit(ctx, tx, a.ID, a.ID, "device_revoked")
+	return audit(ctx, tx, actor, subject, "device_revoked")
 }
 
 type Lease struct {
@@ -137,3 +143,4 @@ func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,err
  RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
  return v,err
 }
+

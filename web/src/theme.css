@@ -69,3 +69,6 @@ td input{min-width:128px}
  td input{width:100%;min-width:0}
  td button{margin-top:8px}
 }
+.networkAlert{border:1px solid #816839;background:#282116;color:#ffe1a0;white-space:normal;overflow-wrap:anywhere;max-width:100%;margin-block:14px;text-align:start}
+.networkAlert svg{flex-shrink:0}
+.panel input{max-width:100%}

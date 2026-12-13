@@ -55,6 +55,8 @@ func TestPlatformHTTP(t *testing.T) {
 	call("login", player, 200)
 	call("admin-overview", request{}, 403)
 	call("admin-plan", request{}, 403)
+ call("admin-publish", request{English:"test",Persian:"آزمایش"},403)
+ call("admin-revoke", request{},403)
 	call("lease", request{}, 403)
 	call("ticket", request{Text: "test question"}, 200)
 	var me account
@@ -65,7 +67,25 @@ func TestPlatformHTTP(t *testing.T) {
 	call("login", request{Name: "operator", Password: pass}, 200)
 	call("admin-plan", request{Plan: "premium", Days: 7, Seats: 2, Toman: 120000, Available: true}, 200)
 	call("admin-discount", request{Discount: "first", Days: 7, Percent: 10}, 200)
-	data := call("admin-overview", request{}, 200)
+	 incident:=request{English:"Checking one route",Persian:"در حال بررسی یک مسیر"}
+ call("admin-publish",request{English:"missing translation"},403)
+ var incidentID int64
+ must(t,json.Unmarshal(call("admin-publish",incident,200),&incidentID))
+ incident.Target=incidentID
+ incident.Revision=1
+ call("admin-publish",incident,200)
+ call("admin-publish",incident,403)
+ incident.Revision=2
+ call("admin-publish",incident,200)
+ incident.Revision=3
+ call("admin-publish",incident,403)
+ fp:=token()
+ _,err=s.db.ExecContext(t.Context(),"INSERT INTO rx_devices(account,fingerprint) VALUES($1,decode($2,'hex'))",me.ID,fp)
+ must(t,err)
+ call("admin-revoke",request{Target:me.ID+1,Device:fp},403)
+ call("admin-revoke",request{Target:me.ID,Device:fp},200)
+ call("admin-revoke",request{Target:me.ID,Device:fp},403)
+ data := call("admin-overview", request{}, 200)
 	if strings.Contains(string(data), "digest") || !strings.Contains(string(data), "test question") {
 		t.Fatal("invalid projections")
 	}
@@ -89,3 +109,4 @@ func TestPlatformHTTP(t *testing.T) {
 		t.Fatal(undo)
 	}
 }
+

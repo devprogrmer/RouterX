@@ -45,3 +45,4 @@
 - Native provision platform uses local peer auth and systemd service identity. Hosted restore check includes data and schema.
 - Match authorization at ALE by signed executable and primary process user. A mismatched live process must fail gate creation.
 - Sign bounded session-start preferences through native admission. Keep ACLs, transport health and addressing independent of model output.
+- Operator incident lifecycle and public bilingual messaging with concurrency protection. Revocation checks account ownership and writes actual operator identity to audit.

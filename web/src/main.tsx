@@ -1,6 +1,6 @@
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
+import {RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import Orbit from './Orbit'
@@ -13,13 +13,13 @@ type Input=Record<string,unknown>
 const tabs={
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
- weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
+ incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
  id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',paid:'پرداخت',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
- pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
+ updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
 }
 type Tab=keyof typeof tabs
 async function api(action:string,body:Input={}){
@@ -38,6 +38,7 @@ function App(){
  const [message,notify]=useState('')
  const [recovery,show]=useState('')
  const [query,filter]=useState('')
+ const [editing,edit]=useState<Row>()
  const admin=account?.Role==='admin'
  useEffect(()=>{
    document.documentElement.lang=fa?'fa':'en'
@@ -59,6 +60,7 @@ function App(){
    try{
      const result=await api(op,p)
      form?.reset()
+     edit(undefined)
      if(op==='logout'){setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
@@ -81,10 +83,13 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
- const keys=Object.keys(rows[0]||{})
+ const keys=Object.keys(rows[0]||{}).filter(k=>k!==(fa?'en':'fa'))
+ const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
+   if(k==="updated")return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
+   if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
    if(k==='active_until' && new Date(String(v)).getTime()<=0)return t('بدون اشتراک','No subscription')
@@ -96,7 +101,10 @@ function App(){
    const Target=row.id
    if(tab==='accounts' && row.role==='player')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
    if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
-   if(tab==='devices'&&!row.revoked&&row.account===account?.ID)return <button disabled={busy} onClick={()=>void action('revoke',{Device:row.fingerprint})}>{t('لغو دسترسی','Revoke')}</button>
+   if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <button disabled={busy} onClick={()=>{
+     if(confirm(t('دسترسی این دستگاه لغو شود؟','Revoke this device?')))void action(row.account===account?.ID?'revoke':'admin-revoke',{Target:row.account,Device:row.fingerprint})
+   }}>{t('لغو دسترسی','Revoke')}</button>
+   if(tab==='incidents'&&admin&&row.revision!==3)return <button disabled={busy} onClick={()=>edit(row)}>{row.revision===1?t('شروع پایش','Start monitoring'):t('رفع مشکل','Resolve')}</button>
    if(tab==='plans'&&!admin)return <form onSubmit={submit('order',{Plan:row.code})}><input name="Discount" placeholder={t('کد تخفیف','Discount code')} aria-label={t('کد تخفیف','Discount code')}/><button>{t('ثبت سفارش','Order')}</button></form>
    if(tab==='weights' && row.source!=='rollback' && rows.find(v=>v.pair===row.pair)===row)return <button disabled={busy} onClick={()=>void action('admin-rollback',{Pair:row.pair,Revision:row.revision})}>{t('بازگردانی','Roll back')}</button>
    return null
@@ -125,14 +133,20 @@ function App(){
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
  {!admin&&<p>{new Date(account.Until).getTime()>Date.now()?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
+ {active.length>0&&tab!=='incidents'&&<button className="networkAlert" onClick={()=>{select('incidents');filter('');edit(undefined)}}><RadioTower size={19}/><bdi>{String(active[0][fa?'fa':'en'])}</bdi></button>}
  <nav>{(Object.keys(tabs) as Tab[]).filter(key=>data[key]).map(key=>{
    const [Icon,f,e]=tabs[key]
-   return <button key={key} aria-pressed={tab===key} onClick={()=>{select(key);filter('');notify('')}}><Icon size={17}/>{t(f,e)}</button>
+   return <button key={key} aria-pressed={tab===key} onClick={()=>{edit(undefined);select(key);filter('');notify('')}}><Icon size={17}/>{t(f,e)}</button>
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
- <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
- <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
+ <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
+ <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
+ {tab==='incidents'&&admin&&<form key={String(editing?.id)} onSubmit={submit('admin-publish',editing?{Target:editing.id,Revision:editing.revision}:{})}>
+ <label>{t('پیام عمومی فارسی','Public Persian update')}<input name="Persian" maxLength={240} dir="rtl" required/></label>
+ <label>{t('پیام عمومی انگلیسی','Public English update')}<input name="English" maxLength={240} dir="ltr" required/></label>
+ <button disabled={busy} className="primary">{!editing?t('انتشار اختلال','Publish incident'):editing.revision===1?t('انتشار گزارش پایش','Publish monitoring update'):t('اعلام رفع مشکل','Publish resolution')}</button>
+ {editing&&<button type="button" onClick={()=>edit(undefined)}>{t('انصراف','Cancel')}</button>}</form>}
  {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label><button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
  {tab==='plans'&&admin&&<>
  <form onSubmit={submit('admin-plan',{Available:true})}><label>{t('نام طرح','Plan code')}<input dir="ltr" name="Plan" required/></label>{input('Days',t('روز','Days'))}{input('Seats',t('اتصال هم‌زمان','Seats'),1,10)}{input('Toman',t('تومان','Toman'),1,1000000000)}
@@ -142,3 +156,4 @@ function App(){
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+

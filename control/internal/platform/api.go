@@ -43,6 +43,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ English,Persian string
  Game,Region,Category,Transport,Application string
 	Name, Password, Recovery, Referral, Device, Plan, Discount, Text, Pair string
 	Target, Revision, Toman                                                int64
@@ -59,7 +60,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_incidents') IS NOT NULL").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -172,7 +173,11 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-overview":
+	case "admin-publish":
+  return publish(ctx,tx,a,p)
+ case "admin-revoke":
+  return true,revokePlayer(ctx,tx,a,p)
+ case "admin-overview":
 		return snapshot(ctx, tx, a.ID, true)
 	case "admin-weight", "admin-rollback":
 		return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
@@ -224,6 +229,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string]json.RawMessage, error) {
 	// Only fixed projections. Never return hashes, raw credentials or session tokens.
 	views := map[string]string{
+  "incidents": "SELECT id,revision,en,fa,updated FROM (SELECT DISTINCT ON(id) id,revision,en,fa,updated FROM rx_incidents ORDER BY id,revision DESC) latest WHERE revision<3 OR updated>now()-interval '7 days' ORDER BY revision=3, updated DESC LIMIT 50",
 		"plans":   "SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
 		"devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
@@ -246,5 +252,6 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	}
 	return out, nil
 }
+
 
 

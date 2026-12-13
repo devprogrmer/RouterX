@@ -1,7 +1,7 @@
-# Handover · main · M5AI-03
+# Handover · main · M6W-04
 
-Issue and consume fresh bounded per-pair session preferences.
+Publish bilingual incident updates, revoke player devices and expire leases.
 
-Next: Inspect signed policy, native Linux and Windows qualification.
+Next: Inspect HTTPS portal and native platform upgrade. Extend protected Android socket migration.
 
-49105118336 desktop, 49105118446 WFP, 49104961116 native provision and 49104630313 Android passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+be4f951 Windows, Linux, signed policy and benchmark passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

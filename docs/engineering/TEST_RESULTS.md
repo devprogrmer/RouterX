@@ -56,3 +56,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49105118446 19f47f9 Windows WFP process check and same-user admission passed. Separate interactive users still need verification.
 - 49105133668 full advisory gate remains red for glib, proc-macro-error and chrono in desktop lock. History, SBOM and target-specific Windows dependency steps passed.
 - 49105118336 19f47f9 Windows NSIS 16672099345 passed IPC-ready window, clean exit, service and uninstall.
+- be4f951 49105502964 signed fresh/stale admission, Go-issued adaptive grants on Rust and Linux systemd passed. 49105503014 Desktop NSIS, 49105503061 Windows WFP and 49105503107 framing benchmark passed. No provider traffic or live fleet.
