@@ -19,6 +19,12 @@ unsafe extern "system" {
     fn PeekNamedPipe(pipe:*mut c_void,buf:*mut c_void,size:u32,read:*mut u32,available:*mut u32,left:*mut u32)->i32;
 }
 
+fn failed(stage:&str)->Option<bool>{
+    let code=std::io::Error::last_os_error().raw_os_error();
+    eprintln!("RouterX desktop control {stage} failed, OS status {code:?}");
+    None
+}
+
 pub fn request(root:&Path,enable:bool)->Option<bool>{
     let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
     let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
@@ -30,24 +36,24 @@ pub fn request(root:&Path,enable:bool)->Option<bool>{
     let until=Instant::now()+Duration::from_secs(6);
     let mut pipe=loop{
         if Instant::now()>=until{return None}
-        // SYNCHRONIZE + FILE_READ_DATA + FILE_WRITE_DATA, identification only.
-        match OpenOptions::new().access_mode(0x0010_0003).security_qos_flags(0x10000)
+        // SYNCHRONIZE + FILE_READ_ATTRIBUTES for peer identification + read/write data, identification only.
+        match OpenOptions::new().access_mode(0x0010_0083).security_qos_flags(0x10000)
             .open(r"\\.\pipe\RouterX.Game.v1"){
             Ok(file)=>break file,
             Err(e) if matches!(e.raw_os_error(),Some(231|2))=>sleep(Duration::from_millis(50)),
-            _=>return None,
+            Err(e)=>{eprintln!("RouterX control open failed, OS status {:?}",e.raw_os_error());return None},
         }
     };
     let mut pid=0;
     // SAFETY: the pipe stays open and the output is a valid DWORD.
-    if unsafe{GetNamedPipeServerProcessId(pipe.as_raw_handle(),&mut pid)}==0 || pid<=4{return None}
+    if unsafe{GetNamedPipeServerProcessId(pipe.as_raw_handle(),&mut pid)}==0 || pid<=4{return failed("peer lookup")}
     let status=service.query_status().ok()?;
-    if status.current_state!=ServiceState::Running || status.process_id!=Some(pid){return None}
-    if pipe.write(&message).ok()?!=message.len(){return None}
+    if status.current_state!=ServiceState::Running || status.process_id!=Some(pid){eprintln!("RouterX control peer mismatch");return None}
+    if pipe.write(&message).inspect_err(|e|eprintln!("RouterX request write failed {:?}",e.raw_os_error())).ok()?!=message.len(){return None}
     while Instant::now()<until{
         let mut available=0;
         // SAFETY: request only the available-byte count on our own live handle.
-        if unsafe{PeekNamedPipe(pipe.as_raw_handle(),std::ptr::null_mut(),0,std::ptr::null_mut(),&mut available,std::ptr::null_mut())}==0{return None}
+        if unsafe{PeekNamedPipe(pipe.as_raw_handle(),std::ptr::null_mut(),0,std::ptr::null_mut(),&mut available,std::ptr::null_mut())}==0{return failed("response availability")}
         if available!=0{
             let mut answer=[0u8];
             pipe.read_exact(&mut answer).ok()?;

@@ -53,7 +53,7 @@ extern "C" void* rx_channel_open(DWORD game) {
     if(!ConvertSidToStringSidW(logon->Groups[0].Sid,&sid)) return nullptr;
     // The game logon can read and write messages, but cannot create
     // another pipe instance. Only SYSTEM receives full access.
-    std::wstring acl=L"D:P(A;;GA;;;SY)(A;;0x00100003;;;";
+    std::wstring acl=L"D:P(A;;GA;;;SY)(A;;0x00100083;;;";
     acl+=sid;
     acl+=L")";
     LocalFree(sid);
