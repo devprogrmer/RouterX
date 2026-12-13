@@ -1,0 +1,88 @@
+package platform
+
+import (
+ "context"
+ "crypto/ed25519"
+ "database/sql"
+ "regexp"
+ "strconv"
+ "strings"
+ "time"
+)
+
+var paymentID=regexp.MustCompile("^[a-f0-9]{64}$")
+var receiptID=regexp.MustCompile("^[a-zA-Z0-9_-]{1,128}$")
+
+// ImportPayment consumes an attestation from a dedicated settlement authority.
+// The trust key and environment binding come only from the operator's protected
+// configuration. This method has no player or admin HTTP entry point.
+func (s *Store) ImportPayment(ctx context.Context,key ed25519.PublicKey,merchant string,raw []byte)error{
+ if len(key)!=ed25519.PublicKeySize || !paymentID.MatchString(merchant) ||
+    len(raw)<=ed25519.SignatureSize || len(raw)>512{return denied}
+ n:=len(raw)-ed25519.SignatureSize
+ if !ed25519.Verify(key,raw[:n],raw[n:]){return denied}
+ fields:=strings.Split(string(raw[:n])," ")
+ if len(fields)!=6 || fields[0]!="routerx/payment/1" || fields[1]!=merchant ||
+    (fields[2]!="paid" && fields[2]!="reversed") ||
+    !paymentID.MatchString(fields[3]) || !receiptID.MatchString(fields[4]){return denied}
+ amount,err:=strconv.ParseInt(fields[5],10,64)
+ if err!=nil || amount<=0 || strconv.FormatInt(amount,10)!=fields[5]{return denied}
+ return s.applyPayment(ctx,Settlement{fields[3],fields[4],amount},fields[2]=="reversed")
+}
+
+func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error{
+ return s.transaction(ctx,func(tx *sql.Tx)error{
+    // Match the lock order of admission, registration and account changes.
+    var account,amount int64
+    var sponsor *int64
+    if err:=tx.QueryRowContext(ctx,`SELECT id,invited_by FROM rx_accounts WHERE id=(
+        SELECT account FROM rx_orders WHERE id=$1) FOR UPDATE`,v.Order).Scan(&account,&sponsor);err!=nil{return denied}
+    var receipt sql.NullString
+    var paid,reversed bool
+    if err:=tx.QueryRowContext(ctx,`SELECT toman,receipt,paid IS NOT NULL,reversed IS NOT NULL
+       FROM rx_orders WHERE id=$1 AND account=$2 FOR UPDATE`,v.Order,account).Scan(&amount,&receipt,&paid,&reversed);err!=nil || amount!=v.Toman{return denied}
+    if receipt.Valid && receipt.String!=v.Receipt{return denied}
+    // Terminal reversal wins even when delivery precedes the paid event.
+    if reversed || (paid && !reverse){return nil}
+    action:="subscription_paid"
+    query:="UPDATE rx_orders SET paid=clock_timestamp(),receipt=$1 WHERE id=$2"
+    if reverse{
+        query="UPDATE rx_orders SET reversed=clock_timestamp(),receipt=$1 WHERE id=$2"
+        action="subscription_reversed"
+    }
+    if _,err:=tx.ExecContext(ctx,query,v.Receipt,v.Order);err!=nil{return err}
+    if !reverse || paid {
+        if err:=projectPurchases(ctx,tx,account);err!=nil{return err}
+        if reverse{
+            if _,err:=tx.ExecContext(ctx,"UPDATE rx_leases SET expires=now() WHERE account=$1 AND expires>now()",account);err!=nil{return err}
+        }
+        if sponsor!=nil{
+            kind:="referral_purchase"
+            if reverse{kind="referral_reversal"}
+            if err:=audit(ctx,tx,account,*sponsor,kind);err!=nil{return err}
+        }
+    }
+    return audit(ctx,tx,account,account,action)
+ })
+}
+
+// A refund can remove the middle of a stack of extensions. Rebuild expiry
+// from non-reversed purchases in settlement order, preserving gaps and the
+// seat count on the last valid order. One plan day is 24 hours.
+func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
+ rows,err:=tx.QueryContext(ctx,`SELECT paid,days,seats FROM rx_orders
+     WHERE account=$1 AND paid IS NOT NULL AND reversed IS NULL ORDER BY paid,id`,account)
+ if err!=nil{return err}
+ defer rows.Close()
+ until,seats:=time.Unix(0,0).UTC(),1
+ for rows.Next(){
+     var paid time.Time
+     var days int
+     if err=rows.Scan(&paid,&days,&seats);err!=nil{return err}
+     if paid.After(until){until=paid}
+     until=until.Add(time.Duration(days)*24*time.Hour)
+ }
+ if err=rows.Err();err!=nil{return err}
+ _,err=tx.ExecContext(ctx,"UPDATE rx_accounts SET active_until=$1,seats=$2 WHERE id=$3",until,seats,account)
+ return err
+}

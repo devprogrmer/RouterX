@@ -247,7 +247,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
-		"orders":  "SELECT account,plan,toman,paid,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
+		"orders":  "SELECT account,plan,toman,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
 		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"

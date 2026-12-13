@@ -1,15 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M5C",
   "status": "in_progress",
-  "active_task": "M4-08",
+  "active_task": "M5C-07",
   "branch": "main",
-  "current": "Add up to four Android UDP source sockets for the signed destination, with separate relay mappings and a common protected endpoint.",
-  "next_action": "Review both API 35 runs and installed desktop controls. Refresh source assurance and inventory.",
-  "last_test": "Desktop 49169874860 passed signed control client packaging. M2-13 49170321188 pending. Android single-flow 49145994996 passed.",
+  "current": "Signed offline payment and reversal import with PostgreSQL replay protection, entitlement recomputation and lease expiry.",
+  "next_action": "Inspect PostgreSQL race tests, browser and installer. Verify both mobile families, then reconcile assurance and package inventory.",
+  "last_test": "Desktop 49170321188 passed installed English, Boost, forwarding, Disconnect, exit and removal. Android 49170527635 running.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
+    "Payment provider sandbox",
     "Physical device trials"
   ],
   "updated_at": "2026-12-14"

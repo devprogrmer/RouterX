@@ -25,3 +25,5 @@ CREATE TABLE IF NOT EXISTS rx_route_history (
 );
 CREATE INDEX IF NOT EXISTS rx_history_series ON rx_route_history(pair,primary_transport,reserve_transport,slot,day_utc);
 CREATE INDEX IF NOT EXISTS rx_history_cleanup ON rx_route_history(day_utc);
+ALTER TABLE rx_orders ADD COLUMN IF NOT EXISTS reversed timestamptz;
+CREATE INDEX IF NOT EXISTS rx_valid_sales ON rx_orders(account,paid,id) WHERE paid IS NOT NULL AND reversed IS NULL;

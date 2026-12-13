@@ -25,33 +25,7 @@ func (s *Store) Settle(ctx context.Context, g Gateway, reference string) error {
 	if err != nil || v.Receipt == "" || len(v.Receipt) > 128 || len(v.Order) != 64 {
 		return denied
 	}
-	return s.transaction(ctx, func(tx *sql.Tx) error {
-		var account, amount int64
-		var days, seats int
-		var receipt sql.NullString
-		if err := tx.QueryRowContext(ctx, "SELECT account,toman,days,seats,receipt FROM rx_orders WHERE id=$1 FOR UPDATE", v.Order).Scan(&account, &amount, &days, &seats, &receipt); err != nil || amount != v.Toman {
-			return denied
-		}
-		if receipt.Valid {
-			if receipt.String == v.Receipt {
-				return nil
-			}
-			return denied
-		}
-		if _, err := tx.ExecContext(ctx, "UPDATE rx_orders SET paid=now(),receipt=$1 WHERE id=$2", v.Receipt, v.Order); err != nil {
-			return err
-		}
-		var sponsor *int64
-		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET active_until=greatest(now(),active_until)+make_interval(days=>$1),seats=$2 WHERE id=$3 RETURNING invited_by", days, seats, account).Scan(&sponsor); err != nil {
-			return err
-		}
-		if sponsor != nil {
-			if err := audit(ctx, tx, account, *sponsor, "referral_purchase"); err != nil {
-				return err
-			}
-		}
-		return audit(ctx, tx, account, account, "subscription_paid")
-	})
+	return s.applyPayment(ctx,v,false)
 }
 
 func order(ctx context.Context, tx *sql.Tx, a account, code, discount string) (string, int64, error) {
@@ -143,4 +117,3 @@ func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,err
  RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
  return v,err
 }
-

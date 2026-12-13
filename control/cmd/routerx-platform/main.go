@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+ "io"
 	"net/http"
 	"os"
 	"os/signal"
@@ -61,6 +62,16 @@ func run() error {
 	}
 	defer s.Close()
 	switch op {
+ case "payment":
+  st,err:=os.Stdin.Stat()
+  if err!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}
+  key,err:=os.ReadFile(filepath.Join(dir,"payment.pub"))
+  if err!=nil{return err}
+  merchant,err:=os.ReadFile(filepath.Join(dir,"payment.merchant"))
+  if err!=nil{return err}
+  raw,err:=io.ReadAll(io.LimitReader(os.Stdin,513))
+  if err!=nil{return err}
+  return s.ImportPayment(startup,key,strings.TrimSpace(string(merchant)),raw)
  case "enable-renewal","stop-renewal":
   return s.AllowRenewal(startup,dir,op=="enable-renewal")
  case "invite":
