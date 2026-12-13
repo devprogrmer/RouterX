@@ -107,9 +107,35 @@ echo 'PostgreSQL bootstrap, operator recovery file, systemd platform install, ve
 sudo mv /etc/routerx/platform/database "$work/external-db"
 must_reject provision platform "$work/good" "$next"
 if sudo test -e /etc/routerx/platform/database; then exit 1;fi
-run_installer provision platform "$work/good" "$GITHUB_SHA"
+# Deploy only to this Actions VM. Credentials and inventory stay in temporary storage.
+mkdir -p "$work/identity/platform"
+cp "$work/pub" "$work/identity/release.pub"
+cp "$work"/server/{trust.der,leaf.pem,key.pem} "$work/identity/platform/"
+echo 127.0.0.1:39502 > "$work/identity/platform/bind"
+sudo mv /etc/routerx/platform "$work/prior-platform"
+printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n' > "$work/inventory"
+export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
+deploy(){
+  /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
+    -e rx_role=platform -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
+    -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
+    -e "rx_installer_sha256=$1"
+}
+installer_hash=$(sha256sum "$installer" | cut -d' ' -f1)
+if deploy "$(printf '%064d' 0)" > "$work/pin-test" 2>&1; then exit 1;fi
+grep -q 'Validate controller inputs' "$work/pin-test"
+if sudo test -e /etc/routerx/platform;then exit 1;fi
+deploy "$installer_hash"
 probe_platform
 pid=$(systemctl show -p MainPID --value routerx-platform)
+deploy "$installer_hash" | tee "$work/repeat.log"
+grep -Eq 'changed=0[[:space:]]' "$work/repeat.log"
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-platform)" ]]
+echo 127.0.0.1:39507 > "$work/identity/platform/bind"
+if deploy "$installer_hash" > "$work/drift-test" 2>&1; then exit 1;fi
+grep -q 'Reject identity drift' "$work/drift-test"
+probe_platform
+echo 'Ansible native rollout, installer pin rejection, idempotency and credential drift refusal passed'
 run_installer provision platform "$work/good" "$GITHUB_SHA"
 [[ "$pid" == "$(systemctl show -p MainPID --value routerx-platform)" ]]
 sudo -u postgres psql -d routerx_platform -v ON_ERROR_STOP=1 -c 'CREATE TABLE restore_marker AS SELECT 73 AS value'
@@ -157,4 +183,5 @@ sudo ip netns pids routerx-fabric | xargs -r sudo kill -TERM
 wait "$owner" || [[ $? == 143 ]]
 sudo ip netns del routerx-fabric
 echo 'Managed node verified mTLS assignment, namespace isolation, idempotent install and link cleanup'
+
 

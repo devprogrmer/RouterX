@@ -1,0 +1,141 @@
+---
+# Supply inventory and pinned hashes from an authenticated channel outside Git.
+# One existing dedicated host per inventory entry. Never allocates infrastructure.
+- name: Provision a native RouterX service on an authorized host
+  hosts: routerx
+  become: true
+  gather_facts: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    role_files:
+      platform: [bind, trust.der, leaf.pem, key.pem]
+      control: [bind, trust.der, leaf.pem, key.pem, fabric.pub, snapshot.signed]
+      relay: [bind, trust.der, leaf.der, key.der, authority.pub, game.grant]
+      node-agent: [trust.der, leaf.pem, key.pem, wire.key, fabric.pub, node.id, tls.name, controller]
+    dependencies:
+      platform: [postgresql, postgresql-client]
+      control: [ca-certificates]
+      relay: [ca-certificates]
+      node-agent: [iproute2, nftables, wireguard-tools]
+    bundle_files: ["routerx-install", "routerx-{{ rx_role }}", SHA256SUMS, SHA256SUMS.sig]
+    stage: "/var/lib/routerx-deploy/{{ rx_revision }}"
+  tasks:
+    - name: Require compatible dedicated host and trusted inputs
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_version'] == '24.04'
+          - ansible_facts['architecture'] == 'x86_64'
+          - ansible_facts['service_mgr'] == 'systemd'
+          - rx_role in role_files
+          - rx_revision is match('^[a-f0-9]{40}$')
+          - rx_installer_sha256 is match('^[a-f0-9]{64}$')
+          - rx_key_sha256 is match('^[a-f0-9]{64}$')
+          - rx_bundle is match('^/')
+          - rx_identity is match('^/')
+          - not ansible_check_mode
+        quiet: true
+    - name: Validate controller inputs before changing host
+      delegate_to: localhost
+      become: false
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        checksum_algorithm: sha256
+        follow: false
+      loop:
+        - {path: "{{ rx_bundle }}/routerx-install", pin: "{{ rx_installer_sha256 }}"}
+        - {path: "{{ rx_identity }}/release.pub", pin: "{{ rx_key_sha256 }}"}
+      register: local_pin
+      failed_when: not local_pin.stat.isreg or local_pin.stat.checksum != item.pin
+      no_log: true
+    - name: Prepare private staging and credential paths
+      ansible.builtin.file:
+        state: directory
+        path: "{{ item }}"
+        owner: root
+        group: root
+        mode: '0700'
+        follow: false
+      loop:
+        - /var/lib/routerx-deploy
+        - "{{ stage }}"
+        - /etc/routerx
+        - "/etc/routerx/{{ rx_role }}"
+    - name: Stage native executable and detached manifest
+      ansible.builtin.copy:
+        src: "{{ rx_bundle }}/{{ item }}"
+        dest: "{{ stage }}/{{ item }}"
+        owner: root
+        group: root
+        mode: "{{ '0700' if item == 'routerx-install' else '0600' }}"
+      loop: "{{ bundle_files }}"
+    - name: Install bootstrap trust without replacing existing trust
+      ansible.builtin.copy:
+        src: "{{ rx_identity }}/release.pub"
+        dest: /etc/routerx/release.pub
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+    - name: Verify installed trust and installer independently
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+        checksum_algorithm: sha256
+        follow: false
+      loop:
+        - {path: "{{ stage }}/routerx-install", pin: "{{ rx_installer_sha256 }}"}
+        - {path: /etc/routerx/release.pub, pin: "{{ rx_key_sha256 }}"}
+      register: target_pin
+      failed_when: not target_pin.stat.isreg or target_pin.stat.checksum != item.pin or target_pin.stat.uid != 0
+    - name: Install initial credentials without overwriting existing material
+      ansible.builtin.copy:
+        src: "{{ rx_identity }}/{{ rx_role }}/{{ item }}"
+        dest: "/etc/routerx/{{ rx_role }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+      loop: "{{ role_files[rx_role] }}"
+      no_log: true
+      diff: false
+    - name: Reject identity drift and require separate coordinated rotation
+      ansible.builtin.copy:
+        src: "{{ rx_identity }}/{{ rx_role }}/{{ item }}"
+        dest: "/etc/routerx/{{ rx_role }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+      check_mode: true
+      loop: "{{ role_files[rx_role] }}"
+      register: identity_check
+      failed_when: identity_check.changed
+      no_log: true
+      diff: false
+    - name: Install native runtime dependencies
+      ansible.builtin.apt:
+        name: "{{ dependencies[rx_role] }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+        install_recommends: false
+    - name: Enable the local database for the platform profile
+      ansible.builtin.systemd_service:
+        name: postgresql
+        state: started
+        enabled: true
+      when: rx_role == 'platform'
+    - name: Verify signed revision and reconcile service through native installer
+      ansible.builtin.command:
+        argv:
+          - "{{ stage }}/routerx-install"
+          - "{{ 'provision' if rx_role == 'platform' else 'install' }}"
+          - "{{ rx_role }}"
+          - "{{ stage }}"
+          - "{{ rx_revision }}"
+      register: activation
+      changed_when: "'routerx-activated' in activation.stdout"
+    - name: Require active service
+      ansible.builtin.command:
+        argv: ["/usr/bin/systemctl", "is-active", "--quiet", "routerx-{{ rx_role }}.service"]
+      changed_when: false

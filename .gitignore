@@ -28,3 +28,11 @@
 /web/test-results/
 /desktop/src-tauri/routerx-service.exe
 /android/screens/
+/deploy/inventory*
+/deploy/host_vars/
+/deploy/group_vars/
+/deploy/identities/
+**/*.seed
+**/initial-recovery
+**/SHA256SUMS.sig
+**/*.dump

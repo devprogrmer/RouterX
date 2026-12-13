@@ -164,6 +164,7 @@ func run(args []string) error {
   if err==nil && role=="platform" {err=healthy(addr)}
 	}
 	if err == nil {
+  fmt.Println("routerx-activated",service)
 		return nil
 	}
 	fmt.Fprintln(os.Stderr, "activation failed, reverting")
@@ -314,6 +315,7 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 
 
 

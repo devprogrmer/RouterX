@@ -1,7 +1,7 @@
-# Handover · main · M4-04
+# Handover · main · M6I-05
 
-Migrate protected Android QUIC socket on default network change and manual refresh.
+Automate serial native service installation with pinned bootstrap and identity drift rejection.
 
-Next: Inspect ten packet migration, portal and managed platform verification.
+Next: Check managed platform playbook and Android path migration.
 
-be4f951 desktop, Linux and Windows verified. Android 49104630313 pre-migration verified. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49105868159 c385f72 portal and platform passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M6I",
   "status": "in_progress",
-  "active_task": "M4-04",
+  "active_task": "M6I-05",
   "branch": "main",
-  "current": "Migrate protected Android QUIC socket on default network change and manual refresh.",
-  "next_action": "Inspect ten packet migration, portal and managed platform verification.",
-  "last_test": "be4f951 desktop, Linux and Windows verified. Android 49104630313 pre-migration verified.",
+  "current": "Automate serial native service installation with pinned bootstrap and identity drift rejection.",
+  "next_action": "Check managed platform playbook and Android path migration.",
+  "last_test": "49105868159 c385f72 portal and platform passed.",
   "blockers": [
     "SEC-2"
   ],
