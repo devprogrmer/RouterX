@@ -12,7 +12,7 @@ use routerx_core::{
 use routerx_service::{Profile, now};
 use std::{
     fs,
-    net::{Ipv4Addr, SocketAddr},
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     path::{Path, PathBuf},
     thread,
     time::Duration,
@@ -27,7 +27,7 @@ use tokio::{
 struct Route {
     preferred:Option<usize>,
     revision:[u8;32],
-    port: u16,
+    listener: SocketAddr,
     remote: SocketAddr,
     backup: Option<SocketAddr>,
     tls_name: String,
@@ -55,9 +55,17 @@ fn load(root: &Path) -> Option<Route> {
         return None;
     }
     let mut fields = std::str::from_utf8(&body[64..]).ok()?.split(' ');
-    if fields.next()? != "routerx/windows-endpoint/1" {
-        return None;
-    }
+    // The local family is signed independently of the relay and game.
+    // Accept only a family token and construct the loopback address here.
+    let local=match fields.next()? {
+        "routerx/windows-endpoint/1"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
+        "routerx/windows-endpoint/2"=>match fields.next()?{
+            "v4"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
+            "v6"=>IpAddr::V6(Ipv6Addr::LOCALHOST),
+            _=>return None,
+        },
+        _=>return None,
+    };
     let port = fields.next()?.parse().ok()?;
     let remote: SocketAddr = fields.next()?.parse().ok()?;
     let tls_name = fields.next()?.to_owned();
@@ -86,7 +94,7 @@ fn load(root: &Path) -> Option<Route> {
     Some(Route {
         preferred:grant.preference(),
         revision:digest(&SHA256,body).as_ref().try_into().ok()?,
-        port,
+        listener:SocketAddr::new(local,port),
         remote,
         backup,
         tls_name,
@@ -125,7 +133,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
     let (_endpoint, conn) = tunnel::connect(route.remote, &route.tls_name, &client).await?;
-    let _gate = Gate::open(dir, route.port,pid)?;
+    let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
     }
@@ -136,7 +144,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     timer.tick().await;
     monitor.publish(dir,sample());
     let forward=async {
-    let addr = (Ipv4Addr::LOCALHOST, route.port);
+    let addr = route.listener;
     let report = dir.join("state/endpoint");
     if route.mode == Kind::Udp {
         let socket = UdpSocket::bind(addr).await?;
@@ -255,9 +263,9 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  let mut client=Adaptive::start([route.remote,backup],&route.tls_name,&dir.join("client"),false)?;
  client.initial_preference(route.preferred);
  while client.online()==0{client.next_event().await?;}
- let _gate=Gate::open(dir,route.port,pid)?;
+ let _gate=Gate::open(dir,route.listener.port(),pid)?;
  if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
- let socket=UdpSocket::bind((Ipv4Addr::LOCALHOST,route.port)).await?;
+ let socket=UdpSocket::bind(route.listener).await?;
  let report=dir.join("state/endpoint");
  let mut status=None;
  let mut monitor=Monitor::default();
@@ -286,9 +294,3 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  }
  }
 }
-
-
-
-
-
-

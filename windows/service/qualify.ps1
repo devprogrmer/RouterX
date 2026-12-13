@@ -41,7 +41,7 @@ try {
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
-    foreach ($mode in "udp","tcp"){
+    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6"){
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
@@ -68,6 +68,3 @@ try {
     Stop-Service $name -ErrorAction SilentlyContinue
     Remove-Service -Name $name
 }
-
-
-

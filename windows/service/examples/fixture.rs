@@ -60,14 +60,25 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
-    assert!(matches!(mode, "udp" | "tcp"));
+    let (mode,v6)=match mode {
+        "udp6"=>("udp",true),
+        "tcp6"=>("tcp",true),
+        "adaptive6"=>("adaptive",true),
+        "udp"|"tcp"=>(mode,false),
+        _=>panic!("unsupported mode"),
+    };
+    let adaptive=mode=="adaptive";
     let client = dir.join("client");
     let cert = fs::read(client.join("leaf.der")).unwrap();
-    let game = "127.0.0.1:49349";
+    let game = if v6 {"[::1]:49349"}else{"127.0.0.1:49349"};
     let relay = "127.0.0.1:49348";
-    let local = "127.0.0.1:49345";
+    let local = if v6 {"[::1]:49345"}else{"127.0.0.1:49345"};
+    let backup="[::1]:49347";
+    let header=if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
     let mut proof = digest(&SHA256, &cert).as_ref().to_vec();
-    proof.extend_from_slice(format!("routerx/game/1 {mode} {game} {until}").as_bytes());
+    let request=if adaptive {format!("routerx/game/2 adaptive {game} {until} 65 9")}
+        else{format!("routerx/game/1 {mode} {game} {until}")};
+    proof.extend_from_slice(request.as_bytes());
     proof.extend_from_slice(signer.sign(&proof).as_ref());
     fs::write(client.join("game.grant"), &proof).unwrap();
     let grant = Grant::verify(
@@ -79,9 +90,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let mut route = digest(&SHA256, image).as_ref().to_vec();
     route.extend_from_slice(digest(&SHA256, &proof).as_ref());
     route.extend_from_slice(
-        format!("routerx/windows-endpoint/1 49345 {relay} relay.routerx.test {game} {until}")
+        format!("{header} 49345 {relay} relay.routerx.test {game} {until}")
             .as_bytes(),
     );
+    if adaptive{
+        route.extend_from_slice(format!(" {backup}").as_bytes());
+    }
     route.extend_from_slice(signer.sign(&route).as_ref());
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -92,32 +106,59 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let server =
                 tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
             let grant = std::sync::Arc::new(grant);
+            let shared=tunnel::shared(&grant).await.unwrap();
+            let primary=server.clone();
+            let second=if adaptive{
+                let other=tunnel::server(backup.parse().unwrap(),&dir.join("server"),&grant).unwrap();
+                let policy=grant.clone();
+                let state=shared.clone();
+                let hop=dir.join("unused");
+                Some(tokio::spawn(async move{
+                    let incoming=other.accept().await.unwrap();
+                    let result=tunnel::serve(incoming,policy,state,hop).await;
+                    other.wait_idle().await;
+                    result
+                }))
+            }else{None};
             let hop = dir.join("unused");
             let relay_task = tokio::spawn(async move {
                 let incoming = server.accept().await.unwrap();
-                let result = tunnel::serve(incoming, grant, None, hop).await;
+                let result = tunnel::serve(incoming, grant, shared, hop).await;
                 server.wait_idle().await;
                 result
             });
             fs::write(dir.join("route.signed"), &route).unwrap();
             let ready = dir.join("state/endpoint");
-            while fs::read(&ready).ok().as_deref() != Some(b"ready") {
+            let status:&[u8]=if adaptive{b"dual"}else{b"ready"};
+            while fs::read(&ready).ok().as_deref() != Some(status) {
                 sleep(Duration::from_millis(100)).await
             }
             let metrics=dir.join("state/metrics");
-            let stats=fs::read_to_string(&metrics).unwrap();
-            let counts:Vec<i64>=stats.split_whitespace().map(|s|s.parse().unwrap()).collect();
-            assert_eq!(counts.len(),4);
-            assert_eq!(counts[0],0);
-            assert!((0..=60_000_000).contains(&counts[1]));
-            assert!((0..=10000).contains(&counts[3]));
+            let expected=if adaptive {8}else{4};
+            let counts=loop{
+                let stats=fs::read_to_string(&metrics).unwrap_or_default();
+                let values:Vec<i64>=stats.split_whitespace().map(|s|s.parse().unwrap()).collect();
+                if values.len()==expected{break values}
+                sleep(Duration::from_millis(100)).await;
+            };
+            for (slot,path) in counts.chunks_exact(4).enumerate(){
+                assert_eq!(path[0],slot as i64);
+                assert!((0..=60_000_000).contains(&path[1]));
+                assert!((0..=10000).contains(&path[3]));
+            }
             let mut buffer = [0; 512];
-            if mode == "udp" {
+            if mode == "udp" || adaptive {
                 let destination = UdpSocket::bind(game).await.unwrap();
-                let source = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                let source = UdpSocket::bind(if v6{"[::1]:0"}else{"127.0.0.1:0"}).await.unwrap();
                 source.connect(local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
+                    if i==5 && adaptive {
+                        primary.close(0u8.into(),b"hosted failover");
+                        while fs::read(&ready).ok().as_deref()!=Some(b"single"){
+                            sleep(Duration::from_millis(50)).await;
+                        }
+                    }
                     let payload = [i; 256];
                     source.send(&payload).await.unwrap();
                     let (len, peer) = destination.recv_from(&mut buffer).await.unwrap();
@@ -148,11 +189,14 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 sleep(Duration::from_millis(100)).await
             }
             assert!(!metrics.exists());
+            if let Some(worker)=second{
+                worker.abort();
+                println!("Dual to single relay verified, 10/10 UDP echoes retained one origin mapping");
+            }
             relay_task.abort();
-            println!("SCM WFP -> authenticated QUIC -> {mode} verified and revoked");
+            println!("SCM WFP -> authenticated QUIC -> {mode} {local} verified and revoked");
         })
         .await
         .unwrap()
     });
 }
-

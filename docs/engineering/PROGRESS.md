@@ -62,3 +62,4 @@
 - Route history stores aggregate direction only and deduplicates by UTC day for each three-hour interval. Historical disagreement can limit a nonemergency weight change to one point. No external inference or player-level history.
 - Added binary header and architecture verification on the inventory runner. Mislabeled or duplicate Android library entries are rejected. The NSIS bootstrap can be x86 but the standalone service must be x64.
 - CP-2 uses a unique private scratch file, bounded atomic retry and an ignored alternate snapshot if Windows holds the primary open. For recovery compare captured_at in GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json with current Git metadata. Ignore the old .tmp scratch file.
+- The signed endpoint policy can select v4 or v6 independently of the origin and outer path. Extend the hosted Windows service matrix to IPv6 and force a primary QUIC closure during the adaptive game flow.

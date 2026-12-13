@@ -74,3 +74,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-06 passed 49144770331. M3B-03 passed 49145139025. Reconcile all source revisions through M7-03.
 - M7-03 passed 49145830304. M4-07 in progress for system bar contrast on Android 15 and CP-2 contention recovery.
 - M4-07 passed 49145994996. CP-2 hosted contention and recovery test in progress.
+- CP-2 complete. M2-11 in progress for signed Windows loopback family selection, real TCP and UDP IPv6 endpoints, and adaptive dual to single path acceptance through SCM.

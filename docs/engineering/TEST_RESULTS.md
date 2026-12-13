@@ -77,3 +77,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 5036115 49144770331 passed Android native library, persisted theme/interval recreation, measured QUIC loss display and emulator integration on both IP families.
 - 22b189c 49145830304 passed binary metadata fixture rejection, real PE/ELF and JNI validation, preserved advisory failure. Reviewed 49144770331 UI and found AND-4.
 - 96a5083 Android run 49145994996 passed 10/10 IPv4 and IPv6 separately with protected socket change, unrelated package exclusion, stable mapping, restart and profile withdrawal. Reviewed FA and EN light and dark captures. Status icons are legible.
+- d0071a9 49168183773 held the primary snapshot read-only, verified fallback SHA and resumed normal atomic replacement. 49168229638 inventory passed. 49168183922 full advisory gate failed on the same three desktop lock entries.

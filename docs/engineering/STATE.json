@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "CP-2",
+  "active_task": "M2-11",
   "branch": "main",
-  "current": "Atomic Windows checkpoint retry and alternate snapshot. No content diff in three Android files flagged by the Git index.",
-  "next_action": "Verify the hosted Windows lock scenario and refresh package evidence.",
-  "last_test": "49145994996 passed. SEC-2 open.",
+  "current": "Windows configured endpoint and adaptive failover through the installed service. The working tree previously had only index timestamp differences in three Android files.",
+  "next_action": "Review SCM qualification, desktop packaging and inventory. Keep unsigned kernel paths disabled.",
+  "last_test": "49145994996 Android, 49168183773 Windows checkpoint and 49168229638 inventory passed.",
   "blockers": [
     "SEC-2",
-    "Signing",
+    "Driver signing",
     "Physical device trials"
   ],
   "updated_at": "2026-12-14"
