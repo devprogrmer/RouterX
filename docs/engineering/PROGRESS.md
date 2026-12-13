@@ -59,3 +59,4 @@
 - Verified managed renewal, expiry warning, audited stop, unchanged generation on restart and repeat native package acceptance. WDK unsigned catalog and redirect context negative tests passed. Preserved component revisions and hashes in evidence/d05b064. The release gate remains closed.
 - Added signed IPv6 destination routing for one approved app, explicit /128 scope, strict length, source-port and checksum guards. Verify both IP families on fresh installs.
 - Android Details adds measured QUIC transport loss and an RTT change only across advancing samples. Native light theme and slower display refresh are persisted separately from the service grant. Validate settings and screenshots on the emulator.
+- Route history stores aggregate direction only and deduplicates by UTC day for each three-hour interval. Historical disagreement can limit a nonemergency weight change to one point. No external inference or player-level history.

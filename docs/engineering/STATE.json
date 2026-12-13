@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M3B",
   "status": "in_progress",
-  "active_task": "M4-06",
+  "active_task": "M3B-03",
   "branch": "main",
-  "current": "Android details panel, native light theme and persistent slow telemetry refresh. Retain dual family coverage and update hosted Java and Gradle actions.",
-  "next_action": "Review Android UI captures, qualification, active target scan and refreshed artifact inventory.",
-  "last_test": "49143864050 passed both game address families on the emulator.",
+  "current": "Time-of-day damping of otherwise eligible weight changes with reversible pair votes. The Android details and settings run 49144770331 is separate.",
+  "next_action": "Review PostgreSQL transaction tests, native installation, Android dual-stack emulator and refresh the artifact inventory.",
+  "last_test": "49143864050 dual-stack Android packet path passed. Current client changes in progress.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

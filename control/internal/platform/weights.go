@@ -62,6 +62,8 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
 		if err != nil || w.End < time.Now().Unix()-30 {
 			return Weight{}, denied
 		}
+  decision,err=dampen(ctx,tx,pair,w,decision)
+  if err!=nil || w.End<time.Now().Unix()-30{return Weight{},denied}
 		next.Primary = max(20, min(80, prev.Primary+decision.Delta))
 		next.Source = decision.Source
 		next.Confidence = decision.Confidence
@@ -70,5 +72,11 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
 	if err != nil {
 		return Weight{}, err
 	}
+ if undo{
+  _,err=tx.ExecContext(ctx,"DELETE FROM rx_route_history WHERE revision=$1",revision)
+ }else{
+  err=recordDirection(ctx,tx,pair,next.Revision,w,next.Primary-prev.Primary)
+ }
+ if err!=nil{return Weight{},err}
 	return next, audit(ctx, tx, a.ID, a.ID, "weights_"+next.Source)
 }

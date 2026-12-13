@@ -16,3 +16,12 @@ CREATE TABLE IF NOT EXISTS rx_enrollment (
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS current_leaf bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS previous_hash bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS renew_until timestamptz;
+CREATE TABLE IF NOT EXISTS rx_route_history (
+ revision bigint PRIMARY KEY REFERENCES rx_weights(revision),
+ pair text NOT NULL, primary_transport smallint NOT NULL CHECK(primary_transport BETWEEN 1 AND 5),
+ reserve_transport smallint NOT NULL CHECK(reserve_transport BETWEEN 1 AND 5),
+ day_utc bigint NOT NULL, slot smallint NOT NULL CHECK(slot BETWEEN 0 AND 7),
+ direction smallint NOT NULL CHECK(direction IN (-1,1))
+);
+CREATE INDEX IF NOT EXISTS rx_history_series ON rx_route_history(pair,primary_transport,reserve_transport,slot,day_utc);
+CREATE INDEX IF NOT EXISTS rx_history_cleanup ON rx_route_history(day_utc);
