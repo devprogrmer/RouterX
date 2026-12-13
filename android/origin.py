@@ -20,7 +20,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
         if len(peers)!=1:
             raise RuntimeError('Egress mapping changed')
         print('Android VpnService confirmed 5/5, wrong package excluded, stable mapping',flush=True)
-        for _ in range(120):
+        for _ in range(240):
             if (Path(sys.argv[1])/'done').exists():
                 break
             time.sleep(.5)
@@ -29,3 +29,4 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
     finally:
         relay.terminate()
         relay.wait(timeout=10)
+

@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12))) {
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                            verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                            verticalArrangement=Arrangement.spacedBy(12.dp)) {
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
                                 Text("ROUTERX",style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.primary)
                                 TextButton(onClick={
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
-                            OutlinedButton(onClick={refresh++},enabled=!running,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                            if (!running) OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                 Text(tr("بررسی دوباره","Check again"))
                             }
                             Text(tr("فقط بازی تأییدشده و مقصد مشخص آن وارد مسیر بازی می‌شوند.","Only the approved game and its designated destination enter the tunnel."))
@@ -72,5 +72,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 

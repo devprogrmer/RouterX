@@ -98,6 +98,17 @@ def verify():
     if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
         raise RuntimeError('Missing active TUN')
     screen('Disconnect',[app],True)
+    wait_closed()
+    screen('Boost game',[app],True)
+    screen('Waiting for game traffic',[app])
+    if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
+        raise RuntimeError('Second session did not restore tunnel')
+    adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
+    wait_closed()
+    screen('No valid profile for an installed game.',[app])
+    print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+
+def wait_closed():
     screen('Inactive',[app])
     screen('—',[app])
     for _ in range(20):
@@ -131,5 +142,6 @@ finally:
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
+
 
 
