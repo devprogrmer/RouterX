@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6O",
+  "phase": "M5F",
   "status": "in_progress",
-  "active_task": "M6O-01",
+  "active_task": "M5F-05",
   "branch": "main",
-  "current": "Validate desired topology, pinned metrics, alert rules and malformed snapshots.",
-  "next_action": "Inspect role tests, native platform upgrade, hosted Android regression and refresh inventory.",
-  "last_test": "49107268064 desktop, 49107268090 native Windows, 49107268097 Linux and 49107280344 benchmark passed.",
+  "current": "Provision local node keys and one-use invitations.",
+  "next_action": "Verify enrollment, replay rejection and signed mTLS pull on Actions.",
+  "last_test": "49107720756 and 49135511209 passed.",
   "blockers": [
     "SEC-2",
     "Windows driver signing",

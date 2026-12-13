@@ -2,6 +2,7 @@
 // link child inside the node's dedicated Fabric namespace.
 package main
 import (
+ "github.com/devprogrmer/RouterX/control/internal/join"
  "bytes"
  "strings"
  "github.com/devprogrmer/RouterX/control/internal/actuator"
@@ -20,6 +21,12 @@ import (
 )
 
 func main(){
+ if len(os.Args)==3 && (os.Args[1]=="--prepare" || os.Args[1]=="--enroll"){
+  action:=join.Prepare
+  if os.Args[1]=="--enroll"{action=join.Enroll}
+  if action(os.Args[2])!=nil{log.Fatal("node identity operation denied")}
+  return
+ }
  if len(os.Args)==3 && os.Args[1]=="--link-child" {
  if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{if errors.Is(err,fabric.Invalid){log.Fatal("link policy denied")};log.Fatalf("restricted link activation failed (%T)",err)}
  return
@@ -127,6 +134,7 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
+
 
 
 

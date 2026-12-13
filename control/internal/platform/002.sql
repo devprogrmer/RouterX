@@ -8,3 +8,8 @@ CREATE TABLE IF NOT EXISTS rx_incidents (
  updated timestamptz NOT NULL DEFAULT clock_timestamp(),
  PRIMARY KEY(id,revision)
 );
+CREATE TABLE IF NOT EXISTS rx_enrollment (
+ node text PRIMARY KEY, proof bytea NOT NULL UNIQUE, request bytea NOT NULL,
+ expires timestamptz NOT NULL, used timestamptz,
+ public_key bytea UNIQUE, wire_key bytea UNIQUE, valid_until timestamptz
+);

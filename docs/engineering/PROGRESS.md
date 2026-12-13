@@ -51,3 +51,4 @@
 - Windows kernel driver builds and BFE validates reversible transactions without activating the driver. New verification inventory links component runs and hashes, always explicitly unqualified.
 - Service publishes bounded aggregate path metrics with no addresses. UI rejects expired measurements, labels last RTT change separately from transport packet loss and clears on disconnect.
 - Signed desired topology in operator panel and mTLS-pinned aggregate metrics. Add Prometheus alert rules, promtool validation and hosted signed-snapshot fuzzing.
+- Prepare TLS and WireGuard keys only on the node. Separate the operator invitation from the HTTPS redemption and signed Fabric assignment.

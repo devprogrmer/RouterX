@@ -56,6 +56,7 @@ func (s *Store) Handler() http.Handler {
 	var attempts limit
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
+ mux.HandleFunc("POST /v1/enroll",s.enrollmentHandler())
  mux.Handle("GET /",portal())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
@@ -240,7 +241,8 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 		"orders":  "SELECT account,plan,toman,paid,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
-		views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
+		views["enrollments"]="SELECT node,used,valid_until FROM rx_enrollment WHERE used IS NOT NULL ORDER BY used DESC LIMIT 100"
+  views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
 		views["weights"] = "SELECT * FROM rx_weights ORDER BY revision DESC LIMIT 50"
 	}
 	out := map[string]json.RawMessage{}
@@ -254,6 +256,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	}
 	return out, nil
 }
+
 
 
 

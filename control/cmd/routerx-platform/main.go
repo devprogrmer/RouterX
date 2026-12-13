@@ -61,6 +61,8 @@ func run() error {
 	}
 	defer s.Close()
 	switch op {
+ case "invite":
+  return s.Invite(startup,dir)
 	case "migrate":
 		return s.Migrate(startup)
 	case "bootstrap":
@@ -96,6 +98,7 @@ func run() error {
 	if _,err:=os.Stat(filepath.Join(dir,"issuer.seed"));err==nil{
  if err=s.ConfigureCatalog(dir);err!=nil{return err}
  }else if !errors.Is(err,os.ErrNotExist){return err}
+ if err=s.ConfigureEnrollment(dir);err!=nil{return err}
  if err=s.ConfigureMonitoring(dir);err!=nil{return err}
  cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
 	if err != nil {
@@ -125,5 +128,6 @@ func run() error {
 		return err
 	}
 }
+
 
 

@@ -32,6 +32,7 @@ var roles = map[string][]string{
 }
 
 func main() {
+ if _,e:=os.Lstat(config+"/platform/node-ca.key");e==nil{roles["platform"]=append(roles["platform"],"node-ca.key","node-ca.pem")}
  if _,e:=os.Lstat(config+"/platform/monitor.sha256");e==nil{roles["platform"]=append(roles["platform"],"monitor.sha256")}
  if _,e:=os.Lstat(config+"/platform/fabric.pub");e==nil{roles["platform"]=append(roles["platform"],"fabric.pub","snapshot.signed")}
  if _,err:=os.Lstat(config+"/platform/issuer.seed");err==nil{
@@ -317,6 +318,7 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 
 
 

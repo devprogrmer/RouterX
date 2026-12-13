@@ -6,6 +6,7 @@ work=$(mktemp -d)
 bash lab/pki.sh "$work"
 (cd control && go run ./cmd/labsnapshot "$work")
 openssl dgst -sha256 -binary "$work/client/leaf.der" > "$work/server/monitor.sha256"
+openssl req -x509 -newkey ed25519 -nodes -days 2 -subj /CN=isolated-enrollment -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" -keyout "$work/server/node-ca.key" -out "$work/server/node-ca.pem"
 # Web PKI uses an ephemeral browser-compatible P-256 chain.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=portal-ca -keyout "$work/web.key" -out "$work/web.crt"
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=relay.routerx.test -keyout "$work/server/key.pem" -out "$work/web.csr"
@@ -33,7 +34,9 @@ grep -Fx 'routerx_incidents 0' "$work/metrics"
 if grep -E 'operator|peer|public_key|127[.]0[.]0[.]1' "$work/metrics";then exit 1;fi
 cp "$work/metrics" "$RUNNER_TEMP/platform.prom"
 echo 'Pinned monitoring client authenticated, anonymous and unrelated clients rejected'
+bash lab/enrollment.sh "$work"
 (cd web && ./node_modules/.bin/playwright test portal.spec.ts --workers=1 --reporter=list)
+
 
 
 
