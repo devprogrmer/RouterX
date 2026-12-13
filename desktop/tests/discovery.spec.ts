@@ -22,6 +22,8 @@ test('signed route states and button intent with an isolated IPC fixture',async(
     let state='available'
     Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean})=>{
       if(cmd==='discovery')return state
+      if(cmd==='metrics')return [[0,42300,2200,25],[1,51800,-1,0]]
+      if(cmd==='interface_ready')return
       if(cmd==='boost' && args){
         if(args.enable!==(state==='available'))throw Error("wrong action")
         state=args.enable?'dual':'available'
@@ -34,6 +36,11 @@ test('signed route states and button intent with an isolated IPC fixture',async(
  await page.getByText('English').click()
  await page.getByRole('button',{name:'Boost game'}).click()
  await expect(page.getByRole('heading',{name:'Two paths online'})).toBeVisible()
+ await expect(page.getByText('42.3 ms')).toBeVisible()
+ await expect(page.getByText('0.25%')).toBeVisible()
+ await page.screenshot({path:'screenshots/dual.png',fullPage:true})
  await page.getByRole('button',{name:'Disconnect'}).click()
  await expect(page.getByRole('heading',{name:'Ready to boost'})).toBeVisible()
+ await expect(page.getByText('42.3 ms')).toHaveCount(0)
 })
+

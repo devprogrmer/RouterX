@@ -61,6 +61,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut allowed=None;
     let route=root.join("state/route");
     let mut last_route="";
+    let _ = fs::remove_file(root.join("state/metrics"));
     let _ = fs::remove_file(root.join("state/endpoint"));
     loop {
         let found = detector.detected(root);
@@ -92,5 +93,6 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     status(ServiceState::Stopped, ServiceControlAccept::empty())?;
     Ok(())
 }
+
 
 

@@ -59,12 +59,17 @@ function App(){
  const [auto,setAuto]=useState(localStorage.auto!=='off')
  const [status,setStatus]=useState<Status>('checking')
  const [last,setLast]=useState<Date>()
+ const [legs,read]=useState<number[][]>([])
  const [busy,setBusy]=useState(false)
  const t=fa?strings.fa:strings.en
  const refresh=useCallback(async()=>{
    setBusy(true)
-   try{setStatus(await invoke<Exclude<Status,'checking'>>('discovery'))}
-   catch{setStatus('unknown')}
+   try{
+     const next=await invoke<Exclude<Status,'checking'>>('discovery')
+     setStatus(next)
+     read(['dual','ready','single'].includes(next)?(await invoke<number[][]|null>('metrics').catch(()=>null))??[]:[])
+   }
+   catch{read([]);setStatus('unknown')}
    finally{setLast(new Date());setBusy(false)}
  },[])
  useEffect(()=>{
@@ -107,7 +112,7 @@ function App(){
      <h1 className="flex gap-3 items-center"><Activity size={21}/>{t.overview}</h1>
      <small>{t.build} <bdi>0.0.1-rc.1</bdi></small>
    </div>
-   <section className="hero">
+   <section className={engaged?"hero connected":"hero"}>
      <Terrain/>
      <div className="relative max-w-[59%]">
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
@@ -116,6 +121,15 @@ function App(){
        {error&&<p role="alert">{t.denied}</p>}
      </div>
    </section>
+   {legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
+    {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
+     <strong><i/>{fa?'مسیر':'Path'} {id===0?'A':'B'}</strong>
+     {[[fa?'رفت‌وبرگشت رله':'Relay RTT',(micros/1000).toFixed(1)+' ms'],
+       [fa?'تغییر تأخیر':'RTT change',delta<0?'—':(delta/1000).toFixed(1)+' ms'],
+       [fa?'اتلاف بسته‌های QUIC':'QUIC loss',(loss/100).toFixed(2)+'%']].map(([label,number])=>
+        <div key={label}><small>{label}</small><bdi dir="ltr">{number}</bdi></div>)}
+    </div>)}
+   </section>}
    <section className="readings grid grid-cols-3">
     <div><Radio/><p>{t.service}</p><strong>{running?t.online:status==='offline'?t.offline:t.unconfirmed}</strong></div>
     <div><CircleDot/><p>{t.route}</p><strong>{engaged?t[status]:running?t.inactive:t.unconfirmed}</strong></div>
@@ -128,6 +142,7 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
 
 
 

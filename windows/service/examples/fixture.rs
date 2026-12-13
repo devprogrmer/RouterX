@@ -104,6 +104,13 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             while fs::read(&ready).ok().as_deref() != Some(b"ready") {
                 sleep(Duration::from_millis(100)).await
             }
+            let metrics=dir.join("state/metrics");
+            let stats=fs::read_to_string(&metrics).unwrap();
+            let counts:Vec<i64>=stats.split_whitespace().map(|s|s.parse().unwrap()).collect();
+            assert_eq!(counts.len(),4);
+            assert_eq!(counts[0],0);
+            assert!((0..=60_000_000).contains(&counts[1]));
+            assert!((0..=10000).contains(&counts[3]));
             let mut buffer = [0; 512];
             if mode == "udp" {
                 let destination = UdpSocket::bind(game).await.unwrap();
@@ -140,6 +147,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             while ready.exists() {
                 sleep(Duration::from_millis(100)).await
             }
+            assert!(!metrics.exists());
             relay_task.abort();
             println!("SCM WFP -> authenticated QUIC -> {mode} verified and revoked");
         })
@@ -147,3 +155,4 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         .unwrap()
     });
 }
+

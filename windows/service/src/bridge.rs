@@ -98,6 +98,29 @@ fn load(root: &Path) -> Option<Route> {
 
 pub fn approval(root:&Path)->Option<[u8;32]> { Some(load(root)?.revision) }
 
+// Keep the connection identifier process-local. Only aggregate values reach
+// the desktop. A new connection resets the previous RTT observation.
+#[derive(Default)]
+struct Monitor {
+ previous:[Option<[u64;4]>;2],
+}
+impl Monitor {
+ fn publish(&mut self,dir:&Path,samples:[Option<[u64;4]>;2]){
+  let mut report=String::new();
+  for (slot,sample) in samples.iter().copied().enumerate(){
+    if let Some([id,rtt,sent,lost])=sample{
+      let delta=match self.previous[slot]{
+       Some([prior,us,n,_]) if prior==id && sent>n => rtt.abs_diff(us) as i64,
+       _=> -1,
+      };
+      let loss=lost.saturating_mul(10000)/sent.max(1);
+      report.push_str(&format!("{slot} {rtt} {delta} {loss}\n"));
+    }
+  }
+  self.previous=samples;
+  let _=fs::write(dir.join("state/metrics"),report);
+ }
+}
 async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
@@ -106,6 +129,13 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
     }
+    let mut monitor=Monitor::default();
+    let mut timer=tokio::time::interval(Duration::from_secs(2));
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let sample=|| [routerx_core::continuity::reading(&conn),None];
+    timer.tick().await;
+    monitor.publish(dir,sample());
+    let forward=async {
     let addr = (Ipv4Addr::LOCALHOST, route.port);
     let report = dir.join("state/endpoint");
     if route.mode == Kind::Udp {
@@ -148,7 +178,15 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
         write.shutdown().await
     };
     tokio::try_join!(up, down)?;
-    Ok(())
+    Ok::<(),Box<dyn std::error::Error+Send+Sync>>(())
+    };
+    tokio::pin!(forward);
+    loop {
+      tokio::select!{
+       result=&mut forward=>return result,
+       _=timer.tick()=>monitor.publish(dir,sample()),
+      }
+    }
 }
 
 pub struct Session {
@@ -199,6 +237,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>) {
             }
         })
     }
+    let _ = fs::remove_file(dir.join("state/metrics"));
     let _ = fs::remove_file(dir.join("state/endpoint"));
 }
 impl Drop for Session {
@@ -221,6 +260,9 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  let socket=UdpSocket::bind((Ipv4Addr::LOCALHOST,route.port)).await?;
  let report=dir.join("state/endpoint");
  let mut status=None;
+ let mut monitor=Monitor::default();
+ let mut timer=tokio::time::interval(Duration::from_secs(2));
+ timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
  let mut buf=[0;LIMIT+1];
  let mut source=None;
  loop{
@@ -236,6 +278,7 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  source=Some(peer);
  client.send(&buf[..n])?;
  }
+ _=timer.tick()=>monitor.publish(dir,client.readings()),
  replies=client.next_event()=>{
  let data=replies?;
  if let Some(peer)=source{for payload in data{socket.send_to(&payload,peer).await?;}}
@@ -243,6 +286,8 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  }
  }
 }
+
+
 
 
 

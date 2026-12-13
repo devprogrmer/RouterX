@@ -62,3 +62,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - ce0c300 49106586065 WDK linked unsigned x64 driver with integrity checks. Policy tests passed. No driver execution.
 - 49106514823 2b53f2c API35 confirmed 10/10 across protected QUIC socket replacement, excluded unrelated app, one origin socket, service reactivation and profile withdrawal. Manual refresh on virtual hardware. No physical radio switch.
 - 49106754361 20c369e WDK build and BFE validation passed four staged transactions and verified removal. No live kernel redirect.
+- 8b78beb 49107024745 engineering inventory compared relevant Git inputs, package and inner Linux checksums, both JNI ABIs and SBOM presence. Release status stays false. 49106770163 advisory gate still failed on the same three Tauri entries.

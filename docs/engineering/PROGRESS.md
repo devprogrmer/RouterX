@@ -49,3 +49,4 @@
 - Extend API 35 probe to keep its original game socket through a RouterX endpoint migration. Check ten exact echoes and one egress mapping.
 - Existing-host playbook stages only pinned installer and signed service inputs. Negative cases for wrong installer hash and credential drift on hosted VM.
 - Windows kernel driver builds and BFE validates reversible transactions without activating the driver. New verification inventory links component runs and hashes, always explicitly unqualified.
+- Service publishes bounded aggregate path metrics with no addresses. UI rejects expired measurements, labels last RTT change separately from transport packet loss and clears on disconnect.

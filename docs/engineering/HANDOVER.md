@@ -1,7 +1,7 @@
-# Handover · main · M7-01
+# Handover · main · M6D-04
 
-Validate engineering bundle hashes and relevant source trees on hosted runner.
+Show per-leg relay RTT, RTT change and QUIC loss on desktop.
 
-Next: Review artifact inventory, dependency gate and release blockers.
+Next: Review native Windows telemetry assertions and new desktop captures. Regenerate engineering inventory after builds.
 
-49106514823 Android 10/10, 49106754361 staged WFP transactions passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49107024745 engineering inventory passed, SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

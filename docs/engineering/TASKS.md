@@ -58,3 +58,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-08 in_progress, WDK compile-only IPv4/IPv6 connect redirection and hosted policy tests. Do not enable until service integration and trusted signing.
 - M6I-05 hosted platform acceptance passed. M2-08 WDK compile passed. Adding real BFE transaction validation with rollback.
 - M4-04 manual migration and M2-08 staged filters verified. M7-01 in_progress, hosted manifest and artifact digests with tracked build revisions.
+- M7-01 inventory passed. M6D-04 in_progress per-path QUIC transport telemetry and localized desktop rendering.

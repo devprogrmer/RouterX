@@ -34,3 +34,15 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 @media(min-height:760px){.hero{padding-block:70px}.readings{margin-block:42px}}
 @media(max-width:850px){.readings>div{padding-inline:12px}.readings svg{display:none}.hero p{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .16s,border-color .16s}}
+.measure{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.leg{display:grid;grid-template-columns:1fr repeat(3,1fr);align-items:center;padding:11px 26px}
+.leg+.leg{border-top:1px solid var(--line)}
+.leg strong{display:flex;align-items:center;gap:12px;margin:0;font-size:15px}
+.leg i{background:var(--accent);width:9px;height:9px;border-radius:100%;box-shadow:0 0 0 5px var(--glow)}
+.leg+.leg i{background:#a18afa}
+.leg small{display:block;font-size:12px}
+.leg bdi{font-variant-numeric:tabular-nums;font-weight:650;font-size:17px}
+@media (prefers-reduced-motion:no-preference){
+ .connected .terrain polyline:nth-child(5n){stroke-dasharray:105 1300;animation:signal 2s ease-out 1}
+ @keyframes signal{from{stroke-dashoffset:150}to{stroke-dashoffset:-850}}
+}

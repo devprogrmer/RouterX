@@ -96,13 +96,48 @@ fn interface_ready(window: tauri::WebviewWindow) -> Result<(), ()> {
     window.set_title("RouterX").map_err(|_| ())
 }
 
+fn parse_metrics(raw:&str)->Option<Vec<[i64;4]>>{
+    if raw.len()>128 || !raw.ends_with('\n'){return None}
+    let mut rows=Vec::new();
+    for line in raw.lines(){
+        let values:Vec<i64>=line.split(' ').map(str::parse).collect::<Result<_,_>>().ok()?;
+        let row:[i64;4]=values.try_into().ok()?;
+        if !(0..=1).contains(&row[0]) || !(0..=60_000_000).contains(&row[1])
+            || !(-1..=60_000_000).contains(&row[2]) || !(0..=10000).contains(&row[3])
+            || rows.iter().any(|r:&[i64;4]|r[0]==row[0]) {return None}
+        rows.push(row)
+    }
+    Some(rows)
+}
+
+#[tauri::command]
+async fn metrics()->Option<Vec<[i64;4]>>{
+    tauri::async_runtime::spawn_blocking(||{
+        if !matches!(snapshot()?,Discovery::Single|Discovery::Ready|Discovery::Dual){return None}
+        let exe=std::env::current_exe().ok()?;
+        let mut raw=String::new();
+        let file=std::fs::File::open(exe.parent()?.join("state/metrics")).ok()?;
+        if file.metadata().ok()?.modified().ok()?.elapsed().ok()?.as_secs()>5{return None}
+        file.take(129).read_to_string(&mut raw).ok()?;
+        parse_metrics(&raw)
+    }).await.ok().flatten()
+}
+
+#[test]
+fn rejects_stale_format_and_duplicate_slots(){
+    assert_eq!(parse_metrics("0 19500 -1 23\n"),Some(vec![[0,19500,-1,23]]));
+    for raw in ["0 1 1 0","0 1 1 0\n0 2 2 0\n","1 0 0 10001\n","3 0 0 0\n","0 3 -2 0\n"]{
+        assert!(parse_metrics(raw).is_none());
+    }
+}
+
 fn main() {
     if let Some(action)=std::env::args().nth(1)
         && matches!(action.as_str(),"--register-service"|"--pause-service"|"--remove-service"){
         std::process::exit(if setup::manage(&action).is_ok(){0}else{1})
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready])
+        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready,metrics])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }
@@ -119,6 +154,7 @@ mod tests {
         }
     }
 }
+
 
 
 

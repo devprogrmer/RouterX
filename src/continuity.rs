@@ -46,6 +46,9 @@ impl Adaptive {
  Ok(Self{paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
  }
 
+ pub fn readings(&self)->[Option<[u64;4]>;2]{
+ self.paths.each_ref().map(|p|p.as_ref().and_then(reading))
+ }
  pub fn online(&self)->usize{
  self.paths.iter().flatten().filter(|c|c.close_reason().is_none()).count()
  }
@@ -99,6 +102,13 @@ async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link)->bool{
  }
  true
 }
+/// Local identity, relay RTT in microseconds, sent and lost QUIC packets.
+pub fn reading(c:&Connection)->Option<[u64;4]>{
+ if c.close_reason().is_some(){return None}
+ let path=c.stats().path;
+ if path.sent_packets==0{return None}
+ Some([c.stable_id() as u64,path.rtt.as_micros().min(60_000_000) as u64,path.sent_packets,path.lost_packets])
+}
 pub(crate) fn measure(path:Option<&Connection>)->Leg{
  let Some(c)=path.filter(|c|c.close_reason().is_none()) else{return Leg{down:true,..Default::default()}};
  let stats=c.stats().path;
@@ -109,5 +119,6 @@ pub(crate) fn measure(path:Option<&Connection>)->Leg{
  down:false,
  }
 }
+
 
 
