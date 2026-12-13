@@ -2,13 +2,14 @@
   "schema_version": 1,
   "phase": "M6I",
   "status": "in_progress",
-  "active_task": "M6I-03",
+  "active_task": "FAB-2",
   "branch": "main",
-  "current": "Managed agent provisioning in a dedicated namespace.",
-  "next_action": "Confirm systemd credentials, isolated network privileges, ACL teardown and idempotent install.",
-  "last_test": "49035003035 and 49035241814 passed.",
+  "current": "Resolve systemd private state path for managed agent.",
+  "next_action": "Inspect managed agent mTLS pull and post-install lifetime.",
+  "last_test": "49035651522 failed managed assignment.",
   "blockers": [
-    "SEC-2"
+    "SEC-2",
+    "FAB-2"
   ],
   "updated_at": "2026-12-13"
 }

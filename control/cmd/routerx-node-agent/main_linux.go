@@ -21,7 +21,7 @@ import (
 
 func main(){
  if len(os.Args)==3 && os.Args[1]=="--link-child" {
- if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{log.Fatal("restricted link activation failed")}
+ if err:=actuator.Run(os.Args[2],os.Stdin);err!=nil{log.Fatalf("restricted link activation failed (%T)",err)}
  return
  }
  if len(os.Args)==4 && os.Args[3]=="--managed"{
@@ -30,7 +30,11 @@ func main(){
  if err!=nil || len(data)>255{log.Fatal("missing node configuration")}
  return strings.TrimSpace(string(data))
  }
- os.Args=[]string{os.Args[0],os.Args[1],os.Args[2],read("node.id"),read("controller"),read("tls.name"),"--watch"}
+ // DynamicUser may expose StateDirectory via a systemd-owned symlink.
+ // Accept only this unit's conventional private and non-symlink paths.
+ state,err:=filepath.EvalSymlinks(os.Args[2])
+ if err!=nil || (state!="/var/lib/private/routerx-node-agent" && state!="/var/lib/routerx-node-agent"){log.Fatal("unexpected managed state directory")}
+ os.Args=[]string{os.Args[0],os.Args[1],state,read("node.id"),read("controller"),read("tls.name"),"--watch"}
  }
  if len(os.Args)!=6 && !(len(os.Args)==7 && os.Args[6]=="--watch"){
  log.Fatal("usage: routerx-node-agent CREDENTIAL_DIR PRIVATE_STATE NODE_ID CONTROL_ADDR TLS_NAME [--watch]")
@@ -94,7 +98,7 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  p,e:=pull()
  if ctx.Err()!=nil{return nil}
  if e!=nil{
- log.Print("assignment unavailable")
+ log.Printf("assignment unavailable (%T)",e)
  tick.Reset(backoff)
  backoff=min(30*time.Second,2*backoff)
  continue
@@ -109,4 +113,5 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  }
  }
 }
+
 

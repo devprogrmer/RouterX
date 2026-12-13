@@ -22,3 +22,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-1 and WEB-2 resolved by receiver verification and responsive records.
 - SEC-1 release blocker. Update pgx, grpc, x/net and x/text. Check Windows dependency paths for chrono, proc-macro-error and glib while retaining lockfile scan.
 - SEC-1 Go advisories resolved 49033579971. SEC-2 open, three transitive Tauri lock entries (glib, proc-macro-error and chrono) absent in Windows inverse tree. Keep full scan.
+- FAB-2 pending. Investigate systemd DynamicUser state directory indirection without weakening the durable fence or directory permissions.
