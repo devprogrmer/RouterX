@@ -1,7 +1,7 @@
-# Handover · main · M5C-08
+# Handover · main · M7-04
 
-Require a browser order, native payment import, duplicate delivery, reversal, and delayed settlement to agree with the player and operator account views.
+Bind each package to its build revision and hosted runner label. Require explicit verification steps and preserve the failed advisory result.
 
-Next: Review both Android families, portal and systemd jobs. Refresh source assurance and inventory.
+Next: Review the latest inventory, reconcile component manifests and record the next engineering task.
 
-49171087470 passed PostgreSQL race tests. 49170527635 mobile failed before migration. Diagnostics on 49171204937. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Windows 49169874883, installed desktop 49170321188, Linux platform 49171695337. Source gate 49171896234 still reports SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -81,3 +81,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-13 passed on 49170321188. M5C-07 in progress for isolated signed settlement import, complete reversals and admission revocation. No gateway selected.
 - M5C-08 exercise the real CLI and signed test authority with an order from the HTTPS browser workflow. Fail readiness for pre-reversal schemas.
 - AND-5 use a bounded six-second startup budget for additional authenticated connections. Account for relay and battery cost during qualification.
+- M5C-07 and M5C-08 passed 49171087470 and 49171695337. M7-04 require standard runner labels, successful mandatory job steps and matching artifact revision evidence for component builds.
+- M4-08 passed on API 35. Keep startup and radio energy measurements pending before increasing capacity.

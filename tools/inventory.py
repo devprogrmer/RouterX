@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import zipfile
-from package_evidence import check_elf, check_pe, check_mobile
+from package_evidence import check_elf, check_pe, check_mobile, check_job
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -22,7 +22,7 @@ report = dict(version="0.0.1-rc.1", revision=head, release_qualified=False,
 sums = []
 core = ["Cargo.*", "rust-toolchain.toml", "src"]
 targets = {
-    "desktop": (core + ["desktop", "windows/service"], "desktop-engineering-nsis", {".exe"}),
+    "desktop": (core + ["desktop", "windows/service", "lab/pki.sh"], "desktop-engineering-nsis", {".exe"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
     "android": (core + ["android", "lab/pki.sh"], "android-engineering", {".apk", ".aab"}),
     "transport": (core + ["control","lab","web","deploy","tests","api","desktop/package*.json",
@@ -84,17 +84,12 @@ for component,(paths,artifact,extensions) in targets.items():
     sp.run(["git","diff","--quiet",sha,head,"--",".github/workflows/"+wf,*paths],check=True)
     entry=dict(url=run["html_url"],revision=sha,result=run["conclusion"])
     report["runs"][component]=entry
-    if component=="assurance":
-        jobs=json.loads(api("runs/"+str(run["id"])+"/jobs"))["jobs"]
-        steps={step["name"]:step["conclusion"] for job in jobs for step in job["steps"]}
-        for required in ("Check revision history without printing matched content",
-                         "Source component and license inventory",
-                         "Windows target dependency inventory and advisory gate"):
-            require(steps.get(required)=="success","required source gate did not pass")
-        entry["full_advisory_scan"]=steps["Dependency advisory gate"]
-        require(entry["full_advisory_scan"]==entry["result"],"inconsistent advisory result")
-        if entry["result"]!="success":
-            report["limitations"].append("Full source dependency advisory gate failed")
+    jobs=json.loads(api("runs/"+str(run["id"])+"/jobs"))
+    require(jobs["total_count"]==1 and len(jobs["jobs"])==1,"unexpected component job count")
+    job=jobs["jobs"][0]
+    entry.update(check_job(component,job,entry["result"]))
+    if component=="assurance" and entry["result"]!="success":
+        report["limitations"].append("Full source dependency advisory gate failed")
     print(component,run["id"],entry["result"],flush=True)
     if artifact is None:
         continue
@@ -102,6 +97,8 @@ for component,(paths,artifact,extensions) in targets.items():
         artifact+=sha
     assets=json.loads(api("runs/"+str(run["id"])+"/artifacts"))["artifacts"]
     asset,=[a for a in assets if not a["expired"] and a["name"]==artifact]
+    require(asset["workflow_run"]["id"]==run["id"] and asset["workflow_run"]["head_sha"]==sha,
+            "artifact workflow mismatch")
     require(asset["size_in_bytes"]<=256*1024**2,"oversized artifact")
     blob=api("artifacts/"+str(asset["id"])+"/zip")
     require("sha256:"+digest(blob)==asset["digest"],"artifact hash mismatch")
@@ -111,7 +108,7 @@ for component,(paths,artifact,extensions) in targets.items():
         for item in z.infolist():
             file=PurePosixPath(item.filename)
             require(not file.is_absolute() and ".." not in file.parts and file.suffix in extensions
-                    and item.file_size<256*1024**2 and file.name.isprintable(),"invalid artifact entry")
+                    and item.file_size<256*1024**2 and item.filename.isprintable() and "\\" not in item.filename and ":" not in item.filename,"invalid artifact entry")
             data=z.read(item)
             payload(file.name,data,component,entry,sha)
             entry["files"][item.filename]=digest(data)

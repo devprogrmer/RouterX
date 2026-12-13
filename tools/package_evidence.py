@@ -43,3 +43,39 @@ def check_mobile(extension, data):
             check_elf(raw, machine)
             hashes[path] = hashlib.sha256(raw).hexdigest()
         return hashes
+
+
+# The workflow may succeed with conditionally skipped steps. Require the exact
+# exercise that justifies each claim in the qualification report.
+REQUIRED = {
+    "desktop": ("Run npx playwright test", "Create temporary relay identity for installed client acceptance",
+                "Run ./qualify.ps1"),
+    "windows": ("Run cargo clippy --locked --all-targets -- -D warnings", "Run ./qualify.ps1"),
+    "android": ("Native QUIC adapter", "Compose APK and AAB", "Check packaged native libraries",
+                "Host relay", "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"),
+    "transport": ("Control, Fabric, catalog and issuer", "Browser against native TLS platform",
+                  "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
+    "driver": ("Compile driver and exercise redirect policy without loading the driver",
+               "Validate isolated INF and create unsigned catalog without installation"),
+    "benchmark": ("Locked optimized harness", "Measure fixed loss matrix"),
+    "assurance": ("Verify scanner distributions", "Check revision history without printing matched content",
+                  "Source component and license inventory", "Windows target dependency inventory and advisory gate"),
+}
+
+
+def check_job(component, job, result):
+    label = "windows-2025" if component in ("desktop", "windows", "driver") else "ubuntu-24.04"
+    if (job["labels"] != [label] or job["status"] != "completed" or
+            job["conclusion"] != result or
+            (result != "success" and (component != "assurance" or result != "failure"))):
+        raise ValueError(f"{component} job label or conclusion mismatch")
+    expected = dict.fromkeys(REQUIRED[component], "success")
+    record = dict(runner_label=label, checked_steps=list(expected))
+    if component == "assurance":
+        expected["Dependency advisory gate"] = result
+        record["full_advisory_scan"] = result
+    for name, state in expected.items():
+        matches = [step["conclusion"] for step in job["steps"] if step["name"] == name]
+        if matches != [state]:
+            raise ValueError(f"{component} requires exactly one {name} with result {state}")
+    return record

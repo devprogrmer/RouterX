@@ -3,7 +3,7 @@ import io
 import unittest
 import zipfile
 
-from package_evidence import check_elf, check_pe, check_mobile
+from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED
 
 
 def elf(machine):
@@ -15,6 +15,30 @@ def elf(machine):
 
 
 class BinaryIdentity(unittest.TestCase):
+    def test_job_evidence(self):
+        for name, required in REQUIRED.items():
+            runner = "windows-2025" if name in ("desktop", "windows", "driver") else "ubuntu-24.04"
+            steps = [dict(name=s, conclusion="success") for s in required]
+            if name == "assurance":
+                steps.append(dict(name="Dependency advisory gate", conclusion="success"))
+            job = dict(status="completed", conclusion="success", labels=[runner], steps=steps)
+            self.assertEqual(check_job(name, job, "success")["runner_label"], runner)
+            for invalid in [dict(labels=["self-hosted"]), dict(status="queued"), dict(steps=steps[:-1]),
+                            dict(steps=steps+steps[:1]), dict(conclusion="failure")]:
+                with self.assertRaises(ValueError):
+                    check_job(name, job | invalid, "success")
+            for step in steps:
+                step["conclusion"] = "skipped"
+                with self.assertRaises(ValueError):
+                    check_job(name, job, "success")
+                step["conclusion"] = "success"
+            if name == "assurance":
+                job["conclusion"] = "failure"
+                with self.assertRaises(ValueError):
+                    check_job(name, job, "failure")
+                steps[-1]["conclusion"] = "failure"
+                self.assertEqual(check_job(name, job, "failure")["full_advisory_scan"], "failure")
+
     def test_mobile(self):
         for prefix, extension in [("", "apk"), ("base/", "aab")]:
             for bad in [None, "swap", "missing", "extra"]:

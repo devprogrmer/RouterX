@@ -12,11 +12,12 @@ Only enable native admission after provisioning issuer.seed, catalog.pub, catalo
 
 ## Operational boundaries
 
-Use the operator console to create plans and discounts, respond to support tickets, inspect recent usage and access events, change player access and revert the most recent routing weight. Prices are integer Toman. Orders await a server-verified payment. The payment fixture lives only in hosted tests. No production gateway is enabled.
+Use the operator console to create plans and discounts, respond to support tickets, inspect recent usage and access events, change player access and revert the most recent routing weight. Prices are integer Toman. Orders await a server-verified payment. A protected native command imports verified payment events. An actual gateway, fund movement and refund initiation are outside this command. No production gateway is enabled.
 
 Provider integrations default to deterministic evaluation without external calls. External model use requires explicit opt-in and separate runtime credentials. Pair adjustments are bounded and audited. An adaptive catalog entry can opt in by naming an ordered pair. Admission includes a fresh weight in its signed grant for initial leg selection. Existing grants remain unchanged through expiry. Delivery of credentials to individual devices and relays still requires provisioning.
 
 The systemd installer currently uses a loopback listener for platform, control and relay. Hosted tests cover temporary trust material and local services. Do not treat this configuration as a public HTTPS edge or live fleet.
+
 ## Managed local PostgreSQL
 
 On a dedicated host with native PostgreSQL running, local peer authentication, systemd, trusted installer, release public key and platform TLS credentials, use routerx-install provision platform BUNDLE REVISION. The installer checks the signed manifest, binary, revision and configuration. It reserves a dedicated service role and database and migrates as the systemd user before activation. It verifies the local certificate and schema over HTTPS. For an external database, migrate separately and use the install action.
@@ -30,8 +31,23 @@ An operator can publish Persian and English updates through investigation, monit
 For an admin projection, provision fabric.pub and snapshot.signed together. The projection lists only logical nodes, roles, regions, desired links and configured limits. Invalid and expired snapshots yield no rows. This describes the supplied snapshot, without claiming that every node is on that revision. Refresh systemd credentials on rotation.
 
 The optional monitor.sha256 file contains the raw 32-byte SHA-256 digest of a dedicated scraper leaf certificate. Use a separate approved client identity under the TLS trust anchor. GET /metrics requires verified mTLS and that exact pin. It exposes eight aggregate gauges without per-account or per-node labels. The three certificate gauges count unexpired issued certificates, certificates expiring within two hours and unexpired certificates approved for renewal. The expiration warning gives operators time to verify the delivery path and authorization. These are issuance records. A successful response from the CA does not establish that the node persisted it. Use an authenticated HTTPS scrape job named routerx-platform. Load deploy/alerts.yml only for installations with signed topology reporting enabled.
+
 ## Historical route adjustments
 
 For each accepted admin weight change, the platform can store one direction, pair identifier, transport types, revision, UTC day and three-hour slot. A pair identifier must represent a stable ordering of legs for a specific game and region. Use a new identifier after changing that definition. No player identifier, destination or raw packet is part of this history. A signed catalog still controls whether a policy can be used for admission.
 
 The platform considers only the preceding 14 completed days for the same pair, transports and slot. Non-tied days get one vote each. When at least three days provide evidence and at least 75% disagree with a fresh recommendation, the change is limited to one percentage point in the live direction. The source is labeled with a _damped suffix. This rule cannot reverse direction, affect emergency changes, authorize unhealthy paths or override a hold. Rollback removes the associated vote. New observations prune older rows. Retention while idle needs a separate maintenance job. The thresholds are engineering defaults awaiting consented field calibration.
+
+## Import a verified payment event
+
+Run the additive migration before deploying the new service. Use a protected directory with the database credential, a dedicated raw 32-byte Ed25519 verification key in `payment.pub` and an environment-specific merchant identifier in `payment.merchant` (64 lowercase hexadecimal characters). Keep signing material outside the platform. A trusted payment adapter must independently verify provider status, merchant, amount, order and receipt before signing. Neither the browser nor an operator session can directly change payment status.
+
+Send one binary event on standard input to `routerx-platform payment "$CREDENTIALS_DIRECTORY"`. The body is ASCII with one space between fields and no line ending. Append its 64-byte Ed25519 signature directly. The maximum envelope length is 512 bytes.
+
+```text
+routerx/payment/1 <merchant> <paid|reversed> <order> <receipt> <toman>
+```
+
+The order ID is 64 lowercase hexadecimal characters. Use a stable opaque receipt identifier of up to 128 ASCII letters, digits, underscores or hyphens. The amount is the exact positive decimal checkout price in Toman without leading zeros. Reversal uses the same receipt and amount. A zero exit status means the event was applied or its effect already recorded. A reversed order stays reversed even if a delayed paid event arrives. Do not retry a rejected event with altered amounts or identifiers.
+
+Each remaining purchase extends access for its recorded number of 24-hour days from the later of its settlement time and the previous expiry. The last valid purchase sets the seat count. Only the purchase ledger contributes access in this profile. A full reversal of a settled order recomputes access and expires the account's live leases. Issued offline grants can remain valid until expiry. Partial refunds, automatic reconciliation with a processor, currency conversion and receipt signing by the provider are unqualified.

@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "phase": "M5C",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M5C-08",
+  "active_task": "M7-04",
   "branch": "main",
-  "current": "Require a browser order, native payment import, duplicate delivery, reversal, and delayed settlement to agree with the player and operator account views.",
-  "next_action": "Review both Android families, portal and systemd jobs. Refresh source assurance and inventory.",
-  "last_test": "49171087470 passed PostgreSQL race tests. 49170527635 mobile failed before migration. Diagnostics on 49171204937.",
+  "current": "Bind each package to its build revision and hosted runner label. Require explicit verification steps and preserve the failed advisory result.",
+  "next_action": "Review the latest inventory, reconcile component manifests and record the next engineering task.",
+  "last_test": "Windows 49169874883, installed desktop 49170321188, Linux platform 49171695337. Source gate 49171896234 still reports SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
     "Payment provider sandbox",
-    "Physical device trials"
+    "Physical devices and Iranian ISP trials"
   ],
   "updated_at": "2026-12-14"
 }

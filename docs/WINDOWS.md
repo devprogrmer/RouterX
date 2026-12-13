@@ -1,14 +1,28 @@
 # Windows engineering profile
 
-The hosted x64 NSIS bundle installs the Tauri desktop and the Windows service under Program Files. Per-machine installation needs elevation. The desktop runs as the interactive user. The installer refuses a custom location and checks the registered service path before changing an existing service. Release signing, upgrade rollback and clean-machine testing are outstanding.
+The hosted x64 NSIS bundle installs the Tauri desktop and the Windows service under Program Files. Per-machine installation needs elevation. The desktop is designed to run as the interactive user. The installer refuses a custom location and checks the registered service path before changing an existing service. Release signing, upgrade rollback and clean-machine testing are outstanding.
+
+## Installed desktop check
+
+The hosted package job installs the same NSIS binary that is uploaded for engineering review. After launch it adds a disposable signed game profile, credentials and a separate fixture executable to that fresh installation. Windows UI Automation invokes English, Boost game and Disconnect through WebView2. The fixture verifies the UDP reply through the service, WFP and authenticated QUIC. The listener must disappear before the still-valid grant is withdrawn. The job then requires normal window close and removal of the service and executable. Test credentials and the fixture stay outside the installer.
+
+The service job tests the installed client path against a second executable with the same filename, a stale route revision and legacy controls 128 and 129. The last two must leave actual permission and listener state unchanged. SCM delivery status by itself cannot establish authorization. Both jobs use a single runner logon. Separate limited accounts and concurrent interactive sessions require additional coverage.
 
 ## From discovery to forwarding
 
 1. SCM starts RouterXService. Every scan checks an Ed25519 image hint against the provisioned authority. The signed body contains the domain routerx/windows-image/1 with trailing NUL, big-endian expiry, SHA-256 digest and UTF-8 absolute image path. The service caches a verified process by image policy, PID and creation time.
 2. Discovery alone enables no networking. The optional endpoint policy binds the hashes of the signed image hint and signed game grant, a loopback port, relay address and TLS name, expected origin, expiry and optional adaptive backup. The client certificate fingerprint must equal the peer in the grant. Keep all private material under a protected service identity. Engineering provisioning is limited to disposable fixtures pending a production credential broker.
-3. The UI queries SCM and reads bounded state reports. Boost and Disconnect issue only user controls 128 and 129. The service binds intent to the current PID and signed policy revision. Interactive SCM permissions do not prove a specific desktop or user identity. The WFP permit checks the observed game user SID. Authentication of the desktop requesting SCM changes across sessions is still outstanding.
-4. The service opens a dynamic WFP session with paired permit and block filters at ALE authorization for IPv4 and IPv6 loopback. Rules cover the configured game endpoint port and TCP or UDP. The signed executable is held read-only. Gate installation rechecks the live process application ID and derives a user match descriptor from its primary token. The permitted scope covers processes with that image and user, including another instance. The higher-priority app permit cannot override a firewall veto in another sublayer. The endpoint uses IPv4 loopback today.
+3. The UI queries SCM and reads bounded state reports. Boost and Disconnect use the local pipe described below. An accepted request authorizes an attempt. Only the subsequent service status confirms that an endpoint is ready.
+4. The service opens a dynamic WFP session with paired permit and block filters at ALE authorization for IPv4 and IPv6 loopback. Rules cover the configured game endpoint port and TCP or UDP. The signed executable is held read-only. Gate installation rechecks the live process application ID and derives a user match descriptor from its primary token. The permitted scope covers processes with that image and user, including another instance. The higher-priority app permit cannot override a firewall veto in another sublayer. The version 1 policy selects IPv4 loopback. Version 2 requires the literal family token v4 or v6 after the version and before the listener port. The service constructs the loopback address. The game, relay and listener families are independent.
 5. The configured game must support that endpoint. Approved traffic travels to a mutually authenticated QUIC relay bound to one destination. Reported ready state means a listener exists. Neither discovery nor readiness is proof of lower latency. Close, expiry and policy changes tear down the worker.
+
+## Desktop command boundary
+
+A detected game and valid signed route are required before the service opens the first and only local pipe instance. Its [access list](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights) grants the game logon SID permission to exchange messages. Remote clients are rejected. The service checks the caller session and the path of its live process against the installed desktop under the protected installation directory. The desktop checks the server PID against the running service reported by SCM.
+
+The 37-byte request contains one action byte, a little-endian game PID and the SHA-256 digest of the signed route body. The caller cannot supply a network address, path, executable, alternate grant or arbitrary service command. An acknowledgement identifies the accepted action. The service closes the channel when detection or authorization changes. If a pipe name is already claimed, the service refuses to publish the route. The previous SCM boost and disconnect commands cannot authorize a session.
+
+The hosted test exercises the actual service and the shared request code with a fixture under the approved desktop path. Verify the signed installed application, Fast User Switching, RDP, cross-user access denial and controller process exit under load on real Windows machines. The path check depends on the protected installation directory. It does not authenticate a publisher independently.
 
 ## Outstanding enforcement
 
@@ -23,6 +37,7 @@ Before live activation, bind every rule to a verified endpoint grant and active 
 ## Measured desktop data
 
 The service writes the latest aggregate connection statistics to protected state. The IPC parser accepts at most two paths, checks ranges and drops stale reports. RTT change is the absolute difference from the previous observation when new QUIC packets were sent. Packet loss is cumulative at the QUIC layer. These values do not measure end-to-end gameplay latency. The desktop visual test supplies fixed example data. The separate Windows service test verifies runtime values and cleanup.
+
 ## Driver package boundary
 
 The driver targets Windows 10 version 2004 and newer x64. Windows CI validates the demand-start [primitive driver manifest](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/creating-a-primitive-driver) with InfVerif and runs [Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) for Windows 10 VB and Windows 11 GE. No driver binary or catalog enters the NSIS installer.
