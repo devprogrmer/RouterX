@@ -6,6 +6,8 @@ if ((Test-Path $dir) -or (Get-Service -Name $name -ErrorAction SilentlyContinue)
 New-Item -ItemType Directory -Path "$dir\state","$dir\other" | Out-Null
 Copy-Item target/release/routerx-service.exe $dir
 Copy-Item target/release/examples/fixture.exe $dir
+Copy-Item target/release/examples/controller.exe "$dir\routerx.exe"
+Copy-Item target/release/examples/controller.exe "$dir\other\routerx.exe"
 Copy-Item target/release/examples/fixture.exe "$dir\other"
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
@@ -41,26 +43,46 @@ try {
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
-    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6"){
+    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","disconnect"){
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
             Start-Sleep -Milliseconds 200
         }
         if ($i -eq 50 -or (Test-Path "$dir\state\endpoint")) {throw "endpoint enabled without consent or missing grant"}
-        sc.exe control RouterXService 128
-        if ($LASTEXITCODE) {throw "SCM connect rejected"}
+        if ($mode -eq 'udp'){
+            sc.exe control RouterXService 128
+            if (!$LASTEXITCODE) {throw "Legacy SCM event accepted"}
+            & "$dir\other\routerx.exe" $dir reject
+            if ($LASTEXITCODE -or (Test-Path "$dir\state\endpoint")) {throw "Wrong desktop image accepted"}
+            & "$dir\routerx.exe" $dir stale
+            if ($LASTEXITCODE -or (Test-Path "$dir\state\endpoint")) {throw "Stale target accepted"}
+            & "$dir\routerx.exe" $dir off
+            if ($LASTEXITCODE) {throw "Disconnect action rejected"}
+        }
+        & "$dir\routerx.exe" $dir on
+        if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
+        if ($mode -eq 'disconnect') {
+            for ($i=0; $i -lt 50; $i++){
+                if (Test-Path "$dir\state\echoed"){break}
+                Start-Sleep -Milliseconds 200
+            }
+            if ($i -eq 50) {throw 'Expected active flow before disconnect'}
+            & "$dir\routerx.exe" $dir off
+            if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
+        }
         if (!$flow.WaitForExit(35000)) {throw "SCM connection timeout"}
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         sc.exe control RouterXService 129
-        if ($LASTEXITCODE) {throw "SCM disconnect rejected"}
+        if (!$LASTEXITCODE) {throw "Legacy SCM disconnect accepted"}
+        $global:LASTEXITCODE=0
         Wait-Discovery "idle"
     }
     Restart-Service $name
     Wait-Discovery 'idle'
     Stop-Service $name
-    if (Test-Path $state) {throw 'Stale discovery state'}
+    if ((Test-Path $state) -or (Test-Path "$dir\state\target")) {throw 'Stale discovery state'}
 } finally {
     foreach ($process in $other,$game) {
         if ($process -and !$process.HasExited) {Stop-Process -InputObject $process}

@@ -1,0 +1,20 @@
+// Hosted stand-in installed under both approved and unapproved paths.
+// Exercise the same client implementation that the desktop uses.
+#[path="../src/control_client.rs"]
+mod control_client;
+
+fn main(){
+ let root=std::path::PathBuf::from(std::env::args_os().nth(1).unwrap());
+ let mode=std::env::args().nth(2).unwrap();
+ let file=root.join("state/target");
+ let original=std::fs::read(&file).unwrap();
+ if mode=="stale"{
+   let mut stale=original.clone();
+   stale[4]^=1;
+   std::fs::write(&file,stale).unwrap();
+ }
+ let result=control_client::request(&root,mode!="off");
+ if mode=="stale"{std::fs::write(&file,original).unwrap()}
+ assert_eq!(result,Some(matches!(mode.as_str(),"on"|"off")));
+ println!("verified desktop request {mode}");
+}

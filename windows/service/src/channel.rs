@@ -1,0 +1,36 @@
+use std::{ffi::c_void,fs,os::windows::ffi::OsStrExt,path::Path,ptr::NonNull};
+
+unsafe extern "C"{
+ fn rx_channel_open(game:u32)->*mut c_void;
+ fn rx_channel_close(ctx:*mut c_void);
+ fn rx_channel_poll(ctx:*mut c_void,client:*const u16,game:u32,revision:*const u8)->u32;
+}
+
+pub struct Channel{
+ pub target:(u32,[u8;32]),
+ client:Vec<u16>,
+ handle:NonNull<c_void>,
+}
+impl Channel{
+ pub fn open(root:&Path,target:(u32,[u8;32]))->Option<Self>{
+  let mut client:Vec<_>=root.join("routerx.exe").as_os_str().encode_wide().collect();
+  client.push(0);
+  // SAFETY: the OS validates the process ID. The handle has one owning wrapper.
+  let handle=NonNull::new(unsafe{rx_channel_open(target.0)})?;
+  let channel=Self{target,client,handle};
+  let mut data=target.0.to_le_bytes().to_vec();
+  data.extend_from_slice(&target.1);
+  fs::write(root.join("state/target"),data).ok()?;
+  Some(channel)
+ }
+ pub fn poll(&mut self)->u32{
+  // SAFETY: handle is live and exclusively borrowed. No input pointers escape.
+  unsafe{rx_channel_poll(self.handle.as_ptr(),self.client.as_ptr(),self.target.0,self.target.1.as_ptr())}
+ }
+}
+impl Drop for Channel{
+ fn drop(&mut self){
+  // SAFETY: there are no outstanding calls or duplicated handle owners.
+  unsafe{rx_channel_close(self.handle.as_ptr())}
+ }
+}

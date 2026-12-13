@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[path="../../../windows/service/src/control_client.rs"]
+mod control_client;
 mod setup;
 use std::{io::Read, path::Path};
 use windows_service::{
@@ -81,13 +83,9 @@ async fn discovery() -> Discovery {
 #[tauri::command]
 async fn boost(enable:bool)->bool{
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
-    use windows_service::service::UserEventCode;
     if enable && snapshot()!=Some(Discovery::Available){return None}
-    let scm=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
-    let svc=scm.open_service("RouterXService",ServiceAccess::USER_DEFINED_CONTROL).ok()?;
-    let event=UserEventCode::from_raw(if enable{128}else{129}).ok()?;
-    svc.notify(event).ok()?;
-    Some(())
+    let exe=std::env::current_exe().ok()?;
+    control_client::request(exe.parent()?,enable)?.then_some(())
  }).await.ok().flatten().is_some()
 }
 
@@ -154,7 +152,3 @@ mod tests {
         }
     }
 }
-
-
-
-

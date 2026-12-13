@@ -1,0 +1,107 @@
+// Local control plane for the two explicit desktop actions. The service
+// owns the first and only instance. No caller-supplied path or address.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <sddl.h>
+#include <string>
+#include <cstring>
+
+namespace {
+struct Owned {
+    HANDLE value;
+    ~Owned(){ if(value && value!=INVALID_HANDLE_VALUE) CloseHandle(value); }
+};
+struct Pipe {
+    HANDLE handle;
+    DWORD session;
+    ULONGLONG connected;
+    bool answered;
+};
+constexpr wchar_t name[]=L"\\\\.\\pipe\\RouterX.Game.v1";
+
+bool sameClient(HANDLE pipe,DWORD session,const WCHAR* expected) {
+    ULONG pid=0, clientSession=0;
+    if(!GetNamedPipeClientProcessId(pipe,&pid) || pid<=4 ||
+       !GetNamedPipeClientSessionId(pipe,&clientSession) || clientSession!=session) return false;
+    Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,pid)};
+    if(!process.value || WaitForSingleObject(process.value,0)!=WAIT_TIMEOUT) return false;
+    WCHAR path[32768];
+    DWORD length=ARRAYSIZE(path);
+    if(!QueryFullProcessImageNameW(process.value,0,path,&length)) return false;
+    return CompareStringOrdinal(path,(int)length,expected,-1,TRUE)==CSTR_EQUAL;
+}
+void reset(Pipe* p) {
+    DisconnectNamedPipe(p->handle);
+    p->answered=false;
+    p->connected=0;
+}
+}
+
+extern "C" void* rx_channel_open(DWORD game) {
+    DWORD session=0;
+    Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,game)};
+    if(!process.value || !ProcessIdToSessionId(game,&session) ||
+       WaitForSingleObject(process.value,0)!=WAIT_TIMEOUT) return nullptr;
+    Owned token{nullptr};
+    if(!OpenProcessToken(process.value,TOKEN_QUERY,&token.value)) return nullptr;
+    alignas(TOKEN_GROUPS) BYTE groups[sizeof(TOKEN_GROUPS)+SECURITY_MAX_SID_SIZE+64]{};
+    DWORD used=0;
+    if(!GetTokenInformation(token.value,TokenLogonSid,groups,sizeof(groups),&used)) return nullptr;
+    auto logon=reinterpret_cast<TOKEN_GROUPS*>(groups);
+    if(logon->GroupCount!=1 || !IsValidSid(logon->Groups[0].Sid)) return nullptr;
+    WCHAR* sid=nullptr;
+    if(!ConvertSidToStringSidW(logon->Groups[0].Sid,&sid)) return nullptr;
+    // The game logon can read and write messages, but cannot create
+    // another pipe instance. Only SYSTEM receives full access.
+    std::wstring acl=L"D:P(A;;GA;;;SY)(A;;0x00100003;;;";
+    acl+=sid;
+    acl+=L")";
+    LocalFree(sid);
+    PSECURITY_DESCRIPTOR sd=nullptr;
+    if(!ConvertStringSecurityDescriptorToSecurityDescriptorW(acl.c_str(),SDDL_REVISION_1,&sd,nullptr)) return nullptr;
+    SECURITY_ATTRIBUTES security{sizeof(SECURITY_ATTRIBUTES),sd,FALSE};
+    HANDLE channel=CreateNamedPipeW(name,PIPE_ACCESS_DUPLEX|FILE_FLAG_FIRST_PIPE_INSTANCE,
+        PIPE_TYPE_MESSAGE|PIPE_READMODE_MESSAGE|PIPE_NOWAIT|PIPE_REJECT_REMOTE_CLIENTS,
+        1,64,64,1000,&security);
+    LocalFree(sd);
+    if(channel==INVALID_HANDLE_VALUE) return nullptr;
+    auto p=static_cast<Pipe*>(HeapAlloc(GetProcessHeap(),HEAP_ZERO_MEMORY,sizeof(Pipe)));
+    if(!p) { CloseHandle(channel); return nullptr; }
+    p->handle=channel;
+    p->session=session;
+    return p;
+}
+
+extern "C" void rx_channel_close(void* ctx) {
+    auto p=static_cast<Pipe*>(ctx);
+    CloseHandle(p->handle);
+    HeapFree(GetProcessHeap(),0,p);
+}
+
+// Polled from the service reconciliation loop. No blocking connect or
+// flush, and at most one fixed-size request per connected client.
+extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,const BYTE* revision) {
+    auto p=static_cast<Pipe*>(ctx);
+    if(!p->connected) {
+        if(ConnectNamedPipe(p->handle,nullptr)) return 0;
+        DWORD error=GetLastError();
+        if(error==ERROR_PIPE_LISTENING) return 0;
+        if(error!=ERROR_PIPE_CONNECTED){reset(p);return 0;}
+        p->connected=GetTickCount64();
+    }
+    DWORD available=0;
+    if(!PeekNamedPipe(p->handle,nullptr,0,nullptr,&available,nullptr) ||
+       GetTickCount64()-p->connected>3000) {reset(p);return 0;}
+    if(p->answered || !available) return 0;
+    BYTE message[37]{};
+    DWORD used=0;
+    BYTE action=0;
+    if(available==sizeof(message) &&
+       ReadFile(p->handle,message,sizeof(message),&used,nullptr) && used==sizeof(message) &&
+       (message[0]==128 || message[0]==129) &&
+       !memcmp(message+1,&game,4) && !memcmp(message+5,revision,32) &&
+       sameClient(p->handle,p->session,expected)) action=message[0];
+    p->answered=true;
+    if(!WriteFile(p->handle,&action,1,&used,nullptr) || used!=1){reset(p);return 0;}
+    return action;
+}

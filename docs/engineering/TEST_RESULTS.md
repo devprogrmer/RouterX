@@ -79,3 +79,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 96a5083 Android run 49145994996 passed 10/10 IPv4 and IPv6 separately with protected socket change, unrelated package exclusion, stable mapping, restart and profile withdrawal. Reviewed FA and EN light and dark captures. Status icons are legible.
 - d0071a9 49168183773 held the primary snapshot read-only, verified fallback SHA and resumed normal atomic replacement. 49168229638 inventory passed. 49168183922 full advisory gate failed on the same three desktop lock entries.
 - a73cd7a Windows 49168416112 failed on UDP bind in isolation.rs before running signed endpoint cases. No acceptance claimed.
+- c855d17 49168742584 passed Windows game image isolation, UDP and TCP on IPv4 and IPv6 loopback. Dual QUIC to single path retained the egress mapping across 10/10 adaptive UDP echoes. a73cd7a 49168416096 passed desktop NSIS.

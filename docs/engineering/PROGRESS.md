@@ -64,3 +64,4 @@
 - CP-2 uses a unique private scratch file, bounded atomic retry and an ignored alternate snapshot if Windows holds the primary open. For recovery compare captured_at in GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json with current Git metadata. Ignore the old .tmp scratch file.
 - The signed endpoint policy can select v4 or v6 independently of the origin and outer path. Extend the hosted Windows service matrix to IPv6 and force a primary QUIC closure during the adaptive game flow.
 - Avoid reserved fixed Windows runner ports. Use a short list of loopback test blocks and confirm TCP and UDP can bind both families before the WFP assertions.
+- Replace unauthenticated SCM boost events with one local named pipe per detected game, restricted to its logon. Validate the installed app path, Windows session, process ID and signed revision. Desktop checks the pipe server against SCM.

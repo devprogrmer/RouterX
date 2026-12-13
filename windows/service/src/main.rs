@@ -1,3 +1,4 @@
+mod channel;
 mod bridge;
 mod wfp;
 use routerx_service::Discovery;
@@ -25,14 +26,10 @@ fn service_main(_: Vec<OsString>) {
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (sender, stop) = mpsc::sync_channel(1);
-    let (request, changes)=mpsc::sync_channel(4);
     let handler = service_control_handler::register(NAME, move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
             let _ = sender.try_send(());
             ServiceControlHandlerResult::NoError
-        }
-        ServiceControl::UserEvent(event) if matches!(event.to_raw(),128|129)=>{
-            if request.try_send(event.to_raw()==128).is_ok(){ ServiceControlHandlerResult::NoError }else{ServiceControlHandlerResult::NotImplemented}
         }
         ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
         _ => ServiceControlHandlerResult::NotImplemented,
@@ -59,6 +56,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut last = None;
     let mut endpoint = None;
     let mut allowed=None;
+    let mut channel:Option<channel::Channel>=None;
+    let target=root.join("state/target");
+    let _=fs::remove_file(&target);
     let route=root.join("state/route");
     let mut last_route="";
     let _ = fs::remove_file(root.join("state/metrics"));
@@ -67,11 +67,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let found = detector.detected(root);
         let candidate=found.and_then(|pid|bridge::approval(root).map(|id|(pid,id)));
         if candidate!=allowed{allowed=None;}
-        for enable in changes.try_iter().take(4){
-            allowed=if enable{candidate}else{None};
+        if channel.as_ref().map(|c|c.target)!=candidate{
+            channel=None;
+            let _=fs::remove_file(&target);
+            if let Some(binding)=candidate{
+                channel=channel::Channel::open(root,binding);
+            }
         }
+        if let Some(pipe)=channel.as_mut(){
+            match pipe.poll(){
+                128=>allowed=candidate,
+                129=>allowed=None,
+                _=>{}
+            }
+        }else{allowed=None;}
         bridge::Session::reconcile(&mut endpoint,root,allowed);
-        let next=if allowed.is_some(){"requested"}else if candidate.is_some(){"available"}else{"inactive"};
+        let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {
             let text = found.map_or_else(|| "idle".to_string(), |pid| format!("detected {pid}"));
@@ -87,12 +98,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     status(ServiceState::StopPending, ServiceControlAccept::empty())?;
+    drop(channel);
+    let _=fs::remove_file(target);
     drop(endpoint);
     let _=fs::remove_file(route);
     let _ = fs::remove_file(report);
     status(ServiceState::Stopped, ServiceControlAccept::empty())?;
     Ok(())
 }
-
-
-

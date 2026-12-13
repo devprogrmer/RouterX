@@ -61,7 +61,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
+    let disconnect=mode=="disconnect";
     let (mode,v6)=match mode {
+        "disconnect"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "adaptive6"=>("adaptive",true),
@@ -186,6 +188,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 data.clear();
                 source.read_to_end(&mut data).await.unwrap();
                 assert_eq!(data, b"response");
+            }
+            if disconnect{
+                fs::write(dir.join("state/echoed"),b"1").unwrap();
+                while ready.exists(){sleep(Duration::from_millis(100)).await;}
+                assert!(dir.join("route.signed").exists());
+                println!("Authenticated disconnect closed active worker with valid grant");
             }
             // Removing only the endpoint grant must stop the worker with the image still active.
             fs::remove_file(dir.join("route.signed")).unwrap();

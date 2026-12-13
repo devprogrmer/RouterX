@@ -36,3 +36,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-4 resolved by visual inspection of API 35 captures in 49145994996.
 - CP-2 fixed in d0071a9 with hosted Windows contention, alternate capture and recovery verified on 49168183773.
 - WIN-4 49168416112 failed IPv4 UDP baseline bind with WSAEACCES 10013 before any WFP transaction. Probe dual-stack fixture port blocks for availability without touching host reservations.
+- WIN-4 resolved 49168742584 after confirming both loopback families were free for TCP and UDP.
