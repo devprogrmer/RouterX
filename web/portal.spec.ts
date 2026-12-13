@@ -1,5 +1,8 @@
 import {test,expect} from '@playwright/test'
-import {randomBytes} from 'node:crypto'
+import {randomBytes,generateKeyPairSync,sign} from 'node:crypto'
+import {writeFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {join} from 'node:path'
 test.use({channel:'chrome',ignoreHTTPSErrors:true,viewport:{width:1440,height:940}})
 test('player order and support to operator and back',async({page})=>{
  test.setTimeout(60_000)
@@ -60,8 +63,36 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByText('Checking the Europe route')).toBeVisible()
  await expect(page.getByRole('button',{name:'Desired topology'})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'Enrollment'})).toHaveCount(0)
+ const placed=page.waitForResponse(r=>r.url()===base+'/v1/order'&&r.status()===200)
  await click('Order')
  await expect(page.getByRole('status')).toContainText('Payment is pending')
+ const {order,toman}=await (await placed).json()
+ expect(order).toMatch(/^[a-f0-9]{64}$/)
+ expect(toman).toBe(175000)
+ await click('Orders')
+ await expect(page.getByText('Awaiting payment',{exact:true})).toBeVisible()
+ // Use the real native CLI with a short-lived test authority outside the server directory.
+ if(process.env.RUNNER_ENVIRONMENT!=='github-hosted'||!process.env.RX_PAYMENT_FIXTURE)throw Error('Hosted only')
+ const dir=process.env.RX_PAYMENT_FIXTURE
+ const merchant=randomBytes(32).toString('hex')
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519')
+ writeFileSync(join(dir,'payment.pub'),publicKey.export({format:'der',type:'spki'}).subarray(-32),{flag:'wx'})
+ writeFileSync(join(dir,'payment.merchant'),merchant,{flag:'wx'})
+ const submitPayment=(action:string)=>{
+   const body=Buffer.from(['routerx/payment/1',merchant,action,order,'portal-ci',toman].join(' '))
+   const input=Buffer.concat([body,sign(null,body,privateKey)])
+   execFileSync(join(dir,'platform'),['payment',dir],{input,timeout:12000})
+ }
+ submitPayment('paid')
+ submitPayment('paid')
+ await click('Refresh')
+ await expect(page.getByText('Settled',{exact:true})).toBeVisible()
+ submitPayment('reversed')
+ submitPayment('paid')
+ await click('Refresh')
+ await expect(page.getByText('Reversed',{exact:true})).toBeVisible()
+ await expect(page.getByText('portal-ci')).toHaveCount(0)
+ await page.screenshot({path:'screens/order-reversed.png',fullPage:true,animations:'disabled'})
  await click('Support')
  await field('Text','Can I use a second device?')
  await click('Send request')

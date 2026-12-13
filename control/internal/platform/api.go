@@ -63,7 +63,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_incidents') IS NOT NULL").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -247,7 +247,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
-		"orders":  "SELECT account,plan,toman,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
+		"orders":  "SELECT account,plan,toman,CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' ELSE 'pending' END AS payment,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
 		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"

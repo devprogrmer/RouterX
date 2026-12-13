@@ -17,7 +17,7 @@ const tabs={
 } as const
 const fields:Record<string,string>={
  id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
- code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',paid:'پرداخت',reversed:'برگشت کامل وجه',
+ code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
@@ -95,6 +95,7 @@ function App(){
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
    if(k==='active_until' && new Date(String(v)).getTime()<=0)return t('بدون اشتراک','No subscription')
+   if(k==='payment')return v==='reversed'?t('وجه برگشت داده شد','Reversed'):v==='paid'?t('پرداخت شد','Settled'):t('در انتظار پرداخت','Awaiting payment')
    if(k==='toman')return money(Number(v))
    if(['at','opened','paid','reversed','created','active_until'].includes(k))return new Date(String(v)).toLocaleDateString(fa?'fa-IR':'en-GB')
    return String(v)

@@ -79,3 +79,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-12 passed 49169874883. M2-13 in progress. Drive the installed WebView2 controls through Windows UI Automation with an ephemeral relay and game.
 - M4-08 in progress. Require four distinct egress mappings retained across protected socket replacement, correct delivery despite reordered replies, fifth socket and excluded package denied on both families.
 - M2-13 passed on 49170321188. M5C-07 in progress for isolated signed settlement import, complete reversals and admission revocation. No gateway selected.
+- M5C-08 exercise the real CLI and signed test authority with an order from the HTTPS browser workflow. Fail readiness for pre-reversal schemas.

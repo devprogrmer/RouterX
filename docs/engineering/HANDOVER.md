@@ -1,7 +1,7 @@
-# Handover · main · M5C-07
+# Handover · main · M5C-08
 
-Signed offline payment and reversal import with PostgreSQL replay protection, entitlement recomputation and lease expiry.
+Require a browser order, native payment import, duplicate delivery, reversal, and delayed settlement to agree with the player and operator account views.
 
-Next: Inspect PostgreSQL race tests, browser and installer. Verify both mobile families, then reconcile assurance and package inventory.
+Next: Review both Android families, portal and systemd jobs. Refresh source assurance and inventory.
 
-Desktop 49170321188 passed installed English, Boost, forwarding, Disconnect, exit and removal. Android 49170527635 running. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49171087470 passed PostgreSQL race tests. 49170527635 mobile failed before migration. Diagnostics on 49171204937. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
