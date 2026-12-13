@@ -54,3 +54,4 @@
 - Prepare TLS and WireGuard keys only on the node. Separate the operator invitation from the HTTPS redemption and signed Fabric assignment.
 - Managed enrollment now fetches only the CSR, issues a short-lived proof using a verified controller executable, validates the paired local keys and certificate on rerun.
 - Native Ansible join passed. Exercise authorized node renewal and concurrent delivery retries over HTTPS on a disposable PostgreSQL instance.
+- The node agent requests a replacement in the final six hours, retaining the existing local keys. Extend monitoring with management-only counts and a warning two hours before certificate expiry. Confirm transitions with an actual browser and separate managed node process.

@@ -57,6 +57,7 @@ func TestPlatformHTTP(t *testing.T) {
 	call("admin-plan", request{}, 403)
  call("admin-publish", request{English:"test",Persian:"آزمایش"},403)
  call("admin-revoke", request{},403)
+ call("admin-stop-renewal",request{Name:"admin-test",Revision:1},403)
 	call("lease", request{}, 403)
 	call("ticket", request{Text: "test question"}, 200)
 	var me account
@@ -85,7 +86,16 @@ func TestPlatformHTTP(t *testing.T) {
  call("admin-revoke",request{Target:me.ID+1,Device:fp},403)
  call("admin-revoke",request{Target:me.ID,Device:fp},200)
  call("admin-revoke",request{Target:me.ID,Device:fp},403)
+ var version int64
+ must(t,s.db.QueryRowContext(t.Context(),`INSERT INTO rx_enrollment(node,proof,request,expires,used,valid_until,renew_until)
+ VALUES('admin-test',$1,$2,now(),now(),now()+interval '1 hour',now()+interval '10 days')
+ RETURNING (extract(epoch from renew_until)*1000000)::bigint`,digest(token()),digest(token())).Scan(&version))
+ call("admin-stop-renewal",request{Name:"admin-test",Revision:version-1},403)
+ stop:=request{Name:"admin-test",Revision:version}
+ call("admin-stop-renewal",stop,200)
+ call("admin-stop-renewal",stop,403)
  data := call("admin-overview", request{}, 200)
+ if !strings.Contains(string(data),"renewal_stopped.admin-test") || strings.Contains(string(data),"current_leaf") || strings.Contains(string(data),"wire_key"){t.Fatal("unsafe or missing renewal audit")}
 	if strings.Contains(string(data), "digest") || !strings.Contains(string(data), "test question") {
 		t.Fatal("invalid projections")
 	}
@@ -109,4 +119,3 @@ func TestPlatformHTTP(t *testing.T) {
 		t.Fatal(undo)
 	}
 }
-

@@ -177,7 +177,15 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-publish":
+	case "admin-stop-renewal":
+  if p.Revision<=0 || len(p.Name)>63{return nil,denied}
+  var node string
+  err:=tx.QueryRowContext(ctx,`UPDATE rx_enrollment SET renew_until=NULL
+   WHERE node=$1 AND used IS NOT NULL AND renew_until>clock_timestamp()
+   AND (extract(epoch from renew_until)*1000000)::bigint=$2 RETURNING node`,p.Name,p.Revision).Scan(&node)
+  if err!=nil{return nil,denied}
+  return true,audit(ctx,tx,a.ID,a.ID,"renewal_stopped."+node)
+ case "admin-publish":
   return publish(ctx,tx,a,p)
  case "admin-revoke":
   return true,revokePlayer(ctx,tx,a,p)
@@ -242,7 +250,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 		"orders":  "SELECT account,plan,toman,paid,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
-		views["enrollments"]="SELECT node,used,valid_until FROM rx_enrollment WHERE used IS NOT NULL ORDER BY used DESC LIMIT 100"
+		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"
   views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
 		views["weights"] = "SELECT * FROM rx_weights ORDER BY revision DESC LIMIT 50"
 	}

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M5F",
+  "phase": "M6O",
   "status": "in_progress",
-  "active_task": "M5F-07",
+  "active_task": "M6O-02",
   "branch": "main",
-  "current": "Implement explicitly authorized renewal of node certificates while preserving key binding and the Fabric generation fence.",
-  "next_action": "Exercise renewal, recovery, authorization suspension and packaged node activation in Actions.",
-  "last_test": "49141215322 passed automated enrollment and native acceptance. Inventory 49141801418 dispatched.",
+  "current": "Verify automatic renewal and assignment persistence in a separate agent process. Test audited renewal suspension and metrics with the HTTPS portal.",
+  "next_action": "Review hosted network acceptance, portal visuals, latest advisories and artifact inventory.",
+  "last_test": "49142070126 passed bounded renewal tests, Linux and Ansible deployment.",
   "blockers": [
     "SEC-2",
-    "Windows driver signing",
-    "Field testing"
+    "Windows signing and driver activation",
+    "Field tests"
   ],
   "updated_at": "2026-12-13"
 }

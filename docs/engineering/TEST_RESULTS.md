@@ -68,3 +68,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 7b41b79 49140613656 passed native key generation, TLS voucher claim, replay and other-key rejection, client certificate use in gRPC and denial under another identity. 49140635948 full source advisory gate remains open.
 - b370e63 49141215322 passed unattended Ansible enrollment, changed=0 on repeat, wrong identity refusal, managed link cleanup, TLS health, restore, 79065 snapshot fuzz cases and 24/24 reconnect. Linux artifact 16687602259. 49141233255 reports three remaining source advisories.
 - Inventory 49141801418 artifact 16688101271 verified b370e63 engineering packages. No release authorization.
+- 4833b7a 49142070126 passed concurrent renewal, lost response retry, suspension, first-run authorization and native packaging. Full source 49142085521 still has SEC-2.

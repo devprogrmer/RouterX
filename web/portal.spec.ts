@@ -23,6 +23,16 @@ test('player order and support to operator and back',async({page})=>{
  await click('Enrollment')
  await expect(page.getByText('auto-ci',{exact:true})).toBeVisible()
  await expect(page.getByText('ci',{exact:true})).toBeVisible()
+ await expect(page.getByRole('button',{name:'Stop renewal'})).toHaveCount(1)
+ await page.screenshot({path:'screens/renewal.png',fullPage:true,animations:'disabled'})
+ page.once('dialog',dialog=>dialog.dismiss())
+ await click('Stop renewal')
+ await expect(page.getByRole('button',{name:'Stop renewal'})).toBeEnabled()
+ page.once('dialog',dialog=>dialog.accept())
+ await click('Stop renewal')
+ await expect(page.getByRole('button',{name:'Stop renewal'})).toHaveCount(0)
+ await click('Events')
+ await expect(page.getByText('renewal_stopped.auto-ci',{exact:true})).toBeVisible()
  await click('Desired topology')
  await expect(page.getByText('egress',{exact:true})).toBeVisible()
  await expect(page.getByText('ci',{exact:true})).toBeVisible()
@@ -97,8 +107,3 @@ test('player order and support to operator and back',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  expect(errors).toEqual([])
 })
-
-
-
-
-

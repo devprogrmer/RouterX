@@ -39,7 +39,16 @@ func Pair(dir,state string)(tls.Certificate,error){
   info,e:=os.Lstat(name)
   if e==nil{
    if !info.Mode().IsRegular() || info.Size()>8192 || info.Mode().Perm()&0077!=0{return tls.Certificate{},denied}
-   path=name
+   f,e:=os.OpenInRoot(state,"renewed.pem")
+   if e!=nil{return tls.Certificate{},denied}
+   defer f.Close()
+   st,e:=f.Stat()
+   if e!=nil || !os.SameFile(info,st) || st.Mode().Perm()&0077!=0{return tls.Certificate{},denied}
+   raw,e:=io.ReadAll(io.LimitReader(f,8193))
+   if e!=nil || len(raw)>8192{return tls.Certificate{},denied}
+   key,e:=os.ReadFile(filepath.Join(dir,"key.pem"))
+   if e!=nil{return tls.Certificate{},denied}
+   return tls.X509KeyPair(raw,key)
   }else if !errors.Is(e,os.ErrNotExist){return tls.Certificate{},denied}
  }
  return tls.LoadX509KeyPair(path,filepath.Join(dir,"key.pem"))

@@ -90,12 +90,15 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
   sha256.Sum256(r.TLS.PeerCertificates[0].Raw)!=pin{w.WriteHeader(http.StatusForbidden);return}
  ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
  defer cancel()
- var sessions,leases,incidents int64
+ var sessions,leases,incidents,issued,atRisk,enabled int64
  if e:=s.db.QueryRowContext(ctx,`SELECT
  (SELECT count(*) FROM rx_sessions WHERE expires>now()),
  (SELECT count(*) FROM rx_leases WHERE expires>now()),
  (SELECT count(*) FROM rx_incidents a WHERE revision=1 AND NOT EXISTS
-  (SELECT 1 FROM rx_incidents b WHERE b.id=a.id AND b.revision=3))`).Scan(&sessions,&leases,&incidents);e!=nil{
+  (SELECT 1 FROM rx_incidents b WHERE b.id=a.id AND b.revision=3)),
+ (SELECT count(*) FROM rx_enrollment WHERE used IS NOT NULL AND valid_until>now()),
+ (SELECT count(*) FROM rx_enrollment WHERE used IS NOT NULL AND valid_until>now() AND valid_until<=now()+interval '2 hours'),
+ (SELECT count(*) FROM rx_enrollment WHERE used IS NOT NULL AND valid_until>now() AND renew_until>now())`).Scan(&sessions,&leases,&incidents,&issued,&atRisk,&enabled);e!=nil{
   w.WriteHeader(http.StatusServiceUnavailable);return
  }
  w.Header().Set("Content-Type","text/plain; version=0.0.4; charset=utf-8")
@@ -105,6 +108,9 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  gauge("sessions","Unexpired account sessions.",sessions)
  gauge("leases","Unexpired game seat reservations.",leases)
  gauge("incidents","Open or monitored incidents.",incidents)
+ gauge("node_certificates","Unexpired enrolled node certificates.",issued)
+ gauge("node_certificates_at_risk","Enrolled certificates expiring within two hours.",atRisk)
+ gauge("node_renewals_enabled","Unexpired node certificates with active renewal authorization.",enabled)
  nodes:=s.desired(time.Now())
  gauge("desired_nodes","Nodes in the current valid signed topology.",int64(len(nodes)))
  var expiry int64

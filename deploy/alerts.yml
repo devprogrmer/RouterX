@@ -30,3 +30,11 @@ groups:
           severity: warning
         annotations:
           summary: Review unresolved incidents and update player notices
+# Managed leaf replacement normally begins six hours before expiry.
+      - alert: RouterXNodeCertificateExpiring
+        expr: routerx_node_certificates_at_risk{job="routerx-platform"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Check enrollment authorization and HTTPS delivery before certificate expiry

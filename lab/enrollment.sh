@@ -50,6 +50,29 @@ done
 [[ -s "$enroll/state/generation" ]]
 if "$enroll/agent" "$enroll/client" "$enroll/state" other 127.0.0.1:39519 relay.routerx.test;then exit 1;fi
 echo 'Enrolled node verified via mTLS. Different CSR, replay and wrong assignment rejected'
+# Advance just the disposable leaf. Keep the original Fabric key and fence.
+(cd control && go run ../lab/shortleaf.go "$work")
+printf "UPDATE rx_enrollment SET current_leaf=decode('%s','hex'),valid_until=now()+interval '90 minutes' WHERE node='ci';\n" "$(od -An -v -tx1 "$enroll/client/short.der" | tr -d ' \n')" | psql -v ON_ERROR_STOP=1 -d routerx_portal >/dev/null
+curl -fsS --noproxy '*' --cacert "$work/web.crt" --cert "$work/client/leaf.pem" --key "$work/client/key.pem" https://127.0.0.1:39509/metrics | grep -Fx 'routerx_node_certificates_at_risk 1'
+"$work/platform" enable-renewal "$enroll/operator"
+cp "$enroll/state/generation" "$enroll/fence"
+"$enroll/agent" "$enroll/client" "$enroll/state" ci 127.0.0.1:39519 relay.routerx.test --watch &
+watcher=$!
+trap 'kill "$owner" "$watcher" 2>/dev/null || true' EXIT
+for i in {1..50};do
+  if [[ -s "$enroll/state/renewed.pem" ]];then break;fi
+  sleep .2
+done
+openssl verify -purpose sslclient -CAfile "$work/server/node-ca.pem" "$enroll/state/renewed.pem"
+openssl x509 -in "$enroll/state/renewed.pem" -checkend 43200 -noout
+kill -TERM "$watcher"
+wait "$watcher"
+trap 'kill "$owner" || true' EXIT
+mv "$enroll/client/leaf.pem" "$enroll/client/expired-bootstrap.pem"
+"$enroll/agent" "$enroll/client" "$enroll/state" ci 127.0.0.1:39519 relay.routerx.test
+cmp "$enroll/state/generation" "$enroll/fence"
+"$work/platform" stop-renewal "$enroll/operator"
+echo 'Automatic renewal, restart without bootstrap leaf and unchanged signed generation verified'
 # Use a second approved identity to exercise actual unattended provisioning.
 mkdir -p "$enroll/identity/node-agent"
 echo auto-ci > "$enroll/identity/node-agent/node.id"

@@ -19,7 +19,7 @@ const fields:Record<string,string>={
  id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',paid:'پرداخت',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
- used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
+ renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
 }
 type Tab=keyof typeof tabs
@@ -84,12 +84,13 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
- const keys=Object.keys(rows[0]||{}).filter(k=>k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
-   if(["updated","expires","used","valid_until"].includes(k))return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
+   if(k==='renew_until'&&v==null)return t('غیرفعال','Disabled')
+   if(["updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
    if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
@@ -101,6 +102,10 @@ function App(){
  function controls(row:Row){
    const Target=row.id
    if(tab==='accounts' && row.role==='player')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
+   if(tab==='enrollments'&&admin&&row.renewal_version)return <button disabled={busy} onClick={()=>{
+     if(confirm(t('تمدید گواهی این گره متوقف شود؟ گواهی فعلی تا زمان انقضا معتبر می‌ماند.','Stop renewal for this node? Its existing certificate will remain valid until expiry.')+'\n'+row.node))
+       void action('admin-stop-renewal',{Name:row.node,Revision:row.renewal_version})
+   }}>{t('توقف تمدید','Stop renewal')}</button>
    if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
    if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <button disabled={busy} onClick={()=>{
      if(confirm(t('دسترسی این دستگاه لغو شود؟','Revoke this device?')))void action(row.account===account?.ID?'revoke':'admin-revoke',{Target:row.account,Device:row.fingerprint})
@@ -141,6 +146,7 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
+ {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
  {tab==="topology"&&<p>{t("این نما فقط پیکربندی امضاشده و معتبر را نشان می‌دهد. سلامت لحظه‌ای پیوندها تأیید نشده است.","Signed desired state and configured link capacity. Live link health is unverified.")}</p>}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
  <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
@@ -158,6 +164,3 @@ function App(){
  </>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-
-
-

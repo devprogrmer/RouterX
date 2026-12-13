@@ -25,7 +25,7 @@ func main(){
   dir:=os.Args[2]
   state:=""
   if dir=="/etc/routerx/node-agent"{state="/var/lib/private/routerx-node-agent"}
-  if join.CheckState(dir,state)!=nil{log.Fatal("invalid node identity")}
+  if !join.Private(dir) || join.CheckState(dir,state)!=nil{log.Fatal("invalid node identity")}
   return
  }
  if len(os.Args)==3 && (os.Args[1]=="--prepare" || os.Args[1]=="--enroll"){

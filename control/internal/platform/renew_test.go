@@ -76,5 +76,7 @@ func TestManagedLifetime(t *testing.T){
  must(t,s.AllowRenewal(ctx,dir,false))
  must(t,os.Remove(filepath.Join(other,"renewed.pem")))
  if join.Refresh(ctx,dir,other)==nil{t.Fatal("renewal after suspension")}
+ must(t,os.Symlink(filepath.Join(dir,"leaf.pem"),filepath.Join(other,"renewed.pem")))
+ if _,e=join.Pair(dir,other);e==nil{t.Fatal("followed an untrusted leaf reference")}
  if _,e=s.renew(ctx,join.Renewal{Leaf:old,At:time.Now().Unix()});e==nil{t.Fatal("unsigned renewal")}
 }
