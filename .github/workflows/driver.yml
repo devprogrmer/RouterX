@@ -1,0 +1,23 @@
+name: Windows WFP driver
+on:
+  push:
+    paths: ['windows/driver/**', '.github/workflows/driver.yml']
+  pull_request:
+    paths: ['windows/driver/**', '.github/workflows/driver.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch pinned Microsoft WDK on hosted runner
+        run: |
+          nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 -Source https://api.nuget.org/v3/index.json -OutputDirectory "$env:RUNNER_TEMP\wdk" -NonInteractive -DirectDownload
+      - name: Compile driver and exercise redirect policy without loading the driver
+        working-directory: windows/driver
+        run: ./build.ps1

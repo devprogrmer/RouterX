@@ -1,14 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M6I",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M6I-05",
+  "active_task": "M2-08",
   "branch": "main",
-  "current": "Automate serial native service installation with pinned bootstrap and identity drift rejection.",
-  "next_action": "Check managed platform playbook and Android path migration.",
-  "last_test": "49105868159 c385f72 portal and platform passed.",
+  "current": "Compile Windows WFP connect callout and test policy. No driver loading.",
+  "next_action": "Review driver build, Android migration and Ansible qualification.",
+  "last_test": "49105868159 portal passed. 49105971386 Android migration failed.",
   "blockers": [
-    "SEC-2"
+    "SEC-2",
+    "AND-3",
+    "Windows driver signing"
   ],
   "updated_at": "2026-12-13"
 }

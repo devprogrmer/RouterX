@@ -1,0 +1,20 @@
+$ErrorActionPreference='Stop'
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:GITHUB_ACTIONS -ne 'true'){throw 'Hosted only'}
+$vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+$kit="$env:RUNNER_TEMP\wdk"
+$km=(Get-ChildItem $kit -Recurse -Filter fwpsk.h | Select-Object -First 1).DirectoryName
+$lib=(Get-ChildItem $kit -Recurse -Filter fwpkclnt.lib | Where-Object { $_.Directory.Name -eq 'x64' } | Select-Object -First 1).DirectoryName
+if (!$km -or !$lib) {throw 'Missing WDK'}
+cl.exe /nologo /W4 /WX /O2 /TC policy_test.c
+if ($LASTEXITCODE){throw 'Policy compilation failed'}
+./policy_test.exe
+if ($LASTEXITCODE){throw 'Invalid redirect accepted'}
+cl.exe /nologo /c /TC /kernel /GS /guard:cf /Zl /W3 /WX /O2 /Zi /D_AMD64_ /DAMD64 /DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=0x0A000000 /DNDIS_SUPPORT_NDIS6=1 "/I$km" "/I$km\crt" "/I$km\..\shared" redirect.c
+if ($LASTEXITCODE){throw 'Callout compilation failed'}
+link.exe /nologo /driver /subsystem:native /machine:x64 /entry:GsDriverEntry /nodefaultlib /dynamicbase /nxcompat /guard:cf /integritycheck /out:routerx-wfp.sys "/libpath:$lib" redirect.obj ntoskrnl.lib fwpkclnt.lib BufferOverflowFastFailK.lib
+if ($LASTEXITCODE){throw 'Kernel link failed'}
+dumpbin.exe /dependents routerx-wfp.sys
+if ($LASTEXITCODE){throw 'Invalid driver image'}
+Write-Host 'Unsigned engineering image compiled only. Never loaded or published.'
