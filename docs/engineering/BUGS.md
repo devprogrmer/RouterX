@@ -31,3 +31,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-3 49105971386 failed at the second traffic assertion. Resume the same foreground game activity with a latch across migration and check ten echoes in the probe before checking service counters.
 - WIN-3 49106483108 policy executable ran, kernel header conflict from user CRT stdint.h. Replace shared types with MSVC fixed-width names and retain warnings-as-errors.
 - WIN-3 compile resolved 49106586065.
+- AND-3 resolved on API 35 by returning the probe to foreground and resuming its original socket via intent. 49106514823.

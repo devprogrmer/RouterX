@@ -60,3 +60,5 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49105868159 c385f72 passed incident publishing, stale transition and role rejection, device revocation, browser notification, native migration and platform install. Latest verified NSIS 49105503014 artifact 16671794897.
 - f743162 49106254016 native hosted Ansible platform first install, wrong installer pin rejection, zero changes on repeat, credential drift refusal and independent database restore verified. Linux engineering artifact 16673067110.
 - ce0c300 49106586065 WDK linked unsigned x64 driver with integrity checks. Policy tests passed. No driver execution.
+- 49106514823 2b53f2c API35 confirmed 10/10 across protected QUIC socket replacement, excluded unrelated app, one origin socket, service reactivation and profile withdrawal. Manual refresh on virtual hardware. No physical radio switch.
+- 49106754361 20c369e WDK build and BFE validation passed four staged transactions and verified removal. No live kernel redirect.

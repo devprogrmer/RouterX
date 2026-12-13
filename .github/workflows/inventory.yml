@@ -1,0 +1,28 @@
+name: Engineering artifact inventory
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/inventory.py', '.github/workflows/inventory.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify engineering artifact digests and source revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/inventory.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: engineering-inventory
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: error

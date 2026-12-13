@@ -57,3 +57,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6W-04 passed 49105868159. M6I-05 in_progress for serial native rollout to authorized hosts via Ansible.
 - M2-08 in_progress, WDK compile-only IPv4/IPv6 connect redirection and hosted policy tests. Do not enable until service integration and trusted signing.
 - M6I-05 hosted platform acceptance passed. M2-08 WDK compile passed. Adding real BFE transaction validation with rollback.
+- M4-04 manual migration and M2-08 staged filters verified. M7-01 in_progress, hosted manifest and artifact digests with tracked build revisions.

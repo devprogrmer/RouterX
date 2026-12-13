@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M2-08",
+  "active_task": "M7-01",
   "branch": "main",
-  "current": "Verify real WFP redirect filter transactions without activating the kernel callout.",
-  "next_action": "Review signed-driver prerequisites and Android migration results.",
-  "last_test": "49106586065 WDK and 49106254016 hosted native deployment passed.",
+  "current": "Validate engineering bundle hashes and relevant source trees on hosted runner.",
+  "next_action": "Review artifact inventory, dependency gate and release blockers.",
+  "last_test": "49106514823 Android 10/10, 49106754361 staged WFP transactions passed.",
   "blockers": [
     "SEC-2",
-    "AND-3",
-    "Windows driver signing"
+    "Windows driver signing",
+    "Field testing"
   ],
   "updated_at": "2026-12-13"
 }

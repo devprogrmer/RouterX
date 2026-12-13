@@ -1,7 +1,7 @@
-# Handover · main · M2-08
+# Handover · main · M7-01
 
-Verify real WFP redirect filter transactions without activating the kernel callout.
+Validate engineering bundle hashes and relevant source trees on hosted runner.
 
-Next: Review signed-driver prerequisites and Android migration results.
+Next: Review artifact inventory, dependency gate and release blockers.
 
-49106586065 WDK and 49106254016 hosted native deployment passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49106514823 Android 10/10, 49106754361 staged WFP transactions passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
