@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6W",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M6W-04",
+  "active_task": "M4-04",
   "branch": "main",
-  "current": "Publish bilingual incident updates, revoke player devices and expire leases.",
-  "next_action": "Inspect HTTPS portal and native platform upgrade. Extend protected Android socket migration.",
-  "last_test": "be4f951 Windows, Linux, signed policy and benchmark passed.",
+  "current": "Migrate protected Android QUIC socket on default network change and manual refresh.",
+  "next_action": "Inspect ten packet migration, portal and managed platform verification.",
+  "last_test": "be4f951 desktop, Linux and Windows verified. Android 49104630313 pre-migration verified.",
   "blockers": [
     "SEC-2"
   ],

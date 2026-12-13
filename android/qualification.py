@@ -97,6 +97,11 @@ def verify():
     (captures/'forwarding-en.png').write_bytes(run('adb','exec-out','screencap','-p'))
     if '10.90.0.1/' not in adb('shell','ip','-4','addr','show'):
         raise RuntimeError('Missing active TUN')
+    screen('Refresh path',[app],True)
+    screen('Waiting for game traffic',[app])
+    adb('shell','run-as',probe,'touch','files/resume')
+    screen('Traffic confirmed',[app])
+    screen('10 / 10',[app])
     screen('Disconnect',[app],True)
     wait_closed()
     screen('Boost game',[app],True)
@@ -142,6 +147,7 @@ finally:
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+'/32'],check=False)
+
 
 
 

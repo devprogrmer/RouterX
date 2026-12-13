@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
+import android.net.ConnectivityManager
+import android.net.Network
 import android.system.OsConstants
 import androidx.compose.runtime.*
 import java.io.File
@@ -31,6 +33,7 @@ object Signed {
 
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
 object Session {
+    val refresh = AtomicBoolean(false)
     var phase by mutableStateOf(Phase.Idle)
     var traffic by mutableStateOf<Traffic?>(null)
 }
@@ -39,6 +42,16 @@ class GameService : VpnService() {
     private val active = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
     @Volatile private var approved = ""
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
+    private var registered = false
+    private var previous: Network? = null
+    private val changes = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            if (previous != null && previous != network && active.get()) Session.refresh.set(true)
+            previous = network
+        }
+    }
+
     private var lastCheck = 0L
     private external fun forward(dir: String, text: String): Int
 
@@ -50,6 +63,14 @@ class GameService : VpnService() {
         }
         if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
         stopping.set(false)
+        Session.refresh.set(false)
+        if (!registered) {
+            previous = connectivity.activeNetwork
+            registered = runCatching {
+                connectivity.registerDefaultNetworkCallback(changes, android.os.Handler(mainLooper))
+                true
+            }.getOrDefault(false)
+        }
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("gaming","RouterX", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -101,16 +122,28 @@ class GameService : VpnService() {
         if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent,received)
     }
 
+    fun needsRebind() = Session.refresh.getAndSet(false)
+
+    fun rebound() {
+        if (active.get() && !stopping.get()) {
+            Session.traffic = null
+            Session.phase = Phase.Waiting
+        }
+    }
+
     fun confirmed() { if (active.get()) Session.phase = Phase.Forwarding }
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         Session.traffic = null
+        if (registered) connectivity.unregisterNetworkCallback(changes)
+        registered = false
         super.onDestroy()
     }
     companion object { const val STOP = "net.routerx.mobile.STOP"
         const val START = "net.routerx.mobile.START" }
 }
+
 
 

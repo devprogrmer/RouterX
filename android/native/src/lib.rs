@@ -102,7 +102,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let (_endpoint, conn) =
+    let (endpoint, conn) =
         runtime.block_on(tunnel::connect_protected(relay, fields[5], &dir, socket))?;
     let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
     if fd < 0 {
@@ -120,10 +120,22 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut sent=0i64;
         let mut received=0i64;
         let mut published=None;
+        let mut last_rebind=None;
         loop {
             tokio::select!{
                 _=tick.tick()=>{
                     if Grant::now()>=expires || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
+                    if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
+                        last_rebind=Some(std::time::Instant::now());
+                        // A failed replacement leaves the current session alone.
+                        if let Ok(next)=UdpSocket::bind(if relay.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"}){
+                            if env.call_method(svc,"protect","(I)Z",&[JValue::Int(next.as_raw_fd())])?.z()?
+                               && next.set_nonblocking(true).is_ok() && endpoint.rebind(next).is_ok() {
+                                env.call_method(svc,"rebound","()V",&[])?;
+                                seen=false;
+                            }
+                        }
+                    }
                     if published.is_none_or(|last:std::time::Instant|last.elapsed()>=Duration::from_secs(1)){
                         let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
                         env.call_method(svc,"metrics","(JJJ)V",&[JValue::Long(micros),JValue::Long(sent),JValue::Long(received)])?;

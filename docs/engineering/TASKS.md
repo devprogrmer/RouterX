@@ -53,3 +53,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-07 in_progress, WFP user SID and live image check plus desktop IPC-ready qualification.
 - M4-03 and M6I-04 hosted acceptance passed. M5AI-03 in_progress for signed fresh per-pair primary weight and client cohort selection.
 - M5AI-03 passed at signed grant boundary. M6W-04 in_progress for incident transitions, bilingual player notices and operator device revocation.
+- M4-04 in_progress. Rebind protected UDP on default network change or manual path refresh with one QUIC connection and game TUN.

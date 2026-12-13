@@ -19,7 +19,13 @@ public class Probe extends Activity {
             try (DatagramSocket socket = new DatagramSocket()) {
                 socket.connect(InetAddress.getByName("192.0.2.1"),49100);
                 socket.setSoTimeout(2000);
-                for (int i=0;i<5;i++) {
+                for (int i=0;i<10;i++) {
+                    if (i==5) {
+                        java.io.File resume=new java.io.File(getFilesDir(),"resume");
+                        runOnUiThread(() -> view.setText("Received five echoes"));
+                        for(int j=0;j<800 && !resume.exists();j++) Thread.sleep(50);
+                        if (!resume.exists()) throw new IllegalStateException("migration timeout");
+                    }
                     byte[] data=(getPackageName()+"-"+i).getBytes(StandardCharsets.US_ASCII);
                     socket.send(new DatagramPacket(data,data.length));
                     DatagramPacket reply=new DatagramPacket(new byte[256],256);
@@ -28,7 +34,7 @@ public class Probe extends Activity {
                         throw new IllegalStateException("mismatched reply");
                     }
                 }
-                result="Received five echoes";
+                result="Received ten echoes";
             } catch (Exception e) {
                 result="No relay response";
             }
@@ -37,3 +43,4 @@ public class Probe extends Activity {
         }).start();
     }
 }
+

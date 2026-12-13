@@ -1,7 +1,7 @@
-# Handover · main · M6W-04
+# Handover · main · M4-04
 
-Publish bilingual incident updates, revoke player devices and expire leases.
+Migrate protected Android QUIC socket on default network change and manual refresh.
 
-Next: Inspect HTTPS portal and native platform upgrade. Extend protected Android socket migration.
+Next: Inspect ten packet migration, portal and managed platform verification.
 
-be4f951 Windows, Linux, signed policy and benchmark passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+be4f951 desktop, Linux and Windows verified. Android 49104630313 pre-migration verified. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -61,6 +61,10 @@ class MainActivity : ComponentActivity() {
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
+                            if (phase == Phase.Forwarding) OutlinedButton(
+                                onClick={ Session.refresh.set(true) },
+                                modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
+                            ) { Text(tr("نوسازی مسیر","Refresh path")) }
                             if (!running) OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                 Text(tr("بررسی دوباره","Check again"))
                             }
@@ -72,6 +76,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
 
 
 

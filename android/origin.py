@@ -11,7 +11,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
     relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]])
     try:
         peers=set()
-        for i in range(5):
+        for i in range(10):
             data,addr=origin.recvfrom(1024)
             if data!=f'net.routerx.probe-{i}'.encode():
                 raise RuntimeError('Unexpected packet or an excluded app entered the relay')
@@ -19,7 +19,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
             origin.sendto(data,addr)
         if len(peers)!=1:
             raise RuntimeError('Egress mapping changed')
-        print('Android VpnService confirmed 5/5, wrong package excluded, stable mapping',flush=True)
+        print('Android VpnService confirmed 10/10 over protected socket migration, wrong package excluded, stable mapping',flush=True)
         for _ in range(240):
             if (Path(sys.argv[1])/'done').exists():
                 break
@@ -29,4 +29,5 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin:
     finally:
         relay.terminate()
         relay.wait(timeout=10)
+
 
