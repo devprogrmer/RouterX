@@ -38,3 +38,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-4 49168416112 failed IPv4 UDP baseline bind with WSAEACCES 10013 before any WFP transaction. Probe dual-stack fixture port blocks for availability without touching host reservations.
 - WIN-4 resolved 49168742584 after confirming both loopback families were free for TCP and UDP.
 - WIN-5 run 49169106840 observed sc.exe delivery status zero for an unimplemented control. Delivery did not establish whether the service acted on the event. Require no authorization or listener change for 128 while inactive and 129 while forwarding across two polls.
+- WIN-5 resolved 49169874883. Both legacy event deliveries returned zero, authorization and listener were unchanged. WIN-6 49169478356 could not receive a negative reply. Adding FILE_READ_ATTRIBUTES to the client and logon ACE enabled the peer check and response on 49169874883. No create-instance right added.

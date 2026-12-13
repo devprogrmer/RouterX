@@ -18,6 +18,7 @@ for ($i=0; $i -lt 50; $i++){
 }
 if ($i -eq 50) {throw "Service report missing after restart"}
 $service.Dispose()
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
 $client=Start-Process $exe -PassThru -WindowStyle Normal
 try {
     for ($i=0; $i -lt 50; $i++){
@@ -28,6 +29,8 @@ try {
     }
     if ($client.MainWindowTitle -ne 'RouterX') {throw 'Window missing'}
     Write-Host 'React and native IPC ready'
+    powershell.exe -NoProfile -File ./installed-controls.ps1 -ClientId $client.Id
+    if ($LASTEXITCODE) {throw 'Installed control flow failed'}
     if (!$client.CloseMainWindow()) {throw 'Window rejected WM_CLOSE'}
     if (!$client.WaitForExit(15000)) {throw 'Process survived WM_CLOSE'}
     if ($client.ExitCode -ne 0) {throw 'Nonzero desktop exit code'}
@@ -44,5 +47,3 @@ for ($i=0; $i -lt 40; $i++){
 }
 if ($i -eq 40 -or (Test-Path "$dir\routerx-service.exe") -or (Test-Path "$dir\state\discovery")) {throw "Incomplete service removal"}
 Write-Host "Service registration, binary integrity, restart and removal verified"
-
-

@@ -2,15 +2,15 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "M2-12",
+  "active_task": "M2-13",
   "branch": "main",
-  "current": "Authorize Windows desktop actions via the game logon SID, process identity and route revision. Verify real service operation and denial cases.",
-  "next_action": "Review hosted Windows service and desktop checks. Refresh the artifact inventory.",
-  "last_test": "49168742584 passed IPv4/IPv6 game endpoint and stable mapping across primary closure.",
+  "current": "Exercise Boost and Disconnect through the installed desktop and the real SCM service using Windows UI Automation.",
+  "next_action": "Inspect the installed desktop workflow, then reconcile assurance and package inventory.",
+  "last_test": "Windows service 49169874883 passed IPC identity, revision binding, adaptive relay loss, legacy event isolation and disconnect.",
   "blockers": [
     "SEC-2",
-    "Driver signing",
-    "Physical field tests"
+    "Windows production signing",
+    "Physical device trials"
   ],
   "updated_at": "2026-12-14"
 }

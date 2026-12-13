@@ -82,3 +82,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - c855d17 49168742584 passed Windows game image isolation, UDP and TCP on IPv4 and IPv6 loopback. Dual QUIC to single path retained the egress mapping across 10/10 adaptive UDP echoes. a73cd7a 49168416096 passed desktop NSIS.
 - 4a68e01 Windows 49169106840 passed WFP isolation then stopped on an incorrect assumption about sc.exe return status. Further IPC verification required.
 - Desktop 49169478331 passed. Service 49169478356 confirmed SCM 128 cannot grant access. Negative image check failed before receiving an explicit rejection. Added peer metadata access and stage diagnostics.
+- f41a15e Windows service 49169874883 passed wrong client and stale grant rejection, legitimate Boost and Disconnect, SCM 128 and 129 isolation, IPv4 and IPv6 TCP and UDP, adaptive 10/10 retaining one mapping, and shutdown cleanup.

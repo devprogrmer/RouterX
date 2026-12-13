@@ -76,3 +76,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-07 passed 49145994996. CP-2 hosted contention and recovery test in progress.
 - CP-2 complete. M2-11 in progress for signed Windows loopback family selection, real TCP and UDP IPv6 endpoints, and adaptive dual to single path acceptance through SCM.
 - M2-11 service acceptance passed. M2-12 in progress for logon-bound local desktop commands, stale grant rejection, verified peer PID and explicit disconnect.
+- M2-12 passed 49169874883. M2-13 in progress. Drive the installed WebView2 controls through Windows UI Automation with an ephemeral relay and game.
