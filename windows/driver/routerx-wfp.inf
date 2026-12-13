@@ -1,0 +1,41 @@
+[Version]
+Signature="$Windows NT$"
+Class=System
+ClassGuid={4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider=%Provider%
+CatalogFile=routerx-wfp.cat
+DriverVer=12/13/2026,0.0.1.1
+PnpLockdown=1
+
+[DestinationDirs]
+RouterX.Files=13
+
+[DefaultInstall.NTamd64]
+CopyFiles=RouterX.Files
+
+[DefaultInstall.NTamd64.Services]
+AddService=RouterXWfp,0x00000000,RouterX.Service
+
+[RouterX.Files]
+routerx-wfp.sys
+
+[RouterX.Service]
+DisplayName=%ServiceName%
+Description=%Description%
+ServiceType=1
+StartType=3
+ErrorControl=1
+ServiceBinary=%13%\routerx-wfp.sys
+Dependencies=BFE
+
+[SourceDisksNames]
+1=%Disk%,,,
+
+[SourceDisksFiles]
+routerx-wfp.sys=1
+
+[Strings]
+Provider="RouterX"
+ServiceName="RouterX WFP"
+Description="Connect redirection for approved RouterX game sessions"
+Disk="RouterX Windows network driver"

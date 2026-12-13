@@ -21,3 +21,6 @@ jobs:
       - name: Compile driver and exercise redirect policy without loading the driver
         working-directory: windows/driver
         run: ./build.ps1
+      - name: Validate isolated INF and create unsigned catalog without installation
+        working-directory: windows/driver
+        run: ./package.ps1
