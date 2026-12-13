@@ -73,6 +73,10 @@ function App(){
    document.documentElement.dataset.theme=localStorage.theme=light?'light':'dark'
  },[fa,light])
  useEffect(()=>{void refresh()},[refresh])
+ const initialized=last!==undefined
+ useEffect(()=>{
+   if(initialized) void document.fonts.ready.then(()=>invoke("interface_ready")).catch(()=>{})
+ },[initialized])
  useEffect(()=>{
    localStorage.auto=auto?'on':'off'
    if(!auto||busy)return
@@ -124,5 +128,6 @@ function App(){
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
 
 

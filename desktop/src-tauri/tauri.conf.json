@@ -10,7 +10,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "RouterX",
+        "title": "RouterX · Loading",
         "width": 1100,
         "height": 720,
         "minWidth": 750,
@@ -47,4 +47,5 @@
     }
   }
 }
+
 

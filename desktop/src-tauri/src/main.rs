@@ -91,13 +91,18 @@ async fn boost(enable:bool)->bool{
  }).await.ok().flatten().is_some()
 }
 
+#[tauri::command]
+fn interface_ready(window: tauri::WebviewWindow) -> Result<(), ()> {
+    window.set_title("RouterX").map_err(|_| ())
+}
+
 fn main() {
     if let Some(action)=std::env::args().nth(1)
         && matches!(action.as_str(),"--register-service"|"--pause-service"|"--remove-service"){
         std::process::exit(if setup::manage(&action).is_ok(){0}else{1})
     }
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![discovery,boost])
+        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }
@@ -114,5 +119,6 @@ mod tests {
         }
     }
 }
+
 
 

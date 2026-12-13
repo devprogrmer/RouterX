@@ -96,11 +96,11 @@ fn load(root: &Path) -> Option<Route> {
 
 pub fn approval(root:&Path)->Option<[u8;32]> { Some(load(root)?.revision) }
 
-async fn pump(dir: &Path, route: &Route) -> Result<()> {
-    if let Some(backup)=route.backup{return adaptive(dir,route,backup).await}
+async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
+    if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
     let (_endpoint, conn) = tunnel::connect(route.remote, &route.tls_name, &client).await?;
-    let _gate = Gate::open(dir, route.port)?;
+    let _gate = Gate::open(dir, route.port,pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
     }
@@ -150,15 +150,17 @@ async fn pump(dir: &Path, route: &Route) -> Result<()> {
 }
 
 pub struct Session {
+    pid:u32,
     route: Route,
     cancel: Option<oneshot::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, revision: Option<[u8;32]>) {
-        let policy = revision.and_then(|id|load(root).filter(|r|r.revision==id));
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>) {
+        let pid=intent.map(|a|a.0).unwrap_or_default();
+        let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.revision==id));
         if current.as_ref().is_some_and(|s| {
-            Some(&s.route) == policy.as_ref() && s.worker.as_ref().is_some_and(|w| !w.is_finished())
+            s.pid==pid && Some(&s.route) == policy.as_ref() && s.worker.as_ref().is_some_and(|w| !w.is_finished())
         }) {
             return;
         }
@@ -171,9 +173,10 @@ impl Session {
         };
         if let Ok(worker) = thread::Builder::new()
             .name("RouterX game endpoint".into())
-            .spawn(move || run(dir, checked, stop))
+            .spawn(move || run(dir, checked, pid, stop))
         {
             *current = Some(Self {
+                pid,
                 route,
                 cancel: Some(cancel),
                 worker: Some(worker),
@@ -181,7 +184,7 @@ impl Session {
         }
     }
 }
-fn run(dir: PathBuf, route: Route, stop: oneshot::Receiver<()>) {
+fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -190,7 +193,7 @@ fn run(dir: PathBuf, route: Route, stop: oneshot::Receiver<()>) {
             tokio::select! {
             _=stop=>{},
             _=tokio::time::sleep(Duration::from_secs(route.expires.saturating_sub(now())))=>{},
-            _=pump(&dir,&route)=>{}
+            _=pump(&dir,&route,pid)=>{}
             }
         })
     }
@@ -206,11 +209,11 @@ impl Drop for Session {
         }
     }
 }
-async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr)->Result<()>{
+async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
  use routerx_core::{continuity::Adaptive,fec::LIMIT};
  let mut client=Adaptive::start([route.remote,backup],&route.tls_name,&dir.join("client"),false)?;
  while client.online()==0{client.next_event().await?;}
- let _gate=Gate::open(dir,route.port)?;
+ let _gate=Gate::open(dir,route.port,pid)?;
  if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
  let socket=UdpSocket::bind((Ipv4Addr::LOCALHOST,route.port)).await?;
  let report=dir.join("state/endpoint");
@@ -237,5 +240,6 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr)->Result<()>{
  }
  }
 }
+
 
 

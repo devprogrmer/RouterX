@@ -69,7 +69,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         for enable in changes.try_iter().take(4){
             allowed=if enable{candidate}else{None};
         }
-        bridge::Session::reconcile(&mut endpoint,root,allowed.map(|(_,revision)|revision));
+        bridge::Session::reconcile(&mut endpoint,root,allowed);
         let next=if allowed.is_some(){"requested"}else if candidate.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {
@@ -92,4 +92,5 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     status(ServiceState::Stopped, ServiceControlAccept::empty())?;
     Ok(())
 }
+
 

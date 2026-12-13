@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "phase": "M6I",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M6I-04",
+  "active_task": "M2-07",
   "branch": "main",
-  "current": "Install local peer database, migrate, verify pinned TLS health and back up on upgrade.",
-  "next_action": "Investigate Desktop failure and hosted restore test.",
-  "last_test": "49104572834 and Windows service passed. Desktop 49104572895 failed.",
+  "current": "Bind WFP admission to the discovered user and application. Verify native UI shutdown after IPC.",
+  "next_action": "Review Android lifecycle, installer, desktop and WFP jobs.",
+  "last_test": "49104572821 passed before SID filter. Desktop close failed 49104572895.",
   "blockers": [
     "SEC-2",
-    "Desktop"
+    "WIN-2"
   ],
   "updated_at": "2026-12-13"
 }

@@ -6,4 +6,6 @@ fn main() {
         .compile("rxwfp");
     println!("cargo:rustc-link-lib=fwpuclnt");
     println!("cargo:rustc-link-lib=ole32");
+    println!("cargo:rustc-link-lib=advapi32");
 }
+

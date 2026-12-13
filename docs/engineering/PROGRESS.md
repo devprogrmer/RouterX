@@ -43,3 +43,4 @@
 - Added reproducible 64, 256 and maximum-payload comparison with loss, reorder, duplicates and shared-failure cases. Control and packet policy limits remain enforced.
 - Hosted managed link, mobile metrics and synthetic framing matrix passed. Feed coincident QUIC loss into both FEC senders.
 - Native provision platform uses local peer auth and systemd service identity. Hosted restore check includes data and schema.
+- Match authorization at ALE by signed executable and primary process user. A mismatched live process must fail gate creation.

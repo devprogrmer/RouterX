@@ -8,7 +8,7 @@ use std::{
 };
 
 unsafe extern "C" {
-    fn rx_open(path: *const u16, port: u16, output: *mut *mut c_void) -> u32;
+    fn rx_open(path: *const u16, port: u16, pid: u32, output: *mut *mut c_void) -> u32;
     fn rx_close(engine: *mut c_void);
 }
 pub struct Gate {
@@ -16,7 +16,7 @@ pub struct Gate {
     _image: File,
 }
 impl Gate {
-    pub fn open(root: &Path, port: u16) -> io::Result<Self> {
+    pub fn open(root: &Path, port: u16, pid: u32) -> io::Result<Self> {
         let denied = || io::Error::other("invalid local admission");
         let policy = Profile::load(root).ok_or_else(denied)?;
         if port < 1024 {
@@ -35,7 +35,7 @@ impl Gate {
         let mut engine = std::ptr::null_mut();
         // SAFETY: name is NUL terminated. The synchronous SDK call copies each
         // filter and returns one owned engine handle through a valid out parameter.
-        let status = unsafe { rx_open(name.as_ptr(), port, &mut engine) };
+        let status = unsafe { rx_open(name.as_ptr(), port, pid, &mut engine) };
         if status != 0 {
             return Err(io::Error::from_raw_os_error(status as i32));
         }
@@ -51,3 +51,4 @@ impl Drop for Gate {
         unsafe { rx_close(self.engine) }
     }
 }
+

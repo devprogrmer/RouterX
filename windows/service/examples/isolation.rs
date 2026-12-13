@@ -41,10 +41,15 @@ fn main() {
     let approved = dir.join("fixture.exe");
     let other = dir.join("other/fixture.exe");
     probe(&other, true, port);
-    let gate = wfp::Gate::open(dir, port).unwrap();
+    assert!(wfp::Gate::open(dir, port, std::process::id()).is_err());
+    let mut game = Command::new(&approved).spawn().unwrap();
+    let gate = wfp::Gate::open(dir, port, game.id()).unwrap();
     probe(&approved, true, port);
     probe(&other, false, port);
     probe(&other, true, port + 1);
     drop(gate);
+    game.kill().unwrap();
+    game.wait().unwrap();
     probe(&other, true, port);
 }
+

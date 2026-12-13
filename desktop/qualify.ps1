@@ -27,8 +27,11 @@ try {
         if ($client.MainWindowTitle -eq 'RouterX') {break}
     }
     if ($client.MainWindowTitle -ne 'RouterX') {throw 'Window missing'}
-    Write-Host 'Native window opened'
-    if (!$client.CloseMainWindow() -or !$client.WaitForExit(15000)) {throw 'Graceful close failed'}
+    Write-Host 'React and native IPC ready'
+    if (!$client.CloseMainWindow()) {throw 'Window rejected WM_CLOSE'}
+    if (!$client.WaitForExit(15000)) {throw 'Process survived WM_CLOSE'}
+    if ($client.ExitCode -ne 0) {throw 'Nonzero desktop exit code'}
+    Write-Host 'Desktop closed cleanly'
 } finally {
     if (!$client.HasExited) {Stop-Process -InputObject $client}
 }
@@ -41,4 +44,5 @@ for ($i=0; $i -lt 40; $i++){
 }
 if ($i -eq 40 -or (Test-Path "$dir\routerx-service.exe") -or (Test-Path "$dir\state\discovery")) {throw "Incomplete service removal"}
 Write-Host "Service registration, binary integrity, restart and removal verified"
+
 
