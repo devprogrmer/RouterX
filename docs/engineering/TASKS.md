@@ -49,3 +49,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6Q-01 in_progress, seeded repair and duplicate cost matrix on optimized hosted build.
 - M6I-03, M4-02 and M6Q-01 verified at recorded boundaries. M3A-04 in_progress for repeated common loss.
 - M4-03 in_progress, reactivation and active profile withdrawal, equal-height metric tiles.
+- M3A-04 transport tests passed. M6I-04 in_progress, managed PostgreSQL, upgrade backup and TLS health gate.

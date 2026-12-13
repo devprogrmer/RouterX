@@ -1,7 +1,7 @@
-# Handover · main · M4-03
+# Handover · main · M6I-04
 
-Check Android reactivation and signed profile withdrawal while connected.
+Install local peer database, migrate, verify pinned TLS health and back up on upgrade.
 
-Next: Inspect hosted Android, Windows and transport regressions.
+Next: Investigate Desktop failure and hosted restore test.
 
-49104139608 managed node, 49103787148 mobile metrics passed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49104572834 and Windows service passed. Desktop 49104572895 failed. See TEST_RESULTS.md. Compare git status -sb and git log with the ignored local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

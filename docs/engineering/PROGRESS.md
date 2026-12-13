@@ -42,3 +42,4 @@
 - Added one-second native metric publication, clearing readings at disconnect. Emulator checks five actual outgoing and returning application datagrams and captures Persian and English states.
 - Added reproducible 64, 256 and maximum-payload comparison with loss, reorder, duplicates and shared-failure cases. Control and packet policy limits remain enforced.
 - Hosted managed link, mobile metrics and synthetic framing matrix passed. Feed coincident QUIC loss into both FEC senders.
+- Native provision platform uses local peer auth and systemd service identity. Hosted restore check includes data and schema.

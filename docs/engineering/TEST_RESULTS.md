@@ -50,3 +50,4 @@ No workflows existed on discovery. Local inspection is not product verification.
 - 49103787148 b1fa4f3 passed Android native APK/AAB, emulator 5 sent and 5 received, exclusion and disconnect. Reviewed both language captures. RTT is to relay only.
 - 49103960105 cb42684 optimized framing harness passed. Across 64/256/1148 B, independent repair delivered 40000/40000 versus 37500 common loss, zero duplicates delivered. At 256 B, 2660000 extra repair bytes over 10560000 framed. Four-frame group p50/p95/p99 931/961/992 ns. Process 0.13 s user, 2720 KiB peak RSS. Synthetic loss, excludes crypto and network.
 - 49104139608 log confirms namespace isolation, idempotent install, MTU drift repair, central quarantine and cleanup. 24/24 reconnect regression passed.
+- e25f7a7 49104572834 hosted Transport, 49104572821 Windows service, 49104572864 benchmark passed. Desktop 49104572895 failed, investigating.

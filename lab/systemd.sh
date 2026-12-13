@@ -102,6 +102,27 @@ run_installer uninstall platform
 if systemctl is-active --quiet routerx-platform || sudo test -e /etc/systemd/system/routerx-platform.service; then exit 1; fi
 echo 'PostgreSQL bootstrap, operator recovery file, systemd platform install, verified TLS health, upgrade and removal passed'
 
+# Exercise automatic peer provisioning from a clean host, then verify the
+# pre-upgrade dump in another PostgreSQL database on this disposable VM.
+sudo mv /etc/routerx/platform/database "$work/external-db"
+must_reject provision platform "$work/good" "$next"
+if sudo test -e /etc/routerx/platform/database; then exit 1;fi
+run_installer provision platform "$work/good" "$GITHUB_SHA"
+probe_platform
+pid=$(systemctl show -p MainPID --value routerx-platform)
+run_installer provision platform "$work/good" "$GITHUB_SHA"
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-platform)" ]]
+sudo -u postgres psql -d routerx_platform -v ON_ERROR_STOP=1 -c 'CREATE TABLE restore_marker AS SELECT 73 AS value'
+run_installer provision platform "$work/upgrade" "$next"
+probe_platform
+backup=$(sudo find /var/backups/routerx -name 'platform-*.dump' -type f)
+[[ $(sudo stat -c %a "$backup") == 600 ]]
+sudo -u postgres createdb routerx_restored
+sudo cat "$backup" | sudo -u postgres pg_restore --exit-on-error --no-owner --dbname=routerx_restored
+[[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT value FROM restore_marker') == 73 ]]
+[[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT max(version) FROM rx_schema') == 1 ]]
+run_installer uninstall platform
+echo 'Managed peer database provision, migration, TLS readiness and verified restore passed'
 # Confirm the installed agent can affect only its dedicated network namespace.
 node="$work/managed"
 mkdir "$node"
@@ -136,3 +157,4 @@ sudo ip netns pids routerx-fabric | xargs -r sudo kill -TERM
 wait "$owner" || [[ $? == 143 ]]
 sudo ip netns del routerx-fabric
 echo 'Managed node verified mTLS assignment, namespace isolation, idempotent install and link cleanup'
+

@@ -1,14 +1,15 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M6I",
   "status": "in_progress",
-  "active_task": "M4-03",
+  "active_task": "M6I-04",
   "branch": "main",
-  "current": "Check Android reactivation and signed profile withdrawal while connected.",
-  "next_action": "Inspect hosted Android, Windows and transport regressions.",
-  "last_test": "49104139608 managed node, 49103787148 mobile metrics passed.",
+  "current": "Install local peer database, migrate, verify pinned TLS health and back up on upgrade.",
+  "next_action": "Investigate Desktop failure and hosted restore test.",
+  "last_test": "49104572834 and Windows service passed. Desktop 49104572895 failed.",
   "blockers": [
-    "SEC-2"
+    "SEC-2",
+    "Desktop"
   ],
   "updated_at": "2026-12-13"
 }

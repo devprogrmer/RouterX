@@ -51,6 +51,9 @@ func unit(role, base string, addr netip.AddrPort) []byte {
  b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nRuntimeDirectory=routerx-node-agent\nRuntimeDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
  fmt.Fprintf(&b,"ExecStart=%s/current/routerx-node-agent %%d /var/lib/routerx-node-agent --managed\n",base)
  }else{
+ if role=="platform" {
+  fmt.Fprintf(&b,"ExecStartPre=%s/current/routerx-platform migrate %%d\n",base)
+ }
  fmt.Fprintf(&b, "ExecStart=%s/current/routerx-%s %s %%d\n", base, role, addr)
 	}
  b.WriteString("NoNewPrivileges=yes\nProtectSystem=strict\nProtectHome=yes\nPrivateTmp=yes\nPrivateDevices=yes\nProtectKernelTunables=yes\nProtectControlGroups=yes\nRestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK\nUMask=0077\nLimitNOFILE=8192\nTasksMax=128\nRestart=on-failure\nRestartSec=5\n[Install]\nWantedBy=multi-user.target\n")
@@ -66,7 +69,7 @@ func ctl(args ...string) error {
 
 func run(args []string) error {
 	if len(args) < 2 || roles[args[1]] == nil {
-		return errors.New("expected install|dry-run|uninstall control|relay|platform|node-agent [bundle revision]")
+		return errors.New("expected install|provision|dry-run|uninstall control|relay|platform|node-agent [bundle revision]")
 	}
 	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
 		return errors.New("requires Linux x86_64 root")
@@ -82,7 +85,8 @@ func run(args []string) error {
 		}
 		return err
 	}
-	if args[0] != "install" && args[0] != "uninstall" {
+	managed:=args[0]=="provision" && role=="platform"
+ if args[0] != "install" && args[0] != "uninstall" && !managed {
 		return errors.New("unknown action")
 	}
 	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
@@ -124,7 +128,10 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(base, 0755); err != nil {
+	if managed {
+  if err=provision(old!="");err!=nil{return err}
+ }
+ if err = os.MkdirAll(base, 0755); err != nil {
 		return err
 	}
 	version := fmt.Sprintf("%s-%x", args[3], sha256.Sum256(binary))
@@ -136,9 +143,17 @@ func run(args []string) error {
 	next := unit(role, base, addr)
 	existing, _ := os.ReadFile(exe)
 	if old == version && bytes.Equal(existing, binary) && bytes.Equal(next, before) && ctl("is-active", "--quiet", service) == nil && ctl("is-enabled", "--quiet", service) == nil {
+  if role=="platform"{return healthy(addr)}
 		return nil
 	}
-	if err = atomic(exe, binary, 0755); err != nil {
+	if role=="platform" && old!="" && old!=version {
+  data,e:=bounded(dbFile,1<<20)
+  if e!=nil{return e}
+  if string(data)==peerDSN {
+   if e=backup();e!=nil{return e}
+  }
+ }
+ if err = atomic(exe, binary, 0755); err != nil {
 		return err
 	}
 	if err = switchVersion(base, version); err != nil {
@@ -146,6 +161,7 @@ func run(args []string) error {
 	}
 	if err = atomic(unitPath, next, 0644); err == nil {
 		err = activate(service)
+  if err==nil && role=="platform" {err=healthy(addr)}
 	}
 	if err == nil {
 		return nil
@@ -271,7 +287,8 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 		}
 	}
 	for _, file := range roles[role] {
-		if _, err = bounded(config+"/"+role+"/"+file, 1<<20); err != nil {
+		if args[0]=="provision" && role=="platform" && file=="database" {continue}
+  if _, err = bounded(config+"/"+role+"/"+file, 1<<20); err != nil {
 			return nil, zero, err
 		}
 	}
@@ -297,6 +314,7 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 	}
 	return binary, addr, nil
 }
+
 
 
 
