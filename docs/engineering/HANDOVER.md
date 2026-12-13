@@ -1,7 +1,7 @@
-# Handover · main · M2-13
+# Handover · main · M4-08
 
-Exercise Boost and Disconnect through the installed desktop and the real SCM service using Windows UI Automation.
+Add up to four Android UDP source sockets for the signed destination, with separate relay mappings and a common protected endpoint.
 
-Next: Inspect the installed desktop workflow, then reconcile assurance and package inventory.
+Next: Review both API 35 runs and installed desktop controls. Refresh source assurance and inventory.
 
-Windows service 49169874883 passed IPC identity, revision binding, adaptive relay loss, legacy event isolation and disconnect. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Desktop 49169874860 passed signed control client packaging. M2-13 49170321188 pending. Android single-flow 49145994996 passed. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -70,6 +70,45 @@ pub extern "system" fn Java_net_routerx_mobile_Signed_profile(
     result.ok().flatten().unwrap_or(std::ptr::null_mut())
 }
 
+// Each local UDP source port owns a separate authenticated QUIC connection.
+// All connections share the one protected endpoint, including during rebind.
+const SLOTS: usize = 4;
+type Paths = [Option<quinn::Connection>; SLOTS];
+
+async fn receive(paths: &Paths, slot: usize) -> (usize, Option<Vec<u8>>) {
+    let Some(connection) = &paths[slot] else {
+        return std::future::pending().await;
+    };
+    let reply = connection.read_datagram().await.ok();
+    (slot, reply.map(|bytes| bytes.to_vec()))
+}
+
+async fn next_reply(paths: &Paths) -> (usize, Option<Vec<u8>>) {
+    tokio::select! {
+        r=receive(paths,0)=>r,
+        r=receive(paths,1)=>r,
+        r=receive(paths,2)=>r,
+        r=receive(paths,3)=>r,
+    }
+}
+
+fn classify<'a>(
+    flows: &mut [Option<Flow>; SLOTS],
+    game: SocketAddr,
+    packet: &'a [u8],
+) -> Option<(usize, &'a [u8])> {
+    for (slot, flow) in flows.iter_mut().enumerate() {
+        if let Some(data) = flow.as_mut().and_then(|f| f.outbound(packet)) {
+            return Some((slot, data));
+        }
+    }
+    let slot = flows.iter().position(Option::is_none)?;
+    let mut flow = Flow::new(game)?;
+    let data = flow.outbound(packet)?;
+    flows[slot] = Some(flow);
+    Some((slot, data))
+}
+
 fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Result<()> {
     let checked = profile(&dir)?;
     if checked != expected {
@@ -105,7 +144,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     let tun = unsafe { File::from_raw_fd(fd) };
     runtime.block_on(async{
         let device=AsyncFd::new(tun)?;
-        let mut flow=Flow::new(game).ok_or("invalid tuple")?;
+        let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
+        let mut paths:Paths=[Some(conn),None,None,None];
+        let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;
@@ -133,8 +174,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         }
                     }
                     if published.is_none_or(|last:std::time::Instant|last.elapsed()>=interval){
+                        let Some(conn)=paths.iter().flatten().next() else {continue};
                         let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
-                        let sample=routerx_core::continuity::reading(&conn);
+                        let sample=routerx_core::continuity::reading(conn);
                         let delta=match (previous,sample) {
                             (Some([id,before,count,_]),Some([next,after,n,_])) if id==next && n>count => after.abs_diff(before) as i64,
                             _=>-1,
@@ -151,12 +193,46 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     let Ok(n)=guard.try_io(|d|d.get_ref().read(&mut buffer))else{continue};
                     let n=n?;
                     if n==0{ return Err("tun closed".into()) }
-                    if let Some(data)=flow.outbound(&buffer[..n]){conn.send_datagram(data.to_vec().into())?;sent+=1;}
+                    // Existing sessions keep forwarding while another socket authenticates.
+                    let free=flows.iter().position(Option::is_none);
+                    let Some((slot,data))=classify(&mut flows,game,&buffer[..n]) else {continue};
+                    if let Some(path)=&paths[slot]{
+                        path.send_datagram(data.to_vec().into())?;
+                        sent+=1;
+                    }else if free==Some(slot){
+                        let connect=endpoint.connect(relay,fields[5])?;
+                        let first=data.to_vec();
+                        let created=std::time::Instant::now();
+                        opening.spawn(async move{
+                            let path=tokio::time::timeout(Duration::from_secs(3),connect).await.ok().and_then(|r|r.ok());
+                            (slot,path,created,first)
+                        });
+                    }
                 }
-                packet=conn.read_datagram()=>{
-                    let bytes=packet?;
+                ready=opening.join_next(),if !opening.is_empty()=>{
+                    let (slot,path,created,first)=ready.ok_or("missing connection")??;
+                    if let Some(path)=path{
+                        // Hold at most one initial packet. Never replay a handshake backlog.
+                        if created.elapsed()<=Duration::from_millis(500) && Grant::now()<expires
+                            && env.call_method(svc,"keepRunning","()Z",&[])?.z()? {
+                            path.send_datagram(first.into())?;
+                            sent+=1;
+                        }
+                        paths[slot]=Some(path);
+                    }else{
+                        flows[slot]=None;
+                        if paths.iter().all(Option::is_none) && opening.is_empty(){return Err("relay unavailable".into())}
+                    }
+                }
+                (slot,reply)=next_reply(&paths)=>{
+                    let Some(bytes)=reply else {
+                        paths[slot]=None;
+                        flows[slot]=None;
+                        if paths.iter().all(Option::is_none) && opening.is_empty(){return Err("relay closed".into())}
+                        continue;
+                    };
                     if bytes.len()>MAX_PACKET{continue}
-                    if let Some(ip)=flow.inbound(&bytes){
+                    if let Some(ip)=flows[slot].as_ref().and_then(|flow|flow.inbound(&bytes)){
                         match device.get_ref().write(&ip){
                             Ok(n) if n==ip.len()=>{received+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
                             Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>continue,

@@ -77,3 +77,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - CP-2 complete. M2-11 in progress for signed Windows loopback family selection, real TCP and UDP IPv6 endpoints, and adaptive dual to single path acceptance through SCM.
 - M2-11 service acceptance passed. M2-12 in progress for logon-bound local desktop commands, stale grant rejection, verified peer PID and explicit disconnect.
 - M2-12 passed 49169874883. M2-13 in progress. Drive the installed WebView2 controls through Windows UI Automation with an ephemeral relay and game.
+- M4-08 in progress. Require four distinct egress mappings retained across protected socket replacement, correct delivery despite reordered replies, fifth socket and excluded package denied on both families.

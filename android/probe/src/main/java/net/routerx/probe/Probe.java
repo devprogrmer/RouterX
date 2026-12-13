@@ -22,25 +22,44 @@ public class Probe extends Activity {
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         new Thread(() -> {
             String result;
-            try (DatagramSocket socket = new DatagramSocket()) {
-                socket.connect(InetAddress.getByName(ipv6 ? "2001:db8:90::2" : "192.0.2.1"),49100);
-                socket.setSoTimeout(2000);
+            try (DatagramSocket first = new DatagramSocket();
+                 DatagramSocket second = new DatagramSocket();
+                 DatagramSocket third = new DatagramSocket();
+                 DatagramSocket fourth = new DatagramSocket();
+                 DatagramSocket extra = new DatagramSocket()) {
+                DatagramSocket[] sockets={first,second,third,fourth};
+                InetAddress destination=InetAddress.getByName(ipv6 ? "2001:db8:90::2" : "192.0.2.1");
+                for (DatagramSocket socket : sockets) {
+                    socket.connect(destination,49100);
+                    socket.setSoTimeout(3000);
+                }
                 for (int i=0;i<10;i++) {
                     if (i==5) {
-                        
-                        runOnUiThread(() -> view.setText("Received five echoes"));
-                        
+                        // A fifth socket must not displace a live flow or reach the origin.
+                        extra.connect(destination,49100);
+                        extra.setSoTimeout(350);
+                        extra.send(new DatagramPacket(new byte[]{1},1));
+                        try {
+                            extra.receive(new DatagramPacket(new byte[64],64));
+                            throw new IllegalStateException("Exceeded flow cap");
+                        } catch (SocketTimeoutException expected) { }
+                        runOnUiThread(() -> view.setText("Four flows at five echoes each"));
                         if (!resume.await(40,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("migration timeout");
                     }
-                    byte[] data=(getPackageName()+"-"+i).getBytes(StandardCharsets.US_ASCII);
-                    socket.send(new DatagramPacket(data,data.length));
-                    DatagramPacket reply=new DatagramPacket(new byte[256],256);
-                    socket.receive(reply);
-                    if (!Arrays.equals(data,Arrays.copyOf(reply.getData(),reply.getLength()))) {
-                        throw new IllegalStateException("mismatched reply");
+                    byte[][] payload=new byte[sockets.length][];
+                    for (int k=0;k<sockets.length;k++) {
+                        payload[k]=(getPackageName()+"-"+k+"-"+i).getBytes(StandardCharsets.US_ASCII);
+                        sockets[k].send(new DatagramPacket(payload[k],payload[k].length));
+                    }
+                    for (int k=sockets.length-1;k>=0;k--) {
+                        DatagramPacket reply=new DatagramPacket(new byte[256],256);
+                        sockets[k].receive(reply);
+                        if (!Arrays.equals(payload[k],Arrays.copyOf(reply.getData(),reply.getLength()))) {
+                            throw new IllegalStateException("mismatched reply");
+                        }
                     }
                 }
-                result="Received ten echoes";
+                result="Four flows at ten echoes each";
             } catch (Exception e) {
                 result="No relay response";
             }
