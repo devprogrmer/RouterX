@@ -1,7 +1,7 @@
-# Handover · main · M2-15
+# Handover · main · M2-16
 
-Windows crash recovery is verified. Next exercise repeated NSIS installation over a stopped machine-wide service and validate stale-state removal.
+Completed same-version repair, service crash recovery and explicit QUIC teardown. Windows transparent redirection still requires a signed driver and authorized device checks.
 
-Next: Test installer repair on a disposable standard hosted runner. Preserve independent verification of explicit connect, disconnect and uninstall.
+Next: Qualify cross-version Windows upgrades and failure rollback using separate engineering installers in disposable Actions. Preserve protected state and verify recovery without resuming an old game session.
 
-Windows service 49327981798, desktop 49327981837, inventory 49329202325 artifact 16776047304 passed. SEC-2 remains open on 49328616865. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+9c00256 Desktop 49332182172 and inventory 49333186917 artifact 16778511552 passed. Full source advisory gate 49332489735 still fails SEC-2. See QUALIFICATION.md. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
