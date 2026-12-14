@@ -7,20 +7,33 @@ $dir=Join-Path $env:ProgramFiles RouterX
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
 $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
+function Get-BundledDesktopHash([string]$Bundle,[string]$Folder) {
+    # Inspect the final NSIS payload independently of the installed files.
+    # The bundler patches routerx.exe during packaging.
+    $extract=Join-Path $prior $Folder
+    New-Item -ItemType Directory -Path $extract | Out-Null
+    & 7z.exe e $Bundle '-r' 'routerx.exe' 'routerx-service.exe' "-o$extract" -aou -y | Out-Host
+    if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem -LiteralPath $extract -File).Count -ne 2) {throw 'Invalid NSIS payload'}
+    if ((Get-FileHash "$extract\routerx-service.exe").Hash -ne (Get-FileHash src-tauri/routerx-service.exe).Hash) {throw 'Unexpected embedded service'}
+    $hash=(Get-FileHash "$extract\routerx.exe").Hash
+    Write-Host "Verified $Folder service and extracted desktop SHA-256 $hash"
+    return $hash
+}
 $old=@{
     Installer="$prior\baseline.exe"
     InstallerHash=(Get-FileHash "$prior\baseline.exe").Hash
-    AppHash=(Get-Content "$prior\app.sha256" -Raw).Trim()
+    AppHash=Get-BundledDesktopHash "$prior\baseline.exe" 'old'
     ServiceHash=(Get-FileHash src-tauri/routerx-service.exe).Hash
     Version='0.0.0'
 }
 $new=@{
     Installer=$installer.FullName
     InstallerHash=(Get-FileHash $installer.FullName).Hash
-    AppHash=(Get-FileHash src-tauri/target/release/routerx.exe).Hash
+    AppHash=Get-BundledDesktopHash $installer.FullName 'candidate'
     ServiceHash=$old.ServiceHash
     Version=(Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
 }
+if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}
 if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}

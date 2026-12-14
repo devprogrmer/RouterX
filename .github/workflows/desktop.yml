@@ -67,7 +67,6 @@ jobs:
           $baseline=@(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)
           if ($baseline.Count -ne 1) {throw 'Unexpected predecessor bundle count'}
           Move-Item -LiteralPath $baseline[0].FullName -Destination "$prior\baseline.exe"
-          (Get-FileHash src-tauri/target/release/routerx.exe).Hash | Set-Content "$prior\app.sha256"
       - run: npm run tauri -- build --bundles nsis -- --locked
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
       - name: Create temporary relay identity for installed client acceptance
