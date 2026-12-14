@@ -11,13 +11,42 @@ $exe=Join-Path $dir 'routerx.exe'
 $service=Get-Service RouterXService
 if ($service.Status -ne "Running") {throw "Service offline after setup"}
 if ((Get-FileHash "$dir\routerx-service.exe").Hash -ne (Get-FileHash src-tauri/routerx-service.exe).Hash) {throw "Service image mismatch"}
+# Same-version maintenance on the new disposable machine-wide install.
+$service.Dispose()
+Stop-Service RouterXService
+Start-Sleep -Seconds 4
+if ((Get-Service RouterXService).Status -ne 'Stopped') {throw 'Intentional stop triggered recovery'}
+# Keep the original directory intact. Registration must reject a non-directory,
+# and then recreate genuinely missing state even when SCM already knows us.
+Rename-Item -LiteralPath "$dir\state" -NewName 'original-state'
+Set-Content -LiteralPath "$dir\state" -Value 'invalid state path'
+$bad=Start-Process $exe -ArgumentList '--register-service' -PassThru -WindowStyle Hidden -Wait
+if (!$bad.ExitCode -or (Get-Service RouterXService).Status -ne 'Stopped') {throw 'Unsafe state path accepted'}
+Rename-Item -LiteralPath "$dir\state" -NewName 'invalid-state'
+$repair=Start-Process $exe -ArgumentList '--register-service' -PassThru -WindowStyle Hidden -Wait
+if ($repair.ExitCode -or !(Test-Path "$dir\state" -PathType Container)) {throw 'State directory not repaired'}
+Stop-Service RouterXService
+Set-Content "$dir\state\route" 'requested'
+Set-Content "$dir\state\endpoint" 'ready'
+Set-Content "$dir\state\metrics" '0 42000 0 0'
+Set-Content "$dir\state\target" 'stale'
+Move-Item -LiteralPath "$dir\routerx-service.exe" -Destination "$env:RUNNER_TEMP\rx-installer\previous-service.exe"
+$setup=Start-Process $installer.FullName -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+if ($setup.ExitCode -or (Get-Service RouterXService).Status -ne 'Running') {throw 'NSIS repair failed'}
+if ((Get-FileHash "$dir\routerx-service.exe").Hash -ne (Get-FileHash src-tauri/routerx-service.exe).Hash) {throw 'Repaired image mismatch'}
+for ($i=0; $i -lt 32; $i++) {
+    if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'inactive') {break}
+    Start-Sleep -Milliseconds 250
+}
+if ($i -eq 32 -or (Test-Path "$dir\state\metrics") -or (Test-Path "$dir\state\endpoint") -or
+    (Test-Path "$dir\state\target")) {throw 'Unexpected consent or stale reports after repair'}
+Write-Host 'Intentional stop, malformed state refusal, missing state repair and NSIS image restoration verified'
 Restart-Service RouterXService
 for ($i=0; $i -lt 50; $i++){
     if ((Get-Content "$dir\state\discovery" -Raw -ErrorAction SilentlyContinue) -eq "idle") {break}
     Start-Sleep -Milliseconds 250
 }
 if ($i -eq 50) {throw "Service report missing after restart"}
-$service.Dispose()
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
 $client=Start-Process $exe -PassThru -WindowStyle Normal
 try {

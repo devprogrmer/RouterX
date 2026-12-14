@@ -39,6 +39,26 @@ fn configure_recovery(service:&Service)->Result<()> {
     Ok(())
 }
 
+// Registration is also the repair path when an existing service lost its
+// reports directory. Never follow a state junction or a redirected executable.
+fn prepare_install(root:&Path,exe:&Path)->Result<()> {
+    let image=std::fs::symlink_metadata(exe)?;
+    if !image.is_file() || image.file_attributes() & 0x400 != 0 {
+        return Err("invalid service image".into());
+    }
+    let state=root.join("state");
+    match std::fs::create_dir(&state) {
+        Ok(())=>{},
+        Err(e) if e.kind()==io::ErrorKind::AlreadyExists=>{},
+        Err(e)=>return Err(e.into()),
+    }
+    let directory=std::fs::symlink_metadata(&state)?;
+    if !directory.is_dir() || directory.file_attributes() & 0x400 != 0 {
+        return Err("invalid state directory".into());
+    }
+    Ok(())
+}
+
 pub fn manage(action:&str)->Result<()> {
  let root=std::env::current_exe()?.parent().ok_or("missing install root")?.to_owned();
  let trusted=std::path::PathBuf::from(std::env::var_os("ProgramW6432").ok_or("64 bit installation required")?).join("RouterX");
@@ -52,12 +72,12 @@ pub fn manage(action:&str)->Result<()> {
  Ok(s)=>{
  let config=s.query_config()?;
  if Path::new(config.executable_path.to_str().ok_or("invalid path")?.trim_matches('"'))!=exe{return Err("foreign service".into())}
+ if action=="--register-service"{prepare_install(&root,&exe)?;}
  s
  }
  Err(windows_service::Error::Winapi(e)) if e.raw_os_error()==Some(1060)=>{
  if action!="--register-service"{return Ok(())}
- if !exe.is_file() || std::fs::symlink_metadata(&exe)?.file_attributes() & 0x400 != 0{return Err("missing service image".into())}
- std::fs::create_dir_all(root.join("state"))?;
+ prepare_install(&root,&exe)?;
  fresh=true;
  scm.create_service(&ServiceInfo{
  name:OsString::from(NAME),display_name:OsString::from("RouterX Game Network"),

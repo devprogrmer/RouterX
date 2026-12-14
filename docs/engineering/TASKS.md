@@ -87,3 +87,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-09 passed 49172961450. M2-14 in progress for service crash recovery with fresh consent.
 - M2-14 test unplanned service process loss after a real UDP response. Require a new service process without inherited authorization, then a fresh connection and explicit disconnect.
 - M2-14 passed 49327981837. M2-15 repeated NSIS installation and repair pending.
+- Validate machine-wide repair when an existing registration loses state or executable. Reject a file in place of state. Verify a normal stop is respected and stale consent is cleared.
