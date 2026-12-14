@@ -3,7 +3,7 @@
 use std::os::windows::fs::MetadataExt;
 use std::{path::Path,ffi::OsString,time::Duration,io};
 use windows_service::{
- service::{Service,ServiceAccess,ServiceInfo,ServiceState,ServiceType,ServiceErrorControl,ServiceStartType},
+ service::{ServiceAction,ServiceActionType,ServiceFailureActions,ServiceFailureResetPeriod,Service,ServiceAccess,ServiceInfo,ServiceState,ServiceType,ServiceErrorControl,ServiceStartType},
  service_manager::{ServiceManager,ServiceManagerAccess}
 };
 
@@ -18,13 +18,35 @@ fn wait(s:&Service,expected:ServiceState)->Result<()> {
  Err(io::Error::other("service state timeout").into())
 }
 
+// Unexpected process exits only. Two attempts in a burst, then stop until
+// operator intervention. This never executes a command or reboots the machine.
+fn configure_recovery(service:&Service)->Result<()> {
+    let restart=|seconds| ServiceAction{
+        action_type:ServiceActionType::Restart,
+        delay:Duration::from_secs(seconds),
+    };
+    service.update_failure_actions(ServiceFailureActions{
+        reset_period:ServiceFailureResetPeriod::After(Duration::from_secs(3600)),
+        reboot_msg:None,
+        command:None,
+        actions:Some(vec![
+            restart(3),
+            restart(15),
+            ServiceAction{action_type:ServiceActionType::None,delay:Duration::ZERO},
+        ]),
+    })?;
+    service.set_failure_actions_on_non_crash_failures(false)?;
+    Ok(())
+}
+
 pub fn manage(action:&str)->Result<()> {
  let root=std::env::current_exe()?.parent().ok_or("missing install root")?.to_owned();
  let trusted=std::path::PathBuf::from(std::env::var_os("ProgramW6432").ok_or("64 bit installation required")?).join("RouterX");
  if root!=trusted || std::fs::symlink_metadata(&root)?.file_attributes() & 0x400 != 0{return Err("unexpected location".into())}
  let exe=root.join("routerx-service.exe");
  let scm=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT|ServiceManagerAccess::CREATE_SERVICE)?;
- let access=ServiceAccess::QUERY_STATUS|ServiceAccess::QUERY_CONFIG|ServiceAccess::START|ServiceAccess::STOP|ServiceAccess::DELETE;
+ let mut access=ServiceAccess::QUERY_STATUS|ServiceAccess::QUERY_CONFIG|ServiceAccess::START|ServiceAccess::STOP|ServiceAccess::DELETE;
+ if action=="--register-service"{access|=ServiceAccess::CHANGE_CONFIG;}
  let mut fresh=false;
  let service=match scm.open_service(NAME,access){
  Ok(s)=>{
@@ -48,6 +70,10 @@ pub fn manage(action:&str)->Result<()> {
  };
  match action {
  "--register-service"=>{
+ if let Err(error)=configure_recovery(&service) {
+    if fresh {let _=service.delete();}
+    return Err(error);
+ }
  if service.query_status()?.current_state==ServiceState::Running{return Ok(())}
  let result=service.start::<&str>(&[]).map_err(Into::into).and_then(|_|wait(&service,ServiceState::Running));
  if result.is_err() && fresh {let _=service.stop();let _=service.delete();}

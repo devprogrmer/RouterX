@@ -48,6 +48,21 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let exe = std::env::current_exe()?;
     let root = exe.parent().ok_or("missing installation directory")?;
     let report = root.join("state").join("discovery");
+    // A hard process exit bypasses Drop. Clear all volatile state before
+    // SCM reports Running. Never restore a previously requested route.
+    for name in ["discovery","target","route","metrics","endpoint"] {
+        let path=root.join("state").join(name);
+        for attempt in 0..=10 {
+            match fs::remove_file(&path) {
+                Ok(())=>break,
+                Err(e) if e.kind()==std::io::ErrorKind::NotFound=>break,
+                Err(e) if attempt<10 && matches!(e.raw_os_error(),Some(32|33))=>{
+                    std::thread::sleep(Duration::from_millis(25));
+                }
+                Err(e)=>return Err(e.into()),
+            }
+        }
+    }
     let mut detector = Discovery::default();
     status(
         ServiceState::Running,
@@ -58,11 +73,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut allowed=None;
     let mut channel:Option<channel::Channel>=None;
     let target=root.join("state/target");
-    let _=fs::remove_file(&target);
     let route=root.join("state/route");
     let mut last_route="";
-    let _ = fs::remove_file(root.join("state/metrics"));
-    let _ = fs::remove_file(root.join("state/endpoint"));
     loop {
         let found = detector.detected(root);
         let candidate=found.and_then(|pid|bridge::approval(root).map(|id|(pid,id)));

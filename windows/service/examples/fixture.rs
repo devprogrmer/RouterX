@@ -61,9 +61,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
+    let recover=mode=="recover";
     let disconnect=mode=="disconnect";
     let (mode,v6)=match mode {
-        "disconnect"=>("udp",false),
+        "disconnect"|"recover"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "adaptive6"=>("adaptive",true),
@@ -188,6 +189,15 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 data.clear();
                 source.read_to_end(&mut data).await.unwrap();
                 assert_eq!(data, b"response");
+            }
+            if recover{
+                fs::write(dir.join("state/active-before-crash"),b"1").unwrap();
+                while !dir.join("state/recovery-checked").exists(){
+                    sleep(Duration::from_millis(100)).await;
+                }
+                assert!(dir.join("route.signed").exists());
+                assert!(!ready.exists());
+                assert!(!metrics.exists());
             }
             if disconnect{
                 fs::write(dir.join("state/echoed"),b"1").unwrap();

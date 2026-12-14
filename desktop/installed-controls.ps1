@@ -28,23 +28,66 @@ function Invoke-DesktopButton([string]$Label) {
 Invoke-DesktopButton 'English'
 Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\client","$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
 Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
-$game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),'disconnect') -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
-try {
-    # Keep a process handle available for Windows PowerShell exit-code collection.
-    $null = $game.Handle
-    Invoke-DesktopButton 'Boost game'
-    for ($i=0; $i -lt 40; $i++) {
-        if (Test-Path "$dir\state\echoed") {break}
-        if ($game.HasExited) {throw 'Game stopped before echo'}
+function Assert-RouteRecovery {
+    $record=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+    if ($record.State -ne 'Running' -or $record.ProcessId -le 4) {throw 'RouterX is offline'}
+    $process=Get-Process -Id $record.ProcessId
+    $null=$process.Handle
+    if ($process.Path -ne "$dir\routerx-service.exe") {throw 'Refuse to interrupt another service'}
+    if (!(Test-Path "$dir\state\metrics")) {throw 'Missing live telemetry before interruption'}
+    # Terminate only the newly installed fixture service on this disposable VM.
+    $process.Kill()
+    if (!$process.WaitForExit(5000)) {throw 'Service did not exit'}
+    for ($j=0; $j -lt 60; $j++) {
         Start-Sleep -Milliseconds 250
+        $next=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+        if ($next.State -eq 'Running' -and $next.ProcessId -ne $record.ProcessId -and
+            (Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'available') {break}
     }
-    if ($i -eq 40 -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
-    Invoke-DesktopButton 'Disconnect'
-    if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
-    Get-Content "$env:RUNNER_TEMP\game.log"
-    if ((Test-Path "$dir\state\endpoint") -or (Test-Path "$dir\route.signed")) {throw 'Game state survived withdrawal'}
-    Write-Host 'Installed desktop forwarded game traffic and disconnected'
-} finally {
-    if (!$game.HasExited) {Stop-Process -InputObject $game -Force}
-    Get-Content "$env:RUNNER_TEMP\game.err"
+    if ($j -eq 60) {throw 'SCM failed to recover the registered service'}
+    for ($j=0; $j -lt 12; $j++) {
+        if (!(Test-Path "$dir\route.signed") -or (Test-Path "$dir\state\endpoint") -or
+            (Test-Path "$dir\state\metrics") -or (Get-Content "$dir\state\route" -Raw) -ne 'available' -or
+            (Get-Content "$dir\state\discovery" -Raw) -ne "detected $($game.Id)") {
+            throw 'Stale telemetry, lost game or unauthorized listener after recovery'
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    Set-Content "$dir\state\recovery-checked" '1'
+    Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
+}
+
+foreach ($case in 'recover','disconnect') {
+    $marker=if ($case -eq 'recover') {'active-before-crash'} else {'echoed'}
+    $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$case) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
+    try {
+        # Keep a process handle available for Windows PowerShell exit-code collection.
+        $null = $game.Handle
+        for ($j=0; $j -lt 30; $j++) {
+            if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'available') {break}
+            Start-Sleep -Milliseconds 200
+        }
+        if ($j -eq 30) {throw 'Game route missing'}
+        Invoke-DesktopButton 'Boost game'
+        for ($i=0; $i -lt 40; $i++) {
+            if (Test-Path "$dir\state\$marker") {break}
+            if ($game.HasExited) {throw 'Game stopped before echo'}
+            Start-Sleep -Milliseconds 250
+        }
+        if ($i -eq 40 -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
+        if ($case -eq 'recover') {Assert-RouteRecovery}
+        else {Invoke-DesktopButton 'Disconnect'}
+        if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
+        Get-Content "$env:RUNNER_TEMP\game.log"
+        if ((Test-Path "$dir\state\endpoint") -or (Test-Path "$dir\route.signed")) {throw 'Game state survived withdrawal'}
+        if ($case -eq 'disconnect') {Write-Host 'Installed desktop forwarded game traffic and disconnected'}
+        for ($j=0; $j -lt 30; $j++){
+            if ((Get-Content "$dir\state\discovery" -Raw) -eq 'idle') {break}
+            Start-Sleep -Milliseconds 200
+        }
+        if ($j -eq 30) {throw 'Previous game still detected'}
+    } finally {
+        if (!$game.HasExited) {Stop-Process -InputObject $game -Force}
+        Get-Content "$env:RUNNER_TEMP\game.err"
+    }
 }

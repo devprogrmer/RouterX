@@ -85,3 +85,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-08 passed on API 35. Keep startup and radio energy measurements pending before increasing capacity.
 - M7-04 passed. M4-09 in progress for authenticated QUIC teardown evidence on both address families.
 - M4-09 passed 49172961450. M2-14 in progress for service crash recovery with fresh consent.
+- M2-14 test unplanned service process loss after a real UDP response. Require a new service process without inherited authorization, then a fresh connection and explicit disconnect.
