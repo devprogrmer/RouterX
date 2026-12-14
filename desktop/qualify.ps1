@@ -4,8 +4,45 @@ $installer=Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Obj
 $dir=Join-Path $env:ProgramFiles RouterX
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
-$setup=Start-Process $installer.FullName -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
-if ($setup.ExitCode) {throw 'Installer failed'}
+$prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
+$old=@{
+    Installer="$prior\baseline.exe"
+    InstallerHash=(Get-FileHash "$prior\baseline.exe").Hash
+    AppHash=(Get-Content "$prior\app.sha256" -Raw).Trim()
+    ServiceHash=(Get-FileHash src-tauri/routerx-service.exe).Hash
+    Version='0.0.0'
+}
+$new=@{
+    Installer=$installer.FullName
+    InstallerHash=(Get-FileHash $installer.FullName).Hash
+    AppHash=(Get-FileHash src-tauri/target/release/routerx.exe).Hash
+    ServiceHash=$old.ServiceHash
+    Version=(Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+}
+if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
+$setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
+if ($setup.ExitCode) {throw 'Predecessor install failed'}
+Set-Content "$dir\preserve-ci" 'preserved'
+$bad=$new.Clone()
+$bad.InstallerHash='0'*64
+try {
+    ./upgrade.ps1 -Current $old -Candidate $bad
+    throw 'Untrusted installer accepted'
+} catch {
+    if ($_.Exception.Message -ne 'Installer digest mismatch') {throw}
+}
+$bad=$new.Clone()
+$bad.AppHash='0'*64
+try {
+    ./upgrade.ps1 -Current $old -Candidate $bad
+    throw 'Mismatched app accepted'
+} catch {
+    if ($_.Exception.Message -ne 'Upgrade failed (Installed image digest mismatch). Prior installation restored') {throw}
+}
+if ((Get-FileHash "$dir\routerx.exe").Hash -ne $old.AppHash) {throw 'Previous app missing after rollback'}
+Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
+./upgrade.ps1 -Current $old -Candidate $new
+if ((Get-Content "$dir\preserve-ci" -Raw).Trim() -ne 'preserved') {throw 'Protected configuration lost during upgrade'}
 $exe=Join-Path $dir 'routerx.exe'
 
 $service=Get-Service RouterXService
