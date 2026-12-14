@@ -1,6 +1,8 @@
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
-$installer=Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+$candidates=@(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)
+if ($candidates.Count -ne 1) {throw 'Expected exactly one candidate installer'}
+$installer=$candidates[0]
 $dir=Join-Path $env:ProgramFiles RouterX
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
@@ -113,3 +115,6 @@ for ($i=0; $i -lt 40; $i++){
 }
 if ($i -eq 40 -or (Test-Path "$dir\routerx-service.exe") -or (Test-Path "$dir\state\discovery")) {throw "Incomplete service removal"}
 Write-Host "Service registration, binary integrity, restart and removal verified"
+New-Item -ItemType Directory -Path verified | Out-Null
+Copy-Item -LiteralPath $installer.FullName -Destination verified
+if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}

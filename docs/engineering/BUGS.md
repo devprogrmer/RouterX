@@ -43,3 +43,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-5 initial burst passed 49171881343 with all four sessions authenticated before TUN. A bounded deadline can now refuse startup on insufficient relay capacity. Test cold start and cost on physical devices.
 - AND-6 run 49171881343 logged four generic flow errors per family after 40/40 during lifecycle checks. Require evidence for each connection after explicit disconnect and signed profile withdrawal.
 - AND-6 resolved on API 35 in 49172961450. Only an explicit authenticated code zero with the RouterX disconnect reason counts as an orderly UDP release. Other connection errors still propagate.
+- WIN-7 49334907830 had an unexpected second NSIS file after building the predecessor. Isolate cached installers before either build and publish only the verified candidate digest.
