@@ -1,0 +1,131 @@
+{
+  "version": "0.0.1-rc.1",
+  "revision": "c20b4d85832021157b9ac90579a7f653709a9081",
+  "release_qualified": false,
+  "limitations": [
+    "Unsigned engineering bundles",
+    "Field validation incomplete",
+    "Driver compiled without loading",
+    "Independent component builds",
+    "Full source dependency advisory gate failed"
+  ],
+  "runs": {
+    "desktop": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49327981837",
+      "revision": "c20b4d85832021157b9ac90579a7f653709a9081",
+      "result": "success",
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Run npx playwright test",
+        "Create temporary relay identity for installed client acceptance",
+        "Run ./qualify.ps1"
+      ],
+      "artifact": 16776161371,
+      "digest": "sha256:defcb6c5b73c677614460a7c072f461264a80ad9b66e145284bba7e191e85f0e",
+      "files": {
+        "RouterX_0.0.1-rc.1_x64-setup.exe": "2fbc2339878077d0d97124aebeb55b666d1180e56b5c4b953e3dc725fa95c5dd"
+      },
+      "pe_machine": "x86"
+    },
+    "windows": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49327981798",
+      "revision": "c20b4d85832021157b9ac90579a7f653709a9081",
+      "result": "success",
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Run cargo clippy --locked --all-targets -- -D warnings",
+        "Run ./qualify.ps1"
+      ],
+      "artifact": 16776066024,
+      "digest": "sha256:3e9273dee1af970965cf10c821d053e36e9338835b7b9e0f3cd0becf5eae45fb",
+      "files": {
+        "routerx-service.exe": "2e1ae6722f208261db5a20eef8a6d51c2d8492a8174f674a2d7343c528a79e3f"
+      },
+      "pe_machine": "x86_64"
+    },
+    "android": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49172961450",
+      "revision": "cbac1db22100697e8dde814392de154a93a78407",
+      "result": "success",
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Native QUIC adapter",
+        "Compose APK and AAB",
+        "Check packaged native libraries",
+        "Host relay",
+        "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
+      ],
+      "artifact": 16700753415,
+      "digest": "sha256:91ad319e9d058c63cea8b434f1ad8f4097812644993a56f7a20e52fdb7122ab6",
+      "files": {
+        "apk/debug/app-debug.apk": "f86fefbbdc23c4615d10d19371a08c1ed609998105ce257f8e5b0061c3855bf8",
+        "bundle/release/app-release.aab": "a651d4507012fa995d9d508efe94442f7911e885eb28d7b4c4fd7e9d717ab57a"
+      },
+      "jni": {
+        "app-debug.apk": {
+          "lib/arm64-v8a/librouterx_mobile.so": "7ef131462478b465be8079ac1f338995e9d62cb113acaf850ee79e97d5fe4ddc",
+          "lib/x86_64/librouterx_mobile.so": "6ff4078b8dd591a7252ea42d5a2bc10d544e1a82f0a4c97e940889250fc31b14"
+        },
+        "app-release.aab": {
+          "base/lib/arm64-v8a/librouterx_mobile.so": "7ef131462478b465be8079ac1f338995e9d62cb113acaf850ee79e97d5fe4ddc",
+          "base/lib/x86_64/librouterx_mobile.so": "6ff4078b8dd591a7252ea42d5a2bc10d544e1a82f0a4c97e940889250fc31b14"
+        }
+      }
+    },
+    "transport": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49172961576",
+      "revision": "cbac1db22100697e8dde814392de154a93a78407",
+      "result": "success",
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Control, Fabric, catalog and issuer",
+        "Browser against native TLS platform",
+        "Run bash lab/verify.sh",
+        "Assemble unsigned Linux engineering builds"
+      ],
+      "artifact": 16701400950,
+      "digest": "sha256:33de4e8652fe10665080f8e8d4ce9e99ff1161d1f3d3542d575aa7b358b67231",
+      "files": {
+        "routerx-linux-x86_64.tar.gz": "9472ff5584be577eaae9dd4f463ea359b9b3fcfaf318b8897b3d090d11e47879"
+      }
+    },
+    "driver": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49143283579",
+      "revision": "d05b064d4830019bcb1ad37694fd9066e107773f",
+      "result": "success",
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Compile driver and exercise redirect policy without loading the driver",
+        "Validate isolated INF and create unsigned catalog without installation"
+      ]
+    },
+    "benchmark": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49172962206",
+      "revision": "cbac1db22100697e8dde814392de154a93a78407",
+      "result": "success",
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Locked optimized harness",
+        "Measure fixed loss matrix"
+      ]
+    },
+    "assurance": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49328616865",
+      "revision": "c20b4d85832021157b9ac90579a7f653709a9081",
+      "result": "failure",
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Verify scanner distributions",
+        "Check revision history without printing matched content",
+        "Source component and license inventory",
+        "Windows target dependency inventory and advisory gate"
+      ],
+      "full_advisory_scan": "failure",
+      "artifact": 16775896999,
+      "digest": "sha256:6352527dab90efb64117e1f8de2b0423138dfd8e5a0da5a13c9f8312c27f7c5e",
+      "files": {
+        "routerx.cdx.json": "57a7025871e30b512d3e85e15416f15d74bb22aa839c08422642fd3905bff617"
+      }
+    }
+  }
+}

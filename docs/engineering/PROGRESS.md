@@ -68,3 +68,4 @@
 - Installed Windows control actions exercised with a real service and authenticated relay. Desktop and service packaging evidence captured independently.
 - Added signed merchant-bound full reversals with retry handling and subscription recalculation. Player and operator dashboards report the ledger outcome. A disposable authority exercised the native importer through a browser order. No payment network used.
 - Android closes TUN and allows up to one second to transmit explicit close frames. The relay verifies the reason and releases each UDP slot before signaling success in the debug job. Network failure remains distinct from a graceful shutdown.
+- The Windows installer registers crash recovery with two delays of 3 and 15 seconds followed by no further automatic action within a failure burst. On startup the service clears volatile reports before publishing Running. Signed grants alone cannot re-enable forwarding.
