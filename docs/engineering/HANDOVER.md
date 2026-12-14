@@ -1,7 +1,7 @@
-# Handover · main · M4-09
+# Handover · main · M2-14
 
-Check explicit close on Android disconnect and profile withdrawal. The earlier probe passed data forwarding but the relay logged four generic errors per address family after the last echoes.
+Verify automatic recovery of the installed native Windows service after an unexpected exit during game traffic.
 
-Next: Require a clean close per authenticated slot without treating failures as normal. Revalidate affected components and refresh inventory.
+Next: Install bounded SCM recovery, clear stale status before publishing readiness and require fresh player consent after a crash. Verify in NSIS Actions.
 
-Inventory 49172681948 artifact 16700104635 passed on af59ac1 with release_qualified false. SEC-2 open on 49171896234. See TEST_RESULTS.md. Compare git status -sb and git log with the newest captured_at in ignored GIT_CHECKPOINT.json and GIT_CHECKPOINT.pending.json. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Android 49172961450 confirmed authenticated teardown. Inventory 49325833925 artifact 16774479596 checked cbac1db. SEC-2 open on 49172965837. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

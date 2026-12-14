@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M4-09",
+  "active_task": "M2-14",
   "branch": "main",
-  "current": "Check explicit close on Android disconnect and profile withdrawal. The earlier probe passed data forwarding but the relay logged four generic errors per address family after the last echoes.",
-  "next_action": "Require a clean close per authenticated slot without treating failures as normal. Revalidate affected components and refresh inventory.",
-  "last_test": "Inventory 49172681948 artifact 16700104635 passed on af59ac1 with release_qualified false. SEC-2 open on 49171896234.",
+  "current": "Verify automatic recovery of the installed native Windows service after an unexpected exit during game traffic.",
+  "next_action": "Install bounded SCM recovery, clear stale status before publishing readiness and require fresh player consent after a crash. Verify in NSIS Actions.",
+  "last_test": "Android 49172961450 confirmed authenticated teardown. Inventory 49325833925 artifact 16774479596 checked cbac1db. SEC-2 open on 49172965837.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
-    "Physical device trials",
-    "Production integrations"
+    "Payment provider sandbox",
+    "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-14"
 }

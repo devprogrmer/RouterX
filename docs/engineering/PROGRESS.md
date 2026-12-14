@@ -67,3 +67,4 @@
 - Replace unauthenticated SCM boost events with one local named pipe per detected game, restricted to its logon. Validate the installed app path, Windows session, process ID and signed revision. Desktop checks the pipe server against SCM.
 - Installed Windows control actions exercised with a real service and authenticated relay. Desktop and service packaging evidence captured independently.
 - Added signed merchant-bound full reversals with retry handling and subscription recalculation. Player and operator dashboards report the ledger outcome. A disposable authority exercised the native importer through a browser order. No payment network used.
+- Android closes TUN and allows up to one second to transmit explicit close frames. The relay verifies the reason and releases each UDP slot before signaling success in the debug job. Network failure remains distinct from a graceful shutdown.

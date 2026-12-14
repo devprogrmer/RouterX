@@ -84,3 +84,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5C-07 and M5C-08 passed 49171087470 and 49171695337. M7-04 require standard runner labels, successful mandatory job steps and matching artifact revision evidence for component builds.
 - M4-08 passed on API 35. Keep startup and radio energy measurements pending before increasing capacity.
 - M7-04 passed. M4-09 in progress for authenticated QUIC teardown evidence on both address families.
+- M4-09 passed 49172961450. M2-14 in progress for service crash recovery with fresh consent.
