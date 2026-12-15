@@ -72,9 +72,8 @@ test('session report separates recovery gaps, computes percentiles and clears lo
    else await expect(first.getByText((n>11?n-1:n)+' samples',{exact:true})).toBeVisible()
  }
  await expect(first.locator('circle')).toHaveCount(1)
- await expect(first.getByText('10.0 ms')).toBeVisible()
- await expect(first.getByText('19.0 ms')).toBeVisible()
- await expect(first.getByText('0.21%')).toBeVisible()
+ await expect(first.locator('dd')).toHaveText(['10.0 ms','19.0 ms','0.21%'])
+ await expect(first.locator('svg rect')).toHaveCount(20)
  await expect(page.getByRole('region',{name:'Relay measurements'})).toHaveCount(0)
  await page.screenshot({path:'screenshots/report.png',fullPage:true})
  await page.getByText('فارسی').click()
