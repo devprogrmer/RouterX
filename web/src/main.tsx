@@ -21,7 +21,17 @@ const fields:Record<string,string>={
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
+ prior:'وزن قبلی',affected:'مسیر تحت تأثیر',reason:'پیشنهاد بررسی',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
+}
+const reviews:Record<string,[string,string]>={
+ primary:['اصلی','Primary'],reserve:['ذخیره','Reserve'],both:['هر دو','Both'],neither:['هیچ‌کدام','Neither'],
+ median:['بررسی میانه تأخیر','Check median latency'],tail:['بررسی جهش‌های تأخیر','Inspect latency spikes'],
+ jitter:['بررسی نوسان تأخیر','Check jitter'],loss:['بررسی اتلاف بسته','Inspect packet loss'],
+ capacity:['بررسی بار مسیر','Review path load'],failures:['بررسی خرابی‌های اخیر','Check recent failures'],
+ incidents:['بررسی اختلال‌های ثبت‌شده','Review incident history'],drift:['تطبیق تنظیمات','Reconcile configuration'],
+ unavailable:['بررسی سلامت هر دو مسیر','Check both paths before use'],stable:['تغییر لازم نیست','No change needed'],
+ severe_loss:['بررسی اتلاف شدید بسته','Investigate severe loss'],saturated:['بررسی افزایش ظرفیت','Review capacity limits']
 }
 type Tab=keyof typeof tabs
 async function api(action:string,body:Input={},serverTime?:(value:number)=>void){
@@ -118,6 +128,10 @@ function App(){
  const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
+   if(tab==='weights'&&(k==='affected'||k==='reason')&&v!=null){
+     const label=reviews[String(v)]
+     return label?label[fa?0:1]:'—'
+   }
    if(k==='renew_until'&&v==null)return t('غیرفعال','Disabled')
    if(["updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
    if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
@@ -177,6 +191,7 @@ function App(){
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
+ {tab==='weights'&&admin&&<p>{t('وزن مسیر اصلی و مهم‌ترین عامل اختلاف امتیاز در زمان تصمیم‌گیری نمایش داده می‌شود. بازگردانی فقط وزن را تغییر می‌دهد.','Primary weights and the leading score difference at decision time. Rollback restores the prior weight and preserves the review.')}</p>}
  {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
  <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>

@@ -72,6 +72,12 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
 	if err != nil {
 		return Weight{}, err
 	}
+ if !undo {
+  reason,e:=advisor.Explain(w)
+  if e!=nil{return Weight{},e}
+  _,e=tx.ExecContext(ctx,"INSERT INTO rx_weight_reviews(revision,prior,affected,reason) VALUES ($1,$2,$3,$4)",next.Revision,prev.Primary,reason.Path,reason.Reason)
+  if e!=nil{return Weight{},e}
+ }
  if undo{
   _,err=tx.ExecContext(ctx,"DELETE FROM rx_route_history WHERE revision=$1",revision)
  }else{

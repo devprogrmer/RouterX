@@ -252,7 +252,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 	if admin {
 		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"
   views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
-		views["weights"] = "SELECT * FROM rx_weights ORDER BY revision DESC LIMIT 50"
+		views["weights"] = "SELECT w.revision,w.pair,r.prior,w.weight,r.affected,r.reason,w.source,w.confidence,w.actor,w.at FROM rx_weights w LEFT JOIN rx_weight_reviews r USING(revision) ORDER BY w.revision DESC LIMIT 50"
 	}
 	out := map[string]json.RawMessage{}
 	for k, q := range views {

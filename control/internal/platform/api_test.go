@@ -111,6 +111,20 @@ func TestPlatformHTTP(t *testing.T) {
 	if applied.Primary != 53 || applied.Source != "deterministic" {
 		t.Fatal(applied)
 	}
+	checkReview:=func(){
+		t.Helper()
+		var result struct{Weights []struct{
+			Revision int64
+			Prior int
+			Affected, Reason string
+		}}
+		must(t,json.Unmarshal(call("admin-overview",request{},200),&result))
+		for _,row:=range result.Weights{
+			if row.Revision==applied.Revision && row.Prior==50 && row.Affected=="reserve" && row.Reason=="median"{return}
+		}
+		t.Fatal("expected historical review for reserve latency")
+	}
+	checkReview()
 	call("admin-rollback", p, 403)
 	p.Revision = applied.Revision
 	call("admin-weight", p, 403)
@@ -118,4 +132,5 @@ func TestPlatformHTTP(t *testing.T) {
 	if undo.Primary != 50 || undo.Revision <= p.Revision {
 		t.Fatal(undo)
 	}
+	checkReview()
 }

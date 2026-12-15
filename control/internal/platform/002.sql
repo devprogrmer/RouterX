@@ -27,3 +27,11 @@ CREATE INDEX IF NOT EXISTS rx_history_series ON rx_route_history(pair,primary_tr
 CREATE INDEX IF NOT EXISTS rx_history_cleanup ON rx_route_history(day_utc);
 ALTER TABLE rx_orders ADD COLUMN IF NOT EXISTS reversed timestamptz;
 CREATE INDEX IF NOT EXISTS rx_valid_sales ON rx_orders(account,paid,id) WHERE paid IS NOT NULL AND reversed IS NULL;
+-- Preserve the operator explanation even when a weight is reversed.
+-- Do not retain individual observations or provider output.
+CREATE TABLE IF NOT EXISTS rx_weight_reviews (
+ revision bigint PRIMARY KEY REFERENCES rx_weights(revision) ON DELETE CASCADE,
+ prior int NOT NULL CHECK(prior BETWEEN 20 AND 80),
+ affected text NOT NULL CHECK(affected IN ('primary','reserve','both','neither')),
+ reason text NOT NULL CHECK(reason IN ('median','tail','jitter','loss','capacity','failures','incidents','drift','unavailable','stable','severe_loss','saturated'))
+);

@@ -1,7 +1,7 @@
-# Handover · main · M6-18
+# Handover · main · M5-19
 
-Android sessions survived both idle windows and migration. Exercise signed route inspection, disconnected destinations, link limits and plan expiry. Restore the verified systemd predecessor with its own start budget.
+Windows repeated NSIS rollback passed. Linux interruption, previous TLS health, archive validation, database restore and browser signed-path inspection passed. Added an admin-only explanation of each evaluated weight change.
 
-Next: Review browser and installer acceptance, repeated Windows rollback, then refresh hosted inventory.
+Next: Check Android 49646636035 for on-demand startup and nine authenticated closes. Check route review history after rollback. Refresh the hosted inventory.
 
-Android 49644001532 passed. Linux 49645176016 recovered an interrupted activation then hit the systemd start limit. Desktop 49645441436 build path fixed in 1e22e4b. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Desktop 49646019854 artifact 16929502346. Transport 49646202035 passed. Advisory scan still blocked. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

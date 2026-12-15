@@ -39,9 +39,11 @@ func cost(s Sample) (int, bool) {
 		s.LossPermille > 1000 || s.LoadPct > 100 || s.Transport == 0 || s.Transport > 5 {
 		return 0, false
 	}
-	c := int(s.MedianMS) + int(s.TailMS)/2 + int(s.JitterMS)*2 + int(s.LossPermille) +
-		int(s.LoadPct)*2 + int(s.RecentFailures)*50 + int(s.Incidents)*5
-	if s.Drift || s.LoadPct >= 95 || s.LossPermille >= 300 {
+	c := 0
+	for _,t:=range terms(s) {
+		c += t.points
+	}
+	if unusable(s) {
 		c = 1 << 28
 	}
 	return c, true

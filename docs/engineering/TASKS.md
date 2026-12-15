@@ -97,3 +97,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-17 repeat forced NSIS rollback and capture the secondary error. Verify replacement access after stopped status and preserve missing-image repair.
 - M4-10 passed 49644001532. M6-18 inspect directed paths in verified topology, show configured link limits, drop expired data and require fresh overview to restore it.
 - M4-11 optional data saver. Authenticate one initial relay connection, open additional slots on demand up to four. Require one orderly idle release, four after actual traffic and four after withdrawal once normal mode is restored.
+- M2-17 passed 49646019854. M7-06 and M6-18 passed 49646202035. M5-19 preserve a deterministic review of route weights after rollback. Check both path directions, hard exclusions, score components and administrator-only visibility.
