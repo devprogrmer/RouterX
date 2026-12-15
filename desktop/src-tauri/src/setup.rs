@@ -1,6 +1,6 @@
 //! Invoked synchronously by the elevated per-machine installer.
 //! SCM operations are deliberately absent from the WebView command table.
-use std::os::windows::fs::MetadataExt;
+use std::os::windows::fs::{MetadataExt,OpenOptionsExt};
 use std::{path::Path,ffi::OsString,time::Duration,io};
 use windows_service::{
  service::{ServiceAction,ServiceActionType,ServiceFailureActions,ServiceFailureResetPeriod,Service,ServiceAccess,ServiceInfo,ServiceState,ServiceType,ServiceErrorControl,ServiceStartType},
@@ -16,6 +16,32 @@ fn wait(s:&Service,expected:ServiceState)->Result<()> {
  std::thread::sleep(Duration::from_millis(100));
  }
  Err(io::Error::other("service state timeout").into())
+}
+
+// SCM can report Stopped while the old process still owns its image.
+// Wait for replacement access without changing bytes or creating a file.
+// A missing binary is expected during repair.
+fn wait_for_image_release(exe:&Path)->Result<()> {
+    for attempt in 0..=100 {
+        match std::fs::symlink_metadata(exe) {
+            Err(e) if e.kind()==io::ErrorKind::NotFound=>return Ok(()),
+            Err(e)=>return Err(e.into()),
+            Ok(m) if !m.is_file() || m.file_attributes() & 0x400 != 0=>{
+                return Err("invalid service image".into());
+            }
+            Ok(_)=>{}
+        }
+        match std::fs::OpenOptions::new().write(true).share_mode(0)
+            .custom_flags(0x0020_0000) // FILE_FLAG_OPEN_REPARSE_POINT
+            .open(exe) {
+            Ok(_)=>return Ok(()),
+            Err(e) if matches!(e.raw_os_error(),Some(5 | 32 | 33)) && attempt<100=>{
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            Err(e)=>return Err(e.into()),
+        }
+    }
+    Err("service image remained in use".into())
 }
 
 // Unexpected process exits only. Two attempts in a burst, then stop until
@@ -103,6 +129,7 @@ pub fn manage(action:&str)->Result<()> {
  let state=service.query_status()?.current_state;
  if state!=ServiceState::Stopped && state!=ServiceState::StopPending{service.stop()?;}
  wait(&service,ServiceState::Stopped)?;
+ wait_for_image_release(&exe)?;
  if action=="--remove-service"{service.delete()?;}
  Ok(())
  }

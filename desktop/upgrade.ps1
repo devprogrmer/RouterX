@@ -11,11 +11,10 @@ $servicePath = Join-Path $root 'routerx-service.exe'
 
 function Assert-RouterXInstallation([hashtable]$Release) {
     $service = Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
-    if ($service.State -ne 'Running' -or $service.PathName.Trim('"') -ne $servicePath) {
-        throw 'Unexpected service configuration'
-    }
-    if ((Get-FileHash -LiteralPath "$root\routerx.exe").Hash -ne $Release.AppHash -or
-        (Get-FileHash -LiteralPath $servicePath).Hash -ne $Release.ServiceHash) {
+    if (!$service -or $service.PathName.Trim('"') -ne $servicePath) {throw 'Unexpected service configuration'}
+    if ($service.State -ne 'Running') {throw "Unexpected service state ($($service.State))"}
+    if ((Get-FileHash -ErrorAction Stop -LiteralPath "$root\routerx.exe").Hash -ne $Release.AppHash -or
+        (Get-FileHash -ErrorAction Stop -LiteralPath $servicePath).Hash -ne $Release.ServiceHash) {
         throw 'Installed image digest mismatch'
     }
     $versions = @(foreach ($base in 'HKLM:\Software','HKLM:\Software\WOW6432Node') {
@@ -69,7 +68,10 @@ try {
     } catch {
         $reason = $_.Exception.Message
         try {Invoke-RouterXInstaller $Current}
-        catch {throw "Upgrade failed ($reason) and prior installation could not be verified after rollback"}
+        catch {
+            $rollbackReason = $_.Exception.Message
+            throw "Upgrade failed ($reason) and prior installation could not be verified after rollback ($rollbackReason)"
+        }
         throw "Upgrade failed ($reason). Prior installation restored"
     }
     Write-Host 'RouterX upgrade verified'

@@ -48,13 +48,16 @@ try {
 }
 $bad=$new.Clone()
 $bad.AppHash='0'*64
-try {
-    ./upgrade.ps1 -Current $old -Candidate $bad
-    throw 'Mismatched app accepted'
-} catch {
-    if ($_.Exception.Message -ne 'Upgrade failed (Installed image digest mismatch). Prior installation restored') {throw}
+foreach ($attempt in 1..2) {
+    Write-Host "Checking rollback cycle $attempt"
+    try {
+        ./upgrade.ps1 -Current $old -Candidate $bad
+        throw 'Mismatched app accepted'
+    } catch {
+        if ($_.Exception.Message -ne 'Upgrade failed (Installed image digest mismatch). Prior installation restored') {throw}
+    }
+    if ((Get-FileHash "$dir\routerx.exe").Hash -ne $old.AppHash) {throw 'Previous app missing after rollback'}
 }
-if ((Get-FileHash "$dir\routerx.exe").Hash -ne $old.AppHash) {throw 'Previous app missing after rollback'}
 Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
 ./upgrade.ps1 -Current $old -Candidate $new
 if ((Get-Content "$dir\preserve-ci" -Raw).Trim() -ne 'preserved') {throw 'Protected configuration lost during upgrade'}

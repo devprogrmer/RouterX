@@ -94,3 +94,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-05 passed on 49643448742. M4-10 verify quiet periods longer than the 30-second QUIC idle timeout before and during Android traffic.
 - M4-10 controlled lobby and gameplay pause of 35 seconds each, followed by socket migration. Use protected transport keepalives. Limit game slot recycling to pressure after 90 seconds of application inactivity.
 - M7-06 interrupt native systemd upgrade after the version switch, require recovery of prior executable and unit, verify prior platform TLS readiness on rollback and reject invalid managed backup archives.
+- M2-17 repeat forced NSIS rollback and capture the secondary error. Verify replacement access after stopped status and preserve missing-image repair.
