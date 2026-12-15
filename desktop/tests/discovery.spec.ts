@@ -44,3 +44,44 @@ test('signed route states and button intent with an isolated IPC fixture',async(
  await expect(page.getByText('42.3 ms')).toHaveCount(0)
 })
 
+test('session report separates recovery gaps, computes percentiles and clears local history',async({page})=>{
+ await page.clock.install()
+ await page.addInitScript(()=>{
+   let n=0
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery'){
+       n++
+       return n===11?'recovering':n<=21?'dual':'available'
+     }
+     if(cmd==='metrics')return [[0,(n>11?n-1:n)*1000,0,n],[1,40000,-1,0]]
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ await page.getByText('English').click()
+ await page.getByRole('button',{name:'Session reports'}).click()
+ const content=page.locator('#reportContent')
+ const first=content.locator('.path0')
+ await expect(first.getByText('1 sample',{exact:true})).toBeVisible()
+ await expect(first.getByText('—',{exact:true})).toBeVisible()
+ for(let n=2;n<=22;n++){
+   await page.clock.fastForward(5100)
+   if(n===11)await expect(content.getByText(/Recovery observations 1/)).toBeVisible()
+   else if(n===22)await expect(content.getByText(/Past connection/)).toBeVisible()
+   else await expect(first.getByText((n>11?n-1:n)+' samples',{exact:true})).toBeVisible()
+ }
+ await expect(first.locator('circle')).toHaveCount(1)
+ await expect(first.getByText('10.0 ms')).toBeVisible()
+ await expect(first.getByText('19.0 ms')).toBeVisible()
+ await expect(first.getByText('0.21%')).toBeVisible()
+ await expect(page.getByRole('region',{name:'Relay measurements'})).toHaveCount(0)
+ await page.screenshot({path:'screenshots/report.png',fullPage:true})
+ await page.getByText('فارسی').click()
+ await page.setViewportSize({width:750,height:580})
+ await expect(page.getByText('گزارش اتصال‌ها')).toBeVisible()
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBe(true)
+ await page.screenshot({path:'screenshots/report-fa.png',fullPage:true})
+ await page.getByText('پاک کردن گزارش‌ها').click()
+ await expect(content).toHaveCount(0)
+})

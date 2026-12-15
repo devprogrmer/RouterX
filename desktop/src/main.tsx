@@ -1,9 +1,10 @@
-import {useEffect, useState, useCallback, memo} from 'react'
+import {useEffect, useState, useCallback, useRef, memo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
 import {Activity, Gamepad2, ShieldCheck, RefreshCw, Sun, Moon, Languages, Radio, CircleDot} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
+import SessionReports, {observe, type History} from './SessionReports'
 import './theme.css'
 
 const strings = {
@@ -61,16 +62,27 @@ function App(){
  const [last,setLast]=useState<Date>()
  const [legs,read]=useState<number[][]>([])
  const [busy,setBusy]=useState(false)
+ const [history,remember]=useState<History>([])
+ const request=useRef(0)
  const t=fa?strings.fa:strings.en
  const refresh=useCallback(async()=>{
+   const current=++request.current
    setBusy(true)
+   let next:Status='unknown'
+   let snapshot:number[][]=[]
    try{
-     const next=await invoke<Exclude<Status,'checking'>>('discovery')
-     setStatus(next)
-     read(['dual','ready','single'].includes(next)?(await invoke<number[][]|null>('metrics').catch(()=>null))??[]:[])
-   }
-   catch{read([]);setStatus('unknown')}
-   finally{setLast(new Date());setBusy(false)}
+     next=await invoke<Exclude<Status,'checking'>>('discovery')
+     if(['dual','ready','single'].includes(next)){
+       snapshot=(await invoke<number[][]|null>('metrics').catch(()=>null))??[]
+     }
+   }catch{next='unknown'}
+   if(current!==request.current)return
+   const now=new Date()
+   setStatus(next)
+   read(snapshot)
+   remember(records=>observe(records,next,snapshot,now.getTime()))
+   setLast(now)
+   setBusy(false)
  },[])
  useEffect(()=>{
    document.documentElement.lang=localStorage.language=fa?'fa':'en'
@@ -137,12 +149,9 @@ function App(){
      <input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <strong>{auto?t.seconds:t.inactive}</strong></div>
    </section>
+   <SessionReports history={history} fa={fa} clear={()=>remember([])}/>
    <footer className="flex items-center justify-between mt-5"><span className="flex gap-2 items-center"><ShieldCheck size={17}/>{t.privacy}</span>
    <span>{t.last} <bdi>{last?.toLocaleTimeString(fa?'fa-IR':'en-GB')??'—'}</bdi></span></footer>
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-
-
-
-
