@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M4-10",
+  "active_task": "M7-06",
   "branch": "main",
-  "current": "The upgrade and rollback job passed. The new inventory compares the actual Android native payload digests across both packages.",
-  "next_action": "Exercise idle Android sessions over the 30-second transport timeout, retain the origin mapping, then verify withdrawal and disconnect.",
-  "last_test": "Desktop 49337550402 passed. Inventory 49643448742 artifact 16928617737 verified ab12f35, release_qualified false. Advisory gate SEC-2 open on 49643169008.",
+  "current": "Transport 49644002015 passed. Added durable native activation recovery and pre-upgrade archive decoding for Linux. Awaiting hosted disruption and restore checks.",
+  "next_action": "Resolve failed NSIS rollback verification in 49644001545. Capture Android 49644001532 results and Linux disruption evidence.",
+  "last_test": "Windows service 49644001524 and benchmark 49644005647 passed. Assurance 49644019823 SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

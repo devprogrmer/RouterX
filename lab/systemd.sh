@@ -59,6 +59,34 @@ echo "$next" > "$work/upgrade/revision"
 sign_bundle "$work/upgrade"
 run_installer install control "$work/upgrade" "$next"
 sync_node
+# Interrupt the actual installer after switching to a different unit and
+# before it can commit the candidate. Keep the existing revision trusted.
+base=/opt/routerx/control
+record=$base/.activation-pending
+old=$(sudo readlink "$base/current")
+echo 127.0.0.1:39504 | sudo tee /etc/routerx/control/bind >/dev/null
+sudo sh -c 'echo $$ > /opt/routerx/control/installer.pid; exec "$@"' sh "$installer" install control "$work/good" "$GITHUB_SHA" &
+worker=$!
+for i in {1..300}; do
+  if sudo grep -q '127.0.0.1:39504' /etc/systemd/system/routerx-control.service; then break; fi
+  sleep .02
+done
+sudo grep -q '127.0.0.1:39504' /etc/systemd/system/routerx-control.service
+installer_pid=$(sudo cat "$base/installer.pid")
+[[ "$(sudo readlink "/proc/$installer_pid/exe")" == "$installer" ]]
+sudo kill -KILL "$installer_pid"
+if wait "$worker"; then exit 1; fi
+[[ "$(sudo stat -c %a "$record")" == 600 ]]
+[[ "$(sudo readlink "$base/current")" == "$GITHUB_SHA-"* ]]
+must_reject uninstall control
+must_reject install control "$work/invalid" "$GITHUB_SHA"
+sudo test -s "$record"
+echo 127.0.0.1:39500 | sudo tee /etc/routerx/control/bind >/dev/null
+run_installer install control "$work/upgrade" "$next" | grep -F 'routerx-recovered routerx-control.service'
+[[ "$(sudo readlink "$base/current")" == "$old" ]]
+sudo test ! -e "$record"
+sync_node
+echo 'Interrupted activation recovered the previous control revision, bind and authenticated assignment'
 cp /usr/bin/false "$work/invalid/routerx-control"
 sign_bundle "$work/invalid"
 must_reject install control "$work/invalid" "$GITHUB_SHA"
@@ -98,6 +126,15 @@ probe_platform(){
 probe_platform
 run_installer install platform "$work/upgrade" "$next"
 probe_platform
+cp /usr/bin/false "$work/invalid/routerx-platform"
+sign_bundle "$work/invalid"
+echo 127.0.0.1:39504 | sudo tee /etc/routerx/platform/bind >/dev/null
+must_reject install platform "$work/invalid" "$GITHUB_SHA"
+sudo test ! -e /opt/routerx/platform/.activation-pending
+[[ "$(sudo readlink /opt/routerx/platform/current)" == "$next-"* ]]
+probe_platform
+echo 127.0.0.1:39502 | sudo tee /etc/routerx/platform/bind >/dev/null
+echo 'Previous platform TLS endpoint healthy after rejected activation on another port'
 run_installer uninstall platform
 if systemctl is-active --quiet routerx-platform || sudo test -e /etc/systemd/system/routerx-platform.service; then exit 1; fi
 echo 'PostgreSQL bootstrap, operator recovery file, systemd platform install, verified TLS health, upgrade and removal passed'
@@ -143,6 +180,15 @@ run_installer provision platform "$work/upgrade" "$next"
 probe_platform
 backup=$(sudo find /var/backups/routerx -name 'platform-*.dump' -type f)
 [[ $(sudo stat -c %a "$backup") == 600 ]]
+run_installer verify-backup platform "$backup"
+broken=/var/backups/routerx/platform-12345.dump
+sudo install -m 600 /dev/null "$broken"
+sudo head -c 100 "$backup" | sudo tee "$broken" >/dev/null
+must_reject verify-backup platform "$broken"
+sudo ln -s "$backup" /var/backups/routerx/platform-23456.dump
+must_reject verify-backup platform /var/backups/routerx/platform-23456.dump
+must_reject verify-backup platform "$work/upgrade/revision"
+echo 'Verified archive decode and rejected truncated, symlink and foreign paths'
 sudo -u postgres createdb routerx_restored
 sudo cat "$backup" | sudo -u postgres pg_restore --exit-on-error --no-owner --dbname=routerx_restored
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT value FROM restore_marker') == 73 ]]
@@ -183,5 +229,3 @@ sudo ip netns pids routerx-fabric | xargs -r sudo kill -TERM
 wait "$owner" || [[ $? == 143 ]]
 sudo ip netns del routerx-fabric
 echo 'Managed node verified mTLS assignment, namespace isolation, idempotent install and link cleanup'
-
-

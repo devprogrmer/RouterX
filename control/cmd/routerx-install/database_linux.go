@@ -12,6 +12,7 @@ import (
  "os"
  "os/exec"
  "path/filepath"
+ "regexp"
  "strings"
  "time"
 )
@@ -63,11 +64,45 @@ func provision(upgrade bool) error {
  return e
 }
 
+const archiveDir = "/var/backups/routerx"
+
+var archivePath = regexp.MustCompile("^/var/backups/routerx/platform-[0-9]{1,20}[.]dump$")
+
+func verifyBackup(path string) error {
+	if !archivePath.MatchString(path) {
+		return errors.New("expected a managed platform archive")
+	}
+	return decodeArchive(path)
+}
+
+// Decode the custom archive, including table data. Do not execute SQL or
+// emit account data to logs. The postgres child inherits only a read handle.
+func decodeArchive(path string) error {
+	if err := privateFile(archiveDir, true); err != nil {
+		return err
+	}
+	if err := privateFile(path, false); err != nil {
+		return err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	cmd := postgres(ctx, "/usr/bin/pg_restore", "--format=custom", "--exit-on-error", "--file=/dev/null")
+	cmd.Stdin = f
+	if err := cmd.Run(); err != nil {
+		return errors.New("cannot decode platform archive")
+	}
+	return nil
+}
+
 func backup() error {
- const dir="/var/backups/routerx"
+ const dir=archiveDir
  if err:=os.MkdirAll(dir,0700);err!=nil{return err}
- st,err:=os.Lstat(dir)
- if err!=nil || !st.IsDir() || st.Mode().Perm()&0077!=0{return errors.New("unsafe backup directory")}
+ if err:=privateFile(dir,true);err!=nil{return err}
  f,err:=os.CreateTemp(dir,".upgrade-*")
  if err!=nil{return err}
  defer os.Remove(f.Name())
@@ -79,7 +114,8 @@ func backup() error {
  if err=cmd.Run();err!=nil{return errors.New("cannot back up platform before upgrade")}
  if err=f.Sync();err!=nil{return err}
  if err=f.Close();err!=nil{return err}
- return os.Rename(f.Name(),filepath.Join(dir,fmt.Sprintf("platform-%d.dump",time.Now().UnixNano())))
+ if err=decodeArchive(f.Name());err!=nil{return err}
+ return durableRename(f.Name(),filepath.Join(dir,fmt.Sprintf("platform-%d.dump",time.Now().UnixNano())))
 }
 
 func healthy(addr netip.AddrPort) error {

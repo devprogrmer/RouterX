@@ -73,7 +73,7 @@ func ctl(args ...string) error {
 
 func run(args []string) error {
 	if len(args) < 2 || roles[args[1]] == nil {
-		return errors.New("expected install|provision|dry-run|uninstall control|relay|platform|node-agent [bundle revision]")
+		return errors.New("expected install|provision|dry-run|verify-backup|recover|uninstall control|relay|platform|node-agent [bundle revision]")
 	}
 	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
 		return errors.New("requires Linux x86_64 root")
@@ -89,8 +89,12 @@ func run(args []string) error {
 		}
 		return err
 	}
+	if args[0] == "verify-backup" && role == "platform" && len(args) == 3 {
+		return verifyBackup(args[2])
+	}
+	recoverOnly := args[0] == "recover" && len(args) == 2
 	managed:=args[0]=="provision" && role=="platform"
- if args[0] != "install" && args[0] != "uninstall" && !managed {
+ if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly {
 		return errors.New("unknown action")
 	}
 	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
@@ -104,6 +108,30 @@ func run(args []string) error {
 	old, err := os.Readlink(base + "/current")
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
+	}
+	var binary []byte
+	var addr netip.AddrPort
+	if args[0] == "uninstall" {
+		if _, e := os.Lstat(base+pendingName); !errors.Is(e, os.ErrNotExist) {
+			return errors.New("recover pending upgrade before removal")
+		}
+	} else {
+		if !recoverOnly {
+			binary, addr, err = verify(args)
+			if err != nil {
+				return err
+			}
+		}
+		recovered, e := recoverActivation(role, base, old)
+		if e != nil || recoverOnly {
+			return e
+		}
+		if recovered {
+			old, err = os.Readlink(base + "/current")
+			if err != nil {
+				return err
+			}
+		}
 	}
 	before, err := os.ReadFile(unitPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -127,10 +155,6 @@ func run(args []string) error {
 		}
 		fmt.Println("retained version history and credentials")
 		return ctl("daemon-reload")
-	}
-	binary, addr, err := verify(args)
-	if err != nil {
-		return err
 	}
 	if managed {
   if err=provision(old!="");err!=nil{return err}
@@ -160,6 +184,13 @@ func run(args []string) error {
  if err = atomic(exe, binary, 0755); err != nil {
 		return err
 	}
+	upgrading := old != "" && old != version
+	if upgrading {
+		record := activation{Previous: old, Candidate: version, Unit: before}
+		if err = record.begin(role, base); err != nil {
+			return err
+		}
+	}
 	if err = switchVersion(base, version); err != nil {
 		return err
 	}
@@ -168,10 +199,19 @@ func run(args []string) error {
   if err==nil && role=="platform" {err=healthy(addr)}
 	}
 	if err == nil {
-  fmt.Println("routerx-activated",service)
+		if upgrading {
+			if err = finishActivation(base); err != nil {
+				return err
+			}
+		}
+		fmt.Println("routerx-activated",service)
 		return nil
 	}
 	fmt.Fprintln(os.Stderr, "activation failed, reverting")
+	if upgrading {
+		_, recoveryErr := recoverActivation(role, base, version)
+		return errors.Join(err, recoveryErr)
+	}
 	if old != "" && before != nil {
 		if e := switchVersion(base, old); e != nil {
 			return errors.Join(err, e)
@@ -179,7 +219,17 @@ func run(args []string) error {
 		if e := atomic(unitPath, before, 0644); e != nil {
 			return errors.Join(err, e)
 		}
-		return errors.Join(err, activate(service))
+		if e := activate(service); e != nil {
+			return errors.Join(err, e)
+		}
+		if role == "platform" {
+			prior, e := platformAddress(before, base)
+			if e != nil {
+				return errors.Join(err, e)
+			}
+			return errors.Join(err, healthy(prior))
+		}
+		return err
 	}
 	stop := ctl("disable", "--now", service)
 	return errors.Join(err, stop, os.Remove(unitPath), os.Remove(base+"/current"), ctl("daemon-reload"))
@@ -225,7 +275,7 @@ func atomic(path string, b []byte, mode os.FileMode) error {
 	if err != nil || closeErr != nil {
 		return errors.Join(err, closeErr)
 	}
-	return os.Rename(f.Name(), path)
+	return durableRename(f.Name(), path)
 }
 
 func switchVersion(base, version string) error {
@@ -239,7 +289,7 @@ func switchVersion(base, version string) error {
 		return err
 	}
 	defer os.Remove(link)
-	return os.Rename(link, base+"/current")
+	return durableRename(link, base+"/current")
 }
 
 func bounded(path string, max int64) ([]byte, error) {
