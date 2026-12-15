@@ -137,6 +137,12 @@ func recoverActivation(role, base, current string) (bool, error) {
 	if err := atomic(filepath.Join(system, service), a.Unit, 0644); err != nil {
 		return false, err
 	}
+	// A failing candidate consumes the start burst of the shared unit.
+	// systemd can retain Result=exit-code even after refusing a start for
+	// rate limiting. Reset only this unit for the verified old image.
+	if err := ctl("reset-failed", service); err != nil {
+		return false, err
+	}
 	if err := activate(service); err != nil {
 		return false, err
 	}

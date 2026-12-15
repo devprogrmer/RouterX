@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {KeyRound,Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
+import RouteInspector from './RouteInspector'
 import Orbit from './Orbit'
 import './theme.css'
 
@@ -23,9 +24,10 @@ const fields:Record<string,string>={
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
 }
 type Tab=keyof typeof tabs
-async function api(action:string,body:Input={}){
+async function api(action:string,body:Input={},serverTime?:(value:number)=>void){
  const response=await fetch('/v1/'+action,{method:'POST',headers:{'X-RouterX':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
  if(!response.ok)throw Error(String(response.status))
+ serverTime?.(Date.parse(response.headers.get('Date')||''))
  return response.json()
 }
 function App(){
@@ -47,10 +49,37 @@ function App(){
    document.title='RouterX · '+t('شبکه بازی','Game network')
    localStorage.setItem('language',fa?'fa':'en')
  },[fa])
+ const [lease,setLease]=useState<{wall:number,monotonic:number}>()
+ useEffect(()=>{
+   if(!lease)return
+   let timer:number|undefined
+   function expire(){
+     if(!lease)return
+     window.clearTimeout(timer)
+     const left=Math.min(lease.wall-Date.now(),lease.monotonic-performance.now())
+     if(left>0){timer=window.setTimeout(expire,left);return}
+     setData(previous=>previous.topology?{...previous,topology:[]}:previous)
+     setLease(undefined)
+   }
+   expire()
+   document.addEventListener('visibilitychange',expire)
+   return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',expire)}
+ },[lease])
  const load=async(fresh=false)=>{
    const user:User=await api('me')
    const staff=user.Role==='admin'
-   const records=await api(staff?'admin-overview':'dashboard')
+   let server=NaN
+   const wall=Date.now(),monotonic=performance.now()
+   const records:Data=await api(staff?'admin-overview':'dashboard',{},time=>{server=time})
+   // Start the lease before the request and round down for HTTP Date precision.
+   // Discard the graph on expiry even when the operator switches tabs.
+   const ttl=Math.min(900000,Date.parse(String(records.topology?.[0]?.expires))-server-1000)
+   if(staff&&ttl>performance.now()-monotonic){
+     setLease({wall:wall+ttl,monotonic:monotonic+ttl})
+   }else{
+     if(staff)records.topology=[]
+     setLease(undefined)
+   }
    setData(records);setAccount(user)
    if(fresh)select(staff?'accounts':'plans')
  }
@@ -62,7 +91,7 @@ function App(){
      const result=await api(op,p)
      form?.reset()
      edit(undefined)
-     if(op==='logout'){setAccount(undefined);setData({});filter('');return}
+     if(op==='logout'){setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
      else if(op!=='login')notify(t('ذخیره شد','Saved'))
@@ -148,7 +177,7 @@ function App(){
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
- {tab==="topology"&&<p>{t("این نما فقط پیکربندی امضاشده و معتبر را نشان می‌دهد. سلامت لحظه‌ای پیوندها تأیید نشده است.","Signed desired state and configured link capacity. Live link health is unverified.")}</p>}
+ {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
  <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
  {tab==='incidents'&&admin&&<form key={String(editing?.id)} onSubmit={submit('admin-publish',editing?{Target:editing.id,Revision:editing.revision}:{})}>

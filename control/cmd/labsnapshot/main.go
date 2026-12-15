@@ -1,4 +1,4 @@
-// Generates an ephemeral single-node assignment for the hosted systemd test.
+// Generates ephemeral assignments for hosted systemd and portal tests.
 package main
 
 import (
@@ -25,6 +25,14 @@ func main() {
 	s := fabric.Snapshot{Generation: 1, NotBefore: now - 1, Expires: now + 300, Nodes: []fabric.Node{
 		{ID: "ci", Role: "egress", State: "active", Region: "lab", PublicKey: key, MaxLinks: 4},
 	}}
+	if len(os.Args)==3 && os.Args[2]=="portal" {
+		for _, specs:=range [][3]string{{"entry","ingress","north"},{"middle","relay","west"},{"other","egress","south"}} {
+			n:=fabric.Node{ID:specs[0],Role:specs[1],Region:specs[2],State:"active",MaxLinks:4,PublicKey:sha256.Sum256([]byte("portal-fixture-"+specs[0]))}
+			if n.ID=="middle"{n.MaxLinks=2}
+			s.Nodes=append(s.Nodes,n)
+		}
+		s.Edges=[]fabric.Edge{{From:"entry",To:"middle"},{From:"middle",To:"ci"}}
+	}
 	b := must(json.Marshal(s))
 	pub, priv, err := ed25519.GenerateKey(nil)
 	if err != nil {

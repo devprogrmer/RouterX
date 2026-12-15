@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M6",
   "status": "in_progress",
-  "active_task": "M7-06",
+  "active_task": "M6-18",
   "branch": "main",
-  "current": "Transport 49644002015 passed. Added durable native activation recovery and pre-upgrade archive decoding for Linux. Awaiting hosted disruption and restore checks.",
-  "next_action": "Resolve failed NSIS rollback verification in 49644001545. Capture Android 49644001532 results and Linux disruption evidence.",
-  "last_test": "Windows service 49644001524 and benchmark 49644005647 passed. Assurance 49644019823 SEC-2 open.",
+  "current": "Android sessions survived both idle windows and migration. Exercise signed route inspection, disconnected destinations, link limits and plan expiry. Restore the verified systemd predecessor with its own start budget.",
+  "next_action": "Review browser and installer acceptance, repeated Windows rollback, then refresh hosted inventory.",
+  "last_test": "Android 49644001532 passed. Linux 49645176016 recovered an interrupted activation then hit the systemd start limit. Desktop 49645441436 build path fixed in 1e22e4b.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

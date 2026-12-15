@@ -4,7 +4,7 @@ umask 077
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
 work=$(mktemp -d)
 bash lab/pki.sh "$work"
-(cd control && go run ./cmd/labsnapshot "$work")
+(cd control && go run ./cmd/labsnapshot "$work" portal)
 openssl dgst -sha256 -binary "$work/client/leaf.der" > "$work/server/monitor.sha256"
 openssl req -x509 -newkey ed25519 -nodes -days 2 -subj /CN=isolated-enrollment -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" -keyout "$work/server/node-ca.key" -out "$work/server/node-ca.pem"
 # Web PKI uses an ephemeral browser-compatible P-256 chain.
@@ -29,7 +29,7 @@ scrape(){
 [[ $(scrape -o /dev/null -w '%{http_code}') == 403 ]]
 [[ $(scrape --cert "$work/unrelated/leaf.pem" --key "$work/unrelated/key.pem" -o /dev/null -w '%{http_code}') == 403 ]]
 scrape -f --cert "$work/client/leaf.pem" --key "$work/client/key.pem" > "$work/metrics"
-grep -Fx 'routerx_desired_nodes 1' "$work/metrics"
+grep -Fx 'routerx_desired_nodes 4' "$work/metrics"
 grep -Fx 'routerx_incidents 0' "$work/metrics"
 if grep -E 'operator|peer|public_key|127[.]0[.]0[.]1' "$work/metrics";then exit 1;fi
 cp "$work/metrics" "$RUNNER_TEMP/platform.prom"
