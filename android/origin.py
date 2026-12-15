@@ -31,6 +31,10 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
             if len(set(peers.values()))!=4:
                 raise RuntimeError('Flows shared an egress mapping')
             # Force out-of-order replies across sockets.
+            if i==4:
+                paused=time.monotonic()
+            if i==5 and time.monotonic()-paused<35:
+                raise RuntimeError('Missing game idle interval')
             for data,addr in reversed(batch):
                 origin.sendto(data,addr)
         print('Android VpnService confirmed 40/40 across migration, four distinct stable mappings, fifth and excluded app denied',flush=True)

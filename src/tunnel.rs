@@ -37,7 +37,7 @@ fn identity(dir: &Path) -> Result<Identity> {
     Ok(Identity { roots, cert, key })
 }
 
-fn transport() -> Arc<TransportConfig> {
+fn transport_for(protected: bool) -> Arc<TransportConfig> {
     let mut c = TransportConfig::default();
     c.max_concurrent_bidi_streams(1u8.into())
         .max_concurrent_uni_streams(0u8.into())
@@ -46,7 +46,16 @@ fn transport() -> Arc<TransportConfig> {
         .send_window(262144)
         .datagram_receive_buffer_size(Some(65536))
         .datagram_send_buffer_size(65536);
+    // Only sockets supplied by the mobile VpnService use this profile.
+    // QUIC PING is consumed by the relay. The signed grant still expires.
+    if protected {
+        c.keep_alive_interval(Some(Duration::from_secs(12)));
+    }
     Arc::new(c)
+}
+
+fn transport() -> Arc<TransportConfig> {
+    transport_for(false)
 }
 
 pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
@@ -89,7 +98,7 @@ async fn dial(
 ) -> Result<(Endpoint, Connection)> {
     let tls = client_tls(dir, alpn)?;
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
-    config.transport_config(transport());
+    config.transport_config(transport_for(socket.is_some()));
     let mut ep = match socket {
         Some(s) => {
             s.set_nonblocking(true)?;

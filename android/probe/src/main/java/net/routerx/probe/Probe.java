@@ -47,7 +47,7 @@ public class Probe extends Activity {
                             throw new IllegalStateException("Exceeded flow cap");
                         } catch (SocketTimeoutException expected) { }
                         runOnUiThread(() -> view.setText("Four flows at five echoes each"));
-                        if (!resume.await(40,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("migration timeout");
+                        if (!resume.await(100,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("migration timeout");
                     }
                     byte[][] payload=new byte[sockets.length][];
                     for (int k=0;k<sockets.length;k++) {

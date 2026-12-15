@@ -92,6 +92,22 @@ async fn next_reply(paths: &Paths) -> (usize, Option<Vec<u8>>) {
     }
 }
 
+// QUIC control packets must not pin abandoned game ports forever.
+// Reclaim a slot only under pressure and after sustained game inactivity.
+fn reclaimable(last: &[std::time::Instant; SLOTS], now: std::time::Instant) -> Option<usize> {
+    let slot = (0..SLOTS).min_by_key(|&i| last[i])?;
+    (now.duration_since(last[slot]) >= Duration::from_secs(90)).then_some(slot)
+}
+
+#[test]
+fn reclamation_requires_game_inactivity() {
+    let start = std::time::Instant::now();
+    let mut last = [start; SLOTS];
+    assert_eq!(reclaimable(&last, start + Duration::from_secs(89)), None);
+    last[0] = start + Duration::from_secs(5);
+    assert_eq!(reclaimable(&last, start + Duration::from_secs(90)), Some(1));
+}
+
 fn classify<'a>(
     flows: &mut [Option<Flow>; SLOTS],
     game: SocketAddr,
@@ -159,6 +175,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let device=AsyncFd::new(tun)?;
         let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
         let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
+        let mut last_game=[std::time::Instant::now();SLOTS];
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;
@@ -207,8 +224,24 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     let n=n?;
                     if n==0{ return Err("tun closed".into()) }
                     // Existing sessions keep forwarding while another socket authenticates.
-                    let free=flows.iter().position(Option::is_none);
-                    let Some((slot,data))=classify(&mut flows,game,&buffer[..n]) else {continue};
+                    let mut free=flows.iter().position(Option::is_none);
+                    let now=std::time::Instant::now();
+                    let (slot,data)=if let Some(found)=classify(&mut flows,game,&buffer[..n]){
+                        found
+                    }else{
+                        if free.is_some(){continue}
+                        let Some(slot)=reclaimable(&last_game,now) else{continue};
+                        let Some(mut new_flow)=Flow::new(game) else{continue};
+                        let Some(data)=new_flow.outbound(&buffer[..n]) else{continue};
+                        // Never let a delayed reply on an old QUIC connection
+                        // reach a replacement game's source port.
+                        let Some(old)=paths[slot].take() else{continue};
+                        old.close(0u8.into(),b"routerx/disconnect");
+                        flows[slot]=Some(new_flow);
+                        free=Some(slot);
+                        (slot,data)
+                    };
+                    last_game[slot]=now;
                     if let Some(path)=&paths[slot]{
                         path.send_datagram(data.to_vec().into())?;
                         sent+=1;
@@ -247,7 +280,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     if bytes.len()>MAX_PACKET{continue}
                     if let Some(ip)=flows[slot].as_ref().and_then(|flow|flow.inbound(&bytes)){
                         match device.get_ref().write(&ip){
-                            Ok(n) if n==ip.len()=>{received+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
+                            Ok(n) if n==ip.len()=>{last_game[slot]=std::time::Instant::now();received+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
                             Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>continue,
                             _=>return Err("tun write".into())
                         }

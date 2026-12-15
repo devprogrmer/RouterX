@@ -91,6 +91,12 @@ def verify():
     screen('Boost game',[app],True)
     screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
+    # The relay idle timeout is 30 s. No application packet should be
+    # synthesized to keep the protected QUIC connections available.
+    time.sleep(35)
+    screen('Waiting for game traffic',[app])
+    screen('0 / 0',[app])
+    print("No game packets during 35-second lobby wait",flush=True)
     start(probe+'.other',probe+'.Probe')
     screen('No relay response',[probe+'.other'])
     start(probe,'.Probe')
@@ -102,6 +108,10 @@ def verify():
     (captures/'forwarding-en.png').write_bytes(run('adb','exec-out','screencap','-p'))
     if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Missing active TUN')
+    time.sleep(35)
+    screen('Traffic confirmed',[app])
+    screen('20 / 20',[app])
+    print("Game counters unchanged through 35-second pause before migration",flush=True)
     screen('Refresh path',[app],True)
     screen('Waiting for game traffic',[app])
     start(probe,'.Probe')
