@@ -154,7 +154,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     // Always authenticate one protected path before opening TUN. In data
     // saver mode the other slots use the bounded per-flow handshake below.
     let mut paths: Paths = [Some(conn), None, None, None];
-    if !env.call_method(svc, "dataSaver", "()Z", &[])?.z()? {
+    let saver = env.call_method(svc, "dataSaver", "()Z", &[])?.z()?;
+    if !saver {
         runtime.block_on(async {
             tokio::time::timeout(Duration::from_secs(6), async {
                 for path in &mut paths[1..] {
@@ -176,6 +177,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let device=AsyncFd::new(tun)?;
         let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
         let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
+        // Use the same sequential authentication as the normal startup.
+        // Never block the TUN or already authenticated slots while waiting.
+        let dial_gate=std::sync::Arc::new(tokio::sync::Mutex::new(()));
+        let mut cold=[false,saver,saver,saver];
         let mut last_game=[std::time::Instant::now();SLOTS];
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
@@ -247,11 +252,17 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         path.send_datagram(data.to_vec().into())?;
                         sent+=1;
                     }else if free==Some(slot){
-                        let connect=endpoint.connect(relay,fields[5])?;
+                        let gate=dial_gate.clone();
+                        let client=endpoint.clone();
+                        let name=fields[5].to_owned();
                         let first=data.to_vec();
                         let created=std::time::Instant::now();
                         opening.spawn(async move{
-                            let path=tokio::time::timeout(Duration::from_secs(3),connect).await.ok().and_then(|r|r.ok());
+                            let connect=async {
+                                let _permit=gate.lock().await;
+                                client.connect(relay,&name).ok()?.await.ok()
+                            };
+                            let path=tokio::time::timeout(Duration::from_secs(3),connect).await.ok().flatten();
                             (slot,path,created,first)
                         });
                     }
@@ -259,8 +270,11 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 ready=opening.join_next(),if !opening.is_empty()=>{
                     let (slot,path,created,first)=ready.ok_or("missing connection")??;
                     if let Some(path)=path{
-                        // Hold at most one initial packet. Never replay a handshake backlog.
-                        if created.elapsed()<=Duration::from_millis(500) && Grant::now()<expires
+                        // Only the first cold start may wait for other handshakes.
+                        // A reopened path retains the shorter freshness bound.
+                        let first_open=std::mem::take(&mut cold[slot]);
+                        let deadline=Duration::from_millis(if first_open{2000}else{500});
+                        if created.elapsed()<=deadline && Grant::now()<expires
                             && env.call_method(svc,"keepRunning","()Z",&[])?.z()? {
                             path.send_datagram(first.into())?;
                             sent+=1;
