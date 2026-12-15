@@ -88,6 +88,11 @@ def verify():
     (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
     screen(probe,[app])
+    if v6:
+        screen('Details',[app],True)
+        screen('Data saver',[app],True)
+        screen('Done',[app],True)
+        print("Opening up to four game slots on demand",flush=True)
     screen('Boost game',[app],True)
     screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
@@ -125,6 +130,8 @@ def verify():
     if not re.search(r'text="[0-9]+\.[0-9]{2}%"',snapshot):
         raise RuntimeError("Missing measured QUIC loss")
     (captures/'details.png').write_bytes(run('adb','exec-out','screencap','-p'))
+    if not v6:
+        screen('Data saver',[app],True)
     screen('Light theme',[app],True)
     screen('Done',[app],True)
     screen('Traffic confirmed',[app])
@@ -141,9 +148,19 @@ def verify():
     screen('Waiting for game traffic',[app])
     if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Second session did not restore tunnel')
+    screen('0 / 0',[app])
+    screen('Details',[app],True)
+    screen('Data saver',[app],True)
+    screen('Done',[app],True)
+    screen('Disconnect',[app],True)
+    wait_closed()
+    wait_released(5)
+    print("Data saver reserved only one authenticated connection without game traffic",flush=True)
+    screen('Boost game',[app],True)
+    screen('Waiting for game traffic',[app])
     adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
     wait_closed()
-    wait_released(8)
+    wait_released(9)
     screen('No valid profile for an installed game.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
 

@@ -29,6 +29,8 @@ private fun Choice(label:String,checked:Boolean,set:(Boolean)->Unit) {
 @Composable
 fun Details(fa:Boolean,light:Boolean,slow:Boolean,theme:(Boolean)->Unit,pace:(Boolean)->Unit,close:()->Unit) {
     fun tr(persian:String,english:String) = if(fa)persian else english
+    val prefs=androidx.compose.ui.platform.LocalContext.current.displayPrefs()
+    var saver by remember { mutableStateOf(prefs.getBoolean("onDemand",false)) }
     val current=Session.traffic
     val delta=current?.changeMicros?.takeIf{it>=0}?.let{String.format(Locale.ROOT,"%.2f ms",it/1000.0)}?:"—"
     val lost=current?.lossBasisPoints?.takeIf{it in 0L..10000L}?.let{String.format(Locale.ROOT,"%.2f%%",it/100.0)}?:"—"
@@ -50,6 +52,13 @@ fun Details(fa:Boolean,light:Boolean,slow:Boolean,theme:(Boolean)->Unit,pace:(Bo
                     style=MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Choice(tr("پوسته روشن","Light theme"),light,theme)
+                Choice(tr("کاهش مصرف داده","Data saver"),saver) {
+                    saver=it
+                    prefs.edit().putBoolean("onDemand",it).apply()
+                }
+                if(saver) Text(tr("اتصال بعدی با یک کانال آغاز می‌شود. باز کردن کانال‌های بیشتر ممکن است کمی طول بکشد.",
+                    "Next session starts with one connection. Additional connections may take a moment to open."),
+                    style=MaterialTheme.typography.bodySmall)
                 Choice(tr("به‌روزرسانی کم‌مصرف","Slower refresh"),slow,pace)
                 Text(if(slow) tr("آمار هر پنج ثانیه به‌روز می‌شود.","Statistics update every five seconds.")
                     else tr("آمار هر ثانیه به‌روز می‌شود.","Statistics update every second."),

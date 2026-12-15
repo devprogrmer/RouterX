@@ -133,6 +133,9 @@ class GameService : VpnService() {
         return displayPrefs().getBoolean("slow",false)
     }
 
+    // Read once per session by the native adapter, before TUN is opened.
+    fun dataSaver() = displayPrefs().getBoolean("onDemand",false)
+
     fun needsRebind() = Session.refresh.getAndSet(false)
 
     fun rebound() {

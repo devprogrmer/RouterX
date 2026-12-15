@@ -43,12 +43,12 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
             if b'flow ended with error' in lines:
                 raise RuntimeError('Abnormal flow termination after forwarding')
             closes=lines.count(b'authenticated UDP disconnect')
-            if (Path(sys.argv[1])/'done').exists() and closes==8:
-                print('All eight authenticated slots closed across disconnect and withdrawal',flush=True)
+            if (Path(sys.argv[1])/'done').exists() and closes==9:
+                print('All nine authenticated slots closed across disconnect and withdrawal',flush=True)
                 break
             time.sleep(.5)
         else:
-            raise TimeoutError(f'Observed {closes}/8 authenticated disconnects')
+            raise TimeoutError(f'Observed {closes}/9 authenticated disconnects')
     finally:
         relay.terminate()
         relay.wait(timeout=10)

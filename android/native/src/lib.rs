@@ -151,19 +151,20 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .build()?;
     let (endpoint, conn) =
         runtime.block_on(tunnel::connect_protected(relay, fields[5], &dir, socket))?;
-    // Authenticate the bounded initial set before capturing any game packet.
-    // Avoid racing several cold handshakes against the first burst. All four
-    // use the protected UDP socket and share its later network changes.
+    // Always authenticate one protected path before opening TUN. In data
+    // saver mode the other slots use the bounded per-flow handshake below.
     let mut paths: Paths = [Some(conn), None, None, None];
-    runtime.block_on(async {
-        tokio::time::timeout(Duration::from_secs(6), async {
-            for path in &mut paths[1..] {
-                *path = Some(endpoint.connect(relay, fields[5])?.await?);
-            }
-            Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
-        })
-        .await?
-    })?;
+    if !env.call_method(svc, "dataSaver", "()Z", &[])?.z()? {
+        runtime.block_on(async {
+            tokio::time::timeout(Duration::from_secs(6), async {
+                for path in &mut paths[1..] {
+                    *path = Some(endpoint.connect(relay, fields[5])?.await?);
+                }
+                Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+            })
+            .await?
+        })?;
+    }
     let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
     if fd < 0 {
         return Err("permission".into());

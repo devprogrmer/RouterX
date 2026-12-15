@@ -96,3 +96,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-06 interrupt native systemd upgrade after the version switch, require recovery of prior executable and unit, verify prior platform TLS readiness on rollback and reject invalid managed backup archives.
 - M2-17 repeat forced NSIS rollback and capture the secondary error. Verify replacement access after stopped status and preserve missing-image repair.
 - M4-10 passed 49644001532. M6-18 inspect directed paths in verified topology, show configured link limits, drop expired data and require fresh overview to restore it.
+- M4-11 optional data saver. Authenticate one initial relay connection, open additional slots on demand up to four. Require one orderly idle release, four after actual traffic and four after withdrawal once normal mode is restored.
