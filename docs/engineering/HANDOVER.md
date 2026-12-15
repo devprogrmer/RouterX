@@ -1,7 +1,7 @@
-# Handover · main · M7-05
+# Handover · main · M4-10
 
-Windows upgrade and rollback passed with independent payload verification. Require both the upgrade exercise and matching native Android libraries in package evidence.
+The upgrade and rollback job passed. The new inventory compares the actual Android native payload digests across both packages.
 
-Next: Inspect the combined inventory and update the qualification record. Keep the failed full advisory scan visible.
+Next: Exercise idle Android sessions over the 30-second transport timeout, retain the origin mapping, then verify withdrawal and disconnect.
 
-Windows 49337550402 passed on 5bba298. Source assurance 49643169008 failed SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Desktop 49337550402 passed. Inventory 49643448742 artifact 16928617737 verified ab12f35, release_qualified false. Advisory gate SEC-2 open on 49643169008. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

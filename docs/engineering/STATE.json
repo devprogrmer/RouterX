@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-05",
+  "active_task": "M4-10",
   "branch": "main",
-  "current": "Windows upgrade and rollback passed with independent payload verification. Require both the upgrade exercise and matching native Android libraries in package evidence.",
-  "next_action": "Inspect the combined inventory and update the qualification record. Keep the failed full advisory scan visible.",
-  "last_test": "Windows 49337550402 passed on 5bba298. Source assurance 49643169008 failed SEC-2.",
+  "current": "The upgrade and rollback job passed. The new inventory compares the actual Android native payload digests across both packages.",
+  "next_action": "Exercise idle Android sessions over the 30-second transport timeout, retain the origin mapping, then verify withdrawal and disconnect.",
+  "last_test": "Desktop 49337550402 passed. Inventory 49643448742 artifact 16928617737 verified ab12f35, release_qualified false. Advisory gate SEC-2 open on 49643169008.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

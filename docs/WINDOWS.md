@@ -1,6 +1,6 @@
 # Windows engineering profile
 
-The hosted x64 NSIS bundle installs the Tauri desktop and the Windows service under Program Files. Per-machine installation needs elevation. The desktop is designed to run as the interactive user. The installer refuses a custom location and checks the registered service path before changing an existing service. Release signing, upgrade rollback and clean-machine testing are outstanding.
+The hosted x64 NSIS bundle installs the Tauri desktop and the Windows service under Program Files. Per-machine installation needs elevation. The desktop is designed to run as the interactive user. The installer refuses a custom location and checks the registered service path before changing an existing service. Release signing, production migration and physical machine testing remain outstanding.
 
 ## Installed desktop check
 
@@ -50,4 +50,16 @@ The installer configures [SCM failure actions](https://docs.rs/windows-service/0
 Startup clears stale discovery, command target, route, listener and metric records before announcing readiness. A valid signed route can be offered again. The player must request Boost again. A service crash interrupts the current game path. The hosted test verifies the first automatic restart under traffic and fresh consent. It does not establish match continuity during a service failure.
 ## Same-version installer repair
 
-Registration checks the installed executable and rejects a reparse point for the image or the state directory. A missing state directory is recreated for both new and existing registrations. The hosted check replaces the directory with a file on an isolated runner and requires refusal. It then removes that obstruction, verifies automatic recreation, moves the stopped service image out of the installation, writes stale reports and runs the same installer again. Restored bytes must match the build. The service must return to inactive without stale metrics, a command target or a listener. This does not validate an upgrade between releases or guarantee automatic rollback.
+Registration checks the installed executable and rejects a reparse point for the image or the state directory. A missing state directory is recreated for both new and existing registrations. The hosted check replaces the directory with a file on an isolated runner and requires refusal. It then removes that obstruction, verifies automatic recreation, moves the stopped service image out of the installation, writes stale reports and runs the same installer again. Restored bytes must match the build. The service must return to inactive without stale metrics, a command target or a listener. Upgrade testing uses the separate operator workflow below.
+
+## Operator-managed upgrade and rollback
+
+Use [upgrade.ps1](../desktop/upgrade.ps1) from an elevated 64-bit PowerShell session on an idle machine. Close the desktop and all games first. Keep both NSIS installers in a local operator-controlled directory outside the application directory. The caller supplies one trusted record for the installed release and one for the candidate. Each hashtable contains the absolute Installer path, Version and three SHA-256 values named InstallerHash, AppHash and ServiceHash. AppHash identifies the final bundled routerx.exe and ServiceHash identifies routerx-service.exe. Never derive trusted production values from an unverified download. Signing, publisher verification and authenticated release metadata distribution remain prerequisites.
+
+```powershell
+./desktop/upgrade.ps1 -Current $InstalledRelease -Candidate $ApprovedRelease
+```
+
+The script locks both files against modification and checks their digests before launch. It verifies the current version and both installed images, requires the expected registered service and idle state, then runs the candidate silently. If installation or verification fails, it runs the prior installer and repeats the health checks. The upgrade reports failure even when rollback succeeds. If rollback verification fails, stop rollout and recover from a trusted package. A power interruption, disk failure or killed installer can still require manual recovery.
+
+The hosted exercise uses two independent desktop builds from the same source with distinct version resources, a shared service binary and a synthetic 0.0.0 predecessor. It checks a bad installer digest, a bad expected app digest after installation, verified rollback, a successful upgrade, preservation of a test file and subsequent interactive use. It does not establish compatibility with an older production schema, a different service ABI or a signing-key rotation.
