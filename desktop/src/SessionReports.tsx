@@ -36,7 +36,7 @@ function Trace({report,id,fa}:{report:Report,id:number,fa:boolean}){
  const title=t('مسیر','Path')+' '+(id===0?'A':'B')
  return <div className={'trace path'+id}>
    <div className="traceHeading"><strong>{title}</strong><small>{rtt.length} {t('نمونه',rtt.length===1?'sample':'samples')}</small></div>
-   <svg viewBox="0 0 360 70" preserveAspectRatio="none" dir="ltr" role="img"
+   <svg viewBox="0 0 360 70" preserveAspectRatio="none" role="img"
      aria-label={title+' · '+t('زمان رفت‌وبرگشت رله در هر بررسی','Relay RTT by observation')}>
      {[14,36,58].map(y=><path key={y} d={'M0 '+y+'h360'} stroke="var(--line)" strokeDasharray="3 4"/>)}
      {slots.map((leg,i)=>{
