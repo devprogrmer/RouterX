@@ -108,7 +108,7 @@ pub fn manage(action:&str)->Result<()> {
  scm.create_service(&ServiceInfo{
  name:OsString::from(NAME),display_name:OsString::from("RouterX Game Network"),
  service_type:ServiceType::OWN_PROCESS,start_type:ServiceStartType::AutoStart,
- error_control:ServiceErrorControl::Normal,executable_path:exe,
+ error_control:ServiceErrorControl::Normal,executable_path:exe.clone(),
  launch_arguments:vec![],dependencies:vec![],account_name:None,account_password:None,
  },access)?
  }
