@@ -1,7 +1,7 @@
-# Handover · main · M5-19
+# Handover · main · M5-20
 
-Windows repeated NSIS rollback passed. Linux interruption, previous TLS health, archive validation, database restore and browser signed-path inspection passed. Added an admin-only explanation of each evaluated weight change.
+Fabric offline planner selects deterministic, pool-scoped, region-preferred WireGuard pairs using operator-approved node identities and endpoints. Existing consumers validate the signed plan.
 
-Next: Check Android 49646636035 for on-demand startup and nine authenticated closes. Check route review history after rollback. Refresh the hosted inventory.
+Next: Review controller, Windows reports, Android cold startup and advisory jobs. Preserve staged inventory and documentation edits.
 
-Desktop 49646019854 artifact 16929502346. Transport 49646202035 passed. Advisory scan still blocked. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+9548ae1 transport 49647481451 passed. Desktop 49649180372 rejected the SVG dir property, corrected in b41379f. Android 49646636035 lost a cold-start packet, corrective run 49648761161 pending. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

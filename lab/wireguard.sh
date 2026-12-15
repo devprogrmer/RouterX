@@ -2,6 +2,19 @@
 # Sourced in the disposable network lab after creating both namespaces.
 set -euo pipefail
 (cd control && go build -mod=readonly -o "$RUNNER_TEMP/" ./cmd/routerx-link ./cmd/routerx-control ./cmd/routerx-node-agent && go run ./cmd/labwire "$ROUTERX_FIXTURE")
+# Exercise the packaged command with disposable keys before the two
+# authenticated agents consume the centrally generated topology.
+(
+  cd "$ROUTERX_FIXTURE"
+  if "$RUNNER_TEMP/routerx-control" plan pair.json server/leaf.der refused < ephemeral.seed; then exit 1; fi
+  [[ ! -e refused ]]
+  "$RUNNER_TEMP/routerx-control" plan pair.json server/fabric.pub server/staged < ephemeral.seed
+  cmp server/staged server/old.signed
+  if "$RUNNER_TEMP/routerx-control" plan pair.json server/fabric.pub server/staged < ephemeral.seed; then exit 1; fi
+  [[ $(stat -c %a server/staged) == 600 ]]
+  mv server/staged server/snapshot.signed
+)
+echo 'Native pair planner checked signing identity, exact generation and overwrite refusal'
 declare -A link_jobs
 controllers=()
 for ns in rxrelay rxexit; do
@@ -53,5 +66,3 @@ except PermissionError:
     pass
 '
 wait "$listener"
-
-
