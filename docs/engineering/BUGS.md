@@ -45,3 +45,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-6 resolved on API 35 in 49172961450. Only an explicit authenticated code zero with the RouterX disconnect reason counts as an orderly UDP release. Other connection errors still propagate.
 - WIN-7 49334907830 had an unexpected second NSIS file after building the predecessor. Isolate cached installers before either build and publish only the verified candidate digest.
 - WIN-8 49336207565 produced separate 0.0.0 and 0.0.1-rc.1 installers. Preflight digest comparison failed. Compare installed bytes to independently extracted NSIS payloads and verify the bundled service against the build.
+- WIN-7 and WIN-8 resolved on 49337550402. Isolated cached installers before each build pair. Verify installed bytes against each independently extracted NSIS payload. Retain the pre-install and post-install mismatch tests.

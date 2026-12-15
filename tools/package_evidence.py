@@ -45,10 +45,19 @@ def check_mobile(extension, data):
         return hashes
 
 
+def check_mobile_pair(libraries):
+    # Each archive already passed check_mobile. Match the contents for each ABI.
+    apk, = [v for k, v in libraries.items() if k.endswith(".apk")]
+    aab, = [v for k, v in libraries.items() if k.endswith(".aab")]
+    if len(apk) != 2 or {"base/"+k: v for k, v in apk.items()} != aab:
+        raise ValueError("native adapter differs between APK and AAB")
+
+
 # The workflow may succeed with conditionally skipped steps. Require the exact
 # exercise that justifies each claim in the qualification report.
 REQUIRED = {
-    "desktop": ("Run npx playwright test", "Create temporary relay identity for installed client acceptance",
+    "desktop": ("Build an isolated predecessor for upgrade and rollback checks",
+                "Run npx playwright test", "Create temporary relay identity for installed client acceptance",
                 "Run ./qualify.ps1"),
     "windows": ("Run cargo clippy --locked --all-targets -- -D warnings", "Run ./qualify.ps1"),
     "android": ("Native QUIC adapter", "Compose APK and AAB", "Check packaged native libraries",

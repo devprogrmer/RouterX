@@ -1,7 +1,7 @@
-# Handover · main · M2-16
+# Handover · main · M7-05
 
-Completed same-version repair, service crash recovery and explicit QUIC teardown. Windows transparent redirection still requires a signed driver and authorized device checks.
+Windows upgrade and rollback passed with independent payload verification. Require both the upgrade exercise and matching native Android libraries in package evidence.
 
-Next: Qualify cross-version Windows upgrades and failure rollback using separate engineering installers in disposable Actions. Preserve protected state and verify recovery without resuming an old game session.
+Next: Inspect the combined inventory and update the qualification record. Keep the failed full advisory scan visible.
 
-9c00256 Desktop 49332182172 and inventory 49333186917 artifact 16778511552 passed. Full source advisory gate 49332489735 still fails SEC-2. See QUALIFICATION.md. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Windows 49337550402 passed on 5bba298. Source assurance 49643169008 failed SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

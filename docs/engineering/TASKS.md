@@ -90,3 +90,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - Validate machine-wide repair when an existing registration loses state or executable. Reject a file in place of state. Verify a normal stop is respected and stale consent is cleared.
 - M2-15 passed 49332182172. M2-16 open for cross-version NSIS validation and failure rollback with separate engineering bundles.
 - M2-16 test two separately built NSIS versions with pinned local installer inputs, a failed image activation, automatic rollback and a successful upgrade. Only upload the candidate.
+- M2-16 passed on 49337550402. M7-05 require both a built predecessor and matching native libraries in APK and AAB.

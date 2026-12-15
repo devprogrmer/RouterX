@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import zipfile
-from package_evidence import check_elf, check_pe, check_mobile, check_job
+from package_evidence import check_elf, check_pe, check_mobile, check_job, check_mobile_pair
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -114,6 +114,9 @@ for component,(paths,artifact,extensions) in targets.items():
             entry["files"][item.filename]=digest(data)
             sums.append(digest(data)+"  "+component+"/"+file.name)
         require({PurePosixPath(i).suffix for i in entry["files"]}==extensions,"missing package")
+    if component=="android":
+        check_mobile_pair(entry["jni"])
+        entry["matching_native_libraries"]=True
 
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")

@@ -3,7 +3,7 @@ import io
 import unittest
 import zipfile
 
-from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED
+from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair
 
 
 def elf(machine):
@@ -38,6 +38,17 @@ class BinaryIdentity(unittest.TestCase):
                     check_job(name, job, "failure")
                 steps[-1]["conclusion"] = "failure"
                 self.assertEqual(check_job(name, job, "failure")["full_advisory_scan"], "failure")
+
+    def test_mobile_pair(self):
+        apk = {"lib/arm64-v8a/librouterx_mobile.so": "a"*64,
+               "lib/x86_64/librouterx_mobile.so": "b"*64}
+        aab = {"base/"+path: digest for path, digest in apk.items()}
+        check_mobile_pair({"game.apk": apk, "game.aab": aab})
+        for name in aab:
+            with self.assertRaises(ValueError):
+                check_mobile_pair({"game.apk": apk, "game.aab": aab | {name: "c"*64}})
+        with self.assertRaises(ValueError):
+            check_mobile_pair({"game.apk": apk, "game.aab": apk})
 
     def test_mobile(self):
         for prefix, extension in [("", "apk"), ("base/", "aab")]:
