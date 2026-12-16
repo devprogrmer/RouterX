@@ -4,6 +4,11 @@
   become: true
   serial: 1
   any_errors_fatal: true
+  vars:
+    dashboard_files:
+      - {src: routerx.json, dest: /etc/grafana/routerx/routerx.json}
+      - {src: source.yaml, dest: /etc/grafana/provisioning/datasources/routerx.yaml}
+      - {src: provider.yaml, dest: /etc/grafana/provisioning/dashboards/routerx.yaml}
   tasks:
     - name: Require existing native services and explicit provisioning
       ansible.builtin.assert:
@@ -22,6 +27,12 @@
       loop:
         - http://127.0.0.1:9090/-/ready
         - http://127.0.0.1:3000/api/health
+    - name: Check that the dashboard directory is dedicated
+      ansible.builtin.stat:
+        path: /etc/grafana/routerx
+        follow: false
+      register: folder
+      failed_when: folder.stat.exists and (not folder.stat.isdir or folder.stat.uid != 0)
     - name: Configure the dedicated dashboard folder
       ansible.builtin.file:
         path: /etc/grafana/routerx
@@ -29,32 +40,86 @@
         owner: root
         group: grafana
         mode: '0750'
-    - name: Publish reviewed Grafana provisioning files
-      ansible.builtin.copy:
-        src: "{{ item.src }}"
-        dest: "{{ item.dest }}"
-        owner: root
-        group: grafana
-        mode: '0640'
-      loop:
-        - {src: routerx.json, dest: /etc/grafana/routerx/routerx.json}
-        - {src: source.yaml, dest: /etc/grafana/provisioning/datasources/routerx.yaml}
-        - {src: provider.yaml, dest: /etc/grafana/provisioning/dashboards/routerx.yaml}
-      notify: Reload native Grafana
-    - ansible.builtin.meta: flush_handlers
-    - name: Wait for Grafana after provisioning
-      ansible.builtin.uri:
-        url: http://127.0.0.1:3000/api/health
-        follow_redirects: none
-        use_proxy: false
-        use_netrc: false
-        timeout: 3
-      register: health
-      retries: 20
-      delay: 2
-      until: health.status == 200 and health.json.database == 'ok'
-  handlers:
-    - name: Reload native Grafana
-      ansible.builtin.systemd_service:
-        name: grafana-server
-        state: restarted
+    - name: Refuse unsafe or unmanaged targets before replacing any file
+      ansible.builtin.stat:
+        path: "{{ item.dest }}"
+        follow: false
+        get_checksum: false
+      loop: "{{ dashboard_files }}"
+      register: previous
+      failed_when: >-
+        previous.stat.exists and
+        (not previous.stat.isreg or previous.stat.nlink != 1 or previous.stat.uid != 0 or
+         previous.stat.gr_name != 'grafana' or previous.stat.mode != '0640' or
+         previous.stat.size > 1048576)
+    - name: Save prior configuration in memory for this deployment only
+      ansible.builtin.slurp:
+        src: "{{ item.item.dest }}"
+      loop: "{{ previous.results }}"
+      when: item.stat.exists
+      register: snapshot
+      no_log: true
+    - name: Activate the new monitoring configuration
+      block:
+        - name: Publish reviewed Grafana provisioning files
+          ansible.builtin.copy:
+            src: "{{ item.src }}"
+            dest: "{{ item.dest }}"
+            owner: root
+            group: grafana
+            mode: '0640'
+          loop: "{{ dashboard_files }}"
+          register: publication
+          diff: false
+        - name: Activate changed monitoring files
+          ansible.builtin.systemd_service:
+            name: grafana-server
+            state: restarted
+          when: publication.changed
+        - name: Wait for Grafana after provisioning
+          ansible.builtin.uri:
+            url: http://127.0.0.1:3000/api/health
+            follow_redirects: none
+            use_proxy: false
+            use_netrc: false
+            timeout: 3
+          register: health
+          retries: 20
+          delay: 2
+          until: health.status == 200 and health.json.database == 'ok'
+      rescue:
+        - name: Restore previously managed files
+          ansible.builtin.copy:
+            content: "{{ item.content | b64decode }}"
+            dest: "{{ item.source }}"
+            owner: root
+            group: grafana
+            mode: '0640'
+          loop: "{{ snapshot.results }}"
+          when: item.content is defined
+          no_log: true
+          diff: false
+        - name: Remove only new files at previously absent managed paths
+          ansible.builtin.file:
+            path: "{{ item.item.dest }}"
+            state: absent
+          loop: "{{ previous.results }}"
+          when: not item.stat.exists
+        - name: Reactivate the previous Grafana configuration
+          ansible.builtin.systemd_service:
+            name: grafana-server
+            state: restarted
+        - name: Require healthy service after restoration
+          ansible.builtin.uri:
+            url: http://127.0.0.1:3000/api/health
+            follow_redirects: none
+            use_proxy: false
+            use_netrc: false
+            timeout: 3
+          register: restored
+          retries: 20
+          delay: 2
+          until: restored.status == 200 and restored.json.database == 'ok'
+        - name: Stop rollout after recovery
+          ansible.builtin.fail:
+            msg: RouterX monitoring deployment failed and the prior files were restored

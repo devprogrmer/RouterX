@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess as sp
 from threading import Thread
 import time
@@ -92,9 +93,15 @@ def provision(args, env):
     os.umask(0o077)
     secret = work/"credentials.env"
     secret.write_text("".join(f"{key}={value}\n" for key,value in env.items()))
+    # Fail one service start on demand without editing the actual package.
+    fault = work/"fail-once"
+    guard = work/"before-start.py"
+    guard.write_text("from pathlib import Path\nflag=Path(__file__).with_name('fail-once')\n"
+                     "if flag.exists():\n    flag.unlink()\n    raise SystemExit(1)\n")
     unit = work/"grafana-server.service"
     unit.write_text("[Unit]\nDescription=Disposable Grafana\n[Service]\n"
                     f"User={os.getuid()}\nGroup=grafana\nEnvironmentFile={secret}\n"
+                    f"ExecStartPre=/usr/bin/python3 {guard}\n"
                     f"ExecStart={' '.join(map(str,args))}\nNoNewPrivileges=true\n")
     sp.run(["sudo","install","-m","0644",unit,"/run/systemd/system/"],check=True)
     sp.run(["sudo","systemctl","daemon-reload"],check=True)
@@ -122,6 +129,27 @@ def provision(args, env):
         if "changed=0 " not in log or changed!=service_pid():
             raise RuntimeError("Repeat deployment changed service state")
         print("Native dashboard provisioning restarted Grafana once and reapplied with zero changes")
+        candidate = work/"candidate"
+        candidate.mkdir()
+        managed = {"routerx.json":"/etc/grafana/routerx/routerx.json",
+                   "provider.yaml":"/etc/grafana/provisioning/dashboards/routerx.yaml",
+                   "source.yaml":"/etc/grafana/provisioning/datasources/routerx.yaml"}
+        for name in [*managed, "configure.yml"]:
+            shutil.copyfile(Path("monitoring")/name,candidate/name)
+        # Exercise all three restoration paths with harmless text changes.
+        for name in managed:
+            with (candidate/name).open("a") as draft:
+                draft.write("\n")
+        upgrade = [str(candidate/"configure.yml") if arg=="monitoring/configure.yml" else arg for arg in command]
+        fault.touch()
+        failed = sp.run(upgrade,stdout=sp.PIPE,stderr=sp.STDOUT,text=True,timeout=140)
+        if (failed.returncode==0 or fault.exists() or changed==service_pid() or not service_pid()
+                or "prior files were restored" not in failed.stdout):
+            raise RuntimeError("Failed upgrade did not restore Grafana and stop the rollout")
+        for name,path in managed.items():
+            if sp.check_output(["sudo","cat",path])!=(Path("monitoring")/name).read_bytes():
+                raise RuntimeError("Dashboard rollback left a changed file")
+        print("Forced restart failure restored three files, recovered native Grafana and stopped rollout")
         yield
     finally:
         sp.run(["sudo","systemctl","stop","grafana-server"],check=True)

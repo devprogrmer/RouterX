@@ -132,3 +132,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-12 include the target-specific Windows inventory in the evidence kit. Check the build and runtime component versions against Cargo.lock separately from the other platform advisories.
 - M7-12 verified 49868849946. Keep field release blocked. Prioritize session continuity and device-owned admission without asking the application to hold an account password.
 - M2-20 use a common chart scale and separate service state from path readings. Check state navigation, absent readings, selected-sample eviction and transitions leaving the rolling report.
+- M6-20 guard managed file ownership and add automatic rollback of dashboard provisioning after failed activation. Exercise a failed restart with all three files changed and require the old dashboard to answer all queries.

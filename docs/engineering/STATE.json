@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M6",
   "status": "in_progress",
-  "active_task": "M2-20",
+  "active_task": "M6-20",
   "branch": "main",
-  "current": "Show a common RTT scale across relay paths and distinguish service transitions from missing measurements. Restore native keyboard slider styling.",
-  "next_action": "Exercise timeline navigation, bilingual reports, sample eviction and NSIS lifecycle. Reconcile hosted artifacts afterward.",
-  "last_test": "M7-12 inventory 49868849946 passed. SEC-2 open after 49868858972.",
+  "current": "Restore the prior managed monitoring files if publishing, restarting Grafana or checking its health fails. Stop the rollout after recovery.",
+  "next_action": "Require a forced restart failure to restore byte-identical files and healthy services. Complete desktop packaging and inventory reconciliation.",
+  "last_test": "M7-12 inventory passed 49868849946. SEC-2 open after 49870006269. Desktop 49870005884 running.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
