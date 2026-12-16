@@ -77,9 +77,60 @@ def single(expr):
     return float(result[0]["value"][1])
 
 
-def verify(grafana,prom):
+def service_pid():
+    return int(sp.check_output(["systemctl","show","-p","MainPID","--value","grafana-server"]))
+
+
+@contextlib.contextmanager
+def provision(args, env):
+    # This entire service, including its initial credentials, lives only on the VM.
+    if Path("/etc/grafana").exists() or Path("/run/systemd/system/grafana-server.service").exists():
+        raise RuntimeError("Expected an unused monitoring host")
+    sp.run(["sudo","groupadd","--system","grafana"],check=True)
+    sp.run(["sudo","mkdir","-p","/etc/grafana/provisioning/datasources",
+            "/etc/grafana/provisioning/dashboards"],check=True)
+    os.umask(0o077)
+    secret = work/"credentials.env"
+    secret.write_text("".join(f"{key}={value}\n" for key,value in env.items()))
+    unit = work/"grafana-server.service"
+    unit.write_text("[Unit]\nDescription=Disposable Grafana\n[Service]\n"
+                    f"User={os.getuid()}\nGroup=grafana\nEnvironmentFile={secret}\n"
+                    f"ExecStart={' '.join(map(str,args))}\nNoNewPrivileges=true\n")
+    sp.run(["sudo","install","-m","0644",unit,"/run/systemd/system/"],check=True)
+    sp.run(["sudo","systemctl","daemon-reload"],check=True)
+    inventory = work/"hosts.ini"
+    inventory.write_text("[routerx_monitoring]\nlocalhost ansible_connection=local\n")
+    command = ["/usr/bin/ansible-playbook","-i",inventory,"monitoring/configure.yml",
+               "-e",'{"rx_fleet_dashboard":true}']
+    try:
+        sp.run(["sudo","systemctl","start","grafana-server"],check=True)
+        for _ in range(45):
+            try:
+                if fetch("health")["database"]=="ok":
+                    break
+            except OSError:
+                pass
+            time.sleep(1)
+        else:
+            raise RuntimeError("Native service did not start")
+        initial = service_pid()
+        sp.run(command,check=True)
+        changed = service_pid()
+        if not initial or not changed or initial==changed:
+            raise RuntimeError("Provisioning did not activate a new service")
+        log = sp.check_output(command,text=True)
+        if "changed=0 " not in log or changed!=service_pid():
+            raise RuntimeError("Repeat deployment changed service state")
+        print("Native dashboard provisioning restarted Grafana once and reapplied with zero changes")
+        yield
+    finally:
+        sp.run(["sudo","systemctl","stop","grafana-server"],check=True)
+        secret.unlink(missing_ok=True)
+
+
+def verify(prom):
     for _ in range(60):
-        if grafana.poll() is not None or prom.poll() is not None:
+        if not service_pid() or prom.poll() is not None:
             raise RuntimeError("Native monitoring service exited")
         try:
             data = fetch("dashboards/uid/routerx-fleet")
@@ -130,6 +181,6 @@ with ThreadingHTTPServer(("127.0.0.1",0),Metrics) as server:
                GF_PATHS_PLUGINS=str(work/"plugins"), GF_ANALYTICS_REPORTING_ENABLED="false",
                GF_ANALYTICS_CHECK_FOR_UPDATES="false", GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES="false",
                GF_PLUGINS_PREINSTALL_DISABLED="true", GF_NEWS_NEWS_FEED_ENABLED="false")
-    with process("prom",cmd,{}) as prom, process("grafana",args,env) as grafana:
-        verify(grafana,prom)
+    with process("prom",cmd,{}) as prom, provision(args,env):
+        verify(prom)
     server.shutdown()

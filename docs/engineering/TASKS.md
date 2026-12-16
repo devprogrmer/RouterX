@@ -126,4 +126,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-32 implement authenticated Android profile retrieval with atomic paired delivery, no extra seat and withdrawal on device, account, subscription or catalog changes.
 - M4-14 retrieve a managed Android profile over mutually authenticated HTTPS, revalidate before connection and observe withdrawal while forwarding. Exercise a paid two-destination game in the hosted emulator without provisioning game grants on the phone.
 - M2-19 compare both relay measurements at a chosen observation. Test missing samples, keyboard navigation, retention across language change and clearing history.
-- M2-19 passed 49857121109. M6-18 provision the fleet dashboard on an existing private monitoring host and verify its PromQL against disposable native services.
+- M2-19 passed 49857121109. M6-19 provision the fleet dashboard on an existing private monitoring host and verify its PromQL against disposable native services.

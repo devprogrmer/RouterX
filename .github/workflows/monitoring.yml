@@ -37,8 +37,5 @@ jobs:
       - name: Check native dashboard provisioning
         run: |
           ansible-playbook --syntax-check -i localhost, monitoring/configure.yml
-          sudo install -D -m 0644 monitoring/provider.yaml /etc/grafana/provisioning/dashboards/routerx.yaml
-          sudo install -D -m 0644 monitoring/source.yaml /etc/grafana/provisioning/datasources/routerx.yaml
-          sudo install -D -m 0644 monitoring/routerx.json /etc/grafana/routerx/routerx.json
       - name: Validate provisioned panels through native Grafana and Prometheus
         run: python3 monitoring/verify.py
