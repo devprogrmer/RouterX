@@ -5,6 +5,7 @@ import {Activity, Gamepad2, ShieldCheck, RefreshCw, Sun, Moon, Languages, Radio,
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import SessionReports, {observe, type History} from './SessionReports'
+import PathMap from './PathMap'
 import './theme.css'
 
 const strings = {
@@ -166,8 +167,9 @@ function App(){
      <h1 className="flex gap-3 items-center"><Activity size={21}/>{t.overview}</h1>
      <small>{t.build} <bdi>0.0.1-rc.1</bdi></small>
    </div>
-   <section className={engaged&&!stale?"hero connected":"hero"}>
+   <section className={engaged&&!stale?(legs.length?'hero connected mapped':'hero connected'):'hero'}>
      <Terrain/>
+     {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>} 
      <div className="relative max-w-[59%]">
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
        <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):t[status]}</h2>

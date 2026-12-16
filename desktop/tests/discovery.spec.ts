@@ -36,12 +36,12 @@ test('signed route states and button intent with an isolated IPC fixture',async(
  await page.getByText('English').click()
  await page.getByRole('button',{name:'Boost game'}).click()
  await expect(page.getByRole('heading',{name:'Two paths online'})).toBeVisible()
- await expect(page.getByText('42.3 ms')).toBeVisible()
- await expect(page.getByText('0.25%')).toBeVisible()
+ await expect(page.getByText('42.3 ms',{exact:true})).toBeVisible()
+ await expect(page.getByText('0.25%',{exact:true})).toBeVisible()
  await page.screenshot({path:'screenshots/dual.png',fullPage:true})
  await page.getByRole('button',{name:'Disconnect'}).click()
  await expect(page.getByRole('heading',{name:'Ready to boost'})).toBeVisible()
- await expect(page.getByText('42.3 ms')).toHaveCount(0)
+ await expect(page.getByText('42.3 ms',{exact:true})).toHaveCount(0)
 })
 
 test('session report separates recovery gaps, computes percentiles and clears local history',async({page})=>{
@@ -202,4 +202,35 @@ test('manual status expires without hiding disconnect or inventing a route failu
  await expect(page.getByRole('heading',{name:'نیاز به بررسی دوباره'})).toBeVisible()
  await button('بررسی دوباره').click()
  await expect(button('اتصال بازی')).toBeEnabled()
+})
+test('relay explorer keeps the selected path distinct from service availability',async({page})=>{
+ await page.clock.install()
+ await page.addInitScript(()=>{
+   let count=0
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return ++count===1?'dual':count===2?'single':'recovering'
+     if(cmd==='metrics')return count===1?[[0,12000,0,10],[1,20000,-1,50]]:[[0,13000,1000,0]]
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ await page.getByText('English').click()
+ const map=page.getByRole('region',{name:'Relay path explorer'})
+ await map.getByRole('button',{name:'Inspect Path B'}).press('Enter')
+ await expect(map.getByText('QUIC · 0.50% loss')).toBeVisible()
+ await page.getByText('فارسی').click()
+ await page.setViewportSize({width:750,height:580})
+ const rtl=page.getByRole('region',{name:'بررسی مسیر رله'})
+ await expect(rtl.getByRole('button',{name:'بررسی مسیر B'})).toHaveAttribute('aria-pressed','true')
+ await page.screenshot({path:'screenshots/relay-fa.png',fullPage:true,animations:'disabled'})
+ await page.clock.fastForward(5100)
+ await expect(rtl.getByText('بدون اندازه‌گیری')).toBeVisible()
+ await expect(rtl.getByText('20.0 ms RTT')).toHaveCount(0)
+ await rtl.getByRole('button',{name:'بررسی مسیر A'}).click()
+ await expect(rtl.getByText('13.0 ms RTT')).toBeVisible()
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBe(true)
+ await page.clock.fastForward(5100)
+ await expect(rtl).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'قطع اتصال'})).toBeEnabled()
 })

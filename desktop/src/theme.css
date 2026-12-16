@@ -105,3 +105,27 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .routeActions .primary{margin-top:0}
 .routeActions .manual{min-height:46px}
 .routeActions button:disabled{opacity:.65;cursor:wait}
+.mapped .terrain{opacity:.26}
+.pathMap{position:absolute;inset-inline-end:4%;top:50%;transform:translateY(-50%);width:35%;font-size:13px;font-weight:600;--other:#b69aff}
+[data-theme=light] .pathMap{--other:#6034a5}
+.mapTitle,.mapDetail,.mapNetwork{display:flex;align-items:center;justify-content:space-between}
+.mapTitle,.mapDetail{color:var(--ink);gap:8px}
+.mapDetail{border-top:1px solid var(--line);padding-top:12px}
+.mapNetwork{position:relative;height:128px}
+.mapNetwork>svg{position:absolute;inset:0;width:100%;height:100%;mask-image:linear-gradient(to right,#000 55%,transparent 86%)}
+[dir=rtl] .mapNetwork>svg{transform:scaleX(-1)}
+.slot0{--leg:var(--accent)}
+.slot1{--leg:var(--other)}
+.arc path{stroke:var(--muted);stroke-dasharray:3 7;stroke-width:1.6;fill:none;opacity:.5}
+.present path{stroke:var(--leg);stroke-dasharray:none;opacity:.76}
+.present.picked path{stroke-width:2.6;opacity:1;filter:drop-shadow(0 0 4px var(--leg))}
+.localPc,.relayList{position:relative}
+.localPc{border:1px solid var(--line);border-radius:50%;background:var(--panel);width:42px;height:42px;display:grid;place-items:center;box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 8%,transparent)}
+.relayList{display:grid;gap:16px}
+.relayList button{padding:0 12px;min-height:48px;display:flex;gap:7px;min-width:145px;font-size:13px;font-variant-numeric:tabular-nums}
+.relayList button svg{color:var(--leg)}
+.relayList button bdi:last-child{margin-inline-start:auto}
+.relayList button[aria-pressed=true],.relayList button:hover{border-color:var(--leg)}
+.relayList button[aria-pressed=true]{background:color-mix(in srgb,var(--leg) 10%,var(--panel))}
+@media(max-width:850px){.pathMap{inset-inline-end:3%;width:36%}.relayList button{padding:0 8px;min-width:132px}}
+@media(max-width:680px){.pathMap{position:relative;inset:auto;transform:none;width:100%;margin-top:24px}.mapped>div.relative{max-width:100%}}

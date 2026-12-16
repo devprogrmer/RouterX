@@ -85,3 +85,4 @@ A missing measurement leaves an empty chart position. A missing measurement alon
 ## Desktop status freshness
 
 With automatic checks enabled, a visible desktop window requests status every five seconds when idle. A check waits up to four seconds for discovery and metrics together. The client hides live relay values after fifteen seconds without a current check and requires a fresh status before enabling Boost. A status timeout never counts as a confirmed disconnection. Disconnect remains available after losing the last active status. With automatic checks disabled use Check again to update readings. Reports keep their original timestamps in window memory.
+- The relay path explorer uses current service observations. Select Path A or B with a mouse or keyboard. Missing telemetry leaves that path without a reading. The drawing covers the PC and relay only. Selection changes the view and never requests a route change.
