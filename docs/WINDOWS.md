@@ -71,3 +71,8 @@ Expand Session reports below Game status. Each path displays relay RTT observati
 The desktop polls every five seconds when automatic checking is enabled and the window is visible. A recovery count is the number of checks showing recovery. A single outage can span several checks. Hidden windows and disabled checks can miss state changes. Reports group consecutive observed connection states without tracking a player or game identifier. After disconnect the live panel clears and the past connection remains available only through the report.
 
 Window memory holds the last five reports with up to 60 checks each. Clear reports removes that history. A future check during an active connection can start another report. Closing the window also clears the history. No report is sent to the platform or written to local storage.
+## Comparing relay observations
+
+Open Session reports and choose a connection. Select a bar, a recovery gap or a position on the keyboard-accessible slider. Both paths use the same observation index. The displayed RTT gap is the absolute difference between the two relay RTT readings in that observation. Missing paths never count as zero. Each chart scales its heights to that path's own peak. Compare the numeric readings for the same observation.
+
+Follow latest returns to the newest sample. A live selection stays on the selected reading until it leaves the 60-observation window. This comparison uses the existing in-memory measurements and adds no polling or game traffic. It cannot establish the end-to-end delay to a game server.

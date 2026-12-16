@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect,useState} from 'react'
 import {ChartNoAxesCombined, ChevronDown, Trash2} from 'lucide-react'
 
 type Point={time:number,paths:number[][],recovering:boolean}
@@ -24,7 +24,8 @@ function quantile(values:number[],fraction:number){
  return sorted[Math.ceil(sorted.length*fraction)-1]
 }
 
-function Trace({report,id,fa}:{report:Report,id:number,fa:boolean}){
+type Inspection = {report:Report,fa:boolean,index:number,pick:(n:number)=>void}
+function Trace({report,id,fa,index,pick}:Inspection & {id:number}){
  const t=(f:string,e:string)=>fa?f:e
  const slots=report.points.map(p=>p.paths.find(row=>row[0]===id))
  const rtt=slots.flatMap(leg=>leg?[leg[1]]:[])
@@ -32,15 +33,24 @@ function Trace({report,id,fa}:{report:Report,id:number,fa:boolean}){
  const peak=Math.max(...rtt,1)
  const loss=Math.max(...slots.flatMap(leg=>leg?[leg[3]]:[]))
  const count=slots.length
+ const step=Math.min(18,348/Math.max(1,count-1))
+ const position=(i:number)=>354-(count-i-1)*step
  const ms=(n:number)=>(n/1000).toFixed(1)+' ms'
  const title=t('مسیر','Path')+' '+(id===0?'A':'B')
  return <div className={'trace path'+id}>
    <div className="traceHeading"><strong>{title}</strong><small>{rtt.length} {t('نمونه',rtt.length===1?'sample':'samples')}</small></div>
    <svg viewBox="0 0 360 70" preserveAspectRatio="none" role="img"
+     onClick={event=>{
+       const bounds=event.currentTarget.getBoundingClientRect()
+       const x=(event.clientX-bounds.left)*360/bounds.width
+       if(x>=position(0)-step/2)pick(Math.min(count-1,Math.round((x-position(0))/step)))
+     }}
      aria-label={title+' · '+t('زمان رفت‌وبرگشت رله در هر بررسی','Relay RTT by observation')}>
      {[14,36,58].map(y=><path key={y} d={'M0 '+y+'h360'} stroke="var(--line)" strokeDasharray="3 4"/>)}
+     <line x1={position(index)} x2={position(index)} y1="0" y2="70" stroke="currentColor" opacity=".24" strokeWidth="9"/>
+     <line x1={position(index)} x2={position(index)} y1="0" y2="70" stroke="var(--ink)" strokeDasharray="2 4"/>
      {slots.map((leg,i)=>{
-       const x=354-(count-i-1)*Math.min(18,348/Math.max(1,count-1))
+       const x=position(i)
        const h=leg?Math.max(2,leg[1]/peak*56):0
        return leg?<rect key={i} x={x-2} y={65-h} width={4} height={h} rx={2} fill="currentColor">
          <title>{ms(leg[1])}</title></rect>:<circle key={i} cx={x} cy={64} r={2} fill="var(--muted)"/>
@@ -54,15 +64,58 @@ function Trace({report,id,fa}:{report:Report,id:number,fa:boolean}){
  </div>
 }
 
+function Compare({report,fa,index,pick,follow,reset}:Inspection & {follow:boolean,reset:()=>void}){
+ const t=(f:string,e:string)=>fa?f:e
+ const point=report.points[index]
+ const when=new Date(point.time).toLocaleTimeString(fa?'fa-IR':'en-GB')
+ const legs=[0,1].map(id=>point.paths.find(leg=>leg[0]===id))
+ const ms=(micros:number)=>(micros/1000).toFixed(1)+' ms'
+ const position=(index+1)+' / '+report.points.length
+ const delta=legs[0]&&legs[1]?ms(Math.abs(legs[0][1]-legs[1][1])):null
+ const unavailable=t('بدون داده','No reading')
+ const status=point.recovering?t('در حال بازیابی مسیر','Recovering paths'):
+   delta?t('اختلاف زمان رفت‌وبرگشت رله','Relay RTT gap'):t('داده برای مقایسه کافی نیست','Insufficient data for comparison')
+ const label=t('بررسی هم‌زمان دو مسیر','Compare paths at one observation')
+ const describe=legs.map((row,id)=>(id===0?'A ':'B ')+(row?ms(row[1]):unavailable)).join(' · ')
+ return <section className="inspect" aria-label={label}>
+   <div className="inspectBar">
+     <strong>{t('زمان بررسی','Observed at')} <bdi>{when}</bdi></strong>
+     <small dir="ltr">{position}</small>
+     <button type="button" aria-pressed={follow} onClick={reset}>
+       {report.ended===undefined?t('دنبال کردن آخرین نمونه','Follow latest'):t('آخرین نمونه','Latest reading')}
+     </button>
+   </div>
+   <input type="range" dir="ltr" min={1} max={report.points.length} step={1} value={index+1}
+     disabled={report.points.length===1} aria-label={t('نمونه اتصال','Connection sample')}
+     aria-valuetext={when+' · '+describe+' · '+status} onChange={e=>pick(e.currentTarget.valueAsNumber-1)}/>
+   <div className="inspectValues">
+     {legs.map((row,id)=><div key={id}>
+        <small>{t('مسیر','Path')} {id===0?'A':'B'}</small>
+        <bdi>{row?ms(row[1]):unavailable}</bdi>
+        {row&&<small>QUIC · <bdi dir="ltr">{(row[3]/100).toFixed(2)}%</bdi> {t('اتلاف','loss')}</small>}
+     </div>)}
+     <div><small>{status}</small>{delta&&<bdi>{delta}</bdi>}</div>
+   </div>
+ </section>
+}
+
 export default function SessionReports({history,fa,clear}:{history:History,fa:boolean,clear:()=>void}){
  const [expanded,show]=useState(false)
+ const [pinned,pin]=useState<Point>()
  const [selected,select]=useState<number>()
  const t=(f:string,e:string)=>fa?f:e
  const time=(stamp:number)=>new Date(stamp).toLocaleTimeString(fa?'fa-IR':'en-GB')
  const report=history.find(r=>r.started===selected)??history[0]
+ useEffect(()=>{
+   if(pinned&&!report?.points.includes(pinned))pin(undefined)
+ },[pinned,report])
  if(!report)return null
  const count=report.points.filter(p=>p.recovering).length
  const live=report.ended===undefined
+ // Preserve the actual reading as new samples arrive. Once evicted, the
+ // selection follows the newest reading instead of pointing at another time.
+ const at=pinned?report.points.indexOf(pinned):-1
+ const inspection={report,fa,index:at<0?report.points.length-1:at,pick:(n:number)=>pin(report.points[n])}
  return <section className="reports">
   <button className="reportButton" aria-expanded={expanded} aria-controls="reportContent" onClick={()=>show(!expanded)}>
     <ChartNoAxesCombined size={19}/>{t('گزارش اتصال‌ها','Session reports')}<ChevronDown size={17}/>
@@ -71,14 +124,15 @@ export default function SessionReports({history,fa,clear}:{history:History,fa:bo
    {expanded&&<>
    <div className="reportBar">
      <label>{t('بازه مشاهده','Observation window')}
-       <select value={report.started} onChange={e=>select(Number(e.target.value))}>
+       <select value={report.started} onChange={e=>{pin(undefined);select(Number(e.target.value))}}>
         {history.map(r=><option key={r.started} value={r.started}>{time(r.started)} – {r.ended===undefined?t('اکنون','Now'):time(r.ended)}</option>)}
        </select>
      </label>
-     <button onClick={()=>{select(undefined);show(false);clear()}}><Trash2 size={16}/>{t('پاک کردن گزارش‌ها','Clear reports')}</button>
+     <button onClick={()=>{pin(undefined);select(undefined);show(false);clear()}}><Trash2 size={16}/>{t('پاک کردن گزارش‌ها','Clear reports')}</button>
    </div>
    <h3>{live?t('اتصال فعلی','Current connection'):t('اتصال گذشته','Past connection')} · {t('بررسی در زمان بازیابی','Recovery observations')} {count}</h3>
-   <div className="traces">{[0,1].map(id=><Trace key={id} report={report} id={id} fa={fa}/>)}</div>
+   <div className="traces">{[0,1].map(id=><Trace key={id} {...inspection} id={id}/>)}</div>
+   <Compare {...inspection} follow={at<0} reset={()=>pin(undefined)}/>
    {!report.points.some(p=>p.paths.length>0)&&<p>{t('اندازه‌گیری رله در دسترس نیست.','No relay measurements available.')}</p>}
    <p>{t('زمان رفت‌وبرگشت رله با پینگ بازی تفاوت دارد. هر ستون یک بررسی است و نقطه به معنی نبود داده است. صدک ۹۵ به ۲۰ نمونه نیاز دارد. تا ۶۰ بررسی از پنج اتصال در حافظه این پنجره می‌ماند.',
     'Each bar shows a relay RTT reading. Dots mark gaps. Game ping can differ. P95 needs 20 samples. This window keeps up to 60 checks per connection for the last five connections in memory.')}</p>

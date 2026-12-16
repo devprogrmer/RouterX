@@ -66,3 +66,18 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .trace dl{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .trace dt,.reports p{font-size:13px;color:var(--muted)}
 .trace dd{font-variant-numeric:tabular-nums;font-weight:650}
+.trace svg{cursor:crosshair}
+.inspect{margin-block:14px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.inspectBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.inspectBar strong{font-size:14px;margin:0}
+.inspectBar bdi,.inspectValues bdi{font-variant-numeric:tabular-nums}
+.inspectBar button{margin-inline-start:auto;min-height:36px;font-size:13px}
+.inspectBar button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.inspect input{display:block;width:100%;margin:4px 0;height:32px;cursor:pointer;accent-color:var(--accent)}
+.inspect input:disabled{cursor:default}
+.inspectValues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px}
+.inspectValues>div{display:grid;align-content:center;gap:3px;padding-inline-start:14px;border-inline-start:2px solid var(--line)}
+.inspectValues>div:first-child{border-color:var(--accent)}
+.inspectValues>div:nth-child(2){border-color:#a18afa}
+.inspectValues>div>bdi{font-size:18px;font-weight:650}
+.inspectValues small,.inspectBar small{color:var(--muted);font-size:13px}

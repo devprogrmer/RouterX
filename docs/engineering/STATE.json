@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M4-14",
+  "active_task": "M2-19",
   "branch": "main",
-  "current": "Hosted Linux delivery passed. Android formatting stopped before adapter compilation. Apply the exact hosted formatter diff and track native integration inputs.",
-  "next_action": "Verify the managed phone workflow and paired game activity after signed payment.",
-  "last_test": "67abf2d passed 49854065071. Android 49855011901 stopped at formatting in managed.rs.",
+  "current": "Inspect both Windows relay paths at a common observation. Preserve recovery gaps, allow keyboard selection and keep data in memory.",
+  "next_action": "Check bilingual browser interaction and packaged NSIS lifecycle. Review Android managed retrieval in parallel.",
+  "last_test": "67abf2d passed 49854065071. Android 49855645264 entered emulator verification. SEC-2 open after 49855645238.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
