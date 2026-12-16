@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M7-12",
   "branch": "main",
-  "current": "Retain the Windows target dependency inventory alongside the full source SBOM. Verify exact clean revision information in Linux packages.",
-  "next_action": "Check the newly archived target package list against the locked source and inventory the clean Linux programs after hosted qualification.",
-  "last_test": "Transport 49862166435 in progress after correcting the YAML. SEC-2 open after 49861443354. Windows package and mobile managed profile checks passed.",
+  "current": "Require clean Go metadata and independently reconstruct the scanned Windows build and runtime dependency graph in the hosted inventory.",
+  "next_action": "Check the new component set and packaged playbooks. Archive both inventories, the measurements and the evidence manifest.",
+  "last_test": "e18fc9b Transport 49862166435 passed all five clean build assertions. 49862338493 passed Windows target and history, full source SEC-2 remains open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

@@ -44,6 +44,7 @@ jobs:
           /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check
           (cd .. && grep -F '  binary.cdx.json' SHA256SUMS | sha256sum --strict -c -)
+          (cd .. && grep -F '  windows.cdx.json' SHA256SUMS | sha256sum --strict -c -)
           (cd .. && grep '  operations/' SHA256SUMS | sha256sum --strict -c -)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

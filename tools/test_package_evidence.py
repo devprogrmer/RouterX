@@ -6,7 +6,7 @@ import unittest
 import zipfile
 
 from compare_frames import MODES, SIZES, PAIRS, compare
-from package_evidence import check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from package_evidence import check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -24,9 +24,10 @@ class BinaryIdentity(unittest.TestCase):
         locked = {(module["Path"],module["Version"]): module["Sum"]}
         info = dict(Compiler="go1.27.5",Module=inventory.MODULE,OS="linux",Arch="amd64",
                     Command=inventory.MODULE+"/cmd/routerx-platform",
-                    Revision=rev,Modified="true",Dependencies=[module])
+                    Revision=rev,Modified="false",Dependencies=[module])
         inventory.verify_identity(info,"routerx-platform",rev,locked)
-        for override in [dict(Arch="arm64"),dict(Revision="f"*40),dict(Compiler="go1.23.1"),
+        for override in [dict(Modified="true"),dict(Modified=""),dict(Revision=""),
+                         dict(Arch="arm64"),dict(Revision="f"*40),dict(Compiler="go1.23.1"),
                          dict(Module="example.invalid"),dict(Command="different"),dict(Dependencies=[]),
                          dict(Dependencies=[module | dict(Sum="h1:other")]),
                          dict(Dependencies=[module | dict(Version="v5.12.0")]),
@@ -42,7 +43,7 @@ class BinaryIdentity(unittest.TestCase):
         native = run | dict(native_sha256={k:"f"*64 for k in (*inventory.GO_ROLES,"routerx-relay")})
         report = dict(revision=rev,version="test",runs=dict(android=android,transport=native,
                                                            windows=run,desktop=run))
-        builds = {role:dict(Compiler="go1.27.5",Revision=rev,Modified="true",
+        builds = {role:dict(Compiler="go1.27.5",Revision=rev,Modified="false",
                             Dependencies=[dict(Path="dep",Version="v1",Sum="h1:fixture")])
                   for role in inventory.GO_ROLES}
         doc = inventory.generate(report,builds)
@@ -97,13 +98,32 @@ class BinaryIdentity(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_costs(report | change, "a"*40)
 
+    def test_target_inventory(self):
+        packages = [dict(name="app",version="1"),
+                    dict(name="tauri",version="2",source="registry"),
+                    dict(name="inactive",version="1",source="registry")]
+        graph = "app v1 (/path)\ntauri v2\ntauri v2 (*)"
+        row = dict(name="tauri",version="2",purl="pkg:cargo/tauri@2",type="library")
+        doc = dict(bomFormat="CycloneDX",specVersion="1.5",version=1,components=[row])
+        self.assertEqual(check_windows_tree(doc,packages,graph),1)
+        for override in [dict(bomFormat="other"),dict(components=[]),dict(components=[row,row]),
+                         dict(components=[row | dict(purl="pkg:cargo/tauri@1")]),
+                         dict(components=[row,dict(name="inactive",version="1",purl="pkg:cargo/inactive@1",type="library")])]:
+            with self.assertRaises(ValueError):
+                check_windows_tree(doc | override,packages,graph)
+        for wrong in ("app v1", graph+"\nunknown v3", graph+"\ninactive v1"):
+            with self.assertRaises(ValueError):
+                check_windows_tree(doc,packages,wrong)
+
     def test_archive_paths(self):
         version = "0.0.1-rc.1"
         apk = "apk/debug/app-debug.apk"
         bundle = "bundle/release/app-release.aab"
         check_archive_paths("android", version, [bundle, apk])
         check_archive_paths("desktop", version, ["RouterX_0.0.1-rc.1_x64-setup.exe"])
+        check_archive_paths("assurance", version, ["windows.cdx.json","routerx.cdx.json"])
         for component, files in [
+            ("assurance", ["routerx.cdx.json"]),
             ("android", [apk, apk]), ("android", [apk, "bundle/debug/app-release.aab"]),
             ("android", [apk, bundle, "extra"]), ("windows", ["routerx.exe"]),
             ("desktop", ["RouterX_0.0.0_x64-setup.exe"]),

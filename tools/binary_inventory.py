@@ -13,7 +13,7 @@ GO_ROLES = tuple("routerx-"+name for name in ("control","install","link","node-a
 def verify_identity(data, role, revision, locked):
     if (role not in GO_ROLES or data["Command"] != MODULE+"/cmd/"+role or data["Module"] != MODULE
             or data["OS"] != "linux" or data["Arch"] != "amd64" or data["Compiler"] != "go1.27.5"
-            or data["Revision"] not in ("", revision) or data["Modified"] not in ("", "true", "false")):
+            or data["Revision"] != revision or data["Modified"] != "false"):
         raise ValueError("unexpected Go binary identity")
     seen = set()
     for module in data["Dependencies"]:

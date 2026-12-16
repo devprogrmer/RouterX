@@ -107,6 +107,34 @@ def check_job(component, job, result):
     return record
 
 
+def check_windows_tree(document, packages, tree):
+    if (document.get("bomFormat") != "CycloneDX" or document.get("specVersion") != "1.5"
+            or document.get("version") != 1):
+        raise ValueError("unexpected Windows component document")
+    versions = set()
+    for line in tree.splitlines():
+        if line.strip():
+            name, version, *_ = line.split()
+            if not version.startswith("v"):
+                raise ValueError("missing Cargo version")
+            versions.add((name, version[1:]))
+    locked = {(p["name"], p["version"]) for p in packages}
+    third_party = {(p["name"], p["version"]) for p in packages if "source" in p}
+    need = versions & third_party
+    if not versions <= locked or not any(name == "tauri" for name, _ in need):
+        raise ValueError("Windows graph did not resolve")
+    found = set()
+    for row in document["components"]:
+        name, version = row["name"], row["version"]
+        if (row != dict(name=name, version=version, type="library", purl=f"pkg:cargo/{name}@{version}")
+                or (name,version) in found):
+            raise ValueError("invalid Windows component")
+        found.add((name,version))
+    if found != need:
+        raise ValueError("scanned component set differs from Windows target")
+    return len(found)
+
+
 def check_archive_paths(component, version, names):
     # Compare exact paths before reading any entry. Avoid ambiguous duplicate
     # names, alternate build variants and publishing a predecessor by mistake.
@@ -115,7 +143,7 @@ def check_archive_paths(component, version, names):
         "windows": ["routerx-service.exe"],
         "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab"],
         "transport": ["routerx-linux-x86_64.tar.gz"],
-        "assurance": ["routerx.cdx.json"],
+        "assurance": ["routerx.cdx.json", "windows.cdx.json"],
         "benchmark": ["frame-cost.json"],
     }
     if component not in expected or sorted(names) != sorted(expected[component]):

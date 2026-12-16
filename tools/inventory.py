@@ -8,8 +8,9 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import time
+import tomllib
 import zipfile
-from package_evidence import check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -70,6 +71,16 @@ def payload(name,data,component,entry,sha):
         require(len(data)<1024*1024,"oversized cost report")
         entry["cost_summary"]=check_costs(json.loads(data),sha)
         (out/"frame-cost.json").write_bytes(data)
+    elif name=="windows.cdx.json" and component=="assurance":
+        require(len(data)<4*1024**2,"oversized desktop dependency report")
+        target = "x86_64-pc-windows-msvc"
+        tree = sp.check_output(["cargo","tree","--locked","--target",target,"--edges","normal,build",
+                                "--prefix","none","--format","{p}"],cwd="desktop/src-tauri",text=True,timeout=120)
+        locked = tomllib.loads(Path("desktop/src-tauri/Cargo.lock").read_text())["package"]
+        entry["target"] = target
+        entry["active_dependencies"] = check_windows_tree(json.loads(data),locked,tree)
+        (out/name).write_bytes(data)
+        print(entry["active_dependencies"],"independently resolved Windows dependencies")
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
     else:
@@ -115,7 +126,7 @@ for component,(paths,artifact,extensions) in targets.items():
     entry.update(artifact=asset["id"],digest=asset["digest"],expires_at=asset["expires_at"],files={})
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         check_archive_paths(component,report["version"],z.namelist())
-        require(len(z.infolist())==len(extensions),"unexpected file count")
+        # check_archive_paths enforces the exact multiset, including both SBOMs.
         for item in z.infolist():
             file=PurePosixPath(item.filename)
             require(not file.is_absolute() and ".." not in file.parts and file.suffix in extensions
@@ -124,6 +135,8 @@ for component,(paths,artifact,extensions) in targets.items():
             payload(file.name,data,component,entry,sha)
             entry["files"][item.filename]=digest(data)
             sums.append(digest(data)+"  "+component+"/"+file.name)
+            if component=="assurance" and file.name=="windows.cdx.json":
+                sums.append(digest(data)+"  windows.cdx.json")
         require({PurePosixPath(i).suffix for i in entry["files"]}==extensions,"missing package")
     if component=="android":
         check_mobile_pair(entry["jni"])
