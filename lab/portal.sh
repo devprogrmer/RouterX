@@ -4,7 +4,8 @@ umask 077
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
 work=$(mktemp -d)
 bash lab/pki.sh "$work"
-(cd control && go run ./cmd/labsnapshot "$work" portal)
+(cd control && go run ./cmd/labsnapshot "$work" portal && go build -mod=readonly -o "$work/control-offline" ./cmd/routerx-control)
+bash lab/catalog.sh "$work/control-offline" "$work"
 openssl dgst -sha256 -binary "$work/client/leaf.der" > "$work/server/monitor.sha256"
 openssl req -x509 -newkey ed25519 -nodes -days 2 -subj /CN=isolated-enrollment -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign" -keyout "$work/server/node-ca.key" -out "$work/server/node-ca.pem"
 # Web PKI uses an ephemeral browser-compatible P-256 chain.

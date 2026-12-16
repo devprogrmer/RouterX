@@ -160,9 +160,8 @@ sudo mv /etc/routerx/platform/database "$work/external-db"
 must_reject provision platform "$work/good" "$next"
 if sudo test -e /etc/routerx/platform/database; then exit 1;fi
 # Deploy only to this Actions VM. Credentials and inventory stay in temporary storage.
-mkdir -p "$work/identity/platform" "$work/catalog/server" "$work/catalog/client"
-cp "$work/client/leaf.der" "$work/catalog/client/"
-(cd control && go run ./cmd/labsnapshot "$work/catalog" portal)
+mkdir -p "$work/identity/platform" "$work/catalog/server"
+bash lab/catalog.sh "$PWD/out/routerx-control" "$work/catalog"
 cp "$work"/catalog/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed} "$work/identity/platform/"
 cp "$work/pub" "$work/identity/release.pub"
 cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work/identity/platform/"

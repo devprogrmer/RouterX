@@ -58,6 +58,7 @@ func (s *Store) Handler() http.Handler {
  mux.HandleFunc("GET /metrics",s.metrics)
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/admin-catalog",s.uploadCatalog)
+ mux.HandleFunc("POST /v1/admin-catalog-preview",s.uploadCatalog)
  mux.HandleFunc("POST /v1/enroll",s.enrollmentHandler())
  mux.HandleFunc("POST /v1/renew",s.renewalHandler())
  mux.Handle("GET /",portal())

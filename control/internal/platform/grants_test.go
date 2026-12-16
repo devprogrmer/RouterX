@@ -121,16 +121,21 @@ func TestNativeAdmission(t *testing.T){
  replacement.Target=netip.MustParseAddrPort("192.0.2.2:49200")
  until:=time.Now().Unix()+3600
  latest:=sign(4,until,replacement)
- if s.publishCatalog(ctx,session,latest)==nil{t.Fatal("player published")}
+ if s.publishCatalog(ctx,session,latest,3)==nil{t.Fatal("player published")}
  altered:=bytes.Clone(latest)
  altered[len(altered)-1]^=1
  for _,bad:=range [][]byte{policy,altered,sign(4,until,rule,replacement),sign(4,1,rule)}{
-  if s.publishCatalog(ctx,admin,bad)==nil{t.Fatal("invalid catalog published")}
+  if s.publishCatalog(ctx,admin,bad,3)==nil{t.Fatal("invalid catalog published")}
  }
+ review,err:=s.reviewCatalog(ctx,admin,latest)
+ must(t,err)
+ if review.Current!="3" || review.Next!="4" || review.Added!=1 || review.Removed!=2 || review.Rules!=1 || review.Games!=1{t.Fatal("incorrect rule comparison")}
+ if _,err:=s.reviewCatalog(ctx,session,latest);err==nil{t.Fatal("player read operator preview")}
  results:=make(chan error,2)
- for range 2{go func(){results<-s.publishCatalog(ctx,admin,latest)}()}
+ for range 2{go func(){results<-s.publishCatalog(ctx,admin,latest,3)}()}
  if (<-results==nil)==(<-results==nil){t.Fatal("expected one successful concurrent publication")}
- if s.publishCatalog(ctx,admin,sign(4,until,rule))==nil || s.publishCatalog(ctx,admin,policy)==nil{t.Fatal("accepted conflicting or older catalog")}
+ if s.publishCatalog(ctx,admin,sign(4,until,rule),3)==nil || s.publishCatalog(ctx,admin,policy,3)==nil{t.Fatal("accepted conflicting or older catalog")}
+ if s.publishCatalog(ctx,admin,sign(5,until,rule),3)==nil{t.Fatal("stale preview replaced newer rules")}
  var count int
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE kind='catalog_revision_4'").Scan(&count))
  if count!=1{t.Fatal("expected exactly one audit event")}

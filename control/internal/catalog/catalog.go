@@ -106,6 +106,10 @@ func Inspect(signed []byte, root ed25519.PublicKey) (Catalog, error) {
 	if len(root)!=ed25519.PublicKeySize || len(signed)<=64 || len(signed)>1<<20{return Catalog{},Denied}
 	data:=signed[:len(signed)-64]
 	if !ed25519.Verify(root,append([]byte(Domain),data...),signed[len(data):]){return Catalog{},Denied}
+	return decode(data)
+}
+
+func decode(data []byte) (Catalog,error) {
 	var p Catalog
 	if json.Unmarshal(data,&p)!=nil || p.Version==0 || p.Version>math.MaxInt64 ||
 		p.Expires<=0 || p.Expires>253402300799 || p.Rules==nil || len(p.Rules)>4096{return Catalog{},Denied}

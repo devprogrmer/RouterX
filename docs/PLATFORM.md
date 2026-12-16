@@ -94,3 +94,18 @@ In Game catalog, an administrator uploads the complete signed binary and confirm
 A replacement commits with its audit event. Seat reservation and grant signing share a transaction and read the active rules under a shared lock. After publication subsequent admissions must match the new revision. Unavailable or expired rules deny admission. Existing grants remain valid to their signed expiration. To revert content, sign it again at a higher revision.
 
 The database preserves the current signed catalog across service restarts. A conflicting startup revision or an installed minimum above the database revision fails initialization. During disaster recovery, compare the restored revision with the most recent independent publication record before enabling traffic. A backup can predate the latest withdrawal. No global revocation or direct client provisioning is implied.
+### Offline catalog signing
+
+Use the verified native routerx-control executable on the protected signing host. Provide the raw 32-byte Ed25519 catalog seed on a private input stream. Use a separate public key pin. Never transfer this signing seed to the deployment target, repository or operator browser.
+
+The request is compact canonical JSON with ordered fields Version, Expires, Rules and, for successors only, PreviousSHA256. Version is a positive integer and Expires is a future Unix timestamp in seconds. Each rule has Game, Region, Application, Category, Transport, Target and an optional Pair in that order. Application is the 64-character lowercase digest of the approved application identity. Target is an approved literal address with port. The only supported categories are gameplay, matchmaking, authentication and voice. Use udp, tcp, tls, redundant or adaptive. Only adaptive may include a policy pair. A signed empty array explicitly withdraws all rules for future admissions.
+
+```sh
+routerx-control catalog "$INITIAL_REQUEST" "$CATALOG_PIN" "$INITIAL_OUTPUT" --initial < "$PROTECTED_CATALOG_SEED"
+routerx-control catalog "$NEXT_REQUEST" "$CATALOG_PIN" "$NEXT_OUTPUT" "$CURRENT_SIGNED" < "$PROTECTED_CATALOG_SEED"
+```
+
+Only bootstrap uses --initial. For a successor supply the full previous signed file and its lowercase SHA-256 digest in PreviousSHA256. The signer checks the prior signature and advances exactly one revision, even if the previous catalog has expired. The signing request carries the history digest. The distributed binary remains compatible with the original catalog schema. A receiving platform checks its pinned authority and increasing revision independently. Stage each output at a fresh protected path and record the approved revision and digest outside the platform database.
+### Administrator review
+
+Review changes sends the signed file to the authenticated preview endpoint. It returns counts, expiry and revisions without targets or application digests. A changed target counts as one rule removed and one added. The preview does not grant access. Cancel discards the retained bytes. Publishing resubmits those same bytes with If-Match set to the quoted current revision shown during review. A concurrent change invalidates that review. The platform repeats signature and role checks in the update transaction.

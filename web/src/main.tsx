@@ -4,6 +4,7 @@ import {KeyRound,Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,Arrow
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import RouteInspector from './RouteInspector'
+import CatalogUpload from './CatalogUpload'
 import Orbit from './Orbit'
 import './theme.css'
 
@@ -142,25 +143,6 @@ function App(){
      notify(reason==='429'?t('کمی بعد تلاش کنید','Too many requests. Try again shortly.'):reason==='403'?t('درخواست پذیرفته نشد. اطلاعات و دسترسی را بررسی کنید.','Request denied. Check your details and permissions.'):t('ارتباط با سرویس برقرار نشد','Service unreachable'))
    }finally{working(false)}
  }
- const publishCatalog=async(event:FormEvent<HTMLFormElement>)=>{
-   event.preventDefault()
-   if(busy)return
-   const form=event.currentTarget
-   const file=form.querySelector('input')?.files?.[0]
-   if(!file||file.size<=64||file.size>1048576){
-     notify(t('اندازه فایل امضاشده معتبر نیست.','Choose a signed file up to 1 MiB.'))
-     return
-   }
-   if(!confirm(t('قوانین جدید برای اتصال‌های بعدی اعمال شود؟','Apply the new rules to future connections?')))return
-   working(true);notify('')
-   try{
-     const response=await fetch('/v1/admin-catalog',{method:'POST',headers:{'X-RouterX':'1','Content-Type':'application/octet-stream'},body:file})
-     if(response.status!==204){notify(t('فهرست رد شد. امضا، نسخه و تاریخ انقضا را بررسی کنید.','Catalog rejected. Check signature, revision and expiry.'));return}
-     form.reset();await load()
-     notify(t('فهرست بازی‌ها به‌روز شد.','Game catalog updated.'))
-   }catch{notify(t('برای بررسی نسخه، اطلاعات را تازه کنید.','Refresh to verify the current revision.'))}
-   finally{working(false)}
- }
  const submit=(op:string,extra:Input={})=>(event:FormEvent<HTMLFormElement>)=>{
    event.preventDefault()
    const form=event.currentTarget
@@ -240,16 +222,10 @@ function App(){
    const [Icon,f,e]=tabs[key]
    return <button key={key} aria-pressed={tab===key} onClick={()=>{edit(undefined);select(key);filter('');notify('')}}><Icon size={17}/>{t(f,e)}</button>
  })}</nav>
- <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
- <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
+ <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
+ {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
- {tab==='catalog'&&admin&&<>
-  <p>{t('فقط نسخه جدیدتر با امضای معتبر پذیرفته می‌شود. مجوزهای قبلی تا پایان اعتبار باقی می‌مانند.','Upload a newer catalog signed by the approved authority. Existing grants remain valid until expiry.')}</p>
-  <form onSubmit={publishCatalog}>
-   <label>{t('فهرست امضاشده','Signed catalog')}<input type="file" required disabled={busy}/></label>
-   <button className="primary" disabled={busy}><ShieldCheck size={18}/>{t('تأیید و انتشار','Verify and publish')}</button>
-  </form>
- </>}
+ {tab==='catalog'&&admin&&<CatalogUpload key={String(rows[0]?.revision)} {...{fa,busy,working,notify}} refresh={()=>load()}/>}
  {tab==='link_health'&&admin&&<div className="healthSummary">
    <div><small>{t('گزارش تازه','Fresh reports')}</small><strong>{rows.filter(row=>row.link!=='missing'&&row.link!=='stale').length} / {rows.length}</strong></div>
    <div><small>{t('دست‌دهی در ۱۵۰ ثانیه گذشته','Handshake within 150s of check')}</small><strong>{rows.filter(row=>row.link==='recent').length}</strong></div>

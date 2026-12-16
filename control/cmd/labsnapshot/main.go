@@ -5,8 +5,6 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/x509"
- "net/netip"
- "github.com/devprogrmer/RouterX/control/internal/catalog"
 	"encoding/json"
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
 	"os"
@@ -28,27 +26,6 @@ func main() {
 		{ID: "ci", Role: "egress", State: "active", Region: "lab", PublicKey: key, MaxLinks: 4},
 	}}
 	if len(os.Args)==3 && os.Args[2]=="portal" {
-		pub,priv,e:=ed25519.GenerateKey(nil)
-		if e!=nil{panic(e)}
-		_,issuer,e:=ed25519.GenerateKey(nil)
-		if e!=nil{panic(e)}
-		store:=func(path string,data []byte){
-			if err:=os.WriteFile(dir+"/"+path,data,0600);err!=nil{panic(err)}
-		}
-		store("server/issuer.seed",issuer.Seed())
-		store("server/catalog.pub",pub)
-		store("server/catalog.version",[]byte("41"))
-		r:=catalog.Rule{Game:"match",Region:"ci",Category:"gameplay",Transport:"udp",
-			Application:sha256.Sum256([]byte("disposable")),Target:netip.MustParseAddrPort("192.0.2.1:49100")}
-		write:=func(path string,v uint64,rules ...catalog.Rule){
-			data:=must(json.Marshal(catalog.Catalog{Version:v,Expires:now+3600,Rules:rules}))
-			store(path,append(data,ed25519.Sign(priv,append([]byte(catalog.Domain),data...))...))
-		}
-		write("server/catalog.signed",41,r)
-		other:=r
-		other.Game="second"
-		write("replacement.signed",42,r,other)
-		write("unauthorized.signed",43,r)
 		for _, specs:=range [][3]string{{"entry","ingress","north"},{"middle","relay","west"},{"other","egress","south"}} {
 			n:=fabric.Node{ID:specs[0],Role:specs[1],Region:specs[2],State:"active",MaxLinks:4,PublicKey:sha256.Sum256([]byte("portal-fixture-"+specs[0]))}
 			if n.ID=="middle"{n.MaxLinks=2}

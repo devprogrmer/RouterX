@@ -10,12 +10,16 @@ import (
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+	"github.com/devprogrmer/RouterX/control/internal/catalog"
 )
 
 // The offline planner reads its signing seed only from a protected input
 // stream. The long-running controller receives only the public key and plan.
-func plan(input, pin, output string, history []string) error {
+func signFile(input, pin, output string, history []string, games bool) error {
 	fail:=errors.New("cannot issue signed fabric plan")
+	if games { fail=errors.New("cannot issue signed game catalog") }
+	st,e:=os.Stdin.Stat()
+	if e!=nil || st.Mode()&os.ModeCharDevice!=0{return fail}
 	read:=func(path string,limit int64)([]byte,error){
 		f,e:=os.Open(path)
 		if e!=nil{return nil,fail}
@@ -26,10 +30,6 @@ func plan(input, pin, output string, history []string) error {
 	}
 	raw,e:=read(input,1<<20)
 	if e!=nil{return fail}
-	var request fabric.PairRequest
-	if json.Unmarshal(raw,&request)!=nil{return fail}
-	canonical,e:=json.Marshal(request)
-	if e!=nil || !bytes.Equal(bytes.TrimSpace(raw),canonical){return fail}
 	pub,e:=read(pin,ed25519.PublicKeySize)
 	if e!=nil||len(pub)!=ed25519.PublicKeySize{return fail}
 	seed,e:=io.ReadAll(io.LimitReader(os.Stdin,ed25519.SeedSize+1))
@@ -39,11 +39,20 @@ func plan(input, pin, output string, history []string) error {
 	defer clear(key)
 	if !bytes.Equal(pub,key.Public().(ed25519.PublicKey)){return fail}
 	var previous []byte
-	if len(history)==1{
+	if len(history)==1 && !(games && history[0]=="--initial"){
 		previous,e=read(history[0],1<<20)
 		if e!=nil || len(previous)==0{return fail}
 	}
-	signed,e:=fabric.NextPairs(request,key,previous,time.Now())
+	var signed []byte
+	if games {
+		signed,e=catalog.SignRequest(raw,key,previous,time.Now())
+	} else {
+		var request fabric.PairRequest
+		if json.Unmarshal(raw,&request)!=nil{return fail}
+		canonical,err:=json.Marshal(request)
+		if err!=nil || !bytes.Equal(bytes.TrimSpace(raw),canonical){return fail}
+		signed,e=fabric.NextPairs(request,key,previous,time.Now())
+	}
 	if e!=nil{return fail}
 	// Stage a distinct generation. Do not silently overwrite the live plan.
 	out,e:=os.OpenFile(output,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600)
