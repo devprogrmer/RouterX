@@ -103,3 +103,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-11 and M5-19 passed. M7-07 validate exact package variants, archive links, expirations and digests before refreshing the qualification report.
 - M5-20 passed 49649726584. M2-18 passed 49649989354.
 - M7-07 passed 49680492863. M5-21 preserve still-eligible pairs during pool membership changes using verified prior generation evidence.
+- M5-21 test exact prior digest, signature, freshness, sequential generation, scope and quarantine. Add an earlier spare exit while two agents are running. Require generation 2, original interface indices, traffic, then central quarantine and replay refusal.

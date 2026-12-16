@@ -9,8 +9,8 @@ import (
 
 func main() {
 	if len(os.Args) > 1 && os.Args[1]=="plan" {
-		if len(os.Args)!=5 {log.Fatal("usage: routerx-control plan REQUEST PUBLIC_KEY NEW_SNAPSHOT < SIGNING_SEED")}
-		if err:=plan(os.Args[2],os.Args[3],os.Args[4]);err!=nil{log.Fatal(err)}
+		if len(os.Args)!=5 && len(os.Args)!=6 {log.Fatal("usage: routerx-control plan REQUEST PUBLIC_KEY NEW_SNAPSHOT [PREVIOUS_SNAPSHOT] < SIGNING_SEED")}
+		if err:=plan(os.Args[2],os.Args[3],os.Args[4],os.Args[5:]);err!=nil{log.Fatal(err)}
 		return
 	}
 	if len(os.Args) != 3 {

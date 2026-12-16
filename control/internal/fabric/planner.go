@@ -2,6 +2,8 @@ package fabric
 
 import (
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/netip"
 	"sort"
@@ -16,6 +18,7 @@ type PairRequest struct {
 	NotBefore, Expires int64
 	Port uint16
 	Members []Member
+	PreviousSHA256 string `json:",omitempty"`
 }
 
 type Member struct {
@@ -30,6 +33,12 @@ type Member struct {
 // regions, then use stable node IDs. Spare exits remain unassigned. Never issue
 // a partial generation when the approved pool has insufficient capacity.
 func BuildPairs(request PairRequest, key ed25519.PrivateKey, now time.Time) ([]byte, error) {
+	return NextPairs(request,key,nil,now)
+}
+
+// NextPairs retains still-authorized adjacencies before allocating unused
+// exits. A prior snapshot is only a preference. It never authorizes a node.
+func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now time.Time) ([]byte,error) {
 	if len(key)!=ed25519.PrivateKeySize || request.Port==0 || len(request.Members)==0 || len(request.Members)>1024 {
 		return nil,Invalid
 	}
@@ -57,6 +66,34 @@ func BuildPairs(request PairRequest, key ed25519.PrivateKey, now time.Time) ([]b
 	type pair struct{ left,right Member }
 	var selected []pair
 	used:=map[string]bool{}
+	if request.PreviousSHA256!="" || previous!=nil {
+		if len(previous)<=ed25519.SignatureSize || len(previous)>1<<20{return nil,Invalid}
+		digest:=sha256.Sum256(previous)
+		if hex.EncodeToString(digest[:])!=request.PreviousSHA256{return nil,Invalid}
+		var prior Snapshot
+		if json.Unmarshal(previous[:len(previous)-ed25519.SignatureSize],&prior)!=nil ||
+			len(prior.Nodes)==0 || prior.Generation+1!=s.Generation {return nil,Invalid}
+		first:=prior.Nodes[0]
+		root:=key.Public().(ed25519.PublicKey)
+		if _,e:=Reconcile(root,previous,first.ID,first.PublicKey,Fence{},nil,now);e!=nil{return nil,e}
+		current:=map[string]Member{}
+		identities:=map[string][32]byte{}
+		for _,m:=range members{current[m.Node.ID]=m}
+		for _,n:=range prior.Nodes{identities[n.ID]=n.PublicKey}
+		for _,wire:=range prior.Wires{
+			a,b:=current[wire.Edge.From],current[wire.Edge.To]
+			if a.Node.State!="active" || b.Node.State!="active" || a.Pool!=b.Pool ||
+				a.Node.Role!="ingress" || b.Node.Role!="egress" ||
+				a.Node.PublicKey!=identities[a.Node.ID] || b.Node.PublicKey!=identities[b.Node.ID] {continue}
+			f,e:=VerifyWire(root,wire.Forward,a.WireKey,now)
+			r,other:=VerifyWire(root,wire.Reverse,b.WireKey,now)
+			if e!=nil || other!=nil || f.Underlay!=b.Underlay || r.Underlay!=a.Underlay ||
+				f.Local!=a.Overlay || r.Local!=b.Overlay || f.Port!=request.Port {continue}
+			selected=append(selected,pair{a,b})
+			s.Edges=append(s.Edges,wire.Edge)
+			used[a.Node.ID],used[b.Node.ID]=true,true
+		}
+	}
 	// Assign all possible same-region peers before spending spare capacity.
 	for _,local:=range []bool{true,false}{
 		for _,a:=range members{

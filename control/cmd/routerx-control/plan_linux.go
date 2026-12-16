@@ -14,7 +14,7 @@ import (
 
 // The offline planner reads its signing seed only from a protected input
 // stream. The long-running controller receives only the public key and plan.
-func plan(input, pin, output string) error {
+func plan(input, pin, output string, history []string) error {
 	fail:=errors.New("cannot issue signed fabric plan")
 	read:=func(path string,limit int64)([]byte,error){
 		f,e:=os.Open(path)
@@ -38,7 +38,12 @@ func plan(input, pin, output string) error {
 	key:=ed25519.NewKeyFromSeed(seed)
 	defer clear(key)
 	if !bytes.Equal(pub,key.Public().(ed25519.PublicKey)){return fail}
-	signed,e:=fabric.BuildPairs(request,key,time.Now())
+	var previous []byte
+	if len(history)==1{
+		previous,e=read(history[0],1<<20)
+		if e!=nil || len(previous)==0{return fail}
+	}
+	signed,e:=fabric.NextPairs(request,key,previous,time.Now())
 	if e!=nil{return fail}
 	// Stage a distinct generation. Do not silently overwrite the live plan.
 	out,e:=os.OpenFile(output,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600)

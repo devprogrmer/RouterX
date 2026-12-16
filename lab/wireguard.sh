@@ -42,6 +42,32 @@ for i in {1..100}; do
 done
 sudo ip -n rxrelay link show rxwg0 | grep -F "mtu 1320"
 echo "mTLS node assignments and automatic MTU drift repair passed"
+# A new, alphabetically earlier spare would replace the current egress if
+# the planner ignored the signed previous generation.
+declare -A before_index
+for ns in rxrelay rxexit; do
+  before_index[$ns]=$(sudo ip -n "$ns" -o link show dev rxwg0 | cut -d: -f1)
+done
+(
+  cd "$ROUTERX_FIXTURE"
+  if "$RUNNER_TEMP/routerx-control" plan expanded.json server/fabric.pub missing < ephemeral.seed; then exit 1; fi
+  [[ ! -e missing ]]
+  "$RUNNER_TEMP/routerx-control" plan expanded.json server/fabric.pub expanded server/snapshot.signed < ephemeral.seed
+  mv expanded server/snapshot.signed
+)
+for ns in rxrelay rxexit; do
+  for i in {1..100}; do
+    generation=$(sudo od -An -N8 -tx1 "$ROUTERX_FIXTURE/$ns/state/generation" | tr -d '[:space:]')
+    if [[ "$generation" == 0000000000000002 ]]; then break; fi
+    sleep .15
+  done
+  [[ "$generation" == 0000000000000002 ]]
+done
+sleep 1
+for ns in rxrelay rxexit; do
+  [[ "$(sudo ip -n "$ns" -o link show dev rxwg0 | cut -d: -f1)" == "${before_index[$ns]}" ]]
+done
+echo "Both agents accepted generation 2 without replacing either WireGuard interface"
 # A listening disallowed UDP port must see no application bytes.
 sudo ip netns exec rxexit python3 -c '
 import socket

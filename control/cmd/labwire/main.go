@@ -7,6 +7,7 @@ import (
  "crypto/sha256"
  "crypto/x509"
  "encoding/base64"
+ "encoding/hex"
  "encoding/json"
  "net/netip"
  "os"
@@ -43,6 +44,20 @@ func main(){
  write("server/snapshot.signed",snapshot)
  write("server/old.signed",snapshot)
  request.Generation++
+ digest:=sha256.Sum256(snapshot)
+ request.PreviousSHA256=hex.EncodeToString(digest[:])
+ spare:=request.Members[1]
+ spare.Node.ID="earlier"
+ spare.Node.PublicKey=sha256.Sum256([]byte("disposable-member"))
+ spare.Overlay=netip.MustParseAddr("10.48.0.3")
+ spare.Underlay=netip.MustParseAddrPort("10.46.0.3:39155")
+ spare.WireKey=[32]byte(must(ecdh.X25519().GenerateKey(rand.Reader)).PublicKey().Bytes())
+ request.Members=append(request.Members,spare)
+ write("expanded.json",must(json.Marshal(request)))
+ next:=must(fabric.NextPairs(request,priv,snapshot,time.Now()))
+ request.Generation++
+ digest=sha256.Sum256(next)
+ request.PreviousSHA256=hex.EncodeToString(digest[:])
  request.Members[0].Node.State="quarantine"
- write("server/quarantine.signed",must(fabric.BuildPairs(request,priv,time.Now())))
+ write("server/quarantine.signed",must(fabric.NextPairs(request,priv,next,time.Now())))
 }
