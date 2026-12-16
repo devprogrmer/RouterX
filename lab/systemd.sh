@@ -190,7 +190,29 @@ run_installer install relay "$work/good" "$GITHUB_SHA"
 [[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
 sudo ip addr add 192.0.2.1/32 dev lo
 cargo run --locked --example paid_flow -- "$work"
+original_pid=$(pgrep -P "$paid_pid" -x routerx-relay)
+python3 lab/checkout.py "$work" replace
+wait_grant(){
+  for i in {1..80};do
+    if sudo cmp -s "$work/checkout/expected" /run/routerx-relay/game.grant;then return 0;fi
+    sleep .2
+  done
+  return 1
+}
+wait_grant
+wait_relay 1
 worker_pid=$(pgrep -P "$paid_pid" -x routerx-relay)
+[[ "$worker_pid" != "$original_pid" ]]
+python3 lab/checkout.py "$work" renew
+wait_grant
+for i in {1..30}; do
+  if sudo journalctl -u routerx-relay --no-pager -o cat | grep -Fx 'renewed UDP grant';then break;fi
+  sleep .2
+done
+sudo journalctl -u routerx-relay --no-pager -o cat | grep -Fx 'renewed UDP grant'
+[[ "$worker_pid" == "$(pgrep -P "$paid_pid" -x routerx-relay)" ]]
+cargo run --locked --example paid_flow -- "$work"
+echo 'New lease replaced worker, renewal retained PID, replay denied and traffic passed'
 sudo systemctl stop routerx-platform
 sleep 5
 [[ "$worker_pid" == "$(pgrep -P "$paid_pid" -x routerx-relay)" ]]

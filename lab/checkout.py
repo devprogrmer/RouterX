@@ -10,6 +10,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import time
 
 if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GITHUB_ACTIONS") != "true":
     raise SystemExit("disposable hosted VM required")
@@ -51,7 +52,7 @@ def setup():
     (operator/"payment.merchant").write_text(secrets.token_hex(32))
 
 
-def request(action, payload=None, session=None, expected=200, identity="client"):
+def request(action, payload=None, session=None, expected=200, identity="client", change=None, conditions=None):
     portal = sys.argv[2]=="portal-game"
     port = 39509 if portal else 39502
     context = ssl.create_default_context(cafile=str(work/("web.crt" if portal else "server.crt")))
@@ -63,9 +64,10 @@ def request(action, payload=None, session=None, expected=200, identity="client")
         headers = {"Content-Type": "application/json", "X-RouterX": "1"}
         if session:
             headers["Cookie"] = session
-        method = "GET" if action in ("relay-grant","mobile-profile") else "POST"
+        method = change or ("GET" if action in ("relay-grant","mobile-profile","mobile-start") else "POST")
+        headers.update(conditions or {})
         try:
-            conn.request(method, "/v1/"+action, None if method=="GET" else json.dumps(payload or {}), headers)
+            conn.request(method, "/v1/"+action, None if change or method=="GET" else json.dumps(payload or {}), headers)
             resp = conn.getresponse()
             raw = resp.read()
             if resp.status != expected:
@@ -75,7 +77,7 @@ def request(action, payload=None, session=None, expected=200, identity="client")
             if action=="mobile-profile":
                 if resp.getheader("Content-Type")!="application/octet-stream" or resp.getheader("Cache-Control")!="no-store":
                     raise RuntimeError("unsafe profile delivery")
-                return raw
+                return raw,resp.getheader("ETag")
             if action=="login":
                 return resp.getheader("Set-Cookie").split(";",1)[0]
             return json.loads(raw)
@@ -115,7 +117,7 @@ def purchase():
     profile=base64.b64decode(response["Mobile"],validate=True)
     grant=base64.b64decode(response["Grant"],validate=True)
     expected=b"RXM1"+len(profile).to_bytes(2,"big")+len(grant).to_bytes(2,"big")+bytes(2)+profile+grant
-    if request("mobile-profile")!=expected:
+    if request("mobile-profile")[0]!=expected:
         raise RuntimeError("mobile proof did not match admission")
     request("mobile-profile",identity="unrelated",expected=403)
     print("Certificate-bound Android profile retrieved with no extra reservation")
@@ -133,6 +135,45 @@ def purchase():
     (checkout/"expected").write_bytes(base64.b64decode(response["Grant"],validate=True))
     request("admission",selector,session,403)
     request("relay-grant",expected=403)
+    request("allow-mobile-start",dict(Device=fingerprint("client")),session)
+
+
+def mobile():
+    data,tag = request("mobile-profile")
+    start = 10 + int.from_bytes(data[4:6],"big")
+    if data[:4]!=b"RXM1" or not tag or start+int.from_bytes(data[6:8],"big")!=len(data):
+        raise RuntimeError("Unexpected mobile envelope")
+    return tag,data[start:]
+
+
+def replace():
+    tag,_ = mobile()
+    request("mobile-profile",expected=204,change="DELETE",conditions={"If-Match":tag})
+    choices = request("mobile-start")
+    if len(choices)!=1 or choices[0]["Voice"]:
+        raise RuntimeError("Expected one gameplay assignment")
+    request("mobile-start",expected=204,change="POST",conditions={"If-Match":json.dumps(choices[0]["ID"])})
+    fresh,grant = mobile()
+    if tag==fresh:
+        raise RuntimeError("Seat reference reused")
+    (checkout/"expected").write_bytes(grant)
+
+
+def renew():
+    tag,grant = mobile()
+    scope,end = grant[:-64].rsplit(b" ",1)
+    pause = int(end)-time.time()-92
+    if pause>30:
+        raise RuntimeError("Unexpected start duration")
+    time.sleep(max(pause,0))
+    match = {"If-Match":tag,"X-RouterX-Expiry":end.decode()}
+    request("mobile-profile",expected=204,change="POST",conditions=match)
+    request("mobile-profile",expected=412,change="POST",conditions=match)
+    current,proof = mobile()
+    same,deadline = proof[:-64].rsplit(b" ",1)
+    if current!=tag or scope!=same or int(deadline)<=int(end):
+        raise RuntimeError("Invalid gameplay renewal")
+    (checkout/"expected").write_bytes(proof)
 
 
 if sys.argv[2]=="portal-game":
@@ -144,6 +185,10 @@ elif sys.argv[2]=="setup":
     setup()
 elif sys.argv[2]=="purchase":
     purchase()
+elif sys.argv[2]=="replace":
+    replace()
+elif sys.argv[2]=="renew":
+    renew()
 elif sys.argv[2]=="reverse":
     settle("reversed")
     request("mobile-profile",expected=204)

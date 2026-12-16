@@ -52,6 +52,19 @@ class MainActivity : ComponentActivity() {
             var choosing by remember { mutableStateOf(false) }
             var pending by remember { mutableStateOf<GameChoice?>(null) }
             var bookingFailed by remember { mutableStateOf(false) }
+            var exportFailed by remember { mutableStateOf(false) }
+            val exportDevice = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/octet-stream")
+            ) { uri ->
+                if (uri != null) scope.launch {
+                    exportFailed = !withContext(Dispatchers.IO) {
+                        runCatching {
+                            val publicKey = DeviceKey.prepare(applicationContext)
+                            requireNotNull(contentResolver.openOutputStream(uri)).use { it.write(publicKey) }
+                        }.isSuccess
+                    }
+                }
+            }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
             LaunchedEffect(refresh,phase) {
@@ -145,7 +158,7 @@ class MainActivity : ComponentActivity() {
                                 releaseFailed=false
                                 scope.launch {
                                     val result=withContext(Dispatchers.IO) {
-                                        runCatching { Signed.release(applicationContext.filesDir.absolutePath,selected) }.getOrDefault(-1)
+                                        runCatching { Signed.release(applicationContext.gameHome().absolutePath,selected) }.getOrDefault(-1)
                                     }
                                     releaseFailed=result!=1
                                     refresh++
@@ -192,6 +205,15 @@ class MainActivity : ComponentActivity() {
                                 if (reservation!=null) TextButton(enabled=!syncing,onClick={confirming=reservation},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
                                     Text(tr("آزادسازی ظرفیت","Release seat"))
                                 }
+                            }
+                            if (!running && !syncing && game == null && !java.io.File(applicationContext.gameHome(),"leaf.der").exists()) {
+                                OutlinedButton(onClick={ exportDevice.launch("routerx-device.spki") },
+                                    modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                                    Text(tr("ذخیره کلید عمومی دستگاه","Save device public key"))
+                                }
+                                Text(if (exportFailed) tr("ذخیره کلید انجام نشد.","Could not save your public key.")
+                                    else tr("کلید عمومی را فقط به مدیر سرویس بدهید تا گواهی دستگاه صادر شود.",
+                                        "Share this public key only with your provider to request a device certificate."))
                             }
                             if (!running && bookingFailed && !syncing && syncStatus!=1) Text(
                                 tr("رزرو تأیید نشد. مجوز و ظرفیت اشتراک را بررسی کنید.","Reservation unconfirmed. Check approval and available seats."),

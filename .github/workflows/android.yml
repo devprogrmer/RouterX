@@ -51,6 +51,20 @@ jobs:
             unzip -Z1 android/app/build/outputs/apk/debug/app-debug.apk | grep -Fx "lib/$abi/librouterx_mobile.so"
             unzip -Z1 android/app/build/outputs/bundle/release/app-release.aab | grep -Fx "base/lib/$abi/librouterx_mobile.so"
           done
+          python3 - <<'PY'
+          import zipfile
+          def dex(path):
+              with zipfile.ZipFile(path) as z:
+                  return b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+          debug=dex("android/app/build/outputs/apk/debug/app-debug.apk")
+          release=dex("android/app/build/outputs/bundle/release/app-release.aab")
+          for item in (b"AndroidKeyStore", b"signHandshake", b"routerx_device_v1"):
+              if item not in debug or item not in release:
+                  raise SystemExit("Missing device key or management integration")
+          if b"fixture.json" not in debug or b"fixture.json" in release:
+              raise SystemExit("Incorrect policy source in package")
+          print("Keystore integration in both packages, fixture provider restricted to debug APK")
+          PY
       - name: Host relay
         run: cargo build --locked --bin routerx-relay
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5

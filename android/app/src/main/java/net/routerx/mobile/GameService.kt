@@ -19,7 +19,17 @@ data class GameChoice(val id: String, val game: String, val region: String, val 
 object Signed {
     private external fun games(path: String): String?
     private external fun start(path: String, id: String): Int
-    init { System.loadLibrary("routerx_mobile") }
+    private external fun bindKey(): Boolean
+    init {
+        System.loadLibrary("routerx_mobile")
+        check(bindKey())
+    }
+
+    // Called by rustls on the requesting thread, including QUIC workers.
+    @Suppress("unused")
+    fun signHandshake(data: ByteArray): ByteArray = runCatching {
+        DeviceKey.handshake(data)
+    }.getOrElse { byteArrayOf() }
     private external fun profile(path: String): String?
 
     private external fun refresh(path: String, activeTag: String): Int
@@ -30,12 +40,14 @@ object Signed {
     // must reach the platform for a new session. An active session can only
     // continue through a temporary outage to its last verified signed expiry.
     fun sync(context: Context, activeTag: String = ""): Int {
-        if (!File(context.filesDir,"platform.addr").exists()) return 2
-        return runCatching { refresh(context.filesDir.absolutePath, activeTag) }.getOrDefault(-1)
+        if (!Enrollment.sync(context)) return -1
+        if (!File(context.gameHome(),"platform.addr").exists()) return 2
+        return runCatching { refresh(context.gameHome().absolutePath, activeTag) }.getOrDefault(-1)
     }
 
     fun installed(context: Context): String? = runCatching {
-        val text = profile(context.filesDir.absolutePath) ?: return null
+        if (!Enrollment.available()) return null
+        val text = profile(context.gameHome().absolutePath) ?: return null
         val parts = text.split(' ')
         text.takeIf { parts.size == 7 && matches(context, parts[1], parts[2]) }
     }.getOrNull()
@@ -52,7 +64,7 @@ object Signed {
     }.getOrDefault(false)
 
     fun choices(context: Context): List<GameChoice>? = runCatching {
-        val rows = org.json.JSONArray(games(context.filesDir.absolutePath) ?: return null)
+        val rows = org.json.JSONArray(games(context.gameHome().absolutePath) ?: return null)
         require(rows.length() <= 1024)
         val seen = mutableMapOf<Pair<String,String>,Boolean>()
         (0 until rows.length()).mapNotNull { i ->
@@ -66,7 +78,7 @@ object Signed {
     }.getOrNull()
 
     fun reserve(context: Context, choice: GameChoice): Boolean = runCatching {
-        matches(context,choice.pkg,choice.signer) && start(context.filesDir.absolutePath,choice.id)==1
+        matches(context,choice.pkg,choice.signer) && start(context.gameHome().absolutePath,choice.id)==1
     }.getOrDefault(false)
 }
 
@@ -132,7 +144,7 @@ class GameService : VpnService() {
                     }
                 }, 12L, 12L, java.util.concurrent.TimeUnit.SECONDS)
                 check(prepare(this) == null)
-                forward(filesDir.absolutePath, approved)
+                forward(gameHome().absolutePath, approved)
             }.getOrDefault(-1)
             android.os.Handler(mainLooper).post {
                 if (!active.getAndSet(false)) return@post

@@ -1,8 +1,8 @@
 //! Only fetch the current assignment from the enrolled platform. Trust
 //! anchors and client credentials are installed independently of the reply.
 use super::{profile_bytes, Result};
-use rustls::pki_types::{CertificateDer, PrivatePkcs8KeyDer, ServerName};
-use rustls::{ClientConfig, ClientConnection, RootCertStore, Stream};
+use rustls::pki_types::ServerName;
+use rustls::{ClientConnection, Stream};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::Path;
@@ -107,17 +107,7 @@ fn exchange(
     if addr.port() == 0 || addr.ip().is_unspecified() || addr.ip().is_multicast() {
         return Err("invalid platform".into());
     }
-    let mut roots = RootCertStore::empty();
-    let read = |file| fs::read(dir.join(file));
-    roots.add(CertificateDer::from(read("platform-ca.der")?))?;
-    let provider = rustls::crypto::aws_lc_rs::default_provider();
-    let tls = ClientConfig::builder_with_provider(provider.into())
-        .with_protocol_versions(&[&rustls::version::TLS13])?
-        .with_root_certificates(roots)
-        .with_client_auth_cert(
-            vec![CertificateDer::from(read("leaf.der")?)],
-            PrivatePkcs8KeyDer::from(read("key.der")?).into(),
-        )?;
+    let tls = super::identity::client(dir, "platform-ca.der")?;
     let mut conn = ClientConnection::new(tls.into(), server)?;
     let deadline = Instant::now() + Duration::from_secs(6);
     let mut tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;

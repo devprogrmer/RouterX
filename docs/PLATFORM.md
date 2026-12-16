@@ -144,3 +144,25 @@ A 204 response confirms the release. A stale reference receives 412. A denied re
 Run the native platform migration before starting this version. The player can POST allow-mobile-start or cancel-mobile-start under /v1 with the enrolled Device fingerprint. Approval is independent of route availability. Its lifetime is bounded by the issuing web session, the subscription and five minutes. Logging out of that session deletes unused approvals.
 
 GET /v1/mobile-start over device mutual TLS returns matching catalog choices as a length-delimited JSON array using application/octet-stream. Both methods require X-RouterX set to 1, no browser origin, no cookie, no body and no query. POST the same path with one quoted If-Match choice ID. The device never nominates a relay, target or signer. Success returns 204. Retrieve the signed assignment via /v1/mobile-profile. A denial returns 403. The account lock serializes consumption and the catalog lock preserves revision consistency through delivery. Failed issuance rolls back all writes. Filter installed games on the phone. The platform cannot attest to the actual installed package.
+
+## Mobile renewal
+
+POST /v1/mobile-profile uses the same device mutual TLS, quoted If-Match reservation and X-RouterX header as release. Add one X-RouterX-Expiry header containing the exact signed Unix deadline as canonical decimal seconds. No browser origin, cookie, query or body is accepted. A phone may request an extension only during the last 95 seconds. The transaction locks the account, catalog and live seat, revalidates the old signed assignment, then advances the seat, proofs and profile together. Stale, expired or changed assignments fail with 412. A 204 response requires a fresh GET to receive new signatures.
+
+The managed supervisor compares the opaque ETag on relay delivery. A different lease replaces the worker, even for an identical proof. A later UDP grant for the same lease and exact binding is installed atomically. The running relay independently verifies the signature before advancing its live deadlines. Roll out upgraded relays and platform before enabling phone renewal. A worker running older code can drop connections at its original deadline.
+
+## Managed phone enrollment
+
+On the protected platform host, provision the mobile catalog and delivery assignments first. Use the independent client CA to issue a P-256 client-only leaf matching the authenticated phone public key. Configure the exact leaf fingerprint for gameplay. Keep CA private material outside the platform.
+
+Run `routerx-platform enroll-phone DIR` with bounded JSON from a secure pipe and route its output directly to the trusted management channel. DIR is the protected platform credentials directory. Never place tokens in arguments or log the input. Supply these fields.
+
+| Field | Required input |
+| --- | --- |
+| Session | Current administrator session value from a protected operator session |
+| Player | Verified player handle |
+| Address, Name | Numeric platform socket and matching TLS DNS name |
+| Certificate, Public | Base64 DER phone client leaf and original SubjectPublicKeyInfo |
+| PlatformCA, RelayCA | Base64 DER CA certificates for platform and game relays |
+
+The native process verifies the administrator session, platform name and trust, client chain, key equality and assigned device role. It applies the device limit and records the operator and player. A replay cannot create a second registration. Deliver the public policy privately through [Android managed enrollment](ANDROID.md#enroll-a-managed-phone). It contains infrastructure settings and a unique device certificate. Keep it out of Git and logs. A failed transfer after registration requires operator recovery. Registration alone grants no game access.

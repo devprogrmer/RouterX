@@ -119,6 +119,19 @@ func run() error {
  }else if !errors.Is(err,os.ErrNotExist){return err}
  if err=s.ConfigureEnrollment(dir);err!=nil{return err}
  if err=s.ConfigureMonitoring(dir);err!=nil{return err}
+ if op=="enroll-phone" {
+  in,e:=os.Stdin.Stat()
+  if e!=nil || in.Mode()&os.ModeCharDevice!=0{return bad}
+  out,e:=os.Stdout.Stat()
+  if e!=nil || out.Mode()&os.ModeCharDevice!=0{return bad}
+  raw,e:=io.ReadAll(io.LimitReader(os.Stdin,49153))
+  if e!=nil{return bad}
+  defer clear(raw)
+  policy,e:=s.EnrollPhone(startup,dir,raw)
+  if e!=nil{return bad}
+  _,e=os.Stdout.Write(policy)
+  return e
+ }
  cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
 	if err != nil {
 		return err

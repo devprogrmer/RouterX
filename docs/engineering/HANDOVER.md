@@ -1,7 +1,7 @@
-# Handover · main · M4-17
+# Handover · main · M4-18
 
-Implemented rolling signed UDP grants for active managed Android sessions, including paired gameplay and voice. Pending hosted qualification.
+Implemented managed Android Keystore identities, native platform enrollment and protected TLS signing for both the HTTPS and QUIC paths. Added real supervisor renewal and seat replacement checks.
 
-Next step — Review platform tests and the Android emulator across the first deadline. Continue protected enrollment, Windows integration and remaining product requirements.
+Next step — Verify all hosted gates including the new enrollment and replacement tests. Continue consumer enrollment, Windows service and Android TCP, remaining requirements in QUALIFICATION.md.
 
-Inventory 49922656786 passed. Android 49920261462, Desktop 49922229186, Transport 49921194037 and monitoring 49920701156 passed. Source assurance 49922657263 passed history and the active Windows target but failed the full lockfile scan on SEC-2. See TEST_RESULTS.md. Compare the local state with origin/main before integrating any pending work. Windows could not start a shell. Changes made through GitHub directly. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+035b17d passed Transport 49934235590, Desktop 49934235586, Windows service 49934235589 and benchmark 49934235581. SEC-2 failed on 49934235614. Android 49934235677 in progress. See TEST_RESULTS.md. Compare the local state with origin/main before integrating any pending work. Windows could not start a shell. Changes made through GitHub directly. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

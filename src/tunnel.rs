@@ -97,6 +97,27 @@ async fn dial(
     socket: Option<std::net::UdpSocket>,
 ) -> Result<(Endpoint, Connection)> {
     let tls = client_tls(dir, alpn)?;
+    dial_tls(addr, name, tls, socket).await
+}
+
+/// A protected phone socket can authenticate with a non-exportable signing
+/// key. The relay transport parameters and application protocol stay fixed.
+pub async fn connect_signed(
+    addr: SocketAddr,
+    name: &str,
+    mut tls: rustls::ClientConfig,
+    socket: std::net::UdpSocket,
+) -> Result<(Endpoint, Connection)> {
+    tls.alpn_protocols = vec![ALPN.to_vec()];
+    dial_tls(addr, name, tls, Some(socket)).await
+}
+
+async fn dial_tls(
+    addr: SocketAddr,
+    name: &str,
+    tls: rustls::ClientConfig,
+    socket: Option<std::net::UdpSocket>,
+) -> Result<(Endpoint, Connection)> {
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
     config.transport_config(transport_for(socket.is_some()));
     let mut ep = match socket {

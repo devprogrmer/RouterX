@@ -73,11 +73,28 @@ def provision():
     for path in [apk,apk.replace('allowed','excluded'),'android/app/build/outputs/apk/debug/app-debug.apk']:
         adb('install','-r',path)
     global platform
-    inputs=['leaf.der','key.der','trust.der','authority.pub','catalog.pub']
+    inputs=['leaf.der','trust.der','authority.pub','catalog.pub']
+    # Device enrollment starts with only an Android-generated public key.
+    start(app,'.MainActivity')
+    screen('English',[app])
+    for _ in range(60):
+        files = adb('shell','run-as',app,'ls','files').splitlines()
+        if 'device.spki' in files:
+            break
+        time.sleep(.25)
+    else:
+        raise TimeoutError('Android Keystore identity missing')
+    adb('shell','am','force-stop',app)
+    public = run('adb','exec-out','run-as',app,'cat','files/device.spki')
+    run('openssl','pkey','-pubin','-inform','DER','-out',client/'device.pem',data=public)
+    run('openssl','x509','-new','-force_pubkey',client/'device.pem','-subj','/CN=phone',
+        '-CA',root/'client.crt','-CAkey',root/'client.key','-CAcreateserial','-days','1',
+        '-extfile',client/'ext','-outform','DER','-out',client/'leaf.der')
+    print('Issued a test certificate for a phone-generated Keystore public key',flush=True)
     if dual:
         from paid import Platform
-        platform=Platform(root,signer)
-        inputs+=['platform.addr','platform.name','platform-ca.der']
+        platform=Platform(root,signer,public)
+        inputs=['fixture.json']
     else:
         expiry=int(time.time())+270
         peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
@@ -107,6 +124,10 @@ def verify():
     screen('Boost game',[app],True)
     screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
+    files = adb('shell','run-as',app,'ls','files').splitlines()
+    if 'device.spki' not in files or {'key.der','key.pem'}.intersection(files):
+        raise RuntimeError('Keystore handoff incomplete')
+    print('Confirmed authenticated QUIC without a private key file',flush=True)
     # The relay idle timeout is 30 s. No application packet should be
     # synthesized to keep the protected QUIC connections available.
     time.sleep(35)
@@ -181,6 +202,9 @@ def verify():
     if dual:
         if any(name in adb('shell','run-as',app,'ls','files').splitlines() for name in ['second.grant','game.grant','mobile.signed']):
             raise RuntimeError("Managed profile written to disk")
+        staged=adb('shell','run-as',app,'ls','files/managed').splitlines()
+        if set(staged)!={'leaf.der','trust.der','authority.pub','catalog.pub','platform.addr','platform.name','platform-ca.der'}:
+            raise RuntimeError('Managed trust folder contains unexpected data')
         platform.settle('reversed')
         print("Signed reversal submitted, waiting for device withdrawal",flush=True)
     else:
@@ -225,7 +249,11 @@ if dual:
     # A new admission on the same single-seat plan must succeed.
     start(app,'.MainActivity')
     screen('English',[app],True)
+    screen('Choose game',[app],True)
+    screen('match · ci',[app],True)
+    screen('Reserve seat',[app],True)
     screen(probe,[app])
+    platform.collect()
     screen('Release seat',[app],True)
     screen('Release this seat?',[app])
     screen('Cancel',[app],True)

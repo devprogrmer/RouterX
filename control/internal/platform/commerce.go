@@ -52,16 +52,22 @@ func device(ctx context.Context, tx *sql.Tx, a account, fingerprint string, revo
 		return denied
 	}
 	if !revoke {
-		var n int
-		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked", a.ID).Scan(&n); err != nil || n >= 5 {
-			return denied
-		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO rx_devices(fingerprint,account) VALUES($1,$2)", key, a.ID); err != nil {
-			return err
-		}
-		return audit(ctx, tx, a.ID, a.ID, "device_added")
+        return registerDevice(ctx,tx,a.ID,a.ID,key,"device_added")
 	}
 	return revokeDevice(ctx,tx,a.ID,a.ID,fingerprint)
+}
+
+// Called only with the subject account locked. Preserve the actual actor
+// when enrollment was performed by an operator on behalf of the player.
+func registerDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,key []byte,kind string)error{
+		var n int
+		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked", subject).Scan(&n); err != nil || n >= 5 {
+			return denied
+		}
+		if _, err := tx.ExecContext(ctx, "INSERT INTO rx_devices(fingerprint,account) VALUES($1,$2)", key, subject); err != nil {
+			return err
+		}
+		return audit(ctx,tx,actor,subject,kind)
 }
 
 func revokeDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,fingerprint string)error{

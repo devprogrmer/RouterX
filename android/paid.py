@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 class Platform:
-    def __init__(self, root, signer):
+    def __init__(self, root, signer, public):
         if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('GITHUB_ACTIONS') != 'true':
             raise RuntimeError('Hosted emulator required')
         os.umask(0o077)
@@ -50,11 +50,34 @@ class Platform:
         player = dict(Name='mobile-player', Password=secrets.token_hex(32))
         self.request('register', player)
         session = self.request('login', player)
-        self.request('device', {}, session)
+        encode=lambda raw: base64.b64encode(raw).decode()
+        enrollment=dict(Session=admin.split('=',1)[1],Player=player['Name'],Address='10.0.2.2:39502',
+                        Name='relay.routerx.test',Certificate=encode((root/'client/leaf.der').read_bytes()),
+                        Public=encode(public),PlatformCA=encode((root/'client/trust.der').read_bytes()),
+                        RelayCA=encode((root/'client/trust.der').read_bytes()))
+        def enroll(args,valid=False):
+            result=sp.run([self.bin,'enroll-phone',self.dir],input=json.dumps(args).encode(),
+                          stdout=sp.PIPE,stderr=sp.PIPE,timeout=15)
+            if (result.returncode==0)!=valid or (not valid and result.stdout):
+                raise RuntimeError('Unexpected enrollment result')
+            return result.stdout
+        enroll(dict(enrollment,Session=session.split('=',1)[1]))
+        enroll(dict(enrollment,Name='wrong.invalid'))
+        enroll(dict(enrollment,Public=encode(public[:-1])))
+        policy=enroll(enrollment,True)
+        enroll(enrollment)
+        if set(json.loads(policy))!={'leaf.der','trust.der','authority.pub','catalog.pub','platform.addr','platform.name','platform-ca.der'}:
+            raise RuntimeError('Unexpected policy')
+        (root/'client/fixture.json').write_bytes(policy)
+        print('Native enrollment rejected unauthorized, wrong-host, wrong-key and replayed enrollment',flush=True)
         self.order = self.request('order', dict(Plan='standard'), session)['order']
         self.settle('paid')
         self.player = player
-        self.admit(session)
+        self.request('logout', {}, session)
+        shutil.copytree(root/'server',root/'secondary')
+        for folder in ('server','secondary'):
+            shutil.copyfile(root/'client/authority.pub',root/folder/'authority.pub')
+        self.approve()
 
     def approve(self):
         self.approval = self.request('login', self.player)
@@ -95,19 +118,6 @@ class Platform:
                 raise RuntimeError('Relay did not adopt renewal in place')
         print('Both live workers crossed the original signed deadline',flush=True)
 
-    def admit(self, session):
-        result = self.request('admission', dict(self.selector, Android=True, SecondCategory='voice'), session)
-        self.request('logout', {}, session)
-        root = self.root
-        # Deliver only the two relay grants to the host-side workers. Neither
-        # proof nor the signed mobile profile is staged on the emulator.
-        if not (root/'secondary').exists():
-            shutil.copytree(root/'server', root/'secondary')
-        for folder,field in [('server','Grant'),('secondary','SecondGrant')]:
-            (root/folder/'game.grant').write_bytes(base64.b64decode(result[field], validate=True))
-            shutil.copyfile(root/'client/authority.pub', root/folder/'authority.pub')
-        print('Native platform admitted two destinations on one paid Android seat', flush=True)
-
     @staticmethod
     def run(*args, data=None):
         return sp.check_output(args, input=data, timeout=20)
@@ -127,11 +137,7 @@ class Platform:
                 seed = self.run('openssl','pkey','-in',key,'-outform','DER')[-32:]
                 (self.dir/(name+'.seed')).write_bytes(seed)
         client = self.root/'client'
-        shutil.copyfile(self.dir/'mobile.pub', client/'catalog.pub')
         shutil.copyfile(self.dir/'issuer.pub', client/'authority.pub')
-        shutil.copyfile(client/'trust.der', client/'platform-ca.der')
-        (client/'platform.addr').write_text('10.0.2.2:39502')
-        (client/'platform.name').write_text('relay.routerx.test')
         (self.dir/'payment.merchant').write_text(self.merchant)
 
     def routes(self):

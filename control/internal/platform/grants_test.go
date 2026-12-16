@@ -293,7 +293,8 @@ func TestNativeAdmission(t *testing.T){
         req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
     }
     req.Header.Set("X-RouterX","1")
-    req.Header.Set("Origin",origin)
+    if origin!=""{req.Header.Set("Origin",origin)}
+    if origin=="empty"{req.Header.Set("Origin","")}
     for _,v:=range tags{req.Header.Add("If-Match",v)}
     rec:=httptest.NewRecorder()
     restarted.Handler().ServeHTTP(rec,req)
@@ -306,6 +307,7 @@ func TestNativeAdmission(t *testing.T){
  endMobile(leaf,nil,"",403)
  endMobile(leaf,[]string{"*"},"",403)
  endMobile(leaf,[]string{tag,tag},"",403)
+ endMobile(leaf,[]string{tag},"empty",403)
  endMobile(leaf,[]string{tag},"https://other.invalid",403)
  endMobile(&x509.Certificate{Raw:[]byte("game-relay")},[]string{tag},"",403)
  endMobile(&x509.Certificate{Raw:[]byte("other-player")},[]string{tag},"",412)

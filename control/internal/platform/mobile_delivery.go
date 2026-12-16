@@ -135,7 +135,7 @@ func (s *Store) changeMobile(w http.ResponseWriter,r *http.Request,method string
         r.TLS == nil || len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0 ||
         r.URL.RawQuery!="" || r.ContentLength!=0 || len(r.TransferEncoding)!=0 ||
         len(r.Header.Values("X-RouterX"))!=1 || r.Header.Get("X-RouterX")!="1" ||
-        len(r.Header.Values("Origin"))!=0 && r.Header.Get("Origin")!="" || len(r.Header.Values("Cookie"))!=0 {
+        len(r.Header.Values("Origin"))!=0 || len(r.Header.Values("Cookie"))!=0 {
         w.WriteHeader(http.StatusForbidden)
         return
     }
@@ -151,7 +151,7 @@ func (s *Store) changeMobile(w http.ResponseWriter,r *http.Request,method string
     var expiry int64
     if method==http.MethodPost {
         values:=r.Header.Values("X-RouterX-Expiry")
-        if len(values)!=1 || len(r.Header.Values("Origin"))!=0 {w.WriteHeader(403);return}
+        if len(values)!=1 {w.WriteHeader(403);return}
         expiry,err=strconv.ParseInt(values[0],10,64)
         if err!=nil || expiry<=0 || strconv.FormatInt(expiry,10)!=values[0] {w.WriteHeader(403);return}
     }

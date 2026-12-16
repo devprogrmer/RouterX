@@ -1,5 +1,6 @@
 //! JNI calls execute on a dedicated service thread. No JNIEnv or object escapes a call.
 mod flow;
+mod identity;
 mod managed;
 use flow::Flow;
 use jni::{
@@ -287,8 +288,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .worker_threads(2)
         .enable_all()
         .build()?;
-    let (endpoint, conn) =
-        runtime.block_on(tunnel::connect_protected(relay, fields[5], &dir, socket))?;
+    let tls = identity::client(&dir, "trust.der")?;
+    let connect = tunnel::connect_signed(relay, fields[5], tls, socket);
+    let (endpoint, conn) = runtime.block_on(connect)?;
     // Authenticate each signed destination before opening TUN. In data
     // saver mode the other slots use the bounded per-flow handshake below.
     let mut paths: Paths = [Some(conn), None, None, None];
