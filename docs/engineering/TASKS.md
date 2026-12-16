@@ -134,3 +134,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-20 use a common chart scale and separate service state from path readings. Check state navigation, absent readings, selected-sample eviction and transitions leaving the rolling report.
 - M6-20 guard managed file ownership and add automatic rollback of dashboard provisioning after failed activation. Exercise a failed restart with all three files changed and require the old dashboard to answer all queries.
 - M2-20 passed 49870005884. M6-20 passed 49870753075. M7-13 package the revised operations guide, Windows timeline instructions and verified recovery playbook with matching evidence.
+- M7-13 passed inventory 49871247288. Keep SEC-2 and the field readiness criteria in QUALIFICATION.md open.
