@@ -6,6 +6,7 @@ import os
 from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
+import time
 import zipfile
 from package_evidence import check_costs, check_elf, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
@@ -77,10 +78,18 @@ def payload(name,data,component,entry,sha):
     else:
         entry.setdefault("jni",{})[name]=check_mobile(name.rsplit(".",1)[-1],data)
 
+# A component scan can start on the same push. Wait for its actual terminal
+# state, never select an older successful run as a fallback. Bound the total
+# wait across all components so the workflow can still produce diagnostics.
+deadline = time.monotonic() + 180
 for component,(paths,artifact,extensions) in targets.items():
     wf=component+".yml"
     runs=json.loads(api("workflows/"+wf+"/runs?branch=main&per_page=30"))["workflow_runs"]
     run=next(r for r in runs if r["event"] in ("push","workflow_dispatch") and r["head_repository"]["full_name"]==repo)
+    while run["status"] in {"queued","in_progress","waiting","pending","requested"} and time.monotonic()<deadline:
+        print("Awaiting",component,run["id"],run["status"],flush=True)
+        time.sleep(10)
+        run=json.loads(api("runs/"+str(run["id"])))
     sha=run["head_sha"]
     require(run["status"]=="completed" and (run["conclusion"]=="success" or
             component=="assurance" and run["conclusion"]=="failure"),"unqualified latest run "+component)

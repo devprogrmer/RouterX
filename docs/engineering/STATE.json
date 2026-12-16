@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M7-08",
   "branch": "main",
-  "current": "Verified enrolled identity discovery, seven monitoring rules, deployment and paired performance. Packaging a public operations kit and independent recalculation of all benchmark thresholds.",
-  "next_action": "Verify the inventory, packaged playbooks and raw benchmark evidence. Review full advisory gate and remaining product requirements.",
-  "last_test": "Transport 49686962084 and benchmark 49687375304 passed. Source assurance 49686961711 failed SEC-2.",
+  "current": "The inventory identified the pending assurance run and refused to use a prior result. Added a bounded wait for the selected run and retained all terminal result checks.",
+  "next_action": "Recheck the inventory, packaged playbooks and raw benchmark evidence. Publish only verified engineering metadata.",
+  "last_test": "49687986366 stopped during source assurance. 49687988935 completed with SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
