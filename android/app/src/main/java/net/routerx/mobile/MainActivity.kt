@@ -174,7 +174,7 @@ class MainActivity : ComponentActivity() {
                             }
                             RouteCard(phase,game,fa)
                             Measurements(fa)
-                            Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
+                            if (running || syncStatus!=0) Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
@@ -193,10 +193,6 @@ class MainActivity : ComponentActivity() {
                                     Text(tr("آزادسازی ظرفیت","Release seat"))
                                 }
                             }
-                            if (!running && !syncing && syncStatus==0 && games.isEmpty()) Text(
-                                tr("در بخش دستگاه‌های حساب، شروع بازی را تأیید کنید و سپس «بررسی دوباره» را بزنید.",
-                                    "Approve a start under Devices in your account, then tap Check again. Only compatible installed games appear.")
-                            )
                             if (!running && bookingFailed && !syncing && syncStatus!=1) Text(
                                 tr("رزرو تأیید نشد. مجوز و ظرفیت اشتراک را بررسی کنید.","Reservation unconfirmed. Check approval and available seats."),
                                 color=MaterialTheme.colorScheme.error
@@ -213,6 +209,10 @@ class MainActivity : ComponentActivity() {
                                 game != null -> tr("فقط مقصد تأییدشدهٔ بازی از تونل می‌گذرد.","Only the approved game destination uses this tunnel.")
                                 else -> tr("برای اتصال، بازی باید پروفایل معتبر داشته باشد.","A verified game profile is required to connect.")
                             })
+                            if (!running && !syncing && syncStatus==0 && games.isEmpty()) Text(
+                                tr("در بخش دستگاه‌های حساب، شروع بازی را تأیید کنید و سپس «بررسی دوباره» را بزنید.",
+                                    "Approve this phone under Devices, then tap Check again.")
+                            )
                         }
                     }
                 }
