@@ -1,9 +1,9 @@
 name: Android
 on:
   push:
-    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', '.github/workflows/android.yml']
+    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', '.github/workflows/android.yml']
+    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -145,7 +145,11 @@ fn response_contract() {
     assert_eq!(header(b"HTTP/1.1 403 Forbidden").unwrap(), None);
     assert!(header(b"HTTP/1.1 503 Service Unavailable").is_err());
     assert!(header(b"HTTP/1.1 302 Found").is_err());
-    for tail in ["\r\nContent-Length: 6", "\r\nTransfer-Encoding: chunked", "00"] {
+    for tail in [
+        "\r\nContent-Length: 6",
+        "\r\nTransfer-Encoding: chunked",
+        "00",
+    ] {
         assert!(header(&[&ok[..], tail.as_bytes()].concat()).is_err());
     }
 }
