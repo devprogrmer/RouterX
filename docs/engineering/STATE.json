@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M4-16",
+  "active_task": "M2-UI",
   "branch": "main",
-  "current": "Player-approved Android reservations implemented. Portal expiry uses the platform clock after browser skew in 49916877403.",
-  "next_action": "Verify the updated portal and paid device workflow. Finish native management staging.",
-  "last_test": "3190de3 passed platform tests. Browser failed the approval view. Source 49916877398 reported SEC-2.",
+  "current": "Android player approval and portal clock correction pushed. Desktop marks expired service observations and keeps user control after a timeout.",
+  "next_action": "Review Android and Transport on e649a18, latest Windows installer, source assurance and pending controller staging.",
+  "last_test": "M4-16 first browser run 49916877403 exposed device approval clock skew. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

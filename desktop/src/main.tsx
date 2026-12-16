@@ -40,6 +40,13 @@ const strings = {
  }
 }
 type Status=keyof typeof strings.en.hints
+const activeStates = ['connecting','recovering','ready','dual','single']
+const maxAge = 15000
+type Reading = {wall:number,monotonic:number}
+function remaining(reading:Reading){
+ return maxAge-Math.max(Date.now()-reading.wall,performance.now()-reading.monotonic)
+}
+
 const Terrain=memo(function Terrain(){
  return <svg className="terrain" aria-hidden="true" viewBox="0 0 640 350" preserveAspectRatio="xMaxYMid slice">
     <defs><linearGradient id="ridge"><stop stopColor="#31e8ed"/><stop offset="1" stopColor="#8871ff"/></linearGradient></defs>
@@ -59,8 +66,30 @@ function App(){
  const [light,setLight]=useState(localStorage.theme==='light')
  const [auto,setAuto]=useState(localStorage.auto!=='off')
  const [status,setStatus]=useState<Status>('checking')
- const [last,setLast]=useState<Date>()
+ const [last,setLast]=useState<Reading>()
+ const [expired,expire]=useState(false)
+ const [canStop,allowStop]=useState(false)
+ useEffect(()=>{
+   if(!last)return
+   const reading=last
+   let timer:number|undefined
+   function check(){
+     window.clearTimeout(timer)
+     const left=remaining(reading)
+     if(left<=0)expire(true)
+     else timer=window.setTimeout(check,Math.ceil(left))
+   }
+   check()
+   document.addEventListener('visibilitychange',check)
+   window.addEventListener('focus',check)
+   return ()=>{
+     window.clearTimeout(timer)
+     document.removeEventListener('visibilitychange',check)
+     window.removeEventListener('focus',check)
+   }
+ },[last])
  const [legs,read]=useState<number[][]>([])
+ const [sending,send]=useState(false)
  const [busy,setBusy]=useState(false)
  const [history,remember]=useState<History>([])
  const request=useRef(0)
@@ -68,20 +97,26 @@ function App(){
  const refresh=useCallback(async()=>{
    const current=++request.current
    setBusy(true)
+   const reading={wall:Date.now(),monotonic:performance.now()}
+   let timeout:number|undefined
+   const limit=new Promise<never>((_,reject)=>{
+     timeout=window.setTimeout(()=>reject(Error('status deadline')),4000)
+   })
    let next:Status='unknown'
    let snapshot:number[][]=[]
    try{
-     next=await invoke<Exclude<Status,'checking'>>('discovery')
+     next=await Promise.race([invoke<Exclude<Status,'checking'>>('discovery'),limit])
      if(['dual','ready','single'].includes(next)){
-       snapshot=(await invoke<number[][]|null>('metrics').catch(()=>null))??[]
+       snapshot=(await Promise.race([invoke<number[][]|null>('metrics'),limit]).catch(()=>null))??[]
      }
-   }catch{next='unknown'}
+   }catch{next='unknown'}finally{window.clearTimeout(timeout)}
    if(current!==request.current)return
-   const now=new Date()
+   if(next!=='unknown')allowStop(activeStates.includes(next))
+   expire(remaining(reading)<=0)
    setStatus(next)
    read(snapshot)
-   remember(records=>observe(records,next,snapshot,now.getTime()))
-   setLast(now)
+   if(next!=='unknown')remember(records=>observe(records,next,snapshot,reading.wall))
+   setLast(reading)
    setBusy(false)
  },[])
  useEffect(()=>{
@@ -96,20 +131,27 @@ function App(){
  },[initialized])
  useEffect(()=>{
    localStorage.auto=auto?'on':'off'
-   if(!auto||busy)return
+   if(!auto||busy||sending)return
    const tick=()=>{if(!document.hidden)void refresh()}
    const id=setInterval(tick,5000)
    document.addEventListener('visibilitychange',tick)
    return ()=>{clearInterval(id);document.removeEventListener('visibilitychange',tick)}
- },[auto,busy,refresh])
- const running=!['offline','unknown','checking'].includes(status)
- const [sending,send]=useState(false)
+ },[auto,busy,sending,refresh])
+ const stale=expired&&status!=='unknown'&&status!=='checking'
+ const running=!stale&&!['offline','unknown','checking'].includes(status)
  const [error,failed]=useState(false)
- const engaged=['connecting','recovering','ready','dual','single'].includes(status)
+ const engaged=activeStates.includes(status)
+ const actionable=!stale&&status==='available'
+ const refreshButton=<button className={canStop||actionable?'manual':'primary'} disabled={busy||sending} onClick={refresh}>
+   <RefreshCw size={17}/>{t.refresh}
+ </button>
  async function toggle(){
-   send(true);failed(false)
+   if(!canStop&&(!actionable||!last||remaining(last)<=0)){await refresh();return}
+   request.current++
+   setBusy(false);send(true);failed(false)
    try{
-     if(!await invoke<boolean>('boost',{enable:!engaged})){failed(true);return}
+     if(!await invoke<boolean>('boost',{enable:!canStop})){failed(true);await refresh();return}
+     if(!canStop)allowStop(true)
      await new Promise(resolve=>setTimeout(resolve,1300))
      await refresh()
    }catch{failed(true)}finally{send(false)}
@@ -124,16 +166,20 @@ function App(){
      <h1 className="flex gap-3 items-center"><Activity size={21}/>{t.overview}</h1>
      <small>{t.build} <bdi>0.0.1-rc.1</bdi></small>
    </div>
-   <section className={engaged?"hero connected":"hero"}>
+   <section className={engaged&&!stale?"hero connected":"hero"}>
      <Terrain/>
      <div className="relative max-w-[59%]">
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
-       <div aria-live="polite"><h2>{t[status]}</h2><p>{t.hints[status]}</p></div>
-       {(engaged||status==='available')?<button className="primary" disabled={busy||sending} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:engaged?t.disconnect:t.start}</button>:<button className="primary" disabled={busy} onClick={refresh}><RefreshCw size={17}/>{t.refresh}</button>}
+       <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):t[status]}</h2>
+       <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):t.hints[status]}</p></div>
+       <div className="routeActions">
+         {(canStop||actionable)&&<button className="primary" disabled={sending||(busy&&!canStop)} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
+         {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
+       </div>
        {error&&<p role="alert">{t.denied}</p>}
      </div>
    </section>
-   {legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
+   {!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
      <strong><i/>{fa?'مسیر':'Path'} {id===0?'A':'B'}</strong>
      {[[fa?'رفت‌وبرگشت رله':'Relay RTT',(micros/1000).toFixed(1)+' ms'],
@@ -143,15 +189,15 @@ function App(){
     </div>)}
    </section>}
    <section className="readings grid grid-cols-3">
-    <div><Radio/><p>{t.service}</p><strong>{running?t.online:status==='offline'?t.offline:t.unconfirmed}</strong></div>
-    <div><CircleDot/><p>{t.route}</p><strong>{engaged?t[status]:running?t.inactive:t.unconfirmed}</strong></div>
+    <div><Radio/><p>{t.service}</p><strong>{running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed}</strong></div>
+    <div><CircleDot/><p>{t.route}</p><strong>{stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed}</strong></div>
     <div><label className="flex justify-between gap-2 items-center"><span>{t.automatic}</span>
      <input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <strong>{auto?t.seconds:t.inactive}</strong></div>
    </section>
-   <SessionReports history={history} fa={fa} clear={()=>remember([])}/>
+   <SessionReports uncertain={stale||status==='unknown'} history={history} fa={fa} clear={()=>remember([])}/>
    <footer className="flex items-center justify-between mt-5"><span className="flex gap-2 items-center"><ShieldCheck size={17}/>{t.privacy}</span>
-   <span>{t.last} <bdi>{last?.toLocaleTimeString(fa?'fa-IR':'en-GB')??'—'}</bdi></span></footer>
+   <span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span></footer>
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

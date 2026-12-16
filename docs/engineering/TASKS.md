@@ -141,3 +141,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-15 passed Android 49872427220 and Transport 49872427440. M6-22 passed 49873929505. M7-14 ship disabled observer inputs, verify all three playbooks, require mutual TLS observer tests and cover every file with local kit hashes.
 - M7-14 verified inventory 49875510600, including standalone kit checksums, modified-template rejection and observer provisioning. Continue product and external validation work listed in QUALIFICATION.md.
 - M4-16 allow a player to delegate one game selection to an enrolled Android device. Keep the player session in the portal and verify both relays.
+- M2-UI expire stale service observations, preserve the disconnect action on a timeout and allow manual checks while a route is active. Verify keyboard controls and timeouts in Windows packaging.

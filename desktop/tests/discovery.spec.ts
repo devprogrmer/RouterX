@@ -162,3 +162,44 @@ test('a metrics outage does not report a path failure and pinned observations ex
  await expect(timeline.getByText('State changes 0')).toBeVisible()
  await expect(timeline.getByRole('button',{name:'Previous state'})).toBeDisabled()
 })
+test('manual status expires without hiding disconnect or inventing a route failure',async({page})=>{
+ await page.clock.install()
+ await page.addInitScript(()=>{
+   let active=true
+   let polls=0
+   localStorage.auto='off'
+   localStorage.language='en'
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean})=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery'){
+       if(++polls===2)return new Promise(()=>{})
+       return active?'dual':'available'
+     }
+     if(cmd==='metrics')return [[0,47300,0,20],[1,55200,0,0]]
+     if(cmd==='boost'&&args?.enable===false){active=false;return true}
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ const button=(name:string)=>page.getByRole('button',{name,exact:true})
+ await expect(page.getByText('47.3 ms')).toBeVisible()
+ await page.clock.fastForward(15100)
+ await expect(page.getByRole('heading',{name:'Check status again'})).toBeVisible()
+ await expect(page.getByRole('region',{name:'Relay measurements'})).toHaveCount(0)
+ await expect(button('Disconnect')).toBeEnabled()
+ await button('Check again').click()
+ await page.clock.fastForward(4100)
+ await expect(page.getByRole('heading',{name:'Status unavailable'})).toBeVisible()
+ await expect(button('Disconnect')).toBeEnabled()
+ await button('Session reports').click()
+ await expect(page.getByText(/Last observed connection/)).toBeVisible()
+ await button('Disconnect').click()
+ await page.clock.fastForward(1500)
+ await expect(button('Boost game')).toBeEnabled()
+ await page.clock.fastForward(15100)
+ await expect(button('Boost game')).toHaveCount(0)
+ await button('فارسی').click()
+ await expect(page.getByRole('heading',{name:'نیاز به بررسی دوباره'})).toBeVisible()
+ await button('بررسی دوباره').click()
+ await expect(button('اتصال بازی')).toBeEnabled()
+})

@@ -136,7 +136,7 @@ function Compare({report,fa,index,pick,follow,reset}:Inspection & {follow:boolea
  </section>
 }
 
-export default function SessionReports({history,fa,clear}:{history:History,fa:boolean,clear:()=>void}){
+export default function SessionReports({history,fa,clear,uncertain}:{uncertain:boolean,history:History,fa:boolean,clear:()=>void}){
  const [expanded,show]=useState(false)
  const [pinned,pin]=useState<Point>()
  const [selected,select]=useState<number>()
@@ -168,7 +168,7 @@ export default function SessionReports({history,fa,clear}:{history:History,fa:bo
      </label>
      <button onClick={()=>{pin(undefined);select(undefined);show(false);clear()}}><Trash2 size={16}/>{t('پاک کردن گزارش‌ها','Clear reports')}</button>
    </div>
-   <h3>{live?t('اتصال فعلی','Current connection'):t('اتصال گذشته','Past connection')} · {t('بررسی در زمان بازیابی','Recovery observations')} {count}</h3>
+   <h3>{live&&uncertain?t('آخرین اتصال مشاهده‌شده','Last observed connection'):live?t('اتصال فعلی','Current connection'):t('اتصال گذشته','Past connection')} · {t('بررسی در زمان بازیابی','Recovery observations')} {count}</h3>
    <RouteTimeline {...inspection}/>
    <div className="traces">{[0,1].map(id=><Trace key={id} {...inspection} id={id} peak={peak}/>)}</div>
    <Compare {...inspection} follow={at<0} reset={()=>pin(undefined)}/>
