@@ -6,6 +6,10 @@ all:
         ansible_connection: routerx_unconfigured
         rx_revision: null
         rx_bundle: null
+        rx_prepare_archive: false
+        rx_archive: null
+        rx_archive_sha256: null
+        rx_archive_signature: null
         rx_installer_sha256: null
         rx_key_sha256: null
       hosts:
@@ -34,6 +38,9 @@ all:
       vars:
         ansible_connection: routerx_unconfigured
         rx_fleet_dashboard: false
+        rx_observer_install: false
+        rx_observer_binaries: null
+        rx_observer_sha256: null
         rx_scrape: false
         rx_scrape_alerts: false
         rx_scrape_links: false

@@ -43,9 +43,10 @@ jobs:
           v = json.load(sys.stdin)["_meta"]["hostvars"]
           observer = v.pop("monitoring_example")
           assert observer["ansible_connection"]=="routerx_unconfigured" and observer["rx_fleet_dashboard"] is False
-          assert all(observer[k] is False for k in ("rx_scrape","rx_scrape_alerts","rx_scrape_links"))
-          assert all(observer[k] is None for k in ("rx_scrape_host","rx_scrape_port","rx_scrape_name","rx_scrape_identity"))
+          assert all(observer[k] is False for k in ("rx_scrape","rx_scrape_alerts","rx_scrape_links","rx_observer_install"))
+          assert all(observer[k] is None for k in ("rx_scrape_host","rx_scrape_port","rx_scrape_name","rx_scrape_identity","rx_observer_binaries","rx_observer_sha256"))
           assert len(v) == 4 and {a["rx_role"] for a in v.values()} == {"control","platform","relay","node-agent"}
+          assert all(a["rx_prepare_archive"] is False and all(a[k] is None for k in ("rx_archive","rx_archive_sha256","rx_archive_signature")) for a in v.values())
           assert all(a["ansible_connection"]=="routerx_unconfigured" and not a.get("rx_revision") for a in v.values())'
           /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check

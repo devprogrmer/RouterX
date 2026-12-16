@@ -6,7 +6,7 @@ import unittest
 import zipfile
 
 from compare_frames import MODES, SIZES, PAIRS, compare
-from package_evidence import windows_declarations, check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from package_evidence import UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -97,6 +97,28 @@ class BinaryIdentity(unittest.TestCase):
                        dict(samples=samples | {"candidate": slow},checks=compare(base,slow))):
             with self.assertRaises(ValueError):
                 check_costs(report | change, "a"*40)
+
+    def test_screenshot_metadata(self):
+        import struct
+        import zlib
+        def chunk(name, body):
+            return struct.pack(">I",len(body))+name+body+struct.pack(">I",zlib.crc32(name+body))
+        png = (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,2,0,0,0))
+               +chunk(b"IDAT",zlib.compress(bytes(4)))+chunk(b"IEND",b""))
+        def package(names, image):
+            data=io.BytesIO()
+            with zipfile.ZipFile(data,"w") as archive:
+                for name in names:
+                    archive.writestr(name,image)
+            return data.getvalue()
+        for component,(_,names) in UI_FILES.items():
+            report=screenshot_headers(component,package(names,png))
+            self.assertEqual(set(report),names)
+            self.assertEqual({row["width"] for row in report.values()},{1})
+            for blob in (package([],png),package(names | {"extra.png"},png),
+                         package(names,png[:-1]),package(names,png[:16]+bytes(8)+png[24:])):
+                with self.assertRaises(ValueError):
+                    screenshot_headers(component,blob)
 
     def test_license_declarations(self):
         import tempfile

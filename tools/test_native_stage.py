@@ -38,7 +38,7 @@ class Staging(unittest.TestCase):
                          installer_sha256=self.expected["routerx-install"], key_sha256=digest(public))
 
     def invoke(self, message, ok=False, **changes):
-        argv = [sys.executable,"-I","evidence/operations/stage_native.py"]
+        argv = [sys.executable,"-I","evidence/operations/ops/stage_native.py"]
         for k,v in (self.args | changes).items():
             argv += ["--"+k.replace("_","-"),v]
         result = sp.run(argv, capture_output=True, timeout=30, text=True)

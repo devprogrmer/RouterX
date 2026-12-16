@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M7-15",
   "branch": "main",
-  "current": "Signed native staging for six Linux programs, matched direct and routed field comparisons and active Windows Cargo declarations implemented. Android emulator still in progress.",
-  "next_action": "Review the latest Android device-initiated booking result, native staging tests, packaged kit and source checks. Archive the new inventory only after successful verification.",
-  "last_test": "Transport 49917715127 and Windows 49918213631 passed. Full dependency gate 49918213407 failed on SEC-2.",
+  "current": "Signed deployment archive staging and native Prometheus tool installation passed hosted tests. Desktop explorer and Android compact booking checks rerunning. Kit now records screenshot digests, dimensions and active Windows Cargo declarations.",
+  "next_action": "Verify desktop, Android and the full inventory. Review hosted screenshots before archiving the evidence.",
+  "last_test": "Transport 49921194037 and monitoring 49920701156 passed. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

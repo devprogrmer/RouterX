@@ -10,7 +10,7 @@ import tarfile
 import time
 import tomllib
 import zipfile
-from package_evidence import windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -29,7 +29,7 @@ targets = {
     "desktop": (core + ["desktop", "windows/service", "lab/pki.sh"], "desktop-engineering-nsis", {".exe"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
     "android": (core + ["android","lab/pki.sh","control","web","desktop/package*.json","desktop/tsconfig.json","desktop/public/mark.svg"], "android-engineering", {".apk", ".aab"}),
-    "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","tests","api","desktop/package*.json",
+    "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","ops/stage_native.py","tests","api","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
     "monitoring": (["monitoring","deploy/alerts.yml","deploy/link-alerts.yml","lab/pki.sh","control/internal/platform/monitor.go"], None, None),
@@ -134,6 +134,17 @@ for component,(paths,artifact,extensions) in targets.items():
     if component=="transport":
         artifact+=sha
     assets=json.loads(api("runs/"+str(run["id"])+"/artifacts"))["artifacts"]
+    if component in UI_FILES:
+        screen_name=UI_FILES[component][0]
+        screen,=[a for a in assets if not a["expired"] and a["name"]==screen_name]
+        check_attempt(run,job,screen)
+        require(0<screen["size_in_bytes"]<=64*1024**2,"oversized UI archive")
+        capture=api("artifacts/"+str(screen["id"])+"/zip")
+        require("sha256:"+digest(capture)==screen["digest"],"UI artifact hash mismatch")
+        headers=screenshot_headers(component,capture)
+        entry["screenshots"]=dict(artifact=screen["id"],digest=screen["digest"],
+                                  expires_at=screen["expires_at"],headers=headers)
+        print(component,len(headers),"verified screenshot headers")
     asset,=[a for a in assets if not a["expired"] and a["name"]==artifact]
     check_attempt(run,job,asset)
     require(asset["size_in_bytes"]<=256*1024**2,"oversized artifact")
@@ -160,7 +171,7 @@ for component,(paths,artifact,extensions) in targets.items():
 
 # Package an explicit public file list. Never glob private controller inputs.
 kit = {"ops/compare_sessions.py": "compare_sessions.py",
-       "ops/stage_native.py": "stage_native.py",
+       "ops/stage_native.py": "ops/stage_native.py",
        "ops/inventory.example.yml": "inventory.example.yml",
        "ops/OPERATIONS.md": "OPERATIONS.md"}
 for path in ("monitoring/source.yaml", "monitoring/provider.yaml", "monitoring/routerx.json",

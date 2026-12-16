@@ -243,3 +243,34 @@ def windows_declarations(document, packages, metadata):
         entries.append(row)
     return dict(scope="Windows desktop active Cargo runtime and build dependencies",
                 reviewed=False, counts=dict(Counter(row["status"] for row in entries)), packages=entries)
+UI_FILES = {
+    "desktop": ("desktop-ui", {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa")}),
+    "android": ("android-ui", {"dual/unassigned.png","dual/reserve.png"} | {
+        mode+"/"+v+".png" for mode in ("ipv4","ipv6","dual")
+        for v in ("available-fa","forwarding-en","details","light","light-fa")}),
+    "transport": ("portal-ui", {v+".png" for v in ("fa","route-review","catalog-preview","catalog-preview-fa",
+        "catalog","link-reports","renewal","path-fa","topology","incident","game-session-fa",
+        "order-reversed","admin","player")}),
+}
+
+
+def screenshot_headers(component, data):
+    """Match hosted UI evidence by name and record its image header and digest only."""
+    from zlib import crc32
+    output = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        if sorted(archive.namelist()) != sorted(UI_FILES[component][1]):
+            raise ValueError("unexpected UI evidence set")
+        for item in archive.infolist():
+            if not 45 <= item.file_size <= 16*1024**2:
+                raise ValueError("invalid screenshot length")
+            image = archive.read(item)
+            if (image[:16] != b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR" or
+                    crc32(image[12:29]) != int.from_bytes(image[29:33],"big") or
+                    image[-12:] != b"\x00\x00\x00\x00IEND\xaeB\x60\x82"):
+                raise ValueError("invalid screenshot header or trailer")
+            width,height = (int.from_bytes(image[i:i+4],"big") for i in (16,20))
+            if not 1 <= width <= 8192 or not 1 <= height <= 32768:
+                raise ValueError("invalid screenshot dimensions")
+            output[item.filename] = dict(width=width,height=height,sha256=hashlib.sha256(image).hexdigest())
+    return output
