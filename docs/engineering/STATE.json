@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "M7-12",
+  "active_task": "M2-20",
   "branch": "main",
-  "current": "Archived the clean binary inventory, target dependency graph, field instructions and verification results for c781dd0. Engineering checks passed except SEC-2. Release remains blocked.",
-  "next_action": "Continue managed device admission, identity protection, uninterrupted renewal and the field prerequisites in QUALIFICATION.md. Keep the full source advisory gate.",
-  "last_test": "49868849946 accepted all component inputs and both packaged playbooks. 49868858972 passed active Windows and history checks. SEC-2 persists.",
+  "current": "Show a common RTT scale across relay paths and distinguish service transitions from missing measurements. Restore native keyboard slider styling.",
+  "next_action": "Exercise timeline navigation, bilingual reports, sample eviction and NSIS lifecycle. Reconcile hosted artifacts afterward.",
+  "last_test": "M7-12 inventory 49868849946 passed. SEC-2 open after 49868858972.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

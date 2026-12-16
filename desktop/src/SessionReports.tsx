@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {ChartNoAxesCombined, ChevronDown, Trash2} from 'lucide-react'
 
-type Point={time:number,paths:number[][],recovering:boolean}
+type Point={time:number,paths:number[][],state:string}
 type Report={started:number,ended?:number,points:Point[]}
 export type History=Report[]
 
@@ -14,7 +14,7 @@ export function observe(history:History,state:string,paths:number[][],time:numbe
    if(!active||state==='connecting')return history
    return [{...last,ended:time},...older]
  }
- const point={time,paths,recovering:state==='recovering'}
+ const point={time,paths,state}
  if(!active)return [{started:time,points:[point]},...history.slice(0,4)]
  return [{...last,points:[...last.points.slice(-59),point]},...older]
 }
@@ -25,12 +25,11 @@ function quantile(values:number[],fraction:number){
 }
 
 type Inspection = {report:Report,fa:boolean,index:number,pick:(n:number)=>void}
-function Trace({report,id,fa,index,pick}:Inspection & {id:number}){
+function Trace({report,id,fa,index,pick,peak}:Inspection & {id:number,peak:number}){
  const t=(f:string,e:string)=>fa?f:e
  const slots=report.points.map(p=>p.paths.find(row=>row[0]===id))
  const rtt=slots.flatMap(leg=>leg?[leg[1]]:[])
  if(!rtt.length)return null
- const peak=Math.max(...rtt,1)
  const loss=Math.max(...slots.flatMap(leg=>leg?[leg[3]]:[]))
  const count=slots.length
  const step=Math.min(18,348/Math.max(1,count-1))
@@ -64,6 +63,44 @@ function Trace({report,id,fa,index,pick}:Inspection & {id:number}){
  </div>
 }
 
+// Use the service's reported state independently of the metrics request.
+// An empty metrics response does not imply that either path went down.
+function RouteTimeline({report,fa,index,pick}:Inspection){
+ const t=(f:string,e:string)=>fa?f:e
+ const states:Record<string,string>={
+   ready:t('مسیر آماده','Endpoint ready'),
+   dual:t('دو مسیر متصل','Two paths online'),
+   single:t('یک مسیر متصل','One path online'),
+   recovering:t('بازیابی مسیرها','Restoring paths')
+ }
+ const points=report.points
+ const runs=points.flatMap((p,i)=>i===0||p.state!==points[i-1].state?[i]:[])
+ const current=runs.filter(i=>i<=index).length-1
+ const point=points[index]
+ const time=(p:Point)=>new Date(p.time).toLocaleTimeString(fa?'fa-IR':'en-GB')
+ const prev=runs[current-1]
+ const next=runs[current+1]
+ const count=(runs[current+1]??points.length)-runs[current]
+ const caption=t('شروع این وضعیت','First seen')+' '+time(points[runs[current]])+' · '+count+' '+t('بررسی',count===1?'check':'checks')
+ return <section className="routeTimeline" aria-label={t('روند اتصال','Route timeline')}>
+   <div className="timelineHead">
+     <strong aria-live="polite" className={'routeState '+point.state}><i aria-hidden="true"/>{states[point.state]}</strong>
+     <small>{t('تغییر وضعیت','State changes')} <bdi>{runs.length-1}</bdi></small>
+     <div>
+       <button type="button" disabled={prev===undefined} onClick={()=>pick(prev)}>{t('قبلی','Previous state')}</button>
+       <button type="button" disabled={next===undefined} onClick={()=>pick(next)}>{t('بعدی','Next state')}</button>
+     </div>
+   </div>
+   <div className="stateTrack" dir="ltr" aria-hidden="true">
+     {points.map((p,i)=><span key={i} className={p.state+(i===index?' chosen':'')} title={time(p)+' · '+states[p.state]}/>)}
+   </div>
+   <div className="timelineFoot">
+     <small>{caption}</small>
+     {point.state!=='recovering'&&!point.paths.length&&<small>{t('اندازه‌گیری رله در دسترس نیست.','Relay measurements unavailable.')}</small>}
+   </div>
+ </section>
+}
+
 function Compare({report,fa,index,pick,follow,reset}:Inspection & {follow:boolean,reset:()=>void}){
  const t=(f:string,e:string)=>fa?f:e
  const point=report.points[index]
@@ -73,7 +110,7 @@ function Compare({report,fa,index,pick,follow,reset}:Inspection & {follow:boolea
  const position=(index+1)+' / '+report.points.length
  const delta=legs[0]&&legs[1]?ms(Math.abs(legs[0][1]-legs[1][1])):null
  const unavailable=t('بدون داده','No reading')
- const status=point.recovering?t('در حال بازیابی مسیر','Recovering paths'):
+ const status=point.state==='recovering'?t('در حال بازیابی مسیر','Recovering paths'):
    delta?t('اختلاف زمان رفت‌وبرگشت رله','Relay RTT gap'):t('داده برای مقایسه کافی نیست','Insufficient data for comparison')
  const label=t('بررسی هم‌زمان دو مسیر','Compare paths at one observation')
  const describe=legs.map((row,id)=>(id===0?'A ':'B ')+(row?ms(row[1]):unavailable)).join(' · ')
@@ -110,8 +147,9 @@ export default function SessionReports({history,fa,clear}:{history:History,fa:bo
    if(pinned&&!report?.points.includes(pinned))pin(undefined)
  },[pinned,report])
  if(!report)return null
- const count=report.points.filter(p=>p.recovering).length
+ const count=report.points.filter(p=>p.state==='recovering').length
  const live=report.ended===undefined
+ const peak=Math.max(1,...report.points.flatMap(point=>point.paths.map(row=>row[1])))
  // Preserve the actual reading as new samples arrive. Once evicted, the
  // selection follows the newest reading instead of pointing at another time.
  const at=pinned?report.points.indexOf(pinned):-1
@@ -131,11 +169,12 @@ export default function SessionReports({history,fa,clear}:{history:History,fa:bo
      <button onClick={()=>{pin(undefined);select(undefined);show(false);clear()}}><Trash2 size={16}/>{t('پاک کردن گزارش‌ها','Clear reports')}</button>
    </div>
    <h3>{live?t('اتصال فعلی','Current connection'):t('اتصال گذشته','Past connection')} · {t('بررسی در زمان بازیابی','Recovery observations')} {count}</h3>
-   <div className="traces">{[0,1].map(id=><Trace key={id} {...inspection} id={id}/>)}</div>
+   <RouteTimeline {...inspection}/>
+   <div className="traces">{[0,1].map(id=><Trace key={id} {...inspection} id={id} peak={peak}/>)}</div>
    <Compare {...inspection} follow={at<0} reset={()=>pin(undefined)}/>
    {!report.points.some(p=>p.paths.length>0)&&<p>{t('اندازه‌گیری رله در دسترس نیست.','No relay measurements available.')}</p>}
-   <p>{t('زمان رفت‌وبرگشت رله با پینگ بازی تفاوت دارد. هر ستون یک بررسی است و نقطه به معنی نبود داده است. صدک ۹۵ به ۲۰ نمونه نیاز دارد. تا ۶۰ بررسی از پنج اتصال در حافظه این پنجره می‌ماند.',
-    'Each bar shows a relay RTT reading. Dots mark gaps. Game ping can differ. P95 needs 20 samples. This window keeps up to 60 checks per connection for the last five connections in memory.')}</p>
+   <p>{t('مقیاس هر دو نمودار یکسان است. زمان رفت‌وبرگشت رله با پینگ بازی تفاوت دارد. هر ستون یک بررسی است و نقطه به معنی نبود داده است. صدک ۹۵ به ۲۰ نمونه نیاز دارد. تا ۶۰ بررسی از پنج اتصال در حافظه این پنجره می‌ماند.',
+    'Both charts use the same scale. Each bar shows a relay RTT reading. Dots mark gaps. Game ping can differ. P95 needs 20 samples. This window keeps up to 60 checks per connection for the last five connections in memory.')}</p>
    </>}
   </div>
  </section>

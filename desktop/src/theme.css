@@ -26,8 +26,8 @@ p,small,footer,label{color:var(--muted)}
 .readings svg{position:absolute;inset-inline-end:24px;color:var(--muted);width:18px}
 .readings p,label{font-size:14px}
 strong{display:block;font-weight:600;font-size:18px;margin-top:8px}
-input{appearance:none;display:flex;width:38px;height:22px;background:var(--line);border-radius:20px;cursor:pointer;padding:4px}
-input:before{content:'';background:var(--ink);width:14px;height:14px;border-radius:50%}
+input[type=checkbox]{appearance:none;display:flex;width:38px;height:22px;background:var(--line);border-radius:20px;cursor:pointer;padding:4px}
+input[type=checkbox]:before{content:'';background:var(--ink);width:14px;height:14px;border-radius:50%}
 input:checked{background:var(--accent);justify-content:flex-end}
 input:checked:before{background:var(--bg)}
 footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
@@ -81,3 +81,23 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .inspectValues>div:nth-child(2){border-color:#a18afa}
 .inspectValues>div>bdi{font-size:18px;font-weight:650}
 .inspectValues small,.inspectBar small{color:var(--muted);font-size:13px}
+.routeTimeline{padding:10px 16px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);margin-top:12px}
+.timelineHead,.timelineFoot{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+.timelineHead>div{display:flex;gap:6px;margin-inline-start:auto}
+.timelineHead button{padding:7px 12px;min-height:36px;font-size:13px}
+.timelineHead button:disabled{opacity:.55;cursor:default;border-color:var(--line)}
+.routeTimeline small{font-size:13px}
+.routeTimeline .dual{--state:var(--accent)}
+.routeTimeline .ready{--state:var(--muted)}
+.routeTimeline .single{--state:#ffca73}
+.routeTimeline .recovering{--state:#ff8ca3}
+:root[data-theme=light] .routeTimeline .single{--state:#895003}
+:root[data-theme=light] .routeTimeline .recovering{--state:#b3184b}
+.routeState{color:var(--state);font-size:15px;display:flex;align-items:center;gap:10px;margin:0}
+.routeState i{width:9px;height:9px;background:currentColor;border-radius:50%}
+.stateTrack{display:flex;gap:3px;margin:13px 0 9px}
+.stateTrack span{flex:1;min-width:0;height:9px;background:var(--state);opacity:.68;border-radius:2px}
+.stateTrack .chosen{opacity:1;outline:1px solid var(--ink);outline-offset:2px}
+.stateTrack .recovering{background:repeating-linear-gradient(120deg,var(--state) 0 4px,transparent 4px 7px)}
+.timelineFoot{justify-content:space-between}
+.inspect input[type=range]{appearance:auto;background:transparent;padding:0}

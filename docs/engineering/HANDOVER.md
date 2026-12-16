@@ -1,7 +1,7 @@
-# Handover · main · M7-12
+# Handover · main · M2-20
 
-Archived the clean binary inventory, target dependency graph, field instructions and verification results for c781dd0. Engineering checks passed except SEC-2. Release remains blocked.
+Show a common RTT scale across relay paths and distinguish service transitions from missing measurements. Restore native keyboard slider styling.
 
-Next step — Continue managed device admission, identity protection, uninterrupted renewal and the field prerequisites in QUALIFICATION.md. Keep the full source advisory gate.
+Next step — Exercise timeline navigation, bilingual reports, sample eviction and NSIS lifecycle. Reconcile hosted artifacts afterward.
 
-49868849946 accepted all component inputs and both packaged playbooks. 49868858972 passed active Windows and history checks. SEC-2 persists. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+M7-12 inventory 49868849946 passed. SEC-2 open after 49868858972. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

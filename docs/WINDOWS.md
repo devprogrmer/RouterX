@@ -66,13 +66,19 @@ The hosted exercise uses two independent desktop builds from the same source wit
 
 ## Session reports
 
-Expand Session reports below Game status. Each path displays relay RTT observations, median RTT, the nearest-rank 95th percentile once at least 20 measurements are available and the highest reported cumulative QUIC loss percentage. An absent path appears as a gap. Each chart scales to its own peak and each column represents one check, regardless of elapsed time. The loss value is a transport counter. Neither statistic measures game-server ping or estimates an improvement.
+Expand Session reports below Game status. Each path displays relay RTT observations, median RTT, the nearest-rank 95th percentile once at least 20 measurements are available and the highest reported cumulative QUIC loss percentage. An absent path appears as a gap. Both charts scale to the highest relay RTT in the selected window and each column represents one check, regardless of elapsed time. The loss value is a transport counter. Neither statistic measures game-server ping or estimates an improvement.
 
 The desktop polls every five seconds when automatic checking is enabled and the window is visible. A recovery count is the number of checks showing recovery. A single outage can span several checks. Hidden windows and disabled checks can miss state changes. Reports group consecutive observed connection states without tracking a player or game identifier. After disconnect the live panel clears and the past connection remains available only through the report.
 
 Window memory holds the last five reports with up to 60 checks each. Clear reports removes that history. A future check during an active connection can start another report. Closing the window also clears the history. No report is sent to the platform or written to local storage.
 ## Comparing relay observations
 
-Open Session reports and choose a connection. Select a bar, a recovery gap or a position on the keyboard-accessible slider. Both paths use the same observation index. The displayed RTT gap is the absolute difference between the two relay RTT readings in that observation. Missing paths never count as zero. Each chart scales its heights to that path's own peak. Compare the numeric readings for the same observation.
+Open Session reports and choose a connection. Select a bar, a recovery gap or a position on the keyboard-accessible slider. Both paths use the same observation index. The displayed RTT gap is the absolute difference between the two relay RTT readings in that observation. Missing paths never count as zero. Both paths share a scale, so equal-height bars represent equal RTT within the same report apart from the minimum visible bar height. Compare the numeric readings for the same observation.
 
 Follow latest returns to the newest sample. A live selection stays on the selected reading until it leaves the 60-observation window. This comparison uses the existing in-memory measurements and adds no polling or game traffic. It cannot establish the end-to-end delay to a game server.
+
+## Route timeline
+
+The strip above the charts follows the observation slider. It reads service status separately from relay metrics. Cyan indicates two available paths, amber indicates one, gray indicates an endpoint waiting for a measurement, and stripes indicate recovery. The selected status is also shown in text. Previous state and Next state select the first retained check in the adjacent group. Check counts describe the selected group. They cannot establish the duration of a network outage or detect transitions between checks.
+
+A missing measurement leaves an empty chart position. A missing measurement alone does not count as a service state change. When the oldest sample leaves the window, the report recomputes transitions from the remaining observations.
