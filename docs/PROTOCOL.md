@@ -44,6 +44,20 @@ The request is the compact Go JSON encoding of [PairRequest](../control/internal
 - Generation must exceed the generation on receiving nodes. NotBefore and Expires are Unix seconds covering the signing time, with at most 900 seconds between them. Port is the single permitted relay service port.
 - Members supply Node, Pool, WireKey, Overlay and Underlay. Node contains ID, Region, Role, PublicKey, State and MaxLinks. PublicKey is the enrolled certificate public-key information digest. WireKey is the separate WireGuard public key. Supply a unique private IPv4 overlay and a unique literal underlay address and port for each member.
 - Use only ingress and egress roles. Every member of a pool must be authorized to pair with every opposite-role member of that pool. Separate pools isolate incompatible policies. Draining and quarantined members never receive a new lease. Valid states are active, drain and quarantine.
-- The planner orders nodes by identifier, assigns same-region exits first, then uses spare active exits in the same pool. It preserves one adjacency per node and rejects the whole request if any active ingress lacks a peer. Region preference is a configuration decision. It does not measure latency, guarantee path independence or implement make-before-break switching.
+- For a fresh plan, the planner orders nodes by identifier, assigns same-region exits first, then uses spare active exits in the same pool. It preserves one adjacency per node and rejects the whole request if any active ingress lacks a peer. Region preference is a configuration decision. It does not measure latency, guarantee path independence or implement make-before-break switching.
 
 Generation allocation and enrollment data freshness remain the operator's responsibility. The planner does not verify external inventory ownership. Use distinct generations and preserve the signed input history. The receiving agent enforces replay protection. Reassigning an active pair may interrupt a session.
+
+### Preserving a pair during pool changes
+
+To continue an existing assignment, provide the exact prior signed bytes and set PreviousSHA256 in the new approved request to their lowercase SHA-256 digest. Use the same input format with PreviousSHA256 after Members. Omit this field for a fresh plan. Never omit it to work around an unexpected continuity failure.
+
+```sh
+routerx-control plan "$APPROVED_REQUEST" "$FABRIC_PUBLIC_KEY" "$NEW_SNAPSHOT" "$PRIOR_SNAPSHOT" < "$PROTECTED_SIGNING_SEED"
+```
+
+The previous generation must still be valid under the pinned authority. The new generation must be exactly one greater. The signer retains eligible pairs first and then fills vacancies using the region policy. Prior membership cannot override a new quarantine, drain, pool restriction or identity change. A changed endpoint or key requires a new assignment. The planner uses authorized state and has no independent observation of packet health.
+
+An agent that receives the same signed link with a later expiration can update the existing interface in place. The privileged helper checks the signature and local identity again. Only the expiry may change. It replaces the existing timed service-port element in one kernel transaction before rescheduling its own shutdown. A changed peer, port, direction, key or address still requires teardown and reconfiguration. Missing updates do not extend a lease. An expired assignment cannot be renewed in place.
+
+This path requires new approved input before expiry. Operators still need an inventory source, a trusted signer and a way to distribute the generation. Fully unattended fleet renewal and continuity through egress failure remain open.
