@@ -68,6 +68,28 @@ function App(){
    document.title='RouterX · '+t('شبکه بازی','Game network')
    localStorage.setItem('language',fa?'fa':'en')
  },[fa])
+ // A skewed desktop clock must not hide a new approval or prolong an old one.
+ const [playerClock,setPlayerClock]=useState<{server:number,monotonic:number}>()
+ const playerNow=playerClock?playerClock.server+performance.now()-playerClock.monotonic:Date.now()
+ const paid=!!account&&Date.parse(account.Until)>playerNow
+ useEffect(()=>{
+   if(!playerClock||!data.devices)return
+   let timer:number|undefined
+   const devices=data.devices
+   const update=()=>{
+     window.clearTimeout(timer)
+     const now=playerClock.server+performance.now()-playerClock.monotonic
+     const expires=devices.filter(row=>row.start_until).map(row=>Date.parse(String(row.start_until))).filter(Number.isFinite)
+     if(!expires.length)return
+     const left=Math.min(...expires)-now
+     if(left>0){timer=window.setTimeout(update,Math.ceil(left));return}
+     setData(previous=>previous.devices!==devices?previous:{...previous,devices:devices.map(row=>
+       Date.parse(String(row.start_until))<=now?{...row,start_until:null}:row)})
+   }
+   update()
+   document.addEventListener('visibilitychange',update)
+   return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',update)}
+ },[data.devices,playerClock])
  const [reportClock,setReportClock]=useState<{wall:number,monotonic:number,server:number}>()
  useEffect(()=>{
    if(!reportClock||!data.link_health?.length)return
@@ -122,6 +144,7 @@ function App(){
      setReportClock(undefined)
      setLease(undefined)
    }
+   setPlayerClock(!staff&&Number.isFinite(server)?{server,monotonic:performance.now()}:undefined)
    setData(records);setAccount(user)
    if(fresh)select(staff?'accounts':'plans')
  }
@@ -133,7 +156,7 @@ function App(){
      const result=await api(op,p)
      form?.reset()
      edit(undefined)
-     if(op==='logout'){setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
+     if(op==='logout'){setPlayerClock(undefined);setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
      else if(op==='allow-mobile-start')notify(t('در اندروید «بررسی دوباره» را بزنید و بازی را انتخاب کنید.','Tap Check again on Android and choose a game.'))
@@ -193,8 +216,8 @@ function App(){
    }}>{t('توقف تمدید','Stop renewal')}</button>
    if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
    if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <>
-    {!admin&&account&&new Date(account.Until).getTime()>Date.now()&&(
-      row.start_until&&new Date(String(row.start_until)).getTime()>Date.now()?
+    {!admin&&account&&paid&&(
+      row.start_until?
       <button disabled={busy} onClick={()=>void action('cancel-mobile-start',{Device:row.fingerprint})}>{t('لغو مجوز شروع','Cancel approval')}</button>:
       <button disabled={busy} onClick={()=>{
         if(confirm(t('این دستگاه تا پنج دقیقه اجازهٔ رزرو یک جایگاه بازی را داشته باشد؟ خروج از این حساب مجوز استفاده‌نشده را لغو می‌کند.','Allow this device to reserve one game seat within five minutes? Signing out here cancels unused approval.')))
@@ -230,7 +253,7 @@ function App(){
  </aside></section>:<section className="console">
  <div className="bar"><div><small dir="ltr">{admin?'ROUTERX / OPS':'ROUTERX / PLAYER'} · {account.Name}</small>
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
- {!admin&&<p>{new Date(account.Until).getTime()>Date.now()?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
+ {!admin&&<p>{paid?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
  {active.length>0&&tab!=='incidents'&&<button className="networkAlert" onClick={()=>{select('incidents');filter('');edit(undefined)}}><RadioTower size={19}/><bdi>{String(active[0][fa?'fa':'en'])}</bdi></button>}
  <nav>{(Object.keys(tabs) as Tab[]).filter(key=>data[key]).map(key=>{

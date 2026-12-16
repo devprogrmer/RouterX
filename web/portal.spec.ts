@@ -195,6 +195,10 @@ test('player order and support to operator and back',async({page})=>{
  await click('فارسی')
  await expect(page.getByRole('button',{name:'لغو مجوز شروع'})).toBeVisible()
  await click('English')
+ // Moving the local clock must not alter the server-side approval.
+ await page.clock.fastForward(301000)
+ await expect(page.getByRole('button',{name:'Approve Android start'})).toBeVisible()
+ await click('Refresh')
  await click('Cancel approval')
  await expect(page.getByRole('status')).toContainText('Approval cancelled')
  await expect(page.getByRole('button',{name:'Approve Android start'})).toBeVisible()

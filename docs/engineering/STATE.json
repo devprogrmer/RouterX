@@ -4,14 +4,14 @@
   "status": "in_progress",
   "active_task": "M4-16",
   "branch": "main",
-  "current": "Implement a single-use Android reservation approval for an enrolled game device.",
-  "next_action": "Bind selection and redemption to the session, certificate and active catalog. Exercise portal, device and relay paths on hosted runners.",
-  "last_test": "Previous inventory 49875510600 passed. SEC-2 open.",
+  "current": "Player-approved Android reservations implemented. Portal expiry uses the platform clock after browser skew in 49916877403.",
+  "next_action": "Verify the updated portal and paid device workflow. Finish native management staging.",
+  "last_test": "3190de3 passed platform tests. Browser failed the approval view. Source 49916877398 reported SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
     "Payment provider sandbox",
     "Physical device and Iranian ISP trials"
   ],
-  "updated_at": "2026-12-16"
+  "updated_at": "2026-12-17"
 }
