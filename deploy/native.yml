@@ -56,6 +56,44 @@
           - rx_identity is match('^/')
           - not ansible_check_mode
         quiet: true
+    - name: Prepare controller archive for this revision
+      when: rx_prepare_archive | default(false) | bool
+      block:
+        - name: Require independent archive pin, absolute inputs and exact bundle directory
+          ansible.builtin.assert:
+            that:
+              - rx_archive is match('^/')
+              - rx_archive_signature is match('^/')
+              - rx_archive_sha256 is match('^[a-f0-9]{64}$')
+              - (rx_bundle | basename) == rx_revision
+          no_log: true
+        - name: Verify and prepare signed controller archive
+          delegate_to: localhost
+          become: false
+          ansible.builtin.command:
+            argv:
+              - /usr/bin/python3
+              - -I
+              - "{{ playbook_dir }}/../ops/stage_native.py"
+              - --parent
+              - "{{ rx_bundle | dirname }}"
+              - --archive
+              - "{{ rx_archive }}"
+              - --archive-sha256
+              - "{{ rx_archive_sha256 }}"
+              - --signature
+              - "{{ rx_archive_signature }}"
+              - --public-key
+              - "{{ rx_identity }}/release.pub"
+              - --revision
+              - "{{ rx_revision }}"
+              - --installer-sha256
+              - "{{ rx_installer_sha256 }}"
+              - --key-sha256
+              - "{{ rx_key_sha256 }}"
+          register: prepared
+          changed_when: "'Prepared native bundle' in prepared.stdout"
+          no_log: true
     - name: Validate controller inputs before changing host
       delegate_to: localhost
       become: false

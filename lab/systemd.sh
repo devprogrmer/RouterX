@@ -254,11 +254,12 @@ echo 127.0.0.1:39502 > "$work/identity/platform/bind"
 sudo mv /etc/routerx/platform "$work/prior-platform"
 printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n' > "$work/inventory"
 export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
+archive_args=()
 deploy(){
   /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
     -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=${2:-$work/good}" \
     -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
-    -e "rx_installer_sha256=$1"
+    -e "rx_installer_sha256=$1" "${archive_args[@]}"
 }
 installer_hash=$(sha256sum "$installer" | cut -d' ' -f1)
 if deploy "$(printf '%064d' 0)" > "$work/pin-test" 2>&1; then exit 1;fi
@@ -266,7 +267,19 @@ grep -q 'Validate controller inputs' "$work/pin-test"
 if deploy "$installer_hash" "$work/partial" > "$work/preflight-test" 2>&1; then exit 1; fi
 grep -q 'Authenticate the complete signed bundle' "$work/preflight-test"
 if sudo test -e /etc/routerx/platform;then exit 1;fi
+mkdir -m 700 "$work/reviewed"
+tar -czf "$work/native.tar.gz" -C out .
+cmp out/SHA256SUMS "$work/good/SHA256SUMS"
+archive_args=(-e rx_prepare_archive=true -e "rx_archive=$work/native.tar.gz"
+              -e "rx_bundle=$work/reviewed/$GITHUB_SHA" -e "rx_archive_signature=$work/good/SHA256SUMS.sig")
+archive_args+=(-e "rx_archive_sha256=$(printf '%064d' 0)")
+if deploy "$installer_hash" > "$work/invalid-archive" 2>&1;then exit 1;fi
+grep -q 'Verify and prepare signed controller archive' "$work/invalid-archive"
+if [[ -e "$work/reviewed/$GITHUB_SHA" ]] || sudo test -e /etc/routerx/platform;then exit 1;fi
+archive_args[-1]="rx_archive_sha256=$(sha256sum "$work/native.tar.gz" | cut -d' ' -f1)"
 deploy "$installer_hash"
+verify_source "$work/reviewed/$GITHUB_SHA" "$GITHUB_SHA"
+echo "Verified automatic native archive preparation before platform activation"
 probe_platform
 pid=$(systemctl show -p MainPID --value routerx-platform)
 node_count 1

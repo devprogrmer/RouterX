@@ -15,6 +15,8 @@ Pass these variables from private inventory or a protected deployment environmen
 
 Use ansible-playbook with native.yml and the protected inventory. The controller and host independently verify the two pins. Obtain pins separately from the transferred bundle. After checking both pins, the controller runs the approved installer without privilege escalation to verify the complete signed bundle. Keep exactly the six native executables, revision, SHA256SUMS and SHA256SUMS.sig together in the private bundle directory. The controller rejects missing or extra files, symlinks, unsigned manifests, digest mismatches and revision drift before staging. Keep the approved directory immutable throughout deployment.
 
+For one-command staging and activation set rx_prepare_archive to true. Use an absolute rx_archive pointing at the original Linux tar.gz, an independently verified rx_archive_sha256 and an absolute rx_archive_signature pointing at the detached Ed25519 signature over SHA256SUMS. Set rx_bundle to a new directory named exactly after rx_revision under an existing private parent owned by the controller account. The playbook runs the packaged ops/stage_native.py on the controller, then checks the signed bundle with the pinned installer and follows the same deployment sequence. Python 3.11 or newer and OpenSSL 3 are required on the controller. Repeated deployment verifies existing contents without overwriting them.
+
 To repeat this check independently, first authenticate the installer and the public key using their independent pins, then run the following command on the controller.
 
 ```sh
