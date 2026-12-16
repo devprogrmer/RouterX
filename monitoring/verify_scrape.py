@@ -1,6 +1,7 @@
 """Exercise the dedicated native Prometheus deployment on a disposable VM."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import urllib.request
 import os
 from pathlib import Path
 import shutil
@@ -75,7 +76,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
     for name,file in (("monitor.pem","client/leaf.pem"),("monitor.key","client/key.pem"),
                       ("platform-ca.pem","server.crt")):
         shutil.copyfile(work/file,identity/name)
-    params=dict(rx_scrape=True,rx_scrape_identity=str(identity),rx_scrape_name="relay.routerx.test",
+    params=dict(rx_scrape=True,rx_scrape_alerts=True,rx_scrape_links=True,rx_scrape_identity=str(identity),rx_scrape_name="relay.routerx.test",
                 rx_scrape_host="127.0.0.1",rx_scrape_port=server.server_port)
     (work/"params.json").write_text(json.dumps(params))
     try:
@@ -83,6 +84,18 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
         started=pid()
         if not started or not seen or set(seen)!={"TLSv1.3"}:
             raise RuntimeError("Missing authenticated TLS 1.3 scrape")
+        client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with client.open("http://127.0.0.1:9090/api/v1/rules",timeout=5) as response:
+            groups=json.load(response)["data"]["groups"]
+        if {g["name"]:len(g["rules"]) for g in groups}!={"routerx-platform":5,"routerx-links":2}:
+            raise RuntimeError("Incorrect loaded monitoring profile")
+        print("Native Prometheus loaded five platform rules and two optional link rules")
+        params["rx_scrape_links"]=False
+        (work/"params.json").write_text(json.dumps(params))
+        if "Reject configuration drift" not in deploy(False) or pid()!=started:
+            raise RuntimeError("Unreviewed rule profile change")
+        params["rx_scrape_links"]=True
+        (work/"params.json").write_text(json.dumps(params))
         if "changed=0 " not in deploy(True) or pid()!=started:
             raise RuntimeError("Reapply replaced the observer")
         shutil.copyfile(work/"unrelated/leaf.pem",identity/"monitor.pem")

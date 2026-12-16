@@ -137,3 +137,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-13 passed inventory 49871247288. Keep SEC-2 and the field readiness criteria in QUALIFICATION.md open.
 - M4-15 implement and verify certificate-bound seat release in the Android application. Reject stale, duplicated, cross-device and browser requests and audit exactly one release.
 - M6-21 automate installation of a dedicated loopback Prometheus service on an observer with native tools installed. Verify TLS identity, idempotency and rejection of replacement credentials.
+- M6-21 passed 49873275737. M6-22 load optional platform and link rule files into the dedicated observer and verify the active groups.

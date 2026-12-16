@@ -9,7 +9,7 @@ StateDirectory=routerx-prometheus
 StateDirectoryMode=0700
 WorkingDirectory=/var/lib/routerx-prometheus
 UMask=0077
-{% for file in private_files + ['scrape.json'] %}
+{% for file in private_files + rule_files + ['scrape.json'] %}
 LoadCredential={{ file }}:{{ root }}/{{ file }}
 {% endfor %}
 ExecStartPre=/usr/bin/promtool check config %d/scrape.json

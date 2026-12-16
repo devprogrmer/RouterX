@@ -1,5 +1,10 @@
 {
   "global": {"scrape_interval":"15s","scrape_timeout":"5s","evaluation_interval":"15s"},
+  "rule_files": [
+{% for rule in rule_files %}
+    "{{ credential_dir }}/{{ rule }}"{{ "," if not loop.last else "" }}
+{% endfor %}
+  ],
   "scrape_configs": [{
     "job_name": "routerx-platform",
     "scheme": "https",

@@ -10,6 +10,9 @@
     root: /etc/routerx/prometheus
     service: routerx-prometheus.service
     private_files: [platform-ca.pem, monitor.pem, monitor.key]
+    rule_files: >-
+      {{ (['alerts.yml'] if rx_scrape_alerts | default(false) | bool else [])
+         + (['link-alerts.yml'] if rx_scrape_links | default(false) | bool else []) }}
     credential_dir: /run/credentials/routerx-prometheus.service
   tasks:
     - name: Require opt-in on a dedicated observer
@@ -20,6 +23,7 @@
           - ansible_facts['distribution'] == 'Ubuntu'
           - ansible_facts['distribution_version'] == '24.04'
           - ansible_facts['architecture'] == 'x86_64'
+          - not (rx_scrape_links | default(false) | bool) or rx_scrape_alerts | default(false) | bool
           - rx_scrape_identity is match('^/')
           - rx_scrape_host is match('^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$')
           - rx_scrape_name is match('^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$')
@@ -51,7 +55,7 @@
         path: "{{ item }}"
         follow: false
         get_checksum: false
-      loop: "{{ [root, '/etc/systemd/system/' + service, root + '/scrape.json'] + [root + '/platform-ca.pem', root + '/monitor.pem', root + '/monitor.key'] }}"
+      loop: "{{ [root, '/etc/systemd/system/' + service, root + '/scrape.json'] + [root + '/platform-ca.pem', root + '/monitor.pem', root + '/monitor.key', root + '/alerts.yml', root + '/link-alerts.yml'] }}"
       register: existing
       failed_when: >-
         existing.stat.exists and
@@ -89,6 +93,26 @@
       loop: "{{ private_files }}"
       no_log: true
       diff: false
+    - name: Install only approved alert groups for the selected reporting profile
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../deploy/{{ item }}"
+        dest: "{{ root }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+      loop: "{{ rule_files }}"
+    - name: Require matching rule definitions before activation
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../deploy/{{ item }}"
+        dest: "{{ root }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+      check_mode: true
+      register: rules
+      failed_when: rules.changed
+      loop: "{{ rule_files }}"
     - name: Install the dedicated config and service without replacing existing files
       ansible.builtin.template:
         src: "{{ item.src }}"

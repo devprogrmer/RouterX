@@ -2,9 +2,9 @@ name: Fleet monitoring
 on:
   workflow_dispatch:
   push:
-    paths: ['monitoring/**', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+    paths: ['monitoring/**', 'deploy/alerts.yml', 'deploy/link-alerts.yml', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
   pull_request:
-    paths: ['monitoring/**', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+    paths: ['monitoring/**', 'deploy/alerts.yml', 'deploy/link-alerts.yml', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
 permissions:
   contents: read
 jobs:
