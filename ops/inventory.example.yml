@@ -34,5 +34,12 @@ all:
       vars:
         ansible_connection: routerx_unconfigured
         rx_fleet_dashboard: false
+        rx_scrape: false
+        rx_scrape_alerts: false
+        rx_scrape_links: false
+        rx_scrape_identity: null
+        rx_scrape_host: null
+        rx_scrape_port: null
+        rx_scrape_name: null
       hosts:
         monitoring_example: {}

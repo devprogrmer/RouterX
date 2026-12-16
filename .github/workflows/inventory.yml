@@ -39,13 +39,31 @@ jobs:
           v = json.load(sys.stdin)["_meta"]["hostvars"]
           observer = v.pop("monitoring_example")
           assert observer["ansible_connection"]=="routerx_unconfigured" and observer["rx_fleet_dashboard"] is False
+          assert all(observer[k] is False for k in ("rx_scrape","rx_scrape_alerts","rx_scrape_links"))
+          assert all(observer[k] is None for k in ("rx_scrape_host","rx_scrape_port","rx_scrape_name","rx_scrape_identity"))
           assert len(v) == 4 and {a["rx_role"] for a in v.values()} == {"control","platform","relay","node-agent"}
           assert all(a["ansible_connection"]=="routerx_unconfigured" and not a.get("rx_revision") for a in v.values())'
           /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check
-          (cd .. && grep -F '  binary.cdx.json' SHA256SUMS | sha256sum --strict -c -)
-          (cd .. && grep -F '  windows.cdx.json' SHA256SUMS | sha256sum --strict -c -)
-          (cd .. && grep '  operations/' SHA256SUMS | sha256sum --strict -c -)
+          /usr/bin/ansible-playbook -i inventory.example.yml monitoring/scrape.yml --syntax-check
+          (cd .. && sha256sum --strict -c KIT.SHA256)
+          (cd .. && grep -E '  (operations/|binary[.]cdx[.]json|windows[.]cdx[.]json)' SHA256SUMS | sha256sum --strict -c -)
+      - name: Confirm kit covers every shipped file and detects altered content
+        working-directory: evidence
+        run: |
+          set -euo pipefail
+          find . -type f ! -name KIT.SHA256 -printf '%P\n' | LC_ALL=C sort > "$RUNNER_TEMP/kit-files"
+          cut -c 67- KIT.SHA256 > "$RUNNER_TEMP/kit-record"
+          diff -u "$RUNNER_TEMP/kit-files" "$RUNNER_TEMP/kit-record"
+          demo=$(mktemp -d)
+          cp -a . "$demo/"
+          cd "$demo"
+          printf '\n' >> operations/monitoring/scrape.json.j2
+          if sha256sum --strict -c KIT.SHA256 > "$RUNNER_TEMP/kit-negative" 2>&1; then
+            echo "Modified configuration escaped detection"
+            exit 1
+          fi
+          grep -Fx 'operations/monitoring/scrape.json.j2: FAILED' "$RUNNER_TEMP/kit-negative"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: engineering-inventory

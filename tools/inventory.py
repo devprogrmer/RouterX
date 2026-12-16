@@ -32,7 +32,7 @@ targets = {
     "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","tests","api","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
-    "monitoring": (["monitoring","control/internal/platform/monitor.go"], None, None),
+    "monitoring": (["monitoring","deploy/alerts.yml","deploy/link-alerts.yml","lab/pki.sh","control/internal/platform/monitor.go"], None, None),
     "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
     "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api","monitoring"], "source-sbom", {".json"}),
 }
@@ -146,7 +146,8 @@ for component,(paths,artifact,extensions) in targets.items():
 kit = {"ops/inventory.example.yml": "inventory.example.yml",
        "ops/OPERATIONS.md": "OPERATIONS.md"}
 for path in ("monitoring/source.yaml", "monitoring/provider.yaml", "monitoring/routerx.json",
-             "monitoring/configure.yml", "deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
+             "monitoring/configure.yml", "monitoring/scrape.yml", "monitoring/scrape.json.j2",
+             "monitoring/routerx-prometheus.service.j2", "deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
              "deploy/link-alerts.yml", "deploy/README.md", "docs/PLATFORM.md",
              "docs/PROTOCOL.md", "docs/WINDOWS.md", "docs/ANDROID.md", "RELEASE_GATES.md"):
     kit[path] = path
@@ -164,6 +165,12 @@ for src, name in kit.items():
 sums.append(binary_inventory.save(report,linux_builds,out))
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
+# Keep the kit verifiable by itself. SHA256SUMS also lists binaries and
+# archives from the independent jobs that are not copied into this kit.
+members = ["manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "frame-cost.json"]
+members.extend("operations/"+name for name in kit.values())
+local = [digest((out/name).read_bytes())+"  "+name for name in sorted(members)]
+(out/"KIT.SHA256").write_text("\n".join(local)+"\n")
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
     print("### Engineering evidence only\n\nRelease qualification remains blocked.\n",file=summary)
     print("| Component | Source | Job | Engineering download | Expiry (UTC) |",file=summary)
