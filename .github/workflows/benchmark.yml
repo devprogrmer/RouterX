@@ -2,19 +2,22 @@ name: Gaming frame benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ['src/fec.rs','src/multipath.rs','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
   pull_request:
-    paths: ['src/fec.rs','src/multipath.rs','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
 permissions:
   contents: read
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
+    env:
+      REFERENCE: 'a90c485e90965ddbb4f9bf596159abf205fb5b63'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -32,3 +35,22 @@ jobs:
           rustc --version >> "$GITHUB_STEP_SUMMARY"
           /usr/bin/time -f 'User CPU %U s, system CPU %S s, peak resident memory %M KiB' -o "$RUNNER_TEMP/cost" target/release/examples/packet_bench | tee -a "$GITHUB_STEP_SUMMARY"
           cat "$RUNNER_TEMP/cost" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Compare paired framing costs against verified revision
+        run: |
+          set -euo pipefail
+          python3 tools/test_compare_frames.py
+          git merge-base --is-ancestor "$REFERENCE" HEAD
+          ref="$RUNNER_TEMP/verified"
+          mkdir "$ref"
+          git archive "$REFERENCE" Cargo.toml Cargo.lock rust-toolchain.toml src examples/packet_bench.rs | tar -xf - -C "$ref"
+          cmp examples/packet_bench.rs "$ref/examples/packet_bench.rs"
+          cmp rust-toolchain.toml "$ref/rust-toolchain.toml"
+          (cd "$ref" && cargo build --locked --release --example packet_bench --target-dir "$ref/target")
+          python3 tools/compare_frames.py "$ref/target/release/examples/packet_bench" "$PWD/target/release/examples/packet_bench"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() || failure()
+        with:
+          name: frame-cost
+          path: frame-cost.json
+          retention-days: 2
+          if-no-files-found: error
