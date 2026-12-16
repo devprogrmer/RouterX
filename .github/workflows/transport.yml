@@ -111,30 +111,8 @@ jobs:
           test -z "$(git -C "$clean" status --porcelain)"
           for name in control install node-agent link platform; do
             go version -m "out/routerx-$name" > "$RUNNER_TEMP/$name.build"
-            grep -Fqx 
-          printf '%s\n' "$GITHUB_SHA" > out/revision
-          (cd out && sha256sum routerx-* revision > SHA256SUMS && sha256sum -c SHA256SUMS)
-          bash lab/systemd.sh
-          tar -czf routerx-linux-x86_64.tar.gz -C out .
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[linux-binaries]')
-        with:
-          name: linux-x86_64-engineering-${{ github.sha }}
-          path: routerx-linux-x86_64.tar.gz
-          retention-days: 3
-          if-no-files-found: error\tbuild\tvcs.revision='"$GITHUB_SHA" "$RUNNER_TEMP/$name.build"
-            grep -Fqx 
-          printf '%s\n' "$GITHUB_SHA" > out/revision
-          (cd out && sha256sum routerx-* revision > SHA256SUMS && sha256sum -c SHA256SUMS)
-          bash lab/systemd.sh
-          tar -czf routerx-linux-x86_64.tar.gz -C out .
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[linux-binaries]')
-        with:
-          name: linux-x86_64-engineering-${{ github.sha }}
-          path: routerx-linux-x86_64.tar.gz
-          retention-days: 3
-          if-no-files-found: error\tbuild\tvcs.modified=false' "$RUNNER_TEMP/$name.build"
+            grep -Eq "^[[:space:]]+build[[:space:]]+vcs[.]revision=$GITHUB_SHA$" "$RUNNER_TEMP/$name.build"
+            grep -Eq '^[[:space:]]+build[[:space:]]+vcs[.]modified=false$' "$RUNNER_TEMP/$name.build"
           done
           echo "Five Linux Go roles embedded the exact clean revision"
           printf '%s\n' "$GITHUB_SHA" > out/revision
