@@ -42,3 +42,12 @@ CREATE TABLE IF NOT EXISTS rx_link_reports (
  link text NOT NULL CHECK(link IN ('absent','mismatch','quiet','recent','pending','unassigned','unexpected'))
 );
 CREATE INDEX IF NOT EXISTS rx_reports_digest ON rx_link_reports(digest);
+CREATE TABLE IF NOT EXISTS rx_catalog (
+ authority bytea PRIMARY KEY CHECK(octet_length(authority)=32),
+ revision bigint NOT NULL CHECK(revision>0),
+ expires timestamptz NOT NULL,
+ updated timestamptz NOT NULL DEFAULT clock_timestamp(),
+ games integer NOT NULL CHECK(games BETWEEN 0 AND 4096),
+ rules integer NOT NULL CHECK(rules BETWEEN 0 AND 4096),
+ policy bytea NOT NULL CHECK(octet_length(policy) BETWEEN 65 AND 1048576)
+);

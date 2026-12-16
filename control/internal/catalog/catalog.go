@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	"math"
 	"net/netip"
 	"regexp"
 	"time"
@@ -70,27 +70,11 @@ func IssueWithWeights(signed []byte, root ed25519.PublicKey, signer ed25519.Priv
 		len(signed) <= ed25519.SignatureSize || len(signed) > 1<<20 || req.Peer == [32]byte{} || revision == 0 {
 		return nil, Denied
 	}
-	data, sig := signed[:len(signed)-64], signed[len(signed)-64:]
-	if !ed25519.Verify(root, append([]byte(Domain), data...), sig) {
-		return nil, Denied
-	}
-	var policy Catalog
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.DisallowUnknownFields()
-	if dec.Decode(&policy) != nil || dec.Decode(new(any)) != io.EOF ||
-		policy.Version != revision || policy.Expires <= now.Unix() || len(policy.Rules) > 4096 {
-		return nil, Denied
-	}
-	canonical, err := json.Marshal(policy)
-	if err != nil || !bytes.Equal(canonical, data) {
-		return nil, Denied
-	}
+	policy,err:=Inspect(signed,root)
+	if err!=nil || policy.Version!=revision || policy.Expires<=now.Unix(){return nil,Denied}
 	var pair string
  var selected netip.AddrPort
 	for _, r := range policy.Rules {
-		if !valid(r) {
-			return nil, Denied
-		}
 		if r.Game == req.Game && r.Region == req.Region && r.Application == req.Application && r.Category == req.Category && r.Transport == req.Transport {
 			if selected.IsValid() {
 				return nil, Denied
@@ -116,4 +100,22 @@ func IssueWithWeights(signed []byte, root ed25519.PublicKey, signer ed25519.Priv
 
 func Fingerprint(leafDER []byte) [32]byte { return sha256.Sum256(leafDER) }
 
-
+// Inspect also checks unselected rules. Expiration is separate so an expired
+// bootstrap can still set a revision floor after a newer publication.
+func Inspect(signed []byte, root ed25519.PublicKey) (Catalog, error) {
+	if len(root)!=ed25519.PublicKeySize || len(signed)<=64 || len(signed)>1<<20{return Catalog{},Denied}
+	data:=signed[:len(signed)-64]
+	if !ed25519.Verify(root,append([]byte(Domain),data...),signed[len(data):]){return Catalog{},Denied}
+	var p Catalog
+	if json.Unmarshal(data,&p)!=nil || p.Version==0 || p.Version>math.MaxInt64 ||
+		p.Expires<=0 || p.Expires>253402300799 || p.Rules==nil || len(p.Rules)>4096{return Catalog{},Denied}
+	canonical,e:=json.Marshal(p)
+	if e!=nil || !bytes.Equal(canonical,data){return Catalog{},Denied}
+	seen:=make(map[Request]bool,len(p.Rules))
+	for _,r:=range p.Rules{
+		q:=Request{Game:r.Game,Region:r.Region,Category:r.Category,Transport:r.Transport,Application:r.Application}
+		if !valid(r)||seen[q]{return Catalog{},Denied}
+		seen[q]=true
+	}
+	return p,nil
+}

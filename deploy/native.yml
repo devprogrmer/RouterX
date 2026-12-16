@@ -19,6 +19,7 @@
       {{ (node_inputs if automated_join | bool else role_files[rx_role])
          + (['snapshot.signed'] if not (live_plan | bool) and rx_role == 'control' else [])
          + (['fabric.pub'] if live_plan | bool and rx_role == 'platform' else [])
+         + (['issuer.seed','catalog.pub','catalog.version','catalog.signed'] if rx_admission | default(false) | bool else [])
          + (['monitor.sha256'] if rx_monitoring | default(false) | bool else [])
          + (['health.addr'] if rx_report_links | default(false) | bool else []) }}
     node_inputs: [trust.der, fabric.pub, node.id, tls.name, controller, join-ca.pem, node-ca.pem, enroll.url]
@@ -39,6 +40,7 @@
           - ansible_facts['service_mgr'] == 'systemd'
           - rx_role in role_files
           - not (live_plan | bool) or rx_role in ['control','platform']
+          - not (rx_admission | default(false) | bool) or rx_role == 'platform'
           - not (rx_monitoring | default(false) | bool) or rx_role == 'platform'
           - not (rx_report_links | default(false) | bool) or rx_role == 'node-agent'
           - rx_revision is match('^[a-f0-9]{40}$')

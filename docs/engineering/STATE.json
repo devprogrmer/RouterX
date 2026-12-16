@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M5",
   "status": "in_progress",
-  "active_task": "M7-09",
+  "active_task": "M5-26",
   "branch": "main",
-  "current": "Recorded native deployment kit, public manifest, checksums and paired framing observations. Release blocked. The qualified engineering inventory is not production authorization.",
-  "next_action": "Keep the full source advisory gate. Continue client profile provisioning, scope-limited game routing and fleet automation. Validate trusted signing and external dependencies independently.",
-  "last_test": "7d39489 inventory 49688276138 passed. Transport 49686962084 and benchmark 49687375304 passed. Source assurance 49687988935 still fails SEC-2.",
+  "current": "Added runtime publication of signed game catalogs, operator controls and admission generation locking.",
+  "next_action": "Verify mTLS game grants before and after updates, concurrent delivery, restart, browser role boundaries and package evidence.",
+  "last_test": "7d39489 inventory 49688276138 passed. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

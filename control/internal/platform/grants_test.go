@@ -101,4 +101,46 @@ func TestNativeAdmission(t *testing.T){
  must(t,err)
  stale:=call("admission",q,200)
  assertPolicy(stale,fmt.Sprintf("routerx/game/1 adaptive 192.0.2.1:49100 %d",stale.Lease.Until.Unix()))
+
+ // Create an independent test operator in the disposable database. Do not
+ // depend on test order or a bootstrap administrator from another case.
+ operatorPass:=token()
+ _,err=s.register(ctx,"catalog-operator",operatorPass,"",false)
+ must(t,err)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle='catalog-operator'")
+ must(t,err)
+ defer s.db.Exec("UPDATE rx_accounts SET role='player' WHERE handle='catalog-operator'")
+ admin,err:=s.login(ctx,"catalog-operator",operatorPass)
+ must(t,err)
+ sign:=func(version uint64,until int64,rules ...catalog.Rule)[]byte{
+  body,e:=json.Marshal(catalog.Catalog{Version:version,Expires:until,Rules:rules})
+  must(t,e)
+  return append(body,ed25519.Sign(key,append([]byte(catalog.Domain),body...))...)
+ }
+ replacement:=rule
+ replacement.Target=netip.MustParseAddrPort("192.0.2.2:49200")
+ until:=time.Now().Unix()+3600
+ latest:=sign(4,until,replacement)
+ if s.publishCatalog(ctx,session,latest)==nil{t.Fatal("player published")}
+ altered:=bytes.Clone(latest)
+ altered[len(altered)-1]^=1
+ for _,bad:=range [][]byte{policy,altered,sign(4,until,rule,replacement),sign(4,1,rule)}{
+  if s.publishCatalog(ctx,admin,bad)==nil{t.Fatal("invalid catalog published")}
+ }
+ results:=make(chan error,2)
+ for range 2{go func(){results<-s.publishCatalog(ctx,admin,latest)}()}
+ if (<-results==nil)==(<-results==nil){t.Fatal("expected one successful concurrent publication")}
+ if s.publishCatalog(ctx,admin,sign(4,until,rule))==nil || s.publishCatalog(ctx,admin,policy)==nil{t.Fatal("accepted conflicting or older catalog")}
+ var count int
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE kind='catalog_revision_4'").Scan(&count))
+ if count!=1{t.Fatal("expected exactly one audit event")}
+ restarted:=&Store{db:s.db}
+ must(t,restarted.ConfigureCatalog(dir))
+ _,err=s.db.ExecContext(ctx,"DELETE FROM rx_leases WHERE id=$1",stale.Lease.ID)
+ must(t,err)
+ call("admission",q,403)
+ q.Transport="udp"
+ updated:=call("admission",q,200)
+ if updated.Revision!=4{t.Fatal("new admission used old revision")}
+ assertPolicy(updated,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",updated.Lease.Until.Unix()))
 }

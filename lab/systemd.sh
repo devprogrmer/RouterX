@@ -160,7 +160,10 @@ sudo mv /etc/routerx/platform/database "$work/external-db"
 must_reject provision platform "$work/good" "$next"
 if sudo test -e /etc/routerx/platform/database; then exit 1;fi
 # Deploy only to this Actions VM. Credentials and inventory stay in temporary storage.
-mkdir -p "$work/identity/platform"
+mkdir -p "$work/identity/platform" "$work/catalog/server" "$work/catalog/client"
+cp "$work/client/leaf.der" "$work/catalog/client/"
+(cd control && go run ./cmd/labsnapshot "$work/catalog" portal)
+cp "$work"/catalog/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed} "$work/identity/platform/"
 cp "$work/pub" "$work/identity/release.pub"
 cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work/identity/platform/"
 openssl dgst -sha256 -binary "$work/client/leaf.der" > "$work/identity/platform/monitor.sha256"
@@ -174,7 +177,7 @@ printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter
 export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
 deploy(){
   /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
-    -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
+    -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
     -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
     -e "rx_installer_sha256=$1"
 }
@@ -186,6 +189,8 @@ deploy "$installer_hash"
 probe_platform
 pid=$(systemctl show -p MainPID --value routerx-platform)
 node_count 1
+[[ "$(sudo -u postgres psql -d routerx_platform -Atc 'SELECT revision FROM rx_catalog')" == 41 ]]
+echo 'Native admission bootstrap persisted the signed catalog under systemd'
 cp "$work/second.signed" "$work/identity/platform/snapshot.signed"
 deploy "$installer_hash"
 node_count 2

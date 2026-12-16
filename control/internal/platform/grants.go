@@ -2,6 +2,7 @@ package platform
 
 import (
  "context"
+ "bytes"
  "crypto/ed25519"
  "crypto/x509"
  "database/sql"
@@ -19,7 +20,7 @@ type issuer struct{
  root ed25519.PublicKey
  signer ed25519.PrivateKey
  revision uint64
- policy []byte
+
 }
 
 // ConfigureCatalog is called before starting HTTP. Optional credential files
@@ -32,9 +33,14 @@ func(s *Store)ConfigureCatalog(dir string)error{
  ver,e4:=read("catalog.version")
  revision,e5:=strconv.ParseUint(strings.TrimSpace(string(ver)),10,64)
  if e1!=nil || e2!=nil || e3!=nil || e4!=nil || e5!=nil || revision==0 || len(seed)!=32 || len(root)!=32 || len(raw)>1<<20 || len(raw)<=64{return denied}
- if !ed25519.Verify(root,append([]byte(catalog.Domain),raw[:len(raw)-64]...),raw[len(raw)-64:]){return denied}
- s.issuer=&issuer{root,ed25519.NewKeyFromSeed(seed),revision,raw}
- clear(seed)
+ defer clear(seed)
+ if bytes.Equal(seed,make([]byte,32)){return denied}
+ policy,e:=catalog.Inspect(raw,root)
+ if e!=nil || policy.Version!=revision{return denied}
+ ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
+ defer cancel()
+ if err:=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
+ s.issuer=&issuer{root,ed25519.NewKeyFromSeed(seed),revision}
  return nil
 }
 
@@ -53,7 +59,7 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil || len(app)!=32{return Admission{},denied}
  req:=catalog.Request{Peer:catalog.Fingerprint(leaf.Raw),Game:p.Game,Region:p.Region,
  Transport:p.Transport,Category:p.Category,Application:[32]byte(app)}
- out:=Admission{Revision:v.revision}
+ out:=Admission{}
  err=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
  seat,err:=reserve(ctx,tx,a,req.Peer)
  if err!=nil{return err}
@@ -65,7 +71,11 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
   if w.Revision==0 || w.At.After(time.Now()) || time.Since(w.At)>5*time.Minute{return 50,0,nil}
   return w.Primary,w.Revision,nil
  }
- signed,err:=catalog.IssueWithWeights(v.policy,v.root,v.signer,v.revision,req,time.Now(),bound,lookup)
+ var latest []byte
+ var revision int64
+ if e:=tx.QueryRowContext(ctx,"SELECT revision,policy FROM rx_catalog WHERE authority=$1 AND expires>clock_timestamp() FOR SHARE",[]byte(v.root)).Scan(&revision,&latest);e!=nil || revision<1 || uint64(revision)<v.revision{return denied}
+ out.Revision=uint64(revision)
+ signed,err:=catalog.IssueWithWeights(latest,v.root,v.signer,out.Revision,req,time.Now(),bound,lookup)
  if err!=nil{return err}
  out.Lease=seat;out.Grant=signed
  return audit(ctx,tx,a.ID,a.ID,"game_admitted")
@@ -73,4 +83,3 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil{return Admission{},denied}
  return out,nil
 }
-

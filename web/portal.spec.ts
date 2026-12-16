@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test'
 import {randomBytes,generateKeyPairSync,sign} from 'node:crypto'
-import {writeFileSync} from 'node:fs'
+import {writeFileSync,readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
 test.use({channel:'chrome',ignoreHTTPSErrors:true,viewport:{width:1440,height:940}})
@@ -39,6 +39,20 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByRole('button',{name:'Roll back'})).toHaveCount(0)
  await expect(page.locator('tbody tr').first().getByText('50',{exact:true})).toBeVisible()
  await expect(page.getByText('Review capacity limits',{exact:true})).toBeVisible()
+ await click('Game catalog')
+ await expect(page.locator('td[data-field="revision"]')).toHaveText('41')
+ const publish=async(file:string)=>{
+   await page.getByLabel('Signed catalog',{exact:true}).setInputFiles(join(process.env.RX_PAYMENT_FIXTURE!,file))
+   page.once('dialog',dialog=>dialog.accept())
+   await click('Verify and publish')
+ }
+ await publish('replacement.signed')
+ await expect(page.locator('td[data-field="revision"]')).toHaveText('42')
+ await expect(page.locator('td[data-field="games"]')).toHaveText('2')
+ await page.screenshot({path:'screens/catalog.png',fullPage:true,animations:'disabled'})
+ await publish('server/catalog.signed')
+ await expect(page.getByText('Catalog rejected. Check signature, revision and expiry.',{exact:true})).toBeVisible()
+ await expect(page.locator('td[data-field="revision"]')).toHaveText('42')
  await click('Link reports')
  await expect(page.getByText('No report',{exact:true})).toHaveCount(4)
  const observe=()=>execFileSync('bash',['../lab/link-report.sh',process.env.RX_PAYMENT_FIXTURE!])
@@ -112,6 +126,9 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByText('Checking the Europe route')).toBeVisible()
  await expect(page.getByRole('button',{name:'Desired topology'})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'Link reports'})).toHaveCount(0)
+ await expect(page.getByRole('button',{name:'Game catalog'})).toHaveCount(0)
+ const forbidden=await page.request.post(base+'/v1/admin-catalog',{headers:{'X-RouterX':'1','Content-Type':'application/octet-stream'},data:readFileSync(join(process.env.RX_PAYMENT_FIXTURE!,'unauthorized.signed'))})
+ expect(forbidden.status()).toBe(403)
  await expect(page.getByRole('button',{name:'Enrollment'})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'Route policy'})).toHaveCount(0)
  const placed=page.waitForResponse(r=>r.url()===base+'/v1/order'&&r.status()===200)

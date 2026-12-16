@@ -96,6 +96,14 @@ func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]jso
  nodes:=s.desired(blob,now)
  reports,e:=s.linkViews(ctx,tx,blob,nodes,now)
  if e!=nil{return nil,e}
+ if s.issuer!=nil{
+  var info []byte
+  e=tx.QueryRowContext(ctx,`SELECT json_build_array(json_build_object(
+   'revision',revision::text,'games',games,'rules',rules,'expires',expires,'updated',updated))
+   FROM rx_catalog WHERE authority=$1`,[]byte(s.issuer.root)).Scan(&info)
+  if e!=nil{return nil,e}
+  views["catalog"]=info
+ }
  views["link_health"],e=json.Marshal(reports)
  if e!=nil{return nil,e}
  views["topology"],e=json.Marshal(nodes)
