@@ -110,3 +110,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-23 passed 49684648801. M5-24 rotate signed assignments under systemd with the native installer and Ansible without restarting installed processes.
 - M5-25 resolve approved member identities from PostgreSQL enrollment using the pinned node CA. Require two actual mTLS pulls. Add separate alerts for sustained link drift and loss of reporting.
 - M6-11 compare nine pairs of optimized runs against the verified a90c485 on the same hosted VM. Require matching matrix, payload delivery, wire cost and performance budgets.
+- M7-08 bind the benchmark artifact to both revisions and recompute all checks from raw observations during inventory. Require the hosted Prometheus verification step.

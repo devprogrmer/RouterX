@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M6-11",
+  "active_task": "M7-08",
   "branch": "main",
-  "current": "Hosted verification of enrollment discovery and operational alerts in progress. Added paired framing cost and delivery regression gates.",
-  "next_action": "Check Linux packaging, alerts, discovery and the hosted nine-pair benchmark. Refresh the engineering inventory and record failures.",
-  "last_test": "f14bc43 passed. Source assurance 49686961711 failed the full advisory gate.",
+  "current": "Verified enrolled identity discovery, seven monitoring rules, deployment and paired performance. Packaging a public operations kit and independent recalculation of all benchmark thresholds.",
+  "next_action": "Verify the inventory, packaged playbooks and raw benchmark evidence. Review full advisory gate and remaining product requirements.",
+  "last_test": "Transport 49686962084 and benchmark 49687375304 passed. Source assurance 49686961711 failed SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

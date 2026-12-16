@@ -3,6 +3,8 @@ import hashlib
 import io
 import zipfile
 
+from compare_frames import MODES, SIZES, PAIRS, compare
+
 
 def check_elf(data, expected):
     if (len(data) < 64 or data[:7] != b"\x7fELF\x02\x01\x01" or
@@ -63,10 +65,11 @@ REQUIRED = {
     "android": ("Native QUIC adapter", "Compose APK and AAB", "Check packaged native libraries",
                 "Host relay", "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"),
     "transport": ("Control, Fabric, catalog and issuer", "Browser against native TLS platform",
-                  "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
+                  "Provision kernel networking tools", "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
     "driver": ("Compile driver and exercise redirect policy without loading the driver",
                "Validate isolated INF and create unsigned catalog without installation"),
-    "benchmark": ("Locked optimized harness", "Measure fixed loss matrix"),
+    "benchmark": ("Locked optimized harness", "Measure fixed loss matrix",
+                  "Compare paired framing costs against verified revision"),
     "assurance": ("Verify scanner distributions", "Check revision history without printing matched content",
                   "Source component and license inventory", "Windows target dependency inventory and advisory gate"),
 }
@@ -99,6 +102,34 @@ def check_archive_paths(component, version, names):
         "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab"],
         "transport": ["routerx-linux-x86_64.tar.gz"],
         "assurance": ["routerx.cdx.json"],
+        "benchmark": ["frame-cost.json"],
     }
     if component not in expected or sorted(names) != sorted(expected[component]):
         raise ValueError(f"{component} archive paths do not match the engineering profile")
+
+
+REFERENCE = "a90c485e90965ddbb4f9bf596159abf205fb5b63"
+
+
+def check_costs(report, sha):
+    if report["reference"] != REFERENCE or report["revision"] != sha:
+        raise ValueError("benchmark revision mismatch")
+    expected = {f"{m}-{n}" for m in MODES for n in SIZES} | {"process"}
+    samples = report["samples"]
+    for side in ("baseline", "candidate"):
+        if len(samples[side]) != PAIRS:
+            raise ValueError("incomplete sampling")
+        for matrix in samples[side]:
+            if set(matrix) != expected:
+                raise ValueError("incorrect matrix")
+            for name, row in matrix.items():
+                fields = {"cpu_ms","rss_kib"} if name == "process" else {"p50_ns","p95_ns","p99_ns"}
+                if set(row) != fields or any(type(v) is not int or v <= 0 or v >= 2**53 for v in row.values()):
+                    raise ValueError("invalid cost sample")
+                if name != "process" and not row["p50_ns"] <= row["p95_ns"] <= row["p99_ns"]:
+                    raise ValueError("invalid percentile order")
+    checks = compare(samples["baseline"], samples["candidate"])
+    if checks != report["checks"] or not all(v["passed"] for v in checks):
+        raise ValueError("incorrect or failed regression evidence")
+    return dict(reference=REFERENCE, pairs=PAIRS, checks=len(checks),
+                process={v["metric"]:v["current"] for v in checks if v["case"]=="process"})

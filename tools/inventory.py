@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import zipfile
-from package_evidence import check_elf, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_costs, check_elf, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -28,7 +28,7 @@ targets = {
     "transport": (core + ["control","lab","web","deploy","tests","api","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
-    "benchmark": (core + ["examples/packet_bench.rs"], None, None),
+    "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
     "assurance": (["**/Cargo.lock","Cargo.lock","**/package-lock.json","control/go.*"], "source-sbom", {".json"}),
 }
 
@@ -68,6 +68,10 @@ def payload(name,data,component,entry,sha):
                 sums.append(digest(inner[k])+"  linux/"+k)
     elif name.endswith(".exe"):
         entry["pe_machine"]=check_pe(data, component=="desktop")
+    elif component=="benchmark":
+        require(len(data)<1024*1024,"oversized cost report")
+        entry["cost_summary"]=check_costs(json.loads(data),sha)
+        (out/"frame-cost.json").write_bytes(data)
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
     else:
@@ -118,6 +122,24 @@ for component,(paths,artifact,extensions) in targets.items():
     if component=="android":
         check_mobile_pair(entry["jni"])
         entry["matching_native_libraries"]=True
+
+# Package an explicit public file list. Never glob private controller inputs.
+kit = {"ops/inventory.example.yml": "inventory.example.yml",
+       "ops/OPERATIONS.md": "OPERATIONS.md"}
+for path in ("deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
+             "deploy/link-alerts.yml", "deploy/README.md", "docs/PLATFORM.md",
+             "docs/PROTOCOL.md", "docs/WINDOWS.md", "docs/ANDROID.md", "RELEASE_GATES.md"):
+    kit[path] = path
+report["operations"] = {}
+for src, name in kit.items():
+    path = Path(src)
+    require(path.is_file() and not path.is_symlink(), "invalid operations input")
+    content = path.read_bytes()
+    target = out/"operations"/name
+    target.parent.mkdir(exist_ok=True, parents=True)
+    target.write_bytes(content)
+    report["operations"][name] = digest(content)
+    sums.append(digest(content)+"  operations/"+name)
 
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")

@@ -3,7 +3,8 @@ import io
 import unittest
 import zipfile
 
-from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from compare_frames import MODES, SIZES, PAIRS, compare
+from package_evidence import check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -15,6 +16,22 @@ def elf(machine):
 
 
 class BinaryIdentity(unittest.TestCase):
+    def test_paired_cost_record(self):
+        matrix = {f"{m}-{n}": dict(p50_ns=120, p95_ns=140, p99_ns=160)
+                  for m in MODES for n in SIZES}
+        matrix["process"] = dict(cpu_ms=150, rss_kib=3000)
+        base = [matrix]*PAIRS
+        samples = dict(baseline=base, candidate=base)
+        report = dict(reference=REFERENCE, revision="a"*40, samples=samples, checks=compare(base, base))
+        self.assertEqual(check_costs(report, "a"*40)["checks"], 38)
+        slow = [matrix | {"process": dict(cpu_ms=400, rss_kib=3000)}]*PAIRS
+        for change in (dict(revision="b"*40), dict(reference="c"*40), dict(checks=[]),
+                       dict(samples=samples | {"candidate": base[:-1]}),
+                       dict(samples=samples | {"candidate": slow}),
+                       dict(samples=samples | {"candidate": slow},checks=compare(base,slow))):
+            with self.assertRaises(ValueError):
+                check_costs(report | change, "a"*40)
+
     def test_archive_paths(self):
         version = "0.0.1-rc.1"
         apk = "apk/debug/app-debug.apk"

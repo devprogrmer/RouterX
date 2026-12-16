@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/inventory.py', 'tools/package_evidence.py', 'tools/test_package_evidence.py', '.github/workflows/inventory.yml']
+    paths: ['ops/**', 'tools/inventory.py', 'tools/package_evidence.py', 'tools/test_package_evidence.py', '.github/workflows/inventory.yml']
 permissions:
   contents: read
   actions: read
@@ -22,6 +22,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/inventory.py
+      - name: Validate packaged native operations kit without contacting hosts
+        working-directory: evidence/operations
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ansible-core
+          /usr/bin/ansible-inventory -i inventory.example.yml --list | python3 -c '
+          import json, sys
+          v = json.load(sys.stdin)["_meta"]["hostvars"]
+          assert len(v) == 4 and {a["rx_role"] for a in v.values()} == {"control","platform","relay","node-agent"}
+          assert all(a["ansible_connection"]=="routerx_unconfigured" and not a.get("rx_revision") for a in v.values())'
+          /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
+          (cd .. && grep '  operations/' SHA256SUMS | sha256sum --strict -c -)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: engineering-inventory

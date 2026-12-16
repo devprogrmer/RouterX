@@ -1,0 +1,28 @@
+# Copy to a protected workspace first. No remote connection is configured.
+all:
+  children:
+    routerx:
+      vars:
+        ansible_connection: routerx_unconfigured
+        rx_revision: null
+        rx_bundle: null
+        rx_installer_sha256: null
+        rx_key_sha256: null
+      hosts:
+        control_example:
+          rx_role: control
+          rx_identity: null
+          rx_live_plan: true
+        platform_example:
+          rx_role: platform
+          rx_identity: null
+          rx_live_plan: true
+          rx_monitoring: true
+        relay_example:
+          rx_role: relay
+          rx_identity: null
+        node_example:
+          rx_role: node-agent
+          rx_identity: null
+          rx_report_links: true
+          rx_enroll: false
