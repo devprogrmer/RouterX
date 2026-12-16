@@ -11,15 +11,17 @@
     role_files:
       platform: [bind, trust.der, leaf.pem, key.pem]
       control: [bind, trust.der, leaf.pem, key.pem, fabric.pub]
-      relay: [bind, trust.der, leaf.der, key.der, authority.pub, game.grant]
+      relay: [bind, trust.der, leaf.der, key.der, authority.pub]
       node-agent: [trust.der, leaf.pem, key.pem, wire.key, fabric.pub, node.id, tls.name, controller]
     automated_join: "{{ rx_role == 'node-agent' and (rx_enroll | default(false) | bool) }}"
     live_plan: "{{ rx_live_plan | default(false) | bool }}"
     inputs: >-
       {{ (node_inputs if automated_join | bool else role_files[rx_role])
+         + (['delivery.addr','delivery.name','delivery.peer','delivery.transport','delivery-ca.der','delivery.pem','delivery.key'] if rx_grant_pull | default(false) | bool else (['game.grant'] if rx_role == 'relay' else []))
          + (['snapshot.signed'] if not (live_plan | bool) and rx_role == 'control' else [])
          + (['fabric.pub'] if live_plan | bool and rx_role == 'platform' else [])
          + (['issuer.seed','catalog.pub','catalog.version','catalog.signed'] if rx_admission | default(false) | bool else [])
+         + (['delivery.json'] if rx_delivery | default(false) | bool else [])
          + (['monitor.sha256'] if rx_monitoring | default(false) | bool else [])
          + (['health.addr'] if rx_report_links | default(false) | bool else []) }}
     node_inputs: [trust.der, fabric.pub, node.id, tls.name, controller, join-ca.pem, node-ca.pem, enroll.url]
@@ -41,6 +43,8 @@
           - rx_role in role_files
           - not (live_plan | bool) or rx_role in ['control','platform']
           - not (rx_admission | default(false) | bool) or rx_role == 'platform'
+          - not (rx_grant_pull | default(false) | bool) or rx_role == 'relay'
+          - not (rx_delivery | default(false) | bool) or (rx_admission | default(false) | bool)
           - not (rx_monitoring | default(false) | bool) or rx_role == 'platform'
           - not (rx_report_links | default(false) | bool) or rx_role == 'node-agent'
           - rx_revision is match('^[a-f0-9]{40}$')
@@ -161,6 +165,12 @@
       register: publication
       changed_when: "'routerx-published' in publication.stdout"
       when: live_plan | bool
+    - name: Receive the grant for this game and device from the authenticated platform
+      ansible.builtin.command:
+        argv: ["{{ stage }}/routerx-install", receive, relay]
+      register: received
+      changed_when: "'routerx-received' in received.stdout"
+      when: rx_grant_pull | default(false) | bool
     - name: Verify signed revision and reconcile service through native installer
       ansible.builtin.command:
         argv:

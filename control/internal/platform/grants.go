@@ -20,7 +20,7 @@ type issuer struct{
  root ed25519.PublicKey
  signer ed25519.PrivateKey
  revision uint64
-
+ delivery map[[32]byte]catalog.Request
 }
 
 // ConfigureCatalog is called before starting HTTP. Optional credential files
@@ -40,7 +40,9 @@ func(s *Store)ConfigureCatalog(dir string)error{
  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
  defer cancel()
  if err:=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
- s.issuer=&issuer{root,ed25519.NewKeyFromSeed(seed),revision}
+ deliveries,err:=loadDelivery(dir)
+ if err!=nil{return denied}
+ s.issuer=&issuer{root,ed25519.NewKeyFromSeed(seed),revision,deliveries}
  return nil
 }
 
@@ -77,6 +79,7 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  out.Revision=uint64(revision)
  signed,err:=catalog.IssueWithWeights(latest,v.root,v.signer,out.Revision,req,time.Now(),bound,lookup)
  if err!=nil{return err}
+ if err:=queueGrant(ctx,tx,v,req,seat.ID,revision,signed);err!=nil{return err}
  out.Lease=seat;out.Grant=signed
  return audit(ctx,tx,a.ID,a.ID,"game_admitted")
  })

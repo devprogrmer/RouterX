@@ -1,0 +1,63 @@
+// Package delivery fetches one short-lived signed grant for a pre-bound relay.
+// TLS configuration and issuer trust come only from the protected host profile.
+package delivery
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/hex"
+	"errors"
+	"io"
+	"net/http"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/devprogrmer/RouterX/control/internal/catalog"
+	"github.com/devprogrmer/RouterX/control/internal/join"
+)
+
+var denied=errors.New("relay assignment unavailable")
+
+func Pull(dir string)([]byte,error){
+	if !join.Private(dir){return nil,denied}
+	read:=func(name string)[]byte{
+		f,err:=os.Open(filepath.Join(dir,name))
+		if err!=nil{return nil}
+		defer f.Close()
+		data,err:=io.ReadAll(io.LimitReader(f,8193))
+		if err!=nil || len(data)>8192{return nil}
+		return data
+	}
+	value:=func(name string)string{return strings.TrimSpace(string(read(name)))}
+	addr,e:=netip.ParseAddrPort(value("delivery.addr"))
+	name:=value("delivery.name")
+	peer,e2:=hex.DecodeString(value("delivery.peer"))
+	kind:=value("delivery.transport")
+	key:=read("authority.pub")
+	if e!=nil || e2!=nil || len(peer)!=32 || len(key)!=32 || name=="" || addr.Port()==0 ||
+		addr.Addr().IsUnspecified() || addr.Addr().IsMulticast() || addr.Addr().Zone()!=""{return nil,denied}
+	ca,err:=x509.ParseCertificate(read("delivery-ca.der"))
+	if err!=nil || !ca.IsCA{return nil,denied}
+	roots:=x509.NewCertPool()
+	roots.AddCert(ca)
+	leaf,err:=tls.X509KeyPair(read("delivery.pem"),read("delivery.key"))
+	if err!=nil{return nil,denied}
+	cfg:=&tls.Config{ServerName:name,MinVersion:tls.VersionTLS13,RootCAs:roots,Certificates:[]tls.Certificate{leaf}}
+	client:=http.Client{Transport:&http.Transport{TLSClientConfig:cfg,DisableKeepAlives:true},
+		CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+	ctx,cancel:=context.WithTimeout(context.Background(),4*time.Second)
+	defer cancel()
+	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,"https://"+addr.String()+"/v1/relay-grant",nil)
+	if err!=nil{return nil,denied}
+	response,err:=client.Do(req)
+	if err!=nil{return nil,denied}
+	defer response.Body.Close()
+	if response.StatusCode!=200 || response.Header.Get("Content-Type")!="application/octet-stream"{return nil,denied}
+	proof,err:=io.ReadAll(io.LimitReader(response.Body,385))
+	if err!=nil || !catalog.VerifyDelivery(proof,key,[32]byte(peer),kind,time.Now()){return nil,denied}
+	return proof,nil
+}

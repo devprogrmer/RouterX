@@ -129,9 +129,14 @@ printf 'host=127.0.0.1 dbname=rx_fixture user=rx_fixture password=%s sslmode=dis
 unset dbpass
 out/routerx-platform migrate "$work/platform"
 out/routerx-platform migrate "$work/platform"
-printf 'operator\n%s\n' "$(openssl rand -hex 32)" | out/routerx-platform bootstrap "$work/platform"
+openssl rand -hex 32 > "$work/checkout-pass"
+{ printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"
 [[ $(stat -c %a "$work/platform/initial-recovery") == 600 ]]
 sudo install -d -m700 /etc/routerx/platform
+mkdir -p "$work/checkout/server"
+bash lab/catalog.sh "$PWD/out/routerx-control" "$work/checkout"
+python3 lab/checkout.py "$work" setup
+sudo install -m600 "$work"/checkout/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed,delivery.json} /etc/routerx/platform/
 sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem} "$work/platform/database" /etc/routerx/platform/
 echo 127.0.0.1:39502 | sudo tee /etc/routerx/platform/bind >/dev/null
 run_installer install platform "$work/good" "$GITHUB_SHA"
@@ -139,6 +144,29 @@ probe_platform(){
   [[ $(curl -sS --fail --max-time 5 --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 -o /dev/null -w '%{http_code}' https://relay.routerx.test:39502/health) == 204 ]]
 }
 probe_platform
+# Start a fresh relay role on the disposable hosted VM. No startup grant is
+# copied from a test issuer. The installer fetches the committed admission.
+sudo mv /etc/routerx/relay "$work/prior-relay"
+sudo install -d -m700 /etc/routerx/relay
+sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der} /etc/routerx/relay/
+sudo install -m600 "$work"/checkout/relay/* /etc/routerx/relay/
+must_reject receive relay
+python3 lab/checkout.py "$work" purchase
+run_installer receive relay
+sudo cmp "$work/checkout/expected" /etc/routerx/relay/game.grant
+run_installer install relay "$work/good" "$GITHUB_SHA"
+paid_pid=$(systemctl show -p MainPID --value routerx-relay)
+run_installer receive relay
+run_installer install relay "$work/good" "$GITHUB_SHA"
+[[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
+sudo ip addr add 192.0.2.1/32 dev lo
+cargo run --locked --example paid_flow -- "$work"
+sudo ip addr del 192.0.2.1/32 dev lo
+python3 lab/checkout.py "$work" reverse
+must_reject receive relay
+sudo cmp "$work/checkout/expected" /etc/routerx/relay/game.grant
+run_installer uninstall relay
+echo 'Commerce, certificate-bound grant delivery, native relay, game echo and withdrawal of future delivery passed'
 run_installer install platform "$work/upgrade" "$next"
 probe_platform
 cp /usr/bin/false "$work/invalid/routerx-platform"

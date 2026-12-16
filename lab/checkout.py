@@ -1,0 +1,114 @@
+"""Isolated test checkout against the installed HTTPS platform and PostgreSQL."""
+import base64
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+
+if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GITHUB_ACTIONS") != "true":
+    raise SystemExit("disposable hosted VM required")
+os.umask(0o077)
+work = Path(sys.argv[1])
+checkout = work / "checkout"
+operator = work / "platform"
+relay = checkout / "relay"
+platform = Path("out/routerx-platform").resolve()
+app = hashlib.sha256(b"disposable").hexdigest()
+selector = dict(Application=app, Game="match", Region="ci", Category="gameplay", Transport="udp")
+
+
+def fingerprint(role):
+    return hashlib.sha256((work / role / "leaf.der").read_bytes()).hexdigest()
+
+
+def setup():
+    binding = dict(Relay=fingerprint("unrelated"), Device=fingerprint("client"), **selector)
+    (checkout / "server/delivery.json").write_text(json.dumps([binding], separators=(",", ":")))
+    relay.mkdir()
+    for name, content in {"delivery.addr": "127.0.0.1:39502", "delivery.name": "relay.routerx.test",
+                          "delivery.peer": binding["Device"], "delivery.transport": "udp",
+                          "bind": "127.0.0.1:39501"}.items():
+        (relay / name).write_text(content)
+    for name, source in {"delivery-ca.der": "client/trust.der", "delivery.pem": "unrelated/leaf.pem",
+                         "delivery.key": "unrelated/key.pem", "authority.pub": "checkout/issuer.pub"}.items():
+        (relay / name).write_bytes((work / source).read_bytes())
+    subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", checkout/"settlement.pem"], check=True)
+    public = subprocess.check_output(["openssl", "pkey", "-in", checkout/"settlement.pem", "-pubout", "-outform", "DER"])
+    (operator/"payment.pub").write_bytes(public[-32:])
+    (operator/"payment.merchant").write_text(secrets.token_hex(32))
+
+
+def request(action, payload=None, session=None, expected=200, identity="client"):
+    context = ssl.create_default_context(cafile=str(work/"server.crt"))
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(work/identity/"leaf.pem", work/identity/"key.pem")
+    conn = http.client.HTTPSConnection("relay.routerx.test", 39502, context=context, timeout=5)
+    with socket.create_connection(("127.0.0.1",39502), timeout=5) as local:
+        conn.sock = context.wrap_socket(local, server_hostname="relay.routerx.test")
+        headers = {"Content-Type": "application/json", "X-RouterX": "1"}
+        if session:
+            headers["Cookie"] = session
+        method = "GET" if action=="relay-grant" else "POST"
+        try:
+            conn.request(method, "/v1/"+action, None if method=="GET" else json.dumps(payload or {}), headers)
+            resp = conn.getresponse()
+            raw = resp.read()
+            if resp.status != expected:
+                raise RuntimeError(f"{action} returned {resp.status}, expected {expected}")
+            if expected != 200:
+                return None
+            if action=="login":
+                return resp.getheader("Set-Cookie").split(";",1)[0]
+            return json.loads(raw)
+        finally:
+            conn.close()
+
+
+def settle(state):
+    order = (checkout/"order").read_text()
+    merchant = (operator/"payment.merchant").read_text()
+    body = f"routerx/payment/1 {merchant} {state} {order} test-receipt 175000".encode("ascii")
+    (checkout/"statement").write_bytes(body)
+    sig = subprocess.check_output(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", checkout/"settlement.pem",
+                                   "-in", checkout/"statement"])
+    subprocess.run([platform,"payment",operator],input=body+sig,check=True,timeout=10)
+
+
+def purchase():
+    admin = request("login",dict(Name="operator",Password=(work/"checkout-pass").read_text().strip()))
+    request("admin-plan",dict(Plan="standard",Days=30,Toman=175000,Seats=1,Available=True),admin)
+    account = dict(Name="hosted-player",Password=secrets.token_hex(32))
+    request("register",account)
+    session = request("login",account)
+    request("device",{},session,403,"unrelated")
+    request("device",{},session)
+    request("admission",selector,session,403)
+    result = request("order",dict(Plan="standard"),session)
+    if result["toman"]!=175000:
+        raise RuntimeError("incorrect checkout price")
+    (checkout/"order").write_text(result["order"])
+    settle("paid")
+    request("admission",dict(selector,Region="other"),session,403)
+    response = request("admission",selector,session)
+    if response["Revision"]!=41:
+        raise RuntimeError("incorrect signed revision")
+    (checkout/"expected").write_bytes(base64.b64decode(response["Grant"],validate=True))
+    request("admission",selector,session,403)
+    request("relay-grant",expected=403)
+
+
+if sys.argv[2]=="setup":
+    setup()
+elif sys.argv[2]=="purchase":
+    purchase()
+elif sys.argv[2]=="reverse":
+    settle("reversed")
+    request("relay-grant",expected=403,identity="unrelated")
+else:
+    raise SystemExit("unknown checkout operation")

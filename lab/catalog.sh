@@ -8,7 +8,9 @@ cd "$2"
 openssl genpkey -algorithm ED25519 -out catalog-test.pem
 openssl pkey -in catalog-test.pem -pubout -outform DER | tail -c 32 > server/catalog.pub
 openssl pkey -in catalog-test.pem -outform DER | tail -c 32 > catalog-test.seed
-openssl rand 32 > server/issuer.seed
+openssl genpkey -algorithm ED25519 -out issuer-test.pem
+openssl pkey -in issuer-test.pem -outform DER | tail -c 32 > server/issuer.seed
+openssl pkey -in issuer-test.pem -pubout -outform DER | tail -c 32 > issuer.pub
 printf 41 > server/catalog.version
 application=$(printf disposable | sha256sum | cut -d' ' -f1)
 expires=$(( $(date +%s) + 3600 ))

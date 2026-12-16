@@ -1,9 +1,9 @@
 name: Transport
 on:
   push:
-    paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'tests/**', 'lab/**', 'deploy/**', 'control/**', 'web/**', 'desktop/package*.json', 'api/**', '.github/workflows/transport.yml']
+    paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'tests/**', 'examples/paid_flow.rs', 'lab/**', 'deploy/**', 'control/**', 'web/**', 'desktop/package*.json', 'api/**', '.github/workflows/transport.yml']
   pull_request:
-    paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'tests/**', 'lab/**', 'deploy/**', 'control/**', 'web/**', 'desktop/package*.json', 'api/**', '.github/workflows/transport.yml']
+    paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'tests/**', 'examples/paid_flow.rs', 'lab/**', 'deploy/**', 'control/**', 'web/**', 'desktop/package*.json', 'api/**', '.github/workflows/transport.yml']
   workflow_dispatch:
 permissions:
   contents: read

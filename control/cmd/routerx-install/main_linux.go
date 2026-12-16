@@ -3,6 +3,7 @@ package main
 
 import (
 	"bytes"
+	"github.com/devprogrmer/RouterX/control/internal/delivery"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
@@ -40,6 +41,7 @@ func main() {
  if _,e:=os.Lstat(config+"/platform/fabric.pub");e==nil{roles["platform"]=append(roles["platform"],"fabric.pub","snapshot.signed")}
  if _,err:=os.Lstat(config+"/platform/issuer.seed");err==nil{
  roles["platform"]=append(roles["platform"],"issuer.seed","catalog.pub","catalog.version","catalog.signed")
+ if _,e:=os.Lstat(config+"/platform/delivery.json");e==nil{roles["platform"]=append(roles["platform"],"delivery.json")}
  }
 	for _, role := range []string{"control", "platform"} {
 		if livePlan(role) {
@@ -55,6 +57,11 @@ func main() {
 func unit(role, base string, addr netip.AddrPort) []byte {
 	var b strings.Builder
 	b.WriteString("[Unit]\nDescription=RouterX " + role + "\nAfter=network-online.target\n[Service]\nType=exec\nDynamicUser=yes\n")
+	if role=="relay" {
+		if proof,e:=bounded(config+"/relay/game.grant",384);e==nil{
+			fmt.Fprintf(&b,"# Assignment digest %x\n",sha256.Sum256(proof))
+		}
+	}
 	if livePlan(role) {
 		fmt.Fprintf(&b, "BindReadOnlyPaths=%s/%s/plans:/run/routerx-%s-plans\nEnvironment=ROUTERX_LIVE_PLAN=1\n", config, role, role)
 	}
@@ -104,7 +111,7 @@ func run(args []string) error {
 	}
 	recoverOnly := args[0] == "recover" && len(args) == 2
 	managed:=args[0]=="provision" && role=="platform"
- if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly && args[0] != "publish" {
+ if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly && args[0] != "publish" && args[0] != "receive" {
 		return errors.New("unknown action")
 	}
 	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
@@ -114,6 +121,17 @@ func run(args []string) error {
 	defer lock.Close()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
+	}
+	if args[0] == "receive" {
+		if role!="relay" || len(args)!=2 || !trustedDirectory(config+"/relay",0700){return errors.New("expected receive relay")}
+		if _,e:=os.Lstat(base+pendingName);!errors.Is(e,os.ErrNotExist){return errors.New("recover pending activation first")}
+		proof,e:=delivery.Pull(config+"/relay")
+		if e!=nil{return e}
+		path:=config+"/relay/game.grant"
+		if old,e:=bounded(path,384);e==nil && bytes.Equal(old,proof){return nil}
+		if e=atomic(path,proof,0600);e!=nil{return e}
+		fmt.Println("routerx-received relay")
+		return nil
 	}
 	if args[0] == "publish" {
 		if len(args) != 2 && len(args) != 3 {

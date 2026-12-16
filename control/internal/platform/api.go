@@ -56,6 +56,7 @@ func (s *Store) Handler() http.Handler {
 	var attempts limit
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
+ mux.HandleFunc("GET /v1/relay-grant",s.deliverGrant)
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/admin-catalog",s.uploadCatalog)
  mux.HandleFunc("POST /v1/admin-catalog-preview",s.uploadCatalog)
@@ -66,7 +67,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -120,6 +121,7 @@ func (s *Store) Handler() http.Handler {
 			}
 			leaf:=r.TLS.PeerCertificates[0]
  key:=digest(string(leaf.Raw))
+ if s.issuer!=nil{if _,relay:=s.issuer.delivery[[32]byte(key)];relay{w.WriteHeader(403);return}}
  if [32]byte(key)==s.observation.fingerprint{w.WriteHeader(403);return}
  switch op{
  case "admission": result,err=s.admit(ctx,raw,leaf,input)

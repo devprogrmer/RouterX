@@ -51,3 +51,11 @@ CREATE TABLE IF NOT EXISTS rx_catalog (
  rules integer NOT NULL CHECK(rules BETWEEN 0 AND 4096),
  policy bytea NOT NULL CHECK(octet_length(policy) BETWEEN 65 AND 1048576)
 );
+CREATE TABLE IF NOT EXISTS rx_grant_delivery (
+ relay bytea PRIMARY KEY CHECK(octet_length(relay)=32),
+ binding bytea NOT NULL CHECK(octet_length(binding)=32),
+ lease text NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,
+ authority bytea NOT NULL REFERENCES rx_catalog(authority),
+ revision bigint NOT NULL CHECK(revision>0),
+ proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 97 AND 384)
+);
