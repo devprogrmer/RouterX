@@ -30,6 +30,13 @@ def fingerprint(role):
 def setup():
     binding = dict(Relay=fingerprint("unrelated"), Device=fingerprint("client"), **selector)
     (checkout / "server/delivery.json").write_text(json.dumps([binding], separators=(",", ":")))
+    route=dict(Relay=binding["Relay"],Package="net.routerx.probe",Endpoint="192.0.2.3:39501",Name="relay.routerx.test")
+    (checkout/"server/mobile.json").write_text(json.dumps([route],separators=(",",":")))
+    private=checkout/"mobile-key.pem"
+    subprocess.run(["openssl","genpkey","-algorithm","ED25519","-out",private],check=True)
+    for ext,options in [("pub",["-pubout"]),("seed",[])]:
+        key=subprocess.check_output(["openssl","pkey","-in",private,"-outform","DER"]+options)
+        (checkout/("server/mobile."+ext)).write_bytes(key[-32:])
     relay.mkdir()
     for name, content in {"delivery.addr": "127.0.0.1:39502", "delivery.name": "relay.routerx.test",
                           "delivery.peer": binding["Device"], "delivery.transport": "udp",
@@ -95,7 +102,18 @@ def purchase():
     (checkout/"order").write_text(result["order"])
     settle("paid")
     request("admission",dict(selector,Region="other"),session,403)
-    response = request("admission",selector,session)
+    request("admission",dict(selector,Android=True,SecondCategory="voice"),session,403)
+    response = request("admission",dict(selector,Android=True),session)
+    profile=base64.b64decode(response["Mobile"],validate=True)
+    body=profile[:-64]
+    fields=base64.b64decode(response["Grant"],validate=True)[32:-64].decode().split()
+    if body!=f"routerx/android/1 net.routerx.probe {app} 192.0.2.1:49100 192.0.2.3:39501 relay.routerx.test {fields[3]}".encode():
+        raise RuntimeError("incorrect Android profile binding")
+    (checkout/"profile").write_bytes(body)
+    (checkout/"profile.sig").write_bytes(profile[-64:])
+    subprocess.run(["openssl","pkeyutl","-verify","-rawin","-inkey",checkout/"mobile-key.pem",
+                    "-in",checkout/"profile","-sigfile",checkout/"profile.sig"],check=True)
+    print("Signed Android gameplay assignment matched subscription, device proof and relay profile")
     if response["Revision"]!=41:
         raise RuntimeError("incorrect signed revision")
     (checkout/"expected").write_bytes(base64.b64decode(response["Grant"],validate=True))

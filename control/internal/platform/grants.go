@@ -17,6 +17,7 @@ import (
 )
 
 type issuer struct{
+ mobile *mobileIssuer
  root ed25519.PublicKey
  signer ed25519.PrivateKey
  revision uint64
@@ -42,11 +43,16 @@ func(s *Store)ConfigureCatalog(dir string)error{
  if err:=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
  deliveries,err:=loadDelivery(dir)
  if err!=nil{return denied}
- s.issuer=&issuer{root,ed25519.NewKeyFromSeed(seed),revision,deliveries}
+ v:=&issuer{root:root,signer:ed25519.NewKeyFromSeed(seed),revision:revision,delivery:deliveries}
+ v.mobile,err=loadMobile(dir,v)
+ if err!=nil{return denied}
+ s.issuer=v
  return nil
 }
 
 type Admission struct{
+ Mobile []byte `json:",omitempty"`
+ SecondGrant []byte `json:",omitempty"`
  Lease Lease
  Grant []byte
  Revision uint64
@@ -61,6 +67,8 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil || len(app)!=32{return Admission{},denied}
  req:=catalog.Request{Peer:catalog.Fingerprint(leaf.Raw),Game:p.Game,Region:p.Region,
  Transport:p.Transport,Category:p.Category,Application:[32]byte(app)}
+ if p.Android && (v.mobile==nil || p.Transport!="udp" || p.Category!="gameplay"){return Admission{},denied}
+ if p.SecondCategory!="" && (!p.Android || p.SecondCategory==p.Category){return Admission{},denied}
  out:=Admission{}
  err=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
  seat,err:=reserve(ctx,tx,a,req.Peer)
@@ -77,10 +85,27 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  var revision int64
  if e:=tx.QueryRowContext(ctx,"SELECT revision,policy FROM rx_catalog WHERE authority=$1 AND expires>clock_timestamp() FOR SHARE",[]byte(v.root)).Scan(&revision,&latest);e!=nil || revision<1 || uint64(revision)<v.revision{return denied}
  out.Revision=uint64(revision)
- signed,err:=catalog.IssueWithWeights(latest,v.root,v.signer,out.Revision,req,time.Now(),bound,lookup)
- if err!=nil{return err}
- if err:=queueGrant(ctx,tx,v,req,seat.ID,revision,signed);err!=nil{return err}
- out.Lease=seat;out.Grant=signed
+ requests:=[]catalog.Request{req}
+ if p.SecondCategory!=""{
+  second:=req
+  second.Category=p.SecondCategory
+  requests=append(requests,second)
+ }
+ now:=time.Now()
+ proofs:=make([][]byte,len(requests))
+ for i,scope:=range requests{
+  signed,e:=catalog.IssueWithWeights(latest,v.root,v.signer,out.Revision,scope,now,bound,lookup)
+  if e!=nil{return e}
+  if e=queueGrant(ctx,tx,v,scope,seat.ID,revision,signed);e!=nil{return e}
+  proofs[i]=signed
+ }
+ if p.Android{
+  profile,e:=v.mobileProfile(requests,proofs,now)
+  if e!=nil{return e}
+  out.Mobile=profile
+ }
+ out.Lease=seat;out.Grant=proofs[0]
+ if len(proofs)==2{out.SecondGrant=proofs[1]}
  return audit(ctx,tx,a.ID,a.ID,"game_admitted")
  })
  if err!=nil{return Admission{},denied}

@@ -1,7 +1,7 @@
-# Handover · main · M4-12
+# Handover · main · M5-30
 
-Support two signed Android game destinations with dedicated flow slots and separate relay grants.
+Supervised relay passed. Connect one paid seat to Android gameplay and optional second category with one transaction and a separate mobile signing identity.
 
-Next: Check Android IPv4, IPv6 and dual game migrations plus the parallel installed supervisor run.
+Next: Verify partial failure rollback, two queued assignments, signed profiles and native checkout. Check Android emulator results.
 
-5d91b70 passed 49791122660. Supervisor 49792611397 pending. SEC-2 confirmed by 49792611577. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+31868ec Transport 49792611397 passed. Android 49793305145 pending. SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

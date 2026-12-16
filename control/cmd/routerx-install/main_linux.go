@@ -48,7 +48,10 @@ func main() {
  if _,e:=os.Lstat(config+"/platform/fabric.pub");e==nil{roles["platform"]=append(roles["platform"],"fabric.pub","snapshot.signed")}
  if _,err:=os.Lstat(config+"/platform/issuer.seed");err==nil{
  roles["platform"]=append(roles["platform"],"issuer.seed","catalog.pub","catalog.version","catalog.signed")
- if _,e:=os.Lstat(config+"/platform/delivery.json");e==nil{roles["platform"]=append(roles["platform"],"delivery.json")}
+ if _,e:=os.Lstat(config+"/platform/delivery.json");e==nil{
+  roles["platform"]=append(roles["platform"],"delivery.json")
+  if _,e:=os.Lstat(config+"/platform/mobile.json");e==nil{roles["platform"]=append(roles["platform"],"mobile.json","mobile.seed","mobile.pub")}
+ }
  }
 	for _, role := range []string{"control", "platform"} {
 		if livePlan(role) {

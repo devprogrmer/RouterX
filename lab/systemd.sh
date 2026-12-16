@@ -136,7 +136,7 @@ sudo install -d -m700 /etc/routerx/platform
 mkdir -p "$work/checkout/server"
 bash lab/catalog.sh "$PWD/out/routerx-control" "$work/checkout"
 python3 lab/checkout.py "$work" setup
-sudo install -m600 "$work"/checkout/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed,delivery.json} /etc/routerx/platform/
+sudo install -m600 "$work"/checkout/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed,delivery.json,mobile.seed,mobile.pub,mobile.json} /etc/routerx/platform/
 sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem} "$work/platform/database" /etc/routerx/platform/
 echo 127.0.0.1:39502 | sudo tee /etc/routerx/platform/bind >/dev/null
 run_installer install platform "$work/good" "$GITHUB_SHA"

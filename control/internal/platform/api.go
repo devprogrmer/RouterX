@@ -43,6 +43,8 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Android bool
+ SecondCategory string
  English,Persian string
  Game,Region,Category,Transport,Application string
 	Name, Password, Recovery, Referral, Device, Plan, Discount, Text, Pair string

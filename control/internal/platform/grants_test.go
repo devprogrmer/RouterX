@@ -148,4 +148,63 @@ func TestNativeAdmission(t *testing.T){
  updated:=call("admission",q,200)
  if updated.Revision!=4{t.Fatal("new admission used old revision")}
  assertPolicy(updated,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",updated.Lease.Until.Unix()))
+
+ // One player with one seat can reserve a gameplay and voice pair. A
+ // partial route must roll back both the lease and the first queued grant.
+ _,err=s.db.ExecContext(ctx,"DELETE FROM rx_leases WHERE id=$1",updated.Lease.ID)
+ must(t,err)
+ voice:=rule
+ voice.Category="voice"
+ must(t,s.publishCatalog(ctx,admin,sign(5,until,replacement,voice),4))
+ gameplayID:=fmt.Sprintf("%x",catalog.Fingerprint([]byte("game-relay")))
+ voiceID:=fmt.Sprintf("%x",catalog.Fingerprint([]byte("voice-relay")))
+ mainBinding:=deliveryRule{Relay:gameplayID,Device:fmt.Sprintf("%x",fingerprint),
+  Application:q.Application,Game:q.Game,Region:q.Region,Category:"gameplay",Transport:"udp"}
+ extraBinding:=mainBinding
+ extraBinding.Relay=voiceID
+ extraBinding.Category="voice"
+ mainRoute:=mobileRoute{Relay:gameplayID,Package:"net.routerx.probe",Endpoint:"192.0.2.3:49101",Name:"relay.routerx.test"}
+ extraRoute:=mainRoute
+ extraRoute.Relay=voiceID
+ extraRoute.Endpoint="192.0.2.4:49101"
+ writeJSON:=func(name string,v any){
+  data,e:=json.Marshal(v);must(t,e)
+  must(t,os.WriteFile(filepath.Join(dir,name),data,0600))
+ }
+ writeJSON("delivery.json",[]deliveryRule{mainBinding,extraBinding})
+ writeJSON("mobile.json",[]mobileRoute{mainRoute})
+ pin,mobileKey,err:=ed25519.GenerateKey(nil);must(t,err)
+ must(t,os.WriteFile(filepath.Join(dir,"mobile.seed"),mobileKey.Seed(),0600))
+ must(t,os.WriteFile(filepath.Join(dir,"mobile.pub"),verify,0600))
+ if restarted.ConfigureCatalog(dir)==nil{t.Fatal("untrusted mobile signing key")}
+ must(t,os.WriteFile(filepath.Join(dir,"mobile.pub"),pin,0600))
+ must(t,restarted.ConfigureCatalog(dir))
+ leaf,err:=x509.ParseCertificate(cert.Certificate[0]);must(t,err)
+ q.Android=true
+ q.SecondCategory="voice"
+ refuse:=func(r request){
+  t.Helper()
+  if _,e:=restarted.admit(ctx,session,leaf,r);e==nil{t.Fatal("accepted incomplete mobile scope")}
+  var n int
+  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_leases WHERE device=$1",fingerprint[:]).Scan(&n))
+  if n!=0{t.Fatal("rejected admission retained seat")}
+ }
+ refuse(q)
+ writeJSON("mobile.json",[]mobileRoute{mainRoute,extraRoute})
+ must(t,restarted.ConfigureCatalog(dir))
+ invalid:=q;invalid.Android=false;refuse(invalid)
+ invalid=q;invalid.SecondCategory="gameplay";refuse(invalid)
+ invalid=q;invalid.SecondCategory="authentication";refuse(invalid)
+ combined,err:=restarted.admit(ctx,session,leaf,q);must(t,err)
+ if combined.Revision!=5 || len(combined.Mobile)<=64 || len(combined.SecondGrant)<=96{t.Fatal("missing dual assignment")}
+ assertPolicy(combined,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",combined.Lease.Until.Unix()))
+ assertPolicy(Admission{Grant:combined.SecondGrant},fmt.Sprintf("routerx/game/1 udp 192.0.2.1:49100 %d",combined.Lease.Until.Unix()))
+ body:=combined.Mobile[:len(combined.Mobile)-64]
+ if !ed25519.Verify(pin,body,combined.Mobile[len(body):]) ||
+  string(body)!=fmt.Sprintf("routerx/android/2 net.routerx.probe %s 192.0.2.2:49200,192.0.2.1:49100 192.0.2.3:49101,192.0.2.4:49101 relay.routerx.test %d",q.Application,combined.Lease.Until.Unix()){
+  t.Fatal("incorrect paired profile")
+ }
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_grant_delivery WHERE lease=$1",combined.Lease.ID).Scan(&count))
+ if count!=2{t.Fatal("missing paired grant")}
+ if _,err=restarted.admit(ctx,session,leaf,q);err==nil{t.Fatal("seat limit ignored")}
 }
