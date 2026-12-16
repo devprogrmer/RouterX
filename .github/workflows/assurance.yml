@@ -46,12 +46,36 @@ jobs:
           report="$RUNNER_TEMP/history.json"
           trap 'rm -f -- "$report"' EXIT
           rc=0
-          gitleaks git --redact=100 --no-banner --log-opts=--all --report-format json --report-path "$report" . >/dev/null || rc=$?
-          if [[ "$rc" != 0 && -s "$report" ]]; then
-            # Never upload the report, print contents or expose author information.
-            jq -c '.[] | {rule:.RuleID,revision:.Commit[0:12],path:.File,line:.StartLine}' "$report"
-          fi
-          exit "$rc"
+          gitleaks git --exit-code 23 --redact=100 --no-banner --log-opts=--all --report-format json --report-path "$report" . >/dev/null || rc=$?
+          if [[ "$rc" != 23 ]]; then exit "$rc"; fi
+          # Never publish a report, matched content, author or email. Keep all
+          # default scanner rules and inspect the complete set of findings.
+          python3 - "$report" <<'PY'
+          import json, subprocess, sys
+          revision = '43f92405b8679916d57bc44d0edc21395ae9d659'
+          path = '.github/workflows/monitoring.yml'
+          # Primary public signing fingerprint at https://apt.grafana.com/
+          fingerprint = 'B53AE77BADB630A683046005963FA27710458545'
+          expected = b'          test "$key" = ' + fingerprint.encode('ascii')
+          def reviewed(hits, line):
+              if len(hits)!=1 or line!=expected:
+                  return False
+              hit = hits[0]
+              return (hit['RuleID']=='generic-api-key' and hit['Commit']==revision and
+                      hit['File']==path and hit['StartLine']==hit['EndLine']==26)
+          with open(sys.argv[1]) as report:
+              hits = json.load(report)
+          for hit in hits:
+              print(json.dumps({k:hit[k] for k in ('RuleID','Commit','File','StartLine')}))
+          line = subprocess.check_output(['git','show',revision+':'+path]).splitlines()[25]
+          if not reviewed(hits, line):
+              raise SystemExit('Unreviewed history finding')
+          if (reviewed(hits*2,line) or reviewed(hits,line+b'1') or
+              any(reviewed([hits[0] | {field:'changed'}],line)
+                  for field in ('RuleID','Commit','File','StartLine','EndLine'))):
+              raise SystemExit('History classification regression')
+          print('One reviewed public Grafana package signing fingerprint. Zero unreviewed findings.')
+          PY
       - name: Source component and license inventory
         if: success() || failure()
         run: |

@@ -1,7 +1,7 @@
 # Handover · main · M7-11
 
-Identify the history finding using only redacted metadata. Keep its failure blocking and run the Windows target check independently.
+Review the Grafana public fingerprint by exact original Git object, bytes, rule and line number. Keep all scanner rules and reject other, changed or additional matches.
 
-Next: Review the file and source of the finding. Require history success and active Windows success before repackaging the inventory.
+Next: Recheck history, Windows and the full source scan. Run the package inventory only after confirming the classification.
 
-Android 49855645264 attempt 2 passed. Inventory 49860142262 rejected assurance 49860142878 on the history step. First affected run 49858979440. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49861180876 identified a single generic match at 43f92405b867 monitoring.yml line 26. The original source is the vendor public package signing fingerprint. SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
