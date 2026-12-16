@@ -1,7 +1,7 @@
-# Handover · main · M5-24
+# Handover · main · M5-25
 
-Authenticated WireGuard reports and outage recovery passed on hosted Linux. Adding live signed plan distribution to installed services.
+Published signed plan replacement under systemd without controller or platform restart. Added discovery of certified members from approved inventory, separate link fault and reporting alerts.
 
-Next: Exercise native rotation on running control and platform services with replay, same generation conflict, bad signature, idempotency, mTLS pull and metrics checks.
+Next: Exercise both registered nodes and current enrollment credentials, mTLS pairing, discovery refusals and Prometheus alert timing on hosted Linux.
 
-9e074f0 Transport 49684648801 passed. Source assurance 49684669081 failed SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+f14bc43 Transport 49685880400 passed. SEC-2 open after 49685924748. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

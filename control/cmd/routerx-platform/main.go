@@ -62,6 +62,12 @@ func run() error {
 	}
 	defer s.Close()
 	switch op {
+ case "discover":
+  st,err:=os.Stdin.Stat()
+  if err!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}
+  data,err:=io.ReadAll(io.LimitReader(os.Stdin,1<<20+1))
+  if err!=nil{return err}
+  return s.Discover(startup,dir,data)
  case "payment":
   st,err:=os.Stdin.Stat()
   if err!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}

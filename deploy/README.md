@@ -33,3 +33,25 @@ If certificate delivery was interrupted after redemption, preserve the identity,
 Renewal is disabled by default. To authorize a new node for up to 30 days set rx_authorize_renewal to true on its first enrolled deployment. Rerunning the play does not refresh this grant or reauthorize a suspended node. The operator may separately use routerx-platform enable-renewal or stop-renewal with a protected directory containing database, node.id and the original signed join.csr. Verify the public request against the approved inventory. Older enrollment rows without an issued certificate record require separate review. Stopping renewal does not invalidate an existing certificate or withdraw routes. Withdraw the signed assignment separately.
 
 A managed agent checks its leaf every five minutes and signs a freshness proof during the final six hours. Ensure the namespace can reach the trusted enrollment HTTPS server and has a synchronized clock. The server verifies the issuing CA, public keys, certificate generation and operator deadline. Concurrent retries with the previous still-valid certificate return the existing replacement. Only the public certificate is replaced in the private systemd state directory. Each gRPC pull loads it alongside the original local key. A restart is unnecessary. A fully expired identity fails closed. This process preserves the existing keys. Key replacement and CA rollover remain separate operations.
+## Live signed assignment publication
+
+The protected inventory can opt into these settings independently.
+
+| Variable | Applicable role | Additional input in the private role directory |
+| --- | --- | --- |
+| rx_live_plan | control or platform | fabric.pub and snapshot.signed, both issued under the same fabric authority |
+| rx_monitoring | platform | monitor.sha256 for the authorized metrics certificate |
+| rx_report_links | node-agent | health.addr for the platform, with the TLS requirements in [platform operations](../docs/PLATFORM.md) |
+
+Keep the role directory root-owned with mode 0700. The regular native playbook stages a signed assignment and calls the pinned installer. On first adoption, reconcile the service once to activate its private read-only directory mount. Subsequent plan publications are atomic and leave the process running. The read-only mount contains just the plan. Host access remains restricted by the private parent. Never expose the plans directory as a shared folder or write into it directly.
+
+To rotate independently after adoption, use the verified installer on each applicable host.
+
+```sh
+sudo routerx-install publish control < "$APPROVED_SNAPSHOT"
+sudo routerx-install publish platform < "$APPROVED_SNAPSHOT"
+```
+
+Keep the controller copy used for subsequent deployments synchronized. The replacement must be valid at publication time. Repeating identical bytes is safe. A conflicting generation, an older generation or a broken signature fails. An expired prior snapshot still sets the generation floor. Roll back configuration by signing the corrected state at a higher generation. Preserve the plan directory across upgrades. Do not remove the directory to return to old startup credentials.
+
+Publication is atomic on each machine. It is not a distributed transaction. Confirm the new generation in the admin view and wait for fresh node reports before treating rollout as complete. A lagging platform may temporarily reject reports for a newer controller plan. Never extend an expired lease to conceal a delivery failure. The playbook does not schedule future signatures.

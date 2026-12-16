@@ -82,7 +82,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends wireguard-tools nftables
           mkdir -p "$RUNNER_TEMP/prom"
           (cd "$RUNNER_TEMP/prom" && apt-get download prometheus && dpkg-deb -x prometheus_*.deb .)
-          "$RUNNER_TEMP/prom/usr/bin/promtool" check rules deploy/alerts.yml
+          "$RUNNER_TEMP/prom/usr/bin/promtool" check rules deploy/alerts.yml deploy/link-alerts.yml
+          "$RUNNER_TEMP/prom/usr/bin/promtool" test rules lab/alerts.test.yml
           "$RUNNER_TEMP/prom/usr/bin/promtool" check metrics < "$RUNNER_TEMP/platform.prom"
       - run: bash lab/verify.sh
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -104,12 +105,3 @@ jobs:
           path: routerx-linux-x86_64.tar.gz
           retention-days: 3
           if-no-files-found: error
-
-
-
-
-
-
-
-
-

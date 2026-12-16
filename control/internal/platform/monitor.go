@@ -125,10 +125,11 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  nodes:=s.desired(blob,now)
  reports,err:=s.linkViews(ctx,s.db,blob,nodes,now)
  if err!=nil{w.WriteHeader(http.StatusServiceUnavailable);return}
- var fresh,recent int64
+ var fresh,recent,faults int64
  for _,row:=range reports{
   if row.Link!="missing" && row.Link!="stale"{fresh++}
   if row.Link=="recent"{recent++}
+  switch row.Link {case "absent","unexpected","mismatch":faults++}
  }
  w.Header().Set("Content-Type","text/plain; version=0.0.4; charset=utf-8")
  gauge:=func(name,help string,value int64){
@@ -142,6 +143,7 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  gauge("node_renewals_enabled","Unexpired node certificates with active renewal authorization.",enabled)
  gauge("fresh_link_reports","Assigned nodes reporting this generation within fifteen seconds.",fresh)
  gauge("recent_wire_handshakes","Fresh reports with a WireGuard handshake within 150 seconds at observation.",recent)
+ gauge("wire_link_faults","Fresh reports of missing, unexpected or mismatched WireGuard interfaces.",faults)
  gauge("desired_nodes","Nodes in the current valid signed topology.",int64(len(nodes)))
  var expiry int64
  if len(nodes)>0{expiry=nodes[0].Expires.Unix()}

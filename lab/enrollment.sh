@@ -93,3 +93,50 @@ auto_join | tee "$enroll/repeated"
 grep -Eq 'changed=0[[:space:]]' "$enroll/repeated"
 [[ $(psql -d routerx_portal -Atc "select count(*) from rx_enrollment where node='auto-ci' and renew_until>now() and current_leaf is not null") == 1 ]]
 echo 'Automated enrollment and idempotent retry passed'
+# The platform resolves the approved IDs against the current certified records.
+# No node secret or fabric signing seed is passed to the discovery process.
+mkdir "$enroll/discovery"
+cp "$work/server"/{database,node-ca.pem} "$enroll/discovery/"
+start=$(date +%s)
+cat > "$enroll/approved" <<EOF
+{"Generation":2,"NotBefore":$start,"Expires":$((start+360)),"Port":39100,"Members":[{"ID":"ci","Region":"lab","Role":"ingress","State":"active","Pool":"lab","Overlay":"10.48.0.1","Underlay":"192.0.2.1:39155"},{"ID":"auto-ci","Region":"lab","Role":"egress","State":"active","Pool":"lab","Overlay":"10.48.0.2","Underlay":"192.0.2.2:39155"}]}
+EOF
+discover(){
+  "$work/platform" discover "$enroll/discovery"
+}
+sed 's/"auto-ci"/"unknown"/' "$enroll/approved" > "$enroll/bad"
+if discover < "$enroll/bad";then exit 1;fi
+sed 's/"auto-ci"/"ci"/' "$enroll/approved" > "$enroll/bad"
+if discover < "$enroll/bad";then exit 1;fi
+sed 's/"Pool"/"WireKey":[],"Pool"/' "$enroll/approved" > "$enroll/bad"
+if discover < "$enroll/bad";then exit 1;fi
+cp "$work/web.crt" "$enroll/discovery/node-ca.pem"
+if discover < "$enroll/approved";then exit 1;fi
+[[ ! -e "$enroll/discovery/pairs.json" ]]
+cp "$work/server/node-ca.pem" "$enroll/discovery/"
+discover < "$enroll/approved"
+[[ $(stat -c %a "$enroll/discovery/pairs.json") == 600 ]]
+if discover < "$enroll/approved";then exit 1;fi
+# Independent ephemeral authority and isolated generation fence for this pair.
+mkdir "$enroll/fleet" "$enroll/pair-state" "$enroll/managed-state"
+cp "$enroll/server"/{trust.der,leaf.pem,key.pem} "$enroll/fleet/"
+openssl genpkey -algorithm ED25519 -out "$enroll/signing.pem"
+openssl pkey -in "$enroll/signing.pem" -pubout -outform DER | tail -c 32 > "$enroll/fleet/fabric.pub"
+openssl pkey -in "$enroll/signing.pem" -outform DER | tail -c 32 | "$enroll/control" plan "$enroll/discovery/pairs.json" "$enroll/fleet/fabric.pub" "$enroll/fleet/snapshot.signed"
+kill -TERM "$owner"
+wait "$owner" || [[ $? == 143 ]]
+trap - EXIT
+cp "$enroll/fleet/fabric.pub" "$enroll/client/"
+cp "$enroll/state/renewed.pem" "$enroll/pair-state/"
+sudo install -m600 "$enroll/client/trust.der" "$enroll/fleet/fabric.pub" "$enroll/managed/"
+"$enroll/control" 127.0.0.1:39519 "$enroll/fleet" &
+owner=$!
+trap 'kill "$owner" || true' EXIT
+for i in {1..20};do
+  if "$enroll/agent" "$enroll/client" "$enroll/pair-state" ci 127.0.0.1:39519 relay.routerx.test; then break;fi
+  sleep .2
+done
+sudo "$enroll/agent" "$enroll/managed" "$enroll/managed-state" auto-ci 127.0.0.1:39519 relay.routerx.test
+sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
+[[ "$(od -An -N8 -tx1 "$enroll/pair-state/generation" | tr -d '[:space:]')" == 0000000000000002 ]]
+echo 'Discovered independently certified identities from enrollment, signed the pair and verified both mTLS assignments'

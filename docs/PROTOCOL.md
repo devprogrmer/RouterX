@@ -61,3 +61,16 @@ The previous generation must still be valid under the pinned authority. The new 
 An agent that receives the same signed link with a later expiration can update the existing interface in place. The privileged helper checks the signature and local identity again. Only the expiry may change. It replaces the existing timed service-port element in one kernel transaction before rescheduling its own shutdown. A changed peer, port, direction, key or address still requires teardown and reconfiguration. Missing updates do not extend a lease. An expired assignment cannot be renewed in place.
 
 This path requires new approved input before expiry. Operators still need an inventory source, a trusted signer and a way to distribute the generation. Fully unattended fleet renewal and continuity through egress failure remain open.
+## Resolving approved members from enrollment
+
+A trusted operator can generate the planner input without transcribing key material. Create a fresh private directory with mode 0700 containing the database connection file database and the pinned issuing CA certificate node-ca.pem. Send canonical JSON on standard input, with field names in this order.
+
+- Generation, NotBefore, Expires, Port, Members, then optional PreviousSHA256 for continuity.
+- Each member contains ID, Region, Role, State, Pool, Overlay and Underlay in that order. Use approved address values from protected inventory. Each member has one link slot in this profile.
+
+```sh
+routerx-platform discover "$PRIVATE_DIR" < "$APPROVED_INVENTORY"
+routerx-control plan "$PRIVATE_DIR/pairs.json" "$FABRIC_PUBLIC_KEY" "$NEW_SNAPSHOT" < "$PROTECTED_SIGNING_SEED"
+```
+
+Include the prior snapshot as the final argument to plan when continuing an assignment. The discovery query resolves only the requested IDs from one database snapshot. It requires a redeemed enrollment and a current client certificate under the pinned CA that covers the entire requested window. The certificate must bind the ID, TLS identity and WireGuard public key. An absent, repeated or conflicting identity rejects the operation. Output is exclusive and remains private. Validate the approved inventory on the trusted signing host. Enrollment cannot assign roles or activate links on its own. Use [native publication](../deploy/README.md) to distribute the verified result.

@@ -1,0 +1,101 @@
+package platform
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/hex"
+	"encoding/json"
+	"encoding/pem"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/devprogrmer/RouterX/control/internal/fabric"
+	"github.com/devprogrmer/RouterX/control/internal/join"
+)
+
+// The deployment authority sets the permitted IDs, addresses, roles, pools,
+// and lifetime. Enrollment supplies only the certified public material.
+type approvedMember struct {
+	ID, Region, Role, State, Pool string
+	Overlay netip.Addr
+	Underlay netip.AddrPort
+}
+type inventory struct {
+	Generation uint64
+	NotBefore, Expires int64
+	Port uint16
+	Members []approvedMember
+	PreviousSHA256 string `json:",omitempty"`
+}
+
+func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
+	var input inventory
+	now := time.Now()
+	if !join.Private(dir) || len(raw)>1<<20 || json.Unmarshal(raw,&input)!=nil ||
+		len(input.Members)==0 || len(input.Members)>1024 || input.Port==0 || input.Generation==0 ||
+		input.NotBefore<=0 || input.NotBefore>now.Unix() || input.Expires<=now.Unix() ||
+		input.Expires-input.NotBefore>900 {
+		return denied
+	}
+	canonical,err:=json.Marshal(input)
+	if err!=nil || !bytes.Equal(canonical,bytes.TrimSpace(raw)){return denied}
+	if input.PreviousSHA256!="" {
+		d,err:=hex.DecodeString(input.PreviousSHA256)
+		if err!=nil || len(d)!=32 || hex.EncodeToString(d)!=input.PreviousSHA256{return denied}
+	}
+	pin,err:=os.ReadFile(filepath.Join(dir,"node-ca.pem"))
+	if err!=nil{return denied}
+	block,rest:=pem.Decode(pin)
+	if block==nil || block.Type!="CERTIFICATE" || len(bytes.TrimSpace(rest))!=0{return denied}
+	ca,err:=x509.ParseCertificate(block.Bytes)
+	if err!=nil || !ca.IsCA || ca.KeyUsage&x509.KeyUsageCertSign==0{return denied}
+	roots:=x509.NewCertPool()
+	roots.AddCert(ca)
+	end:=time.Unix(input.Expires,0)
+	if ca.NotAfter.Before(end){return denied}
+	out:=fabric.PairRequest{Generation:input.Generation, NotBefore:input.NotBefore,
+		Expires:input.Expires, Port:input.Port, PreviousSHA256:input.PreviousSHA256}
+	ids:=make([]string,0,len(input.Members))
+	index:=make(map[string]int,len(input.Members))
+	for i,m:=range input.Members{
+		if _,ok:=index[m.ID];ok || m.ID=="" || len(m.ID)>63{return denied}
+		index[m.ID]=i
+		ids=append(ids,m.ID)
+		out.Members=append(out.Members,fabric.Member{
+			Node:fabric.Node{ID:m.ID,Region:m.Region,Role:m.Role,State:m.State,MaxLinks:1},
+			Pool:m.Pool,Overlay:m.Overlay,Underlay:m.Underlay,
+		})
+	}
+	// One statement gives all rows the same database snapshot. Missing,
+	// unredeemed and short-lived identities cannot form a partial request.
+	rows,err:=s.db.QueryContext(ctx,`SELECT node,public_key,wire_key,current_leaf
+		FROM rx_enrollment WHERE node=ANY($1::text[]) AND used IS NOT NULL
+		AND current_leaf IS NOT NULL AND valid_until >= $2`,ids,end)
+	if err!=nil{return denied}
+	defer rows.Close()
+	for rows.Next(){
+		var id string
+		var public,wire,der []byte
+		if rows.Scan(&id,&public,&wire,&der)!=nil || len(public)!=32 || len(wire)!=32 || len(der)>2048{return denied}
+		i,ok:=index[id]
+		if !ok{return denied}
+		leaf,err:=x509.ParseCertificate(der)
+		if err!=nil || leaf.IsCA || leaf.PublicKeyAlgorithm!=x509.Ed25519 ||
+			leaf.Subject.CommonName!=id || leaf.NotAfter.Before(end) ||
+			leaf.Subject.SerialNumber!=hex.EncodeToString(wire) || [32]byte(wire)==[32]byte{} ||
+			sha256.Sum256(leaf.RawSubjectPublicKeyInfo)!=[32]byte(public){return denied}
+		if _,err=leaf.Verify(x509.VerifyOptions{Roots:roots, CurrentTime:now,
+			KeyUsages:[]x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}});err!=nil{return denied}
+		out.Members[i].Node.PublicKey=[32]byte(public)
+		out.Members[i].WireKey=[32]byte(wire)
+		delete(index,id)
+	}
+	if len(index)!=0 || rows.Err()!=nil || ctx.Err()!=nil{return denied}
+	data,err:=json.Marshal(out)
+	if err!=nil || len(data)>1<<20{return denied}
+	return join.Save(dir,"pairs.json",data)
+}

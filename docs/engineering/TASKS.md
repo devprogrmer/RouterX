@@ -108,3 +108,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-22 passed 49681960418. M5-23 collect authenticated live link observations. Preserve distinction between an approved topology, an agent acknowledgement and an operational link.
 - M5-23 bind observations to mTLS identity and the signed plan digest. Exercise absent collection, recent handshakes, stale reporting, resumption and access boundaries.
 - M5-23 passed 49684648801. M5-24 rotate signed assignments under systemd with the native installer and Ansible without restarting installed processes.
+- M5-25 resolve approved member identities from PostgreSQL enrollment using the pinned node CA. Require two actual mTLS pulls. Add separate alerts for sustained link drift and loss of reporting.

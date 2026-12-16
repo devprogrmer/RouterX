@@ -1,0 +1,19 @@
+# Enable only where all signed nodes have the reporting destination configured.
+groups:
+  - name: routerx-links
+    interval: 15s
+    rules:
+      - alert: RouterXLinkReportsMissing
+        expr: routerx_fresh_link_reports{job="routerx-platform"} < routerx_desired_nodes{job="routerx-platform"}
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: Check agent reporting, clock offsets and signed generation delivery
+      - alert: RouterXWireLinkDrift
+        expr: routerx_wire_link_faults{job="routerx-platform"} > 0
+        for: 45s
+        labels:
+          severity: critical
+        annotations:
+          summary: Inspect observed interface state against the signed assignment

@@ -1,0 +1,37 @@
+rule_files:
+  - ../deploy/link-alerts.yml
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: routerx_desired_nodes{job="routerx-platform",instance="a"}
+        values: '2+0x9'
+      - series: routerx_fresh_link_reports{job="routerx-platform",instance="a"}
+        values: '2 1 1 1 1 1 2 2 1 2'
+      - series: routerx_wire_link_faults{job="routerx-platform",instance="a"}
+        values: '0 1 1 1 1 1 0 0 1 0'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RouterXLinkReportsMissing
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: RouterXWireLinkDrift
+        exp_alerts:
+          - exp_labels: {job: routerx-platform, instance: a, severity: critical}
+            exp_annotations:
+              summary: Inspect observed interface state against the signed assignment
+      - eval_time: 1m15s
+        alertname: RouterXLinkReportsMissing
+        exp_alerts:
+          - exp_labels: {job: routerx-platform, instance: a, severity: warning}
+            exp_annotations:
+              summary: Check agent reporting, clock offsets and signed generation delivery
+      - eval_time: 1m30s
+        alertname: RouterXLinkReportsMissing
+        exp_alerts: []
+      - eval_time: 1m30s
+        alertname: RouterXWireLinkDrift
+        exp_alerts: []
+      - eval_time: 2m15s
+        alertname: RouterXWireLinkDrift
+        exp_alerts: []
