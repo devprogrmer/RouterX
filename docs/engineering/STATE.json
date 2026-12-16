@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M6",
   "status": "in_progress",
-  "active_task": "M2-19",
+  "active_task": "M6-18",
   "branch": "main",
-  "current": "Inspect both Windows relay paths at a common observation. Preserve recovery gaps, allow keyboard selection and keep data in memory.",
-  "next_action": "Check bilingual browser interaction and packaged NSIS lifecycle. Review Android managed retrieval in parallel.",
-  "last_test": "67abf2d passed 49854065071. Android 49855645264 entered emulator verification. SEC-2 open after 49855645238.",
+  "current": "Provision a Grafana fleet dashboard with the native Prometheus data source. Distinguish scrape failure, missing observations, topology expiry, certificate risk and active seat reservations.",
+  "next_action": "Exercise eight provisioned panels through both native services. Check Android managed profile withdrawal and include both workflows in the engineering inventory.",
+  "last_test": "Windows 49857121109 passed. Android 49855645264 attempt 2 in emulator. SEC-2 open after 49857122192.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

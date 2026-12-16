@@ -1,0 +1,498 @@
+{
+  "uid": "routerx-fleet",
+  "title": "RouterX · Fleet health",
+  "tags": [
+    "routerx",
+    "platform"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "utc",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "editable": false,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Scrape reachable",
+      "description": "1 means Prometheus received a response. An absent series requires a scrape configuration check.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"routerx-platform\"}",
+          "legendFormat": "Reachable · {{instance}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Plan lifetime",
+      "description": "Time left on the signed topology. Zero includes an unavailable plan.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "clamp_min(routerx_topology_expiry_timestamp_seconds{job=\"routerx-platform\"} - time(), 0)",
+          "legendFormat": "Remaining · {{instance}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "red"
+              },
+              {
+                "value": 1,
+                "color": "orange"
+              },
+              {
+                "value": 90,
+                "color": "green"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Reports overdue",
+      "description": "Enable reporting on every assigned node before using this count. Reports older than 15 seconds do not count as fresh.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_desired_nodes{job=\"routerx-platform\"} - routerx_fresh_link_reports{job=\"routerx-platform\"}",
+          "legendFormat": "Missing · {{instance}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Interface drift",
+      "description": "Missing, unexpected or mismatched WireGuard interfaces in fresh reports.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_wire_link_faults{job=\"routerx-platform\"}",
+          "legendFormat": "Faults · {{instance}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "green"
+              },
+              {
+                "value": 1,
+                "color": "red"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Node coverage",
+      "description": "A recent WireGuard handshake indicates peer activity within 150 seconds of the report. Game traffic requires independent evidence.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_desired_nodes{job=\"routerx-platform\"}",
+          "legendFormat": "Assigned · {{instance}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "expr": "routerx_fresh_link_reports{job=\"routerx-platform\"}",
+          "legendFormat": "Reporting · {{instance}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "expr": "routerx_recent_wire_handshakes{job=\"routerx-platform\"}",
+          "legendFormat": "Recent handshake · {{instance}}",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false,
+            "fillOpacity": 9,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Certificate renewal",
+      "description": "Unexpired enrollment certificates and those within two hours of expiry. Renewal authorization alone does not establish issuance.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_node_certificates{job=\"routerx-platform\"}",
+          "legendFormat": "Valid · {{instance}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "expr": "routerx_node_renewals_enabled{job=\"routerx-platform\"}",
+          "legendFormat": "Authorized · {{instance}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        },
+        {
+          "expr": "routerx_node_certificates_at_risk{job=\"routerx-platform\"}",
+          "legendFormat": "Expiring · {{instance}}",
+          "refId": "C",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false,
+            "fillOpacity": 9,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Commercial activity",
+      "description": "Unexpired account sessions and reserved seats. A reserved seat can be idle.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_sessions{job=\"routerx-platform\"}",
+          "legendFormat": "Sessions · {{instance}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "expr": "routerx_leases{job=\"routerx-platform\"}",
+          "legendFormat": "Reserved seats · {{instance}}",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false,
+            "fillOpacity": 9,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Service incidents",
+      "description": "Open or monitored incidents. Review affected services in the administration panel.",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "routerx-prom"
+      },
+      "targets": [
+        {
+          "expr": "routerx_incidents{job=\"routerx-platform\"}",
+          "legendFormat": "Unresolved · {{instance}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "spanNulls": false,
+            "fillOpacity": 9,
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

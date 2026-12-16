@@ -1,7 +1,7 @@
-# Handover · main · M2-19
+# Handover · main · M6-18
 
-Inspect both Windows relay paths at a common observation. Preserve recovery gaps, allow keyboard selection and keep data in memory.
+Provision a Grafana fleet dashboard with the native Prometheus data source. Distinguish scrape failure, missing observations, topology expiry, certificate risk and active seat reservations.
 
-Next: Check bilingual browser interaction and packaged NSIS lifecycle. Review Android managed retrieval in parallel.
+Next: Exercise eight provisioned panels through both native services. Check Android managed profile withdrawal and include both workflows in the engineering inventory.
 
-67abf2d passed 49854065071. Android 49855645264 entered emulator verification. SEC-2 open after 49855645238. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Windows 49857121109 passed. Android 49855645264 attempt 2 in emulator. SEC-2 open after 49857122192. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

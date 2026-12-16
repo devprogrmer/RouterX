@@ -1,0 +1,44 @@
+name: Fleet monitoring
+on:
+  workflow_dispatch:
+  push:
+    paths: ['monitoring/**', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+  pull_request:
+    paths: ['monitoring/**', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch signed native monitoring packages
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/observe"
+          cd "$RUNNER_TEMP/observe"
+          curl -fsS --retry 3 https://apt.grafana.com/gpg.key -o signer.asc
+          # Pin the primary fingerprint published at https://apt.grafana.com/
+          key=$(gpg --batch --show-keys --with-colons signer.asc | awk -F: '$1=="pub"{nextkey=1} $1=="fpr" && nextkey {print $10; nextkey=0}')
+          test "$key" = B53AE77BADB630A683046005963FA27710458545
+          gpg --batch --dearmor -o signer.gpg signer.asc
+          sudo install -m 0644 signer.gpg /etc/apt/keyrings/routerx-grafana.gpg
+          echo 'deb [signed-by=/etc/apt/keyrings/routerx-grafana.gpg] https://apt.grafana.com stable main' | sudo tee /etc/apt/sources.list.d/routerx-grafana.list
+          sudo apt-get -o Acquire::Retries=3 update -qq
+          sudo apt-get install -y --no-install-recommends ansible-core
+          apt-get download grafana prometheus
+          dpkg-deb -x grafana_*.deb .
+          dpkg-deb -x prometheus_*.deb .
+          ./usr/share/grafana/bin/grafana --version
+          ./usr/bin/prometheus --version
+      - name: Check native dashboard provisioning
+        run: |
+          ansible-playbook --syntax-check -i localhost, monitoring/configure.yml
+          sudo install -D -m 0644 monitoring/provider.yaml /etc/grafana/provisioning/dashboards/routerx.yaml
+          sudo install -D -m 0644 monitoring/source.yaml /etc/grafana/provisioning/datasources/routerx.yaml
+          sudo install -D -m 0644 monitoring/routerx.json /etc/grafana/routerx/routerx.json
+      - name: Validate provisioned panels through native Grafana and Prometheus
+        run: python3 monitoring/verify.py

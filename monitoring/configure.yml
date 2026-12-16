@@ -1,0 +1,60 @@
+---
+- name: Provision the RouterX dashboard on dedicated monitoring hosts
+  hosts: routerx_monitoring
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - name: Require existing native services and explicit provisioning
+      ansible.builtin.assert:
+        that:
+          - rx_fleet_dashboard | default(false) | bool
+          - ansible_facts['service_mgr'] == 'systemd'
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_version'] == '24.04'
+    - name: Confirm local Prometheus and Grafana are running
+      ansible.builtin.uri:
+        url: "{{ item }}"
+        follow_redirects: none
+        use_proxy: false
+        use_netrc: false
+        timeout: 5
+      loop:
+        - http://127.0.0.1:9090/-/ready
+        - http://127.0.0.1:3000/api/health
+    - name: Configure the dedicated dashboard folder
+      ansible.builtin.file:
+        path: /etc/grafana/routerx
+        state: directory
+        owner: root
+        group: grafana
+        mode: '0750'
+    - name: Publish reviewed Grafana provisioning files
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: grafana
+        mode: '0640'
+      loop:
+        - {src: routerx.json, dest: /etc/grafana/routerx/routerx.json}
+        - {src: source.yaml, dest: /etc/grafana/provisioning/datasources/routerx.yaml}
+        - {src: provider.yaml, dest: /etc/grafana/provisioning/dashboards/routerx.yaml}
+      notify: Reload native Grafana
+    - ansible.builtin.meta: flush_handlers
+    - name: Wait for Grafana after provisioning
+      ansible.builtin.uri:
+        url: http://127.0.0.1:3000/api/health
+        follow_redirects: none
+        use_proxy: false
+        use_netrc: false
+        timeout: 3
+      register: health
+      retries: 20
+      delay: 2
+      until: health.status == 200 and health.json.database == 'ok'
+  handlers:
+    - name: Reload native Grafana
+      ansible.builtin.systemd_service:
+        name: grafana-server
+        state: restarted
