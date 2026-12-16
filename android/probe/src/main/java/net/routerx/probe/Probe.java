@@ -20,6 +20,7 @@ public class Probe extends Activity {
         view.setText("Waiting");
         setContentView(view);
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
+        final boolean dual = getIntent().getBooleanExtra("dual",false);
         new Thread(() -> {
             String result;
             int round=0;
@@ -31,8 +32,9 @@ public class Probe extends Activity {
                  DatagramSocket extra = new DatagramSocket()) {
                 DatagramSocket[] sockets={first,second,third,fourth};
                 InetAddress destination=InetAddress.getByName(ipv6 ? "2001:db8:90::2" : "192.0.2.1");
-                for (DatagramSocket socket : sockets) {
-                    socket.connect(destination,49100);
+                for (int index=0; index<sockets.length; index++) {
+                    DatagramSocket socket=sockets[index];
+                    socket.connect(dual && index>=2 ? InetAddress.getByName("192.0.2.2") : destination,49100);
                     socket.setSoTimeout(3000);
                 }
                 for (int i=0;i<10;i++) {

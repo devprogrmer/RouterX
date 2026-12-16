@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M5-29",
+  "active_task": "M4-12",
   "branch": "main",
-  "current": "Installed paid game forwarding passed. Automate assignment, worker recovery and withdrawal on managed relays.",
-  "next_action": "Verify nonroot startup, idle socket state, routing through platform downtime, recovery and automatic withdrawal on GitHub Actions.",
-  "last_test": "5d91b70 Transport 49791122660 passed. Source assurance 49791127764 still reports SEC-2.",
+  "current": "Support two signed Android game destinations with dedicated flow slots and separate relay grants.",
+  "next_action": "Check Android IPv4, IPv6 and dual game migrations plus the parallel installed supervisor run.",
+  "last_test": "5d91b70 passed 49791122660. Supervisor 49792611397 pending. SEC-2 confirmed by 49792611577.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

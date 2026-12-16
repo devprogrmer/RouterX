@@ -98,20 +98,20 @@ class GameService : VpnService() {
     fun openTun(): Int = runCatching {
         if (stopping.get() || !active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
         val fields = approved.split(' ')
-        val target = fields[3]
+        val hosts = fields[3].split(',').map { it.substringBeforeLast(':').removeSurrounding("[","]") }.distinct()
         val builder = Builder().setSession("RouterX").setBlocking(false)
             .addAllowedApplication(fields[1])
         // Native validation requires a canonical signed socket address.
-        if (target.startsWith("[")) {
+        if (hosts.first().contains(':')) {
             builder.setMtu(1280)
                 .addAddress("fd00:90::1",128)
-                .addRoute(target.substringAfter('[').substringBefore(']'),128)
                 .allowFamily(OsConstants.AF_INET)
+            hosts.forEach { builder.addRoute(it,128) }
         } else {
             builder.setMtu(1178)
                 .addAddress("10.90.0.1",32)
-                .addRoute(target.substringBefore(':'),32)
                 .allowFamily(OsConstants.AF_INET6)
+            hosts.forEach { builder.addRoute(it,32) }
         }
         val tun = builder.establish() ?: return -1
         Session.phase = Phase.Waiting

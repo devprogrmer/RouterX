@@ -20,6 +20,60 @@ use std::{
 };
 use tokio::io::unix::AsyncFd;
 
+// Profiles assign slots to a fixed relay in advance. The packet can only
+// match a signed game tuple. It never supplies a relay or an upstream address.
+fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
+    if fields.len() != 7 {
+        return Err("invalid profile".into());
+    }
+    let count = match fields[0] {
+        "routerx/android/1" => 1,
+        "routerx/android/2" => 2,
+        _ => return Err("profile version".into()),
+    };
+    let games: Vec<_> = fields[3].split(',').collect();
+    let relays: Vec<_> = fields[4].split(',').collect();
+    if games.len() != count || relays.len() != count {
+        return Err("route count".into());
+    }
+    let mut list: Vec<(SocketAddr, SocketAddr)> = Vec::new();
+    for (target, dest) in games.into_iter().zip(relays) {
+        let game: SocketAddr = target.parse()?;
+        let relay: SocketAddr = dest.parse()?;
+        if Flow::new(game).is_none()
+            || target != game.to_string()
+            || dest != relay.to_string()
+            || relay.port() == 0
+            || relay.ip().is_unspecified()
+            || relay.ip().is_multicast()
+            || list.iter().any(|(g, r)| {
+                *g == game
+                    || *r == relay
+                    || g.is_ipv4() != game.is_ipv4()
+                    || r.is_ipv4() != relay.is_ipv4()
+            })
+        {
+            return Err("invalid route".into());
+        }
+        list.push((game, relay));
+    }
+    Ok(list)
+}
+
+#[test]
+fn signed_route_count_and_scope() {
+    let v2 = "routerx/android/2";
+    let games = "192.0.2.1:2000,192.0.2.2:2000";
+    let relays = "192.0.2.3:3000,192.0.2.3:3001";
+    let parse = |v, g, r| routes(&[v, "app", "hash", g, r, "name", "1"]);
+    assert_eq!(parse(v2, games, relays).unwrap().len(), 2);
+    assert!(parse("routerx/android/1", games, relays).is_err());
+    assert!(parse(v2, games, "192.0.2.3:3000").is_err());
+    assert!(parse(v2, games, "192.0.2.3:3000,192.0.2.3:3000").is_err());
+    assert!(parse(v2, "192.0.2.1:2000,192.0.2.1:2000", relays).is_err());
+    assert!(parse(v2, "192.0.2.1:2000,[2001:db8::1]:2000", relays).is_err());
+}
+
 fn profile(dir: &Path) -> Result<String> {
     use ring::signature::{UnparsedPublicKey, ED25519};
     let raw = fs::read(dir.join("mobile.signed"))?;
@@ -32,26 +86,21 @@ fn profile(dir: &Path) -> Result<String> {
         .map_err(|_| "signature")?;
     let text = std::str::from_utf8(body)?;
     let fields: Vec<_> = text.split(' ').collect();
-    if fields.len() != 7
-        || fields[0] != "routerx/android/1"
-        || fields[6].parse::<u64>()? <= Grant::now()
-    {
-        return Err("invalid profile".into());
-    }
-    let game: SocketAddr = fields[3].parse()?;
-    let _: SocketAddr = fields[4].parse()?;
-    if Flow::new(game).is_none() || fields[3] != game.to_string() {
-        return Err("invalid origin".into());
+    let destinations = routes(&fields)?;
+    let now = Grant::now();
+    if fields[6].parse::<u64>()? <= now {
+        return Err("expired profile".into());
     }
     let authority = fs::read(dir.join("authority.pub"))?
         .try_into()
         .map_err(|_| "authority")?;
-    let grant = Grant::verify(&fs::read(dir.join("game.grant"))?, &authority, Grant::now())
-        .ok_or("grant")?;
     let cert = fs::read(dir.join("leaf.der"))?;
     let peer = ring::digest::digest(&ring::digest::SHA256, &cert);
-    if !grant.accepts(Kind::Udp, game, peer.as_ref().try_into()?, Grant::now()) {
-        return Err("scope".into());
+    for ((game, _), file) in destinations.iter().zip(["game.grant", "second.grant"]) {
+        let grant = Grant::verify(&fs::read(dir.join(file))?, &authority, now).ok_or("grant")?;
+        if !grant.accepts(Kind::Udp, *game, peer.as_ref().try_into()?, now) {
+            return Err("scope".into());
+        }
     }
     Ok(text.to_owned())
 }
@@ -94,8 +143,13 @@ async fn next_reply(paths: &Paths) -> (usize, Option<Vec<u8>>) {
 
 // QUIC control packets must not pin abandoned game ports forever.
 // Reclaim a slot only under pressure and after sustained game inactivity.
-fn reclaimable(last: &[std::time::Instant; SLOTS], now: std::time::Instant) -> Option<usize> {
-    let slot = (0..SLOTS).min_by_key(|&i| last[i])?;
+fn reclaimable(
+    last: &[std::time::Instant; SLOTS],
+    now: std::time::Instant,
+    index: usize,
+    count: usize,
+) -> Option<usize> {
+    let slot = (index..SLOTS).step_by(count).min_by_key(|&i| last[i])?;
     (now.duration_since(last[slot]) >= Duration::from_secs(90)).then_some(slot)
 }
 
@@ -103,26 +157,12 @@ fn reclaimable(last: &[std::time::Instant; SLOTS], now: std::time::Instant) -> O
 fn reclamation_requires_game_inactivity() {
     let start = std::time::Instant::now();
     let mut last = [start; SLOTS];
-    assert_eq!(reclaimable(&last, start + Duration::from_secs(89)), None);
+    let early = start + Duration::from_secs(89);
+    let idle = start + Duration::from_secs(90);
+    assert_eq!(reclaimable(&last, early, 0, 1), None);
     last[0] = start + Duration::from_secs(5);
-    assert_eq!(reclaimable(&last, start + Duration::from_secs(90)), Some(1));
-}
-
-fn classify<'a>(
-    flows: &mut [Option<Flow>; SLOTS],
-    game: SocketAddr,
-    packet: &'a [u8],
-) -> Option<(usize, &'a [u8])> {
-    for (slot, flow) in flows.iter_mut().enumerate() {
-        if let Some(data) = flow.as_mut().and_then(|f| f.outbound(packet)) {
-            return Some((slot, data));
-        }
-    }
-    let slot = flows.iter().position(Option::is_none)?;
-    let mut flow = Flow::new(game)?;
-    let data = flow.outbound(packet)?;
-    flows[slot] = Some(flow);
-    Some((slot, data))
+    assert_eq!(reclaimable(&last, idle, 0, 1), Some(1));
+    assert_eq!(reclaimable(&last, idle, 0, 2), Some(2));
 }
 
 fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Result<()> {
@@ -131,8 +171,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         return Err("profile changed".into());
     }
     let fields: Vec<_> = checked.split(' ').collect();
-    let relay: SocketAddr = fields[4].parse()?;
-    let game: SocketAddr = fields[3].parse()?;
+    let destinations = routes(&fields)?;
+    let count = destinations.len();
+    let relay = destinations[0].1;
     let expires: u64 = fields[6].parse()?;
     let socket = UdpSocket::bind(if relay.is_ipv4() {
         "0.0.0.0:0"
@@ -151,15 +192,17 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .build()?;
     let (endpoint, conn) =
         runtime.block_on(tunnel::connect_protected(relay, fields[5], &dir, socket))?;
-    // Always authenticate one protected path before opening TUN. In data
+    // Authenticate each signed destination before opening TUN. In data
     // saver mode the other slots use the bounded per-flow handshake below.
     let mut paths: Paths = [Some(conn), None, None, None];
     let saver = env.call_method(svc, "dataSaver", "()Z", &[])?.z()?;
-    if !saver {
+    let warm = if saver { count } else { SLOTS };
+    if warm > 1 {
         runtime.block_on(async {
             tokio::time::timeout(Duration::from_secs(6), async {
-                for path in &mut paths[1..] {
-                    *path = Some(endpoint.connect(relay, fields[5])?.await?);
+                for (i, path) in paths.iter_mut().enumerate().take(warm).skip(1) {
+                    let remote = destinations[i % count].1;
+                    *path = Some(endpoint.connect(remote, fields[5])?.await?);
                 }
                 Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
             })
@@ -180,7 +223,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         // Use the same sequential authentication as the normal startup.
         // Never block the TUN or already authenticated slots while waiting.
         let dial_gate=std::sync::Arc::new(tokio::sync::Mutex::new(()));
-        let mut cold=[false,saver,saver,saver];
+        let mut cold=std::array::from_fn::<_,SLOTS,_>(|i|i>=warm);
         let mut last_game=[std::time::Instant::now();SLOTS];
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
@@ -230,28 +273,37 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     let n=n?;
                     if n==0{ return Err("tun closed".into()) }
                     // Existing sessions keep forwarding while another socket authenticates.
-                    let mut free=flows.iter().position(Option::is_none);
+                    let packet=&buffer[..n];
                     let now=std::time::Instant::now();
-                    let (slot,data)=if let Some(found)=classify(&mut flows,game,&buffer[..n]){
-                        found
+                    let found=flows.iter_mut().enumerate().find_map(|(slot,flow)|{
+                        flow.as_mut()?.outbound(packet).map(|data|(slot,data))
+                    });
+                    let (slot,data,new)=if let Some((slot,data))=found{
+                        (slot,data,false)
                     }else{
-                        if free.is_some(){continue}
-                        let Some(slot)=reclaimable(&last_game,now) else{continue};
-                        let Some(mut new_flow)=Flow::new(game) else{continue};
-                        let Some(data)=new_flow.outbound(&buffer[..n]) else{continue};
-                        // Never let a delayed reply on an old QUIC connection
-                        // reach a replacement game's source port.
-                        let Some(old)=paths[slot].take() else{continue};
-                        old.close(0u8.into(),b"routerx/disconnect");
+                        let Some((index,new_flow,data))=destinations.iter().enumerate().find_map(|(i,(game,_))|{
+                            let mut flow=Flow::new(*game)?;
+                            let data=flow.outbound(packet)?;
+                            Some((i,flow,data))
+                        }) else{continue};
+                        let slot=if let Some(i)=(index..SLOTS).step_by(count).find(|&i|flows[i].is_none()){
+                            i
+                        }else{
+                            let Some(i)=reclaimable(&last_game,now,index,count) else{continue};
+                            // Delayed replies cannot be delivered to a replacement game port.
+                            let Some(old)=paths[i].take() else{continue};
+                            old.close(0u8.into(),b"routerx/disconnect");
+                            i
+                        };
                         flows[slot]=Some(new_flow);
-                        free=Some(slot);
-                        (slot,data)
+                        (slot,data,true)
                     };
                     last_game[slot]=now;
                     if let Some(path)=&paths[slot]{
                         path.send_datagram(data.to_vec().into())?;
                         sent+=1;
-                    }else if free==Some(slot){
+                    }else if new{
+                        let relay=destinations[slot%count].1;
                         let gate=dial_gate.clone();
                         let client=endpoint.clone();
                         let name=fields[5].to_owned();

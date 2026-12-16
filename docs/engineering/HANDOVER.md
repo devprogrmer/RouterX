@@ -1,7 +1,7 @@
-# Handover · main · M5-29
+# Handover · main · M4-12
 
-Installed paid game forwarding passed. Automate assignment, worker recovery and withdrawal on managed relays.
+Support two signed Android game destinations with dedicated flow slots and separate relay grants.
 
-Next: Verify nonroot startup, idle socket state, routing through platform downtime, recovery and automatic withdrawal on GitHub Actions.
+Next: Check Android IPv4, IPv6 and dual game migrations plus the parallel installed supervisor run.
 
-5d91b70 Transport 49791122660 passed. Source assurance 49791127764 still reports SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+5d91b70 passed 49791122660. Supervisor 49792611397 pending. SEC-2 confirmed by 49792611577. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

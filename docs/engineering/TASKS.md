@@ -116,3 +116,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-27 add an offline native catalog signer with authority pinning, canonical request checks and prior digest validation. Use its output to exercise both operator publication and systemd bootstrapping.
 - M5-27 passed 49789750954. M5-28 deliver committed leases to certificate-bound native relays and verify game forwarding after a signed test purchase, then revoke delivery on reversal.
 - M5-28 passed 49791122660. M5-29 automate per-relay activation and withdrawal under systemd with worker recovery and bounded offline continuity.
+- M4-12 verify two signed game destinations under one Android package, preserve single-destination behavior and stop both on withdrawal of either grant.

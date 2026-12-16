@@ -14,6 +14,8 @@ probe = 'net.routerx.probe'
 root = pathlib.Path(tempfile.mkdtemp())
 server = root / 'server'
 client = root / 'client'
+dual = sys.argv[1:] == ['dual']
+servers = [server,root/'secondary'] if dual else [server]
 v6 = sys.argv[1:] == ['v6']
 target = '2001:db8:90::2' if v6 else '192.0.2.1'
 endpoint = f'[{target}]' if v6 else target
@@ -52,14 +54,15 @@ def screen(label, package, click=False):
 
 def sign(name,body):
     key = root / (name+'.pem')
-    run('openssl','genpkey','-algorithm','ED25519','-out',key)
+    if not key.exists():
+        run('openssl','genpkey','-algorithm','ED25519','-out',key)
     public = run('openssl','pkey','-in',key,'-pubout','-outform','DER')[-32:]
     (client / (name+'.pub')).write_bytes(public)
     (root/'payload').write_bytes(body)
     return body+run('openssl','pkeyutl','-sign','-inkey',key,'-rawin','-in',root/'payload')
 
 def start(package,activity):
-    adb('shell','am','start','-W','-n',package+'/'+activity,'--ez','ipv6',str(v6).lower())
+    adb('shell','am','start','-W','-n',package+'/'+activity,'--ez','ipv6',str(v6).lower(),'--ez','dual',str(dual).lower())
 
 def provision():
     run('bash','lab/pki.sh',root)
@@ -76,6 +79,13 @@ def provision():
     (client/'game.grant').write_bytes(grant)
     (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
     profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+    if dual:
+        import shutil
+        shutil.copytree(server,servers[1])
+        extra=sign('authority',peer+f'routerx/game/1 udp 192.0.2.2:{port} {expiry}'.encode())
+        (servers[1]/'game.grant').write_bytes(extra)
+        adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/second.grant'",data=extra)
+        profile=f'routerx/android/2 {probe} {signer} {endpoint}:{port},192.0.2.2:{port} 10.123.191.2:49101,10.123.191.2:49102 relay.routerx.test {expiry}'
     (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
     for name in ['leaf.der','key.der','trust.der','authority.pub','catalog.pub','game.grant','mobile.signed']:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
@@ -83,7 +93,7 @@ def provision():
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
-    captures=pathlib.Path('android/screens') / ('ipv6' if v6 else 'ipv4')
+    captures=pathlib.Path('android/screens') / ('dual' if dual else 'ipv6' if v6 else 'ipv4')
     captures.mkdir(parents=True,exist_ok=True)
     (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
@@ -154,19 +164,19 @@ def verify():
     screen('Done',[app],True)
     screen('Disconnect',[app],True)
     wait_closed()
-    wait_released(5)
-    print("Data saver reserved only one authenticated connection without game traffic",flush=True)
+    wait_released(6 if dual else 5)
+    print("Data saver reserved one authenticated connection per destination without game traffic",flush=True)
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
-    adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
+    adb('shell','run-as',app,'mv','files/second.grant' if dual else 'files/mobile.signed','files/withdrawn')
     wait_closed()
-    wait_released(9)
+    wait_released(10 if dual else 9)
     screen('No valid profile for an installed game.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
 
 def wait_released(expected):
     for _ in range(25):
-        lines=(server/'relay-status').read_bytes().splitlines()
+        lines=[line for role in servers for line in (role/'relay-status').read_bytes().splitlines()]
         count=lines.count(b'authenticated UDP disconnect')
         if b'flow ended with error' in lines or count>expected:
             raise RuntimeError('Unexpected relay close result')
@@ -187,10 +197,10 @@ def wait_closed():
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
-if v6:
+if v6 or dual:
     for package in [probe,probe+'.other',app]:
         adb('uninstall',package)
-print("Qualifying per-app UDP",family,flush=True)
+print("Qualifying per-app UDP",family,len(servers),flush=True)
 provision()
 run('sudo','ip','netns','add','rxmobile')
 try:
@@ -203,8 +213,12 @@ try:
     run('sudo','ip','-n','rxmobile','addr','add',target+prefix,'dev','lo')
     # The origin exists only in rxmobile. Trap any direct attempt inside the CI VM.
     run('sudo','ip','route','add','blackhole',target+prefix)
-    worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
-                     sys.executable,'android/origin.py',server,target])
+    if dual:
+        run('sudo','ip','-n','rxmobile','addr','add','192.0.2.2/32','dev','lo')
+        run('sudo','ip','route','add','blackhole','192.0.2.2/32')
+    workers=[sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
+                       sys.executable,'android/origin.py',role,host]+(['dual'] if dual else []))
+             for role,host in zip(servers,[target,'192.0.2.2'])]
     try:
         verify()
     except Exception:
@@ -217,11 +231,14 @@ try:
             if item.get('package')==app and re.fullmatch(r'[0-9]+ / [0-9]+|Traffic confirmed|Waiting for game traffic|Inactive',item.get('text','')):
                 print('app:',item['text'],flush=True)
         raise
-    (server/'done').touch()
-    if worker.wait(timeout=12)!=0:
+    for role in servers:
+        (role/'done').touch()
+    if any(worker.wait(timeout=12)!=0 for worker in workers):
         raise RuntimeError("Origin did not verify per-app isolation")
 finally:
     for pid in run('sudo','ip','netns','pids','rxmobile').split():
         sp.run(['sudo','kill','-TERM',pid],check=False)
     run('sudo','ip','netns','del','rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+prefix],check=False)
+    if dual:
+        sp.run(['sudo','ip','route','del','blackhole','192.0.2.2/32'],check=False)
