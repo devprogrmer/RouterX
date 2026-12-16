@@ -1,0 +1,142 @@
+"""Live paid Android assignment on an isolated hosted runner."""
+import base64
+import hashlib
+import http.client
+import json
+import os
+import secrets
+import shutil
+import socket
+import ssl
+import subprocess as sp
+import time
+import atexit
+from pathlib import Path
+
+
+class Platform:
+    def __init__(self, root, signer):
+        if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('GITHUB_ACTIONS') != 'true':
+            raise RuntimeError('Hosted emulator required')
+        os.umask(0o077)
+        self.root = root
+        self.dir = root/'platform'
+        self.dir.mkdir(mode=0o700)
+        self.bin = Path('out/routerx-platform').resolve()
+        self.merchant = secrets.token_hex(32)
+        self.signer = signer
+        self.selector = dict(Game='match', Region='ci', Application=signer, Category='gameplay', Transport='udp')
+        for leaf in ('leaf.pem', 'key.pem', 'trust.der'):
+            shutil.copyfile(root/'server'/leaf, self.dir/leaf)
+        (self.dir/'database').write_text('host=/var/run/postgresql dbname=rx_android sslmode=disable')
+        self.run(self.bin, 'migrate', self.dir)
+        password = secrets.token_hex(32)
+        self.run(self.bin, 'bootstrap', self.dir, data=f'operator\n{password}\n'.encode())
+        self.keys()
+        self.routes()
+        self.server = sp.Popen([self.bin, '127.0.0.1:39502', self.dir])
+        atexit.register(self.close)
+        for _ in range(60):
+            if self.server.poll() is not None:
+                raise RuntimeError('Native platform exited')
+            try:
+                admin = self.request('login', dict(Name='operator', Password=password))
+                break
+            except ConnectionRefusedError:
+                time.sleep(.15)
+        else:
+            raise TimeoutError('Native Android platform did not start')
+        self.request('admin-plan', dict(Plan='standard', Days=30, Toman=175000, Seats=1, Available=True), admin)
+        player = dict(Name='mobile-player', Password=secrets.token_hex(32))
+        self.request('register', player)
+        session = self.request('login', player)
+        self.request('device', {}, session)
+        self.order = self.request('order', dict(Plan='standard'), session)['order']
+        self.settle('paid')
+        result = self.request('admission', dict(self.selector, Android=True, SecondCategory='voice'), session)
+        self.request('logout', {}, session)
+        # Deliver only the two relay grants to the host-side workers. Neither
+        # proof nor the signed mobile profile is staged on the emulator.
+        shutil.copytree(root/'server', root/'secondary')
+        for folder,field in [('server','Grant'),('secondary','SecondGrant')]:
+            (root/folder/'game.grant').write_bytes(base64.b64decode(result[field], validate=True))
+            shutil.copyfile(root/'client/authority.pub', root/folder/'authority.pub')
+        print('Native platform admitted two destinations on one paid Android seat', flush=True)
+
+    @staticmethod
+    def run(*args, data=None):
+        return sp.check_output(args, input=data, timeout=20)
+
+    def close(self):
+        if self.server.poll() is None:
+            self.server.terminate()
+            self.server.wait(timeout=10)
+
+    def keys(self):
+        for name in ('issuer', 'catalog', 'mobile', 'payment'):
+            key = self.root/(name+'.pem')
+            self.run('openssl','genpkey','-algorithm','ED25519','-out',key)
+            public = self.run('openssl','pkey','-in',key,'-pubout','-outform','DER')[-32:]
+            (self.dir/(name+'.pub')).write_bytes(public)
+            if name in ('issuer','mobile'):
+                seed = self.run('openssl','pkey','-in',key,'-outform','DER')[-32:]
+                (self.dir/(name+'.seed')).write_bytes(seed)
+        client = self.root/'client'
+        shutil.copyfile(self.dir/'mobile.pub', client/'catalog.pub')
+        shutil.copyfile(self.dir/'issuer.pub', client/'authority.pub')
+        shutil.copyfile(client/'trust.der', client/'platform-ca.der')
+        (client/'platform.addr').write_text('10.0.2.2:39502')
+        (client/'platform.name').write_text('relay.routerx.test')
+        (self.dir/'payment.merchant').write_text(self.merchant)
+
+    def routes(self):
+        def write(path, data):
+            path.write_text(json.dumps(data,separators=(',',':')))
+        def fingerprint(name):
+            return hashlib.sha256((self.root/name/'leaf.der').read_bytes()).hexdigest()
+        rules,bindings,mobile = [],[],[]
+        for i,category in enumerate(('gameplay','voice'),start=1):
+            rule = dict(self.selector, Category=category)
+            rules.append(dict(rule,Target=f'192.0.2.{i}:49100'))
+            relay = fingerprint('unrelated') if i==1 else secrets.token_hex(32)
+            bindings.append(dict(Relay=relay,Device=fingerprint('client'),Application=self.signer,
+                                 Game='match',Region='ci',Category=category,Transport='udp'))
+            mobile.append(dict(Relay=relay,Package='net.routerx.probe',Endpoint=f'10.123.191.2:{49100+i}',
+                               Name='relay.routerx.test'))
+        write(self.dir/'delivery.json',bindings)
+        write(self.dir/'mobile.json',mobile)
+        write(self.root/'input.json',dict(Version=1,Expires=int(time.time())+3600,Rules=rules))
+        seed = self.run('openssl','pkey','-in',self.root/'catalog.pem','-outform','DER')[-32:]
+        self.run('out/routerx-control','catalog',self.root/'input.json',self.dir/'catalog.pub',
+                 self.dir/'catalog.signed','--initial',data=seed)
+        (self.dir/'catalog.version').write_text('1')
+
+    def request(self, action, body, session=None):
+        name = 'relay.routerx.test'
+        ctx = ssl.create_default_context(cafile=str(self.root/'server.crt'))
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        ctx.load_cert_chain(self.root/'client/leaf.pem',self.root/'client/key.pem')
+        conn = http.client.HTTPSConnection(name,39502,context=ctx,timeout=5)
+        with socket.create_connection(('127.0.0.1',39502),timeout=5) as local:
+            conn.sock = ctx.wrap_socket(local,server_hostname=name)
+            headers = {'Content-Type':'application/json','X-RouterX':'1'}
+            if session:
+                headers['Cookie'] = session
+            try:
+                conn.request('POST','/v1/'+action,json.dumps(body),headers)
+                response = conn.getresponse()
+                data = response.read()
+                if response.status != 200:
+                    raise RuntimeError(f'{action} returned {response.status}')
+                if action=='login':
+                    return response.getheader('Set-Cookie').split(';',1)[0]
+                return json.loads(data)
+            finally:
+                conn.close()
+
+    def settle(self, state):
+        body = f'routerx/payment/1 {self.merchant} {state} {self.order} mobile-receipt 175000'.encode()
+        message = self.root/'statement'
+        message.write_bytes(body)
+        sig = self.run('openssl','pkeyutl','-sign','-rawin','-inkey',self.root/'payment.pem','-in',message)
+        self.run(self.bin,'payment',self.dir,data=body+sig)

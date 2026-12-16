@@ -40,12 +40,20 @@ class MainActivity : ComponentActivity() {
             var approval by remember { mutableStateOf<Pair<String,Boolean>?>(null) }
             val game = approval?.first
             val paired = approval?.second == true
+            var syncStatus by remember { mutableIntStateOf(2) }
+            var syncing by remember { mutableStateOf(false) }
             var refresh by remember { mutableIntStateOf(0) }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
             LaunchedEffect(refresh,phase) {
+                if (!running) {
+                    syncing=true
+                    syncStatus=withContext(Dispatchers.IO) { Signed.sync(applicationContext) }
+                    syncing=false
+                }
                 approval = withContext(Dispatchers.IO) {
-                    Signed.installed(applicationContext)?.split(' ')?.let { it[1] to (it[0]=="routerx/android/2") }
+                    if (!running && syncStatus<=0) null
+                    else Signed.installed(applicationContext)?.split(' ')?.let { it[1] to (it[0]=="routerx/android/2") }
                 }
             }
             fun connect() {
@@ -82,7 +90,7 @@ class MainActivity : ComponentActivity() {
                             }
                             RouteCard(phase,game,fa)
                             Measurements(fa)
-                            Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||game!=null,onClick={
+                            Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
@@ -90,10 +98,13 @@ class MainActivity : ComponentActivity() {
                                 onClick={ Session.refresh.set(true) },
                                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
                             ) { Text(tr("نوسازی مسیر","Refresh path")) }
-                            if (!running) OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                            if (!running) OutlinedButton(enabled=!syncing,onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                 Text(tr("بررسی دوباره","Check again"))
                             }
                             Text(when {
+                                syncing && !running -> tr("در حال دریافت پروفایل بازی…","Checking for a game profile…")
+                                !running && syncStatus<0 -> tr("دریافت پروفایل تأییدشده ممکن نشد.","Could not verify the current game profile.")
+                                !running && syncStatus==0 -> tr("برای این دستگاه اتصال فعالی ثبت نشده است.","No game session is assigned to this device.")
                                 paired -> tr("فقط دو مقصد تأییدشدهٔ بازی از تونل می‌گذرند.","Only the two approved game destinations use this tunnel.")
                                 game != null -> tr("فقط مقصد تأییدشدهٔ بازی از تونل می‌گذرد.","Only the approved game destination uses this tunnel.")
                                 else -> tr("برای اتصال، بازی باید پروفایل معتبر داشته باشد.","A verified game profile is required to connect.")

@@ -1,5 +1,6 @@
 //! JNI calls execute on a dedicated service thread. No JNIEnv or object escapes a call.
 mod flow;
+mod managed;
 use flow::Flow;
 use jni::{
     objects::{JObject, JString, JValue},
@@ -75,8 +76,21 @@ fn signed_route_count_and_scope() {
 }
 
 fn profile(dir: &Path) -> Result<String> {
-    use ring::signature::{UnparsedPublicKey, ED25519};
+    if dir.join("platform.addr").try_exists()? {
+        return managed::current(dir);
+    }
     let raw = fs::read(dir.join("mobile.signed"))?;
+    let first = fs::read(dir.join("game.grant"))?;
+    if raw.starts_with(b"routerx/android/2 ") {
+        let second = fs::read(dir.join("second.grant"))?;
+        profile_bytes(dir, &raw, &[&first, &second])
+    } else {
+        profile_bytes(dir, &raw, &[&first])
+    }
+}
+
+fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
+    use ring::signature::{UnparsedPublicKey, ED25519};
     if !(65..=2048).contains(&raw.len()) {
         return Err("profile length".into());
     }
@@ -96,8 +110,11 @@ fn profile(dir: &Path) -> Result<String> {
         .map_err(|_| "authority")?;
     let cert = fs::read(dir.join("leaf.der"))?;
     let peer = ring::digest::digest(&ring::digest::SHA256, &cert);
-    for ((game, _), file) in destinations.iter().zip(["game.grant", "second.grant"]) {
-        let grant = Grant::verify(&fs::read(dir.join(file))?, &authority, now).ok_or("grant")?;
+    if destinations.len() != proofs.len() {
+        return Err("proof count".into());
+    }
+    for ((game, _), proof) in destinations.iter().zip(proofs) {
+        let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
         if !grant.accepts(Kind::Udp, *game, peer.as_ref().try_into()?, now) {
             return Err("scope".into());
         }
@@ -117,6 +134,21 @@ pub extern "system" fn Java_net_routerx_mobile_Signed_profile(
         Some(env.new_string(data).ok()?.into_raw())
     }));
     result.ok().flatten().unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_net_routerx_mobile_Signed_refresh(
+    mut env: JNIEnv,
+    _object: JObject,
+    dir: JString,
+) -> jint {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let path: String = env.get_string(&dir).ok()?.into();
+        managed::refresh(Path::new(&path)).ok()
+    }))
+    .ok()
+    .flatten()
+    .unwrap_or(-1)
 }
 
 // Each local UDP source port owns a separate authenticated QUIC connection.

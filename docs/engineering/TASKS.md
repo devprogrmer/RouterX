@@ -124,3 +124,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-10 require the paid forwarding harness in transport source comparison and application sources for assurance. Validate the exact native release manifest bytes and document managed admission in the disabled operations kit.
 - M5-31 passed 49850443621. M7-10 passed 49851301388, with SEC-2 explicitly unresolved. Continue client enrollment, live profile retrieval, renewal and field prerequisites listed in QUALIFICATION.md.
 - M5-32 implement authenticated Android profile retrieval with atomic paired delivery, no extra seat and withdrawal on device, account, subscription or catalog changes.
+- M4-14 retrieve a managed Android profile over mutually authenticated HTTPS, revalidate before connection and observe withdrawal while forwarding. Exercise a paid two-destination game in the hosted emulator without provisioning game grants on the phone.

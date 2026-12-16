@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M5-32",
+  "active_task": "M4-14",
   "branch": "main",
-  "current": "Bind signed Android profile retrieval to an active admission and existing device certificate. Keep the two ordered grants in a single response.",
-  "next_action": "Check PostgreSQL, real TLS checkout and withdrawal. Connect the native client to the verified endpoint.",
-  "last_test": "d031d21 inventory 49851301388 passed. Source advisory gate SEC-2 open.",
+  "current": "Retrieve paid Android assignments via pinned TLS and device authentication. Keep the signed bundle in process memory and check withdrawal during play.",
+  "next_action": "Run the emulator against the native platform and PostgreSQL. Verify two destinations, certificate binding, absence of profile files and teardown after signed reversal.",
+  "last_test": "67abf2d passed PostgreSQL and portal steps in 49854065071. Installed Linux checkout pending. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

@@ -17,6 +17,16 @@ object Signed {
     init { System.loadLibrary("routerx_mobile") }
     private external fun profile(path: String): String?
 
+    private external fun refresh(path: String): Int
+
+    // Fetches never block the UI or the forwarding loop. A configured phone
+    // must reach the platform for a new session. An active session can only
+    // continue through a temporary outage to its original signed expiry.
+    fun sync(context: Context): Int {
+        if (!File(context.filesDir,"platform.addr").exists()) return 2
+        return runCatching { refresh(context.filesDir.absolutePath) }.getOrDefault(-1)
+    }
+
     fun installed(context: Context): String? = runCatching {
         val text = profile(context.filesDir.absolutePath) ?: return null
         val parts = text.split(' ')
@@ -52,6 +62,7 @@ class GameService : VpnService() {
         }
     }
 
+    private val watch = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
     private var lastCheck = 0L
     private external fun forward(dir: String, text: String): Int
 
@@ -80,7 +91,12 @@ class GameService : VpnService() {
         Session.phase = Phase.Connecting
         Thread({
             val result = runCatching {
+                val state = Signed.sync(this)
+                check(state > 0)
                 approved = requireNotNull(Signed.installed(this))
+                if (state == 1) watch.scheduleWithFixedDelay({
+                    if (active.get() && !stopping.get()) Signed.sync(this)
+                }, 12L, 12L, java.util.concurrent.TimeUnit.SECONDS)
                 check(prepare(this) == null)
                 forward(filesDir.absolutePath, approved)
             }.getOrDefault(-1)
@@ -149,6 +165,7 @@ class GameService : VpnService() {
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
+        watch.shutdownNow()
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         Session.traffic = null
         if (registered) connectivity.unregisterNetworkCallback(changes)

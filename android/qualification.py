@@ -72,22 +72,23 @@ def provision():
     signer=re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})',info).group(1)
     for path in [apk,apk.replace('allowed','excluded'),'android/app/build/outputs/apk/debug/app-debug.apk']:
         adb('install','-r',path)
-    expiry=int(time.time())+270
-    peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
-    grant=sign('authority',peer+f'routerx/game/1 udp {endpoint}:{port} {expiry}'.encode())
-    (server/'game.grant').write_bytes(grant)
-    (client/'game.grant').write_bytes(grant)
-    (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
-    profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+    global platform
+    inputs=['leaf.der','key.der','trust.der','authority.pub','catalog.pub']
     if dual:
-        import shutil
-        shutil.copytree(server,servers[1])
-        extra=sign('authority',peer+f'routerx/game/1 udp 192.0.2.2:{port} {expiry}'.encode())
-        (servers[1]/'game.grant').write_bytes(extra)
-        adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/second.grant'",data=extra)
-        profile=f'routerx/android/2 {probe} {signer} {endpoint}:{port},192.0.2.2:{port} 10.123.191.2:49101,10.123.191.2:49102 relay.routerx.test {expiry}'
-    (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
-    for name in ['leaf.der','key.der','trust.der','authority.pub','catalog.pub','game.grant','mobile.signed']:
+        from paid import Platform
+        platform=Platform(root,signer)
+        inputs+=['platform.addr','platform.name','platform-ca.der']
+    else:
+        expiry=int(time.time())+270
+        peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
+        grant=sign('authority',peer+f'routerx/game/1 udp {endpoint}:{port} {expiry}'.encode())
+        (server/'game.grant').write_bytes(grant)
+        (client/'game.grant').write_bytes(grant)
+        (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
+        profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+        (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
+        inputs+=['game.grant','mobile.signed']
+    for name in inputs:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
 
 def verify():
@@ -173,10 +174,18 @@ def verify():
     print("Data saver reserved one authenticated connection per destination without game traffic",flush=True)
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
-    adb('shell','run-as',app,'mv','files/second.grant' if dual else 'files/mobile.signed','files/withdrawn')
+    if dual:
+        if any(name in adb('shell','run-as',app,'ls','files').splitlines() for name in ['second.grant','game.grant','mobile.signed']):
+            raise RuntimeError("Managed profile written to disk")
+        platform.settle('reversed')
+        print("Signed reversal submitted, waiting for device withdrawal",flush=True)
+    else:
+        adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
     wait_closed()
     wait_released(10 if dual else 9)
     screen('No valid profile for an installed game.',[app])
+    if dual:
+        screen('No game session is assigned to this device.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
 
 def wait_released(expected):

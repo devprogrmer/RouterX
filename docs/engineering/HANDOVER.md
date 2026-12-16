@@ -1,7 +1,7 @@
-# Handover · main · M5-32
+# Handover · main · M4-14
 
-Bind signed Android profile retrieval to an active admission and existing device certificate. Keep the two ordered grants in a single response.
+Retrieve paid Android assignments via pinned TLS and device authentication. Keep the signed bundle in process memory and check withdrawal during play.
 
-Next: Check PostgreSQL, real TLS checkout and withdrawal. Connect the native client to the verified endpoint.
+Next: Run the emulator against the native platform and PostgreSQL. Verify two destinations, certificate binding, absence of profile files and teardown after signed reversal.
 
-d031d21 inventory 49851301388 passed. Source advisory gate SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+67abf2d passed PostgreSQL and portal steps in 49854065071. Installed Linux checkout pending. SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
