@@ -148,7 +148,13 @@ def provision(args, env):
             raise RuntimeError("Failed upgrade did not restore Grafana and stop the rollout")
         for name,path in managed.items():
             if sp.check_output(["sudo","cat",path])!=(Path("monitoring")/name).read_bytes():
-                raise RuntimeError("Dashboard rollback left a changed file")
+                raise RuntimeError("Dashboard rollback left changed bytes in "+name)
+        recovered = service_pid()
+        log = sp.check_output(command,text=True)
+        if "changed=0 " not in log or recovered!=service_pid():
+            raise RuntimeError("Recovered deployment was not repeatable")
+        if list(Path("/run").glob("routerx-monitor-*")):
+            raise RuntimeError("Unexpected staging directory after recovery")
         print("Forced restart failure restored three files, recovered native Grafana and stopped rollout")
         yield
     finally:

@@ -52,13 +52,24 @@
         (not previous.stat.isreg or previous.stat.nlink != 1 or previous.stat.uid != 0 or
          previous.stat.gr_name != 'grafana' or previous.stat.mode != '0640' or
          previous.stat.size > 1048576)
-    - name: Save prior configuration in memory for this deployment only
-      ansible.builtin.slurp:
+    - name: Reserve a private staging directory on this machine
+      ansible.builtin.tempfile:
+        path: /run
+        state: directory
+        prefix: routerx-monitor-
+      register: snapshot
+      changed_when: false
+    - name: Preserve exact prior bytes without converting JSON through templates
+      ansible.builtin.copy:
+        remote_src: true
         src: "{{ item.item.dest }}"
+        dest: "{{ snapshot.path }}/{{ item.item.src }}"
+        mode: preserve
       loop: "{{ previous.results }}"
       when: item.stat.exists
-      register: snapshot
+      changed_when: false
       no_log: true
+      diff: false
     - name: Activate the new monitoring configuration
       block:
         - name: Publish reviewed Grafana provisioning files
@@ -90,13 +101,14 @@
       rescue:
         - name: Restore previously managed files
           ansible.builtin.copy:
-            content: "{{ item.content | b64decode }}"
-            dest: "{{ item.source }}"
+            remote_src: true
+            src: "{{ snapshot.path }}/{{ item.item.src }}"
+            dest: "{{ item.item.dest }}"
             owner: root
             group: grafana
-            mode: '0640'
-          loop: "{{ snapshot.results }}"
-          when: item.content is defined
+            mode: preserve
+          loop: "{{ previous.results }}"
+          when: item.stat.exists
           no_log: true
           diff: false
         - name: Remove only new files at previously absent managed paths
@@ -120,6 +132,16 @@
           retries: 20
           delay: 2
           until: restored.status == 200 and restored.json.database == 'ok'
+        - name: Remove recovery directory after successful restoration
+          ansible.builtin.file:
+            path: "{{ snapshot.path }}"
+            state: absent
+          changed_when: false
         - name: Stop rollout after recovery
           ansible.builtin.fail:
             msg: RouterX monitoring deployment failed and the prior files were restored
+    - name: Remove recovery directory after successful activation
+      ansible.builtin.file:
+        path: "{{ snapshot.path }}"
+        state: absent
+      changed_when: false
