@@ -18,6 +18,8 @@ object Signed {
     private external fun profile(path: String): String?
 
     private external fun refresh(path: String): Int
+    external fun reference(): String?
+    external fun release(path: String, tag: String): Int
 
     // Fetches never block the UI or the forwarding loop. A configured phone
     // must reach the platform for a new session. An active session can only

@@ -151,6 +151,34 @@ pub extern "system" fn Java_net_routerx_mobile_Signed_refresh(
     .unwrap_or(-1)
 }
 
+#[no_mangle]
+pub extern "system" fn Java_net_routerx_mobile_Signed_reference(
+    env: JNIEnv,
+    _object: JObject,
+) -> jstring {
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        Some(env.new_string(managed::reference()?).ok()?.into_raw())
+    }));
+    result.ok().flatten().unwrap_or(std::ptr::null_mut())
+}
+
+#[no_mangle]
+pub extern "system" fn Java_net_routerx_mobile_Signed_release(
+    mut env: JNIEnv,
+    _object: JObject,
+    dir: JString,
+    tag: JString,
+) -> jint {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let path: String = env.get_string(&dir).ok()?.into();
+        let reference: String = env.get_string(&tag).ok()?.into();
+        managed::release(Path::new(&path), &reference).ok()
+    }))
+    .ok()
+    .flatten()
+    .unwrap_or(-1)
+}
+
 // Each local UDP source port owns a separate authenticated QUIC connection.
 // All connections share the one protected endpoint, including during rebind.
 const SLOTS: usize = 4;

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,18 +44,25 @@ class MainActivity : ComponentActivity() {
             var syncStatus by remember { mutableIntStateOf(2) }
             var syncing by remember { mutableStateOf(false) }
             var refresh by remember { mutableIntStateOf(0) }
+            val scope = rememberCoroutineScope()
+            var reservation by remember { mutableStateOf<String?>(null) }
+            var confirming by remember { mutableStateOf<String?>(null) }
+            var releaseFailed by remember { mutableStateOf(false) }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
             LaunchedEffect(refresh,phase) {
                 if (!running) {
                     syncing=true
+                    confirming=null
+                    reservation=null
                     syncStatus=withContext(Dispatchers.IO) { Signed.sync(applicationContext) }
-                    syncing=false
+                    if (syncStatus==1) reservation=Signed.reference()
                 }
                 approval = withContext(Dispatchers.IO) {
                     if (!running && syncStatus<=0) null
                     else Signed.installed(applicationContext)?.split(' ')?.let { it[1] to (it[0]=="routerx/android/2") }
                 }
+                syncing=false
             }
             fun connect() {
                 startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START))
@@ -69,6 +77,28 @@ class MainActivity : ComponentActivity() {
                     else darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12),
                         surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
                 MaterialTheme(colorScheme=colors) {
+                    val selected=confirming
+                    if (selected!=null && selected==reservation && !running && !syncing) {
+                        AlertDialog(
+                            onDismissRequest={confirming=null},
+                            title={Text(tr("آزاد کردن ظرفیت بازی؟","Release this seat?"))},
+                            text={Text(tr("مسیرهای این بازی بسته می‌شوند. برای بازی دوباره باید اتصال جدیدی درخواست کنید. اشتراک شما باقی می‌ماند.",
+                                "This ends the game reservation. You will need a new assignment to play again. Your subscription stays active."))},
+                            dismissButton={TextButton(onClick={confirming=null}) { Text(tr("انصراف","Cancel")) }},
+                            confirmButton={TextButton(onClick={
+                                confirming=null
+                                syncing=true
+                                releaseFailed=false
+                                scope.launch {
+                                    val result=withContext(Dispatchers.IO) {
+                                        runCatching { Signed.release(applicationContext.filesDir.absolutePath,selected) }.getOrDefault(-1)
+                                    }
+                                    releaseFailed=result!=1
+                                    refresh++
+                                }
+                            }) { Text(tr("تأیید آزادسازی","Confirm release")) }}
+                        )
+                    }
                     if(details) Details(fa,light,slow,paired,
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
@@ -98,9 +128,18 @@ class MainActivity : ComponentActivity() {
                                 onClick={ Session.refresh.set(true) },
                                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
                             ) { Text(tr("نوسازی مسیر","Refresh path")) }
-                            if (!running) OutlinedButton(enabled=!syncing,onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-                                Text(tr("بررسی دوباره","Check again"))
+                            if (!running) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(enabled=!syncing,onClick={releaseFailed=false;refresh++},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                    Text(tr("بررسی دوباره","Check again"))
+                                }
+                                if (reservation!=null) TextButton(enabled=!syncing,onClick={confirming=reservation},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                    Text(tr("آزادسازی ظرفیت","Release seat"))
+                                }
                             }
+                            if (!running && releaseFailed && !syncing) Text(
+                                tr("آزادسازی تأیید نشد. وضعیت اتصال را دوباره بررسی کنید.","Release was not confirmed. Check the current assignment again."),
+                                color=MaterialTheme.colorScheme.error
+                            )
                             Text(when {
                                 syncing && !running -> tr("در حال دریافت پروفایل بازی…","Checking for a game profile…")
                                 !running && syncStatus<0 -> tr("دریافت پروفایل تأییدشده ممکن نشد.","Could not verify the current game profile.")

@@ -10,7 +10,12 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use std::{fs, str};
 
-static CURRENT: Mutex<Option<Vec<u8>>> = Mutex::new(None);
+struct Assignment {
+    data: Vec<u8>,
+    tag: Option<String>,
+}
+
+static CURRENT: Mutex<Option<Assignment>> = Mutex::new(None);
 static FETCH: Mutex<()> = Mutex::new(());
 const LIMIT: usize = 10 + 2048 + 384 * 2;
 
@@ -32,7 +37,8 @@ fn unpack(dir: &Path, data: &[u8]) -> Result<String> {
 
 pub fn current(dir: &Path) -> Result<String> {
     let saved = CURRENT.lock().map_err(|_| "assignment unavailable")?;
-    unpack(dir, saved.as_deref().ok_or("no current assignment")?)
+    let assignment = saved.as_ref().ok_or("no current assignment")?;
+    unpack(dir, &assignment.data)
 }
 
 // Only the fixed-length, identity-encoded response produced by the native
@@ -65,7 +71,29 @@ fn header(raw: &[u8]) -> Result<Option<usize>> {
     Ok(size)
 }
 
-fn download(dir: &Path) -> Result<Option<Vec<u8>>> {
+fn reservation(raw: &[u8]) -> Result<Option<String>> {
+    let mut tag = None;
+    for line in str::from_utf8(raw)?.split("\r\n").skip(1) {
+        let (key, value) = line.split_once(':').ok_or("header")?;
+        if !key.eq_ignore_ascii_case("etag") {
+            continue;
+        }
+        let value = value.trim();
+        let valid = value.len() == 66
+            && value.starts_with('"')
+            && value.ends_with('"')
+            && value[1..65]
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+        if !valid || tag.is_some() {
+            return Err("invalid reservation".into());
+        }
+        tag = Some(value.to_owned());
+    }
+    Ok(tag)
+}
+
+fn exchange(dir: &Path, release: Option<&str>) -> Result<Option<Assignment>> {
     let address = fs::read_to_string(dir.join("platform.addr"))?;
     let addr: SocketAddr = address.trim().parse()?;
     let name = fs::read_to_string(dir.join("platform.name"))?;
@@ -90,8 +118,12 @@ fn download(dir: &Path) -> Result<Option<Vec<u8>>> {
     let mut tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;
     tcp.set_read_timeout(Some(Duration::from_secs(3)))?;
     tcp.set_write_timeout(Some(Duration::from_secs(3)))?;
+    let (method, extra) = match release {
+        Some(tag) => ("DELETE", format!("X-RouterX: 1\r\nIf-Match: {tag}\r\n")),
+        None => ("GET", String::new()),
+    };
     let request = format!(
-        "GET /v1/mobile-profile HTTP/1.1\r\nHost: {host}:{}\r\nConnection: close\r\n\r\n",
+        "{method} /v1/mobile-profile HTTP/1.1\r\nHost: {host}:{}\r\n{extra}Connection: close\r\n\r\n",
         addr.port()
     );
     let mut stream = Stream::new(&mut conn, &mut tcp);
@@ -109,12 +141,21 @@ fn download(dir: &Path) -> Result<Option<Vec<u8>>> {
             if i > 4096 {
                 break;
             }
+            if release.is_some() {
+                if data.starts_with(b"HTTP/1.1 204 No Content\r\n") && data.len() == i + 4 {
+                    return Ok(None);
+                }
+                return Err("release unconfirmed".into());
+            }
             let Some(len) = header(&data[..i])? else {
                 return Ok(None);
             };
             let end = i + 4 + len;
             if data.len() == end {
-                return Ok(Some(data.split_off(i + 4)));
+                return Ok(Some(Assignment {
+                    tag: reservation(&data[..i])?,
+                    data: data.split_off(i + 4),
+                }));
             }
             if data.len() > end {
                 break;
@@ -128,13 +169,40 @@ fn download(dir: &Path) -> Result<Option<Vec<u8>>> {
 
 pub fn refresh(dir: &Path) -> Result<i32> {
     let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
-    let next = download(dir)?;
+    let next = exchange(dir, None)?;
     if let Some(bytes) = &next {
-        unpack(dir, bytes)?;
+        unpack(dir, &bytes.data)?;
     }
     let status = i32::from(next.is_some());
     *CURRENT.lock().map_err(|_| "assignment unavailable")? = next;
     Ok(status)
+}
+
+pub fn reference() -> Option<String> {
+    CURRENT.lock().ok()?.as_ref()?.tag.clone()
+}
+
+pub fn release(dir: &Path, tag: &str) -> Result<i32> {
+    let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
+    // Only the validated tag from the current HTTPS response can go on the wire.
+    if reference().as_deref() != Some(tag) {
+        return Err("assignment changed".into());
+    }
+    exchange(dir, Some(tag))?;
+    *CURRENT.lock().map_err(|_| "assignment unavailable")? = None;
+    Ok(1)
+}
+
+#[test]
+fn reservation_contract() {
+    let tag = format!("\"{}\"", "a".repeat(64));
+    let single = format!("HTTP/1.1 200 OK\r\nETag: {tag}");
+    assert_eq!(reservation(single.as_bytes()).unwrap(), Some(tag.clone()));
+    assert_eq!(reservation(b"HTTP/1.1 200 OK").unwrap(), None);
+    let twice = format!("{single}\r\netag: {tag}");
+    assert!(reservation(twice.as_bytes()).is_err());
+    assert!(reservation(b"HTTP/1.1 200 OK\r\nETag: *").is_err());
+    assert!(reservation(single.to_uppercase().as_bytes()).is_err());
 }
 
 #[test]

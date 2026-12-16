@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-13",
+  "active_task": "M4-15",
   "branch": "main",
-  "current": "Archived 85d1e73 with exact client, service and dashboard inputs. The engineering downloads are unsigned. Public release and final field testing remain blocked.",
-  "next_action": "Continue Android device admission, identity protection and session renewal with the managed platform. Keep signed Windows interception and external field qualification open.",
-  "last_test": "Inventory 49871247288 passed eleven checks and validated the operations kit. Assurance 49871248232 passed history and the Windows target. SEC-2 still blocks the full advisory gate.",
+  "current": "Release an exact paid mobile reservation from an enrolled phone without revoking its identity. Distinguish disconnect from confirmed seat release.",
+  "next_action": "Check stale requests, withdrawal of both relay deliveries, cancellation and fresh admission on the same seat through the hosted emulator.",
+  "last_test": "85d1e73 archived in d411a6e. SEC-2 open after 49871248232.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

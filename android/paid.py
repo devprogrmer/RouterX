@@ -53,11 +53,19 @@ class Platform:
         self.request('device', {}, session)
         self.order = self.request('order', dict(Plan='standard'), session)['order']
         self.settle('paid')
+        self.player = player
+        self.admit(session)
+
+    def admit(self, session=None):
+        if session is None:
+            session = self.request('login', self.player)
         result = self.request('admission', dict(self.selector, Android=True, SecondCategory='voice'), session)
         self.request('logout', {}, session)
+        root = self.root
         # Deliver only the two relay grants to the host-side workers. Neither
         # proof nor the signed mobile profile is staged on the emulator.
-        shutil.copytree(root/'server', root/'secondary')
+        if not (root/'secondary').exists():
+            shutil.copytree(root/'server', root/'secondary')
         for folder,field in [('server','Grant'),('secondary','SecondGrant')]:
             (root/folder/'game.grant').write_bytes(base64.b64decode(result[field], validate=True))
             shutil.copyfile(root/'client/authority.pub', root/folder/'authority.pub')

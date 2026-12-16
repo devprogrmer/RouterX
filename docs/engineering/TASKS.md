@@ -135,3 +135,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6-20 guard managed file ownership and add automatic rollback of dashboard provisioning after failed activation. Exercise a failed restart with all three files changed and require the old dashboard to answer all queries.
 - M2-20 passed 49870005884. M6-20 passed 49870753075. M7-13 package the revised operations guide, Windows timeline instructions and verified recovery playbook with matching evidence.
 - M7-13 passed inventory 49871247288. Keep SEC-2 and the field readiness criteria in QUALIFICATION.md open.
+- M4-15 implement and verify certificate-bound seat release in the Android application. Reject stale, duplicated, cross-device and browser requests and audit exactly one release.

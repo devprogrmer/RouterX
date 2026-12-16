@@ -241,6 +241,7 @@ func TestNativeAdmission(t *testing.T){
    if recorder.Code!=204 || recorder.Body.Len()!=0{t.Fatal("mobile withdrawal failed")}
    return
   }
+  if recorder.Header().Get("ETag")!=`"`+hex.EncodeToString(digest(want.Lease.ID))+`"`{t.Fatal("incorrect reservation tag")}
   expected:=[]byte("RXM1")
   for _,part:=range [][]byte{want.Mobile,want.Grant,want.SecondGrant}{expected=binary.BigEndian.AppendUint16(expected,uint16(len(part)))}
   for _,part:=range [][]byte{want.Mobile,want.Grant,want.SecondGrant}{expected=append(expected,part...)}
@@ -285,6 +286,41 @@ func TestNativeAdmission(t *testing.T){
  mobileFetch(&lastSeat)
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind IN ('reservation_ended','operator_ended_reservation')",subject).Scan(&count))
  if count!=2{t.Fatal("reservation release audit mismatch")}
+ endMobile:=func(cert *x509.Certificate,tags []string,origin string,want int){
+    t.Helper()
+    req:=httptest.NewRequest(http.MethodDelete,"https://platform.invalid/v1/mobile-profile",nil)
+    if cert!=nil{
+        req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
+    }
+    req.Header.Set("X-RouterX","1")
+    req.Header.Set("Origin",origin)
+    for _,v:=range tags{req.Header.Add("If-Match",v)}
+    rec:=httptest.NewRecorder()
+    restarted.Handler().ServeHTTP(rec,req)
+    if rec.Code!=want || rec.Body.Len()!=0 || rec.Header().Get("Cache-Control")!="no-store"{
+        t.Fatalf("unexpected device release status %d, want %d",rec.Code,want)
+    }
+ }
+ tag:=`"`+hex.EncodeToString(digest(lastSeat.Lease.ID))+`"`
+ endMobile(nil,[]string{tag},"",403)
+ endMobile(leaf,nil,"",403)
+ endMobile(leaf,[]string{"*"},"",403)
+ endMobile(leaf,[]string{tag,tag},"",403)
+ endMobile(leaf,[]string{tag},"https://other.invalid",403)
+ endMobile(&x509.Certificate{Raw:[]byte("game-relay")},[]string{tag},"",403)
+ endMobile(&x509.Certificate{Raw:[]byte("other-player")},[]string{tag},"",412)
+ endMobile(leaf,[]string{`"`+firstID+`"`},"",412)
+ checkPair(lastSeat.Grant,lastSeat.SecondGrant)
+ endMobile(leaf,[]string{tag},"",204)
+ endMobile(leaf,[]string{tag},"",412)
+ checkPair(nil,nil)
+ mobileFetch(nil)
+ fresh,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
+ endMobile(leaf,[]string{tag},"",412)
+ checkPair(fresh.Grant,fresh.SecondGrant)
+ mobileFetch(&fresh)
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_seat_released'",subject).Scan(&count))
+ if count!=1{t.Fatal("mobile release audit mismatch")}
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
  checkPair(nil,nil)
  mobileFetch(nil)

@@ -216,6 +216,24 @@ if v6 or dual:
         adb('uninstall',package)
 print("Qualifying per-app UDP",family,len(servers),flush=True)
 provision()
+if dual:
+    # Observe a real device-owned release before starting either relay.
+    # A new admission on the same single-seat plan must succeed.
+    start(app,'.MainActivity')
+    screen('English',[app],True)
+    screen(probe,[app])
+    screen('Release seat',[app],True)
+    screen('Release this seat?',[app])
+    screen('Cancel',[app],True)
+    screen(probe,[app])
+    screen('Release seat',[app],True)
+    screen('Confirm release',[app],True)
+    screen('No game session is assigned to this device.',[app])
+    screen('فارسی',[app],True)
+    screen('English',[app])
+    adb('shell','am','force-stop',app)
+    platform.admit()
+    print('Android cancellation retained the seat, confirmed release permitted fresh paid admission',flush=True)
 run('sudo','ip','netns','add','rxmobile')
 try:
     run('sudo','ip','link','add','rxemhost','type','veth','peer','name','rxorigin','netns','rxmobile')

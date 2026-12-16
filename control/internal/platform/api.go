@@ -60,6 +60,7 @@ func (s *Store) Handler() http.Handler {
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
  mux.HandleFunc("GET /v1/mobile-profile",s.deliverMobile)
+ mux.HandleFunc("DELETE /v1/mobile-profile",s.releaseMobile)
  mux.HandleFunc("GET /v1/relay-grant",s.deliverGrant)
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/admin-catalog",s.uploadCatalog)

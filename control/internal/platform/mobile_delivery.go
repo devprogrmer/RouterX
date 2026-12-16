@@ -6,6 +6,7 @@ import (
     "crypto/sha256"
     "database/sql"
     "encoding/binary"
+    "encoding/hex"
     "errors"
     "net/http"
     "strconv"
@@ -48,10 +49,10 @@ func (s *Store) deliverMobile(w http.ResponseWriter,r *http.Request){
     }
     ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
     defer cancel()
-    var signed []byte
+    var signed,reference []byte
     var relays,bindings,proofs [2][]byte
     // One database snapshot prevents mixing halves of different sessions.
-    err:=s.db.QueryRowContext(ctx,`SELECT p.profile,p.first_relay,x.binding,x.proof,
+    err:=s.db.QueryRowContext(ctx,`SELECT sha256(convert_to(l.id,'UTF8')),p.profile,p.first_relay,x.binding,x.proof,
         p.second_relay,y.binding,y.proof FROM rx_mobile_profiles p
         JOIN rx_leases l ON l.id=p.lease AND l.device=p.device
         JOIN rx_devices d ON d.fingerprint=l.device AND d.account=l.account
@@ -63,7 +64,7 @@ func (s *Store) deliverMobile(w http.ResponseWriter,r *http.Request){
         WHERE p.device=$1 AND c.authority=$2 AND NOT d.revoked AND NOT a.blocked
         AND (p.second_relay IS NULL OR y.relay IS NOT NULL)
         AND least(c.expires,l.expires,a.active_until)>clock_timestamp()`,device[:],[]byte(v.root)).
-        Scan(&signed,&relays[0],&bindings[0],&proofs[0],&relays[1],&bindings[1],&proofs[1])
+        Scan(&reference,&signed,&relays[0],&bindings[0],&proofs[0],&relays[1],&bindings[1],&proofs[1])
     if err!=nil{
         if errors.Is(err,sql.ErrNoRows){w.WriteHeader(http.StatusNoContent)}else{w.WriteHeader(http.StatusServiceUnavailable)}
         return
@@ -90,7 +91,58 @@ func (s *Store) deliverMobile(w http.ResponseWriter,r *http.Request){
     out=append(out,signed...)
     out=append(out,proofs[0]...)
     out=append(out,proofs[1]...)
+    w.Header().Set("ETag",`"`+hex.EncodeToString(reference)+`"`)
     w.Header().Set("Content-Type","application/octet-stream")
     w.Header().Set("Content-Length",strconv.Itoa(len(out)))
     w.Write(out)
+}
+
+// Only this enrolled device may release this exact reservation. Hash the
+// random lease identifier instead of the signed profile, since two admissions
+// within one second can produce identical signed bytes.
+func (s *Store) releaseMobile(w http.ResponseWriter, r *http.Request) {
+    w.Header().Set("Cache-Control", "no-store")
+    v := s.issuer
+    if v == nil || v.mobile == nil || r.Method != http.MethodDelete ||
+        r.TLS == nil || len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0 ||
+        r.URL.RawQuery!="" || r.ContentLength!=0 || len(r.TransferEncoding)!=0 ||
+        r.Header.Get("X-RouterX")!="1" || r.Header.Get("Origin")!="" || r.Header.Get("Cookie")!="" {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    device := sha256.Sum256(r.TLS.PeerCertificates[0].Raw)
+    tags := r.Header.Values("If-Match")
+    if _,relay := v.delivery[device]; relay || device==s.observation.fingerprint ||
+        len(tags)!=1 || len(tags[0])!=66 || tags[0][0]!='"' || tags[0][65]!='"' {
+        w.WriteHeader(http.StatusForbidden)
+        return
+    }
+    ref,err := deliveryID(tags[0][1:65])
+    if err!=nil { w.WriteHeader(http.StatusForbidden); return }
+    ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
+    defer cancel()
+    err=s.transaction(ctx,func(tx *sql.Tx) error {
+        // Match the account-first lock order of admission and revocation.
+        var id int64
+        err:=tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE NOT blocked
+           AND id=(SELECT account FROM rx_devices WHERE fingerprint=$1 AND NOT revoked)
+           FOR UPDATE`,device[:]).Scan(&id)
+        if err!=nil {return err}
+        err=tx.QueryRowContext(ctx,`UPDATE rx_leases l SET expires=clock_timestamp()
+            FROM rx_mobile_profiles p,rx_devices d
+            WHERE l.device=$1 AND l.account=$2 AND l.expires>clock_timestamp()
+            AND p.device=l.device AND p.lease=l.id
+            AND d.fingerprint=l.device AND d.account=l.account AND NOT d.revoked
+            AND sha256(convert_to(l.id,'UTF8'))=$3 RETURNING l.account`, device[:],id,ref[:]).Scan(&id)
+        if err!=nil{return err}
+        return audit(ctx,tx,id,id,"mobile_seat_released")
+    })
+    switch {
+    case errors.Is(err,sql.ErrNoRows):
+        w.WriteHeader(http.StatusPreconditionFailed)
+    case err!=nil:
+        w.WriteHeader(http.StatusServiceUnavailable)
+    default:
+        w.WriteHeader(http.StatusNoContent)
+    }
 }

@@ -1,7 +1,7 @@
-# Handover · main · M7-13
+# Handover · main · M4-15
 
-Archived 85d1e73 with exact client, service and dashboard inputs. The engineering downloads are unsigned. Public release and final field testing remain blocked.
+Release an exact paid mobile reservation from an enrolled phone without revoking its identity. Distinguish disconnect from confirmed seat release.
 
-Next step — Continue Android device admission, identity protection and session renewal with the managed platform. Keep signed Windows interception and external field qualification open.
+Next step — Check stale requests, withdrawal of both relay deliveries, cancellation and fresh admission on the same seat through the hosted emulator.
 
-Inventory 49871247288 passed eleven checks and validated the operations kit. Assurance 49871248232 passed history and the Windows target. SEC-2 still blocks the full advisory gate. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+85d1e73 archived in d411a6e. SEC-2 open after 49871248232. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
