@@ -37,6 +37,22 @@ sync_node(){
 must_reject(){
   if run_installer "$@"; then echo "accepted invalid deployment"; exit 1; fi
 }
+verify_source(){
+  "$installer" verify-bundle "$1" "$work/pub" "$2"
+}
+verify_source "$work/good" "$GITHUB_SHA"
+if verify_source "$work/good" 0000000000000000000000000000000000000000; then exit 1;fi
+cp -r "$work/good" "$work/preflight"
+printf x >> "$work/preflight/routerx-link"
+if verify_source "$work/preflight" "$GITHUB_SHA";then exit 1;fi
+cp "$work/good/routerx-link" "$work/preflight/"
+ln -s "$work/good/routerx-link" "$work/preflight/extra"
+if verify_source "$work/preflight" "$GITHUB_SHA";then exit 1;fi
+cp -r "$work/good" "$work/partial"
+mv "$work/partial/routerx-link" "$work/isolated-link"
+sign_bundle "$work/partial"
+if verify_source "$work/partial" "$GITHUB_SHA";then exit 1;fi
+echo 'Complete native bundle verified and wrong revision, altered role, extra entry and signed partial set rejected'
 must_reject publish relay "$work/server/snapshot.signed"
 run_installer publish control "$work/server/snapshot.signed"
 run_installer dry-run control "$work/good" "$GITHUB_SHA"
@@ -240,13 +256,15 @@ printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter
 export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
 deploy(){
   /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
-    -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
+    -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=${2:-$work/good}" \
     -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
     -e "rx_installer_sha256=$1"
 }
 installer_hash=$(sha256sum "$installer" | cut -d' ' -f1)
 if deploy "$(printf '%064d' 0)" > "$work/pin-test" 2>&1; then exit 1;fi
 grep -q 'Validate controller inputs' "$work/pin-test"
+if deploy "$installer_hash" "$work/partial" > "$work/preflight-test" 2>&1; then exit 1; fi
+grep -q 'Authenticate the complete signed bundle' "$work/preflight-test"
 if sudo test -e /etc/routerx/platform;then exit 1;fi
 deploy "$installer_hash"
 probe_platform

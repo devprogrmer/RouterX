@@ -207,4 +207,38 @@ func TestNativeAdmission(t *testing.T){
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_grant_delivery WHERE lease=$1",combined.Lease.ID).Scan(&count))
  if count!=2{t.Fatal("missing paired grant")}
  if _,err=restarted.admit(ctx,session,leaf,q);err==nil{t.Fatal("seat limit ignored")}
+
+ // Exercise each assignment separately after the tested TLS trust boundary.
+ // Neither relay chooses a device or a target in the request.
+ fetch:=func(id string,expect []byte){
+  t.Helper()
+  cert:=&x509.Certificate{Raw:[]byte(id)}
+  req:=httptest.NewRequest(http.MethodGet,"https://platform.invalid/v1/relay-grant",nil)
+  req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
+  recorder:=httptest.NewRecorder()
+  restarted.deliverGrant(recorder,req)
+  code:=http.StatusOK
+  if expect==nil{code=http.StatusForbidden}
+  if recorder.Code!=code || !bytes.Equal(recorder.Body.Bytes(),expect) || recorder.Header().Get("Cache-Control")!="no-store"{
+   t.Fatal("incorrect relay assignment or withdrawal")
+  }
+ }
+ checkPair:=func(first,second []byte){
+  t.Helper()
+  fetch("game-relay",first)
+  fetch("voice-relay",second)
+ }
+ fetch("unknown",nil)
+ checkPair(combined.Grant,combined.SecondGrant)
+ for _,change:=range []string{
+  "UPDATE rx_devices SET revoked=$1 WHERE fingerprint=$2",
+  "UPDATE rx_accounts SET blocked=$1 WHERE id=(SELECT account FROM rx_devices WHERE fingerprint=$2)",
+ }{
+  _,err=s.db.ExecContext(ctx,change,true,fingerprint[:]);must(t,err)
+  checkPair(nil,nil)
+  _,err=s.db.ExecContext(ctx,change,false,fingerprint[:]);must(t,err)
+  checkPair(combined.Grant,combined.SecondGrant)
+ }
+ must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
+ checkPair(nil,nil)
 }

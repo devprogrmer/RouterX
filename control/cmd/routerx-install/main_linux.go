@@ -34,6 +34,11 @@ var roles = map[string][]string{
 }
 
 func main() {
+ if len(os.Args)>1 && os.Args[1]=="verify-bundle"{
+  if !verifyBundle(os.Args[2:]){fmt.Fprintln(os.Stderr,"invalid signed native bundle");os.Exit(1)}
+  fmt.Println("verified signed native bundle")
+  return
+ }
  if len(os.Args)>1 && os.Args[1]=="--supervise"{
    if len(os.Args)!=4 || supervise(os.Args[2],os.Args[3])!=nil{fmt.Fprintln(os.Stderr,"relay supervision unavailable");os.Exit(1)}
    return

@@ -1,6 +1,6 @@
 # Native installation on existing dedicated hosts
 
-This playbook accepts an out-of-tree inventory with a routerx group. It has no hosting provider, billing or resource creation operations. Use one role per authorized target and keep SSH host verification enabled. The controller needs Ansible Core and a protected deployment workspace. Each target needs Ubuntu 24.04 x86-64, Python for system automation, sudo, systemd and a configured authenticated package source. No source tree or build tools are installed.
+This playbook accepts an out-of-tree inventory with a routerx group. It has no hosting provider, billing or resource creation operations. Use one role per authorized target and keep SSH host verification enabled. Use an x86-64 Linux controller with Ansible Core and a protected deployment workspace for native verification. Each target needs Ubuntu 24.04 x86-64, Python for system automation, sudo, systemd and a configured authenticated package source. No source tree or build tools are installed.
 
 Pass these variables from private inventory or a protected deployment environment.
 
@@ -13,7 +13,15 @@ Pass these variables from private inventory or a protected deployment environmen
 | rx_installer_sha256 | Independent trust pin for routerx-install |
 | rx_key_sha256 | Independent trust pin for the raw 32-byte Ed25519 release public key |
 
-Use ansible-playbook with native.yml and the protected inventory. The controller and host independently verify the two pins. Obtain pins separately from the transferred bundle. The native installer verifies the release signature and the service checksum before switching versions. Only the ephemeral qualification environment creates test signatures. Unsigned engineering downloads cannot be activated with this playbook.
+Use ansible-playbook with native.yml and the protected inventory. The controller and host independently verify the two pins. Obtain pins separately from the transferred bundle. After checking both pins, the controller runs the approved installer without privilege escalation to verify the complete signed bundle. Keep exactly the six native executables, revision, SHA256SUMS and SHA256SUMS.sig together in the private bundle directory. The controller rejects missing or extra files, symlinks, unsigned manifests, digest mismatches and revision drift before staging. Keep the approved directory immutable throughout deployment.
+
+To repeat this check independently, first authenticate the installer and the public key using their independent pins, then run the following command on the controller.
+
+```sh
+"$SIGNED_BUNDLE/routerx-install" verify-bundle "$SIGNED_BUNDLE" "$IDENTITY/release.pub" "$REVISION"
+```
+
+On each target the native installer verifies the release signature and the service checksum before switching versions. Only the ephemeral qualification environment creates test signatures. Unsigned engineering downloads cannot be activated with this playbook.
 
 The platform role uses a local PostgreSQL peer database. Application listeners are loopback-only. The node agent needs an isolated, routed routerx-fabric namespace. Credential changes require coordinated rotation and fail the playbook on mismatch. Use a protected controller with no fact cache or command tracing. Never commit inventory, TLS inputs, keys, signed grants, control endpoint data or recovery material.
 

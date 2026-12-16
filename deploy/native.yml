@@ -69,6 +69,18 @@
       register: local_pin
       failed_when: not local_pin.stat.isreg or local_pin.stat.checksum != item.pin
       no_log: true
+    - name: Authenticate the complete signed bundle before staging
+      delegate_to: localhost
+      become: false
+      ansible.builtin.command:
+        argv:
+          - "{{ rx_bundle }}/routerx-install"
+          - verify-bundle
+          - "{{ rx_bundle }}"
+          - "{{ rx_identity }}/release.pub"
+          - "{{ rx_revision }}"
+      changed_when: false
+      no_log: true
     - name: Prepare private staging and credential paths
       ansible.builtin.file:
         state: directory

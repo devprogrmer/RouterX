@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M5-30",
+  "active_task": "M7-09",
   "branch": "main",
-  "current": "Supervised relay passed. Connect one paid seat to Android gameplay and optional second category with one transaction and a separate mobile signing identity.",
-  "next_action": "Verify partial failure rollback, two queued assignments, signed profiles and native checkout. Check Android emulator results.",
-  "last_test": "31868ec Transport 49792611397 passed. Android 49793305145 pending. SEC-2 open.",
+  "current": "Paired admission passed. Verify the complete signed Linux bundle before staging. Check both assignments on device withdrawal, account block and catalog publication.",
+  "next_action": "Verify hosted deployment and paired withdrawal, review Android and refresh inventory.",
+  "last_test": "f2f0dcc passed 49794220089. Android 49793305145 pending. SEC-2 confirmed in 49794219896.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
