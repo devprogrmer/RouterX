@@ -27,7 +27,7 @@ private fun Choice(label:String,checked:Boolean,set:(Boolean)->Unit) {
 }
 
 @Composable
-fun Details(fa:Boolean,light:Boolean,slow:Boolean,theme:(Boolean)->Unit,pace:(Boolean)->Unit,close:()->Unit) {
+fun Details(fa:Boolean,light:Boolean,slow:Boolean,paired:Boolean,theme:(Boolean)->Unit,pace:(Boolean)->Unit,close:()->Unit) {
     fun tr(persian:String,english:String) = if(fa)persian else english
     val prefs=androidx.compose.ui.platform.LocalContext.current.displayPrefs()
     var saver by remember { mutableStateOf(prefs.getBoolean("onDemand",false)) }
@@ -47,17 +47,31 @@ fun Details(fa:Boolean,light:Boolean,slow:Boolean,theme:(Boolean)->Unit,pace:(Bo
                         Text(value,style=MaterialTheme.typography.titleMedium.copy(textDirection=TextDirection.Ltr))
                     }
                 }
-                Text(tr("این داده‌ها مربوط به ارتباط با رله هستند. پینگ سرور بازی جداست.",
-                    "These measurements cover the relay connection. Game server latency can differ."),
+                Text(tr("این آمار مربوط به یک رله است. پینگ سرور بازی جداست.",
+                    "These measurements cover one relay. Game server latency can differ."),
                     style=MaterialTheme.typography.bodySmall)
+                if (paired && current!=null) {
+                    Text(tr("بسته‌های ارسالی و دریافتی","Packets sent / received"),
+                        style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+                    val routes=listOf(
+                        tr("مقصد اول","Destination 1") to "${current.sent-current.secondSent} / ${current.received-current.secondReceived}",
+                        tr("مقصد دوم","Destination 2") to "${current.secondSent} / ${current.secondReceived}"
+                    )
+                    routes.forEach { (name,value) ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            Text(name,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+                            Text(value,style=MaterialTheme.typography.titleSmall.copy(textDirection=TextDirection.Ltr))
+                        }
+                    }
+                }
                 HorizontalDivider()
                 Choice(tr("پوسته روشن","Light theme"),light,theme)
                 Choice(tr("کاهش مصرف داده","Data saver"),saver) {
                     saver=it
                     prefs.edit().putBoolean("onDemand",it).apply()
                 }
-                if(saver) Text(tr("اتصال بعدی با یک کانال آغاز می‌شود. باز کردن کانال‌های بیشتر ممکن است کمی طول بکشد.",
-                    "Next session starts with one connection. Additional connections may take a moment to open."),
+                if(saver) Text(tr("در اتصال بعدی برای هر مقصد یک کانال باز می‌شود. افزودن کانال‌های دیگر کمی زمان می‌برد.",
+                    "Next session starts with one connection per destination. Extra connections take time to open."),
                     style=MaterialTheme.typography.bodySmall)
                 Choice(tr("به‌روزرسانی کم‌مصرف","Slower refresh"),slow,pace)
                 Text(if(slow) tr("آمار هر پنج ثانیه به‌روز می‌شود.","Statistics update every five seconds.")

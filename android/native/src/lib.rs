@@ -228,8 +228,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;
-        let mut sent=0i64;
-        let mut received=0i64;
+        let mut sent=[0i64;2];
+        let mut received=[0i64;2];
         let mut published=None;
         let mut interval=Duration::from_secs(1);
         let mut previous:Option<[u64;4]>=None;
@@ -262,7 +262,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         };
                         let loss=sample.map(|[_,_,n,l]| (l.saturating_mul(10000)/n.max(1)).min(10000) as i64).unwrap_or(-1);
                         previous=sample;
-                        let slow=env.call_method(svc,"metrics","(JJJJJ)Z",&[JValue::Long(micros),JValue::Long(sent),JValue::Long(received),JValue::Long(delta),JValue::Long(loss)])?.z()?;
+                        let slow=env.call_method(svc,"metrics","(JJJJJJJ)Z",&[
+                            JValue::Long(micros),JValue::Long(sent[0]),JValue::Long(received[0]),
+                            JValue::Long(delta),JValue::Long(loss),JValue::Long(sent[1]),JValue::Long(received[1])
+                        ])?.z()?;
                         interval=Duration::from_secs(if slow{5}else{1});
                         published=Some(std::time::Instant::now());
                     }
@@ -301,7 +304,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     last_game[slot]=now;
                     if let Some(path)=&paths[slot]{
                         path.send_datagram(data.to_vec().into())?;
-                        sent+=1;
+                        sent[slot%count]+=1;
                     }else if new{
                         let relay=destinations[slot%count].1;
                         let gate=dial_gate.clone();
@@ -329,7 +332,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         if created.elapsed()<=deadline && Grant::now()<expires
                             && env.call_method(svc,"keepRunning","()Z",&[])?.z()? {
                             path.send_datagram(first.into())?;
-                            sent+=1;
+                            sent[slot%count]+=1;
                         }
                         paths[slot]=Some(path);
                     }else{
@@ -347,7 +350,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     if bytes.len()>MAX_PACKET{continue}
                     if let Some(ip)=flows[slot].as_ref().and_then(|flow|flow.inbound(&bytes)){
                         match device.get_ref().write(&ip){
-                            Ok(n) if n==ip.len()=>{last_game[slot]=std::time::Instant::now();received+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
+                            Ok(n) if n==ip.len()=>{last_game[slot]=std::time::Instant::now();received[slot%count]+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
                             Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>continue,
                             _=>return Err("tun write".into())
                         }

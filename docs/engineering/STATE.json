@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-09",
+  "active_task": "M4-13",
   "branch": "main",
-  "current": "Paired admission passed. Verify the complete signed Linux bundle before staging. Check both assignments on device withdrawal, account block and catalog publication.",
-  "next_action": "Verify hosted deployment and paired withdrawal, review Android and refresh inventory.",
-  "last_test": "f2f0dcc passed 49794220089. Android 49793305145 pending. SEC-2 confirmed in 49794219896.",
+  "current": "Two approved Android destinations passed. Correct the scope text and Data saver description in both languages and show counters for each signed destination.",
+  "next_action": "Inspect both destination counters in hosted Android, verify deployment and refresh artifact inventory.",
+  "last_test": "6f1e1ae Android 49793305145 passed. b39fa99 Transport 49795497076 pending. SEC-2 open after 49795497533.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

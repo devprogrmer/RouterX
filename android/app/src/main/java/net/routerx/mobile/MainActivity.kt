@@ -37,12 +37,16 @@ class MainActivity : ComponentActivity() {
             var light by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("light",false)) }
             var slow by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("slow",false)) }
             var details by rememberSaveable { mutableStateOf(false) }
-            var game by remember { mutableStateOf<String?>(null) }
+            var approval by remember { mutableStateOf<Pair<String,Boolean>?>(null) }
+            val game = approval?.first
+            val paired = approval?.second == true
             var refresh by remember { mutableIntStateOf(0) }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
             LaunchedEffect(refresh,phase) {
-                game = withContext(Dispatchers.IO) { Signed.installed(applicationContext)?.split(' ')?.get(1) }
+                approval = withContext(Dispatchers.IO) {
+                    Signed.installed(applicationContext)?.split(' ')?.let { it[1] to (it[0]=="routerx/android/2") }
+                }
             }
             fun connect() {
                 startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START))
@@ -57,7 +61,7 @@ class MainActivity : ComponentActivity() {
                     else darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12),
                         surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
                 MaterialTheme(colorScheme=colors) {
-                    if(details) Details(fa,light,slow,
+                    if(details) Details(fa,light,slow,paired,
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
                         { details=false })
@@ -89,7 +93,11 @@ class MainActivity : ComponentActivity() {
                             if (!running) OutlinedButton(onClick={refresh++},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                 Text(tr("بررسی دوباره","Check again"))
                             }
-                            Text(tr("فقط مقصد تأییدشدهٔ بازی از تونل می‌گذرد.","Only the approved game destination uses this tunnel."))
+                            Text(when {
+                                paired -> tr("فقط دو مقصد تأییدشدهٔ بازی از تونل می‌گذرند.","Only the two approved game destinations use this tunnel.")
+                                game != null -> tr("فقط مقصد تأییدشدهٔ بازی از تونل می‌گذرد.","Only the approved game destination uses this tunnel.")
+                                else -> tr("برای اتصال، بازی باید پروفایل معتبر داشته باشد.","A verified game profile is required to connect.")
+                            })
                         }
                     }
                 }

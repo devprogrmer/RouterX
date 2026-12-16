@@ -136,7 +136,12 @@ def verify():
     screen('40 / 40',[app])
     screen('Details',[app],True)
     screen('QUIC loss',[app])
+    if dual:
+        screen('Destination 1',[app])
+        screen('Destination 2',[app])
     snapshot=adb('exec-out','cat','/sdcard/routerx-view.xml')
+    if dual and snapshot.count('text="20 / 20"')!=2:
+        raise RuntimeError("Incorrect per-destination counters")
     if not re.search(r'text="[0-9]+\.[0-9]{2}%"',snapshot):
         raise RuntimeError("Missing measured QUIC loss")
     (captures/'details.png').write_bytes(run('adb','exec-out','screencap','-p'))

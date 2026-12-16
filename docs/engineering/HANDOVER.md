@@ -1,7 +1,7 @@
-# Handover · main · M7-09
+# Handover · main · M4-13
 
-Paired admission passed. Verify the complete signed Linux bundle before staging. Check both assignments on device withdrawal, account block and catalog publication.
+Two approved Android destinations passed. Correct the scope text and Data saver description in both languages and show counters for each signed destination.
 
-Next: Verify hosted deployment and paired withdrawal, review Android and refresh inventory.
+Next: Inspect both destination counters in hosted Android, verify deployment and refresh artifact inventory.
 
-f2f0dcc passed 49794220089. Android 49793305145 pending. SEC-2 confirmed in 49794219896. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+6f1e1ae Android 49793305145 passed. b39fa99 Transport 49795497076 pending. SEC-2 open after 49795497533. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

@@ -15,7 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, val changeMicros: Long, val lossBasisPoints: Long)
+data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, val changeMicros: Long, val lossBasisPoints: Long,
+                   val secondSent: Long, val secondReceived: Long)
 
 @Composable
 fun RouteCard(phase: Phase, game: String?, fa: Boolean) {

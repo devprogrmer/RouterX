@@ -128,8 +128,8 @@ class GameService : VpnService() {
         return true
     }
 
-    fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long): Boolean {
-        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent,received,delta,loss)
+    fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
+        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
         return displayPrefs().getBoolean("slow",false)
     }
 
