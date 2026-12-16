@@ -117,3 +117,22 @@ func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,err
  RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
  return v,err
 }
+
+// A stale browser cannot end a later lease on the same device. Keep usage
+// for accounting and show the user only a one-way reservation reference.
+func endPlay(ctx context.Context,tx *sql.Tx,a account,p request,admin bool)error{
+    if _,err:=deliveryID(p.Reservation);err!=nil || p.Target<=0{return denied}
+    kind:="reservation_ended"
+    if admin {
+        if a.Role!="admin" || a.ID==p.Target{return denied}
+        var id int64
+        if err:=tx.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE id=$1 AND role='player' FOR UPDATE",p.Target).Scan(&id); err!=nil{return denied}
+        kind="operator_ended_reservation"
+    }else if p.Target!=a.ID{return denied}
+    result,err:=tx.ExecContext(ctx,`UPDATE rx_leases SET expires=clock_timestamp()
+        WHERE account=$1 AND expires>clock_timestamp()
+        AND encode(sha256(convert_to(id,'UTF8')),'hex')=$2`,p.Target,p.Reservation)
+    if err!=nil{return err}
+    if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
+    return audit(ctx,tx,a.ID,p.Target,kind)
+}

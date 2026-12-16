@@ -43,6 +43,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Reservation string
  Android bool
  SecondCategory string
  English,Persian string
@@ -163,7 +164,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return true, err
 	case "me":
 		return a, nil
-	case "revoke":
+	case "end-play":
+        return true,endPlay(ctx,tx,a,p,false)
+    case "revoke":
 		return true, device(ctx, tx, a, p.Device, op == "revoke")
 	case "order":
 		id, price, err := order(ctx, tx, a, p.Plan, p.Discount)
@@ -184,7 +187,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-stop-renewal":
+	case "admin-end-play":
+        return true,endPlay(ctx,tx,a,p,true)
+    case "admin-stop-renewal":
   if p.Revision<=0 || len(p.Name)>63{return nil,denied}
   var node string
   err:=tx.QueryRowContext(ctx,`UPDATE rx_enrollment SET renew_until=NULL
@@ -248,6 +253,11 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string]json.RawMessage, error) {
 	// Only fixed projections. Never return hashes, raw credentials or session tokens.
 	views := map[string]string{
+  "reservations":`SELECT l.account, left(encode(l.device,'hex'),12) AS device,
+    (SELECT count(*) FROM rx_grant_delivery d WHERE d.lease=l.id) AS assignments,
+    l.expires,encode(sha256(convert_to(l.id,'UTF8')),'hex') AS reservation
+    FROM rx_leases l WHERE (l.account=$1 OR $2) AND l.expires>clock_timestamp()
+    ORDER BY l.expires,l.id LIMIT 100`,
   "incidents": "SELECT id,revision,en,fa,updated FROM (SELECT DISTINCT ON(id) id,revision,en,fa,updated FROM rx_incidents ORDER BY id,revision DESC) latest WHERE revision<3 OR updated>now()-interval '7 days' ORDER BY revision=3, updated DESC LIMIT 50",
 		"plans":   "SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
 		"devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",

@@ -2,6 +2,7 @@ package platform
 import (
  "bytes"
  "crypto/ed25519"
+ "database/sql"
  "crypto/tls"
  "crypto/x509"
  "encoding/hex"
@@ -239,6 +240,28 @@ func TestNativeAdmission(t *testing.T){
   _,err=s.db.ExecContext(ctx,change,false,fingerprint[:]);must(t,err)
   checkPair(combined.Grant,combined.SecondGrant)
  }
+ var subject int64
+ must(t,s.db.QueryRowContext(ctx,"SELECT account FROM rx_leases WHERE id=$1",combined.Lease.ID).Scan(&subject))
+ release:=func(who string,adminMode bool,ref string,accountID int64)error{
+    return restarted.authorized(ctx,who,adminMode,func(tx *sql.Tx,actor account)error{
+      return endPlay(ctx,tx,actor,request{Target:accountID,Reservation:ref},adminMode)
+    })
+ }
+ firstID:=hex.EncodeToString(digest(combined.Lease.ID))
+ if release(session,true,firstID,subject)==nil || release(admin,false,firstID,subject)==nil ||
+    release(session,false,firstID,subject+1)==nil || release(session,false,combined.Lease.ID,subject)==nil{t.Fatal("incorrect release authority")}
+ checkPair(combined.Grant,combined.SecondGrant)
+ must(t,release(session,false,firstID,subject))
+ checkPair(nil,nil)
+ nextSeat,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
+ if release(session,false,firstID,subject)==nil{t.Fatal("stale reservation accepted")}
+ checkPair(nextSeat.Grant,nextSeat.SecondGrant)
+ must(t,release(admin,true,hex.EncodeToString(digest(nextSeat.Lease.ID)),subject))
+ checkPair(nil,nil)
+ lastSeat,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
+ checkPair(lastSeat.Grant,lastSeat.SecondGrant)
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind IN ('reservation_ended','operator_ended_reservation')",subject).Scan(&count))
+ if count!=2{t.Fatal("reservation release audit mismatch")}
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
  checkPair(nil,nil)
 }

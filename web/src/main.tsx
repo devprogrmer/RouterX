@@ -14,11 +14,11 @@ type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
- devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
+ reservations:[Gamepad2,'اتصال‌های بازی','Game sessions'],devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
- games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
+ device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
@@ -136,6 +136,7 @@ function App(){
      if(op==='logout'){setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
+     else if(op==='end-play'||op==='admin-end-play')notify(t('جایگاه آزاد شد. دسترسی آفلاین ممکن است تا انقضا ادامه یابد.','Seat released. Offline access may continue until expiry.'))
      else if(op!=='login')notify(t('ذخیره شد','Saved'))
      await load(op==='login')
    }catch(e){
@@ -155,9 +156,9 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
- const keys=Object.keys(rows[0]||{}).filter(k=>k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
- const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
+ const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
    if(tab==='link_health'&&k==='link')return linkLabels[String(v)]?.[fa?0:1]||'—'
@@ -179,6 +180,10 @@ function App(){
  }
  function controls(row:Row){
    const Target=row.id
+   if(tab==='reservations')return <button disabled={busy} onClick={()=>{
+     const message=t('جایگاه اتصال این دستگاه آزاد شود؟ ممکن است بازی در حال اجرا قطع شود.','Free this device’s seat? This may interrupt the current game.')
+     if(confirm(message+'\n'+row.device))void action(row.account===account?.ID?'end-play':'admin-end-play',{Target:row.account,Reservation:row.reservation})
+   }}>{t('آزاد کردن جایگاه','Free seat')}</button>
    if(tab==='accounts' && row.role==='player')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
    if(tab==='enrollments'&&admin&&row.renewal_version)return <button disabled={busy} onClick={()=>{
      if(confirm(t('تمدید گواهی این گره متوقف شود؟ گواهی فعلی تا زمان انقضا معتبر می‌ماند.','Stop renewal for this node? Its existing certificate will remain valid until expiry.')+'\n'+row.node))
@@ -224,6 +229,7 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==="reservations"&&<p>{t('این فهرست جایگاه‌های رزروشده را در زمان آخرین به‌روزرسانی نشان می‌دهد. تخصیص رله نشانهٔ جریان ترافیک نیست. آزاد کردن جایگاه دستگاه را حذف نمی‌کند. رلهٔ آفلاین ممکن است تا انقضا فعال بماند.','Seats reserved at the last refresh. Relay assignments do not confirm active traffic. Freeing a seat keeps the device registered. An offline relay may continue until expiry.')}</p>}
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
  {tab==='catalog'&&admin&&<CatalogUpload key={String(rows[0]?.revision)} {...{fa,busy,working,notify}} refresh={()=>load()}/>}
  {tab==='link_health'&&admin&&<div className="healthSummary">
@@ -234,7 +240,7 @@ function App(){
  {tab==='weights'&&admin&&<p>{t('وزن مسیر اصلی و مهم‌ترین عامل اختلاف امتیاز در زمان تصمیم‌گیری نمایش داده می‌شود. بازگردانی فقط وزن را تغییر می‌دهد.','Primary weights and the leading score difference at decision time. Rollback restores the prior weight and preserves the review.')}</p>}
  {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
- <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
+ <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.reservation,row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
  {tab==='incidents'&&admin&&<form key={String(editing?.id)} onSubmit={submit('admin-publish',editing?{Target:editing.id,Revision:editing.revision}:{})}>
  <label>{t('پیام عمومی فارسی','Public Persian update')}<input name="Persian" maxLength={240} dir="rtl" required/></label>
  <label>{t('پیام عمومی انگلیسی','Public English update')}<input name="English" maxLength={240} dir="ltr" required/></label>

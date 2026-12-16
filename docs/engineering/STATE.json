@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M5",
   "status": "in_progress",
-  "active_task": "M4-13",
+  "active_task": "M5-31",
   "branch": "main",
-  "current": "Two approved Android destinations passed. Correct the scope text and Data saver description in both languages and show counters for each signed destination.",
-  "next_action": "Inspect both destination counters in hosted Android, verify deployment and refresh artifact inventory.",
-  "last_test": "6f1e1ae Android 49793305145 passed. b39fa99 Transport 49795497076 pending. SEC-2 open after 49795497533.",
+  "current": "Android counters and signed Linux preflight passed. Add player and administrator seat release, including paired assignments and stale browser protection.",
+  "next_action": "Verify owner isolation, audit, new lease protection and bilingual portal interaction, then refresh the engineering inventory.",
+  "last_test": "0d690b7 Android 49796381729 and b39fa99 Transport 49795497076 passed. SEC-2 remains open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

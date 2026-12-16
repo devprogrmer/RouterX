@@ -52,11 +52,13 @@ def setup():
 
 
 def request(action, payload=None, session=None, expected=200, identity="client"):
-    context = ssl.create_default_context(cafile=str(work/"server.crt"))
+    portal = sys.argv[2]=="portal-game"
+    port = 39509 if portal else 39502
+    context = ssl.create_default_context(cafile=str(work/("web.crt" if portal else "server.crt")))
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.load_cert_chain(work/identity/"leaf.pem", work/identity/"key.pem")
-    conn = http.client.HTTPSConnection("relay.routerx.test", 39502, context=context, timeout=5)
-    with socket.create_connection(("127.0.0.1",39502), timeout=5) as local:
+    conn = http.client.HTTPSConnection("relay.routerx.test", port, context=context, timeout=5)
+    with socket.create_connection(("127.0.0.1",port), timeout=5) as local:
         conn.sock = context.wrap_socket(local, server_hostname="relay.routerx.test")
         headers = {"Content-Type": "application/json", "X-RouterX": "1"}
         if session:
@@ -121,7 +123,12 @@ def purchase():
     request("relay-grant",expected=403)
 
 
-if sys.argv[2]=="setup":
+if sys.argv[2]=="portal-game":
+    session = request("login",dict(Name="player_01",Password=sys.stdin.read().strip()),identity="unrelated")
+    request("device",{},session,identity="unrelated")
+    request("admission",selector,session,identity="unrelated")
+    request("logout",{},session,identity="unrelated")
+elif sys.argv[2]=="setup":
     setup()
 elif sys.argv[2]=="purchase":
     purchase()
