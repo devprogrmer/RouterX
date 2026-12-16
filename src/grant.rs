@@ -1,6 +1,7 @@
 //! Offline signed game binding. No target address is accepted on the wire.
 use ring::signature::{ED25519, UnparsedPublicKey};
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,7 +22,7 @@ pub struct Grant {
     pub(crate) kind: Kind,
     preferred: Option<usize>,
     pub(crate) game: SocketAddr,
-    pub(crate) expires: u64,
+    expires: AtomicU64,
     pub(crate) peer: [u8; 32],
 }
 
@@ -31,7 +32,35 @@ impl Grant {
         self.kind
     }
     pub fn remaining(&self) -> u64 {
-        self.expires.saturating_sub(Self::now())
+        self.expires_at().saturating_sub(Self::now())
+    }
+    pub fn expires_at(&self) -> u64 {
+        self.expires.load(Ordering::Acquire)
+    }
+
+    // Only the managed worker reads new proofs. Re-verify them under the
+    // original authority before touching the deadline shared by live flows.
+    pub fn extend_udp(&self, blob: &[u8], authority: &[u8; 32], now: u64) -> bool {
+        let Some(next) = Self::verify(blob, authority, now) else { return false };
+        if !self.accepts(Kind::Udp, next.game, &next.peer, now) || next.kind != Kind::Udp {
+            return false;
+        }
+        let end = next.expires_at();
+        self.expires.fetch_update(Ordering::AcqRel, Ordering::Acquire, |old| {
+            (now < old && end > old).then_some(end)
+        }).is_ok()
+    }
+
+    pub async fn expired(&self) {
+        let mut start = Self::now();
+        loop {
+            let end = self.expires_at();
+            let seconds = end.saturating_sub(start.max(Self::now()));
+            if seconds == 0 { return; }
+            tokio::time::sleep(std::time::Duration::from_secs(seconds)).await;
+            // A backwards wall-clock change cannot grant additional time.
+            start = end;
+        }
     }
     pub fn verify(blob: &[u8], authority: &[u8; 32], now: u64) -> Option<Self> {
         if !(65..=384).contains(&blob.len()) {
@@ -81,14 +110,14 @@ impl Grant {
         Some(Self {
             kind,
             game,
-            expires,
+            expires: AtomicU64::new(expires),
             preferred,
             peer: peer.try_into().ok()?,
         })
     }
 
     pub fn accepts(&self, kind: Kind, game: SocketAddr, peer: &[u8; 32], now: u64) -> bool {
-        self.kind == kind && self.game == game && self.peer == *peer && self.expires > now
+        self.kind == kind && self.game == game && self.peer == *peer && self.expires_at() > now
     }
 
     pub fn now() -> u64 {
@@ -102,6 +131,30 @@ impl Grant {
 mod tests {
     use super::*;
     use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    #[test]
+    fn only_a_live_identical_udp_binding_can_be_extended() {
+        let key = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
+        let authority = key.public_key().as_ref().try_into().unwrap();
+        let sign = |peer: u8, transport: &str, port: u16, end: u64| {
+            let mut proof = vec![peer; 32];
+            proof.extend_from_slice(format!("routerx/game/1 {transport} [::1]:{port} {end}").as_bytes());
+            proof.extend_from_slice(key.sign(&proof).as_ref());
+            proof
+        };
+        let grant = Grant::verify(&sign(1, "udp", 123, 200), &authority, 100).unwrap();
+        let next = sign(1, "udp", 123, 300);
+        assert!(!grant.extend_udp(&next, &authority, 200));
+        assert!(!grant.extend_udp(&next, &[0;32], 190));
+        assert!(!grant.extend_udp(&sign(2, "udp", 123, 300), &authority, 190));
+        assert!(!grant.extend_udp(&sign(1, "udp", 124, 300), &authority, 190));
+        assert!(!grant.extend_udp(&sign(1, "tcp", 123, 300), &authority, 190));
+        assert_eq!(grant.expires_at(), 200);
+        assert!(grant.extend_udp(&next, &authority, 190));
+        assert!(!grant.extend_udp(&next, &authority, 190));
+        assert!(!grant.extend_udp(&sign(1, "udp", 123, 299), &authority, 190));
+        assert_eq!(grant.expires_at(), 300);
+    }
 
     #[test]
     fn rejects_tamper_expiry_and_unrelated_traffic() {

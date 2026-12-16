@@ -127,7 +127,7 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
         }
         for _,c:=range choices {
             if tags[0]!=strconv.Quote(c.ID) {continue}
-            p:=request{Android:true}
+            p:=request{Android:true,deviceStart:true}
             if c.Voice {p.SecondCategory="voice"}
             if err=s.issueGame(ctx,tx,a,leaf,p,c.selector,&Admission{});err!=nil {return err}
             err=tx.QueryRowContext(ctx,`DELETE FROM rx_mobile_starts WHERE device=$1 AND nonce=$2

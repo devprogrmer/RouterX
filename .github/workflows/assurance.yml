@@ -6,6 +6,10 @@ on:
       - '**/Cargo.lock'
       - '**/package-lock.json'
       - 'control/go.*'
+      - 'control/internal/platform/**'
+      - 'control/internal/delivery/**'
+      - 'src/**'
+      - 'android/native/src/**'
       - '.github/workflows/assurance.yml'
   pull_request:
 permissions:

@@ -93,7 +93,12 @@ fn reservation(raw: &[u8]) -> Result<Option<String>> {
     Ok(tag)
 }
 
-fn exchange(dir: &Path, tag: Option<&str>, games: bool) -> Result<Option<Assignment>> {
+fn exchange(
+    dir: &Path,
+    tag: Option<&str>,
+    games: bool,
+    expiry: Option<u64>,
+) -> Result<Option<Assignment>> {
     let address = fs::read_to_string(dir.join("platform.addr"))?;
     let addr: SocketAddr = address.trim().parse()?;
     let name = fs::read_to_string(dir.join("platform.name"))?;
@@ -121,6 +126,11 @@ fn exchange(dir: &Path, tag: Option<&str>, games: bool) -> Result<Option<Assignm
     let (method, extra) = match tag {
         Some(id) if games => ("POST", format!("X-RouterX: 1\r\nIf-Match: {id}\r\n")),
         None if games => ("GET", "X-RouterX: 1\r\n".to_owned()),
+        Some(tag) if expiry.is_some() => {
+            let end = expiry.ok_or("deadline")?;
+            let proof = format!("If-Match: {tag}\r\nX-RouterX-Expiry: {end}\r\n");
+            ("POST", format!("X-RouterX: 1\r\n{proof}"))
+        }
         Some(tag) => ("DELETE", format!("X-RouterX: 1\r\nIf-Match: {tag}\r\n")),
         None => ("GET", String::new()),
     };
@@ -176,7 +186,7 @@ fn exchange(dir: &Path, tag: Option<&str>, games: bool) -> Result<Option<Assignm
 
 pub fn games(dir: &Path) -> Result<String> {
     let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
-    match exchange(dir, None, true)? {
+    match exchange(dir, None, true, None)? {
         Some(list) => Ok(String::from_utf8(list.data)?),
         None => Ok("[]".to_owned()),
     }
@@ -188,13 +198,24 @@ pub fn start(dir: &Path, id: &str) -> Result<i32> {
     if id.len() != 64 || !id.bytes().all(valid) {
         return Err("invalid choice".into());
     }
-    exchange(dir, Some(&format!("\"{id}\"")), true)?;
+    exchange(dir, Some(&format!("\"{id}\"")), true, None)?;
     Ok(1)
 }
 
-pub fn refresh(dir: &Path) -> Result<i32> {
+pub fn refresh(dir: &Path, active: &str) -> Result<i32> {
     let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
-    let next = exchange(dir, None, false)?;
+    if !active.is_empty() && reference().as_deref() == Some(active) {
+        if let Ok(profile) = current(dir) {
+            let (_, end) = profile.rsplit_once(' ').ok_or("deadline")?;
+            let end = end.parse::<u64>()?;
+            if end.saturating_sub(super::Grant::now()) <= 95 {
+                // A lost POST response is ambiguous. Always fetch the signed
+                // assignment, even after rejection or transport failure.
+                let _ = exchange(dir, Some(active), false, Some(end));
+            }
+        }
+    }
+    let next = exchange(dir, None, false, None)?;
     if let Some(bytes) = &next {
         unpack(dir, &bytes.data)?;
     }
@@ -213,7 +234,7 @@ pub fn release(dir: &Path, tag: &str) -> Result<i32> {
     if reference().as_deref() != Some(tag) {
         return Err("assignment changed".into());
     }
-    exchange(dir, Some(tag), false)?;
+    exchange(dir, Some(tag), false, None)?;
     *CURRENT.lock().map_err(|_| "assignment unavailable")? = None;
     Ok(1)
 }

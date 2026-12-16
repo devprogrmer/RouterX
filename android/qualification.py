@@ -113,6 +113,8 @@ def verify():
     screen('Waiting for game traffic',[app])
     screen('0 / 0',[app])
     print("No game packets during 35-second lobby wait",flush=True)
+    if dual:
+        platform.extend_relays()
     start(probe+'.other',probe+'.Probe')
     screen('No relay response',[probe+'.other'])
     start(probe,'.Probe')
@@ -128,6 +130,8 @@ def verify():
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
     print("Game counters unchanged through 35-second pause before migration",flush=True)
+    if dual:
+        platform.verify_renewal()
     screen('Refresh path',[app],True)
     screen('Waiting for game traffic',[app])
     start(probe,'.Probe')

@@ -144,11 +144,10 @@ pub async fn serve(
     if hash.as_ref() != grant.peer {
         return Err("unauthorized peer".into());
     }
-    let ttl = grant.expires.saturating_sub(Grant::now());
-    if ttl == 0 {
+    if grant.remaining() == 0 {
         return Err("expired".into());
     }
-    timeout(Duration::from_secs(ttl), async {
+    let forward = async {
         match grant.kind {
             Kind::Tls => Err("wrong transport".into()),
             Kind::Redundant | Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
@@ -158,8 +157,12 @@ pub async fn serve(
             Kind::Udp | Kind::ExitUdp => udp(&c, grant.game).await,
             Kind::Tcp | Kind::ExitTcp => tcp(&c, grant.game).await,
         }
-    })
-    .await?
+    };
+    tokio::select! {
+        biased;
+        _ = grant.expired() => Err("expired".into()),
+        result = forward => result,
+    }
 }
 
 async fn udp(c: &Connection, game: SocketAddr) -> Result<()> {

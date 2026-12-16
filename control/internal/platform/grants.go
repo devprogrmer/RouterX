@@ -82,6 +82,11 @@ func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Cert
  v:=s.issuer
  seat,err:=reserve(ctx,tx,a,req.Peer)
  if err!=nil{return err}
+ // Bound unused one-shot starts. Only an active device can roll this forward.
+ if p.deviceStart{
+  if err=tx.QueryRowContext(ctx,`UPDATE rx_leases SET expires=least(expires,clock_timestamp()+interval '120 seconds')
+   WHERE id=$1 RETURNING expires`,seat.ID).Scan(&seat.Until);err!=nil{return err}
+ }
  bound:=seat.Until
  if leaf.NotAfter.Before(bound){bound=leaf.NotAfter}
  lookup:=func(pair string)(int,int64,error){

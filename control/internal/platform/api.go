@@ -44,6 +44,7 @@ func (l *limit) allow(addr string) bool {
 
 type request struct {
  Reservation string
+ deviceStart bool
  Android bool
  SecondCategory string
  English,Persian string
@@ -62,6 +63,7 @@ func (s *Store) Handler() http.Handler {
  mux.HandleFunc("GET /v1/mobile-start",s.mobileStart)
  mux.HandleFunc("POST /v1/mobile-start",s.mobileStart)
  mux.HandleFunc("GET /v1/mobile-profile",s.deliverMobile)
+ mux.HandleFunc("POST /v1/mobile-profile",s.renewMobile)
  mux.HandleFunc("DELETE /v1/mobile-profile",s.releaseMobile)
  mux.HandleFunc("GET /v1/relay-grant",s.deliverGrant)
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)

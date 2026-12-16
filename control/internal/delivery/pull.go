@@ -24,6 +24,11 @@ var Withdrawn=errors.New("relay assignment withdrawn")
 var denied=errors.New("relay assignment unavailable")
 
 func Pull(dir string)([]byte,error){
+	return PullWithTag(dir,nil)
+}
+
+func PullWithTag(dir string,tag *string)([]byte,error){
+	if tag!=nil{*tag=""}
 	mounted:=os.Geteuid()!=0 && dir=="/run/credentials/routerx-relay.service" && dir==os.Getenv("CREDENTIALS_DIRECTORY")
 	if !mounted && !join.Private(dir){return nil,denied}
 	read:=func(name string)[]byte{
@@ -62,5 +67,11 @@ func Pull(dir string)([]byte,error){
 	if response.StatusCode!=200 || response.Header.Get("Content-Type")!="application/octet-stream"{return nil,denied}
 	proof,err:=io.ReadAll(io.LimitReader(response.Body,385))
 	if err!=nil || !catalog.VerifyDelivery(proof,key,[32]byte(peer),kind,time.Now()){return nil,denied}
+	if tag!=nil {
+		tags:=response.Header.Values("ETag")
+		if len(tags)==1 && len(tags[0])==66 && tags[0][0]=='"' && tags[0][65]=='"' {
+			if _,err:=hex.DecodeString(tags[0][1:65]);err==nil{*tag=tags[0]}
+		}
+	}
 	return proof,nil
 }

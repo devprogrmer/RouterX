@@ -384,11 +384,55 @@ func TestNativeAdmission(t *testing.T){
  if count!=1{t.Fatal("expected exactly one mobile reservation")}
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_grant_delivery d JOIN rx_leases l ON l.id=d.lease WHERE l.device=$1 AND l.expires>clock_timestamp()",fingerprint[:]).Scan(&count))
  if count!=2{t.Fatal("expected two freshly queued grants")}
+ readCurrent:=func()*mobileAssignment{
+    t.Helper()
+    a,err:=restarted.issuer.assigned(ctx,restarted.db,fingerprint)
+    must(t,err)
+    return a
+ }
+ before:=readCurrent()
+ activeTag:=fmt.Sprintf("\"%x\"",before.reference)
+ expiryOf:=func(a *mobileAssignment)string{return string(bytes.Fields(a.profile[:len(a.profile)-64])[6])}
+ expiry:=expiryOf(before)
+ renew:=func(cert *x509.Certificate,ref string,want int,values ...string){
+    t.Helper()
+    req:=httptest.NewRequest("POST","https://platform.invalid/v1/mobile-profile",nil)
+    req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
+    req.Header.Set("X-RouterX","1")
+    req.Header.Set("If-Match",ref)
+    for _,v:=range values{req.Header.Add("X-RouterX-Expiry",v)}
+    rec:=httptest.NewRecorder()
+    restarted.Handler().ServeHTTP(rec,req)
+    if rec.Code!=want || rec.Body.Len()!=0 || rec.Header().Get("Cache-Control")!="no-store"{
+        t.Fatalf("renewal returned %d, want %d",rec.Code,want)
+    }
+ }
+ renew(leaf,activeTag,403)
+ renew(leaf,activeTag,403,"0"+expiry)
+ renew(leaf,activeTag,403,expiry,expiry)
+ renew(&x509.Certificate{Raw:[]byte("game-relay")},activeTag,403,expiry)
+ renew(&x509.Certificate{Raw:[]byte("other-player")},activeTag,412,expiry)
+ renew(leaf,tag,412,expiry)
+ renew(leaf,activeTag,412,"1")
+ checkPair(before.proofs[0],before.proofs[1])
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=now()+interval '1 hour' WHERE id=$1",subject);must(t,err)
+ renew(leaf,activeTag,204,expiry)
+ renew(leaf,activeTag,412,expiry)
+ after:=readCurrent()
+ if !bytes.Equal(before.reference,after.reference) || expiryOf(after)<=expiry ||
+     bytes.Equal(before.proofs[0],after.proofs[0]) || bytes.Equal(before.proofs[1],after.proofs[1]){
+    t.Fatal("failed to advance both deadlines on the same lease")
+ }
+ renew(leaf,activeTag,412,expiryOf(after))
+ checkPair(after.proofs[0],after.proofs[1])
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_seat_renewed'",subject).Scan(&count))
+ if count!=1 {t.Fatal("renewal audit mismatch")}
  must(t,permission(session,allow,id))
  previous:=start(leaf,"GET",200)
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
  start(leaf,"GET",403)
  start(leaf,"POST",403,previous)
+ renew(leaf,activeTag,412,expiryOf(after))
  checkPair(nil,nil)
  mobileFetch(nil)
 }

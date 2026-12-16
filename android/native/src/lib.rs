@@ -115,7 +115,9 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
     }
     for ((game, _), proof) in destinations.iter().zip(proofs) {
         let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
-        if !grant.accepts(Kind::Udp, *game, peer.as_ref().try_into()?, now) {
+        if !grant.accepts(Kind::Udp, *game, peer.as_ref().try_into()?, now)
+            || grant.expires_at() != fields[6].parse::<u64>()?
+        {
             return Err("scope".into());
         }
     }
@@ -141,10 +143,12 @@ pub extern "system" fn Java_net_routerx_mobile_Signed_refresh(
     mut env: JNIEnv,
     _object: JObject,
     dir: JString,
+    active: JString,
 ) -> jint {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let path: String = env.get_string(&dir).ok()?.into();
-        managed::refresh(Path::new(&path)).ok()
+        let active: String = env.get_string(&active).ok()?.into();
+        managed::refresh(Path::new(&path), &active).ok()
     }))
     .ok()
     .flatten()
@@ -265,7 +269,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     let destinations = routes(&fields)?;
     let count = destinations.len();
     let relay = destinations[0].1;
-    let expires: u64 = fields[6].parse()?;
+    let mut expires: u64 = fields[6].parse()?;
+    let tag = managed::reference().filter(|_| dir.join("platform.addr").exists());
+    let mut inspected = std::time::Instant::now();
     let socket = UdpSocket::bind(if relay.is_ipv4() {
         "0.0.0.0:0"
     } else {
@@ -328,6 +334,19 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         loop {
             tokio::select!{
                 _=tick.tick()=>{
+                    if let Some(id) = &tag {
+                        if inspected.elapsed() >= Duration::from_secs(2) {
+                            inspected = std::time::Instant::now();
+                            let Ok(next) = managed::current(&dir) else {return Ok(())};
+                            let (scope, deadline) = next.rsplit_once(' ').ok_or("scope")?;
+                            let end = deadline.parse::<u64>()?;
+                            if managed::reference().as_ref()!=Some(id) || end<expires
+                                || checked.rsplit_once(' ').map(|v|v.0)!=Some(scope) {
+                                return Ok(())
+                            }
+                            expires=end;
+                        }
+                    }
                     if Grant::now()>=expires || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
                     if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
                         last_rebind=Some(std::time::Instant::now());

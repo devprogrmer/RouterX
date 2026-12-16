@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -45,10 +46,12 @@ func supervise(bind,dir string) error {
 	var cmd *exec.Cmd
 	var done chan struct{}
 	var active []byte
+	var activeTag string
 	clearWorker:=func(){
 		cmd=nil
 		done=nil
 		active=nil
+		activeTag=""
 		_ = os.Remove(runtime+"/game.grant")
 	}
 	stop:=func(){
@@ -75,23 +78,31 @@ func supervise(bind,dir string) error {
 			clearWorker()
 			fmt.Println("relay worker exited")
 		case <-tick.C:
-			proof,err:=delivery.Pull(dir)
+			var tag string
+			proof,err:=delivery.PullWithTag(dir,&tag)
 			if ctx.Err()!=nil{return nil}
 			tick.Reset(3*time.Second)
 			if errors.Is(err,delivery.Withdrawn){stop();continue}
 			// During a network outage the worker enforces its original expiry.
 			// Never start a new process from a retained or unverified grant.
-			if err!=nil || bytes.Equal(active,proof){continue}
+			if err!=nil || (tag==activeTag && bytes.Equal(active,proof)){continue}
+			if cmd!=nil && tag!="" && tag==activeTag && udpExtension(active,proof,time.Now().Unix()){
+				if e=atomic(runtime+"/game.grant",proof,0600);e!=nil{return e}
+				active=proof
+				fmt.Println("relay grant extended")
+				continue
+			}
 			stop()
 			if e=atomic(runtime+"/game.grant",proof,0600);e!=nil{return e}
 			child:=exec.Command(path,bind,runtime)
-			child.Env=[]string{"PATH=/usr/bin:/bin"}
+			child.Env=[]string{"PATH=/usr/bin:/bin","ROUTERX_MANAGED_UDP=1"}
 			child.Stdout=os.Stdout
 			child.Stderr=os.Stderr
 			child.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
 			if e=child.Start();e!=nil{return e}
 			cmd=child
 			active=proof
+			activeTag=tag
 			done=make(chan struct{})
 			go func(stopped chan struct{}){
 				_ = child.Wait()
@@ -100,4 +111,21 @@ func supervise(bind,dir string) error {
 			fmt.Println("relay worker started")
 		}
 	}
+}
+
+// Both proofs have passed delivery verification. Only the deadline and
+// signature may change without replacing the worker and its UDP sockets.
+func udpExtension(old,next []byte,now int64)bool{
+	parse:=func(blob []byte)([]byte,int64){
+		if len(blob)<=96{return nil,0}
+		body:=blob[:len(blob)-64]
+		fields:=bytes.Split(body[32:],[]byte(" "))
+		if len(fields)!=4 || string(fields[0])!="routerx/game/1" || string(fields[1])!="udp"{return nil,0}
+		expiry,e:=strconv.ParseInt(string(fields[3]),10,64)
+		if e!=nil{return nil,0}
+		return body[:len(body)-len(fields[3])],expiry
+	}
+	a,x:=parse(old)
+	b,y:=parse(next)
+	return x>now && y>x && bytes.Equal(a,b)
 }

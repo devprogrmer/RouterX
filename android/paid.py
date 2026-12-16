@@ -68,6 +68,33 @@ class Platform:
             (self.root/directory/'game.grant').write_bytes(grant)
         print('Both relay identities fetched grants after Android reserved the seat', flush=True)
 
+    def extend_relays(self):
+        deadlines = set()
+        for directory,identity in [('server','unrelated'),('secondary','voice-relay')]:
+            path = self.root/directory/'game.grant'
+            old = path.read_bytes()
+            new = self.request('relay-grant', None, identity=identity)
+            before, initial = old[:-64].rsplit(b' ',1)
+            after, renewed = new[:-64].rsplit(b' ',1)
+            if before != after or int(renewed) <= int(initial) or time.time() >= int(initial):
+                raise RuntimeError('No live same-scope extension')
+            deadlines.add((int(initial),int(renewed)))
+            staged = path.with_suffix('.next')
+            staged.write_bytes(new)
+            os.replace(staged,path)
+        if len(deadlines)!=1:
+            raise RuntimeError('Gameplay and voice deadlines differ')
+        self.original_expiry = deadlines.pop()[0]
+        print('Both relay identities received extended proofs on the active seat',flush=True)
+
+    def verify_renewal(self):
+        time.sleep(max(0,self.original_expiry+3-time.time()))
+        for directory in ['server','secondary']:
+            lines = (self.root/directory/'relay-status').read_bytes().splitlines()
+            if lines.count(b'renewed UDP grant') != 1 or lines.count(b'listening') != 1:
+                raise RuntimeError('Relay did not adopt renewal in place')
+        print('Both live workers crossed the original signed deadline',flush=True)
+
     def admit(self, session):
         result = self.request('admission', dict(self.selector, Android=True, SecondCategory='voice'), session)
         self.request('logout', {}, session)

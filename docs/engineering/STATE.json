@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-15",
+  "active_task": "M4-17",
   "branch": "main",
-  "current": "Archived the ddac368 inventory for the Android reservation flow, Windows path explorer, automated Linux deployment and native observer. Engineering only. The full source advisory gate and product requirements remain open.",
-  "next_action": "Prioritize protected client enrollment and session renewal, signed Windows service and driver integration and Android TCP. Track remaining commercial, fleet, UI and field requirements in QUALIFICATION.md. Do not treat the unsigned engineering kit as a release.",
+  "current": "Implemented rolling signed UDP grants for active managed Android sessions, including paired gameplay and voice. Pending hosted qualification.",
+  "next_action": "Review platform tests and the Android emulator across the first deadline. Continue protected enrollment, Windows integration and remaining product requirements.",
   "last_test": "Inventory 49922656786 passed. Android 49920261462, Desktop 49922229186, Transport 49921194037 and monitoring 49920701156 passed. Source assurance 49922657263 passed history and the active Windows target but failed the full lockfile scan on SEC-2.",
   "blockers": [
     "SEC-2",

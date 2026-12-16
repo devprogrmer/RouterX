@@ -22,16 +22,16 @@ object Signed {
     init { System.loadLibrary("routerx_mobile") }
     private external fun profile(path: String): String?
 
-    private external fun refresh(path: String): Int
+    private external fun refresh(path: String, activeTag: String): Int
     external fun reference(): String?
     external fun release(path: String, tag: String): Int
 
     // Fetches never block the UI or the forwarding loop. A configured phone
     // must reach the platform for a new session. An active session can only
-    // continue through a temporary outage to its original signed expiry.
-    fun sync(context: Context): Int {
+    // continue through a temporary outage to its last verified signed expiry.
+    fun sync(context: Context, activeTag: String = ""): Int {
         if (!File(context.filesDir,"platform.addr").exists()) return 2
-        return runCatching { refresh(context.filesDir.absolutePath) }.getOrDefault(-1)
+        return runCatching { refresh(context.filesDir.absolutePath, activeTag) }.getOrDefault(-1)
     }
 
     fun installed(context: Context): String? = runCatching {
@@ -81,6 +81,7 @@ class GameService : VpnService() {
     private val active = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
     @Volatile private var approved = ""
+    @Volatile private var reservation: String? = null
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private var registered = false
     private var previous: Network? = null
@@ -123,8 +124,12 @@ class GameService : VpnService() {
                 val state = Signed.sync(this)
                 check(state > 0)
                 approved = requireNotNull(Signed.installed(this))
+                reservation = if (state == 1) Signed.reference() else null
                 if (state == 1) watch.scheduleWithFixedDelay({
-                    if (active.get() && !stopping.get()) Signed.sync(this)
+                    if (active.get() && !stopping.get()) {
+                        val connected = Session.phase == Phase.Waiting || Session.phase == Phase.Forwarding
+                        Signed.sync(this, if (connected) reservation.orEmpty() else "")
+                    }
                 }, 12L, 12L, java.util.concurrent.TimeUnit.SECONDS)
                 check(prepare(this) == null)
                 forward(filesDir.absolutePath, approved)
@@ -168,7 +173,14 @@ class GameService : VpnService() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now >= lastCheck + 2000L) {
             lastCheck = now
-            if (approved != Signed.installed(this)) return false
+            val current = Signed.installed(this) ?: return false
+            if (reservation != Signed.reference()) return false
+            if (approved != current) {
+                if (reservation == null || current.substringBeforeLast(' ') != approved.substringBeforeLast(' ')) return false
+                val end = current.substringAfterLast(' ').toLongOrNull() ?: return false
+                if (end <= (approved.substringAfterLast(' ').toLongOrNull() ?: return false)) return false
+                approved = current
+            }
         }
         return true
     }

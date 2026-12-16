@@ -89,19 +89,20 @@ func(s *Store)deliverGrant(w http.ResponseWriter,r *http.Request){
 	if !ok || id==s.observation.fingerprint{w.WriteHeader(403);return}
 	ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
 	defer cancel()
-	var proof []byte
-	err:=s.db.QueryRowContext(ctx,`SELECT d.proof FROM rx_grant_delivery d
+	var proof,reference []byte
+	err:=s.db.QueryRowContext(ctx,`SELECT d.proof,sha256(convert_to(l.id,'UTF8')) FROM rx_grant_delivery d
 	 JOIN rx_catalog c ON c.authority=d.authority AND c.revision=d.revision
 	 JOIN rx_leases l ON l.id=d.lease
 	 JOIN rx_devices g ON g.fingerprint=l.device AND g.account=l.account
 	 JOIN rx_accounts a ON a.id=l.account
 	 WHERE d.relay=$1 AND d.binding=$2 AND l.device=$3 AND c.authority=$4 AND NOT g.revoked AND NOT a.blocked
-	 AND least(c.expires,l.expires,a.active_until)>clock_timestamp()`,id[:],selectorDigest(q),q.Peer[:],[]byte(v.root)).Scan(&proof)
+	 AND least(c.expires,l.expires,a.active_until)>clock_timestamp()`,id[:],selectorDigest(q),q.Peer[:],[]byte(v.root)).Scan(&proof,&reference)
 	if err!=nil && !errors.Is(err,sql.ErrNoRows){w.WriteHeader(503);return}
 	if err!=nil || !catalog.VerifyDelivery(proof,v.signer.Public().(ed25519.PublicKey),q.Peer,q.Transport,time.Now()){
 		w.WriteHeader(403)
 		return
 	}
+	w.Header().Set("ETag",`"`+hex.EncodeToString(reference)+`"`)
 	w.Header().Set("Content-Type","application/octet-stream")
 	w.Header().Set("X-Content-Type-Options","nosniff")
 	w.Write(proof)

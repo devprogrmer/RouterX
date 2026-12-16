@@ -116,8 +116,8 @@ class MainActivity : ComponentActivity() {
                                 Column {
                                     Text(choice.pkg)
                                     Text(if(choice.voice) tr("بازی و گفت‌وگوی صوتی","Gameplay and voice") else tr("بازی","Gameplay"))
-                                    Text(tr("یک جایگاه اشتراک تا پنج دقیقه رزرو شود؟ اتصال بازی جداگانه شروع می‌شود.",
-                                        "Reserve one seat for up to five minutes? You can start routing separately."))
+                                    Text(tr("جایگاه تا دو دقیقه رزرو می‌شود. با اتصال بازی، رزرو تا زمان قطع اتصال تمدید می‌شود.",
+                                        "Reserve a seat for up to two minutes? Boost game renews it until you disconnect."))
                                 }
                             },
                             dismissButton={TextButton(onClick={pending=null}) { Text(tr("انصراف","Cancel")) }},
