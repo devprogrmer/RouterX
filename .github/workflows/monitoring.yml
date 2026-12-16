@@ -2,9 +2,9 @@ name: Fleet monitoring
 on:
   workflow_dispatch:
   push:
-    paths: ['monitoring/**', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+    paths: ['monitoring/**', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
   pull_request:
-    paths: ['monitoring/**', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
+    paths: ['monitoring/**', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
 permissions:
   contents: read
 jobs:
@@ -39,3 +39,5 @@ jobs:
           ansible-playbook --syntax-check -i localhost, monitoring/configure.yml
       - name: Validate provisioned panels through native Grafana and Prometheus
         run: python3 monitoring/verify.py
+      - name: Verify native authenticated Prometheus service
+        run: python3 monitoring/verify_scrape.py

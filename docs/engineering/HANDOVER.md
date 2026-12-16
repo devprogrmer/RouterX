@@ -1,7 +1,7 @@
-# Handover · main · M4-15
+# Handover · main · M6-21
 
-Release an exact paid mobile reservation from an enrolled phone without revoking its identity. Distinguish disconnect from confirmed seat release.
+Configure private native Prometheus on a dedicated observer using systemd credentials and authenticated TLS. Keep Grafana dashboard provisioning separate.
 
-Next step — Check stale requests, withdrawal of both relay deliveries, cancellation and fresh admission on the same seat through the hosted emulator.
+Next step — Verify initial scrape, repeat deployment and certificate drift refusal on the hosted VM. Continue Android device release verification.
 
-85d1e73 archived in d411a6e. SEC-2 open after 49871248232. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+7e5e3cd entered browser and Android compilation. SEC-2 open after 49872428616. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

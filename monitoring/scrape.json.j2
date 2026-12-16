@@ -1,0 +1,21 @@
+{
+  "global": {"scrape_interval":"15s","scrape_timeout":"5s","evaluation_interval":"15s"},
+  "scrape_configs": [{
+    "job_name": "routerx-platform",
+    "scheme": "https",
+    "follow_redirects": false,
+    "honor_labels": false,
+    "honor_timestamps": false,
+    "sample_limit": 128,
+    "metrics_path": "/metrics",
+    "tls_config": {
+      "server_name": {{ rx_scrape_name | to_json }},
+      "ca_file": "{{ credential_dir }}/platform-ca.pem",
+      "cert_file": "{{ credential_dir }}/monitor.pem",
+      "key_file": "{{ credential_dir }}/monitor.key",
+      "min_version": "TLS13",
+      "insecure_skip_verify": false
+    },
+    "static_configs": [{"targets": [{{ (rx_scrape_host + ':' + (rx_scrape_port | string)) | to_json }}]}]
+  }]
+}

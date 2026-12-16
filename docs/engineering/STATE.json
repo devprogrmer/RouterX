@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M6",
   "status": "in_progress",
-  "active_task": "M4-15",
+  "active_task": "M6-21",
   "branch": "main",
-  "current": "Release an exact paid mobile reservation from an enrolled phone without revoking its identity. Distinguish disconnect from confirmed seat release.",
-  "next_action": "Check stale requests, withdrawal of both relay deliveries, cancellation and fresh admission on the same seat through the hosted emulator.",
-  "last_test": "85d1e73 archived in d411a6e. SEC-2 open after 49871248232.",
+  "current": "Configure private native Prometheus on a dedicated observer using systemd credentials and authenticated TLS. Keep Grafana dashboard provisioning separate.",
+  "next_action": "Verify initial scrape, repeat deployment and certificate drift refusal on the hosted VM. Continue Android device release verification.",
+  "last_test": "7e5e3cd entered browser and Android compilation. SEC-2 open after 49872428616.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

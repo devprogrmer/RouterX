@@ -1,0 +1,31 @@
+[Unit]
+Description=RouterX private fleet measurements
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+StateDirectory=routerx-prometheus
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/routerx-prometheus
+UMask=0077
+{% for file in private_files + ['scrape.json'] %}
+LoadCredential={{ file }}:{{ root }}/{{ file }}
+{% endfor %}
+ExecStartPre=/usr/bin/promtool check config %d/scrape.json
+ExecStart=/usr/bin/prometheus --config.file=%d/scrape.json --web.listen-address=127.0.0.1:9090 --storage.tsdb.path=/var/lib/routerx-prometheus --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=20GB
+Restart=on-failure
+RestartSec=10
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

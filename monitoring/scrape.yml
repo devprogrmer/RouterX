@@ -1,0 +1,153 @@
+---
+# Dedicated observer only. The first deployment claims its own files and
+# never replaces a different key or target during an ordinary reapply.
+- name: Activate an isolated RouterX Prometheus service
+  hosts: routerx_monitoring
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    root: /etc/routerx/prometheus
+    service: routerx-prometheus.service
+    private_files: [platform-ca.pem, monitor.pem, monitor.key]
+    credential_dir: /run/credentials/routerx-prometheus.service
+  tasks:
+    - name: Require opt-in on a dedicated observer
+      ansible.builtin.assert:
+        that:
+          - rx_scrape | default(false) | bool
+          - ansible_facts['service_mgr'] == 'systemd'
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_version'] == '24.04'
+          - ansible_facts['architecture'] == 'x86_64'
+          - rx_scrape_identity is match('^/')
+          - rx_scrape_host is match('^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$')
+          - rx_scrape_name is match('^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$')
+          - rx_scrape_port is integer and rx_scrape_port > 0 and rx_scrape_port <= 65535
+      no_log: true
+    - name: Require existing native tools from authenticated packages
+      ansible.builtin.stat:
+        path: "/usr/bin/{{ item }}"
+        follow: false
+        get_checksum: false
+      register: tool
+      failed_when: not tool.stat.exists or not tool.stat.isreg or tool.stat.uid != 0 or not tool.stat.executable
+      loop: [prometheus, promtool]
+    - name: Reject unrelated local listeners
+      ansible.builtin.command:
+        argv: [systemctl, is-active, "{{ service }}"]
+      register: active
+      changed_when: false
+      failed_when: active.rc not in [0,3,4]
+    - name: Require a free local port before first activation
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 9090
+        state: stopped
+        timeout: 2
+      when: active.rc != 0
+    - name: Inspect dedicated configuration paths
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        follow: false
+        get_checksum: false
+      loop: "{{ [root, '/etc/systemd/system/' + service, root + '/scrape.json'] + [root + '/platform-ca.pem', root + '/monitor.pem', root + '/monitor.key'] }}"
+      register: existing
+      failed_when: >-
+        existing.stat.exists and
+        (existing.stat.uid != 0 or existing.stat.islnk or
+         (item == root and not existing.stat.isdir) or
+         (item != root and (not existing.stat.isreg or existing.stat.nlink != 1)))
+    - name: Restrict the dedicated configuration directory
+      ansible.builtin.file:
+        state: directory
+        path: "{{ root }}"
+        owner: root
+        group: root
+        mode: '0700'
+    - name: Install the approved observer identity once
+      ansible.builtin.copy:
+        src: "{{ rx_scrape_identity }}/{{ item }}"
+        dest: "{{ root }}/{{ item }}"
+        force: false
+        owner: root
+        group: root
+        mode: '0600'
+      loop: "{{ private_files }}"
+      no_log: true
+      diff: false
+    - name: Refuse implicit observer identity rotation
+      ansible.builtin.copy:
+        src: "{{ rx_scrape_identity }}/{{ item }}"
+        dest: "{{ root }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0600'
+      check_mode: true
+      register: identity
+      failed_when: identity.changed
+      loop: "{{ private_files }}"
+      no_log: true
+      diff: false
+    - name: Install the dedicated config and service without replacing existing files
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        force: false
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop: &templates
+        - {src: scrape.json.j2, dest: "{{ root }}/scrape.json", mode: '0600'}
+        - {src: routerx-prometheus.service.j2, dest: "/etc/systemd/system/{{ service }}", mode: '0644'}
+      no_log: true
+      diff: false
+    - name: Reject configuration drift before service startup
+      ansible.builtin.template:
+        src: "{{ item.src }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop: *templates
+      check_mode: true
+      register: drift
+      failed_when: drift.changed
+      no_log: true
+      diff: false
+    - name: Verify the new observer before enabling boot startup
+      block:
+        - name: Start the dedicated service
+          ansible.builtin.systemd_service:
+            name: "{{ service }}"
+            daemon_reload: true
+            state: started
+        - name: Wait for an authenticated platform measurement
+          ansible.builtin.uri:
+            url: http://127.0.0.1:9090/api/v1/query
+            method: POST
+            body_format: form-urlencoded
+            body:
+              query: 'routerx_desired_nodes{job="routerx-platform"} and on(instance) (up{job="routerx-platform"} == 1)'
+            use_netrc: false
+            follow_redirects: none
+            use_proxy: false
+            timeout: 3
+          register: result
+          retries: 22
+          delay: 2
+          until: result.status == 200 and result.json.status == 'success' and result.json.data.result | length == 1 and result.json.data.result[0].metric.instance == rx_scrape_host + ':' + (rx_scrape_port | string)
+          no_log: true
+        - name: Keep a healthy observer enabled on reboot
+          ansible.builtin.systemd_service:
+            name: "{{ service }}"
+            enabled: true
+      rescue:
+        - name: Stop a newly deployed unhealthy service
+          ansible.builtin.systemd_service:
+            name: "{{ service }}"
+            state: stopped
+            enabled: false
+          when: active.rc != 0
+        - ansible.builtin.fail:
+            msg: Observer activation failed. Check identity, port, platform trust and management connectivity.
