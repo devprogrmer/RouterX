@@ -8,7 +8,7 @@ import subprocess as sp
 import tarfile
 import time
 import zipfile
-from package_evidence import check_costs, check_elf, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -26,11 +26,11 @@ targets = {
     "desktop": (core + ["desktop", "windows/service", "lab/pki.sh"], "desktop-engineering-nsis", {".exe"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
     "android": (core + ["android", "lab/pki.sh"], "android-engineering", {".apk", ".aab"}),
-    "transport": (core + ["control","lab","web","deploy","tests","api","desktop/package*.json",
+    "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","tests","api","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
     "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
-    "assurance": (["**/Cargo.lock","Cargo.lock","**/package-lock.json","control/go.*"], "source-sbom", {".json"}),
+    "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api"], "source-sbom", {".json"}),
 }
 
 def require(condition,reason):
@@ -57,16 +57,9 @@ def payload(name,data,component,entry,sha):
                 total+=item.size
                 require(len(inner)<8 and total<=256*1024**2,"oversized native archive")
                 inner[file]=archive.extractfile(item).read()
-            roles={"routerx-"+r for r in ("control","node-agent","platform","install","link","relay")}
-            require(set(inner)==roles|{"revision","SHA256SUMS"},"unexpected Linux contents")
-            lines=inner["SHA256SUMS"].decode().splitlines()
-            require(len(lines)==len(roles)+1,"unexpected Linux manifest entry count")
-            listed=set(lines)
-            require(listed=={digest(inner[k])+"  "+k for k in roles|{"revision"}},"Linux manifest mismatch")
-            require(inner["revision"].decode().strip()==sha,"Linux revision mismatch")
-            for k in sorted(roles):
-                check_elf(inner[k],62)
-                sums.append(digest(inner[k])+"  linux/"+k)
+            entry["native_sha256"]=check_native(inner,sha)
+            for k,value in entry["native_sha256"].items():
+                sums.append(value+"  linux/"+k)
     elif name.endswith(".exe"):
         entry["pe_machine"]=check_pe(data, component=="desktop")
     elif component=="benchmark":

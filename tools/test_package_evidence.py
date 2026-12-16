@@ -1,10 +1,11 @@
 """Tests run only on the hosted inventory job."""
 import io
+import hashlib
 import unittest
 import zipfile
 
 from compare_frames import MODES, SIZES, PAIRS, compare
-from package_evidence import check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from package_evidence import check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -16,6 +17,30 @@ def elf(machine):
 
 
 class BinaryIdentity(unittest.TestCase):
+    def test_native_roles_and_manifest_bytes(self):
+        rev = "a"*40
+        roles = {name: elf(62)+name.encode() for name in NATIVE_ROLES}
+        files = roles | {"revision": (rev+"\n").encode()}
+        def seal(parts):
+            lines = [hashlib.sha256(data).hexdigest()+"  "+name+"\n" for name, data in parts.items()]
+            return parts | {"SHA256SUMS": "".join(lines).encode()}
+        valid = seal(files)
+        proof = check_native(valid, rev)
+        self.assertEqual(len(proof), 8)
+        self.assertEqual(proof["SHA256SUMS"], hashlib.sha256(valid["SHA256SUMS"]).hexdigest())
+        for wrong in (
+            seal(files | {"revision": rev.encode()}),
+            seal(files | {"revision": ("b"*40+"\n").encode()}),
+            seal(files | {"routerx-relay": elf(183)}),
+            valid | {"routerx-link": elf(62)},
+            valid | {"SHA256SUMS": valid["SHA256SUMS"].replace(b"\n",b"\r\n")},
+            valid | {"SHA256SUMS": valid["SHA256SUMS"].rstrip()},
+            seal({k:v for k,v in files.items() if k != "routerx-platform"}),
+            seal(files | {"unexpected": elf(62)}),
+        ):
+            with self.assertRaises(ValueError):
+                check_native(wrong, rev)
+
     def test_paired_cost_record(self):
         matrix = {f"{m}-{n}": dict(p50_ns=120, p95_ns=140, p99_ns=160)
                   for m in MODES for n in SIZES}

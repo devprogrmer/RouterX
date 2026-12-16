@@ -121,3 +121,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-09 check the complete signed bundle before any host staging. Ensure a signed partial set never reaches the provisioning step. Extend the paired delivery test to device withdrawal, account block and catalog publication.
 - M4-12 passed 49793305145. M4-13 show the signed route count, clarify Data saver and relay measurements and check the two measured counters in Details.
 - M4-13 and M7-09 passed. M5-31 let players free a seat without removing their device. Scope operator access, reject stale references and withdraw both assigned routes.
+- M7-10 require the paid forwarding harness in transport source comparison and application sources for assurance. Validate the exact native release manifest bytes and document managed admission in the disabled operations kit.

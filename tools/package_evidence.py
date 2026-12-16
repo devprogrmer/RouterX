@@ -133,3 +133,26 @@ def check_costs(report, sha):
         raise ValueError("incorrect or failed regression evidence")
     return dict(reference=REFERENCE, pairs=PAIRS, checks=len(checks),
                 process={v["metric"]:v["current"] for v in checks if v["case"]=="process"})
+
+
+NATIVE_ROLES = tuple(sorted("routerx-"+role for role in (
+    "control", "node-agent", "platform", "install", "link", "relay"
+)))
+
+
+def check_native(files, revision):
+    """Match the exact LF manifest and revision that the native installer consumes."""
+    required = (*NATIVE_ROLES, "revision")
+    if set(files) != set(required) | {"SHA256SUMS"}:
+        raise ValueError("unexpected native roles")
+    if files["revision"] != (revision+"\n").encode("ascii"):
+        raise ValueError("wrong native revision")
+    for role in NATIVE_ROLES:
+        check_elf(files[role], 62)
+    digests = {name: hashlib.sha256(files[name]).hexdigest() for name in required}
+    lines = files["SHA256SUMS"].split(b"\n")
+    expected = {(digest+"  "+name).encode("ascii") for name, digest in digests.items()}
+    if len(lines) != len(required)+1 or lines[-1] != b"" or set(lines[:-1]) != expected:
+        raise ValueError("invalid native checksum manifest")
+    digests["SHA256SUMS"] = hashlib.sha256(files["SHA256SUMS"]).hexdigest()
+    return digests

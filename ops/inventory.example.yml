@@ -18,8 +18,12 @@ all:
           rx_identity: null
           rx_live_plan: true
           rx_monitoring: true
+          rx_admission: false
+          rx_delivery: false
+          rx_mobile: false
         relay_example:
           rx_role: relay
+          rx_grant_pull: false
           rx_identity: null
         node_example:
           rx_role: node-agent

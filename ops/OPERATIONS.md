@@ -10,17 +10,17 @@ Start with isolated Ubuntu 24.04 x86-64 hosts with systemd, Python, administrati
 | --- | --- | --- |
 | Platform with local PostgreSQL | 4 vCPU, 8 GiB, 100 GiB NVMe | Encrypted backups, separate restore target, web TLS, trust, monitoring pin, administrator recovery escrow |
 | Fabric controller | 2 vCPU, 4 GiB, 30 GiB | Controller TLS and pinned fabric authority, valid signed assignments |
-| Relay | 2 vCPU, 4 GiB, 30 GiB | Authenticated relay identity, grant authority, approved game endpoint and grant |
+| Relay | 2 vCPU, 4 GiB, 30 GiB | Authenticated relay identity, grant authority, approved game endpoint and either an offline grant or a private delivery assignment |
 | Node agent | 2 vCPU, 4 GiB, 30 GiB | Isolated routed routerx-fabric namespace, kernel WireGuard, nftables, iproute2 and enrollment credentials |
 
 The figures are initial test allocations, without a measured concurrency guarantee. Use distinct ingress networks and stable egress near the game destination. The current agent owns one pair per namespace. Select a link speed from measured bidirectional peak traffic including encapsulation, repairs, bursts and reserve capacity. Retain the direct route for comparison. Observe packet drops, queue depth, tail latency, memory, CPU, database latency, link saturation and available storage before raising load. Shared carriers can correlate failures even with separate hosts.
 
 ## Activation sequence
 
-1. Obtain the exact approved Linux revision in manifest.json under runs.transport.revision. Check SHA256SUMS against the matching binaries. Obtain the detached release signature and independent verification pins through the authorized signing process. Never self-sign the public engineering downloads for production.
+1. Use a protected x86-64 Linux management host with Ansible Core. Obtain the exact approved Linux revision in manifest.json under runs.transport.revision. Use runs.transport.native_sha256 to compare all six native executables, revision and the exact SHA256SUMS file before requesting approval. Do not normalize its line endings. Engineering hashes alone provide insufficient authority to install. Obtain the detached release signature and independent verification pins through the authorized signing process. Never self-sign the public engineering downloads for production.
 2. On the management host, copy inventory.example.yml outside source control. The template uses a disabled connection and unset values. Choose the authenticated SSH connection only after confirming host keys and approved targets. Supply per-host identity directories, verified release directory, revision, installer digest and authority digest. Remove unused roles and use one dedicated role per machine. Keep addresses, secret paths and private material out of public logs.
 3. Provision the private management route before relying on remote control. Installed listeners are loopback-only. A separately approved ingress path must preserve end-to-end TLS identities. Reserve a dedicated namespace for each node. Enable optional enrollment only after configuring its trusted authority. Deploy a valid signed snapshot for the initial members. Monitoring and reporting are optional and require their protected inputs.
-4. Validate the private inventory and stage a single approved canary. The deployment installs runtime packages, validates binary trust, prepares the service, migrates the platform schema when applicable and checks activation. Bootstrap the operator once through the private procedure. The initial template uses already provisioned credentials.
+4. Validate the private inventory and stage a single approved canary. The controller first checks the two independent pins and verifies the entire signed bundle with the pinned installer. Keep only the six executables, revision, SHA256SUMS and SHA256SUMS.sig in the bundle directory. The deployment installs runtime packages, validates binary trust, prepares the service, migrates the platform schema when applicable and checks activation. Bootstrap the operator once through the private procedure. The initial template uses already provisioned credentials.
 
 ```sh
 ansible-playbook -i "$PRIVATE_INVENTORY" deploy/native.yml --syntax-check
@@ -28,6 +28,15 @@ ansible-playbook -i "$PRIVATE_INVENTORY" deploy/native.yml --limit "$CANARY"
 ```
 
 5. Confirm the expected revision, TLS readiness, generation, node identity and current observations. Repeat for the same canary and investigate any unexpected change. Roll onward serially only after proving health and rollback. For renewal publish a higher signed generation before expiry. Record confirmation from each role. Matching generation alone cannot demonstrate packet delivery.
+
+## Managed game admission
+
+Use a fresh dedicated role directory for each host. The template leaves all commercial assignment switches disabled. When a reviewed catalog, enrolled device and trusted payment test environment are available, follow docs/PLATFORM.md and deploy/README.md in the packaged operations directory.
+
+1. Enable rx_admission and rx_delivery together on the platform. For Android enable rx_mobile with an independent profile signer and route inventory. Keep private keys and customer fingerprints outside the operations kit.
+2. Enable rx_grant_pull on each assigned relay. Configure the protected management route to the platform first. Plan one supervisor per game assignment. A two-destination Android profile requires two distinct relay sockets.
+3. Before admission, verify the supervisor is active without a listening game socket. During an authorized test subscription, check the exact signed game rules, application identity, both endpoints, receipt of game replies and subscription seat count.
+4. Verify withdrawal by reversing a test payment. Confirm that the platform no longer delivers grants and each affected listener closes. During loss of platform connectivity existing grants may run until signed expiry. Recovery after worker loss requires another successful poll. Admission and revocation tests do not establish uninterrupted gameplay across renewal.
 
 ## Troubleshooting
 
@@ -38,6 +47,7 @@ ansible-playbook -i "$PRIVATE_INVENTORY" deploy/native.yml --limit "$CANARY"
 | Database migration or restoration failure | Stop rollout, preserve the pre-upgrade dump and verify restoration into a separate database | Schema and representative row checks, reviewed rollback decision |
 | Missing reports | Check clocks, mutual TLS trust, agent destination and digest on controller and platform | New observations for the same signed generation |
 | Unexpected or missing interface | Check ownership of the namespace, signed peer, expiry and reconciliation logs | Correct interface and authorized traffic, no unrelated traffic |
+| Relay service is active without game traffic | Check admission, certificate assignment, catalog version, issuer and grant expiry. Inspect the listener separately | Confirmed replies from the authorized game and no forwarding from unrelated apps |
 | Health appears normal but a game stalls | Compare the game endpoint, grant lifetime, relay and egress separately | Measured end-to-end traffic and a direct comparison |
 
 ## Before player testing

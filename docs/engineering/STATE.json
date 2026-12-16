@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M5-31",
+  "active_task": "M7-10",
   "branch": "main",
-  "current": "Android counters and signed Linux preflight passed. Add player and administrator seat release, including paired assignments and stale browser protection.",
-  "next_action": "Verify owner isolation, audit, new lease protection and bilingual portal interaction, then refresh the engineering inventory.",
-  "last_test": "0d690b7 Android 49796381729 and b39fa99 Transport 49795497076 passed. SEC-2 remains open.",
+  "current": "Browser and database checks passed for seat release. Bind the operations kit to the reviewed sources and archive exact hashes for all Linux binaries, revision and checksum manifest.",
+  "next_action": "Collect component run IDs and archive the hosted inventory. Do not sign or activate engineering downloads.",
+  "last_test": "Hosted checkout and reservation checks passed in 49850443621. Await final transport packaging. SEC-2 in 49850443082.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

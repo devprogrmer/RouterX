@@ -1,7 +1,7 @@
-# Handover · main · M5-31
+# Handover · main · M7-10
 
-Android counters and signed Linux preflight passed. Add player and administrator seat release, including paired assignments and stale browser protection.
+Browser and database checks passed for seat release. Bind the operations kit to the reviewed sources and archive exact hashes for all Linux binaries, revision and checksum manifest.
 
-Next: Verify owner isolation, audit, new lease protection and bilingual portal interaction, then refresh the engineering inventory.
+Next: Collect component run IDs and archive the hosted inventory. Do not sign or activate engineering downloads.
 
-0d690b7 Android 49796381729 and b39fa99 Transport 49795497076 passed. SEC-2 remains open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Hosted checkout and reservation checks passed in 49850443621. Await final transport packaging. SEC-2 in 49850443082. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
