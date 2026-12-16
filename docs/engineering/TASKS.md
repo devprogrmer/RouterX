@@ -133,3 +133,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-12 verified 49868849946. Keep field release blocked. Prioritize session continuity and device-owned admission without asking the application to hold an account password.
 - M2-20 use a common chart scale and separate service state from path readings. Check state navigation, absent readings, selected-sample eviction and transitions leaving the rolling report.
 - M6-20 guard managed file ownership and add automatic rollback of dashboard provisioning after failed activation. Exercise a failed restart with all three files changed and require the old dashboard to answer all queries.
+- M2-20 passed 49870005884. M6-20 passed 49870753075. M7-13 package the revised operations guide, Windows timeline instructions and verified recovery playbook with matching evidence.

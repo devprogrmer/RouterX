@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M6-20",
+  "active_task": "M7-13",
   "branch": "main",
-  "current": "Keep original Grafana files byte-identical by copying them directly on the host. Exercise forced rollback and repeat deployment after recovery.",
-  "next_action": "Require byte identity, no restart on reapply, private staging cleanup and twelve functional measurements.",
-  "last_test": "49870347748 recovered service health but failed byte comparison. SEC-2 open after 49870347174.",
+  "current": "Include verified Grafana rollback and Windows state navigation in the native operations kit. Clarify the managed Android enrollment boundary.",
+  "next_action": "Archive the revised inventory and update release evidence with the matching desktop package and hosted dashboard run.",
+  "last_test": "Desktop 49870005884 passed four browser tests and the installed NSIS lifecycle. Monitoring 49870753075 passed forced recovery and replay. SEC-2 open after 49870753101.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
