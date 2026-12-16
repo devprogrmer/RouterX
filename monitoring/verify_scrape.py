@@ -1,5 +1,6 @@
 """Exercise the dedicated native Prometheus deployment on a disposable VM."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import urllib.request
 import os
@@ -16,11 +17,11 @@ if Path("/etc/routerx/prometheus").exists() or Path("/etc/systemd/system/routerx
     raise RuntimeError("Expected unconfigured observer")
 os.umask(0o077)
 stage = Path(os.environ["RUNNER_TEMP"])/"observe"
-for tool in ("prometheus","promtool"):
-    source = stage/"usr/bin"/tool
-    if Path("/usr/bin",tool).exists():
-        raise RuntimeError("Expected unused monitoring VM")
-    sp.run(["sudo","install","-m","0755",source,"/usr/bin/"+tool],check=True)
+programs = ("prometheus","promtool")
+target = Path("/opt/routerx-observer")
+if target.exists() or any(Path("/usr/bin",name).exists() for name in programs):
+    raise RuntimeError("Expected unused monitoring VM")
+pins = {name:hashlib.sha256((stage/"usr/bin"/name).read_bytes()).hexdigest() for name in programs}
 work = Path(tempfile.mkdtemp())
 sp.run(["bash","lab/pki.sh",work],check=True,stderr=sp.DEVNULL)
 leaf = (work/"client/leaf.der").read_bytes()
@@ -76,12 +77,24 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
     for name,file in (("monitor.pem","client/leaf.pem"),("monitor.key","client/key.pem"),
                       ("platform-ca.pem","server.crt")):
         shutil.copyfile(work/file,identity/name)
-    params=dict(rx_scrape=True,rx_scrape_alerts=True,rx_scrape_links=True,rx_scrape_identity=str(identity),rx_scrape_name="relay.routerx.test",
+    params=dict(rx_observer_install=True,rx_observer_binaries=str(stage/"usr/bin"),
+                rx_observer_sha256=pins,rx_scrape=True,rx_scrape_alerts=True,rx_scrape_links=True,rx_scrape_identity=str(identity),rx_scrape_name="relay.routerx.test",
                 rx_scrape_host="127.0.0.1",rx_scrape_port=server.server_port)
     (work/"params.json").write_text(json.dumps(params))
     try:
+        wrong = params | {"rx_observer_sha256":pins | {"promtool":"0"*64}}
+        (work/"params.json").write_text(json.dumps(wrong))
+        if "Verify controller binaries" not in deploy(False) or target.exists():
+            raise RuntimeError("An incorrect tool pin reached the observer")
+        (work/"params.json").write_text(json.dumps(params))
         deploy(True)
         started=pid()
+        for name in programs:
+            if Path("/usr/bin",name).exists() or hashlib.sha256((target/name).read_bytes()).hexdigest()!=pins[name]:
+                raise RuntimeError("Unexpected observer program or installation path")
+        if Path(sp.check_output(["sudo","readlink",f"/proc/{started}/exe"],text=True).strip())!=target/"prometheus":
+            raise RuntimeError("Wrong service executable")
+        print("Verified installed Prometheus and promtool hashes, isolated paths and active service image")
         if not started or not seen or set(seen)!={"TLSv1.3"}:
             raise RuntimeError("Missing authenticated TLS 1.3 scrape")
         client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -98,6 +111,13 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
         (work/"params.json").write_text(json.dumps(params))
         if "changed=0 " not in deploy(True) or pid()!=started:
             raise RuntimeError("Reapply replaced the observer")
+        sp.run(["sudo","chmod","0750",target/"promtool"],check=True)
+        try:
+            if "Refuse implicit observer binary replacement" not in deploy(False) or pid()!=started:
+                raise RuntimeError("Unexpected binary drift handling")
+        finally:
+            sp.run(["sudo","chmod","0755",target/"promtool"],check=True)
+        print("Observer rejected changed tool permissions without restarting the healthy service")
         shutil.copyfile(work/"unrelated/leaf.pem",identity/"monitor.pem")
         rejected=deploy(False)
         if "Refuse implicit observer identity rotation" not in rejected or pid()!=started:

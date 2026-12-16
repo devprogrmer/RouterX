@@ -12,8 +12,8 @@ UMask=0077
 {% for file in private_files + rule_files + ['scrape.json'] %}
 LoadCredential={{ file }}:{{ root }}/{{ file }}
 {% endfor %}
-ExecStartPre=/usr/bin/promtool check config %d/scrape.json
-ExecStart=/usr/bin/prometheus --config.file=%d/scrape.json --web.listen-address=127.0.0.1:9090 --storage.tsdb.path=/var/lib/routerx-prometheus --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=20GB
+ExecStartPre={{ tool_dir }}/promtool check config %d/scrape.json
+ExecStart={{ tool_dir }}/prometheus --config.file=%d/scrape.json --web.listen-address=127.0.0.1:9090 --storage.tsdb.path=/var/lib/routerx-prometheus --storage.tsdb.retention.time=7d --storage.tsdb.retention.size=20GB
 Restart=on-failure
 RestartSec=10
 PrivateTmp=yes

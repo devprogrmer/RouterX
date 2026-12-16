@@ -9,6 +9,9 @@
   vars:
     root: /etc/routerx/prometheus
     service: routerx-prometheus.service
+    managed_tools: "{{ rx_observer_install | default(false) | bool }}"
+    tool_dir: "{{ '/opt/routerx-observer' if managed_tools | bool else '/usr/bin' }}"
+    programs: [prometheus, promtool]
     private_files: [platform-ca.pem, monitor.pem, monitor.key]
     rule_files: >-
       {{ (['alerts.yml'] if rx_scrape_alerts | default(false) | bool else [])
@@ -29,14 +32,80 @@
           - rx_scrape_name is match('^[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]$')
           - rx_scrape_port is integer and rx_scrape_port > 0 and rx_scrape_port <= 65535
       no_log: true
-    - name: Require existing native tools from authenticated packages
+    - name: Install pinned native observer programs on a dedicated host
+      when: managed_tools | bool
+      block:
+        - name: Require separate pins and a controller directory
+          ansible.builtin.assert:
+            that:
+              - rx_observer_binaries is match('^/')
+              - rx_observer_sha256 is mapping
+              - rx_observer_sha256.keys() | list | sort == programs
+              - rx_observer_sha256.prometheus is match('^[a-f0-9]{64}$')
+              - rx_observer_sha256.promtool is match('^[a-f0-9]{64}$')
+              - rx_observer_sha256.prometheus != rx_observer_sha256.promtool
+          no_log: true
+        - name: Verify controller binaries before copying either program
+          delegate_to: localhost
+          become: false
+          ansible.builtin.stat:
+            path: "{{ rx_observer_binaries }}/{{ item }}"
+            follow: false
+            checksum_algorithm: sha256
+          loop: "{{ programs }}"
+          register: source_tool
+          failed_when: >-
+            not source_tool.stat.exists or not source_tool.stat.isreg or
+            source_tool.stat.checksum != rx_observer_sha256[item]
+          no_log: true
+        - name: Reject unexpected observer program directory
+          ansible.builtin.stat:
+            path: "{{ tool_dir }}"
+            follow: false
+          register: bin_dir
+          failed_when: >-
+            bin_dir.stat.exists and (not bin_dir.stat.isdir or bin_dir.stat.uid != 0
+            or bin_dir.stat.gid != 0 or bin_dir.stat.mode != '0755')
+        - name: Refuse implicit observer binary replacement
+          ansible.builtin.stat:
+            path: "{{ tool_dir }}/{{ item }}"
+            follow: false
+            checksum_algorithm: sha256
+          loop: "{{ programs }}"
+          register: old_tool
+          failed_when: >-
+            old_tool.stat.exists and (not old_tool.stat.isreg or old_tool.stat.nlink != 1 or
+            old_tool.stat.uid != 0 or old_tool.stat.gid != 0 or old_tool.stat.mode != '0755' or
+            old_tool.stat.checksum != rx_observer_sha256[item])
+        - name: Create the isolated observer program directory
+          ansible.builtin.file:
+            path: "{{ tool_dir }}"
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+        - name: Install only missing verified programs
+          ansible.builtin.copy:
+            src: "{{ rx_observer_binaries }}/{{ item }}"
+            dest: "{{ tool_dir }}/{{ item }}"
+            owner: root
+            group: root
+            mode: '0755'
+            force: false
+          loop: "{{ programs }}"
+          no_log: true
+          diff: false
+    - name: Check native program ownership and any configured pins before activation
       ansible.builtin.stat:
-        path: "/usr/bin/{{ item }}"
+        path: "{{ tool_dir }}/{{ item }}"
         follow: false
-        get_checksum: false
+        checksum_algorithm: sha256
       register: tool
-      failed_when: not tool.stat.exists or not tool.stat.isreg or tool.stat.uid != 0 or not tool.stat.executable
-      loop: [prometheus, promtool]
+      failed_when: >-
+        not tool.stat.exists or not tool.stat.isreg or tool.stat.uid != 0 or not tool.stat.executable or
+        (managed_tools | bool and (tool.stat.checksum != rx_observer_sha256[item] or tool.stat.nlink != 1
+        or tool.stat.mode != '0755' or tool.stat.gid != 0))
+      loop: "{{ programs }}"
     - name: Reject unrelated local listeners
       ansible.builtin.command:
         argv: [systemctl, is-active, "{{ service }}"]

@@ -143,3 +143,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-16 allow a player to delegate one game selection to an enrolled Android device. Keep the player session in the portal and verify both relays.
 - M2-UI expire stale service observations, preserve the disconnect action on a timeout and allow manual checks while a route is active. Verify keyboard controls and timeouts in Windows packaging.
 - M2-UI verified Windows 49918213631. M7-15 package the signed native bundle preparation command and opt-in paired session comparator. Check license declaration coverage for the independently resolved Windows Cargo inventory.
+- M6-23 provision approved standalone native Prometheus and promtool executables on a dedicated observer, preserve system package paths and refuse implicit replacement. Exercise the installed image and both rule sets on a hosted VM.
