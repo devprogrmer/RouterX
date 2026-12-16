@@ -36,7 +36,7 @@ func Run(dir string,assignment io.Reader)(err error){
  st,err:=os.Lstat(dir)
  if err!=nil||!st.IsDir()||st.Mode().Perm()&0077!=0{return errors.New("private directory required")}
  var raw []byte
- if assignment!=nil {raw,err=io.ReadAll(io.LimitReader(assignment,2049))}else{raw,err=os.ReadFile(filepath.Join(dir,"wire.signed"))}
+ if assignment!=nil {raw,err=readAssignment(assignment)}else{raw,err=os.ReadFile(filepath.Join(dir,"wire.signed"))}
  if err!=nil{return err}
  authority,err:=os.ReadFile(filepath.Join(dir,"fabric.pub"))
  if err!=nil{return err}
@@ -96,12 +96,28 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  log.Print("restricted WireGuard link ready")
  timer:=time.NewTimer(time.Until(until))
  defer timer.Stop()
+ updates:=renewals(ctx,assignment)
  scan:=time.NewTicker(time.Second)
  defer scan.Stop()
  for{
  select{
  case <-ctx.Done():return nil
  case <-timer.C:return nil
+ case proof,ok:=<-updates:
+ if !ok{return nil}
+ now:=time.Now()
+ next,e:=fabric.VerifyWire(authority,proof,lease.LocalKey,now)
+ if e!=nil || !lease.CanExtend(next,now){return fabric.Invalid}
+ expires:=time.Unix(next.Expires,0)
+ remaining:=int(time.Until(expires)/time.Second)
+ if remaining<1{return fabric.Invalid}
+ // One nft transaction replaces just the expiring element. No change to
+ // keys, endpoints, routes, link identity or permitted traffic.
+ refresh:=fmt.Sprintf("delete element inet routerx_wg ports { %d }\nadd element inet routerx_wg ports { %d timeout %ds }\n",lease.Port,lease.Port,remaining)
+ if e=run(refresh,nft,"-f","-");e!=nil{return e}
+ lease=next
+ timer.Reset(time.Until(expires))
+ log.Print("restricted WireGuard lease extended in place")
  case <-scan.C:
  device,e:=net.InterfaceByName(dev)
  if e!=nil || device.Flags&net.FlagUp==0 || device.MTU!=1320{
@@ -111,5 +127,3 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  }
  }
 }
-
-

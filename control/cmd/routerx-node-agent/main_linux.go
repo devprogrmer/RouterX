@@ -4,6 +4,7 @@ package main
 import (
  "github.com/devprogrmer/RouterX/control/internal/join"
  "bytes"
+ "encoding/json"
  "strings"
  "github.com/devprogrmer/RouterX/control/internal/actuator"
  "context"
@@ -95,9 +96,27 @@ type child struct {
  cmd *exec.Cmd
  done chan error
  proof []byte
+ input *os.File
+}
+
+// Only compare proofs from verified, generation-fenced pulls. The actuator
+// authenticates again before changing its expiration timer.
+func extension(old,next []byte)bool{
+ var a,b fabric.WireLease
+ return len(old)>64 && len(next)>64 &&
+  json.Unmarshal(old[:len(old)-64],&a)==nil && json.Unmarshal(next[:len(next)-64],&b)==nil &&
+  a.CanExtend(b,time.Now())
+}
+
+func(c *child)send(proof []byte)error{
+ if err:=c.input.SetWriteDeadline(time.Now().Add(time.Second));err!=nil{return err}
+ if err:=actuator.WriteAssignment(c.input,proof);err!=nil{return err}
+ c.proof=proof
+ return nil
 }
 func(c *child)stop()error{
  if c.cmd==nil{return nil}
+ defer c.input.Close()
  if err:=c.cmd.Process.Signal(syscall.SIGTERM);err!=nil && !errors.Is(err,os.ErrProcessDone){return err}
  err:=<-c.done
  *c=child{}
@@ -105,19 +124,23 @@ func(c *child)stop()error{
 }
 func(c *child)apply(dir string,proof []byte)error{
  if bytes.Equal(c.proof,proof){return nil}
+ if extension(c.proof,proof){return c.send(proof)}
  if err:=c.stop();err!=nil{return err}
  if len(proof)==0{return nil}
  exe,err:=os.Executable()
  if err!=nil{return err}
  cmd:=exec.Command(exe,"--link-child",dir)
  cmd.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
- cmd.Stdin=bytes.NewReader(proof)
+ reader,writer,err:=os.Pipe()
+ if err!=nil{return err}
+ defer reader.Close()
+ cmd.Stdin=reader
  cmd.Stderr=os.Stderr
- if err=cmd.Start();err!=nil{return err}
+ if err=cmd.Start();err!=nil{writer.Close();return err}
  done:=make(chan error,1)
- *c=child{cmd,done,proof}
+ *c=child{cmd:cmd,done:done,input:writer}
  go func(){done<-cmd.Wait()}()
- return nil
+ return c.send(proof)
 }
 func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err error){
  var current child
@@ -130,6 +153,7 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  select{
  case <-ctx.Done():return nil
  case <-current.done:
+ _=current.input.Close()
  current=child{}
  log.Print("restricted link exited, reconciling")
  case <-tick.C:

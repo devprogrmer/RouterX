@@ -28,3 +28,23 @@ func TestBoundWireHalves(t *testing.T){
  s.Edges=nil
  if _,err:=s.assignment(pub,"first",now);err==nil{t.Fatal("removed edge granted")}
 }
+func TestLeaseExtension(t *testing.T){
+ now:=time.Unix(100,0)
+ old:=WireLease{Expires:180,Port:49000,LocalKey:[32]byte{1},PeerKey:[32]byte{2}}
+ next:=old
+ next.Expires=300
+ if !old.CanExtend(next,now)||old.CanExtend(old,now)||next.CanExtend(old,now)||old.CanExtend(next,time.Unix(180,0)){t.Fatal("incorrect lifetime boundary")}
+ for _,change:=range []func(*WireLease){
+  func(w *WireLease){w.Port++},
+  func(w *WireLease){w.LocalKey[0]++},
+  func(w *WireLease){w.PeerKey[0]++},
+  func(w *WireLease){w.Listen++},
+  func(w *WireLease){w.Ingress=!w.Ingress},
+  func(w *WireLease){w.Underlay=netip.MustParseAddrPort("192.0.2.9:44000")},
+  func(w *WireLease){w.Expires=1001},
+ }{
+  candidate:=next
+  change(&candidate)
+  if old.CanExtend(candidate,now){t.Fatal("changed scope accepted")}
+ }
+}

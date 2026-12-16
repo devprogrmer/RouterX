@@ -25,7 +25,7 @@ func main(){
  overlay:=[2]netip.Addr{netip.MustParseAddr("10.48.0.1"),netip.MustParseAddr("10.48.0.2")}
  endpoint:=[2]netip.AddrPort{netip.MustParseAddrPort("10.46.0.1:39155"),netip.MustParseAddrPort("10.46.0.2:39155")}
  now:=time.Now().Unix()
- request:=fabric.PairRequest{Generation:1,NotBefore:now-1,Expires:now+600,Port:39100}
+ request:=fabric.PairRequest{Generation:1,NotBefore:now-1,Expires:now+480,Port:39100}
  for i,node:=range []string{"rxrelay","rxexit"}{
  dir:=filepath.Join(root,node)
  if err=os.MkdirAll(filepath.Join(dir,"state"),0700);err!=nil{panic(err)}
@@ -44,6 +44,7 @@ func main(){
  write("server/snapshot.signed",snapshot)
  write("server/old.signed",snapshot)
  request.Generation++
+ request.Expires=now+800
  digest:=sha256.Sum256(snapshot)
  request.PreviousSHA256=hex.EncodeToString(digest[:])
  spare:=request.Members[1]

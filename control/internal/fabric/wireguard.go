@@ -32,3 +32,10 @@ func VerifyWire(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)(W
  w.Port==0||w.Listen==0||w.Expires<=now.Unix()||w.Expires>now.Unix()+900{return WireLease{},Invalid}
  return w,nil
 }
+// CanExtend compares already verified leases. Never change identity, scope or
+// forwarding parameters in place. A shortened or expired lease needs teardown.
+func (w WireLease) CanExtend(next WireLease, now time.Time) bool {
+ if w.Expires<=now.Unix() || next.Expires<=w.Expires || next.Expires>now.Unix()+900{return false}
+ w.Expires=next.Expires
+ return w==next
+}

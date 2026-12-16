@@ -104,3 +104,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-20 passed 49649726584. M2-18 passed 49649989354.
 - M7-07 passed 49680492863. M5-21 preserve still-eligible pairs during pool membership changes using verified prior generation evidence.
 - M5-21 test exact prior digest, signature, freshness, sequential generation, scope and quarantine. Add an earlier spare exit while two agents are running. Require generation 2, original interface indices, traffic, then central quarantine and replay refusal.
+- M5-21 passed. M5-22 test signed expiration-only refresh without changing interfaces or loss of the established UDP flow. Keep expiry and generation checks in effect.

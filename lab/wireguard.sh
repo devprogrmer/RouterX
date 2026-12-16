@@ -44,10 +44,27 @@ sudo ip -n rxrelay link show rxwg0 | grep -F "mtu 1320"
 echo "mTLS node assignments and automatic MTU drift repair passed"
 # A new, alphabetically earlier spare would replace the current egress if
 # the planner ignored the signed previous generation.
-declare -A before_index
+remaining_lease(){
+  sudo ip netns exec "$1" nft -j list set inet routerx_wg ports | jq -er '[.. | objects | .expires? // empty] | max // error("missing kernel lease")'
+}
+declare -A before_index before_ttl
 for ns in rxrelay rxexit; do
+  before_ttl[$ns]=$(remaining_lease "$ns")
+  [[ "${before_ttl[$ns]}" -gt 0 ]]
   before_index[$ns]=$(sudo ip -n "$ns" -o link show dev rxwg0 | cut -d: -f1)
 done
+lease_work=$(mktemp -d)
+lease_peer(){
+  sudo ip netns exec "$1" runuser -u "$USER" -- env GITHUB_ACTIONS="$GITHUB_ACTIONS" RUNNER_ENVIRONMENT="$RUNNER_ENVIRONMENT" python3 lab/lease_traffic.py "$2" "$lease_work"
+}
+lease_peer rxexit origin &
+lease_server=$!
+for i in {1..100}; do if [[ -f "$lease_work/listening" ]]; then break; fi; sleep .05; done
+[[ -f "$lease_work/listening" ]]
+lease_peer rxrelay player &
+lease_player=$!
+for i in {1..100}; do if [[ -f "$lease_work/playing" ]]; then break; fi; sleep .05; done
+[[ -f "$lease_work/playing" ]]
 (
   cd "$ROUTERX_FIXTURE"
   if "$RUNNER_TEMP/routerx-control" plan expanded.json server/fabric.pub missing < ephemeral.seed; then exit 1; fi
@@ -65,9 +82,19 @@ for ns in rxrelay rxexit; do
 done
 sleep 1
 for ns in rxrelay rxexit; do
+  # Compare relative lifetimes without depending on nft JSON time units.
+  minimum=$(( before_ttl[$ns] * 13 / 10 ))
+  for i in {1..30}; do
+    if [[ $(remaining_lease "$ns") -gt "$minimum" ]]; then break; fi
+    sleep .1
+  done
+  [[ $(remaining_lease "$ns") -gt "$minimum" ]]
   [[ "$(sudo ip -n "$ns" -o link show dev rxwg0 | cut -d: -f1)" == "${before_index[$ns]}" ]]
 done
-echo "Both agents accepted generation 2 without replacing either WireGuard interface"
+touch "$lease_work/renewed"
+wait "$lease_player"
+wait "$lease_server"
+echo "Both agents accepted generation 2 and extended the kernel lease without replacing either WireGuard interface"
 # A listening disallowed UDP port must see no application bytes.
 sudo ip netns exec rxexit python3 -c '
 import socket
