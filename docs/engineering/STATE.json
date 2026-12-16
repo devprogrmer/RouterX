@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M2-UI",
+  "active_task": "M7-15",
   "branch": "main",
-  "current": "Android player approval and portal clock correction pushed. Desktop marks expired service observations and keeps user control after a timeout.",
-  "next_action": "Review Android and Transport on e649a18, latest Windows installer, source assurance and pending controller staging.",
-  "last_test": "M4-16 first browser run 49916877403 exposed device approval clock skew. SEC-2 open.",
+  "current": "Signed native staging for six Linux programs, matched direct and routed field comparisons and active Windows Cargo declarations implemented. Android emulator still in progress.",
+  "next_action": "Review the latest Android device-initiated booking result, native staging tests, packaged kit and source checks. Archive the new inventory only after successful verification.",
+  "last_test": "Transport 49917715127 and Windows 49918213631 passed. Full dependency gate 49918213407 failed on SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

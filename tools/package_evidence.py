@@ -199,3 +199,47 @@ def check_native(files, revision):
         raise ValueError("invalid native checksum manifest")
     digests["SHA256SUMS"] = hashlib.sha256(files["SHA256SUMS"]).hexdigest()
     return digests
+def windows_declarations(document, packages, metadata):
+    """Match declared licenses to the exact active Cargo sources. No author or path data."""
+    import re
+    from pathlib import Path
+    from collections import Counter
+
+    active = {(row["name"], row["version"]) for row in document["components"]}
+    def index(rows):
+        result = {}
+        for row in rows:
+            key = row["name"], row["version"]
+            if key not in active:
+                continue
+            if key in result or not row.get("source"):
+                raise ValueError("ambiguous dependency identity")
+            result[key] = row
+        if result.keys() != active:
+            raise ValueError("missing active dependency")
+        return result
+
+    locked, resolved = index(packages), index(metadata["packages"])
+    entries = []
+    for key in sorted(active):
+        source, package = locked[key], resolved[key]
+        checksum = source.get("checksum","")
+        if source["source"] != package["source"] or not re.fullmatch("[a-f0-9]{64}",checksum):
+            raise ValueError("package source or checksum mismatch")
+        row = dict(name=key[0], version=key[1], crate_sha256=checksum)
+        license_id = package.get("license")
+        if license_id:
+            if len(license_id)>512 or not re.fullmatch(r"[a-zA-Z0-9_.+:() /-]+",license_id):
+                raise ValueError("invalid license declaration")
+            row.update(status="declared", declaration=license_id)
+        elif package.get("license_file"):
+            base = Path(package["manifest_path"]).resolve(strict=True).parent
+            path = (base / package["license_file"]).resolve(strict=True)
+            if not path.is_relative_to(base) or not path.is_file() or not 0 < path.stat().st_size <= 2**20:
+                raise ValueError("invalid license file")
+            row.update(status="file", license_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+        else:
+            row.update(status="missing")
+        entries.append(row)
+    return dict(scope="Windows desktop active Cargo runtime and build dependencies",
+                reviewed=False, counts=dict(Counter(row["status"] for row in entries)), packages=entries)

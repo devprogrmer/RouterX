@@ -10,7 +10,7 @@ import tarfile
 import time
 import tomllib
 import zipfile
-from package_evidence import check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -63,6 +63,11 @@ def payload(name,data,component,entry,sha):
                 inner[file]=archive.extractfile(item).read()
             entry["native_sha256"]=check_native(inner,sha)
             linux_builds.update(binary_inventory.read_roles(inner,sha))
+            # The next hosted step tests the packaged staging command with
+            # this exact verified archive. Keep inputs outside the upload.
+            temp=Path(os.environ["RUNNER_TEMP"])
+            (temp/"rx-native.tar.gz").write_bytes(data)
+            (temp/"rx-native.sums").write_bytes(inner["SHA256SUMS"])
             for k,value in entry["native_sha256"].items():
                 sums.append(value+"  linux/"+k)
     elif name.endswith(".exe"):
@@ -79,6 +84,17 @@ def payload(name,data,component,entry,sha):
         locked = tomllib.loads(Path("desktop/src-tauri/Cargo.lock").read_text())["package"]
         entry["target"] = target
         entry["active_dependencies"] = check_windows_tree(json.loads(data),locked,tree)
+        resolved = json.loads(sp.check_output(["cargo","metadata","--format-version","1","--locked",
+                                                "--filter-platform",target],cwd="desktop/src-tauri",timeout=120))
+        licenses = windows_declarations(json.loads(data),locked,resolved)
+        require(len(licenses["packages"])==entry["active_dependencies"],"license coverage mismatch")
+        filename = "windows-licenses.json"
+        content = (json.dumps(licenses,indent=2)+"\n").encode()
+        (out/filename).write_bytes(content)
+        entry["license_evidence"] = dict(sha256=digest(content),counts=licenses["counts"],reviewed=False)
+        sums.append(digest(content)+"  "+filename)
+        report["limitations"].append("Windows Cargo declarations require independent license review")
+        print("Windows license declarations",licenses["counts"])
         (out/name).write_bytes(data)
         print(entry["active_dependencies"],"independently resolved Windows dependencies")
     elif name.endswith(".json"):
@@ -143,7 +159,9 @@ for component,(paths,artifact,extensions) in targets.items():
         entry["matching_native_libraries"]=True
 
 # Package an explicit public file list. Never glob private controller inputs.
-kit = {"ops/inventory.example.yml": "inventory.example.yml",
+kit = {"ops/compare_sessions.py": "compare_sessions.py",
+       "ops/stage_native.py": "stage_native.py",
+       "ops/inventory.example.yml": "inventory.example.yml",
        "ops/OPERATIONS.md": "OPERATIONS.md"}
 for path in ("monitoring/source.yaml", "monitoring/provider.yaml", "monitoring/routerx.json",
              "monitoring/configure.yml", "monitoring/scrape.yml", "monitoring/scrape.json.j2",
@@ -167,7 +185,7 @@ sums.append(binary_inventory.save(report,linux_builds,out))
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
 # Keep the kit verifiable by itself. SHA256SUMS also lists binaries and
 # archives from the independent jobs that are not copied into this kit.
-members = ["manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "frame-cost.json"]
+members = ["manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "windows-licenses.json", "frame-cost.json"]
 members.extend("operations/"+name for name in kit.values())
 local = [digest((out/name).read_bytes())+"  "+name for name in sorted(members)]
 (out/"KIT.SHA256").write_text("\n".join(local)+"\n")

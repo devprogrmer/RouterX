@@ -17,6 +17,22 @@ Start with isolated Ubuntu 24.04 x86-64 hosts with systemd, Python, administrati
 
 The figures are initial test allocations, without a measured concurrency guarantee. Use distinct ingress networks and stable egress near the game destination. The current agent owns one pair per namespace. Select a link speed from measured bidirectional peak traffic including encapsulation, repairs, bursts and reserve capacity. Retain the direct route for comparison. Observe packet drops, queue depth, tail latency, memory, CPU, database latency, link saturation and available storage before raising load. Shared carriers can correlate failures even with separate hosts.
 
+## Prepare the native bundle
+
+Use a protected Linux controller with Python 3.11 or newer, OpenSSL 3 and Ansible Core. Keep controller inputs outside this checkout. Only use an approved archive, an independently authenticated release key and a detached Ed25519 signature over the original SHA256SUMS file. The current engineering downloads have no release signature and cannot be activated with this procedure.
+
+Run the following from the verified operations directory as the deployment account. Prepare an absolute, private directory owned by that account for STAGE_PARENT. Set ARCHIVE to the original routerx-linux-x86_64.tar.gz file and RELEASE_PUBLIC_KEY to the raw 32-byte public key. Obtain the expected revision, archive digest, installer digest and authority digest through the independent release channel. The deployment inventory must use the same revision and trust pins.
+
+```sh
+python3 -I stage_native.py \
+  --parent "$STAGE_PARENT" --archive "$ARCHIVE" \
+  --signature "$DETACHED_SIGNATURE" --public-key "$RELEASE_PUBLIC_KEY" \
+  --revision "$REVISION" --archive-sha256 "$ARCHIVE_SHA256" \
+  --installer-sha256 "$INSTALLER_SHA256" --key-sha256 "$KEY_SHA256"
+```
+
+On success point rx_bundle at the revision directory under STAGE_PARENT. The command stages only six native programs, revision, SHA256SUMS and its detached signature. It verifies all checksums and the signature before exposing the new directory. A repeat accepts an identical directory and refuses to replace a different one. Keep the prior revision available during rollout. No program from the archive runs during staging. The playbook independently verifies the approved bundle before contacting the service installer.
+
 ## Activation sequence
 
 1. Use a protected x86-64 Linux management host with Ansible Core. Obtain the exact approved Linux revision in manifest.json under runs.transport.revision. Use runs.transport.native_sha256 to compare all six native executables, revision and the exact SHA256SUMS file before requesting approval. Do not normalize its line endings. Engineering hashes alone provide insufficient authority to install. Obtain the detached release signature and independent verification pins through the authorized signing process. Never self-sign the public engineering downloads for production.
@@ -84,3 +100,19 @@ Reserve a separate private Ubuntu 24.04 x86-64 monitoring host with native Grafa
 ## Evidence timing
 
 The inventory records the workflow attempt and ties each package creation time to that attempt. On a rerun, retained files from earlier attempts cannot satisfy the package checks.
+## Dependency declarations
+
+The file windows-licenses.json records the license field or a license file digest from each active Windows desktop Cargo dependency, matched by name, version and package source. Missing declarations are recorded separately. The registry checksum identifies the locked crate. This inventory requires independent review before distribution and excludes other build systems and application assets.
+## Paired field measurements
+
+For an authorized trial, compare end-to-end game round trips in matched direct and routed sessions. Obtain consent first. Use a game-approved source with known exchange order, the same endpoint, game version, device, access network, application payload size, cadence, measurement timeout and wire accounting boundary. Alternate which mode runs first. Do not mix in relay-only RTT. Keep raw samples off GitHub and out of shared logs. The hosted checks use controlled fixtures only.
+
+The packaged offline comparator accepts one UTF-8 JSON object on standard input, with no free text or identifiers. In an authorized private trial environment use `python3 -I compare_sessions.py < "$PAIRED_INPUT" > "$SUMMARY"` from the operations directory. Input is limited to 8 MiB.
+
+| Object | Required fields |
+| --- | --- |
+| Root | version set to routerx/paired/1, scope set to game-round-trip, consent and matched set to true, pairs containing 2 to 24 matched pairs with equal counts of each order |
+| Pair | first set to direct or routed, interval_ms from 10 to 10000, payload_bytes from 1 to 65535 per request, direct and routed measurement objects |
+| Measurement | rtt_us with 100 to 10000 equal-count ordered entries per side, integer microseconds from 1 to 60000000 or null for a timeout. Include total wire_bytes in both directions, disconnects and observed egress_changes as integer counts. Exclude unrelated traffic. |
+
+Use the same measurement window on both sides. Do not assume a missing counter is zero. The comparator cannot verify consent, counter accuracy or that conditions were matched. If data are unavailable, record the gap separately. Compare the nearest-rank median, P95 and P99, P95 absolute RTT change between adjacent replies, total and consecutive loss, disconnections, egress changes and percentage wire cost. A timeout breaks adjacency. At least 100 responses are required on both sides to classify a latency change. Report all paired outcomes, including regressions. Lower latency with more loss, egress changes or disconnections is flagged as a reliability regression. A comparison cannot enable routing or qualify a release.

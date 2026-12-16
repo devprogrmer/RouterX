@@ -6,7 +6,7 @@ import unittest
 import zipfile
 
 from compare_frames import MODES, SIZES, PAIRS, compare
-from package_evidence import check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from package_evidence import windows_declarations, check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -97,6 +97,36 @@ class BinaryIdentity(unittest.TestCase):
                        dict(samples=samples | {"candidate": slow},checks=compare(base,slow))):
             with self.assertRaises(ValueError):
                 check_costs(report | change, "a"*40)
+
+    def test_license_declarations(self):
+        import tempfile
+        from pathlib import Path
+        row = dict(name="tauri",version="2")
+        doc = dict(components=[row])
+        locked = row | dict(source="registry",checksum="a"*64)
+        item = row | dict(source="registry",license="MIT OR Apache-2.0",authors=["omitted"])
+        def report(*packages):
+            return windows_declarations(doc,[locked],dict(packages=packages))
+        result = report(item)
+        self.assertEqual(result["counts"],{"declared":1})
+        self.assertNotIn("omitted",str(result))
+        self.assertFalse(result["reviewed"])
+        self.assertEqual(report(item | dict(license=None))["counts"],{"missing":1})
+        for rows in ([],[item,item],[item | dict(source="other")],[item | dict(license="MIT\nextra")]):
+            with self.assertRaises(ValueError):
+                report(*rows)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/"pkg").mkdir()
+            (root/"pkg/Cargo.toml").write_text("")
+            (root/"pkg/NOTICE").write_text("fixture")
+            package = item | dict(license=None,license_file="NOTICE",manifest_path=str(root/"pkg/Cargo.toml"))
+            result = report(package)
+            self.assertEqual(result["counts"],{"file":1})
+            self.assertNotIn(tmp,str(result))
+            (root/"other").write_text("outside")
+            with self.assertRaises(ValueError):
+                report(package | dict(license_file="../other"))
 
     def test_target_inventory(self):
         packages = [dict(name="app",version="1"),

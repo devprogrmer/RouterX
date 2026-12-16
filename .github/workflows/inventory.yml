@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ops/**', 'tools/inventory.py', 'tools/binary_inventory.py', 'tools/read_buildinfo.go', 'tools/package_evidence.py', 'tools/test_package_evidence.py', '.github/workflows/inventory.yml']
+    paths: ['ops/**', 'tools/inventory.py', 'tools/binary_inventory.py', 'tools/read_buildinfo.go', 'tools/package_evidence.py', 'tools/test_package_evidence.py', 'tools/test_native_stage.py', 'tools/test_session_comparison.py', '.github/workflows/inventory.yml']
 permissions:
   contents: read
   actions: read
@@ -28,6 +28,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/inventory.py
+      - name: Prepare and recheck verified native roles with disposable signing authority
+        run: python3 tools/test_native_stage.py
+      - name: Compare controlled direct and routed game measurements
+        run: python3 tools/test_session_comparison.py
       - name: Validate packaged native operations kit without contacting hosts
         working-directory: evidence/operations
         run: |
@@ -47,7 +51,7 @@ jobs:
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/scrape.yml --syntax-check
           (cd .. && sha256sum --strict -c KIT.SHA256)
-          (cd .. && grep -E '  (operations/|binary[.]cdx[.]json|windows[.]cdx[.]json)' SHA256SUMS | sha256sum --strict -c -)
+          (cd .. && grep -E '  (operations/|binary[.]cdx[.]json|windows[.]cdx[.]json|windows-licenses[.]json)' SHA256SUMS | sha256sum --strict -c -)
       - name: Confirm kit covers every shipped file and detects altered content
         working-directory: evidence
         run: |
