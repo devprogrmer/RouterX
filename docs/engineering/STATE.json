@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M7-12",
   "branch": "main",
-  "current": "Package native programs from an isolated checkout of the exact source revision. Require clean metadata on all five Go roles and the same portal payload used by the hosted browser test.",
-  "next_action": "Check the new package, apply strict embedded identity validation to the inventory, then retain the final evidence.",
-  "last_test": "75df179 passed inventory 49861544995. History and Windows target passed 49861443354. SEC-2 open. Go metadata recorded formatting changes in the earlier Linux job.",
+  "current": "Retain the Windows target dependency inventory alongside the full source SBOM. Verify exact clean revision information in Linux packages.",
+  "next_action": "Check the newly archived target package list against the locked source and inventory the clean Linux programs after hosted qualification.",
+  "last_test": "Transport 49862166435 in progress after correcting the YAML. SEC-2 open after 49861443354. Windows package and mobile managed profile checks passed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

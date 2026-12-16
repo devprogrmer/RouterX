@@ -81,13 +81,6 @@ jobs:
         run: |
           SYFT_CHECK_FOR_APP_UPDATE=false syft scan dir:. --exclude './.git/**' -o "cyclonedx-json=$RUNNER_TEMP/routerx.cdx.json"
           jq -e '(.components|length)>0' "$RUNNER_TEMP/routerx.cdx.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: success() || failure()
-        with:
-          name: source-sbom
-          path: ${{ runner.temp }}/routerx.cdx.json
-          retention-days: 2
-          if-no-files-found: error
       - name: Windows target dependency inventory and advisory gate
         if: success() || failure()
         working-directory: desktop/src-tauri
@@ -103,9 +96,18 @@ jobs:
               raise ValueError("unresolved cargo tree")
           components = [dict(type="library", name=p['name'], version=p['version'],purl=f"pkg:cargo/{p['name']}@{p['version']}") for p in active.values() if 'source' in p]
           print(len(components),"third-party Windows runtime and build dependencies")
-          (work/"windows.cdx.json").write_text(json.dumps(dict(bomFormat="CycloneDX",specVersion="1.5",version=1,components=components)))
+          (work/"windows.cdx.json").write_text(json.dumps(dict(bomFormat="CycloneDX",specVersion="1.5",version=1,components=components),indent=2)+"\n")
           PY
           osv-scanner scan source --sbom "$RUNNER_TEMP/windows.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() || failure()
+        with:
+          name: source-sbom
+          path: |
+            ${{ runner.temp }}/routerx.cdx.json
+            ${{ runner.temp }}/windows.cdx.json
+          retention-days: 2
+          if-no-files-found: error
       - name: Dependency advisory gate
         if: success() || failure()
         run: osv-scanner scan source --recursive --format table .
