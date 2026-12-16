@@ -128,3 +128,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-19 compare both relay measurements at a chosen observation. Test missing samples, keyboard navigation, retention across language change and clearing history.
 - M2-19 passed 49857121109. M6-19 provision the fleet dashboard on an existing private monitoring host and verify its PromQL against disposable native services.
 - M6-19 passed 49859568992. M7-11 bind assets to the current job attempt, inspect embedded Go dependency metadata, require mobile admission and dashboard verification, and include the private monitoring playbook in the disabled deployment kit.
+- M4-14 passed 49855645264 attempt 2. M7-11 passed 49861544995. M7-12 require the exact clean source revision in every packaged Go role. Preserve portal assets and hosted installation tests.

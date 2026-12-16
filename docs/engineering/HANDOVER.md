@@ -1,7 +1,7 @@
-# Handover · main · M7-11
+# Handover · main · M7-12
 
-Review the Grafana public fingerprint by exact original Git object, bytes, rule and line number. Keep all scanner rules and reject other, changed or additional matches.
+Package native programs from an isolated checkout of the exact source revision. Require clean metadata on all five Go roles and the same portal payload used by the hosted browser test.
 
-Next: Recheck history, Windows and the full source scan. Run the package inventory only after confirming the classification.
+Next: Check the new package, apply strict embedded identity validation to the inventory, then retain the final evidence.
 
-49861180876 identified a single generic match at 43f92405b867 monitoring.yml line 26. The original source is the vendor public package signing fingerprint. SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+75df179 passed inventory 49861544995. History and Windows target passed 49861443354. SEC-2 open. Go metadata recorded formatting changes in the earlier Linux job. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
