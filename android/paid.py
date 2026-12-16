@@ -56,9 +56,19 @@ class Platform:
         self.player = player
         self.admit(session)
 
-    def admit(self, session=None):
-        if session is None:
-            session = self.request('login', self.player)
+    def approve(self):
+        self.approval = self.request('login', self.player)
+        device = hashlib.sha256((self.root/'client/leaf.der').read_bytes()).hexdigest()
+        self.request('allow-mobile-start', dict(Device=device), self.approval)
+
+    def collect(self):
+        self.request('logout', {}, self.approval)
+        for directory,identity in [('server','unrelated'),('secondary','voice-relay')]:
+            grant = self.request('relay-grant', None, identity=identity)
+            (self.root/directory/'game.grant').write_bytes(grant)
+        print('Both relay identities fetched grants after Android reserved the seat', flush=True)
+
+    def admit(self, session):
         result = self.request('admission', dict(self.selector, Android=True, SecondCategory='voice'), session)
         self.request('logout', {}, session)
         root = self.root
@@ -102,11 +112,19 @@ class Platform:
             path.write_text(json.dumps(data,separators=(',',':')))
         def fingerprint(name):
             return hashlib.sha256((self.root/name/'leaf.der').read_bytes()).hexdigest()
+        voice = self.root/'voice-relay'
+        voice.mkdir(mode=0o700)
+        self.run('openssl','req','-new','-newkey','ed25519','-nodes','-subj','/CN=voice-relay',
+                 '-keyout',voice/'key.pem','-out',voice/'leaf.csr')
+        self.run('openssl','x509','-req','-in',voice/'leaf.csr','-CA',self.root/'client.crt',
+                 '-CAkey',self.root/'client.key','-CAcreateserial','-days','1',
+                 '-extfile',self.root/'unrelated/ext','-out',voice/'leaf.pem')
+        self.run('openssl','x509','-in',voice/'leaf.pem','-outform','DER','-out',voice/'leaf.der')
         rules,bindings,mobile = [],[],[]
         for i,category in enumerate(('gameplay','voice'),start=1):
             rule = dict(self.selector, Category=category)
             rules.append(dict(rule,Target=f'192.0.2.{i}:49100'))
-            relay = fingerprint('unrelated') if i==1 else secrets.token_hex(32)
+            relay = fingerprint('unrelated' if i==1 else 'voice-relay')
             bindings.append(dict(Relay=relay,Device=fingerprint('client'),Application=self.signer,
                                  Game='match',Region='ci',Category=category,Transport='udp'))
             mobile.append(dict(Relay=relay,Package='net.routerx.probe',Endpoint=f'10.123.191.2:{49100+i}',
@@ -119,11 +137,11 @@ class Platform:
                  self.dir/'catalog.signed','--initial',data=seed)
         (self.dir/'catalog.version').write_text('1')
 
-    def request(self, action, body, session=None):
+    def request(self, action, body, session=None, identity='client'):
         name = 'relay.routerx.test'
         ctx = ssl.create_default_context(cafile=str(self.root/'server.crt'))
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
-        ctx.load_cert_chain(self.root/'client/leaf.pem',self.root/'client/key.pem')
+        ctx.load_cert_chain(self.root/identity/'leaf.pem',self.root/identity/'key.pem')
         conn = http.client.HTTPSConnection(name,39502,context=ctx,timeout=5)
         with socket.create_connection(('127.0.0.1',39502),timeout=5) as local:
             conn.sock = ctx.wrap_socket(local,server_hostname=name)
@@ -131,11 +149,16 @@ class Platform:
             if session:
                 headers['Cookie'] = session
             try:
-                conn.request('POST','/v1/'+action,json.dumps(body),headers)
+                if action=='relay-grant':
+                    conn.request('GET','/v1/relay-grant')
+                else:
+                    conn.request('POST','/v1/'+action,json.dumps(body),headers)
                 response = conn.getresponse()
                 data = response.read()
                 if response.status != 200:
                     raise RuntimeError(f'{action} returned {response.status}')
+                if action=='relay-grant':
+                    return data
                 if action=='login':
                     return response.getheader('Set-Cookie').split(';',1)[0]
                 return json.loads(data)

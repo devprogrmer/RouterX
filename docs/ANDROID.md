@@ -42,3 +42,8 @@ The client requests the current admission at startup, on Check again and before 
 ## Releasing a reserved seat
 
 Disconnect stops the local tunnel and leaves the reservation available for reconnection until expiry. On an enrolled phone with a current reservation, select Release seat while disconnected and confirm to end it early. The subscription and enrolled identity remain active. A new assignment is required to resume play. A successful response clears the in-memory assignment and triggers a new check. If confirmation fails, verify the current state before retrying. An older platform without reservation tags supports retrieval only.
+## Start a managed game
+
+With an enrolled phone and a paid plan, open Devices in the player portal. Check the device fingerprint, select **Approve Android start** and keep the portal session open. Tap **Check again** on the phone and select **Choose game**. Select the game and region, review the package and whether voice is included, then confirm **Reserve seat**. **Boost game** still requires Android VPN consent. Cancellation in the picker leaves the approval available. Use **Cancel approval** or sign out in the originating portal session to withdraw an unused approval.
+
+Only matching installed packages with the expected signer and their own UID appear. No app inventory is uploaded. An approval lasts up to five minutes. It cannot add an unsupported game. The resulting reservation lasts at most five minutes independently. If confirmation is interrupted, check the current assignment before retrying. Managed enrollment and operator assignments are prerequisites.

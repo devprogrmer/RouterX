@@ -19,7 +19,7 @@ const tabs={
 } as const
 const fields:Record<string,string>={
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
- code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
+ code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  link:'وضعیت پیوند',observed:'زمان مشاهده',
@@ -136,6 +136,8 @@ function App(){
      if(op==='logout'){setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
+     else if(op==='allow-mobile-start')notify(t('در اندروید «بررسی دوباره» را بزنید و بازی را انتخاب کنید.','Tap Check again on Android and choose a game.'))
+     else if(op==='cancel-mobile-start')notify(t('مجوز شروع لغو شد.','Approval cancelled.'))
      else if(op==='end-play'||op==='admin-end-play')notify(t('جایگاه آزاد شد. دسترسی آفلاین ممکن است تا انقضا ادامه یابد.','Seat released. Offline access may continue until expiry.'))
      else if(op!=='login')notify(t('ذخیره شد','Saved'))
      await load(op==='login')
@@ -168,7 +170,7 @@ function App(){
      return label?label[fa?0:1]:'—'
    }
    if(k==='renew_until'&&v==null)return t('غیرفعال','Disabled')
-   if(["updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
+   if(["start_until","updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
    if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
@@ -190,9 +192,17 @@ function App(){
        void action('admin-stop-renewal',{Name:row.node,Revision:row.renewal_version})
    }}>{t('توقف تمدید','Stop renewal')}</button>
    if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
-   if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <button disabled={busy} onClick={()=>{
+   if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <>
+    {!admin&&account&&new Date(account.Until).getTime()>Date.now()&&(
+      row.start_until&&new Date(String(row.start_until)).getTime()>Date.now()?
+      <button disabled={busy} onClick={()=>void action('cancel-mobile-start',{Device:row.fingerprint})}>{t('لغو مجوز شروع','Cancel approval')}</button>:
+      <button disabled={busy} onClick={()=>{
+        if(confirm(t('این دستگاه تا پنج دقیقه اجازهٔ رزرو یک جایگاه بازی را داشته باشد؟ خروج از این حساب مجوز استفاده‌نشده را لغو می‌کند.','Allow this device to reserve one game seat within five minutes? Signing out here cancels unused approval.')))
+          void action('allow-mobile-start',{Device:row.fingerprint})
+      }}>{t('مجوز شروع در اندروید','Approve Android start')}</button>)}
+    <button disabled={busy} onClick={()=>{
      if(confirm(t('دسترسی این دستگاه لغو شود؟','Revoke this device?')))void action(row.account===account?.ID?'revoke':'admin-revoke',{Target:row.account,Device:row.fingerprint})
-   }}>{t('لغو دسترسی','Revoke')}</button>
+   }}>{t('لغو دسترسی','Revoke')}</button></>
    if(tab==='incidents'&&admin&&row.revision!==3)return <button disabled={busy} onClick={()=>edit(row)}>{row.revision===1?t('شروع پایش','Start monitoring'):t('رفع مشکل','Resolve')}</button>
    if(tab==='plans'&&!admin)return <form onSubmit={submit('order',{Plan:row.code})}><input name="Discount" placeholder={t('کد تخفیف','Discount code')} aria-label={t('کد تخفیف','Discount code')}/><button>{t('ثبت سفارش','Order')}</button></form>
    if(tab==='weights' && row.source!=='rollback' && rows.find(v=>v.pair===row.pair)===row)return <button disabled={busy} onClick={()=>void action('admin-rollback',{Pair:row.pair,Revision:row.revision})}>{t('بازگردانی','Roll back')}</button>
@@ -229,6 +239,7 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==="devices"&&!admin&&<p>{t('فقط دستگاه اندرویدی خود را تأیید کنید. برای رزرو، بازی نصب‌شده و مسیر سازگار لازم است.','Approve only your own Android device. Booking requires an installed game with a matching route.')}</p>}
  {tab==="reservations"&&<p>{t('این فهرست جایگاه‌های رزروشده را در زمان آخرین به‌روزرسانی نشان می‌دهد. تخصیص رله نشانهٔ جریان ترافیک نیست. آزاد کردن جایگاه دستگاه را حذف نمی‌کند. رلهٔ آفلاین ممکن است تا انقضا فعال بماند.','Seats reserved at the last refresh. Relay assignments do not confirm active traffic. Freeing a seat keeps the device registered. An offline relay may continue until expiry.')}</p>}
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
  {tab==='catalog'&&admin&&<CatalogUpload key={String(rows[0]?.revision)} {...{fa,busy,working,notify}} refresh={()=>load()}/>}

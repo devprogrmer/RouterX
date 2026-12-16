@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M7-14",
+  "active_task": "M4-16",
   "branch": "main",
-  "current": "Archived 5657afb with authenticated observer installation, Android seat release, clean Linux binaries and all three operations playbooks. Release qualification remains false.",
-  "next_action": "Prioritize client-owned admission and protected enrollment, grant renewal, Android TCP, signed Windows service and driver integration. See the full list and field prerequisites in QUALIFICATION.md. Keep the three advisory records visible.",
-  "last_test": "Inventory 49875510600 passed both original and modified kit cases. Source assurance 49875511908 passed history and the active Windows target. Full source gate SEC-2 remains open.",
+  "current": "Implement a single-use Android reservation approval for an enrolled game device.",
+  "next_action": "Bind selection and redemption to the session, certificate and active catalog. Exercise portal, device and relay paths on hosted runners.",
+  "last_test": "Previous inventory 49875510600 passed. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

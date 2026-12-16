@@ -13,7 +13,12 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
+data class GameChoice(val id: String, val game: String, val region: String, val pkg: String,
+                      val signer: String, val voice: Boolean)
+
 object Signed {
+    private external fun games(path: String): String?
+    private external fun start(path: String, id: String): Int
     init { System.loadLibrary("routerx_mobile") }
     private external fun profile(path: String): String?
 
@@ -32,15 +37,37 @@ object Signed {
     fun installed(context: Context): String? = runCatching {
         val text = profile(context.filesDir.absolutePath) ?: return null
         val parts = text.split(' ')
-        if (parts.size != 7 || parts[1] == context.packageName) return null
-        val pm = context.packageManager
-        val pkg = pm.getPackageInfo(parts[1], PackageManager.GET_SIGNING_CERTIFICATES)
-        val info = pkg.applicationInfo ?: return null
-        if (!info.enabled || pkg.sharedUserId != null || pm.getPackagesForUid(info.uid)?.singleOrNull() != parts[1]) return null
-        val cert = pkg.signingInfo?.apkContentsSigners?.singleOrNull() ?: return null
-        val hash = MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()).joinToString("") { "%02x".format(it) }
-        text.takeIf { hash == parts[2] }
+        text.takeIf { parts.size == 7 && matches(context, parts[1], parts[2]) }
     }.getOrNull()
+
+    private fun matches(context: Context, name: String, signer: String): Boolean = runCatching {
+        if (name == context.packageName) return false
+        val pm = context.packageManager
+        val pkg = pm.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES)
+        val info = pkg.applicationInfo ?: return false
+        if (!info.enabled || pkg.sharedUserId != null || pm.getPackagesForUid(info.uid)?.singleOrNull() != name) return false
+        val cert = pkg.signingInfo?.apkContentsSigners?.singleOrNull() ?: return false
+        val hash = MessageDigest.getInstance("SHA-256").digest(cert.toByteArray()).joinToString("") { "%02x".format(it) }
+        hash == signer
+    }.getOrDefault(false)
+
+    fun choices(context: Context): List<GameChoice>? = runCatching {
+        val rows = org.json.JSONArray(games(context.filesDir.absolutePath) ?: return null)
+        require(rows.length() <= 1024)
+        val seen = mutableMapOf<Pair<String,String>,Boolean>()
+        (0 until rows.length()).mapNotNull { i ->
+            val row = rows.getJSONObject(i)
+            val pkg = row.getString("Package")
+            val signer = row.getString("Signer")
+            if (!seen.getOrPut(pkg to signer) { matches(context,pkg,signer) }) null
+            else GameChoice(row.getString("ID"),row.getString("Game"),row.getString("Region"),
+                pkg,signer,row.getBoolean("Voice"))
+        }
+    }.getOrNull()
+
+    fun reserve(context: Context, choice: GameChoice): Boolean = runCatching {
+        matches(context,choice.pkg,choice.signer) && start(context.filesDir.absolutePath,choice.id)==1
+    }.getOrDefault(false)
 }
 
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }

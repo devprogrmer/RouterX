@@ -67,3 +67,10 @@ CREATE TABLE IF NOT EXISTS rx_mobile_profiles (
  second_relay bytea CHECK(octet_length(second_relay)=32 AND second_relay<>first_relay),
  profile bytea NOT NULL CHECK(octet_length(profile) BETWEEN 65 AND 2048)
 );
+CREATE TABLE IF NOT EXISTS rx_mobile_starts (
+ device bytea PRIMARY KEY REFERENCES rx_devices(fingerprint),
+ session_digest bytea NOT NULL REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ nonce bytea NOT NULL CHECK(octet_length(nonce)=32),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_start_session ON rx_mobile_starts(session_digest);

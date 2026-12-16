@@ -71,6 +71,15 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if p.SecondCategory!="" && (!p.Android || p.SecondCategory==p.Category){return Admission{},denied}
  out:=Admission{}
  err=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+  return s.issueGame(ctx,tx,a,leaf,p,req,&out)
+ })
+ if err!=nil{return Admission{},denied}
+ return out,nil
+}
+
+// Hold the account lock through reservation, both deliveries and the audit.
+func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Certificate,p request,req catalog.Request,out *Admission)error{
+ v:=s.issuer
  seat,err:=reserve(ctx,tx,a,req.Peer)
  if err!=nil{return err}
  bound:=seat.Until
@@ -108,7 +117,4 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  out.Lease=seat;out.Grant=proofs[0]
  if len(proofs)==2{out.SecondGrant=proofs[1]}
  return audit(ctx,tx,a.ID,a.ID,"game_admitted")
- })
- if err!=nil{return Admission{},denied}
- return out,nil
 }

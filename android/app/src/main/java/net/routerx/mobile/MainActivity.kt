@@ -48,6 +48,10 @@ class MainActivity : ComponentActivity() {
             var reservation by remember { mutableStateOf<String?>(null) }
             var confirming by remember { mutableStateOf<String?>(null) }
             var releaseFailed by remember { mutableStateOf(false) }
+            var games by remember { mutableStateOf<List<GameChoice>>(emptyList()) }
+            var choosing by remember { mutableStateOf(false) }
+            var pending by remember { mutableStateOf<GameChoice?>(null) }
+            var bookingFailed by remember { mutableStateOf(false) }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
             LaunchedEffect(refresh,phase) {
@@ -55,7 +59,14 @@ class MainActivity : ComponentActivity() {
                     syncing=true
                     confirming=null
                     reservation=null
+                    games=emptyList()
+                    pending=null
+                    choosing=false
                     syncStatus=withContext(Dispatchers.IO) { Signed.sync(applicationContext) }
+                    if (syncStatus==0) {
+                        val options=withContext(Dispatchers.IO) { Signed.choices(applicationContext) }
+                        if (options==null) syncStatus=-1 else games=options
+                    }
                     if (syncStatus==1) reservation=Signed.reference()
                 }
                 approval = withContext(Dispatchers.IO) {
@@ -77,6 +88,49 @@ class MainActivity : ComponentActivity() {
                     else darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12),
                         surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
                 MaterialTheme(colorScheme=colors) {
+                    val choice=pending
+                    if (choosing && !syncing && !running && games.isNotEmpty()) {
+                        AlertDialog(
+                            onDismissRequest={choosing=false},
+                            title={Text(tr("انتخاب بازی و منطقه","Choose game and region"))},
+                            text={
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    games.forEach { option ->
+                                        OutlinedButton(modifier=Modifier.fillMaxWidth(),onClick={pending=option;choosing=false}) {
+                                            Column {
+                                                Text("${option.game} · ${option.region}")
+                                                Text(option.pkg,style=MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            confirmButton={TextButton(onClick={choosing=false}) { Text(tr("انصراف","Cancel")) }}
+                        )
+                    }
+                    if (choice!=null && !syncing && !running && choice in games) {
+                        AlertDialog(
+                            onDismissRequest={pending=null},
+                            title={Text("${choice.game} · ${choice.region}")},
+                            text={
+                                Column {
+                                    Text(choice.pkg)
+                                    Text(if(choice.voice) tr("بازی و گفت‌وگوی صوتی","Gameplay and voice") else tr("بازی","Gameplay"))
+                                    Text(tr("یک جایگاه اشتراک تا پنج دقیقه رزرو شود؟ اتصال بازی جداگانه شروع می‌شود.",
+                                        "Reserve one seat for up to five minutes? You can start routing separately."))
+                                }
+                            },
+                            dismissButton={TextButton(onClick={pending=null}) { Text(tr("انصراف","Cancel")) }},
+                            confirmButton={TextButton(onClick={
+                                pending=null
+                                syncing=true
+                                scope.launch {
+                                    bookingFailed=!withContext(Dispatchers.IO) { Signed.reserve(applicationContext,choice) }
+                                    refresh++
+                                }
+                            }) { Text(tr("رزرو جایگاه","Reserve seat")) }}
+                        )
+                    }
                     val selected=confirming
                     if (selected!=null && selected==reservation && !running && !syncing) {
                         AlertDialog(
@@ -129,13 +183,24 @@ class MainActivity : ComponentActivity() {
                                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
                             ) { Text(tr("نوسازی مسیر","Refresh path")) }
                             if (!running) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(enabled=!syncing,onClick={releaseFailed=false;refresh++},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                OutlinedButton(enabled=!syncing,onClick={releaseFailed=false;bookingFailed=false;refresh++},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
                                     Text(tr("بررسی دوباره","Check again"))
+                                }
+                                if (games.isNotEmpty()) Button(enabled=!syncing,onClick={choosing=true},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                    Text(tr("انتخاب بازی","Choose game"))
                                 }
                                 if (reservation!=null) TextButton(enabled=!syncing,onClick={confirming=reservation},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
                                     Text(tr("آزادسازی ظرفیت","Release seat"))
                                 }
                             }
+                            if (!running && !syncing && syncStatus==0 && games.isEmpty()) Text(
+                                tr("در بخش دستگاه‌های حساب، شروع بازی را تأیید کنید و سپس «بررسی دوباره» را بزنید.",
+                                    "Approve a start under Devices in your account, then tap Check again. Only compatible installed games appear.")
+                            )
+                            if (!running && bookingFailed && !syncing && syncStatus!=1) Text(
+                                tr("رزرو تأیید نشد. مجوز و ظرفیت اشتراک را بررسی کنید.","Reservation unconfirmed. Check approval and available seats."),
+                                color=MaterialTheme.colorScheme.error
+                            )
                             if (!running && releaseFailed && !syncing) Text(
                                 tr("آزادسازی تأیید نشد. وضعیت اتصال را دوباره بررسی کنید.","Release was not confirmed. Check the current assignment again."),
                                 color=MaterialTheme.colorScheme.error

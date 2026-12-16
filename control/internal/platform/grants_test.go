@@ -321,7 +321,74 @@ func TestNativeAdmission(t *testing.T){
  mobileFetch(&fresh)
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_seat_released'",subject).Scan(&count))
  if count!=1{t.Fatal("mobile release audit mismatch")}
+ permission:=func(who,op,id string)error{
+    return restarted.authorized(ctx,who,false,func(tx *sql.Tx,a account)error{
+        _,e:=restarted.execute(ctx,tx,a,op,request{Device:id},who)
+        return e
+    })
+ }
+ start:=func(cert *x509.Certificate,method string,want int,tags ...string)string{
+    t.Helper()
+    r:=httptest.NewRequest(method,"https://platform.invalid/v1/mobile-start",nil)
+    if cert!=nil {r.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}}
+    r.Header.Set("X-RouterX","1")
+    for _,v:=range tags{r.Header.Add("If-Match",v)}
+    rec:=httptest.NewRecorder()
+    restarted.Handler().ServeHTTP(rec,r)
+    if rec.Code!=want || rec.Header().Get("Cache-Control")!="no-store" {t.Fatalf("start %d, want %d",rec.Code,want)}
+    if want!=200 {
+        if rec.Body.Len()!=0 {t.Fatal("unexpected response")}
+        return ""
+    }
+    var choices []mobileChoice
+    must(t,json.Unmarshal(rec.Body.Bytes(),&choices))
+    if len(choices)!=1 || choices[0].Game!=q.Game || choices[0].Region!=q.Region || !choices[0].Voice ||
+        choices[0].Signer!=q.Application || choices[0].Package!=mainRoute.Package ||
+        bytes.Contains(rec.Body.Bytes(),[]byte("192.0.2.")){t.Fatal("incorrect mobile choices")}
+    return fmt.Sprintf("%q",choices[0].ID)
+ }
+ id:=mainBinding.Device
+ const allow="allow-mobile-start"
+ start(leaf,"GET",403)
+ if permission(admin,allow,id)==nil || permission(session,allow,voiceID)==nil {t.Fatal("invalid device approval")}
+ temporary,e:=s.login(ctx,"native-player",secret);must(t,e)
+ must(t,permission(temporary,allow,id))
+ old:=start(leaf,"GET",200)
+ must(t,permission(temporary,"logout",""))
+ start(leaf,"GET",403)
+ must(t,permission(session,allow,id))
+ if permission(session,allow,id)==nil{t.Fatal("replaced active approval")}
+ start(nil,"GET",403)
+ start(&x509.Certificate{Raw:[]byte("game-relay")},"GET",403)
+ start(&x509.Certificate{Raw:[]byte("other-player")},"GET",403)
+ cancelled:=start(leaf,"GET",200)
+ must(t,permission(session,"cancel-mobile-start",id))
+ start(leaf,"GET",403)
+ must(t,permission(session,allow,id))
+ expired:=start(leaf,"GET",200)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_mobile_starts SET expires=clock_timestamp() WHERE device=$1",fingerprint[:]);must(t,err)
+ start(leaf,"GET",403)
+ must(t,permission(session,allow,id))
+ current:=start(leaf,"GET",200)
+ start(leaf,"POST",403,current)
+ checkPair(fresh.Grant,fresh.SecondGrant)
+ must(t,release(session,false,hex.EncodeToString(digest(fresh.Lease.ID)),subject))
+ for _,staleID:=range []string{"*",old,cancelled,expired}{start(leaf,"POST",403,staleID)}
+ start(leaf,"POST",403,current,current)
+ start(leaf,"POST",403)
+ mobileFetch(nil)
+ start(leaf,"POST",204,current)
+ start(leaf,"GET",403)
+ start(leaf,"POST",403,current)
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_start_used'",subject).Scan(&count))
+ if count!=1{t.Fatal("expected exactly one mobile reservation")}
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_grant_delivery d JOIN rx_leases l ON l.id=d.lease WHERE l.device=$1 AND l.expires>clock_timestamp()",fingerprint[:]).Scan(&count))
+ if count!=2{t.Fatal("expected two freshly queued grants")}
+ must(t,permission(session,allow,id))
+ previous:=start(leaf,"GET",200)
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
+ start(leaf,"GET",403)
+ start(leaf,"POST",403,previous)
  checkPair(nil,nil)
  mobileFetch(nil)
 }

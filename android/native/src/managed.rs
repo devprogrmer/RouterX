@@ -43,7 +43,7 @@ pub fn current(dir: &Path) -> Result<String> {
 
 // Only the fixed-length, identity-encoded response produced by the native
 // HTTPS service is accepted. No redirect, proxy, cookies or URL parameters.
-fn header(raw: &[u8]) -> Result<Option<usize>> {
+fn header(raw: &[u8], limit: usize) -> Result<Option<usize>> {
     let mut lines = str::from_utf8(raw)?.split("\r\n");
     match lines.next() {
         Some("HTTP/1.1 200 OK") => {}
@@ -65,7 +65,7 @@ fn header(raw: &[u8]) -> Result<Option<usize>> {
             _ => {}
         }
     }
-    if !binary || !size.is_some_and(|n| (10..=LIMIT).contains(&n)) {
+    if !binary || !size.is_some_and(|n| (10..=limit).contains(&n)) {
         return Err("invalid content".into());
     }
     Ok(size)
@@ -93,7 +93,7 @@ fn reservation(raw: &[u8]) -> Result<Option<String>> {
     Ok(tag)
 }
 
-fn exchange(dir: &Path, release: Option<&str>) -> Result<Option<Assignment>> {
+fn exchange(dir: &Path, tag: Option<&str>, games: bool) -> Result<Option<Assignment>> {
     let address = fs::read_to_string(dir.join("platform.addr"))?;
     let addr: SocketAddr = address.trim().parse()?;
     let name = fs::read_to_string(dir.join("platform.name"))?;
@@ -118,12 +118,18 @@ fn exchange(dir: &Path, release: Option<&str>) -> Result<Option<Assignment>> {
     let mut tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(3))?;
     tcp.set_read_timeout(Some(Duration::from_secs(3)))?;
     tcp.set_write_timeout(Some(Duration::from_secs(3)))?;
-    let (method, extra) = match release {
+    let (method, extra) = match tag {
+        Some(id) if games => ("POST", format!("X-RouterX: 1\r\nIf-Match: {id}\r\n")),
+        None if games => ("GET", "X-RouterX: 1\r\n".to_owned()),
         Some(tag) => ("DELETE", format!("X-RouterX: 1\r\nIf-Match: {tag}\r\n")),
         None => ("GET", String::new()),
     };
+    let path = match games {
+        true => "mobile-start",
+        false => "mobile-profile",
+    };
     let request = format!(
-        "{method} /v1/mobile-profile HTTP/1.1\r\nHost: {host}:{}\r\n{extra}Connection: close\r\n\r\n",
+        "{method} /v1/{path} HTTP/1.1\r\nHost: {host}:{}\r\n{extra}Connection: close\r\n\r\n",
         addr.port()
     );
     let mut stream = Stream::new(&mut conn, &mut tcp);
@@ -141,13 +147,14 @@ fn exchange(dir: &Path, release: Option<&str>) -> Result<Option<Assignment>> {
             if i > 4096 {
                 break;
             }
-            if release.is_some() {
+            if tag.is_some() {
                 if data.starts_with(b"HTTP/1.1 204 No Content\r\n") && data.len() == i + 4 {
                     return Ok(None);
                 }
-                return Err("release unconfirmed".into());
+                return Err("change unconfirmed".into());
             }
-            let Some(len) = header(&data[..i])? else {
+            let limit = if games { 1 << 20 } else { LIMIT };
+            let Some(len) = header(&data[..i], limit)? else {
                 return Ok(None);
             };
             let end = i + 4 + len;
@@ -167,9 +174,27 @@ fn exchange(dir: &Path, release: Option<&str>) -> Result<Option<Assignment>> {
     Err("incomplete response".into())
 }
 
+pub fn games(dir: &Path) -> Result<String> {
+    let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
+    match exchange(dir, None, true)? {
+        Some(list) => Ok(String::from_utf8(list.data)?),
+        None => Ok("[]".to_owned()),
+    }
+}
+
+pub fn start(dir: &Path, id: &str) -> Result<i32> {
+    let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
+    let valid = |b: u8| b.is_ascii_hexdigit() && !b.is_ascii_uppercase();
+    if id.len() != 64 || !id.bytes().all(valid) {
+        return Err("invalid choice".into());
+    }
+    exchange(dir, Some(&format!("\"{id}\"")), true)?;
+    Ok(1)
+}
+
 pub fn refresh(dir: &Path) -> Result<i32> {
     let _guard = FETCH.lock().map_err(|_| "sync unavailable")?;
-    let next = exchange(dir, None)?;
+    let next = exchange(dir, None, false)?;
     if let Some(bytes) = &next {
         unpack(dir, &bytes.data)?;
     }
@@ -188,7 +213,7 @@ pub fn release(dir: &Path, tag: &str) -> Result<i32> {
     if reference().as_deref() != Some(tag) {
         return Err("assignment changed".into());
     }
-    exchange(dir, Some(tag))?;
+    exchange(dir, Some(tag), false)?;
     *CURRENT.lock().map_err(|_| "assignment unavailable")? = None;
     Ok(1)
 }
@@ -208,16 +233,16 @@ fn reservation_contract() {
 #[test]
 fn response_contract() {
     let ok = b"HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: 200";
-    assert_eq!(header(ok).unwrap(), Some(200));
-    assert_eq!(header(b"HTTP/1.1 204 No Content").unwrap(), None);
-    assert_eq!(header(b"HTTP/1.1 403 Forbidden").unwrap(), None);
-    assert!(header(b"HTTP/1.1 503 Service Unavailable").is_err());
-    assert!(header(b"HTTP/1.1 302 Found").is_err());
+    assert_eq!(header(ok, LIMIT).unwrap(), Some(200));
+    assert_eq!(header(b"HTTP/1.1 204 No Content", LIMIT).unwrap(), None);
+    assert_eq!(header(b"HTTP/1.1 403 Forbidden", LIMIT).unwrap(), None);
+    assert!(header(b"HTTP/1.1 503 Service Unavailable", LIMIT).is_err());
+    assert!(header(b"HTTP/1.1 302 Found", LIMIT).is_err());
     for tail in [
         "\r\nContent-Length: 6",
         "\r\nTransfer-Encoding: chunked",
         "00",
     ] {
-        assert!(header(&[&ok[..], tail.as_bytes()].concat()).is_err());
+        assert!(header(&[&ok[..], tail.as_bytes()].concat(), LIMIT).is_err());
     }
 }
