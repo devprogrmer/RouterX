@@ -139,3 +139,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6-21 automate installation of a dedicated loopback Prometheus service on an observer with native tools installed. Verify TLS identity, idempotency and rejection of replacement credentials.
 - M6-21 passed 49873275737. M6-22 load optional platform and link rule files into the dedicated observer and verify the active groups.
 - M4-15 passed Android 49872427220 and Transport 49872427440. M6-22 passed 49873929505. M7-14 ship disabled observer inputs, verify all three playbooks, require mutual TLS observer tests and cover every file with local kit hashes.
+- M7-14 verified inventory 49875510600, including standalone kit checksums, modified-template rejection and observer provisioning. Continue product and external validation work listed in QUALIFICATION.md.

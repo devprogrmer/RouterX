@@ -1,7 +1,7 @@
 # Handover · main · M7-14
 
-Package private Prometheus setup and optional rule files. Verify a standalone checksum list against the kit and a deliberately modified copy.
+Archived 5657afb with authenticated observer installation, Android seat release, clean Linux binaries and all three operations playbooks. Release qualification remains false.
 
-Next step — Check hosted results and record the precise APK, AAB, Linux artifact and verified kit. Preserve independent retail signing and infrastructure requirements.
+Next step — Prioritize client-owned admission and protected enrollment, grant renewal, Android TCP, signed Windows service and driver integration. See the full list and field prerequisites in QUALIFICATION.md. Keep the three advisory records visible.
 
-Android 49872427220 and Transport 49872427440 passed release and re-admission checks. Observer 49873929505 passed seven rules and two drift refusals. SEC-2 open after 49873931959. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Inventory 49875510600 passed both original and modified kit cases. Source assurance 49875511908 passed history and the active Windows target. Full source gate SEC-2 remains open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

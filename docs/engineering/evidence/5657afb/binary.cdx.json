@@ -1,0 +1,535 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "routerx",
+      "name": "RouterX",
+      "version": "0.0.1-rc.1",
+      "properties": [
+        {
+          "name": "routerx:inventory",
+          "value": "5657afbbcdeb205e8a615e66478d30b8762f92e8"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "bom-ref": "windows/routerx-service.exe",
+      "name": "routerx-service.exe",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2804c31b2b4bdb763214afe000ffdbb338f579e09f2eb33e1d3fb928e1887b67"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "a90c485e90965ddbb4f9bf596159abf205fb5b63"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "desktop/RouterX_0.0.1-rc.1_x64-setup.exe",
+      "name": "RouterX_0.0.1-rc.1_x64-setup.exe",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "45201acfe729d1f3d384f64c278a3af6167616691994b3c976d45b604fd8f690"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "eb07e3d967388116a6037525e05e78144024f7ed"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "android/apk/debug/app-debug.apk",
+      "name": "apk/debug/app-debug.apk",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b77abf53827131c2182a36604cb9bbd0508071ae712dc786b7f754fd57364e79"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "jni/lib/arm64-v8a/librouterx_mobile.so",
+      "name": "lib/arm64-v8a/librouterx_mobile.so",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "92202b1aeca520b7a4fb3a1ba1ce769b94df98c246c40c0ec2a97586f922be30"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "jni/lib/x86_64/librouterx_mobile.so",
+      "name": "lib/x86_64/librouterx_mobile.so",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "71c4f3ff7c04b26401666c6440d555f9b93a37dbd302d5f680c6728d80a31fac"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "android/bundle/release/app-release.aab",
+      "name": "bundle/release/app-release.aab",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa5cfd6e767a4fec10b0b2cb837317825251c4a09e35e030fb91bf9e880acb74"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "transport/routerx-linux-x86_64.tar.gz",
+      "name": "routerx-linux-x86_64.tar.gz",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a1e6dafc7d0b589b85635e0c57311d7a4e4380496b75ed5d7c12b24247daf2a9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-control",
+      "name": "routerx-control",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4b48fe59f5f7b393d02ddc0354c4d8b83c66da3d1a04d1347b39a1a445a4207e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:compiler",
+          "value": "go1.27.5"
+        },
+        {
+          "name": "routerx:embeddedRevision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        },
+        {
+          "name": "routerx:modified",
+          "value": "false"
+        },
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/golang.org/x/net@v0.65.0",
+      "name": "golang.org/x/net",
+      "version": "v0.65.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:NiZK95UyWpPSIeZVsl5H2z+a8qIkbdgqW0FklA2Bpmw="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/golang.org/x/sys@v0.51.0",
+      "name": "golang.org/x/sys",
+      "version": "v0.51.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/golang.org/x/text@v0.45.0",
+      "name": "golang.org/x/text",
+      "version": "v0.45.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:cld7bVBlRl50y3P0xk8sJHwwJGrV9w1Nl2dBJV9SHvs="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260921155816-b14227669459",
+      "name": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20260921155816-b14227669459",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:b0xCahf3FK2m2Cv0p4vTozGPWncCvLfwV86UNg8xWU8="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/google.golang.org/grpc@v1.86.0",
+      "name": "google.golang.org/grpc",
+      "version": "v1.86.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:6fjQ2dP70r1tBE0hu+9JwTqJQFM4DtwWP/nh21yt97k="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/google.golang.org/protobuf@v1.36.12",
+      "name": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc="
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-install",
+      "name": "routerx-install",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d985ad479017814531b42b1a8de574d5ccf826801bb2e2dcaae71aa19ea716c2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:compiler",
+          "value": "go1.27.5"
+        },
+        {
+          "name": "routerx:embeddedRevision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        },
+        {
+          "name": "routerx:modified",
+          "value": "false"
+        },
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-link",
+      "name": "routerx-link",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1388ebad5ed2e4e528921a78cb47463f5a3d1767eae2b3efd11cd3b1e7934ec8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:compiler",
+          "value": "go1.27.5"
+        },
+        {
+          "name": "routerx:embeddedRevision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        },
+        {
+          "name": "routerx:modified",
+          "value": "false"
+        },
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-node-agent",
+      "name": "routerx-node-agent",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4fb409f550b284e2222e18849da925e32d931055325e36c9a6e7b7bd155d6a65"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:compiler",
+          "value": "go1.27.5"
+        },
+        {
+          "name": "routerx:embeddedRevision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        },
+        {
+          "name": "routerx:modified",
+          "value": "false"
+        },
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-platform",
+      "name": "routerx-platform",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "996ac0a1ceeb1d7fd347cdafe559ae4c3e9fb3125b39d2ad70823f4bec285463"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:compiler",
+          "value": "go1.27.5"
+        },
+        {
+          "name": "routerx:embeddedRevision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        },
+        {
+          "name": "routerx:modified",
+          "value": "false"
+        },
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/github.com/jackc/pgpassfile@v1.0.0",
+      "name": "github.com/jackc/pgpassfile",
+      "version": "v1.0.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:/6Hmqy13Ss2zCq62VdNG8tM1wchn8zjSGOBJ6icpsIM="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761",
+      "name": "github.com/jackc/pgservicefile",
+      "version": "v0.0.0-20240606120523-5a60cdf6a761",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:iCEnooe7UlwOQYpKFhBabPMi4aNAfoODPEFNiAnClxo="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/github.com/jackc/pgx/v5@v5.13.0",
+      "name": "github.com/jackc/pgx/v5",
+      "version": "v5.13.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:Hl08k64maU0nrRyVUEbwCnK6/gT0EhMrtAqBHz9/gA4="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/github.com/jackc/puddle/v2@v2.2.3",
+      "name": "github.com/jackc/puddle/v2",
+      "version": "v2.2.3",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:f8HoREISb3l5eO9coPgK7U3hKLhWGokOFVcThl5jrao="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/golang.org/x/crypto@v0.61.0",
+      "name": "golang.org/x/crypto",
+      "version": "v0.61.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU="
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "go/golang.org/x/sync@v0.25.0",
+      "name": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "properties": [
+        {
+          "name": "routerx:goSum",
+          "value": "h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs="
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "linux/routerx-relay",
+      "name": "routerx-relay",
+      "version": "0.0.1-rc.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc648ea7b26842adcac81e6ebdcd5aa5265d4e27a45b068df3ac9ab3f9811898"
+        }
+      ],
+      "properties": [
+        {
+          "name": "routerx:revision",
+          "value": "7e5e3cdbc9db4b68ea8301f155d908c7821e93e1"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "routerx",
+      "dependsOn": [
+        "android/apk/debug/app-debug.apk",
+        "android/bundle/release/app-release.aab",
+        "desktop/RouterX_0.0.1-rc.1_x64-setup.exe",
+        "transport/routerx-linux-x86_64.tar.gz",
+        "windows/routerx-service.exe"
+      ]
+    },
+    {
+      "ref": "android/apk/debug/app-debug.apk",
+      "dependsOn": [
+        "jni/lib/arm64-v8a/librouterx_mobile.so",
+        "jni/lib/x86_64/librouterx_mobile.so"
+      ]
+    },
+    {
+      "ref": "android/bundle/release/app-release.aab",
+      "dependsOn": [
+        "jni/lib/arm64-v8a/librouterx_mobile.so",
+        "jni/lib/x86_64/librouterx_mobile.so"
+      ]
+    },
+    {
+      "ref": "transport/routerx-linux-x86_64.tar.gz",
+      "dependsOn": [
+        "linux/routerx-control",
+        "linux/routerx-install",
+        "linux/routerx-link",
+        "linux/routerx-node-agent",
+        "linux/routerx-platform",
+        "linux/routerx-relay"
+      ]
+    },
+    {
+      "ref": "linux/routerx-control",
+      "dependsOn": [
+        "go/golang.org/x/net@v0.65.0",
+        "go/golang.org/x/sys@v0.51.0",
+        "go/golang.org/x/text@v0.45.0",
+        "go/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260921155816-b14227669459",
+        "go/google.golang.org/grpc@v1.86.0",
+        "go/google.golang.org/protobuf@v1.36.12"
+      ]
+    },
+    {
+      "ref": "linux/routerx-install",
+      "dependsOn": []
+    },
+    {
+      "ref": "linux/routerx-link",
+      "dependsOn": []
+    },
+    {
+      "ref": "linux/routerx-node-agent",
+      "dependsOn": [
+        "go/golang.org/x/net@v0.65.0",
+        "go/golang.org/x/sys@v0.51.0",
+        "go/golang.org/x/text@v0.45.0",
+        "go/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260921155816-b14227669459",
+        "go/google.golang.org/grpc@v1.86.0",
+        "go/google.golang.org/protobuf@v1.36.12"
+      ]
+    },
+    {
+      "ref": "linux/routerx-platform",
+      "dependsOn": [
+        "go/github.com/jackc/pgpassfile@v1.0.0",
+        "go/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761",
+        "go/github.com/jackc/pgx/v5@v5.13.0",
+        "go/github.com/jackc/puddle/v2@v2.2.3",
+        "go/golang.org/x/crypto@v0.61.0",
+        "go/golang.org/x/sync@v0.25.0",
+        "go/golang.org/x/sys@v0.51.0",
+        "go/golang.org/x/text@v0.45.0"
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "routerx"
+      ]
+    }
+  ]
+}
