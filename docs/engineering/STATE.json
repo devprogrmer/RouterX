@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M5",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M5-20",
+  "active_task": "M7-07",
   "branch": "main",
-  "current": "Fabric offline planner selects deterministic, pool-scoped, region-preferred WireGuard pairs using operator-approved node identities and endpoints. Existing consumers validate the signed plan.",
-  "next_action": "Review controller, Windows reports, Android cold startup and advisory jobs. Preserve staged inventory and documentation edits.",
-  "last_test": "9548ae1 transport 49647481451 passed. Desktop 49649180372 rejected the SVG dir property, corrected in b41379f. Android 49646636035 lost a cold-start packet, corrective run 49648761161 pending.",
+  "current": "Repeated Windows rollback, interrupted Linux activation, route inspection, advisory review and Android idle sessions with Data saver passed hosted checks. Package validation now expects exact variant paths and records expiry.",
+  "next_action": "Inspect the engineering inventory and archive the resulting component digests with open release gates.",
+  "last_test": "Desktop 49649989354, Android 49648761161, transport 49649726584 passed. SEC-2 open after source assurance 49650037703.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

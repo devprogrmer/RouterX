@@ -22,13 +22,31 @@ The systemd installer currently uses a loopback listener for platform, control a
 
 On a dedicated host with native PostgreSQL running, local peer authentication, systemd, trusted installer, release public key and platform TLS credentials, use routerx-install provision platform BUNDLE REVISION. The installer checks the signed manifest, binary, revision and configuration. It reserves a dedicated service role and database and migrates as the systemd user before activation. It verifies the local certificate and schema over HTTPS. For an external database, migrate separately and use the install action.
 
-Version changes on the managed database require a successful pg_dump into /var/backups/routerx. The root-only dump contains sensitive account data. Provide external encrypted retention and rotate after verified restore. Binary rollback does not revert database writes. Require backwards-compatible schema changes. The hosted restore test imports the archive into a separate database and verifies a marker and schema version. Live restore, operator secret handoff and off-host backup are separate operations.
+Version changes on the managed database require pg_dump and a full decode of the custom archive with pg_restore before activation. The installer writes a private staging file under /var/backups/routerx, syncs it and passes a read-only handle to the postgres process. Decoded SQL is discarded without execution. Only a successful decode permits rename and directory sync. To recheck a completed archive, set ARCHIVE to its absolute managed path and run the following command on the database host.
+
+```sh
+sudo routerx-install verify-backup platform "$ARCHIVE"
+```
+
+This checks readability. It cannot prove the data is complete, establish its provenance or replace a separate restore exercise. The root-only dump contains sensitive account data. Provide external encrypted retention and rotate after verified restore. Binary rollback does not revert database writes. Require backwards-compatible schema changes. The hosted restore test imports the archive into a separate database and verifies a marker and schema version. Live restore, operator secret handoff and off-host backup are separate operations.
+
+## Interrupted native upgrades
+
+When switching versions, the native installer records the prior version, candidate and previous systemd unit in a root-only activation record. It validates the previous executable against the hash in its installed directory name. That check requires a trusted local installation. It cannot verify a publisher. On activation failure or on the next verified install after an interruption, it restores the prior version and unit, resets the start counter for that unit only and checks that the service starts. For the platform it also checks pinned HTTPS readiness at the **old** bind address.
+
+For recovery without applying the next bundle, replace the role below with the affected role.
+
+```sh
+sudo routerx-install recover platform
+```
+
+Dry runs leave pending records untouched. Removal refuses a pending upgrade. Inspect service logs and correct the cause if recovery fails. Keep the prior directory and record intact. Interrupted first installation, same-version repair, credential changes, database restoration and machine power loss need separate recovery testing. No background agent performs unattended rollback while the installer is absent.
 
 ## Topology, incidents and telemetry
 
 An operator can publish Persian and English updates through investigation, monitoring and resolution. Players see active notices on refresh. The next update requires the current revision. Operator device revocation expires the associated database leases. Already-issued grants remain bounded by their original expiry.
 
-For an admin projection, provision fabric.pub and snapshot.signed together. The projection lists only logical nodes, roles, regions, desired links and configured limits. Invalid and expired snapshots yield no rows. This describes the supplied snapshot, without claiming that every node is on that revision. Refresh systemd credentials on rotation.
+For an admin projection, provision fabric.pub and snapshot.signed together. The projection lists only logical nodes, roles, regions, desired links and configured limits. Invalid and expired snapshots yield no rows. The admin path inspector follows active directed links from an ingress to an egress using breadth-first search in signed order. Full link counts describe configured adjacency limits. They do not measure throughput. The browser expires the projection using the HTTPS response date and elapsed time. Refresh fetches the latest plan loaded by the platform. This describes the supplied snapshot, without claiming that every node is on that revision. Refresh systemd credentials on rotation.
 
 The optional monitor.sha256 file contains the raw 32-byte SHA-256 digest of a dedicated scraper leaf certificate. Use a separate approved client identity under the TLS trust anchor. GET /metrics requires verified mTLS and that exact pin. It exposes eight aggregate gauges without per-account or per-node labels. The three certificate gauges count unexpired issued certificates, certificates expiring within two hours and unexpired certificates approved for renewal. The expiration warning gives operators time to verify the delivery path and authorization. These are issuance records. A successful response from the CA does not establish that the node persisted it. Use an authenticated HTTPS scrape job named routerx-platform. Load deploy/alerts.yml only for installations with signed topology reporting enabled.
 
@@ -51,3 +69,9 @@ routerx/payment/1 <merchant> <paid|reversed> <order> <receipt> <toman>
 The order ID is 64 lowercase hexadecimal characters. Use a stable opaque receipt identifier of up to 128 ASCII letters, digits, underscores or hyphens. The amount is the exact positive decimal checkout price in Toman without leading zeros. Reversal uses the same receipt and amount. A zero exit status means the event was applied or its effect already recorded. A reversed order stays reversed even if a delayed paid event arrives. Do not retry a rejected event with altered amounts or identifiers.
 
 Each remaining purchase extends access for its recorded number of 24-hour days from the later of its settlement time and the previous expiry. The last valid purchase sets the seat count. Only the purchase ledger contributes access in this profile. A full reversal of a settled order recomputes access and expires the account's live leases. Issued offline grants can remain valid until expiry. Partial refunds, automatic reconciliation with a processor, currency conversion and receipt signing by the provider are unqualified.
+
+## Reviewing a routing decision
+
+Run the idempotent database migration before using the updated admin overview. Route policy shows the previous and applied primary weights. Each new decision retains an affected path and a fixed review code in the same transaction. The recommendation comes from the largest adverse score component, with priority for configuration drift, severe loss and saturation. A difference below 25 points holds the split. When both paths hit exclusion thresholds the operator sees a warning even if the split stays fixed.
+
+A review identifies a reason to investigate. It does not establish a root cause or the current condition of a relay. Reversing a weight preserves its explanation and removes its vote from history. Older revisions and rollback rows can have no review. Player responses omit these fields. The review record contains no individual samples, provider text, addresses or credentials.

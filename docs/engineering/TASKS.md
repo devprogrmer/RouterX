@@ -100,3 +100,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-17 passed 49646019854. M7-06 and M6-18 passed 49646202035. M5-19 preserve a deterministic review of route weights after rollback. Check both path directions, hard exclusions, score components and administrator-only visibility.
 - M2-18 Windows connection reports. Retain at most five sessions and 60 displayed observations per session in window memory. Verify relay RTT median, minimum sample count for P95, missing polls, peak reported QUIC loss, explicit clearing and RTL layout.
 - M5-20 Generate matching signed WireGuard leases centrally, reject exhausted pools and shared identities, prove exact controller output is consumed by two independent mTLS agents and retain quarantine and old-generation refusal.
+- M4-11 and M5-19 passed. M7-07 validate exact package variants, archive links, expirations and digests before refreshing the qualification report.
+- M5-20 passed 49649726584. M2-18 passed 49649989354.

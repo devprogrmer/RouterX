@@ -6,12 +6,13 @@ RouterX is a gaming network for Iranian players with Persian and English clients
 
 | Component | Engineering coverage | Boundary |
 | --- | --- | --- |
-| [Windows](docs/WINDOWS.md) | Desktop and service in one NSIS package, signed executable discovery, logon-bound desktop requests, WFP access, IPv4 and IPv6 TCP and UDP endpoints over authenticated QUIC | Games need a configurable endpoint. Transparent per-game interception and signed release qualification remain open. |
-| [Android](docs/ANDROID.md) | Native Compose, protected QUIC socket, signed package and destination, VpnService lifecycle | Up to four IPv4 or IPv6 UDP flows to one approved destination. TCP and physical radio handoffs remain open. |
+| [Windows](docs/WINDOWS.md) | Desktop and service in one NSIS package with verified repair, rollback and in-memory relay reports, signed executable discovery, logon-bound desktop requests, WFP access, IPv4 and IPv6 TCP and UDP endpoints over authenticated QUIC | Games need a configurable endpoint. Transparent per-game interception and signed release qualification remain open. |
+| [Android](docs/ANDROID.md) | Native Compose, protected QUIC socket, signed package and destination, lobby keepalives, optional on-demand connections, VpnService lifecycle | Up to four IPv4 or IPv6 UDP flows to one approved destination. TCP and physical radio handoffs remain open. |
 | [Core](docs/PROTOCOL.md) | Single- and two-hop transport, TLS stream fallback, dual-path delivery, replay protection, bounded XOR parity and UDP reconnects | Retaining a game-facing socket requires the original egress to survive. No guarantee of improved latency. |
-| Fabric | mTLS node sync, signed generations, restricted WireGuard adjacencies, drift repair and quarantine | One active WireGuard pair per enrolled node. One-use enrollment, bounded leaf renewal and audited suspension are tested. Fleet failure testing and key rotation remain open. |
-| [Platform](docs/PLATFORM.md) | PostgreSQL accounts, roles, plans, Toman orders, support tickets and authenticated device admission | Signed settlement and reversal import. A live payment gateway is pending. Catalog and issuer credentials require secure provisioning. |
-| Routing controller | Numeric telemetry, bounded recommendations, time-of-day history, deterministic fallback and rollback | External inference disabled by default. New adaptive grants can carry a signed initial path preference. Automatic device provisioning is pending. |
+| Fabric | mTLS node sync, signed generations, pool-based regional WireGuard pairing, drift repair and quarantine | One active WireGuard pair per enrolled node. One-use enrollment, bounded leaf renewal and audited suspension are tested. Fleet failure testing and key rotation remain open. |
+| [Platform](docs/PLATFORM.md) | PostgreSQL accounts, roles, plans, Toman orders, support tickets, authenticated device admission and signed path inspection | Signed settlement and reversal import. A live payment gateway is pending. Catalog and issuer credentials require secure provisioning. |
+| Routing controller | Numeric telemetry, bounded recommendations, time-of-day history, deterministic fallback, operator review and rollback | External inference disabled by default. New adaptive grants can carry a signed initial path preference. Automatic device provisioning is pending. |
+| Native deployment | Signed Linux bundle verification, systemd activation, interruption recovery on the next verified install, managed PostgreSQL archive checks and restore rehearsal | Dedicated hosts and protected runtime inputs required. Production signing and disaster recovery remain open. |
 
 ## Verification
 

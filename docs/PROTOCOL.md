@@ -28,3 +28,22 @@ routerx-link runs in a dedicated namespace. A separate signed 15-minute-or-short
 For adaptive catalog entries with an optional Pair, admission reads the last committed policy for that identifier in the seat transaction. Missing, future or older than five minutes falls back to version 1. A version 2 body uses the same 32-byte peer digest followed by UTF-8 "routerx/game/2 adaptive target expiry primary revision" and the same Ed25519 signature envelope. Primary is an integer 20 through 80 and revision is positive. Other modes reject version 2. Operators must provision both ends with readers supporting version 2 before enabling Pair.
 
 The Windows endpoint policy binds the ordered legs and the hash of the grant. The first four certificate digest bytes modulo 100 select the initial leg against the primary percentage. This spreads similar sessions across devices, without splitting each flow by percentage. Apply once within the first two seconds when both legs are healthy. Measured local cost, disconnection and congestion override the hint. A policy never grants access to an address.
+
+## Native Fabric pair planner
+
+A trusted operator can generate a complete generation on the signing host with the native control binary. The long-running controller and enrolled nodes need the Fabric public key. Keep the signing seed off those hosts.
+
+```sh
+routerx-control plan "$APPROVED_REQUEST" "$FABRIC_PUBLIC_KEY" "$NEW_SNAPSHOT" < "$PROTECTED_SIGNING_SEED"
+```
+
+Supply immutable approved input and an unused output path in a private directory. Use a protected runtime file for the raw 32-byte signing seed and an independently trusted 32-byte public key. The planner verifies the key match, checks both lease directions and the outer signature with the existing consumer, then writes a new mode 0600 file. Deployment still requires distributing the new signed generation using protected configuration. The command never changes the active plan or an existing file.
+
+The request is the compact Go JSON encoding of [PairRequest](../control/internal/fabric/planner.go). Preserve struct field order and use 32-element byte arrays for the public identity fields. Unknown fields, alternate encodings and duplicate keys are rejected. Only the approved provisioning system should assemble the request.
+
+- Generation must exceed the generation on receiving nodes. NotBefore and Expires are Unix seconds covering the signing time, with at most 900 seconds between them. Port is the single permitted relay service port.
+- Members supply Node, Pool, WireKey, Overlay and Underlay. Node contains ID, Region, Role, PublicKey, State and MaxLinks. PublicKey is the enrolled certificate public-key information digest. WireKey is the separate WireGuard public key. Supply a unique private IPv4 overlay and a unique literal underlay address and port for each member.
+- Use only ingress and egress roles. Every member of a pool must be authorized to pair with every opposite-role member of that pool. Separate pools isolate incompatible policies. Draining and quarantined members never receive a new lease. Valid states are active, drain and quarantine.
+- The planner orders nodes by identifier, assigns same-region exits first, then uses spare active exits in the same pool. It preserves one adjacency per node and rejects the whole request if any active ingress lacks a peer. Region preference is a configuration decision. It does not measure latency, guarantee path independence or implement make-before-break switching.
+
+Generation allocation and enrollment data freshness remain the operator's responsibility. The planner does not verify external inventory ownership. Use distinct generations and preserve the signed input history. The receiving agent enforces replay protection. Reassigning an active pair may interrupt a session.

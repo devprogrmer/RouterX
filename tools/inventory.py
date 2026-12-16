@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 import subprocess as sp
 import tarfile
 import zipfile
-from package_evidence import check_elf, check_pe, check_mobile, check_job, check_mobile_pair
+from package_evidence import check_elf, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -102,8 +102,9 @@ for component,(paths,artifact,extensions) in targets.items():
     require(asset["size_in_bytes"]<=256*1024**2,"oversized artifact")
     blob=api("artifacts/"+str(asset["id"])+"/zip")
     require("sha256:"+digest(blob)==asset["digest"],"artifact hash mismatch")
-    entry.update(artifact=asset["id"],digest=asset["digest"],files={})
+    entry.update(artifact=asset["id"],digest=asset["digest"],expires_at=asset["expires_at"],files={})
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        check_archive_paths(component,report["version"],z.namelist())
         require(len(z.infolist())==len(extensions),"unexpected file count")
         for item in z.infolist():
             file=PurePosixPath(item.filename)
@@ -122,5 +123,13 @@ for component,(paths,artifact,extensions) in targets.items():
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
     print("### Engineering evidence only\n\nRelease qualification remains blocked.\n",file=summary)
+    print("| Component | Source | Job | Engineering download | Expiry (UTC) |",file=summary)
+    print("|---|---|---|---|---|",file=summary)
     for name,item in report["runs"].items():
-        print(f"- [{name}]({item['url']}) {item['revision'][:10]} {item['result']}",file=summary)
+        download="—"
+        if "artifact" in item:
+            download=f"[{item['artifact']}]({item['url']}/artifacts/{item['artifact']})"
+        print(f"| [{name}]({item['url']}) | {item['revision'][:10]} | {item['result']} | {download} | {item.get('expires_at','—')} |",file=summary)
+    print("\nArchive hashes identify this build only. Use separate trusted release signatures.\n",file=summary)
+    for warning in report["limitations"]:
+        print(f"- {warning}",file=summary)

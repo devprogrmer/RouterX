@@ -51,3 +51,5 @@ No test evidence at initialization. Release blocked pending implementation and q
 - WIN-ROLLBACK repeated successfully in 49646019854. Previous secondary error was obscured. Exclusive image access now checked before the installer proceeds. Exact initial cause unconfirmed.
 - DEPLOY-RECOVERY 49646202035 passed with one reset of the affected unit start counter before restoring a validated previous release.
 - AND-7 Cold simultaneous on-demand startup on API 35 failed in 49646636035. Serialize new handshakes without blocking established flows. Allow at most one first packet per cold slot to wait up to two seconds, preserving the replacement deadline, profile checks and unchanged 40/40 assertions.
+- AND-7 passed on 49648761161 after serializing cold handshakes with a two-second first-packet deadline. Still measure startup on physical radios.
+- Desktop 49649180372 rejected the SVG dir property. 49649605332 matched both tooltip and definition for the same median. Removed the unsupported attribute and verified ordered summary values independently from plotted observations in 49649989354.

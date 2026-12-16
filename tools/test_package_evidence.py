@@ -3,7 +3,7 @@ import io
 import unittest
 import zipfile
 
-from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair
+from package_evidence import check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -15,6 +15,22 @@ def elf(machine):
 
 
 class BinaryIdentity(unittest.TestCase):
+    def test_archive_paths(self):
+        version = "0.0.1-rc.1"
+        apk = "apk/debug/app-debug.apk"
+        bundle = "bundle/release/app-release.aab"
+        check_archive_paths("android", version, [bundle, apk])
+        check_archive_paths("desktop", version, ["RouterX_0.0.1-rc.1_x64-setup.exe"])
+        for component, files in [
+            ("android", [apk, apk]), ("android", [apk, "bundle/debug/app-release.aab"]),
+            ("android", [apk, bundle, "extra"]), ("windows", ["routerx.exe"]),
+            ("desktop", ["RouterX_0.0.0_x64-setup.exe"]),
+            ("assurance", ["nested/routerx.cdx.json"]),
+            ("transport", ["./routerx-linux-x86_64.tar.gz"]),
+        ]:
+            with self.assertRaises(ValueError):
+                check_archive_paths(component, version, files)
+
     def test_job_evidence(self):
         for name, required in REQUIRED.items():
             runner = "windows-2025" if name in ("desktop", "windows", "driver") else "ubuntu-24.04"
