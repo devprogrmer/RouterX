@@ -102,6 +102,7 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if p.Android{
   profile,e:=v.mobileProfile(requests,proofs,now)
   if e!=nil{return e}
+  if e=queueMobile(ctx,tx,v,requests,seat.ID,profile);e!=nil{return e}
   out.Mobile=profile
  }
  out.Lease=seat;out.Grant=proofs[0]

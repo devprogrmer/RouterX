@@ -63,7 +63,7 @@ def request(action, payload=None, session=None, expected=200, identity="client")
         headers = {"Content-Type": "application/json", "X-RouterX": "1"}
         if session:
             headers["Cookie"] = session
-        method = "GET" if action=="relay-grant" else "POST"
+        method = "GET" if action in ("relay-grant","mobile-profile") else "POST"
         try:
             conn.request(method, "/v1/"+action, None if method=="GET" else json.dumps(payload or {}), headers)
             resp = conn.getresponse()
@@ -72,6 +72,10 @@ def request(action, payload=None, session=None, expected=200, identity="client")
                 raise RuntimeError(f"{action} returned {resp.status}, expected {expected}")
             if expected != 200:
                 return None
+            if action=="mobile-profile":
+                if resp.getheader("Content-Type")!="application/octet-stream" or resp.getheader("Cache-Control")!="no-store":
+                    raise RuntimeError("unsafe profile delivery")
+                return raw
             if action=="login":
                 return resp.getheader("Set-Cookie").split(";",1)[0]
             return json.loads(raw)
@@ -90,6 +94,8 @@ def settle(state):
 
 
 def purchase():
+    request("mobile-profile",expected=204)
+    request("mobile-profile",identity="unrelated",expected=403)
     admin = request("login",dict(Name="operator",Password=(work/"checkout-pass").read_text().strip()))
     request("admin-plan",dict(Plan="standard",Days=30,Toman=175000,Seats=1,Available=True),admin)
     account = dict(Name="hosted-player",Password=secrets.token_hex(32))
@@ -107,6 +113,12 @@ def purchase():
     request("admission",dict(selector,Android=True,SecondCategory="voice"),session,403)
     response = request("admission",dict(selector,Android=True),session)
     profile=base64.b64decode(response["Mobile"],validate=True)
+    grant=base64.b64decode(response["Grant"],validate=True)
+    expected=b"RXM1"+len(profile).to_bytes(2,"big")+len(grant).to_bytes(2,"big")+bytes(2)+profile+grant
+    if request("mobile-profile")!=expected:
+        raise RuntimeError("mobile proof did not match admission")
+    request("mobile-profile",identity="unrelated",expected=403)
+    print("Certificate-bound Android profile retrieved with no extra reservation")
     body=profile[:-64]
     fields=base64.b64decode(response["Grant"],validate=True)[32:-64].decode().split()
     if body!=f"routerx/android/1 net.routerx.probe {app} 192.0.2.1:49100 192.0.2.3:39501 relay.routerx.test {fields[3]}".encode():
@@ -134,6 +146,7 @@ elif sys.argv[2]=="purchase":
     purchase()
 elif sys.argv[2]=="reverse":
     settle("reversed")
+    request("mobile-profile",expected=204)
     request("relay-grant",expected=403,identity="unrelated")
 else:
     raise SystemExit("unknown checkout operation")

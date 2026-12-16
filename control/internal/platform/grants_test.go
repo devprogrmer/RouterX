@@ -6,6 +6,7 @@ import (
  "crypto/tls"
  "crypto/x509"
  "encoding/hex"
+ "encoding/binary"
  "encoding/json"
  "fmt"
  "net/http"
@@ -229,6 +230,23 @@ func TestNativeAdmission(t *testing.T){
   fetch("game-relay",first)
   fetch("voice-relay",second)
  }
+ mobileFetch:=func(want *Admission){
+  t.Helper()
+  req:=httptest.NewRequest(http.MethodGet,"https://platform.invalid/v1/mobile-profile",nil)
+  req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{leaf}},PeerCertificates:[]*x509.Certificate{leaf}}
+  recorder:=httptest.NewRecorder()
+  restarted.deliverMobile(recorder,req)
+  if recorder.Header().Get("Cache-Control")!="no-store"{t.Fatal("cacheable profile")}
+  if want==nil{
+   if recorder.Code!=204 || recorder.Body.Len()!=0{t.Fatal("mobile withdrawal failed")}
+   return
+  }
+  expected:=[]byte("RXM1")
+  for _,part:=range [][]byte{want.Mobile,want.Grant,want.SecondGrant}{expected=binary.BigEndian.AppendUint16(expected,uint16(len(part)))}
+  for _,part:=range [][]byte{want.Mobile,want.Grant,want.SecondGrant}{expected=append(expected,part...)}
+  if recorder.Code!=200 || !bytes.Equal(recorder.Body.Bytes(),expected){t.Fatal("incorrect mobile profile")}
+ }
+ mobileFetch(&combined)
  fetch("unknown",nil)
  checkPair(combined.Grant,combined.SecondGrant)
  for _,change:=range []string{
@@ -237,6 +255,7 @@ func TestNativeAdmission(t *testing.T){
  }{
   _,err=s.db.ExecContext(ctx,change,true,fingerprint[:]);must(t,err)
   checkPair(nil,nil)
+ mobileFetch(nil)
   _,err=s.db.ExecContext(ctx,change,false,fingerprint[:]);must(t,err)
   checkPair(combined.Grant,combined.SecondGrant)
  }
@@ -253,15 +272,20 @@ func TestNativeAdmission(t *testing.T){
  checkPair(combined.Grant,combined.SecondGrant)
  must(t,release(session,false,firstID,subject))
  checkPair(nil,nil)
+ mobileFetch(nil)
  nextSeat,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
  if release(session,false,firstID,subject)==nil{t.Fatal("stale reservation accepted")}
  checkPair(nextSeat.Grant,nextSeat.SecondGrant)
+ mobileFetch(&nextSeat)
  must(t,release(admin,true,hex.EncodeToString(digest(nextSeat.Lease.ID)),subject))
  checkPair(nil,nil)
+ mobileFetch(nil)
  lastSeat,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
  checkPair(lastSeat.Grant,lastSeat.SecondGrant)
+ mobileFetch(&lastSeat)
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind IN ('reservation_ended','operator_ended_reservation')",subject).Scan(&count))
  if count!=2{t.Fatal("reservation release audit mismatch")}
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
  checkPair(nil,nil)
+ mobileFetch(nil)
 }

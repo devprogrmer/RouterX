@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M7",
+  "phase": "M5",
   "status": "in_progress",
-  "active_task": "M7-10",
+  "active_task": "M5-32",
   "branch": "main",
-  "current": "Hosted inventory d031d21 archived. Android paired counters, installed paid relay withdrawal, native controller preflight and seat release passed. Field and release gates remain open.",
-  "next_action": "Continue trusted client provisioning and renewal. Verify each new target on standard GitHub Actions. Keep signing, real service credentials and field evidence separate.",
-  "last_test": "49851301388 inventory passed for d031d21 including 49850443621 Linux, 49796381729 Android, 49649989354 Windows desktop and recalculated benchmarks. 49851301151 failed SEC-2.",
+  "current": "Bind signed Android profile retrieval to an active admission and existing device certificate. Keep the two ordered grants in a single response.",
+  "next_action": "Check PostgreSQL, real TLS checkout and withdrawal. Connect the native client to the verified endpoint.",
+  "last_test": "d031d21 inventory 49851301388 passed. Source advisory gate SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

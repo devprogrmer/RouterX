@@ -59,3 +59,11 @@ CREATE TABLE IF NOT EXISTS rx_grant_delivery (
  revision bigint NOT NULL CHECK(revision>0),
  proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 97 AND 384)
 );
+CREATE INDEX IF NOT EXISTS rx_delivery_lease ON rx_grant_delivery(lease);
+CREATE TABLE IF NOT EXISTS rx_mobile_profiles (
+ device bytea PRIMARY KEY REFERENCES rx_devices(fingerprint),
+ lease text UNIQUE NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,
+ first_relay bytea NOT NULL CHECK(octet_length(first_relay)=32),
+ second_relay bytea CHECK(octet_length(second_relay)=32 AND second_relay<>first_relay),
+ profile bytea NOT NULL CHECK(octet_length(profile) BETWEEN 65 AND 2048)
+);
