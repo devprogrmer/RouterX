@@ -122,3 +122,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-12 passed 49793305145. M4-13 show the signed route count, clarify Data saver and relay measurements and check the two measured counters in Details.
 - M4-13 and M7-09 passed. M5-31 let players free a seat without removing their device. Scope operator access, reject stale references and withdraw both assigned routes.
 - M7-10 require the paid forwarding harness in transport source comparison and application sources for assurance. Validate the exact native release manifest bytes and document managed admission in the disabled operations kit.
+- M5-31 passed 49850443621. M7-10 passed 49851301388, with SEC-2 explicitly unresolved. Continue client enrollment, live profile retrieval, renewal and field prerequisites listed in QUALIFICATION.md.

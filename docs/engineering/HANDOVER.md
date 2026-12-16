@@ -1,7 +1,7 @@
 # Handover · main · M7-10
 
-Browser and database checks passed for seat release. Bind the operations kit to the reviewed sources and archive exact hashes for all Linux binaries, revision and checksum manifest.
+Hosted inventory d031d21 archived. Android paired counters, installed paid relay withdrawal, native controller preflight and seat release passed. Field and release gates remain open.
 
-Next: Collect component run IDs and archive the hosted inventory. Do not sign or activate engineering downloads.
+Next: Continue trusted client provisioning and renewal. Verify each new target on standard GitHub Actions. Keep signing, real service credentials and field evidence separate.
 
-Hosted checkout and reservation checks passed in 49850443621. Await final transport packaging. SEC-2 in 49850443082. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+49851301388 inventory passed for d031d21 including 49850443621 Linux, 49796381729 Android, 49649989354 Windows desktop and recalculated benchmarks. 49851301151 failed SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
