@@ -40,7 +40,18 @@ jobs:
           chmod 755 osv-scanner
           echo "$PWD" >> "$GITHUB_PATH"
       - name: Check revision history without printing matched content
-        run: gitleaks git --redact=100 --no-banner --log-opts=--all . >/dev/null
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$RUNNER_TEMP/history.json"
+          trap 'rm -f -- "$report"' EXIT
+          rc=0
+          gitleaks git --redact=100 --no-banner --log-opts=--all --report-format json --report-path "$report" . >/dev/null || rc=$?
+          if [[ "$rc" != 0 && -s "$report" ]]; then
+            # Never upload the report, print contents or expose author information.
+            jq -c '.[] | {rule:.RuleID,revision:.Commit[0:12],path:.File,line:.StartLine}' "$report"
+          fi
+          exit "$rc"
       - name: Source component and license inventory
         if: success() || failure()
         run: |
@@ -54,6 +65,7 @@ jobs:
           retention-days: 2
           if-no-files-found: error
       - name: Windows target dependency inventory and advisory gate
+        if: success() || failure()
         working-directory: desktop/src-tauri
         run: |
           cargo tree --locked --target x86_64-pc-windows-msvc --edges normal,build --prefix none --format '{p}' > "$RUNNER_TEMP/tree.txt"
