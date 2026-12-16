@@ -1,7 +1,7 @@
-# Handover · main · M5-28
+# Handover · main · M5-29
 
-Native catalog signing and two-stage publication passed. Connecting commercial admission to assigned relay delivery and installed game echo.
+Installed paid game forwarding passed. Automate assignment, worker recovery and withdrawal on managed relays.
 
-Next: Verify certificate binding, native installer delivery and idempotent install, protected UDP flow and payment reversal on a disposable standard runner.
+Next: Verify nonroot startup, idle socket state, routing through platform downtime, recovery and automatic withdrawal on GitHub Actions.
 
-d2269de Transport 49789750954 passed. SEC-2 open after 49789755086. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+5d91b70 Transport 49791122660 passed. Source assurance 49791127764 still reports SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

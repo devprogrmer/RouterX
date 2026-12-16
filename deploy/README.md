@@ -58,3 +58,12 @@ Publication is atomic on each machine. It is not a distributed transaction. Conf
 ## Game admission
 
 Opt into rx_admission only on a platform with an approved game catalog. Supply issuer.seed, catalog.pub, catalog.version and catalog.signed through the protected platform identity directory. The private key used to sign catalog revisions stays outside the platform. Keep the bootstrap credential files stable across subsequent deployments. Publish newer signed catalogs in the authenticated admin view. See docs/PLATFORM.md for version and recovery details.
+## Grant-driven relays
+
+Enable rx_admission and rx_delivery on the platform and provision the protected delivery.json described in [platform operations](../docs/PLATFORM.md). For each assigned relay set rx_grant_pull to true. Use a fresh role directory. Supply bind, trust.der, leaf.der, key.der, authority.pub and the following private inputs in place of game.grant.
+
+- delivery.addr holds the platform IP and port reachable over the protected network. delivery.name must match its TLS server certificate.
+- delivery-ca.der holds the platform CA. delivery.pem and delivery.key identify this relay for mutual TLS.
+- delivery.peer holds the enrolled device certificate digest in lowercase hex. delivery.transport matches the signed catalog transport.
+
+Run the same native playbook after approving both roles. The installer verifies the supervisor and relay against the signed bundle. The unprivileged service polls every three seconds after each request. An active unit with no game socket is expected before admission. Confirm an actual game exchange after checkout. The grant lives under /run/routerx-relay and is discarded on withdrawal. Keep the loopback binding behind the managed network ingress. Retain the offline mode for separately provisioned relays. Never copy a grant manually into a supervised role.

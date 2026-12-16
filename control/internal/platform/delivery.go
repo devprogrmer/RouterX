@@ -62,8 +62,10 @@ func selectorDigest(q catalog.Request) []byte {
 }
 
 func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request,lease string,revision int64,proof []byte)error{
+	matched:=false
 	for relay,match:=range v.delivery{
 		if match!=request{continue}
+		matched=true
 		result,e:=tx.ExecContext(ctx,`INSERT INTO rx_grant_delivery(relay,binding,lease,authority,revision,proof)
 		 VALUES($1,$2,$3,$4,$5,$6)
 		 ON CONFLICT(relay) DO UPDATE SET binding=excluded.binding,lease=excluded.lease,
@@ -73,6 +75,7 @@ func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request
 		if e!=nil{return e}
 		if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
 	}
+	if v.delivery!=nil && !matched{return denied}
 	return nil
 }
 
@@ -94,6 +97,7 @@ func(s *Store)deliverGrant(w http.ResponseWriter,r *http.Request){
 	 JOIN rx_accounts a ON a.id=l.account
 	 WHERE d.relay=$1 AND d.binding=$2 AND l.device=$3 AND c.authority=$4 AND NOT g.revoked AND NOT a.blocked
 	 AND least(c.expires,l.expires,a.active_until)>clock_timestamp()`,id[:],selectorDigest(q),q.Peer[:],[]byte(v.root)).Scan(&proof)
+	if err!=nil && !errors.Is(err,sql.ErrNoRows){w.WriteHeader(503);return}
 	if err!=nil || !catalog.VerifyDelivery(proof,v.signer.Public().(ed25519.PublicKey),q.Peer,q.Transport,time.Now()){
 		w.WriteHeader(403)
 		return

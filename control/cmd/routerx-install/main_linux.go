@@ -34,6 +34,13 @@ var roles = map[string][]string{
 }
 
 func main() {
+ if len(os.Args)>1 && os.Args[1]=="--supervise"{
+   if len(os.Args)!=4 || supervise(os.Args[2],os.Args[3])!=nil{fmt.Fprintln(os.Stderr,"relay supervision unavailable");os.Exit(1)}
+   return
+ }
+ if _,e:=os.Lstat(config+"/relay/delivery.addr");!errors.Is(e,os.ErrNotExist){
+   roles["relay"]=[]string{"trust.der","leaf.der","key.der","authority.pub","delivery.addr","delivery.name","delivery.peer","delivery.transport","delivery.pem","delivery.key","delivery-ca.der"}
+ }
  if _,e:=os.Lstat(config+"/node-agent/health.addr");e==nil{roles["node-agent"]=append(roles["node-agent"],"health.addr")}
  if _,e:=os.Lstat(config+"/node-agent/enroll.url");e==nil{roles["node-agent"]=append(roles["node-agent"],"node-ca.pem","join-ca.pem","enroll.url")}
  if _,e:=os.Lstat(config+"/platform/node-ca.key");e==nil{roles["platform"]=append(roles["platform"],"node-ca.key","node-ca.pem")}
@@ -54,10 +61,10 @@ func main() {
 	}
 }
 
-func unit(role, base string, addr netip.AddrPort) []byte {
+func unit(role, base string, addr netip.AddrPort, manager []byte) []byte {
 	var b strings.Builder
 	b.WriteString("[Unit]\nDescription=RouterX " + role + "\nAfter=network-online.target\n[Service]\nType=exec\nDynamicUser=yes\n")
-	if role=="relay" {
+	if role=="relay" && manager==nil {
 		if proof,e:=bounded(config+"/relay/game.grant",384);e==nil{
 			fmt.Fprintf(&b,"# Assignment digest %x\n",sha256.Sum256(proof))
 		}
@@ -68,7 +75,11 @@ func unit(role, base string, addr netip.AddrPort) []byte {
 	for _, file := range roles[role] {
 		fmt.Fprintf(&b, "LoadCredential=%s:%s/%s/%s\n", file, config, role, file)
 	}
-	if role=="node-agent"{
+	if manager!=nil{
+  fmt.Fprintf(&b,"# Supervisor digest %x\n",sha256.Sum256(manager))
+  b.WriteString("RuntimeDirectory=routerx-relay\nRuntimeDirectoryMode=0700\n")
+  fmt.Fprintf(&b,"ExecStart=%s/current/routerx-supervise --supervise %s %%d\n",base,addr)
+ }else if role=="node-agent"{
  b.WriteString("StateDirectory=routerx-node-agent\nStateDirectoryMode=0700\nRuntimeDirectory=routerx-node-agent\nRuntimeDirectoryMode=0700\nNetworkNamespacePath=/run/netns/routerx-fabric\nCapabilityBoundingSet=CAP_NET_ADMIN\nAmbientCapabilities=CAP_NET_ADMIN\n")
  fmt.Fprintf(&b,"ExecStart=%s/current/routerx-node-agent %%d /var/lib/routerx-node-agent --managed\n",base)
  }else{
@@ -100,7 +111,7 @@ func run(args []string) error {
 	service := "routerx-" + role + ".service"
 	unitPath := filepath.Join(system, service)
 	if args[0] == "dry-run" {
-		_, _, err := verify(args)
+		_, _, err := verify(args,nil)
 		if err == nil {
 			fmt.Println("verified bundle for", service)
 		}
@@ -158,7 +169,7 @@ func run(args []string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	var binary []byte
+	var binary,manager []byte
 	var addr netip.AddrPort
 	if args[0] == "uninstall" {
 		if _, e := os.Lstat(base+pendingName); !errors.Is(e, os.ErrNotExist) {
@@ -166,7 +177,7 @@ func run(args []string) error {
 		}
 	} else {
 		if !recoverOnly {
-			binary, addr, err = verify(args)
+			binary, addr, err = verify(args,&manager)
 			if err != nil {
 				return err
 			}
@@ -186,7 +197,7 @@ func run(args []string) error {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	if before != nil && !bytes.Contains(before, []byte("ExecStart="+base+"/current/routerx-"+role+" ")) {
+	if before != nil && !ownedUnit(before,role,base) {
 		return errors.New("foreign service unit")
 	}
 	if args[0] == "uninstall" {
@@ -217,7 +228,14 @@ func run(args []string) error {
 		return err
 	}
 	exe := filepath.Join(dir, "routerx-"+role)
-	next := unit(role, base, addr)
+	next := unit(role, base, addr,manager)
+	if manager!=nil{
+		path:=dir+"/routerx-supervise"
+		prior,e:=bounded(path,128<<20)
+		if e!=nil || !bytes.Equal(prior,manager){
+			if err=atomic(path,manager,0755);err!=nil{return err}
+		}
+	}
 	existing, _ := os.ReadFile(exe)
 	if old == version && bytes.Equal(existing, binary) && bytes.Equal(next, before) && ctl("is-active", "--quiet", service) == nil && ctl("is-enabled", "--quiet", service) == nil {
   if role=="platform"{return healthy(addr)}
@@ -358,7 +376,7 @@ func bounded(path string, max int64) ([]byte, error) {
 	return b, err
 }
 
-func verify(args []string) ([]byte, netip.AddrPort, error) {
+func verify(args []string,manager *[]byte) ([]byte, netip.AddrPort, error) {
 	var zero netip.AddrPort
 	bad := errors.New("invalid bundle, signature, revision or configuration")
 	if len(args) != 4 || !revisionPattern.MatchString(args[3]) {
@@ -389,6 +407,11 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
 		if hashes[file] != hex.EncodeToString(got[:]) {
 			return nil, zero, bad
 		}
+	}
+	if role=="relay" && slices.Contains(roles[role],"delivery.addr"){
+		data,e:=bounded(dir+"/routerx-install",128<<20)
+		if e!=nil || hashes["routerx-install"]!=fmt.Sprintf("%x",sha256.Sum256(data)){return nil,zero,bad}
+		if manager!=nil{*manager=data}
 	}
 	for _, file := range roles[role] {
 		if args[0]=="provision" && role=="platform" && file=="database" {continue}

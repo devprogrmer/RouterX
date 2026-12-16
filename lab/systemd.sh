@@ -145,27 +145,63 @@ probe_platform(){
 }
 probe_platform
 # Start a fresh relay role on the disposable hosted VM. No startup grant is
-# copied from a test issuer. The installer fetches the committed admission.
+# copied from a test issuer. The unprivileged supervisor retrieves the committed admission.
 sudo mv /etc/routerx/relay "$work/prior-relay"
 sudo install -d -m700 /etc/routerx/relay
 sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der} /etc/routerx/relay/
 sudo install -m600 "$work"/checkout/relay/* /etc/routerx/relay/
 must_reject receive relay
-python3 lab/checkout.py "$work" purchase
-run_installer receive relay
-sudo cmp "$work/checkout/expected" /etc/routerx/relay/game.grant
 run_installer install relay "$work/good" "$GITHUB_SHA"
 paid_pid=$(systemctl show -p MainPID --value routerx-relay)
-run_installer receive relay
+[[ "$paid_pid" -gt 1 ]]
+[[ "$(ps -o uid= -p "$paid_pid")" -ne 0 ]]
+wait_relay(){
+  local count
+  for i in {1..100}; do
+    count=$(sudo ss -H -lun 'sport = :39501' | wc -l)
+    if [[ "$count" == "$1" ]];then return 0;fi
+    sleep .2
+  done
+  sudo journalctl -u routerx-relay -n 25 --no-pager
+  return 1
+}
+wait_relay 0
+python3 lab/checkout.py "$work" purchase
+wait_relay 1
+sudo cmp "$work/checkout/expected" /run/routerx-relay/game.grant
+sudo test ! -e /etc/routerx/relay/game.grant
 run_installer install relay "$work/good" "$GITHUB_SHA"
 [[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
 sudo ip addr add 192.0.2.1/32 dev lo
 cargo run --locked --example paid_flow -- "$work"
+worker_pid=$(pgrep -P "$paid_pid" -x routerx-relay)
+sudo systemctl stop routerx-platform
+sleep 5
+[[ "$worker_pid" == "$(pgrep -P "$paid_pid" -x routerx-relay)" ]]
+cargo run --locked --example paid_flow -- "$work"
+sudo systemctl start routerx-platform
+sleep 1
+probe_platform
+[[ "$worker_pid" -gt 1 && "$worker_pid" == "$(pgrep -P "$paid_pid" -x routerx-relay)" ]]
+sudo kill -KILL "$worker_pid"
+for i in {1..80};do
+  replacement=$(pgrep -P "$paid_pid" -x routerx-relay || true)
+  if [[ -n "$replacement" && "$replacement" != "$worker_pid" ]];then break;fi
+  sleep .2
+done
+[[ -n "$replacement" && "$replacement" != "$worker_pid" ]]
+wait_relay 1
+cargo run --locked --example paid_flow -- "$work"
 sudo ip addr del 192.0.2.1/32 dev lo
 python3 lab/checkout.py "$work" reverse
 must_reject receive relay
-sudo cmp "$work/checkout/expected" /etc/routerx/relay/game.grant
+wait_relay 0
+for i in {1..20};do sudo test -e /run/routerx-relay/game.grant || break; sleep .1;done
+sudo test ! -e /run/routerx-relay/game.grant
+[[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
 run_installer uninstall relay
+sudo test ! -e /run/routerx-relay
+echo 'Unprivileged relay activated after admission, retained its worker through platform downtime, recovered after worker loss and withdrew on reversal'
 echo 'Commerce, certificate-bound grant delivery, native relay, game echo and withdrawal of future delivery passed'
 run_installer install platform "$work/upgrade" "$next"
 probe_platform

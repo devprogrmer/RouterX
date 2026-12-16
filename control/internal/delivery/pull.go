@@ -20,10 +20,12 @@ import (
 	"github.com/devprogrmer/RouterX/control/internal/join"
 )
 
+var Withdrawn=errors.New("relay assignment withdrawn")
 var denied=errors.New("relay assignment unavailable")
 
 func Pull(dir string)([]byte,error){
-	if !join.Private(dir){return nil,denied}
+	mounted:=os.Geteuid()!=0 && dir=="/run/credentials/routerx-relay.service" && dir==os.Getenv("CREDENTIALS_DIRECTORY")
+	if !mounted && !join.Private(dir){return nil,denied}
 	read:=func(name string)[]byte{
 		f,err:=os.Open(filepath.Join(dir,name))
 		if err!=nil{return nil}
@@ -56,6 +58,7 @@ func Pull(dir string)([]byte,error){
 	response,err:=client.Do(req)
 	if err!=nil{return nil,denied}
 	defer response.Body.Close()
+	if response.StatusCode==403 || response.StatusCode==204{return nil,Withdrawn}
 	if response.StatusCode!=200 || response.Header.Get("Content-Type")!="application/octet-stream"{return nil,denied}
 	proof,err:=io.ReadAll(io.LimitReader(response.Body,385))
 	if err!=nil || !catalog.VerifyDelivery(proof,key,[32]byte(peer),kind,time.Now()){return nil,denied}

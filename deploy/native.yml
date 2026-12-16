@@ -165,12 +165,6 @@
       register: publication
       changed_when: "'routerx-published' in publication.stdout"
       when: live_plan | bool
-    - name: Receive the grant for this game and device from the authenticated platform
-      ansible.builtin.command:
-        argv: ["{{ stage }}/routerx-install", receive, relay]
-      register: received
-      changed_when: "'routerx-received' in received.stdout"
-      when: rx_grant_pull | default(false) | bool
     - name: Verify signed revision and reconcile service through native installer
       ansible.builtin.command:
         argv:

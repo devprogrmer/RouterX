@@ -59,8 +59,12 @@ func (a activation) check(role, base, current string) (netip.AddrPort, error) {
 	bad := errors.New("cannot establish the previous RouterX installation")
 	if !installedVersion.MatchString(a.Previous) || !installedVersion.MatchString(a.Candidate) ||
 		a.Previous == a.Candidate || (current != a.Previous && current != a.Candidate) ||
-		len(a.Unit) > 65536 || !bytes.Contains(a.Unit, []byte("\nExecStart="+base+"/current/routerx-"+role+" ")) {
+		len(a.Unit) > 65536 || !ownedUnit(a.Unit,role,base) {
 		return zero, bad
+	}
+	if role=="relay" && bytes.Contains(a.Unit,[]byte("\nExecStart="+base+"/current/routerx-supervise --supervise ")){
+		manager,err:=bounded(filepath.Join(base,a.Previous,"routerx-supervise"),128<<20)
+		if err!=nil || !bytes.Contains(a.Unit,[]byte(fmt.Sprintf("\n# Supervisor digest %x\n",sha256.Sum256(manager)))){return zero,bad}
 	}
 	exe := filepath.Join(base, a.Previous, "routerx-"+role)
 	st, err := os.Lstat(exe)

@@ -8,7 +8,7 @@ The current profile expects a private PostgreSQL database and protected configur
 
 Run the platform binary with migrate and the protected directory as arguments. Run bootstrap once, feeding the administrator handle and high-entropy password on separate lines through a secure pipe. Protect and escrow the one-use initial-recovery file created in that directory. The API cannot create an administrator. The installer consumes the database credential, web TLS key and certificate, and a distinct device CA trust anchor through systemd credentials.
 
-Only enable native admission after provisioning issuer.seed, catalog.pub, catalog.version and catalog.signed together. The catalog authority and relay grant signer are separate keys. A native device authenticates its TLS certificate and account before registering. Admission reserves a seat under an account row lock and issues a grant for one catalog match. Expiry is bounded by the device certificate, subscription, catalog and five-minute lease. A denied match rolls back the transaction. Existing offline grants may remain valid through expiry. Immediate distributed revocation and automatic distribution of grants to relay processes remain open.
+Only enable native admission after provisioning issuer.seed, catalog.pub, catalog.version and catalog.signed together. The catalog authority and relay grant signer are separate keys. A native device authenticates its TLS certificate and account before registering. Admission reserves a seat under an account row lock and issues a grant for one catalog match. Expiry is bounded by the device certificate, subscription, catalog and five-minute lease. A denied match rolls back the transaction. Existing offline grants may remain valid through expiry. Managed relays poll for assignment and withdrawal. Offline revocation remains bounded by signed expiry.
 
 ## Operational boundaries
 
@@ -109,3 +109,11 @@ Only bootstrap uses --initial. For a successor supply the full previous signed f
 ### Administrator review
 
 Review changes sends the signed file to the authenticated preview endpoint. It returns counts, expiry and revisions without targets or application digests. A changed target counts as one rule removed and one added. The preview does not grant access. Cancel discards the retained bytes. Publishing resubmits those same bytes with If-Match set to the quoted current revision shown during review. A concurrent change invalidates that review. The platform repeats signature and role checks in the update transaction.
+
+## Managed game assignments
+
+Provision delivery.json alongside admission credentials to require at least one matched relay for every admission. This file is a compact JSON array with 1 to 1024 entries. Encode fields in order as Relay, Device, Application, Game, Region, Category, Transport. Relay and Device are lowercase SHA-256 digests of the complete DER leaf certificates for distinct identities. Application is the lowercase catalog digest. The other fields must match the requested catalog selector exactly. Never reuse a relay certificate for a player, monitor or administrator. Keep this inventory private.
+
+The platform reserves the lease and queues all matching assignments in the same transaction. Each relay can hold one unexpired lease. Provision multiple relay identities for redundant paths. A missing assignment or an occupied relay aborts the transaction. Omitting delivery.json retains offline admission.
+
+GET /v1/relay-grant accepts no selector or destination. The platform authenticates the relay certificate and rechecks the signed proof, device, account, subscription, lease, issuer and current catalog before returning the binary grant. Withdrawal ends forwarding on the next successful poll. A network partition can delay that stop until the original signed expiry. This mode does not share a listener across customers or preserve an active game across worker replacement.
