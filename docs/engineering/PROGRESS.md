@@ -74,3 +74,4 @@
 - API 35 kept stable mappings through lobby and gameplay idle periods. Data saver starts one authenticated connection and admits three more on demand. Physical power, radio and data costs remain unmeasured.
 - Linux upgrade recovery, preflight archive decode and prior TLS readiness check passed. The administrator portal now expires stale plans and supports directed path inspection, configured link limits and historical review of the primary path weight.
 - Native Fabric can issue a generation of disjoint WireGuard pairs from approved pool membership. The Windows window keeps up to five reports with chronological relay RTT readings, sampled QUIC loss and recovery gaps.
+- Verified a second Windows NSIS lifecycle with reports and two failed-upgrade recoveries. Reviewed the Persian and English screenshots from 16930409108. The inventory includes per-artifact expirations and exact package variants.

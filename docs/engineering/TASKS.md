@@ -102,3 +102,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-20 Generate matching signed WireGuard leases centrally, reject exhausted pools and shared identities, prove exact controller output is consumed by two independent mTLS agents and retain quarantine and old-generation refusal.
 - M4-11 and M5-19 passed. M7-07 validate exact package variants, archive links, expirations and digests before refreshing the qualification report.
 - M5-20 passed 49649726584. M2-18 passed 49649989354.
+- M7-07 passed 49680492863. M5-21 preserve still-eligible pairs during pool membership changes using verified prior generation evidence.
