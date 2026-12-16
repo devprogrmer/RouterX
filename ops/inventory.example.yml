@@ -30,3 +30,9 @@ all:
           rx_identity: null
           rx_report_links: true
           rx_enroll: false
+    routerx_monitoring:
+      vars:
+        ansible_connection: routerx_unconfigured
+        rx_fleet_dashboard: false
+      hosts:
+        monitoring_example: {}

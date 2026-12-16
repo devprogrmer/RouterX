@@ -1,4 +1,5 @@
 """Inventory only. No signing, package execution, artifact extraction or releases."""
+import binary_inventory
 import hashlib
 import io
 import json
@@ -8,7 +9,7 @@ import subprocess as sp
 import tarfile
 import time
 import zipfile
-from package_evidence import check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -21,16 +22,18 @@ report = dict(version="0.0.1-rc.1", revision=head, release_qualified=False,
                            "Driver compiled without loading", "Independent component builds"],
               runs={})
 sums = []
+linux_builds = {}
 core = ["Cargo.*", "rust-toolchain.toml", "src"]
 targets = {
     "desktop": (core + ["desktop", "windows/service", "lab/pki.sh"], "desktop-engineering-nsis", {".exe"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
-    "android": (core + ["android", "lab/pki.sh"], "android-engineering", {".apk", ".aab"}),
+    "android": (core + ["android","lab/pki.sh","control","web","desktop/package*.json","desktop/tsconfig.json","desktop/public/mark.svg"], "android-engineering", {".apk", ".aab"}),
     "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","tests","api","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
+    "monitoring": (["monitoring","control/internal/platform/monitor.go"], None, None),
     "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
-    "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api"], "source-sbom", {".json"}),
+    "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api","monitoring"], "source-sbom", {".json"}),
 }
 
 def require(condition,reason):
@@ -58,6 +61,7 @@ def payload(name,data,component,entry,sha):
                 require(len(inner)<8 and total<=256*1024**2,"oversized native archive")
                 inner[file]=archive.extractfile(item).read()
             entry["native_sha256"]=check_native(inner,sha)
+            linux_builds.update(binary_inventory.read_roles(inner,sha))
             for k,value in entry["native_sha256"].items():
                 sums.append(value+"  linux/"+k)
     elif name.endswith(".exe"):
@@ -88,11 +92,12 @@ for component,(paths,artifact,extensions) in targets.items():
             component=="assurance" and run["conclusion"]=="failure"),"unqualified latest run "+component)
     sp.run(["git","merge-base","--is-ancestor",sha,head],check=True)
     sp.run(["git","diff","--quiet",sha,head,"--",".github/workflows/"+wf,*paths],check=True)
-    entry=dict(url=run["html_url"],revision=sha,result=run["conclusion"])
+    entry=dict(url=run["html_url"],revision=sha,result=run["conclusion"],attempt=run["run_attempt"])
     report["runs"][component]=entry
-    jobs=json.loads(api("runs/"+str(run["id"])+"/jobs"))
+    jobs=json.loads(api(f'runs/{run["id"]}/attempts/{entry["attempt"]}/jobs'))
     require(jobs["total_count"]==1 and len(jobs["jobs"])==1,"unexpected component job count")
     job=jobs["jobs"][0]
+    check_attempt(run,job)
     entry.update(check_job(component,job,entry["result"]))
     if component=="assurance" and entry["result"]!="success":
         report["limitations"].append("Full source dependency advisory gate failed")
@@ -103,8 +108,7 @@ for component,(paths,artifact,extensions) in targets.items():
         artifact+=sha
     assets=json.loads(api("runs/"+str(run["id"])+"/artifacts"))["artifacts"]
     asset,=[a for a in assets if not a["expired"] and a["name"]==artifact]
-    require(asset["workflow_run"]["id"]==run["id"] and asset["workflow_run"]["head_sha"]==sha,
-            "artifact workflow mismatch")
+    check_attempt(run,job,asset)
     require(asset["size_in_bytes"]<=256*1024**2,"oversized artifact")
     blob=api("artifacts/"+str(asset["id"])+"/zip")
     require("sha256:"+digest(blob)==asset["digest"],"artifact hash mismatch")
@@ -128,7 +132,8 @@ for component,(paths,artifact,extensions) in targets.items():
 # Package an explicit public file list. Never glob private controller inputs.
 kit = {"ops/inventory.example.yml": "inventory.example.yml",
        "ops/OPERATIONS.md": "OPERATIONS.md"}
-for path in ("deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
+for path in ("monitoring/source.yaml", "monitoring/provider.yaml", "monitoring/routerx.json",
+             "monitoring/configure.yml", "deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
              "deploy/link-alerts.yml", "deploy/README.md", "docs/PLATFORM.md",
              "docs/PROTOCOL.md", "docs/WINDOWS.md", "docs/ANDROID.md", "RELEASE_GATES.md"):
     kit[path] = path
@@ -143,6 +148,7 @@ for src, name in kit.items():
     report["operations"][name] = digest(content)
     sums.append(digest(content)+"  operations/"+name)
 
+sums.append(binary_inventory.save(report,linux_builds,out))
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:

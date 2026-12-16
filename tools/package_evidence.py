@@ -63,16 +63,30 @@ REQUIRED = {
                 "Run ./qualify.ps1"),
     "windows": ("Run cargo clippy --locked --all-targets -- -D warnings", "Run ./qualify.ps1"),
     "android": ("Native QUIC adapter", "Compose APK and AAB", "Check packaged native libraries",
-                "Host relay", "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"),
+                "Host relay", "Native paid mobile admission", "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"),
     "transport": ("Control, Fabric, catalog and issuer", "Browser against native TLS platform",
                   "Provision kernel networking tools", "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
     "driver": ("Compile driver and exercise redirect policy without loading the driver",
                "Validate isolated INF and create unsigned catalog without installation"),
+    "monitoring": ("Fetch signed native monitoring packages", "Check native dashboard provisioning",
+                   "Validate provisioned panels through native Grafana and Prometheus"),
     "benchmark": ("Locked optimized harness", "Measure fixed loss matrix",
                   "Compare paired framing costs against verified revision"),
     "assurance": ("Verify scanner distributions", "Check revision history without printing matched content",
                   "Source component and license inventory", "Windows target dependency inventory and advisory gate"),
 }
+
+
+def check_attempt(run, job, artifact=None):
+    if (run["run_attempt"] < 1 or job["run_attempt"] != run["run_attempt"]
+            or job["run_id"] != run["id"] or job["head_sha"] != run["head_sha"]):
+        raise ValueError("unexpected job attempt")
+    if artifact is None:
+        return
+    source = artifact["workflow_run"]
+    if (source["id"] != run["id"] or source["head_sha"] != run["head_sha"]
+            or not job["started_at"] <= artifact["created_at"] <= job["completed_at"]):
+        raise ValueError("artifact outside current job attempt")
 
 
 def check_job(component, job, result):

@@ -1,11 +1,12 @@
 """Tests run only on the hosted inventory job."""
+import binary_inventory as inventory
 import io
 import hashlib
 import unittest
 import zipfile
 
 from compare_frames import MODES, SIZES, PAIRS, compare
-from package_evidence import check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
+from package_evidence import check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
 def elf(machine):
@@ -17,6 +18,45 @@ def elf(machine):
 
 
 class BinaryIdentity(unittest.TestCase):
+    def test_go_role_and_dependency_identity(self):
+        rev = "a"*40
+        module = dict(Path="github.com/jackc/pgx/v5",Version="v5.13.0",Sum="h1:fixture")
+        locked = {(module["Path"],module["Version"]): module["Sum"]}
+        info = dict(Compiler="go1.27.5",Module=inventory.MODULE,OS="linux",Arch="amd64",
+                    Command=inventory.MODULE+"/cmd/routerx-platform",
+                    Revision=rev,Modified="true",Dependencies=[module])
+        inventory.verify_identity(info,"routerx-platform",rev,locked)
+        for override in [dict(Arch="arm64"),dict(Revision="f"*40),dict(Compiler="go1.23.1"),
+                         dict(Module="example.invalid"),dict(Command="different"),dict(Dependencies=[]),
+                         dict(Dependencies=[module | dict(Sum="h1:other")]),
+                         dict(Dependencies=[module | dict(Version="v5.12.0")]),
+                         dict(Dependencies=[module,module])]:
+            with self.assertRaises(ValueError):
+                inventory.verify_identity(info | override,"routerx-platform",rev,locked)
+
+    def test_binary_inventory_links(self):
+        rev = "a"*40
+        run = dict(files={"test":"b"*64}, revision=rev)
+        android = run | dict(files={"a.apk":"c"*64,"a.aab":"d"*64},
+                             jni={"a.apk":{"lib/a.so":"e"*64},"a.aab":{"base/lib/a.so":"e"*64}})
+        native = run | dict(native_sha256={k:"f"*64 for k in (*inventory.GO_ROLES,"routerx-relay")})
+        report = dict(revision=rev,version="test",runs=dict(android=android,transport=native,
+                                                           windows=run,desktop=run))
+        builds = {role:dict(Compiler="go1.27.5",Revision=rev,Modified="true",
+                            Dependencies=[dict(Path="dep",Version="v1",Sum="h1:fixture")])
+                  for role in inventory.GO_ROLES}
+        doc = inventory.generate(report,builds)
+        components = [c["bom-ref"] for c in doc["components"]]
+        self.assertEqual(len(set(components)),len(components))
+        self.assertEqual(components.count("jni/lib/a.so"),1)
+        self.assertEqual(components.count("go/dep@v1"),1)
+        self.assertEqual(doc["compositions"][0]["aggregate"],"incomplete")
+        for edge in doc["dependencies"]:
+            self.assertTrue(set(edge["dependsOn"]).issubset(components))
+        android["jni"]["a.apk"]["lib/a.so"]="0"*64
+        with self.assertRaises(ValueError):
+            inventory.generate(report,builds)
+
     def test_native_roles_and_manifest_bytes(self):
         rev = "a"*40
         roles = {name: elf(62)+name.encode() for name in NATIVE_ROLES}
@@ -96,6 +136,20 @@ class BinaryIdentity(unittest.TestCase):
                     check_job(name, job, "failure")
                 steps[-1]["conclusion"] = "failure"
                 self.assertEqual(check_job(name, job, "failure")["full_advisory_scan"], "failure")
+
+    def test_attempt_binding(self):
+        run = dict(run_attempt=2, id=12, head_sha="a"*40)
+        job = dict(run_attempt=2, run_id=12, head_sha=run["head_sha"],
+                   started_at="2026-12-16T17:00:00Z", completed_at="2026-12-16T17:15:00Z")
+        asset = dict(workflow_run=run, created_at="2026-12-16T17:13:59Z")
+        check_attempt(run, job, asset)
+        for override in [dict(run_attempt=1), dict(run_id=11), dict(head_sha="b"*40)]:
+            with self.assertRaises(ValueError):
+                check_attempt(run, job | override)
+        for override in [dict(created_at="2026-12-16T16:59:59Z"), dict(created_at="2026-12-16T17:15:01Z"),
+                         dict(workflow_run=run | dict(id=11)), dict(workflow_run=run | dict(head_sha="b"*40))]:
+            with self.assertRaises(ValueError):
+                check_attempt(run, job, asset | override)
 
     def test_mobile_pair(self):
         apk = {"lib/arm64-v8a/librouterx_mobile.so": "a"*64,

@@ -127,3 +127,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-14 retrieve a managed Android profile over mutually authenticated HTTPS, revalidate before connection and observe withdrawal while forwarding. Exercise a paid two-destination game in the hosted emulator without provisioning game grants on the phone.
 - M2-19 compare both relay measurements at a chosen observation. Test missing samples, keyboard navigation, retention across language change and clearing history.
 - M2-19 passed 49857121109. M6-19 provision the fleet dashboard on an existing private monitoring host and verify its PromQL against disposable native services.
+- M6-19 passed 49859568992. M7-11 bind assets to the current job attempt, inspect embedded Go dependency metadata, require mobile admission and dashboard verification, and include the private monitoring playbook in the disabled deployment kit.

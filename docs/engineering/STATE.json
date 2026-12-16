@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M6-19",
+  "active_task": "M7-11",
   "branch": "main",
-  "current": "Verify native dashboard deployment and repeatability on a disposable standard runner.",
-  "next_action": "Confirm the provisioning handler activates Grafana once and all twelve queries still pass after a second deployment. Track Android withdrawal and the packaged inventory.",
-  "last_test": "49858981416 passed Grafana provisioning and data checks. SEC-2 open after 49858979440. Android 49855645264 attempt 2 still running.",
+  "current": "Bind engineering downloads to hosted workflow attempts and required steps. Check embedded Go modules in native Linux programs and include the fleet dashboard in the operations kit.",
+  "next_action": "Verify the Android managed session, hosted metadata inventory, versioned binaries and both native playbooks. Retain the full advisory failure and independent signing prerequisites.",
+  "last_test": "7e1dda9 passed 49859568992 including repeat native dashboard deployment and twelve queries. Android 49855645264 attempt 2 still running. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
