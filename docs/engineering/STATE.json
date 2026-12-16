@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M5-23",
   "branch": "main",
-  "current": "Verified live WireGuard renewal across pool expansion. Both agents retained their interface indices, accepted generation 2 and extended the kernel lease. The hosted UDP exchange delivered 100 of 100 messages in order. Evidence for 7471035 is archived with release qualification false.",
-  "next_action": "Add authenticated actual link observations separate from signed intent. Expose freshness and stale data in the operator portal and test loss of reporting and recovery. Keep private node configuration off the dashboard.",
-  "last_test": "Transport 49681960418 passed. Inventory 49682890536 artifact 16945228988 passed. Assurance 49681992449 passed history, SBOM and Windows-target checks. Full desktop lockfile gate remains blocked.",
+  "current": "Added optional authenticated WireGuard link observations, time-bounded platform storage, a separate administrator view and two aggregate monitoring gauges.",
+  "next_action": "Verify both live nodes, one reporting outage and recovery, rejection of mismatched identities and replay, browser expiry and refresh.",
+  "last_test": "7471035 inventory 49682890536 passed with release qualification false. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

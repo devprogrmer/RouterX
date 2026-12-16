@@ -1,0 +1,96 @@
+package platform
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/devprogrmer/RouterX/control/internal/fabric"
+)
+
+func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
+	w.Header().Set("Cache-Control","no-store")
+	if r.TLS==nil || len(r.TLS.VerifiedChains)==0 || len(r.TLS.VerifiedChains[0])==0 ||
+		r.Header.Get("Content-Type")!="application/json" {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	var report fabric.LinkReport
+	raw,err:=io.ReadAll(http.MaxBytesReader(w,r.Body,1024))
+	if err!=nil || json.Unmarshal(raw,&report)!=nil{
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	canonical,e:=json.Marshal(report)
+	now:=time.Now()
+	if e!=nil || !bytes.Equal(raw,canonical) || report.Observed<now.Unix()-8 || report.Observed>now.Unix()+1{
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	identity:=sha256.Sum256(r.TLS.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
+	p,e:=fabric.Reconcile(s.observation.key,s.observation.plan,report.Node,identity,fabric.Fence{},nil,now)
+	if e!=nil || p.Next.Generation!=report.Generation || hex.EncodeToString(p.Next.Digest[:])!=report.Digest ||
+		!report.ValidFor(len(p.Wire)>0){
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	ctx,cancel:=context.WithTimeout(r.Context(),time.Second)
+	defer cancel()
+	result,e:=s.db.ExecContext(ctx,`INSERT INTO rx_link_reports(node,digest,observed,link)
+		VALUES($1,$2,$3,$4) ON CONFLICT(node) DO UPDATE SET
+		digest=EXCLUDED.digest,observed=EXCLUDED.observed,link=EXCLUDED.link
+		WHERE rx_link_reports.observed<EXCLUDED.observed`,report.Node,p.Next.Digest[:],report.Observed,report.Link)
+	if e!=nil{w.WriteHeader(http.StatusServiceUnavailable);return}
+	if n,e:=result.RowsAffected();e!=nil||n!=1{w.WriteHeader(http.StatusConflict);return}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type linkView struct {
+	Node string `json:"node"`
+	Region string `json:"region"`
+	Link string `json:"link"`
+	Observed int64 `json:"observed"`
+	FreshUntil int64 `json:"fresh_until"`
+}
+
+type linkReader interface {
+	QueryContext(context.Context,string,...any)(*sql.Rows,error)
+}
+
+func (s *Store) linkViews(ctx context.Context,db linkReader,nodes []publicNode,now time.Time)([]linkView,error){
+	out:=make([]linkView,0,len(nodes))
+	if len(nodes)==0{return out,nil}
+	// The caller passes only nodes from the verified and unexpired snapshot.
+	raw:=s.observation.plan
+	if len(raw)<=64{return nil,denied}
+	digest:=sha256.Sum256(raw[:len(raw)-64])
+	rows,e:=db.QueryContext(ctx,"SELECT node,observed,link FROM rx_link_reports WHERE digest=$1",digest[:])
+	if e!=nil{return nil,e}
+	defer rows.Close()
+	values:=map[string]linkView{}
+	for rows.Next(){
+		var v linkView
+		if e=rows.Scan(&v.Node,&v.Observed,&v.Link);e!=nil{return nil,e}
+		values[v.Node]=v
+	}
+	if e=rows.Err();e!=nil{return nil,e}
+	for _,n:=range nodes{
+		v,ok:=values[n.Node]
+		v.Node=n.Node
+		v.Region=n.Region
+		if !ok{
+			v.Link="missing"
+		}else{
+			v.FreshUntil=min(v.Observed+15,n.Expires.Unix())
+			if v.FreshUntil<=now.Unix() || v.Observed>now.Unix()+1{v.Link="stale"}
+		}
+		out=append(out,v)
+	}
+	return out,nil
+}

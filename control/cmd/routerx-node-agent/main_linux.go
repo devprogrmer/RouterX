@@ -89,7 +89,9 @@ func main(){
  }
  linkDir=dir
  }
- if err:=watch(ctx,linkDir,pull);err!=nil{log.Fatal("agent stopped")}
+ report,reportErr:=syncer.Reporter(ctx,os.Args[1],os.Args[2],os.Args[3],os.Args[5])
+ if reportErr!=nil{log.Print("invalid observation settings, reporting disabled")}
+ if err:=watch(ctx,linkDir,pull,report);err!=nil{log.Fatal("agent stopped")}
 }
 
 type child struct {
@@ -142,7 +144,7 @@ func(c *child)apply(dir string,proof []byte)error{
  go func(){done<-cmd.Wait()}()
  return c.send(proof)
 }
-func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err error){
+func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error),report func(fabric.Plan))(err error){
  var current child
  defer func(){err=errors.Join(err,current.stop())}()
  tick:=time.NewTimer(0)
@@ -173,6 +175,7 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error))(err er
  accepted=p.Next.Generation
  }
  if e=current.apply(dir,p.Wire);e!=nil{return e}
+ if report!=nil{report(p)}
  tick.Reset(3*time.Second)
  }
  }

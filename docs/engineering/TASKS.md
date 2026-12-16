@@ -106,3 +106,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-21 test exact prior digest, signature, freshness, sequential generation, scope and quarantine. Add an earlier spare exit while two agents are running. Require generation 2, original interface indices, traffic, then central quarantine and replay refusal.
 - M5-21 passed. M5-22 test signed expiration-only refresh without changing interfaces or loss of the established UDP flow. Keep expiry and generation checks in effect.
 - M5-22 passed 49681960418. M5-23 collect authenticated live link observations. Preserve distinction between an approved topology, an agent acknowledgement and an operational link.
+- M5-23 bind observations to mTLS identity and the signed plan digest. Exercise absent collection, recent handshakes, stale reporting, resumption and access boundaries.

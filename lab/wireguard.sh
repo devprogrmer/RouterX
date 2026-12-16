@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Sourced in the disposable network lab after creating both namespaces.
 set -euo pipefail
-(cd control && go build -mod=readonly -o "$RUNNER_TEMP/" ./cmd/routerx-link ./cmd/routerx-control ./cmd/routerx-node-agent && go run ./cmd/labwire "$ROUTERX_FIXTURE")
+(cd control && go build -mod=readonly -o "$RUNNER_TEMP/" ./cmd/routerx-link ./cmd/routerx-control ./cmd/routerx-node-agent ./cmd/routerx-platform && go run ./cmd/labwire "$ROUTERX_FIXTURE")
 # Exercise the packaged command with disposable keys before the two
 # authenticated agents consume the centrally generated topology.
 (
@@ -15,6 +15,11 @@ set -euo pipefail
   mv server/staged server/snapshot.signed
 )
 echo 'Native pair planner checked signing identity, exact generation and overwrite refusal'
+# The optional reporting service deliberately starts offline. It must not
+# prevent assignment, drift recovery or renewal under traffic.
+sudo -u postgres createdb -O "$USER" routerx_observations
+echo 'host=/var/run/postgresql dbname=routerx_observations sslmode=disable' > "$ROUTERX_FIXTURE/server/database"
+"$RUNNER_TEMP/routerx-platform" migrate "$ROUTERX_FIXTURE/server"
 declare -A link_jobs
 controllers=()
 for ns in rxrelay rxexit; do
@@ -24,6 +29,7 @@ for ns in rxrelay rxexit; do
   controllers+=($!)
   dir="$ROUTERX_FIXTURE/$ns"
   [[ ! -e "$dir/wire.signed" ]]
+  echo "$host:39171" > "$dir/health.addr"
   sudo ip netns exec "$ns" "$RUNNER_TEMP/routerx-node-agent" "$dir" "$dir/state" "$ns" "$host:39170" relay.routerx.test --watch &
   link_jobs[$ns]=$!
 done
@@ -95,6 +101,35 @@ touch "$lease_work/renewed"
 wait "$lease_player"
 wait "$lease_server"
 echo "Both agents accepted generation 2 and extended the kernel lease without replacing either WireGuard interface"
+"$RUNNER_TEMP/routerx-platform" 192.0.2.1:39171 "$ROUTERX_FIXTURE/server" &
+relay_health=$!
+"$RUNNER_TEMP/routerx-platform" 10.47.0.1:39171 "$ROUTERX_FIXTURE/server" &
+exit_health=$!
+fresh_nodes(){
+  psql -X -At -v ON_ERROR_STOP=1 -d routerx_observations -c "SELECT coalesce(string_agg(node,',' ORDER BY node),'') FROM rx_link_reports WHERE link='recent' AND observed+15>extract(epoch FROM clock_timestamp())"
+}
+await_reports(){
+  for i in {1..100}; do
+    if [[ "$(fresh_nodes)" == "$1" ]]; then return 0; fi
+    sleep .25
+  done
+  echo "Expected authenticated observations missing"
+  return 1
+}
+await_reports 'rxexit,rxrelay'
+kill -TERM "$relay_health"
+wait "$relay_health"
+await_reports rxexit
+"$RUNNER_TEMP/routerx-platform" 192.0.2.1:39171 "$ROUTERX_FIXTURE/server" &
+relay_health=$!
+await_reports 'rxexit,rxrelay'
+for ns in rxrelay rxexit; do
+  [[ "$(sudo ip -n "$ns" -o link show dev rxwg0 | cut -d: -f1)" == "${before_index[$ns]}" ]]
+done
+kill -TERM "$relay_health" "$exit_health"
+wait "$relay_health"
+wait "$exit_health"
+echo "Two mTLS WireGuard observations verified, one reporter expired and recovered without interface replacement"
 # A listening disallowed UDP port must see no application bytes.
 sudo ip netns exec rxexit python3 -c '
 import socket

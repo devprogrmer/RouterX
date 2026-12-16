@@ -14,15 +14,23 @@ type Input=Record<string,unknown>
 const tabs={
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
- enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
+ enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
  id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  code:'کد',toman:'تومان',days:'روز',available:'فعال',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
+ link:'وضعیت پیوند',observed:'زمان مشاهده',
  prior:'وزن قبلی',affected:'مسیر تحت تأثیر',reason:'پیشنهاد بررسی',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
+}
+const linkLabels:Record<string,[string,string]>={
+ missing:['بدون گزارش','No report'],stale:['گزارش قدیمی','Report expired'],
+ pending:['در انتظار دست‌دهی','Awaiting handshake'],recent:['دست‌دهی اخیر','Recent handshake'],
+ quiet:['بدون دست‌دهی اخیر','No recent handshake'],mismatch:['پیکربندی ناسازگار','Configuration mismatch'],
+ absent:['رابط در دسترس نیست','Interface unavailable'],unexpected:['رابط غیرمنتظره','Unexpected interface'],
+ unassigned:['بدون پیوند تخصیص‌یافته','No link assigned']
 }
 const reviews:Record<string,[string,string]>={
  primary:['اصلی','Primary'],reserve:['ذخیره','Reserve'],both:['هر دو','Both'],neither:['هیچ‌کدام','Neither'],
@@ -59,6 +67,27 @@ function App(){
    document.title='RouterX · '+t('شبکه بازی','Game network')
    localStorage.setItem('language',fa?'fa':'en')
  },[fa])
+ const [reportClock,setReportClock]=useState<{wall:number,monotonic:number,server:number}>()
+ useEffect(()=>{
+   if(!reportClock||!data.link_health?.length)return
+   const {wall,monotonic,server}=reportClock
+   const estimatedNow=()=>server+1000+Math.max(Date.now()-wall,performance.now()-monotonic)
+   let timer:number|undefined
+   function update(){
+     window.clearTimeout(timer)
+     const now=estimatedNow()
+     const fresh=data.link_health.filter(row=>row.link!=='stale'&&Number(row.fresh_until)>0)
+     if(!fresh.length)return
+     const left=Math.min(...fresh.map(row=>Number(row.fresh_until)*1000))-now
+     if(left>0){timer=window.setTimeout(update,left);return}
+     setData(previous=>previous.link_health===data.link_health?{...previous,
+       link_health:previous.link_health.map(row=>Number(row.fresh_until)>0&&Number(row.fresh_until)*1000<=now?{...row,link:'stale'}:row)
+     }:previous)
+   }
+   update()
+   document.addEventListener('visibilitychange',update)
+   return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',update)}
+ },[data.link_health,reportClock])
  const [lease,setLease]=useState<{wall:number,monotonic:number}>()
  useEffect(()=>{
    if(!lease)return
@@ -68,7 +97,7 @@ function App(){
      window.clearTimeout(timer)
      const left=Math.min(lease.wall-Date.now(),lease.monotonic-performance.now())
      if(left>0){timer=window.setTimeout(expire,left);return}
-     setData(previous=>previous.topology?{...previous,topology:[]}:previous)
+     setData(previous=>previous.topology?{...previous,topology:[],link_health:[]}:previous)
      setLease(undefined)
    }
    expire()
@@ -85,9 +114,11 @@ function App(){
    // Discard the graph on expiry even when the operator switches tabs.
    const ttl=Math.min(900000,Date.parse(String(records.topology?.[0]?.expires))-server-1000)
    if(staff&&ttl>performance.now()-monotonic){
+     setReportClock({wall,monotonic,server})
      setLease({wall:wall+ttl,monotonic:monotonic+ttl})
    }else{
-     if(staff)records.topology=[]
+     if(staff){records.topology=[];records.link_health=[]}
+     setReportClock(undefined)
      setLease(undefined)
    }
    setData(records);setAccount(user)
@@ -101,7 +132,7 @@ function App(){
      const result=await api(op,p)
      form?.reset()
      edit(undefined)
-     if(op==='logout'){setLease(undefined);setAccount(undefined);setData({});filter('');return}
+     if(op==='logout'){setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
      else if(op!=='login')notify(t('ذخیره شد','Saved'))
@@ -123,11 +154,13 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
- const keys=Object.keys(rows[0]||{}).filter(k=>k!=='renewal_version'&&k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>Object.values(row).some(v=>String(v).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
+   if(tab==='link_health'&&k==='link')return linkLabels[String(v)]?.[fa?0:1]||'—'
+   if(tab==='link_health'&&k==='observed')return v?new Date(Number(v)*1000).toLocaleString(fa?'fa-IR':'en-GB'):'—'
    if(tab==='weights'&&(k==='affected'||k==='reason')&&v!=null){
      const label=reviews[String(v)]
      return label?label[fa?0:1]:'—'
@@ -191,6 +224,11 @@ function App(){
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]} · {visible.length}</h3>
  <input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/></div>
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
+ {tab==='link_health'&&admin&&<div className="healthSummary">
+   <div><small>{t('گزارش تازه','Fresh reports')}</small><strong>{rows.filter(row=>row.link!=='missing'&&row.link!=='stale').length} / {rows.length}</strong></div>
+   <div><small>{t('دست‌دهی در ۱۵۰ ثانیه گذشته','Handshake within 150s of check')}</small><strong>{rows.filter(row=>row.link==='recent').length}</strong></div>
+   <p>{t('این گزارش‌ها از عامل هر گره دریافت می‌شوند و پس از ۱۵ ثانیه اعتبار ندارند. برای دریافت آخرین وضعیت، به‌روزرسانی کنید. دست‌دهی کیفیت بازی را نشان نمی‌دهد.','Agents report local WireGuard state. Reports expire after 15 seconds. Refresh for the latest readings. A handshake alone cannot establish game quality.')}</p>
+ </div>}
  {tab==='weights'&&admin&&<p>{t('وزن مسیر اصلی و مهم‌ترین عامل اختلاف امتیاز در زمان تصمیم‌گیری نمایش داده می‌شود. بازگردانی فقط وزن را تغییر می‌دهد.','Primary weights and the leading score difference at decision time. Rollback restores the prior weight and preserves the review.')}</p>}
  {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>

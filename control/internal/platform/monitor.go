@@ -79,7 +79,13 @@ func(s *Store)desired(now time.Time)[]publicNode{
 func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]json.RawMessage,error){
  views,e:=snapshot(ctx,tx,id,true)
  if e!=nil{return nil,e}
- views["topology"],e=json.Marshal(s.desired(time.Now()))
+ now:=time.Now()
+ nodes:=s.desired(now)
+ reports,e:=s.linkViews(ctx,tx,nodes,now)
+ if e!=nil{return nil,e}
+ views["link_health"],e=json.Marshal(reports)
+ if e!=nil{return nil,e}
+ views["topology"],e=json.Marshal(nodes)
  return views,e
 }
 
@@ -101,6 +107,15 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  (SELECT count(*) FROM rx_enrollment WHERE used IS NOT NULL AND valid_until>now() AND renew_until>now())`).Scan(&sessions,&leases,&incidents,&issued,&atRisk,&enabled);e!=nil{
   w.WriteHeader(http.StatusServiceUnavailable);return
  }
+ now:=time.Now()
+ nodes:=s.desired(now)
+ reports,err:=s.linkViews(ctx,s.db,nodes,now)
+ if err!=nil{w.WriteHeader(http.StatusServiceUnavailable);return}
+ var fresh,recent int64
+ for _,row:=range reports{
+  if row.Link!="missing" && row.Link!="stale"{fresh++}
+  if row.Link=="recent"{recent++}
+ }
  w.Header().Set("Content-Type","text/plain; version=0.0.4; charset=utf-8")
  gauge:=func(name,help string,value int64){
   fmt.Fprintf(w,"# HELP routerx_%s %s\n# TYPE routerx_%s gauge\nrouterx_%s %d\n",name,help,name,name,value)
@@ -111,7 +126,8 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  gauge("node_certificates","Unexpired enrolled node certificates.",issued)
  gauge("node_certificates_at_risk","Enrolled certificates expiring within two hours.",atRisk)
  gauge("node_renewals_enabled","Unexpired node certificates with active renewal authorization.",enabled)
- nodes:=s.desired(time.Now())
+ gauge("fresh_link_reports","Assigned nodes reporting this generation within fifteen seconds.",fresh)
+ gauge("recent_wire_handshakes","Fresh reports with a WireGuard handshake within 150 seconds at observation.",recent)
  gauge("desired_nodes","Nodes in the current valid signed topology.",int64(len(nodes)))
  var expiry int64
  if len(nodes)>0{expiry=nodes[0].Expires.Unix()}

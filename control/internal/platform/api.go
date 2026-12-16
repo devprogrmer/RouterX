@@ -56,6 +56,7 @@ func (s *Store) Handler() http.Handler {
 	var attempts limit
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
+ mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/enroll",s.enrollmentHandler())
  mux.HandleFunc("POST /v1/renew",s.renewalHandler())
  mux.Handle("GET /",portal())
@@ -63,7 +64,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}

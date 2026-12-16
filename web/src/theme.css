@@ -90,3 +90,7 @@ td input{min-width:128px}
 .hop em{color:#ffd090;font-style:normal}
 .inspector p{margin-block:12px 0;font-size:14px;color:var(--dim)}
 @media(max-width:620px){.hops{flex-direction:column}.hops li{flex-direction:column;flex:auto}.step{transform:rotate(90deg)}}
+.healthSummary{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-block:22px;padding:22px;border-radius:16px;border:1px solid #33475e;background:linear-gradient(115deg,#112635,#0d1626)}
+.healthSummary strong{display:block;color:var(--accent);font-size:26px;font-variant-numeric:tabular-nums}
+.healthSummary p{flex:1 1 270px;margin:0;color:var(--dim);font-size:14px}
+.healthSummary small{color:var(--dim)}

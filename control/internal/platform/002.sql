@@ -35,3 +35,10 @@ CREATE TABLE IF NOT EXISTS rx_weight_reviews (
  affected text NOT NULL CHECK(affected IN ('primary','reserve','both','neither')),
  reason text NOT NULL CHECK(reason IN ('median','tail','jitter','loss','capacity','failures','incidents','drift','unavailable','stable','severe_loss','saturated'))
 );
+CREATE TABLE IF NOT EXISTS rx_link_reports (
+ node text PRIMARY KEY CHECK(length(node) BETWEEN 1 AND 63),
+ digest bytea NOT NULL CHECK(octet_length(digest)=32),
+ observed bigint NOT NULL CHECK(observed>0),
+ link text NOT NULL CHECK(link IN ('absent','mismatch','quiet','recent','pending','unassigned','unexpected'))
+);
+CREATE INDEX IF NOT EXISTS rx_reports_digest ON rx_link_reports(digest);
