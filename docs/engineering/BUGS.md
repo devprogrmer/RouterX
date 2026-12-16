@@ -54,3 +54,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - AND-7 passed on 49648761161 after serializing cold handshakes with a two-second first-packet deadline. Still measure startup on physical radios.
 - Desktop 49649180372 rejected the SVG dir property. 49649605332 matched both tooltip and definition for the same median. Removed the unsupported attribute and verified ordered summary values independently from plotted observations in 49649989354.
 - Inventory 49687986366 reached a concurrently running source scan and rejected its pending status. Allow up to 180 seconds total to wait for active component runs. Keep the selected run ID and all final checks. Source assurance 49687988935 reported the three known SEC-2 advisories.
+- 49688276138 completed successfully with the terminal source result. The inventory includes the failing full advisory scan explicitly. Concurrency during the new wait window has not been independently forced.

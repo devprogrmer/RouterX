@@ -111,3 +111,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M5-25 resolve approved member identities from PostgreSQL enrollment using the pinned node CA. Require two actual mTLS pulls. Add separate alerts for sustained link drift and loss of reporting.
 - M6-11 compare nine pairs of optimized runs against the verified a90c485 on the same hosted VM. Require matching matrix, payload delivery, wire cost and performance budgets.
 - M7-08 bind the benchmark artifact to both revisions and recompute all checks from raw observations during inventory. Require the hosted Prometheus verification step.
+- M5-24, M5-25, M6-11 and M7-08 passed hosted acceptance. Preserve SEC-2, real driver, device provisioning, commercial, deployment and field requirements as outstanding.
