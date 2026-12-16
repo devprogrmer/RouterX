@@ -37,6 +37,8 @@ sync_node(){
 must_reject(){
   if run_installer "$@"; then echo "accepted invalid deployment"; exit 1; fi
 }
+must_reject publish relay "$work/server/snapshot.signed"
+run_installer publish control "$work/server/snapshot.signed"
 run_installer dry-run control "$work/good" "$GITHUB_SHA"
 if sudo test -e /opt/routerx; then exit 1; fi
 must_reject install control "$work/good" 0000000000000000000000000000000000000000
@@ -51,6 +53,19 @@ sync_node
 pid=$(systemctl show -p MainPID --value routerx-control)
 run_installer install control "$work/good" "$GITHUB_SHA"
 [[ "$pid" == "$(systemctl show -p MainPID --value routerx-control)" ]]
+cp "$work/second.signed" "$work/truncated"
+truncate -s -1 "$work/truncated"
+must_reject publish control "$work/truncated"
+run_installer publish control < "$work/second.signed"
+sync_node
+[[ "$(od -An -N8 -tx1 "$work/state/generation" | tr -d '[:space:]')" == 0000000000000002 ]]
+must_reject publish control "$work/server/snapshot.signed"
+must_reject publish control "$work/conflict.signed"
+must_reject publish control "$work/expired.signed"
+run_installer publish control "$work/second.signed"
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-control)" ]]
+sudo cmp /etc/routerx/control/plans/snapshot.signed "$work/second.signed"
+echo "Installed mTLS controller published generation two without restart and refused rollback, conflict, expiration and truncation"
 sudo systemctl restart routerx-control
 sync_node
 cp -r "$work/good" "$work/upgrade"
@@ -147,14 +162,19 @@ if sudo test -e /etc/routerx/platform/database; then exit 1;fi
 # Deploy only to this Actions VM. Credentials and inventory stay in temporary storage.
 mkdir -p "$work/identity/platform"
 cp "$work/pub" "$work/identity/release.pub"
-cp "$work"/server/{trust.der,leaf.pem,key.pem} "$work/identity/platform/"
+cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work/identity/platform/"
+openssl dgst -sha256 -binary "$work/client/leaf.der" > "$work/identity/platform/monitor.sha256"
+node_count(){
+  curl -fsS --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 \
+    --cert "$work/client/leaf.pem" --key "$work/client/key.pem" https://relay.routerx.test:39502/metrics | grep -Fx "routerx_desired_nodes $1"
+}
 echo 127.0.0.1:39502 > "$work/identity/platform/bind"
 sudo mv /etc/routerx/platform "$work/prior-platform"
 printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n' > "$work/inventory"
 export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
 deploy(){
   /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
-    -e rx_role=platform -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
+    -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e "rx_identity=$work/identity" -e "rx_bundle=$work/good" \
     -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
     -e "rx_installer_sha256=$1"
 }
@@ -165,6 +185,12 @@ if sudo test -e /etc/routerx/platform;then exit 1;fi
 deploy "$installer_hash"
 probe_platform
 pid=$(systemctl show -p MainPID --value routerx-platform)
+node_count 1
+cp "$work/second.signed" "$work/identity/platform/snapshot.signed"
+deploy "$installer_hash"
+node_count 2
+[[ "$pid" == "$(systemctl show -p MainPID --value routerx-platform)" ]]
+echo "Ansible published a second generation to the running platform with verified mTLS metrics and unchanged PID"
 deploy "$installer_hash" | tee "$work/repeat.log"
 grep -Eq 'changed=0[[:space:]]' "$work/repeat.log"
 [[ "$pid" == "$(systemctl show -p MainPID --value routerx-platform)" ]]

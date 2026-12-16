@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -40,6 +41,11 @@ func main() {
  if _,err:=os.Lstat(config+"/platform/issuer.seed");err==nil{
  roles["platform"]=append(roles["platform"],"issuer.seed","catalog.pub","catalog.version","catalog.signed")
  }
+	for _, role := range []string{"control", "platform"} {
+		if livePlan(role) {
+			roles[role] = slices.DeleteFunc(roles[role], func(s string) bool { return s == "snapshot.signed" })
+		}
+	}
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -49,6 +55,9 @@ func main() {
 func unit(role, base string, addr netip.AddrPort) []byte {
 	var b strings.Builder
 	b.WriteString("[Unit]\nDescription=RouterX " + role + "\nAfter=network-online.target\n[Service]\nType=exec\nDynamicUser=yes\n")
+	if livePlan(role) {
+		fmt.Fprintf(&b, "BindReadOnlyPaths=%s/%s/plans:/run/routerx-%s-plans\nEnvironment=ROUTERX_LIVE_PLAN=1\n", config, role, role)
+	}
 	for _, file := range roles[role] {
 		fmt.Fprintf(&b, "LoadCredential=%s:%s/%s/%s\n", file, config, role, file)
 	}
@@ -95,7 +104,7 @@ func run(args []string) error {
 	}
 	recoverOnly := args[0] == "recover" && len(args) == 2
 	managed:=args[0]=="provision" && role=="platform"
- if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly {
+ if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly && args[0] != "publish" {
 		return errors.New("unknown action")
 	}
 	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
@@ -105,6 +114,27 @@ func run(args []string) error {
 	defer lock.Close()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
+	}
+	if args[0] == "publish" {
+		if len(args) != 2 && len(args) != 3 {
+			return errors.New("expected publish control|platform [signed snapshot path]")
+		}
+		if _, e := os.Lstat(base+pendingName); !errors.Is(e, os.ErrNotExist) {
+			return errors.New("recover pending upgrade before publication")
+		}
+		if len(args) == 3 {
+			f, err := os.Open(args[2])
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			st, err := f.Stat()
+			if err != nil || !st.Mode().IsRegular() {
+				return errors.New("invalid snapshot file")
+			}
+			return publish(role, f)
+		}
+		return publish(role, os.Stdin)
 	}
 	old, err := os.Readlink(base + "/current")
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -347,6 +377,9 @@ func verify(args []string) ([]byte, netip.AddrPort, error) {
   if _, err = bounded(config+"/"+role+"/"+file, 1<<20); err != nil {
 			return nil, zero, err
 		}
+	}
+	if livePlan(role) && checkPublication(role) != nil {
+		return nil, zero, bad
 	}
 	if role=="node-agent"{
  for _,path:=range []string{"/usr/sbin/ip","/usr/sbin/nft","/usr/bin/wg","/run/netns/routerx-fabric"}{

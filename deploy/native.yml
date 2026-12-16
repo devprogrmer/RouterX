@@ -10,10 +10,17 @@
   vars:
     role_files:
       platform: [bind, trust.der, leaf.pem, key.pem]
-      control: [bind, trust.der, leaf.pem, key.pem, fabric.pub, snapshot.signed]
+      control: [bind, trust.der, leaf.pem, key.pem, fabric.pub]
       relay: [bind, trust.der, leaf.der, key.der, authority.pub, game.grant]
       node-agent: [trust.der, leaf.pem, key.pem, wire.key, fabric.pub, node.id, tls.name, controller]
     automated_join: "{{ rx_role == 'node-agent' and (rx_enroll | default(false) | bool) }}"
+    live_plan: "{{ rx_live_plan | default(false) | bool }}"
+    inputs: >-
+      {{ (node_inputs if automated_join | bool else role_files[rx_role])
+         + (['snapshot.signed'] if not (live_plan | bool) and rx_role == 'control' else [])
+         + (['fabric.pub'] if live_plan | bool and rx_role == 'platform' else [])
+         + (['monitor.sha256'] if rx_monitoring | default(false) | bool else [])
+         + (['health.addr'] if rx_report_links | default(false) | bool else []) }}
     node_inputs: [trust.der, fabric.pub, node.id, tls.name, controller, join-ca.pem, node-ca.pem, enroll.url]
     dependencies:
       platform: [postgresql, postgresql-client]
@@ -31,6 +38,9 @@
           - ansible_facts['architecture'] == 'x86_64'
           - ansible_facts['service_mgr'] == 'systemd'
           - rx_role in role_files
+          - not (live_plan | bool) or rx_role in ['control','platform']
+          - not (rx_monitoring | default(false) | bool) or rx_role == 'platform'
+          - not (rx_report_links | default(false) | bool) or rx_role == 'node-agent'
           - rx_revision is match('^[a-f0-9]{40}$')
           - rx_installer_sha256 is match('^[a-f0-9]{64}$')
           - rx_key_sha256 is match('^[a-f0-9]{64}$')
@@ -98,7 +108,7 @@
         group: root
         mode: '0600'
         force: false
-      loop: "{{ node_inputs if automated_join | bool else role_files[rx_role] }}"
+      loop: "{{ inputs }}"
       no_log: true
       diff: false
     - name: Reject identity drift and require separate coordinated rotation
@@ -109,7 +119,7 @@
         group: root
         mode: '0600'
       check_mode: true
-      loop: "{{ node_inputs if automated_join | bool else role_files[rx_role] }}"
+      loop: "{{ inputs }}"
       register: identity_check
       failed_when: identity_check.changed
       no_log: true
@@ -133,6 +143,22 @@
         state: started
         enabled: true
       when: rx_role == 'platform'
+    - name: Stage signed assignment without exposing its contents
+      ansible.builtin.copy:
+        src: "{{ rx_identity }}/{{ rx_role }}/snapshot.signed"
+        dest: "{{ stage }}/snapshot.signed"
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true
+      diff: false
+      when: live_plan | bool
+    - name: Publish authenticated assignment through the pinned installer
+      ansible.builtin.command:
+        argv: ["{{ stage }}/routerx-install", publish, "{{ rx_role }}", "{{ stage }}/snapshot.signed"]
+      register: publication
+      changed_when: "'routerx-published' in publication.stdout"
+      when: live_plan | bool
     - name: Verify signed revision and reconcile service through native installer
       ansible.builtin.command:
         argv:
@@ -147,4 +173,3 @@
       ansible.builtin.command:
         argv: ["/usr/bin/systemctl", "is-active", "--quiet", "routerx-{{ rx_role }}.service"]
       changed_when: false
-

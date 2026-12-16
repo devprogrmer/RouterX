@@ -1,7 +1,7 @@
-# Handover · main · M5-23
+# Handover · main · M5-24
 
-Added optional authenticated WireGuard link observations, time-bounded platform storage, a separate administrator view and two aggregate monitoring gauges.
+Authenticated WireGuard reports and outage recovery passed on hosted Linux. Adding live signed plan distribution to installed services.
 
-Next: Verify both live nodes, one reporting outage and recovery, rejection of mismatched identities and replay, browser expiry and refresh.
+Next: Exercise native rotation on running control and platform services with replay, same generation conflict, bad signature, idempotency, mTLS pull and metrics checks.
 
-7471035 inventory 49682890536 passed with release qualification false. SEC-2 open. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+9e074f0 Transport 49684648801 passed. Source assurance 49684669081 failed SEC-2. See TEST_RESULTS.md. Compare git status -sb and git log with newest local metadata checkpoint. Preserve unfinished files. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

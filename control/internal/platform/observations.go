@@ -34,7 +34,7 @@ func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
 		return
 	}
 	identity:=sha256.Sum256(r.TLS.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
-	p,e:=fabric.Reconcile(s.observation.key,s.observation.plan,report.Node,identity,fabric.Fence{},nil,now)
+	p,e:=fabric.Reconcile(s.observation.key,s.currentPlan(),report.Node,identity,fabric.Fence{},nil,now)
 	if e!=nil || p.Next.Generation!=report.Generation || hex.EncodeToString(p.Next.Digest[:])!=report.Digest ||
 		!report.ValidFor(len(p.Wire)>0){
 		w.WriteHeader(http.StatusForbidden)
@@ -63,11 +63,10 @@ type linkReader interface {
 	QueryContext(context.Context,string,...any)(*sql.Rows,error)
 }
 
-func (s *Store) linkViews(ctx context.Context,db linkReader,nodes []publicNode,now time.Time)([]linkView,error){
+func (s *Store) linkViews(ctx context.Context,db linkReader,raw []byte,nodes []publicNode,now time.Time)([]linkView,error){
 	out:=make([]linkView,0,len(nodes))
 	if len(nodes)==0{return out,nil}
 	// The caller passes only nodes from the verified and unexpired snapshot.
-	raw:=s.observation.plan
 	if len(raw)<=64{return nil,denied}
 	digest:=sha256.Sum256(raw[:len(raw)-64])
 	rows,e:=db.QueryContext(ctx,"SELECT node,observed,link FROM rx_link_reports WHERE digest=$1",digest[:])

@@ -8,7 +8,6 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
-	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -75,12 +74,7 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 		return nil, status.Error(codes.Unauthenticated, "missing verified peer")
 	}
 	key := sha256.Sum256(auth.State.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
-	f, err := os.Open(filepath.Join(s.dir, "snapshot.signed"))
-	if err != nil {
-		return nil, status.Error(codes.Unavailable, "snapshot unavailable")
-	}
-	defer f.Close()
-	blob, err := io.ReadAll(io.LimitReader(f, (1<<20)+1))
+	blob, err := fabric.ReadSnapshot(s.dir)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "snapshot unavailable")
 	}
@@ -97,6 +91,9 @@ func Server(dir string) (*grpc.Server, error) {
 	}
 	id.tls.ClientAuth = tls.RequireAndVerifyClientCert
 	server := grpc.NewServer(grpc.Creds(credentials.NewTLS(id.tls)), grpc.MaxRecvMsgSize(8192), grpc.MaxConcurrentStreams(8), grpc.ConnectionTimeout(5*time.Second))
+	if os.Getenv("ROUTERX_LIVE_PLAN") == "1" {
+		dir = "/run/routerx-control-plans"
+	}
 	pb.RegisterFabricServer(server, &service{dir: dir, root: id.root})
 	return server, nil
 }

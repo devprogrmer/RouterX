@@ -38,6 +38,22 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
+	if len(os.Args)==2 {
+		write := func(name string) {
+			data := must(json.Marshal(s))
+			blob := append(data, ed25519.Sign(priv, append([]byte(fabric.Domain), data...))...)
+			if err := os.WriteFile(dir+"/"+name,blob,0600); err != nil { panic(err) }
+		}
+		s.Generation = 2
+		s.Nodes = append(s.Nodes, fabric.Node{ID:"spare", Role:"egress", State:"active", Region:"lab", PublicKey:sha256.Sum256([]byte("spare")), MaxLinks:4})
+		write("second.signed")
+		s.Nodes[1].Region = "other"
+		write("conflict.signed")
+		s.Generation = 3
+		s.Expires = now-1
+		s.NotBefore = now-60
+		write("expired.signed")
+	}
 	signed := append(b, ed25519.Sign(priv, append([]byte(fabric.Domain), b...))...)
 	for path, data := range map[string][]byte{"client/fabric.pub": pub, "server/fabric.pub": pub, "server/snapshot.signed": signed} {
 		if err := os.WriteFile(dir+"/"+path, data, 0600); err != nil {

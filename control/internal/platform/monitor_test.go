@@ -18,9 +18,9 @@ func TestPublicTopologyProjection(t *testing.T){
  data,err:=json.Marshal(plan);must(t,err)
  blob:=append(data,ed25519.Sign(signer,append([]byte(fabric.Domain),data...))...)
  s:=Store{observation:observation{key:key,plan:blob}}
- rows:=s.desired(time.Unix(150,0))
+ rows:=s.desired(s.currentPlan(),time.Unix(150,0))
  if len(rows)!=2 || rows[0].Outbound!="exit" || rows[1].Links!=1 || rows[0].Capacity!=2{t.Fatal("incorrect projection")}
- if len(s.desired(time.Unix(200,0)))!=0{t.Fatal("expired topology")}
+ if len(s.desired(s.currentPlan(),time.Unix(200,0)))!=0{t.Fatal("expired topology")}
  blob[len(blob)-1]^=1
- if len(s.desired(time.Unix(150,0)))!=0{t.Fatal("unsigned topology")}
+ if len(s.desired(s.currentPlan(),time.Unix(150,0)))!=0{t.Fatal("unsigned topology")}
 }

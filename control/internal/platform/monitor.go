@@ -19,6 +19,7 @@ import (
 type observation struct {
  fingerprint [32]byte
  plan []byte
+ liveDir string
  key []byte
 }
 
@@ -34,11 +35,14 @@ func (s *Store) ConfigureMonitoring(dir string)error{
  }else if !errors.Is(err,os.ErrNotExist){return err}
  root,err:=read("fabric.pub")
  if err==nil{
-  plan,e:=read("snapshot.signed")
+  if os.Getenv("ROUTERX_LIVE_PLAN")=="1"{settings.liveDir="/run/routerx-platform-plans"}
+  var plan []byte
+  var e error
+  if settings.liveDir!=""{plan,e=fabric.ReadSnapshot(settings.liveDir)}else{plan,e=read("snapshot.signed")}
   if e!=nil || len(root)!=32 || len(plan)>1<<20{return denied}
   settings.key=root
-  settings.plan=plan
- }else if !errors.Is(err,os.ErrNotExist){return err}
+  if settings.liveDir==""{settings.plan=plan}
+ }else if !errors.Is(err,os.ErrNotExist)||os.Getenv("ROUTERX_LIVE_PLAN")=="1"{return err}
  s.observation=settings
  return nil
 }
@@ -55,9 +59,17 @@ type publicNode struct{
  Expires time.Time `json:"expires"`
 }
 
-func(s *Store)desired(now time.Time)[]publicNode{
+func (s *Store) currentPlan() []byte {
+	if s.observation.liveDir == "" {
+		return s.observation.plan
+	}
+	// Fail closed if the mount is unavailable. Never fall back to an old lease.
+	blob, _ := fabric.ReadSnapshot(s.observation.liveDir)
+	return blob
+}
+
+func(s *Store)desired(blob []byte,now time.Time)[]publicNode{
  rows:=[]publicNode{}
- blob:=s.observation.plan
  if len(blob)<=64{return rows}
  var snapshot fabric.Snapshot
  if json.Unmarshal(blob[:len(blob)-64],&snapshot)!=nil || len(snapshot.Nodes)==0{return rows}
@@ -80,8 +92,9 @@ func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]jso
  views,e:=snapshot(ctx,tx,id,true)
  if e!=nil{return nil,e}
  now:=time.Now()
- nodes:=s.desired(now)
- reports,e:=s.linkViews(ctx,tx,nodes,now)
+ blob:=s.currentPlan()
+ nodes:=s.desired(blob,now)
+ reports,e:=s.linkViews(ctx,tx,blob,nodes,now)
  if e!=nil{return nil,e}
  views["link_health"],e=json.Marshal(reports)
  if e!=nil{return nil,e}
@@ -108,8 +121,9 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
   w.WriteHeader(http.StatusServiceUnavailable);return
  }
  now:=time.Now()
- nodes:=s.desired(now)
- reports,err:=s.linkViews(ctx,s.db,nodes,now)
+ blob:=s.currentPlan()
+ nodes:=s.desired(blob,now)
+ reports,err:=s.linkViews(ctx,s.db,blob,nodes,now)
  if err!=nil{w.WriteHeader(http.StatusServiceUnavailable);return}
  var fresh,recent int64
  for _,row:=range reports{
