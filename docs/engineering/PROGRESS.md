@@ -87,3 +87,4 @@
 - 2026-12-17 · Owner resumed implementation at bcd29d3. A02 evidence reconciliation in progress. 91 engineering tasks and 8 external gates remain. Previous M2-25 work continues under W01.
 - 2026-12-17 · A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance. 90 engineering tasks and 8 external gates remain. Next A01.
 - 2026-12-17 · A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification. 89 engineering tasks and 8 external gates remain. Next A03.
+- A03 · 89 engineering tasks and 8 external gates remain. Isolate transport benchmark evidence to the correct planning tasks. Verify register retry before closure.

@@ -13,7 +13,7 @@ BASE = "bcd29d3a7efbf8284edffe7e3aa3997d90a7ef30"
 REPO = "devprogrmer/RouterX"
 LEDGER = "## Acceptance evidence"
 SUITES = {
-    "A": "work-register checkpoint transport", "C": "transport windows android",
+    "A": "work-register checkpoint", "C": "transport windows android",
     "T": "transport windows android benchmark", "F": "transport monitoring",
     "M": "transport benchmark windows android", "S": "transport windows android",
     "R": "transport benchmark android windows", "G": "transport windows android",
@@ -24,6 +24,14 @@ SUITES = {
     "X": "assurance inventory", "V": "transport benchmark windows desktop android",
     "Z": "inventory evidence assurance", "E": "owner",
 }
+
+
+def suites_for(key):
+    # Infrastructure performance and platform compatibility have distinct acceptance jobs.
+    return {
+        "A03": "work-register transport",
+        "A04": "work-register transport desktop windows driver android assurance",
+    }.get(key, SUITES[key[0]])
 
 
 def check(ok, message):
@@ -104,7 +112,7 @@ def reconcile(original, body, state, summaries, lookup=hosted):
         key, when, result, sha, suite, ref, test, detail = map(str.strip, line.strip("|").split("|"))
         check(key in rows and date.fromisoformat(when) <= date.today(), "unknown task or future date")
         check(re.fullmatch("[0-9a-f]{40}", sha) and len(detail) >= 20, "revision and scope required")
-        check(suite in SUITES[key[0]].split(), f"unrelated suite {suite}")
+        check(suite in suites_for(key).split(), f"unrelated suite {suite}")
         if suite == "owner":
             check(result in ("approved", "rejected") and re.fullmatch(r"review-[0-9a-f]{16}", ref)
                   and test == "RELEASE_GATES.md", "private review reference required")
@@ -138,7 +146,7 @@ def main():
         print(f"**{eng} engineering tasks and {ext} external gates open**\n", file=out)
         print("| ID | State | Acceptance | Relevant suites |\n|---|---|---|---|", file=out)
         for key, (_, desc, status) in criteria(body.split(LEDGER)[0]).items():
-            print(f"| {key} | {status} | {desc} | {SUITES[key[0]]} |", file=out)
+            print(f"| {key} | {status} | {desc} | {suites_for(key)} |", file=out)
 
 
 if __name__ == "__main__":

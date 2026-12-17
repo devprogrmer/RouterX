@@ -37,6 +37,12 @@ class RegisterTests(unittest.TestCase):
             with self.subTest(attempt=attempt), self.assertRaises(ValueError):
                 self.validate(self.body + attempt)
 
+    def test_benchmark_scope(self):
+        sample = self.attempt.replace("checkpoint |", "transport |")
+        self.validate(self.body + sample.replace("A02", "A03"))
+        with self.assertRaises(ValueError):
+            self.validate(self.body + sample.replace("A02", "A01"))
+
     def test_close_and_reopen(self):
         closed = (self.body.replace("| A02 | P |", "| A02 | V |")
                   .replace("| 4 | 0 | 0 | 4 |", "| 3 | 0 | 0 | 3 |", 1)
