@@ -61,6 +61,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
+    let parallel=mode.starts_with("parallel-");
+    let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
     let recover=mode=="recover";
     let disconnect=mode=="disconnect";
     let (mode,v6)=match mode {
@@ -129,10 +131,18 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             }else{None};
             let hop = dir.join("unused");
             let relay_task = tokio::spawn(async move {
-                let incoming = server.accept().await.unwrap();
-                let result = tunnel::serve(incoming, grant, shared, hop).await;
-                server.wait_idle().await;
-                result
+                let mut tasks=tokio::task::JoinSet::new();
+                loop {
+                    tokio::select!{
+                        Some(result)=tasks.join_next(), if !tasks.is_empty()=>{
+                            let _=result.unwrap();
+                        }
+                        incoming=server.accept()=>{
+                            let Some(incoming)=incoming else {break};
+                            tasks.spawn(tunnel::serve(incoming,grant.clone(),shared.clone(),hop.clone()));
+                        }
+                    }
+                }
             });
             fs::write(dir.join("route.signed"), &route).unwrap();
             let ready = dir.join("state/endpoint");
@@ -154,7 +164,73 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert!((0..=10000).contains(&path[3]));
             }
             let mut buffer = [0; 512];
-            if mode == "udp" || adaptive {
+            if parallel && mode=="udp" {
+                let destination=UdpSocket::bind(game).await.unwrap();
+                let mut sockets=Vec::new();
+                for _ in 0..5{
+                    let socket=UdpSocket::bind(format!("{host}:0")).await.unwrap();
+                    socket.connect(&local).await.unwrap();
+                    sockets.push(socket);
+                }
+                let mut mappings=[None;4];
+                for round in 0..10u8 {
+                    for (id,socket) in sockets[..4].iter().enumerate(){
+                        socket.send(&[round,id as u8]).await.unwrap();
+                    }
+                    let mut batch=Vec::new();
+                    for _ in 0..4{
+                        let (n,peer)=destination.recv_from(&mut buffer).await.unwrap();
+                        assert_eq!(n,2);
+                        assert_eq!(buffer[0],round);
+                        let id=buffer[1] as usize;
+                        assert_eq!(*mappings[id].get_or_insert(peer),peer);
+                        assert!(batch.iter().all(|&(other,prior)|other!=id && prior!=peer));
+                        batch.push((id,peer));
+                    }
+                    if round==0{
+                        sockets[4].send(b"excess").await.unwrap();
+                        assert!(timeout(Duration::from_millis(400),destination.recv_from(&mut buffer)).await.is_err());
+                    }
+                    for (id,peer) in batch.into_iter().rev(){
+                        destination.send_to(&[round,id as u8],peer).await.unwrap();
+                    }
+                    for (id,socket) in sockets[..4].iter().enumerate(){
+                        let n=socket.recv(&mut buffer).await.unwrap();
+                        assert_eq!(&buffer[..n],&[round,id as u8]);
+                    }
+                }
+                println!("40 UDP echoes on four distinct stable mappings, excess source denied");
+            } else if parallel {
+                let destination=TcpListener::bind(game).await.unwrap();
+                let mut sources=Vec::new();
+                let mut origins=Vec::new();
+                for id in 0..4u8{
+                    let mut socket=TcpStream::connect(&local).await.unwrap();
+                    socket.write_all(&[id]).await.unwrap();
+                    socket.shutdown().await.unwrap();
+                    sources.push(socket);
+                }
+                for _ in 0..4{
+                    let (mut origin,_)=destination.accept().await.unwrap();
+                    let mut data=Vec::new();
+                    origin.read_to_end(&mut data).await.unwrap();
+                    assert_eq!(data.len(),1);
+                    origins.push((origin,data[0]));
+                }
+                let mut excess=TcpStream::connect(&local).await.unwrap();
+                let _=excess.write_all(b"excess").await;
+                assert!(timeout(Duration::from_millis(400),destination.accept()).await.is_err());
+                for (mut origin,id) in origins.into_iter().rev(){
+                    origin.write_all(&[id,42]).await.unwrap();
+                    origin.shutdown().await.unwrap();
+                }
+                for (id,mut socket) in sources.into_iter().enumerate(){
+                    let mut data=Vec::new();
+                    socket.read_to_end(&mut data).await.unwrap();
+                    assert_eq!(data,[id as u8,42]);
+                }
+                println!("Four isolated half-closed TCP streams, reversed responses, fifth stream denied");
+            } else if mode == "udp" || adaptive {
                 let destination = UdpSocket::bind(game).await.unwrap();
                 let source = UdpSocket::bind(if v6{"[::1]:0"}else{"127.0.0.1:0"}).await.unwrap();
                 source.connect(&local).await.unwrap();

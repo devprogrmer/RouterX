@@ -9,7 +9,10 @@ on:
       - 'control/internal/platform/**'
       - 'control/internal/delivery/**'
       - 'src/**'
-      - 'android/native/src/**'
+      - 'android/**'
+      - 'windows/service/**'
+      - 'lab/**'
+      - 'desktop/src-tauri/**'
       - '.github/workflows/assurance.yml'
   pull_request:
 permissions:

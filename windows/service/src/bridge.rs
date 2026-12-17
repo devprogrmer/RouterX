@@ -129,10 +129,13 @@ impl Monitor {
   let _=fs::write(dir.join("state/metrics"),report);
  }
 }
+const FLOW_LIMIT: usize = 4;
+const QUEUE: usize = 16;
+
 async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
-    let (_endpoint, conn) = tunnel::connect(route.remote, &route.tls_name, &client).await?;
+    let pair = tunnel::connect(route.remote, &route.tls_name, &client).await?;
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
@@ -140,60 +143,136 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     let mut monitor=Monitor::default();
     let mut timer=tokio::time::interval(Duration::from_secs(2));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    let sample=|| [routerx_core::continuity::reading(&conn),None];
+    let initial=routerx_core::continuity::reading(&pair.1);
+    let mut warm=Some(pair);
     timer.tick().await;
-    monitor.publish(dir,sample());
-    let forward=async {
+    monitor.publish(dir,[initial,None]);
     let addr = route.listener;
     let report = dir.join("state/endpoint");
-    if route.mode == Kind::Udp {
-        let socket = UdpSocket::bind(addr).await?;
-        fs::write(&report, "ready")?;
-        let mut buf = [0u8; MAX_PACKET + 1];
-        let mut source = None;
-        loop {
-            tokio::select! {
-            item=socket.recv_from(&mut buf)=>{
-            let(n,peer)=item?;
-            if n>MAX_PACKET || source.is_some_and(|p|p!=peer){continue}
-            source=Some(peer);
-            conn.send_datagram(buf[..n].to_vec().into())?;
-            }
-            item=conn.read_datagram()=>{
-            let data=item?;
-            if let Some(peer)=source && data.len()<=MAX_PACKET{
-            socket.send_to(&data,peer).await?;
-            }
-            }
-            }
-        }
-    }
-    let listener = TcpListener::bind(addr).await?;
+    // All tasks are scoped to this gate, signed policy and user approval.
+    // Sample one live connection. Never average distinct QUIC counters.
+    let mut flows=tokio::task::JoinSet::<(u64, SocketAddr)>::new();
+    let mut readings=std::collections::BTreeMap::<u64,Option<[u64;4]>>::new();
+    let (observations,mut samples)=tokio::sync::mpsc::channel(FLOW_LIMIT*2);
+    let mut serial=0u64;
+    let remote=route.remote;
+    let udp=route.mode==Kind::Udp;
+    let socket=if udp {Some(UdpSocket::bind(addr).await?)}else{None};
+    let listener=if udp {None}else{Some(TcpListener::bind(addr).await?)};
+    let mut peers=std::collections::HashMap::<SocketAddr,(u64,tokio::sync::mpsc::Sender<Vec<u8>>)>::new();
+    let (out,mut replies)=tokio::sync::mpsc::channel::<(SocketAddr,u64,Vec<u8>)>(QUEUE*FLOW_LIMIT);
+    let mut buf=[0u8;MAX_PACKET+1];
     fs::write(&report, "ready")?;
-    let (mut socket, _) = tokio::select! {
-    item=listener.accept()=>item?,
-    _=conn.closed()=>return Err("relay closed".into())
-    };
-    socket.set_nodelay(true)?;
-    let (mut send, mut recv) = conn.open_bi().await?;
-    let (mut read, mut write) = socket.split();
-    let up = async {
-        tokio::io::copy(&mut read, &mut send).await?;
-        send.shutdown().await
-    };
-    let down = async {
-        tokio::io::copy(&mut recv, &mut write).await?;
-        write.shutdown().await
-    };
-    tokio::try_join!(up, down)?;
-    Ok::<(),Box<dyn std::error::Error+Send+Sync>>(())
-    };
-    tokio::pin!(forward);
     loop {
-      tokio::select!{
-       result=&mut forward=>return result,
-       _=timer.tick()=>monitor.publish(dir,sample()),
-      }
+        let (source,tcp,rx) = tokio::select! {
+            item=async {socket.as_ref().unwrap().recv_from(&mut buf).await}, if udp => {
+                let (n,peer)=item?;
+                if !peer.ip().is_loopback() || n>MAX_PACKET {continue}
+                if let Some((_,tx))=peers.get(&peer){
+                    let _=tx.try_send(buf[..n].to_vec());
+                    continue
+                }
+                if flows.len()>=FLOW_LIMIT {continue}
+                let (tx,rx)=tokio::sync::mpsc::channel::<Vec<u8>>(QUEUE);
+                tx.try_send(buf[..n].to_vec())?;
+                serial=serial.checked_add(1).ok_or("flow limit")?;
+                peers.insert(peer,(serial,tx));
+                (peer,None,Some(rx))
+            }
+            item=async {listener.as_ref().unwrap().accept().await}, if !udp => {
+                let (socket,peer)=item?;
+                if !peer.ip().is_loopback() || flows.len()>=FLOW_LIMIT {continue}
+                serial=serial.checked_add(1).ok_or("flow limit")?;
+                (peer,Some(socket),None)
+            }
+            Some((peer,id,bytes))=replies.recv(), if udp=>{
+                // Ignore delayed packets from any prior binding of this port.
+                if peers.get(&peer).is_some_and(|(active,_)|*active==id){
+                    socket.as_ref().unwrap().send_to(&bytes,peer).await?;
+                }
+                continue
+            }
+            Some((id,sample))=samples.recv()=>{
+                if let Some(entry)=readings.get_mut(&id){*entry=sample}
+                continue
+            }
+            Some(result)=flows.join_next(), if !flows.is_empty()=>{
+                let (id,peer)=result?;
+                readings.remove(&id);
+                peers.remove(&peer);
+                continue
+            }
+            _=timer.tick()=>{
+                let current=if let Some((_,conn))=&warm {
+                    if conn.close_reason().is_some(){return Err("relay closed".into())}
+                    routerx_core::continuity::reading(conn)
+                }else{readings.values().find_map(|value| *value)};
+                monitor.publish(dir,[current,None]);
+                continue
+            }
+        };
+        let id=serial;
+        readings.insert(id,None);
+        let first=warm.take();
+        let name=route.tls_name.clone();
+        let client=client.clone();
+        let out=out.clone();
+        let observations=observations.clone();
+        flows.spawn(async move{
+            let run=async {
+                let (_endpoint,conn)=match first {
+                    Some(pair)=>pair,
+                    None=>tunnel::connect(remote,&name,&client).await?,
+                };
+                let forward=async{
+                    if let Some(mut queue)=rx{
+                        loop{
+                            tokio::select!{
+                                packet=queue.recv()=>{
+                                    let Some(data)=packet else {return Ok(())};
+                                    conn.send_datagram(data.into())?;
+                                }
+                                item=conn.read_datagram()=>{
+                                    let data=item?;
+                                    if data.len()<=MAX_PACKET{
+                                        let _=out.try_send((source,id,data.to_vec()));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    let mut socket=tcp.ok_or("missing stream")?;
+                    socket.set_nodelay(true)?;
+                    let (mut send,mut recv)=conn.open_bi().await?;
+                    let (mut read,mut write)=socket.split();
+                    let up=async{
+                        tokio::io::copy(&mut read,&mut send).await?;
+                        send.shutdown().await
+                    };
+                    let down=async{
+                        tokio::io::copy(&mut recv,&mut write).await?;
+                        write.shutdown().await
+                    };
+                    tokio::try_join!(up,down)?;
+                    Ok::<(),Box<dyn std::error::Error+Send+Sync>>(())
+                };
+                tokio::pin!(forward);
+                let mut sample=tokio::time::interval(Duration::from_secs(2));
+                sample.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+                loop{
+                    tokio::select!{
+                        result=&mut forward=>return result,
+                        _=conn.closed()=>return Err("relay closed".into()),
+                        _=sample.tick()=>{
+                            let _=observations.try_send((id,routerx_core::continuity::reading(&conn)));
+                        }
+                    }
+                }
+            };
+            // Failure only retires the affected socket.
+            let _:Result<()>=run.await;
+            (id,source)
+        });
     }
 }
 
