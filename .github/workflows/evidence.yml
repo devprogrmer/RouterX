@@ -1,0 +1,63 @@
+name: Archived engineering evidence
+on:
+  push:
+    branches: [main]
+    paths: ['docs/engineering/evidence/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare new records with the originating Actions kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, io, json, os, re, subprocess, zipfile
+          from pathlib import Path
+          def require(condition, reason):
+              if not condition:
+                  raise ValueError(reason)
+          def api(path):
+              return subprocess.check_output(["gh","api","repos/"+os.environ["GITHUB_REPOSITORY"]+"/actions/"+path],
+                                             timeout=45, stderr=subprocess.DEVNULL)
+          root=Path("docs/engineering/evidence")
+          changed=subprocess.check_output(["git","diff","--name-only","-z",os.environ["PRIOR"],"HEAD","--",root])
+          folders={Path(name).parent for name in changed.decode().split("\0") if name}
+          require(len(folders)==1, "archive one kit per revision")
+          folder=folders.pop()
+          require(folder.parent==root and re.fullmatch("[0-9a-f]{7,40}",folder.name),"invalid evidence path")
+          source=json.loads((folder/"source.json").read_bytes())
+          run,artifact=source["run"],source["artifact"]
+          require(type(run)==type(artifact)==int and run>0 and artifact>0,"invalid source reference")
+          build=json.loads(api(f"runs/{run}"))
+          require(build["path"]==".github/workflows/inventory.yml" and build["head_branch"]=="main"
+                  and build["event"] in ("push","workflow_dispatch") and build["conclusion"]=="success"
+                  and build["head_repository"]["full_name"]==os.environ["GITHUB_REPOSITORY"],"invalid inventory run")
+          sha=build["head_sha"]
+          require(sha.startswith(folder.name),"wrong source")
+          subprocess.run(["git","merge-base","--is-ancestor",sha,"HEAD"],check=True)
+          meta=json.loads(api(f"artifacts/{artifact}"))
+          require(meta["name"]=="engineering-inventory" and meta["workflow_run"]["id"]==run
+                  and meta["workflow_run"]["head_sha"]==sha and 0<meta["size_in_bytes"]<=32*1024**2,
+                  "unrelated inventory")
+          data=api(f"artifacts/{artifact}/zip")
+          require(meta["digest"]==source["digest"]=="sha256:"+hashlib.sha256(data).hexdigest(),"different kit")
+          records={"manifest.json","SHA256SUMS","KIT.SHA256"}
+          require({f.name for f in folder.iterdir()}==records|{"source.json"},"unexpected evidence files")
+          with zipfile.ZipFile(io.BytesIO(data)) as archive:
+              for name in records:
+                  require(archive.namelist().count(name)==1 and archive.getinfo(name).file_size<2**20,"invalid record")
+                  require(archive.read(name)==(folder/name).read_bytes(),"record mismatch "+name)
+              manifest=json.loads(archive.read("manifest.json"))
+              require(manifest["revision"]==sha and manifest["release_qualified"] is False,"wrong qualification")
+          print("Archived manifest and both checksum lists match the verified Actions kit")
+          PY

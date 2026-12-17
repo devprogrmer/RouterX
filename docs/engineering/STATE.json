@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M7-16",
   "branch": "main",
-  "current": "Managed Keystore enrollment, rolling gameplay and voice proofs, native supervisor renewal and simultaneous configured Windows sockets passed hosted tests. Added package identity and debug policy checks to the inventory.",
-  "next_action": "Review the latest inventory, publish its evidence, then continue remaining signed Windows integration, consumer enrollment, Android TCP and remaining requirements in QUALIFICATION.md.",
-  "last_test": "Android 49936627281, Transport 49936627273, Desktop 49937511759, Windows 49937511792 and benchmark 49936627115 passed. Source assurance 49937511702 failed SEC-2 after history and active Windows checks passed.",
+  "current": "Archived inventory 651d7e0 after managed Android Keystore enrollment, paid UDP renewal, installed supervisor checks and four-socket Windows service verification. Public source on main. Release remains blocked.",
+  "next_action": "Review the archive comparison workflow. Continue consumer enrollment, Windows signed redirection and service coordination, Android TCP and remaining requirements in QUALIFICATION.md. Keep unsigned builds out of production.",
+  "last_test": "Inventory 49939247653, Android 49936627281, Linux 49936627273, Desktop 49937511759, Windows 49937511792 and benchmark 49936627115 passed. Source assurance 49937511702 failed SEC-2 after history and active Windows checks passed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
