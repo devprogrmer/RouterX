@@ -50,8 +50,8 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 	endpoints:=map[netip.AddrPort]bool{}
 	for _,m:=range members{
 		if !identifier.MatchString(m.Pool) || (m.Node.Role!="ingress" && m.Node.Role!="egress") ||
-			m.WireKey==[32]byte{} || keys[m.WireKey] || !m.Overlay.Is4() || !m.Overlay.IsPrivate() ||
-			overlays[m.Overlay] || !m.Underlay.Addr().IsGlobalUnicast() || m.Underlay.Addr().Zone()!="" ||
+			m.WireKey==[32]byte{} || keys[m.WireKey] || !overlay(m.Overlay) ||
+			overlays[m.Overlay] || m.Underlay.Addr().Is4In6() || !m.Underlay.Addr().IsGlobalUnicast() || m.Underlay.Addr().Zone()!="" ||
 			m.Underlay.Port()==0 || endpoints[m.Underlay] {
 			return nil,Invalid
 		}
@@ -99,7 +99,8 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		for _,a:=range members{
 			if a.Node.State!="active" || a.Node.Role!="ingress" || used[a.Node.ID]{continue}
 			for _,b:=range members{
-				if b.Pool!=a.Pool || b.Node.State!="active" || b.Node.Role!="egress" || used[b.Node.ID] ||
+				if b.Overlay.BitLen()!=a.Overlay.BitLen() || b.Underlay.Addr().BitLen()!=a.Underlay.Addr().BitLen() ||
+                    b.Pool!=a.Pool || b.Node.State!="active" || b.Node.Role!="egress" || used[b.Node.ID] ||
 					(local && a.Node.Region!=b.Node.Region){continue}
 				selected=append(selected,pair{a,b})
 				s.Edges=append(s.Edges,Edge{a.Node.ID,b.Node.ID})

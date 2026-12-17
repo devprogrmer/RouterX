@@ -75,3 +75,4 @@ for ns in rxrelay rxexit; do
 done
 echo 'WireGuard encrypted counters, port exclusion and cleanup passed'
 
+bash lab/wireguard6.sh

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "T01",
+  "active_task": "T03",
   "branch": "main",
-  "current": "A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review.",
-  "next_action": "Verify the shared transport eligibility contract and T05 packet budget comparisons. Continue device and relay integration, mixed peer handling and signed WireGuard work. Preserve SEC-2.",
-  "last_test": "A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review. SEC-2 remains unresolved under X01.",
+  "current": "T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.",
+  "next_action": "Extend authenticated WireGuard links to IPv6. Exercise endpoint movement, fresh keys, disallowed ports and teardown. T01 server eligibility passed in 50063762175. Review client coverage and operational counters before closing.",
+  "last_test": "T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 87,
+  "engineering_remaining": 86,
   "external_remaining": 8
 }

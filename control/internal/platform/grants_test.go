@@ -340,15 +340,18 @@ func TestNativeAdmission(t *testing.T){
         return e
     })
  }
+ var offers []string
  start:=func(cert *x509.Certificate,method string,want int,tags ...string)string{
     t.Helper()
     r:=httptest.NewRequest(method,"https://platform.invalid/v1/mobile-start",nil)
     if cert!=nil {r.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}}
     r.Header.Set("X-RouterX","1")
+    for _,offer:=range offers{r.Header.Add("X-RouterX-Profile",offer)}
     for _,v:=range tags{r.Header.Add("If-Match",v)}
     rec:=httptest.NewRecorder()
     restarted.Handler().ServeHTTP(rec,r)
     if rec.Code!=want || rec.Header().Get("Cache-Control")!="no-store" {t.Fatalf("start %d, want %d",rec.Code,want)}
+    if want<300 && len(offers)>0 && rec.Header().Get("X-RouterX-Profile")!="quic-datagram/1"{t.Fatal("missing negotiated profile")}
     if want!=200 {
         if rec.Body.Len()!=0 {t.Fatal("unexpected response")}
         return ""
@@ -390,6 +393,12 @@ func TestNativeAdmission(t *testing.T){
  start(leaf,"POST",403,current,current)
  start(leaf,"POST",403)
  mobileFetch(nil)
+ for _,invalid:=range [][]string{{"quic-datagram/2"},{"tls-stream/1"},{"quic-datagram/1","quic-datagram/1"},{""}}{
+    offers=invalid
+    start(leaf,"POST",403,current)
+ }
+ offers=[]string{"quic-datagram/1"}
+ if start(leaf,"GET",200)!=current{t.Fatal("rejection consumed start")}
  start(leaf,"POST",204,current)
  start(leaf,"GET",403)
  start(leaf,"POST",403,current)

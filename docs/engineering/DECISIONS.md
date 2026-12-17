@@ -22,3 +22,4 @@
 - A03 · See CAPACITY.md for the four measured cases and conditional decisions. Retain native PostgreSQL. Defer additional services pending demand. A04 aligns Kotlin, Gradle, SDK, Java, Node, Rust and Go tool selection. See ../TOOLCHAINS.md.
 - T01 · Use explicit profile versions after identity verification. The agent rollout must precede controller enforcement. Never use a capability as an authority or fall back from a failed match to a different profile. See ../PROTOCOL.md.
 - T05 · Compare isolated CONNECT-UDP, conditional CONNECT-IP, trusted GRE, IP-in-IP and DTLS under a shared packet model. See ../TRANSPORT_OPTIONS.md. No additional protocol activation or client routing permission.
+- T03 · Require a private same-family host pair and a separate IPv6 capability before returning a signed IPv6 overlay. Keep each kernel interface isolated. Cold replacement is separate from in-flight key rotation.

@@ -18,6 +18,24 @@ struct Assignment {
 static CURRENT: Mutex<Option<Assignment>> = Mutex::new(None);
 static FETCH: Mutex<()> = Mutex::new(());
 const LIMIT: usize = 10 + 2048 + 384 * 2;
+const TRANSPORT: &str = "quic-datagram/1";
+
+fn negotiated(raw: &[u8]) -> Result<()> {
+    let mut found = false;
+    for line in str::from_utf8(raw)?.split("\r\n").skip(1) {
+        let (key, value) = line.split_once(':').ok_or("header")?;
+        if key.eq_ignore_ascii_case("x-routerx-profile") {
+            if found || value.trim() != TRANSPORT {
+                return Err("unexpected transport".into());
+            }
+            found = true;
+        }
+    }
+    if !found {
+        return Err("missing transport".into());
+    }
+    Ok(())
+}
 
 fn unpack(dir: &Path, data: &[u8]) -> Result<String> {
     if data.len() < 10 || &data[..4] != b"RXM1" {
@@ -128,8 +146,13 @@ fn exchange(
         true => "mobile-start",
         false => "mobile-profile",
     };
+    let profile = if games {
+        format!("X-RouterX-Profile: {TRANSPORT}\r\n")
+    } else {
+        String::new()
+    };
     let request = format!(
-        "{method} /v1/{path} HTTP/1.1\r\nHost: {host}:{}\r\n{extra}Connection: close\r\n\r\n",
+        "{method} /v1/{path} HTTP/1.1\r\nHost: {host}:{}\r\n{extra}{profile}Connection: close\r\n\r\n",
         addr.port()
     );
     let mut stream = Stream::new(&mut conn, &mut tcp);
@@ -149,6 +172,9 @@ fn exchange(
             }
             if tag.is_some() {
                 if data.starts_with(b"HTTP/1.1 204 No Content\r\n") && data.len() == i + 4 {
+                    if games {
+                        negotiated(&data[..i])?;
+                    }
                     return Ok(None);
                 }
                 return Err("change unconfirmed".into());
@@ -157,6 +183,9 @@ fn exchange(
             let Some(len) = header(&data[..i], limit)? else {
                 return Ok(None);
             };
+            if games {
+                negotiated(&data[..i])?;
+            }
             let end = i + 4 + len;
             if data.len() == end {
                 return Ok(Some(Assignment {
@@ -239,6 +268,16 @@ fn reservation_contract() {
     assert!(reservation(twice.as_bytes()).is_err());
     assert!(reservation(b"HTTP/1.1 200 OK\r\nETag: *").is_err());
     assert!(reservation(single.to_uppercase().as_bytes()).is_err());
+}
+
+#[test]
+fn transport_response() {
+    let normal = "HTTP/1.1 204 No Content\r\nX-RouterX-Profile: quic-datagram/1";
+    assert!(negotiated(normal.as_bytes()).is_ok());
+    assert!(negotiated(b"HTTP/1.1 204 No Content").is_err());
+    assert!(negotiated(normal.replace("datagram/1", "datagram/2").as_bytes()).is_err());
+    let twice = format!("{normal}\r\nx-routerx-profile: quic-datagram/1");
+    assert!(negotiated(twice.as_bytes()).is_err());
 }
 
 #[test]

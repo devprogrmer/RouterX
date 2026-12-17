@@ -11,6 +11,7 @@ import (
     "time"
 
     "github.com/devprogrmer/RouterX/control/internal/catalog"
+    "github.com/devprogrmer/RouterX/control/internal/transport"
 )
 
 // The session owns one pending approval. Signing out cascades to it.
@@ -86,6 +87,11 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
     w.Header().Set("Cache-Control","no-store")
     v:=s.issuer
     post:=r.Method==http.MethodPost
+    offers:=r.Header.Values("X-RouterX-Profile")
+    if len(offers)>1 || (len(offers)==1 && offers[0]!=transport.Profile("udp")){
+        w.WriteHeader(403)
+        return
+    }
     tags:=r.Header.Values("If-Match")
     if v==nil || v.mobile==nil || r.TLS==nil || len(r.TLS.VerifiedChains)==0 ||
         len(r.TLS.PeerCertificates)==0 || len(r.Header.Values("Origin"))!=0 ||
@@ -127,7 +133,8 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
         }
         for _,c:=range choices {
             if tags[0]!=strconv.Quote(c.ID) {continue}
-            p:=request{Android:true,deviceStart:true}
+            p:=request{Android:true,deviceStart:true,Capabilities:offers}
+            if len(offers)>0{p.MinimumTransportVersion=transport.Version}
             if c.Voice {p.SecondCategory="voice"}
             if err=s.issueGame(ctx,tx,a,leaf,p,c.selector,&Admission{});err!=nil {return err}
             err=tx.QueryRowContext(ctx,`DELETE FROM rx_mobile_starts WHERE device=$1 AND nonce=$2
@@ -139,6 +146,7 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
         return denied
     })
     if err!=nil {w.WriteHeader(403);return}
+    if len(offers)>0{w.Header().Set("X-RouterX-Profile",transport.Profile("udp"))}
     if post {w.WriteHeader(204);return}
     w.Header().Set("Content-Type","application/octet-stream")
     w.Header().Set("Content-Length",strconv.Itoa(len(data)))

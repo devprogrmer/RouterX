@@ -17,12 +17,18 @@ func TestVersionFence(t *testing.T) {
     }
     for _, invalid := range []string{"", "/1", "udp", "udp/01", "udp/0", "UDP/1", "udp/-1",
         "udp/1/2", "udp/10000", "udp/１", "plan/1", strings.Repeat("a", 47)+"/1"} {
-        if Fabric([]string{Plan, invalid}, false) != Malformed {
+        if Fabric([]string{Plan, invalid}, false, false) != Malformed {
             t.Fatal(invalid)
         }
     }
-    if Fabric(make([]string, 17), true) != Malformed || Fabric([]string{Plan}, true) != Unsupported ||
-        Fabric([]string{Plan, Wire}, true) != Compatible || Fabric([]string{"plan/2", Wire}, false) != Unsupported ||
+    if Fabric([]string{Plan, Wire}, true, true) != Unsupported ||
+        Fabric([]string{Plan, WireIPv6}, true, true) != Unsupported ||
+        Fabric([]string{Plan, Wire, WireIPv6}, true, true) != Compatible ||
+        Fabric([]string{Plan}, false, true) != Malformed {
+        t.Fatal("IPv6 overlay version was not enforced")
+    }
+    if Fabric(make([]string, 17), true, false) != Malformed || Fabric([]string{Plan}, true, false) != Unsupported ||
+        Fabric([]string{Plan, Wire}, true, false) != Compatible || Fabric([]string{"plan/2", Wire}, false, false) != Unsupported ||
         Game("wireguard", []string{Wire}, 1) != Unsupported || Game("udp", []string{Profile("tcp")}, 0) != Unsupported {
         t.Fatal("scope or version confusion")
     }

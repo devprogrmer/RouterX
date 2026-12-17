@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Disposable Actions-only kernel integration. The namespaces have no external route.
+set -euo pipefail
+umask 077
+[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+work=$(mktemp -d "$RUNNER_TEMP/wire6.XXXXXXXX")
+a="rx6a-$$"
+b="rx6b-$$"
+created=()
+cleanup() {
+  for ns in "${created[@]}"; do
+    sudo ip netns pids "$ns" | xargs -r sudo kill -TERM || true
+    sudo ip netns del "$ns"
+  done
+}
+trap cleanup EXIT
+for ns in "$a" "$b"; do
+  sudo ip netns add "$ns"
+  created+=("$ns")
+  sudo ip -n "$ns" link set lo up
+done
+sudo ip link add ethx netns "$a" type veth peer name ethx netns "$b"
+sudo ip -n "$a" addr add 10.46.0.1/24 dev ethx
+sudo ip -n "$b" addr add 10.46.0.2/24 dev ethx
+for ns in "$a" "$b"; do sudo ip -n "$ns" link set ethx up; done
+
+# Verify the exact signed port in both directions. A connected UDP socket
+# on the permitted port must never authorize the adjacent destination.
+exchange() {
+  local ready="$work/ready-$1"
+  sudo ip netns exec "$b" python3 - "$ready" <<'PY' &
+from pathlib import Path
+import socket, sys, select
+with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as good, socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as denied:
+    good.bind(("fd47:48::2",39100))
+    denied.bind(("fd47:48::2",39101))
+    Path(sys.argv[1]).touch()
+    good.settimeout(6)
+    data, peer = good.recvfrom(128)
+    if data != b"approved" or peer[0] != "fd47:48::1":
+        raise SystemExit("unexpected overlay sender")
+    good.sendto(b"received", peer)
+    if select.select([denied], [], [], .45)[0]:
+        raise SystemExit("unapproved port delivered")
+PY
+  local receiver=$!
+  for _ in {1..50}; do [[ -f "$ready" ]] && break; sleep .1; done
+  [[ -f "$ready" ]]
+  sudo ip netns exec "$a" python3 - <<'PY'
+import socket
+with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as sock:
+    sock.bind(("fd47:48::1",0))
+    sock.settimeout(5)
+    sock.sendto(b"approved",("fd47:48::2",39100))
+    data, peer = sock.recvfrom(128)
+    if data != b"received" or peer[:2] != ("fd47:48::2",39100):
+        raise SystemExit("missing signed overlay reply")
+    try:
+        sock.sendto(b"denied",("fd47:48::2",39101))
+    except PermissionError:
+        pass
+PY
+  wait "$receiver"
+}
+previous=""
+for round in 1 2; do
+  root="$work/$round"
+  mkdir "$root"
+  bash lab/pki.sh "$root"
+  (cd control && go run -mod=readonly ./cmd/labwire "$root" ipv6)
+  jobs=()
+  for ns in "$a" "$b"; do
+    role=rxrelay
+    if [[ "$ns" == "$b" ]]; then role=rxexit; fi
+    sudo ip netns exec "$ns" "$RUNNER_TEMP/routerx-link" "$root/$role" &
+    jobs+=("$!")
+  done
+  for ns in "$a" "$b"; do
+    for _ in {1..80}; do
+      if sudo ip -n "$ns" -6 route show dev rxwg0 2>/dev/null | grep -q 'fd47:48:'; then break; fi
+      sleep .1
+    done
+    sudo ip -n "$ns" -6 route show dev rxwg0 | grep -q 'fd47:48:'
+    sudo ip netns exec "$ns" wg show rxwg0 allowed-ips | grep -qE 'fd47:48::[12]/128$'
+  done
+  current=$(sudo ip netns exec "$a" wg show rxwg0 public-key)
+  [[ -n "$current" && "$current" != "$previous" ]]
+  previous="$current"
+  exchange "$round"
+  if [[ "$round" == 1 ]]; then
+    # Force authenticated endpoint roaming without changing either signed overlay.
+    sudo ip -n "$a" addr del 10.46.0.1/24 dev ethx
+    sudo ip -n "$a" addr add 10.46.0.9/24 dev ethx
+    exchange roam
+    sudo ip netns exec "$b" wg show rxwg0 endpoints | grep -Fq '10.46.0.9:39155'
+    sudo ip -n "$a" addr del 10.46.0.9/24 dev ethx
+    sudo ip -n "$a" addr add 10.46.0.1/24 dev ethx
+  fi
+  for ns in "$a" "$b"; do
+    sudo ip netns pids "$ns" | xargs -r sudo kill -TERM
+  done
+  for pid in "${jobs[@]}"; do wait "$pid"; done
+  for ns in "$a" "$b"; do
+    if sudo ip -n "$ns" link show rxwg0 2>/dev/null; then exit 1; fi
+    if sudo ip netns exec "$ns" nft list table inet routerx_wg 2>/dev/null; then exit 1; fi
+  done
+done
+echo 'Signed IPv6 traffic, port isolation, endpoint roaming, cold key replacement and teardown passed'

@@ -57,6 +57,8 @@ func Run(dir string,assignment io.Reader)(err error){
  const ip="/usr/sbin/ip"
  const nft="/usr/sbin/nft"
  const dev="rxwg0"
+ prefix,family:="/32","ip"
+ if lease.Local.Is6(){prefix,family="/128","ip6"}
  // Never adopt or overwrite an unrelated link or firewall table.
  if err=run("",ip,"link","add",dev,"type","wireguard");err!=nil{return err}
  table:=false
@@ -66,7 +68,7 @@ func Run(dir string,assignment io.Reader)(err error){
  }()
  if err=run("","/usr/bin/wg","set",dev,"listen-port",strconv.Itoa(int(lease.Listen)),
   "private-key",filepath.Join(dir,"wire.key"),"peer",base64.StdEncoding.EncodeToString(lease.PeerKey[:]),
-  "allowed-ips",lease.Remote.String()+"/32","endpoint",lease.Underlay.String(),"persistent-keepalive","20");err!=nil{return err}
+  "allowed-ips",lease.Remote.String()+prefix,"endpoint",lease.Underlay.String(),"persistent-keepalive","20");err!=nil{return err}
  until:=time.Unix(lease.Expires,0)
  ttl:=int(time.Until(until)/time.Second)
  if ttl<1{return fabric.Invalid}
@@ -88,9 +90,11 @@ add rule inet routerx_wg output ip daddr %s drop
 add rule inet routerx_wg forward iifname "rxwg0" drop
 add rule inet routerx_wg forward oifname "rxwg0" drop
 `,lease.Port,ttl,lease.Remote,lease.Local,in,lease.Local,lease.Local,lease.Remote,out,lease.Remote)
+ // The selector is a fixed token chosen from the verified address family.
+ if family=="ip6"{rules=strings.ReplaceAll(rules," ip "," ip6 ")}
  if err=run(rules,nft,"-f","-");err!=nil{return err}
  table=true
- for _,args:=range [][]string{{"addr","add",lease.Local.String()+"/32","dev",dev},{"link","set",dev,"mtu","1320","up"},{"route","add",lease.Remote.String()+"/32","dev",dev,"src",lease.Local.String()}}{
+ for _,args:=range [][]string{{"addr","add",lease.Local.String()+prefix,"dev",dev},{"link","set",dev,"mtu","1320","up"},{"route","add",lease.Remote.String()+prefix,"dev",dev,"src",lease.Local.String()}}{
   if err=run("",ip,args...);err!=nil{return err}
  }
  log.Print("restricted WireGuard link ready")

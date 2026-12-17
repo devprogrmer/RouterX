@@ -24,6 +24,10 @@ func main(){
  keys:=[2]*ecdh.PrivateKey{must(ecdh.X25519().GenerateKey(rand.Reader)),must(ecdh.X25519().GenerateKey(rand.Reader))}
  overlay:=[2]netip.Addr{netip.MustParseAddr("10.48.0.1"),netip.MustParseAddr("10.48.0.2")}
  endpoint:=[2]netip.AddrPort{netip.MustParseAddrPort("10.46.0.1:39155"),netip.MustParseAddrPort("10.46.0.2:39155")}
+ v6:=len(os.Args)==3 && os.Args[2]=="ipv6"
+ if v6{
+  overlay=[2]netip.Addr{netip.MustParseAddr("fd47:48::1"),netip.MustParseAddr("fd47:48::2")}
+ }
  now:=time.Now().Unix()
  request:=fabric.PairRequest{Generation:1,NotBefore:now-1,Expires:now+480,Port:39100}
  for i,node:=range []string{"rxrelay","rxexit"}{
@@ -41,6 +45,14 @@ func main(){
  write("pair.json",must(json.Marshal(request)))
  write("ephemeral.seed",priv.Seed())
  snapshot:=must(fabric.BuildPairs(request,priv,time.Now()))
+ if v6{
+  for _,m:=range request.Members{
+   plan:=must(fabric.Reconcile(pub,snapshot,m.Node.ID,m.Node.PublicKey,fabric.Fence{},nil,time.Now()))
+   if !plan.WireIPv6 || len(plan.Wire)==0{panic("missing IPv6 link")}
+   write(m.Node.ID+"/wire.signed",plan.Wire)
+  }
+  return
+ }
  write("server/snapshot.signed",snapshot)
  write("server/old.signed",snapshot)
  request.Generation++

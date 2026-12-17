@@ -48,3 +48,31 @@ func TestLeaseExtension(t *testing.T){
   if old.CanExtend(candidate,now){t.Fatal("changed scope accepted")}
  }
 }
+
+func TestOverlayFamily(t *testing.T) {
+ pub,key,err:=ed25519.GenerateKey(nil)
+ if err!=nil{t.Fatal(err)}
+ now:=time.Unix(100,0)
+ base:=WireLease{LocalKey:[32]byte{1},PeerKey:[32]byte{2},
+  Local:netip.MustParseAddr("fd47:48::1"),Remote:netip.MustParseAddr("fd47:48::2"),
+  Underlay:netip.MustParseAddrPort("[2001:db8::1]:4001"),Listen:4000,Port:4002,Ingress:true,Expires:180}
+ verify:=func(w WireLease)error{
+  t.Helper()
+  body,err:=json.Marshal(w)
+  if err!=nil{t.Fatal(err)}
+  proof:=append(body,ed25519.Sign(key,append([]byte(WireDomain),body...))...)
+  _,err=VerifyWire(pub,proof,w.LocalKey,now)
+  return err
+ }
+ if err=verify(base);err!=nil{t.Fatal(err)}
+ for _,addr:=range []string{"10.0.0.2","::ffff:10.0.0.2","fe80::1","fd47:48::2%test","2001:db8::2","fd47:48::1","::1","::"}{
+  w:=base
+  w.Remote=netip.MustParseAddr(addr)
+  if verify(w)==nil{t.Fatal("unsafe overlay",addr)}
+ }
+ for _,addr:=range []string{"[::ffff:192.0.2.1]:4001","[fd47:48::1]:4001","[fd47:48::2]:4001"}{
+  w:=base
+  w.Underlay=netip.MustParseAddrPort(addr)
+  if verify(w)==nil{t.Fatal("ambiguous underlay",addr)}
+ }
+}

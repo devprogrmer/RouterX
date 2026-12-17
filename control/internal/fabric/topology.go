@@ -41,7 +41,8 @@ type Link struct {
 	PeerKey [32]byte
 }
 type Plan struct {
-	Wire []byte
+ Wire []byte
+ WireIPv6 bool `json:"-"`
  Next                     Fence
 	Until                    int64
 	Establish, Drain, Revoke []Link
@@ -138,6 +139,12 @@ func Reconcile(root ed25519.PublicKey, signed []byte, local string, key [32]byte
 	wire,err:=s.assignment(root,local,now)
  if err!=nil{return Plan{},err}
  p := Plan{Next: next, Until: s.Expires,Wire:wire}
+ if len(wire)>0 {
+  // assignment verified the complete pair and both signatures above.
+  var localLease WireLease
+  if len(wire)<=ed25519.SignatureSize || json.Unmarshal(wire[:len(wire)-ed25519.SignatureSize],&localLease)!=nil{return Plan{},Invalid}
+  p.WireIPv6=localLease.Local.Is6()
+ }
 	desired := map[Link]bool{}
 	for _, e := range s.Edges {
 		if e.From != local {
@@ -160,4 +167,3 @@ func Reconcile(root ed25519.PublicKey, signed []byte, local string, key [32]byte
 	}
 	return p, nil
 }
-

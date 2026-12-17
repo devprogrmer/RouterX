@@ -23,7 +23,7 @@ func(s Snapshot)assignment(root ed25519.PublicKey,local string,now time.Time)([]
  f,e1:=unpack(w.Forward);r,e2:=unpack(w.Reverse)
  if e1!=nil || e2!=nil || !f.Ingress || r.Ingress || f.Expires>s.Expires || r.Expires!=f.Expires ||
  f.PeerKey!=r.LocalKey || r.PeerKey!=f.LocalKey || f.Local!=r.Remote || f.Remote!=r.Local ||
- f.Listen!=r.Underlay.Port() || r.Listen!=f.Underlay.Port() || f.Port!=r.Port ||
+ f.Underlay.Addr().BitLen()!=r.Underlay.Addr().BitLen() || f.Listen!=r.Underlay.Port() || r.Listen!=f.Underlay.Port() || f.Port!=r.Port ||
  keys[f.LocalKey] || keys[r.LocalKey]{return nil,Invalid}
  keys[f.LocalKey]=true;keys[r.LocalKey]=true
  used[edge.From]=true;used[edge.To]=true

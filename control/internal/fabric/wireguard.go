@@ -20,6 +20,11 @@ type WireLease struct {
 }
 const WireDomain="routerx/fabric/wireguard/1\x00"
 
+// Only unscoped private single-host overlays can be assigned.
+func overlay(a netip.Addr) bool {
+ return a.IsPrivate() && !a.Is4In6() && a.Zone()==""
+}
+
 func VerifyWire(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)(WireLease,error){
  var w WireLease
  if len(pub)!=32||len(raw)<=64||len(raw)>2048{return w,Invalid}
@@ -27,8 +32,8 @@ func VerifyWire(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)(W
  if !ed25519.Verify(pub,append([]byte(WireDomain),body...),sig)||json.Unmarshal(body,&w)!=nil{return WireLease{},Invalid}
  data,err:=json.Marshal(w)
  if err!=nil||!bytes.Equal(body,data)||w.LocalKey!=local||local==[32]byte{}||w.PeerKey==local||w.PeerKey==[32]byte{}||
- !w.Local.Is4()||!w.Remote.Is4()||!w.Local.IsPrivate()||!w.Remote.IsPrivate()||w.Local==w.Remote||
- !w.Underlay.Addr().IsGlobalUnicast()||w.Underlay.Addr().Zone()!=""||w.Underlay.Addr()==w.Remote||w.Underlay.Port()==0||
+ !overlay(w.Local)||!overlay(w.Remote)||w.Local.BitLen()!=w.Remote.BitLen()||w.Local==w.Remote||
+ w.Underlay.Addr().Is4In6()||w.Underlay.Addr()==w.Local||!w.Underlay.Addr().IsGlobalUnicast()||w.Underlay.Addr().Zone()!=""||w.Underlay.Addr()==w.Remote||w.Underlay.Port()==0||
  w.Port==0||w.Listen==0||w.Expires<=now.Unix()||w.Expires>now.Unix()+900{return WireLease{},Invalid}
  return w,nil
 }

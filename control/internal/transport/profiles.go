@@ -12,6 +12,7 @@ import (
 const (
     Plan = "plan/1"
     Wire = "wireguard/1"
+    WireIPv6 = "wireguard-ipv6/1"
     Version = 1
 )
 
@@ -58,12 +59,18 @@ func Profile(mode string) string {
     }
 }
 
-func Fabric(offered []string, wire bool) Result {
+func Fabric(offered []string, wire, ipv6 bool) Result {
     if r := require(Plan, offered, Version); r != Compatible {
         return r
     }
+    if ipv6 && !wire {
+        return Malformed
+    }
     if wire {
-        return require(Wire, offered, Version)
+        if r := require(Wire, offered, Version); r != Compatible || !ipv6 {
+            return r
+        }
+        return require(WireIPv6, offered, Version)
     }
     return Compatible
 }

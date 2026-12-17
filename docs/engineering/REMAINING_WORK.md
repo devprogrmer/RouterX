@@ -10,7 +10,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
-| [Transport selection](#t) | 4–5 · M1A/B | 2 | 3 | 0 | 5 |
+| [Transport selection](#t) | 4–5 · M1A/B | 2 | 2 | 0 | 4 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **75** | **12** | **8** | **95** |
+| **Total** | | **75** | **11** | **8** | **94** |
 
-**Engineering requires 87 packages. Production requires those 87 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 86 packages. Production requires those 86 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -71,7 +71,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 | T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
 | T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
 | T04 | N | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
-| T05 | N | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
+| T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
 
 <a id="f"></a>
 
@@ -332,3 +332,6 @@ A04 | 2026-12-17 | partial | 1e85fcb1bbc9a82c3dd4cfb5abaad2a3febf370a | desktop 
 A04 | 2026-12-17 | partial | 1e85fcb1bbc9a82c3dd4cfb5abaad2a3febf370a | transport | 50059737596 | lab/systemd.sh | Linux binaries, compiled portal and installer passed with pinned toolchains.
 X01 | 2026-12-17 | failure | 1e85fcb1bbc9a82c3dd4cfb5abaad2a3febf370a | assurance | 50059737676 | .github/workflows/assurance.yml | No change to the three whole-lockfile findings. Active target screening remains separate.
 A04 | 2026-12-17 | success | 1e85fcb1bbc9a82c3dd4cfb5abaad2a3febf370a | android | 50059737876 | .github/workflows/android.yml | Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review.
+T05 | 2026-12-17 | success | 40a5d56c665c98ab135200778418f25057919bc2 | transport | 50063762175 | lab/transport_costs.py | Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.
+T01 | 2026-12-17 | partial | 40a5d56c665c98ab135200778418f25057919bc2 | transport | 50063762175 | control/internal/transport/profiles_test.go | Profile, mTLS sync, admission denial and bounded counters passed. Full client coverage under review.
+X01 | 2026-12-17 | failure | 40a5d56c665c98ab135200778418f25057919bc2 | assurance | 50063762119 | .github/workflows/assurance.yml | Existing three full desktop dependency findings persist.
