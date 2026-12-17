@@ -13,13 +13,14 @@ type Row=Record<string,string|number|boolean|null>
 type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
+ phone_requests:[KeyRound,'درخواست‌های گوشی','Phone requests'],
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  reservations:[Gamepad2,'اتصال‌های بازی','Game sessions'],devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
- code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
+ reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  link:'وضعیت پیوند',observed:'زمان مشاهده',
@@ -163,7 +164,32 @@ function App(){
    if(busy)return
    working(true);notify('');setSetup(undefined)
    try{
+     if(op==='submit-phone-key'){
+       const file=p.Public
+       if(!(file instanceof File)||file.size!==91)throw Error('key')
+       const raw=await file.arrayBuffer()
+       const key=await crypto.subtle.importKey('spki',raw,{name:'ECDSA',namedCurve:'P-256'},true,['verify']).catch(()=>{throw Error('key')})
+       const encode=(bytes:ArrayBuffer)=>btoa(String.fromCharCode(...new Uint8Array(bytes)))
+       const canonical=encode(await crypto.subtle.exportKey('spki',key))
+       if(canonical!==encode(raw))throw Error('key')
+       p={Device:canonical}
+     }
      const result=await api(op,p)
+     if(op==='download-phone-key'){
+       if(typeof result!=='string'||result.length!==124)throw Error('invalid')
+       const bytes=Uint8Array.from(atob(result),c=>c.charCodeAt(0))
+       const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+       if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==p.Device)throw Error('invalid')
+       const link=document.createElement('a')
+       const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+       link.href=url
+       link.download='device.spki'
+       document.body.appendChild(link)
+       link.click()
+       link.remove()
+       window.setTimeout(()=>URL.revokeObjectURL(url),10000)
+       return
+     }
      if(op==='phone-setup'){
        if(!/^[a-f0-9]{32}$/.test(result.Code)||typeof result.File!=='string'||result.File.length>87384)throw Error('invalid')
        const bytes=Uint8Array.from(atob(result.File),c=>c.charCodeAt(0))
@@ -190,7 +216,7 @@ function App(){
      await load(op==='login')
    }catch(e){
      const reason=(e as Error).message
-     notify(reason==='429'?t('کمی بعد تلاش کنید','Too many requests. Try again shortly.'):reason==='403'?t('درخواست پذیرفته نشد. اطلاعات و دسترسی را بررسی کنید.','Request denied. Check your details and permissions.'):t('ارتباط با سرویس برقرار نشد','Service unreachable'))
+     notify(reason==='key'?t('فقط فایل کلید عمومی ذخیره‌شده در برنامه را انتخاب کنید.','Select the public key file saved by RouterX.'):reason==='429'?t('کمی بعد تلاش کنید','Too many requests. Try again shortly.'):reason==='403'?t('درخواست پذیرفته نشد. اطلاعات و دسترسی را بررسی کنید.','Request denied. Check your details and permissions.'):t('ارتباط با سرویس برقرار نشد','Service unreachable'))
    }finally{working(false)}
  }
  const submit=(op:string,extra:Input={})=>(event:FormEvent<HTMLFormElement>)=>{
@@ -228,6 +254,11 @@ function App(){
    return String(v)
  }
  function controls(row:Row){
+   if(tab==='phone_requests')return admin?
+     <button disabled={busy} onClick={()=>void action('download-phone-key',{Pair:row.reference,Device:row.key_hash})}>{t('دریافت کلید عمومی','Download public key')}</button>:
+     <button disabled={busy} onClick={()=>{
+       if(confirm(t('درخواست ثبت گوشی لغو شود؟','Cancel this phone request?')))void action('cancel-phone-key',{Pair:row.reference})
+     }}>{t('لغو درخواست','Cancel request')}</button>
    const Target=row.id
    if(tab==='reservations')return <button disabled={busy} onClick={()=>{
      const message=t('جایگاه اتصال این دستگاه آزاد شود؟ ممکن است بازی در حال اجرا قطع شود.','Free this device’s seat? This may interrupt the current game.')
@@ -289,11 +320,25 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==="phone_requests"&&<aside className="pairing">
+   <strong>{admin?t('بررسی هویت گوشی','Verify phone identity'):t('ثبت گوشی شخصی','Register a personal phone')}</strong>
+   <p>{admin?t('پیش از صدور گواهی، هویت بازیکن و اثر انگشت کلید را جداگانه بررسی کنید.','Confirm the player and key fingerprint independently before issuing a certificate.'):
+    t('در برنامه، کلید عمومی دستگاه را ذخیره و فقط همان فایل را ارسال کنید. درخواست یک روز اعتبار دارد. پس از تأیید، فایل اتصال را از بخش دستگاه‌ها بگیرید.',
+    'Use Save device public key in RouterX. Submit only that file. Requests expire in 24 hours. After approval, open Devices to download setup.')}</p>
+   {!admin&&!rows.length&&<form onSubmit={event=>{
+     event.preventDefault()
+     const form=event.currentTarget
+     void action('submit-phone-key',{Public:new FormData(form).get('Public')},form)
+   }}>
+    <label>{t('کلید عمومی گوشی','Phone public key')}<input type="file" name="Public" required disabled={busy}/></label>
+    <button className="primary" disabled={busy}>{t('ارسال کلید عمومی','Submit public key')}</button>
+   </form>}
+ </aside>}
  {tab==="devices"&&!admin&&setup&&<aside className="pairing" role="region" aria-live="polite" aria-label={t('اتصال گوشی','Phone setup')}>
    <strong>{t('کد تأیید گوشی','Phone verification code')}</strong>
    <code dir="ltr">{setup.code}</code>
    <p>{t('در برنامه «افزودن گوشی» را بزنید و فایل routerx-phone.json را باز کنید. فقط کد همین صفحه را وارد کنید. پس از اتصال، فایل را حذف کنید.',
-     'In RouterX, choose Add this phone and open routerx-phone.json. Enter only the code on this page. Delete the file after setup.')}</p>
+'In RouterX, choose Add this phone and open routerx-phone.json. Enter only the code on this page. Delete the file after setup.')}</p>
    <button onClick={()=>setSetup(undefined)}>{t('پنهان کردن کد','Hide code')}</button>
  </aside>}
  {tab==="devices"&&!admin&&<p>{t('فقط دستگاه اندرویدی خود را تأیید کنید. برای رزرو، بازی نصب‌شده و مسیر سازگار لازم است.','Approve only your own Android device. Booking requires an installed game with a matching route.')}</p>}

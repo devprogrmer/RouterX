@@ -1,7 +1,7 @@
-# Handover · main · M2-23
+# Handover · main · M4-20
 
-Personal phone import and player setup delivery pushed as 4d76e59. Changed the Windows configured listener to avoid idle lobby reconnects and preserve active single-relay mappings.
+M4-19 personal phone setup and M2-23 Windows lobby checks passed on hosted runners. Added enrollment requests bound to the exact player and key plus a separate direct TCP ALPN for server greetings.
 
-Next step — Review Windows installed service and desktop, Android personal enrollment, Linux and security results. Retain the external gates and TCP server-first limitation.
+Next step — Check the integrated Android, Transport, Windows, Desktop, benchmark and Source assurance workflows. Refresh hosted inventory after verifying the results and record unresolved field requirements.
 
-Android 49965721096 and Transport 49965721070 running. Source assurance 49965720800 passed history and the Windows target inventory but failed the desktop lock gate. See TEST_RESULTS.md. Check git status -sb and compare against origin/main. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Android 49965721096 and Transport 49965721070 passed. Service 49966454898 and Desktop 49966454793 passed. SEC-2 remains open in 49966454930. See TEST_RESULTS.md. Check git status -sb and compare against origin/main. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

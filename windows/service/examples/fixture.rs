@@ -270,13 +270,14 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 let destination = TcpListener::bind(game).await.unwrap();
                 let mut source = TcpStream::connect(&local).await.unwrap();
                 if lobby {
-                    sleep(Duration::from_secs(8)).await;
-                    assert_eq!(attempts.load(Ordering::Relaxed),1);
-                }
-                source.write_all(b"gaming").await.unwrap();
-                if lobby {
                     let (mut origin,_) = destination.accept().await.unwrap();
+                    sleep(Duration::from_secs(8)).await;
+                    assert_eq!(attempts.load(Ordering::Relaxed),2);
+                    origin.write_all(b"server").await.unwrap();
                     let mut data=[0;6];
+                    source.read_exact(&mut data).await.unwrap();
+                    assert_eq!(&data,b"server");
+                    source.write_all(b"gaming").await.unwrap();
                     origin.read_exact(&mut data).await.unwrap();
                     assert_eq!(&data,b"gaming");
                     sleep(Duration::from_secs(34)).await;
@@ -289,6 +290,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     assert_eq!(source.read(&mut data).await.unwrap(),0);
                     assert_eq!(attempts.load(Ordering::Relaxed),2);
                 } else {
+                source.write_all(b"gaming").await.unwrap();
                 source.shutdown().await.unwrap();
                 let (mut origin, _) = destination.accept().await.unwrap();
                 let mut data = Vec::new();

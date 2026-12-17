@@ -80,3 +80,10 @@ CREATE TABLE IF NOT EXISTS rx_phone_setup (
  expires timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rx_phone_setup_expiry ON rx_phone_setup(expires);
+CREATE TABLE IF NOT EXISTS rx_phone_requests (
+ account bigint PRIMARY KEY REFERENCES rx_accounts(id) ON DELETE CASCADE,
+ reference uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+ public_key bytea NOT NULL CHECK(octet_length(public_key)=91),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_phone_request_expiry ON rx_phone_requests(expires);

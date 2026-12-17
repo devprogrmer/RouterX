@@ -73,6 +73,7 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
     let name = "relay.routerx.test";
     let client = root.join("client");
     assert!(tunnel::connect(addr, "wrong.test", &client).await.is_err());
+    assert!(tunnel::connect_open(addr, name, &client).await.is_err());
     let (_ep, other) = tunnel::connect(addr, name, &root.join("unrelated")).await?;
     let _ = other.send_datagram(b"not authorized".to_vec().into());
     let mut buf = [0; 2048];
@@ -183,6 +184,30 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
     a?;
     b?;
     println!("{addr}: TCP 512 KiB exact echo after FIN");
+    let (_probe, probe) = tunnel::probe_tcp(addr, name, &client).await?;
+    assert!(tunnel::explicit_open(&probe)?);
+    probe.close(0u8.into(), b"preflight");
+    let (_rejected, bad) = tunnel::connect_open(addr, name, &client).await?;
+    let (mut invalid, _rx) = bad.open_bi().await?;
+    invalid.write_all(&[2,1]).await?;
+    timeout(Duration::from_secs(2), bad.closed()).await?;
+    assert!(timeout(Duration::from_millis(250),listener.accept()).await.is_err());
+    let (_game, link) = tunnel::connect_open(addr, name, &client).await?;
+    let (mut send,mut recv) = tunnel::open_game_stream(&link).await?;
+    let (mut game,peer) = listener.accept().await?;
+    assert_eq!(peer.ip(),addr.ip());
+    game.write_all(b"welcome").await?;
+    let mut greeting=[0;7];
+    recv.read_exact(&mut greeting).await?;
+    assert_eq!(&greeting,b"welcome");
+    send.write_all(&[1,0,255]).await?;
+    send.finish()?;
+    let mut reply=Vec::new();
+    game.read_to_end(&mut reply).await?;
+    assert_eq!(reply,[1,0,255]);
+    game.shutdown().await?;
+    assert!(recv.read_to_end(1).await?.is_empty());
+    println!("{addr}: TCP server greeting, half-close, invalid command and UDP separation verified");
     Ok(())
 }
 
@@ -496,5 +521,3 @@ async fn recover_both(root:&Path)->Result<()> {
  println!("Adaptive reconnect 24/24 over single and dual transport replacement with stable origin mapping and no stale inputs");
  Ok(())
 }
-
-

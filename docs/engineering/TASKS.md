@@ -157,3 +157,6 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-16 passed 49939247653. Hosted archive comparison 49939628260 matched the originating download. Repeat automatically for new evidence commits.
 - M4-19 add personal Android enrollment with provider issuance, time-limited player-only configuration retrieval, certificate binding, managed policy isolation and hosted Android and platform checks.
 - M2-23 keep configured Windows sessions stable across quiet lobbies. Verify delayed TCP client data, quiet UDP, mid-session pause, exact relay attempt counts and withdrawal in the installed service.
+- M2-23 passed installed service 49966454898 and desktop package 49966454793. M2-24 extend the direct TCP relay to accept server greetings while retaining legacy client-first compatibility and signed origin isolation.
+- M4-20 connect Android public key export to a player-initiated portal request, allow withdrawal, require explicit operator retrieval, bind requests to issuance and test on the hosted database, browser and mobile path.
+- M4-19 passed 49965721096 and 49965721070. Keep physical policy delivery and device trust checks separate.

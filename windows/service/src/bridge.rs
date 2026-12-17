@@ -139,8 +139,13 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     // Keep the QUIC association alive across lobby pauses. The relay consumes
     // transport PINGs locally and the signed route still bounds the lifetime.
     let bind=if route.remote.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
-    let pair = tunnel::connect_protected(route.remote, &route.tls_name, &client,
-        std::net::UdpSocket::bind(bind)?).await?;
+    let pair = if udp {
+        tunnel::connect_protected(route.remote, &route.tls_name, &client,
+            std::net::UdpSocket::bind(bind)?).await?
+    } else {
+        tunnel::probe_tcp(route.remote, &route.tls_name, &client).await?
+    };
+    let server_first = !udp && tunnel::explicit_open(&pair.1)?;
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
@@ -229,7 +234,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
         let observations=observations.clone();
         flows.spawn(async move{
             let run=async {
-                if let Some(stream)=&tcp {
+                if let Some(stream)=tcp.as_ref().filter(|_| !server_first) {
                     // QUIC open_bi is invisible to the peer until the first
                     // write. Peek without consuming the game's first byte.
                     if tokio::time::timeout(Duration::from_secs(120),stream.peek(&mut [0u8;1])).await??==0 {
@@ -238,6 +243,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
                 }
                 let (_endpoint,conn)=match first {
                     Some(pair)=>pair,
+                    None if server_first=>tunnel::connect_open(remote,&name,&client).await?,
                     None=>tunnel::connect_protected(remote,&name,&client,std::net::UdpSocket::bind(bind)?).await?,
                 };
                 let forward=async{
@@ -262,7 +268,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
                     }
                     let mut socket=tcp.ok_or("missing stream")?;
                     socket.set_nodelay(true)?;
-                    let (mut send,mut recv)=conn.open_bi().await?;
+                    let (mut send,mut recv)=tunnel::open_game_stream(&conn).await?;
                     let (mut read,mut write)=socket.split();
                     let up=async{
                         tokio::io::copy(&mut read,&mut send).await?;

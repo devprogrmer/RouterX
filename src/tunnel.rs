@@ -19,6 +19,7 @@ use tokio::{
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const ADAPTIVE: &[u8] = b"routerx/adaptive/1";
+const TCP_OPEN: &[u8] = b"routerx/tcp-open/1";
 const ALPN: &[u8] = b"routerx/1";
 pub const MAX_PACKET: usize = 1150;
 const SETUP: Duration = Duration::from_secs(5);
@@ -46,7 +47,7 @@ fn transport_for(protected: bool) -> Arc<TransportConfig> {
         .send_window(262144)
         .datagram_receive_buffer_size(Some(65536))
         .datagram_send_buffer_size(65536);
-    // Only sockets supplied by the mobile VpnService use this profile.
+    // The phone VPN and configured Windows sessions keep quiet lobbies alive.
     // QUIC PING is consumed by the relay. The signed grant still expires.
     if protected {
         c.keep_alive_interval(Some(Duration::from_secs(12)));
@@ -65,7 +66,10 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
         Kind::Adaptive => ADAPTIVE,
         _ => ALPN,
     };
-    let tls = server_tls(dir, alpn)?;
+    let mut tls = server_tls(dir, alpn)?;
+    if grant.kind == Kind::Tcp {
+        tls.alpn_protocols.insert(0, TCP_OPEN.to_vec());
+    }
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?));
     config.transport_config(transport());
     Ok(Endpoint::server(config, bind)?)
@@ -74,6 +78,38 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
 pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
     dial(addr, name, dir, ALPN, None).await
 }
+/// Negotiate server-first capability without starting an origin connection.
+/// Only direct TCP relays advertise the explicit open protocol.
+pub async fn probe_tcp(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
+    let mut tls = client_tls(dir, TCP_OPEN)?;
+    tls.alpn_protocols.push(ALPN.to_vec());
+    dial_tls(addr, name, tls, None).await
+}
+
+pub fn explicit_open(c: &Connection) -> Result<bool> {
+    let data = c.handshake_data()
+        .and_then(|v| v.downcast::<quinn::crypto::rustls::HandshakeData>().ok())
+        .ok_or("missing TLS handshake")?;
+    match data.protocol.as_deref() {
+        Some(TCP_OPEN) => Ok(true),
+        Some(ALPN | EXIT_TCP) => Ok(false),
+        _ => Err("unexpected TCP protocol".into()),
+    }
+}
+
+/// A changed relay must not silently downgrade an already negotiated flow.
+pub async fn connect_open(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
+    dial(addr, name, dir, TCP_OPEN, Some(std::net::UdpSocket::bind(wildcard(addr))?)).await
+}
+
+pub async fn open_game_stream(c: &Connection) -> Result<(quinn::SendStream, quinn::RecvStream)> {
+    let (mut send, recv) = c.open_bi().await?;
+    if explicit_open(c)? {
+        send.write_all(&[1]).await?;
+    }
+    Ok((send, recv))
+}
+
 pub async fn connect_protected(
     addr: SocketAddr,
     name: &str,
@@ -218,7 +254,17 @@ async fn udp(c: &Connection, game: SocketAddr) -> Result<()> {
 }
 
 async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
-    let (mut send, mut recv) = timeout(SETUP, c.accept_bi()).await??;
+    let (mut send, mut recv) = timeout(SETUP, async {
+        let (send, mut recv) = c.accept_bi().await?;
+        if explicit_open(c)? {
+            let mut command = [0];
+            recv.read_exact(&mut command).await?;
+            if command != [1] {
+                return Err("invalid stream open".into());
+            }
+        }
+        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((send, recv))
+    }).await??;
     let mut socket = timeout(SETUP, TcpStream::connect(game)).await??;
     socket.set_nodelay(true)?;
     let (mut upstream, mut downstream) = socket.split();

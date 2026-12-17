@@ -9,6 +9,7 @@ import (
     "crypto/sha256"
     "crypto/x509"
     "database/sql"
+    "encoding/base64"
     "encoding/hex"
     "encoding/json"
     "encoding/pem"
@@ -25,6 +26,7 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
     var input struct {
         Session, Player, Address, Name string
         Personal bool
+        Request string
         Certificate, Public, PlatformCA, RelayCA []byte
     }
     reader:=json.NewDecoder(bytes.NewReader(body))
@@ -80,6 +82,19 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         var player account
         if err:=tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE handle=$1
             AND role='player' AND NOT blocked FOR UPDATE`,input.Player).Scan(&player.ID);err!=nil{return denied}
+        if input.Request!="" {
+            if !input.Personal || len(input.Request)!=36{return denied}
+            updated,e:=tx.ExecContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1
+                AND reference::text=$2 AND public_key=$3 AND expires>clock_timestamp()`,player.ID,input.Request,input.Public)
+            if e!=nil{return e}
+            if n,e:=updated.RowsAffected();e!=nil||n!=1{return denied}
+        } else if input.Personal {
+            // Keep the manual path for independently verified keys only when
+            // there is no active portal request for this player.
+            var pending bool
+            if e:=tx.QueryRowContext(ctx,`SELECT EXISTS(SELECT FROM rx_phone_requests
+                WHERE account=$1 AND expires>clock_timestamp())`,player.ID).Scan(&pending);e!=nil||pending{return denied}
+        }
         if e:=registerDevice(ctx,tx,admin.ID,player.ID,id[:],"operator_enrolled_phone");e!=nil{return e}
         if !input.Personal{return nil}
         if _,e:=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE expires<=clock_timestamp()");e!=nil{return e}
@@ -123,4 +138,39 @@ func phoneSetup(ctx context.Context,tx *sql.Tx,a account,device string)(any,erro
         File []byte
         Code string
     }{payload,hex.EncodeToString(sum[:16])},nil
+}
+
+// Only canonical public P-256 SubjectPublicKeyInfo is accepted. A pending
+// request grants no admission and never substitutes for ownership checks.
+func phoneRequest(ctx context.Context,tx *sql.Tx,a account,op string,p request)(any,error){
+    if op=="submit-phone-key" {
+        if a.Role!="player" || len(p.Device)!=124{return nil,denied}
+        der,e:=base64.StdEncoding.Strict().DecodeString(p.Device)
+        if e!=nil || len(der)!=91{return nil,denied}
+        key,e:=x509.ParsePKIXPublicKey(der)
+        pub,ok:=key.(*ecdsa.PublicKey)
+        if e!=nil||!ok||pub.Curve!=elliptic.P256(){return nil,denied}
+        canonical,e:=x509.MarshalPKIXPublicKey(pub)
+        if e!=nil||!bytes.Equal(der,canonical){return nil,denied}
+        if _,e=tx.ExecContext(ctx,"DELETE FROM rx_phone_requests WHERE expires<=clock_timestamp()");e!=nil{return nil,e}
+        var ref string
+        if e=tx.QueryRowContext(ctx,`INSERT INTO rx_phone_requests(account,public_key,expires)
+            VALUES($1,$2,clock_timestamp()+interval '24 hours') ON CONFLICT DO NOTHING
+            RETURNING reference::text`,a.ID,der).Scan(&ref);e!=nil{return nil,denied}
+        return ref,audit(ctx,tx,a.ID,a.ID,"phone_key_submitted")
+    }
+    if len(p.Pair)!=36{return nil,denied}
+    if op=="cancel-phone-key" && a.Role=="player" {
+        var owner int64
+        if e:=tx.QueryRowContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1
+            AND reference::text=$2 RETURNING account`,a.ID,p.Pair).Scan(&owner);e!=nil{return nil,denied}
+        return true,audit(ctx,tx,a.ID,owner,"phone_key_cancelled")
+    }
+    if op!="download-phone-key" || a.Role!="admin"{return nil,denied}
+    var owner int64
+    var raw []byte
+    if e:=tx.QueryRowContext(ctx,`SELECT r.account,r.public_key FROM rx_phone_requests r
+        JOIN rx_accounts a ON a.id=r.account WHERE r.reference::text=$1 AND NOT a.blocked
+        AND r.expires>clock_timestamp() FOR SHARE OF r`,p.Pair).Scan(&owner,&raw);e!=nil{return nil,denied}
+    return raw,audit(ctx,tx,a.ID,owner,"phone_key_downloaded")
 }

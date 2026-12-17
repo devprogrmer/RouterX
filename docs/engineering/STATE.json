@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M4",
   "status": "in_progress",
-  "active_task": "M2-23",
+  "active_task": "M4-20",
   "branch": "main",
-  "current": "Personal phone import and player setup delivery pushed as 4d76e59. Changed the Windows configured listener to avoid idle lobby reconnects and preserve active single-relay mappings.",
-  "next_action": "Review Windows installed service and desktop, Android personal enrollment, Linux and security results. Retain the external gates and TCP server-first limitation.",
-  "last_test": "Android 49965721096 and Transport 49965721070 running. Source assurance 49965720800 passed history and the Windows target inventory but failed the desktop lock gate.",
+  "current": "M4-19 personal phone setup and M2-23 Windows lobby checks passed on hosted runners. Added enrollment requests bound to the exact player and key plus a separate direct TCP ALPN for server greetings.",
+  "next_action": "Check the integrated Android, Transport, Windows, Desktop, benchmark and Source assurance workflows. Refresh hosted inventory after verifying the results and record unresolved field requirements.",
+  "last_test": "Android 49965721096 and Transport 49965721070 passed. Service 49966454898 and Desktop 49966454793 passed. SEC-2 remains open in 49966454930.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

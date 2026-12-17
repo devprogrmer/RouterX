@@ -56,6 +56,11 @@ class Platform:
                         Name='relay.routerx.test',Certificate=encode((root/'client/leaf.der').read_bytes()),
                         Public=encode(public),PlatformCA=encode((root/'client/trust.der').read_bytes()),
                         RelayCA=encode((root/'client/trust.der').read_bytes()))
+        if personal:
+            ref=self.request('submit-phone-key',dict(Device=encode(public)),session)
+            if self.request('download-phone-key',dict(Pair=ref),admin)!=encode(public):
+                raise RuntimeError('Phone public key changed')
+            enrollment['Request']=ref
         def enroll(args,valid=False):
             result=sp.run([self.bin,'enroll-phone',self.dir],input=json.dumps(args).encode(),
                           stdout=sp.PIPE,stderr=sp.PIPE,timeout=15)

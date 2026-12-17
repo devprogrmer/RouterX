@@ -208,7 +208,8 @@ func (s *Store) recover(ctx context.Context, name, code, password string) (strin
 		if err := invalidate(ctx, tx, id); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE rx_devices SET revoked=true WHERE account=$1", id); err != nil {
+		if _,err:=tx.ExecContext(ctx,"DELETE FROM rx_phone_requests WHERE account=$1",id);err!=nil{return err}
+        if _, err := tx.ExecContext(ctx, "UPDATE rx_devices SET revoked=true WHERE account=$1", id); err != nil {
 			return err
 		}
         if _,err:=tx.ExecContext(ctx,`DELETE FROM rx_phone_setup WHERE device IN

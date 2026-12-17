@@ -10,6 +10,7 @@ import (
     "crypto/x509"
     "crypto/x509/pkix"
     "encoding/json"
+    "encoding/base64"
     "encoding/hex"
     "database/sql"
     "encoding/pem"
@@ -86,8 +87,48 @@ func TestManagedPhoneEnrollment(t *testing.T) {
     s.issuer.delivery=map[[32]byte]catalog.Request{id:q}
     attempt(false)
     s.issuer.delivery=nil
+    otherOwner:=register("other-request")
+    call:=func(session,op string,p request,ok bool)any{
+        t.Helper()
+        var out any
+        e:=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+            var issue error
+            out,issue=s.execute(ctx,tx,a,op,p,session)
+            return issue
+        })
+        if (e==nil)!=ok{t.Fatalf("incorrect decision for %s",op)}
+        return out
+    }
+    const submit="submit-phone-key"
+    const fetchKey="download-phone-key"
+    const cancel="cancel-phone-key"
+    keyRequest:=request{Device:base64.StdEncoding.EncodeToString(public)}
+    call(admin,submit,keyRequest,false)
+    invalid:=make([]byte,91)
+    call(playerSession,submit,request{Device:base64.StdEncoding.EncodeToString(invalid)},false)
+    old:=request{Pair:call(playerSession,submit,keyRequest,true).(string)}
+    call(playerSession,submit,keyRequest,false)
+    call(otherOwner,cancel,old,false)
+    call(playerSession,fetchKey,old,false)
+    call(playerSession,cancel,old,true)
+    call(admin,fetchKey,old,false)
+    stale:=request{Pair:call(playerSession,submit,keyRequest,true).(string)}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_requests SET expires=clock_timestamp() WHERE reference::text=$1",stale.Pair)
+    must(t,err)
+    call(admin,fetchKey,stale,false)
     input["Personal"]=true
+    input["Request"]=stale.Pair
+    attempt(false)
+    fresh:=request{Pair:call(playerSession,submit,keyRequest,true).(string)}
+    call(playerSession,cancel,old,false)
+    if !bytes.Equal(call(admin,fetchKey,fresh,true).([]byte),public){t.Fatal("different public key")}
+    input["Request"]=old.Pair
+    attempt(false)
+    delete(input,"Request")
+    attempt(false)
+    input["Request"]=fresh.Pair
     result:=attempt(true)
+    call(admin,fetchKey,fresh,false)
     var fields map[string][]byte
     must(t,json.Unmarshal(result,&fields))
     if len(fields)!=7 || !bytes.Equal(fields["leaf.der"],leaf) ||
