@@ -32,6 +32,7 @@ struct Route {
     backup: Option<SocketAddr>,
     tls_name: String,
     mode: Kind,
+    fallback_after: Option<Duration>,
     expires: u64,
     identity: Profile,
 }
@@ -57,9 +58,10 @@ fn load(root: &Path) -> Option<Route> {
     let mut fields = std::str::from_utf8(&body[64..]).ok()?.split(' ');
     // The local family is signed independently of the relay and game.
     // Accept only a family token and construct the loopback address here.
-    let local=match fields.next()? {
+    let version=fields.next()?;
+    let local=match version {
         "routerx/windows-endpoint/1"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
-        "routerx/windows-endpoint/2"=>match fields.next()?{
+        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3"=>match fields.next()?{
             "v4"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
             "v6"=>IpAddr::V6(Ipv6Addr::LOCALHOST),
             _=>return None,
@@ -71,6 +73,19 @@ fn load(root: &Path) -> Option<Route> {
     let tls_name = fields.next()?.to_owned();
     let game = fields.next()?.parse().ok()?;
     let expires: u64 = fields.next()?.parse().ok()?;
+    // The operator binds both modes to one authenticated relay address and
+    // game. Only TCP flows may opt into TLS after a bounded QUIC probe.
+    let fallback=if version=="routerx/windows-endpoint/3"{
+        let budget=fields.next()?.parse::<u64>().ok()?;
+        if !(250..=3000).contains(&budget){return None}
+        let pin=fields.next()?;
+        let alternate=fs::read(client.join("fallback.grant")).ok()?;
+        let actual=digest(&SHA256,&alternate);
+        if pin.len()!=64 || !pin.bytes().all(|c|c.is_ascii_hexdigit()) || !pin.as_bytes().chunks_exact(2).zip(actual.as_ref()).all(|(hex,byte)|{
+            std::str::from_utf8(hex).ok().and_then(|v|u8::from_str_radix(v,16).ok())==Some(*byte)
+        }){return None}
+        Some((Duration::from_millis(budget),Grant::verify(&alternate,&key,now())?))
+    }else{None};
     let backup=match fields.next(){Some(s)=>Some(s.parse::<SocketAddr>().ok()?),None=>None};
     if backup.is_some_and(|b|b==remote || b.port()==0 || b.ip().is_unspecified() || b.ip().is_multicast()) || fields.next().is_some()
         || port < 1024
@@ -91,7 +106,11 @@ fn load(root: &Path) -> Option<Route> {
     {
         return None;
     }
+    if let Some((_,alternate))=&fallback
+        && (mode!=Kind::Tcp || !alternate.accepts(Kind::Tls,game,peer.as_ref().try_into().ok()?,expires-1))
+    {return None}
     Some(Route {
+        fallback_after:fallback.map(|(budget,_)|budget),
         preferred:grant.preference(),
         revision:digest(&SHA256,body).as_ref().try_into().ok()?,
         listener:SocketAddr::new(local,port),
@@ -139,13 +158,25 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     // Keep the QUIC association alive across lobby pauses. The relay consumes
     // transport PINGs locally and the signed route still bounds the lifetime.
     let bind=if route.remote.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
-    let pair = if udp {
-        tunnel::connect_protected(route.remote, &route.tls_name, &client,
-            std::net::UdpSocket::bind(bind)?).await?
-    } else {
-        tunnel::probe_tcp(route.remote, &route.tls_name, &client).await?
+    let fallback_after=route.fallback_after;
+    let (mut warm,initial,server_first)=if fallback_after.is_some(){
+        // For dual-authorized routes the probe is per accepted socket.
+        // Never preconnect TLS because its handshake can open the origin.
+        (None,None,true)
+    }else{
+        let pair=if udp{
+            tunnel::connect_protected(route.remote,&route.tls_name,&client,
+                std::net::UdpSocket::bind(bind)?).await?
+        }else{
+            tunnel::probe_tcp(route.remote,&route.tls_name,&client).await?
+        };
+        let initial=routerx_core::continuity::reading(&pair.1);
+        if udp{(Some(pair),initial,false)}else{
+            let explicit=tunnel::explicit_open(&pair.1)?;
+            pair.1.close(0u8.into(),b"routerx/preflight");
+            (None,initial,explicit)
+        }
     };
-    let server_first = !udp && tunnel::explicit_open(&pair.1)?;
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
@@ -153,13 +184,6 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     let mut monitor=Monitor::default();
     let mut timer=tokio::time::interval(Duration::from_secs(2));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    let initial=routerx_core::continuity::reading(&pair.1);
-    // A TCP relay limits stream setup to five seconds. Use this handshake
-    // only for admission, never reuse it after waiting for the game.
-    let mut warm=if udp {Some(pair)}else{
-        pair.1.close(0u8.into(),b"routerx/preflight");
-        None
-    };
     timer.tick().await;
     monitor.publish(dir,[initial,None]);
     let addr = route.listener;
@@ -241,10 +265,28 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
                         return Ok(());
                     }
                 }
-                let (_endpoint,conn)=match first {
-                    Some(pair)=>pair,
-                    None if server_first=>tunnel::connect_open(remote,&name,&client).await?,
-                    None=>tunnel::connect_protected(remote,&name,&client,std::net::UdpSocket::bind(bind)?).await?,
+                let (_endpoint,conn)=match (first,fallback_after) {
+                    (Some(pair),_)=>pair,
+                    (None,Some(budget))=>{
+                        // Only elapsed setup time permits the alternate.
+                        // Authentication failures and explicit refusals fail closed.
+                        match tokio::time::timeout(budget,tunnel::connect_open(remote,&name,&client)).await{
+                            Ok(result)=>{
+                                let pair=result?;
+                                if !tunnel::explicit_open(&pair.1)?{return Err("profile mismatch".into())}
+                                pair
+                            }
+                            Err(_)=>{
+                                let mut socket=tcp.ok_or("missing TCP flow")?;
+                                socket.set_nodelay(true)?;
+                                let mut tls=routerx_core::stream::connect(remote,&name,&client).await?;
+                                tokio::io::copy_bidirectional(&mut socket,&mut tls).await?;
+                                return Ok(())
+                            }
+                        }
+                    }
+                    (None,None) if server_first=>tunnel::connect_open(remote,&name,&client).await?,
+                    (None,None)=>tunnel::connect_protected(remote,&name,&client,std::net::UdpSocket::bind(bind)?).await?,
                 };
                 let forward=async{
                     if let Some(mut queue)=rx{

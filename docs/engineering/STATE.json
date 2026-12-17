@@ -4,8 +4,8 @@
   "status": "in_progress",
   "active_task": "T03",
   "branch": "main",
-  "current": "T03 peer set rekey and churn verified, second IPv6 cold restart failed.",
-  "next_action": "Verify two key generations and roaming with explicit handshake readiness. Preserve timed delivery and unauthorized port negatives.",
+  "current": "T03 handshake readiness retry pending. T04 signed Windows stream fallback implemented and awaiting hosted checks.",
+  "next_action": "Check 50118705714 for both key generations. Verify Windows service and desktop package, including active TCP safety. Extend remaining client selection.",
   "last_test": "WireGuard 50117639114 passed. Transport 50117639107 timed out after cold replacement. SEC-2 remains open.",
   "blockers": [
     "SEC-2",

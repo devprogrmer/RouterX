@@ -342,3 +342,4 @@ T01 | 2026-12-17 | success | 81d4d5102250930e788ffb48237c97a0b6b21ea7 | android 
 T03 | 2026-12-17 | partial | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | wireguard | 50117639114 | lab/wire_set.sh | Stock Linux peers, link movement, 126 verified replies, fresh handshakes and peer set teardown passed.
 T03 | 2026-12-17 | failure | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | transport | 50117639107 | lab/wireguard6.sh | IPv6 second generation received no reply within five seconds after cold key replacement. Investigating startup readiness.
 X01 | 2026-12-17 | failure | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | assurance | 50117639472 | .github/workflows/assurance.yml | Existing three whole-lockfile advisories persist.
+X01 | 2026-12-17 | failure | a12ca35e0aaf00ddf393e6f1975e94c4d1f3b35d | assurance | 50118705805 | .github/workflows/assurance.yml | Three desktop advisories remain open after IPv6 readiness change.

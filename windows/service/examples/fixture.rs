@@ -65,12 +65,14 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let mode=mode.strip_prefix("lobby-").unwrap_or(mode);
     let parallel=mode.starts_with("parallel-");
     let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
+    let automatic=mode=="auto";
     let recover=mode=="recover";
     let disconnect=mode=="disconnect";
     let (mode,v6)=match mode {
         "disconnect"|"recover"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
+        "auto"=>("tcp",false),
         "adaptive6"=>("adaptive",true),
         "udp"|"tcp"=>(mode,false),
         _=>panic!("unsupported mode"),
@@ -85,7 +87,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let local=format!("{host}:{}",base+4);
     let backup=format!("[::1]:{}",base+5);
     let listener=base+4;
-    let header=if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
+    let header=if automatic {"routerx/windows-endpoint/3 v4"}else if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
     let mut proof = digest(&SHA256, &cert).as_ref().to_vec();
     let request=if adaptive {format!("routerx/game/2 adaptive {game} {until} 65 9")}
         else{format!("routerx/game/1 {mode} {game} {until}")};
@@ -107,6 +109,19 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     if adaptive{
         route.extend_from_slice(format!(" {backup}").as_bytes());
     }
+    let alternate=if automatic{
+        let mut token=digest(&SHA256,&cert).as_ref().to_vec();
+        token.extend_from_slice(format!("routerx/game/1 tls {game} {until}").as_bytes());
+        token.extend_from_slice(signer.sign(&token).as_ref());
+        fs::write(client.join("fallback.grant"),&token).unwrap();
+        let mut pin=String::new();
+        for byte in digest(&SHA256,&token).as_ref(){
+            use std::fmt::Write;
+            write!(pin,"{byte:02x}").unwrap();
+        }
+        route.extend_from_slice(format!(" 1200 {pin}").as_bytes());
+        Some(Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap())
+    }else{None};
     route.extend_from_slice(signer.sign(&route).as_ref());
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -114,6 +129,54 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         .unwrap();
     rt.block_on(async {
         timeout(Duration::from_secs(if lobby{105}else{30}), async {
+            if let Some(alternate)=alternate{
+                let target=TcpListener::bind(&game).await.unwrap();
+                let remote=relay.parse().unwrap();
+                // Consume no QUIC traffic until the game has a live fallback stream.
+                let blocked=UdpSocket::bind(remote).await.unwrap();
+                let credentials=dir.join("server");
+                let tls=tokio::spawn(async move{
+                    routerx_core::stream::serve(remote,&credentials,std::sync::Arc::new(alternate)).await
+                });
+                fs::write(dir.join("route.signed"), &route).unwrap();
+                let ready=dir.join("state/endpoint");
+                while !ready.exists(){sleep(Duration::from_millis(100)).await}
+                let mut first=TcpStream::connect(&local).await.unwrap();
+                let mut datagram=[0u8;1600];
+                assert!(blocked.recv_from(&mut datagram).await.unwrap().0>=1200);
+                let (mut original,_)=target.accept().await.unwrap();
+                original.write_all(b"tls").await.unwrap();
+                let mut data=[0u8;3];
+                first.read_exact(&mut data).await.unwrap();
+                assert_eq!(&data,b"tls");
+                // Stop accepting new TLS traffic. Do not disturb the existing flow.
+                tls.abort();
+                let _=tls.await;
+                drop(blocked);
+                let available=tunnel::server(remote,&dir.join("server"),&grant).unwrap();
+                let shared=tunnel::shared(&grant).await.unwrap();
+                let hop=dir.join("unused");
+                let quic=tokio::spawn(async move{
+                    let incoming=available.accept().await.unwrap();
+                    tunnel::serve(incoming,std::sync::Arc::new(grant),shared,hop).await
+                });
+                let mut second=TcpStream::connect(&local).await.unwrap();
+                let (mut recovered,_)=target.accept().await.unwrap();
+                recovered.write_all(b"new").await.unwrap();
+                second.read_exact(&mut data).await.unwrap();
+                assert_eq!(&data,b"new");
+                first.write_all(b"old").await.unwrap();
+                original.read_exact(&mut data).await.unwrap();
+                assert_eq!(&data,b"old");
+                assert!(timeout(Duration::from_millis(300),target.accept()).await.is_err());
+                fs::remove_file(client.join("fallback.grant")).unwrap();
+                while ready.exists(){sleep(Duration::from_millis(100)).await}
+                assert!(!dir.join("state/metrics").exists());
+                fs::remove_file(dir.join("route.signed")).unwrap();
+                quic.abort();
+                println!("Authenticated TLS after UDP timeout, fresh QUIC recovery, retained original stream and paired revocation passed");
+                return;
+            }
             let server =
                 tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
             let grant = std::sync::Arc::new(grant);
