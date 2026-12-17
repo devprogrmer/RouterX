@@ -9,8 +9,8 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 5 | 0 | 0 | 5 |
-| [Transport selection](#t) | 4–5 · M1A/B | 2 | 1 | 0 | 3 |
+| [Core networking](#c) | 4 · M1A | 4 | 0 | 0 | 4 |
+| [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **76** | **9** | **8** | **93** |
+| **Total** | | **74** | **9** | **8** | **91** |
 
-**Engineering requires 85 packages. Production requires those 85 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 83 packages. Production requires those 83 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -54,7 +54,7 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
-| C02 | P | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
+| C02 | V | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
 | C03 | P | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
 | C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
 | C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
@@ -69,7 +69,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 |---|---|---|
 | T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
 | T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
-| T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
+| T03 | V | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
 | T04 | P | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
 | T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
 
@@ -356,3 +356,10 @@ C02 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | transpor
 V05 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | desktop | 50123013898 | desktop/qualify.ps1 | All seven browser tests passed but the installed window stayed at Loading through the original readiness deadline.
 X01 | 2026-12-17 | failure | 24841ff3c7cfeea4e2446f02ced63e38502ed8ca | assurance | 50124364254 | .github/workflows/assurance.yml | Three unchanged desktop dependency findings remain open.
 V05 | 2026-12-17 | failure | 24841ff3c7cfeea4e2446f02ced63e38502ed8ca | desktop | 50124364176 | desktop/qualify.ps1 | Native window and one WebView2 child present. No discovery acknowledgement by the existing deadline.
+T03 | 2026-12-17 | success | 249378b057c1ce4238b1d7d1be7922b8831f5041 | wireguard | 50177851761 | lab/wireguard6.sh | Two independent stock peers, 126 verified replies across churn and fresh handshakes, signed IPv6 in four successive generations, wrong-port rejection, roaming and native teardown passed.
+X01 | 2026-12-17 | failure | 249378b057c1ce4238b1d7d1be7922b8831f5041 | assurance | 50177851639 | .github/workflows/assurance.yml | Desktop dependency findings remain for chrono, glib and proc-macro-error.
+V05 | 2026-12-17 | partial | 249378b057c1ce4238b1d7d1be7922b8831f5041 | desktop | 50177851635 | desktop/qualify.ps1 | Installer repair, rollback, native controls, cleanup and packaging passed. Ready at 6617 ms on the hosted image exceeds the proposed three seconds.
+C03 | 2026-12-17 | partial | 249378b057c1ce4238b1d7d1be7922b8831f5041 | windows | 50177851655 | windows/service/qualify.ps1 | Windows regression suite passed. Host suspend and device trials remain separate.
+C03 | 2026-12-17 | failure | 249378b057c1ce4238b1d7d1be7922b8831f5041 | android | 50177851661 | android/qualification.py | Initial authenticated flows and both idle intervals passed. Deep idle was not observed on the API 35 emulator.
+C02 | 2026-12-17 | success | 249378b057c1ce4238b1d7d1be7922b8831f5041 | transport | 50177852047 | tests/forwarding.rs | IPv6 QUIC recovered from 1400 to 1200 and reprobed to 1400 on one authenticated stream. TLS and QUIC game sockets both measured MSS 1208. WireGuard passed 1280, smaller route denial and restoration.
+C03 | 2026-12-17 | partial | 249378b057c1ce4238b1d7d1be7922b8831f5041 | transport | 50177852047 | tests/forwarding.rs | Namespace NAT expiry, keepalive recovery, interface change and stable game origin passed. Platform sleep qualification outstanding.

@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 85 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 83 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 

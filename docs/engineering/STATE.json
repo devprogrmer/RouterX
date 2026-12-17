@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "T03",
+  "active_task": "C03",
   "branch": "main",
-  "current": "Four-generation WireGuard checks, QUIC mapping expiry and migration, Windows suspend handling, Android Doze and post-wake expiry tests pending hosted execution. V05 adds one local-page recovery before initial discovery.",
-  "next_action": "Check the full hosted suites. Require mutual WireGuard authentication, measured path recovery, NAT port changes without game identity changes, installed desktop controls and real emulator evidence. No physical device or ISP claim.",
-  "last_test": "24841ff desktop 50124364176 missed the deadline at Loading with one WebView2 child and a responsive native process. The renderer never reported discovery. Root cause unresolved.",
+  "current": "T03 and C02 requalified. C03 Linux handoff passed. Android deep idle state and restoration under hosted review.",
+  "next_action": "Review the Android retry and register. Compare desktop startup with a pinned build on one runner.",
+  "last_test": "249378b Transport 50177852047 passed with Linux bundle. Windows service and desktop passed. Assurance 50177851639 and Android 50177851661 failed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 85,
+  "engineering_remaining": 83,
   "external_remaining": 8
 }

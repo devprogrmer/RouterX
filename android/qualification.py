@@ -35,18 +35,50 @@ def idle_and_resume():
     # Only the disposable API 35 emulator used by this workflow.
     if adb('shell','getprop','ro.kernel.qemu') != '1':
         raise RuntimeError('Expected Android emulator for the Doze case')
+
+    def deep_state():
+        state = adb('shell', 'cmd', 'deviceidle', 'get', 'deep')
+        if not re.fullmatch(r'[A-Z_]{1,32}', state):
+            raise RuntimeError('Unrecognized device idle state')
+        return state
+
+    def await_state(expected):
+        for _ in range(24):
+            state = deep_state()
+            if state == expected:
+                print(f'Observed Android deep state {state}', flush=True)
+                return
+            time.sleep(.25)
+        raise RuntimeError(f'Expected Android deep state {expected}, observed {state}')
+
+    enabled = adb('shell', 'cmd', 'deviceidle', 'enabled', 'deep')
+    if enabled not in ('0', '1'):
+        raise RuntimeError('Could not establish initial Doze configuration')
+    print(f'Android deep idle initially enabled={enabled}', flush=True)
+    await_state('ACTIVE')
     try:
-        adb('shell','dumpsys','deviceidle','force-idle')
-        if adb('shell','cmd','deviceidle','get','deep') != 'IDLE':
-            raise RuntimeError('Device did not enter deep idle')
+        if enabled == '0':
+            adb('shell', 'cmd', 'deviceidle', 'enable', 'deep')
+        if adb('shell', 'cmd', 'deviceidle', 'enabled', 'deep') != '1':
+            raise RuntimeError('Deep idle unavailable on the emulator')
+        adb('shell', 'dumpsys', 'battery', 'unplug')
+        adb('shell', 'dumpsys', 'deviceidle', 'force-idle', 'deep')
+        await_state('IDLE')
         time.sleep(5)
+        if deep_state() != 'IDLE':
+            raise RuntimeError('Emulator left Doze during the idle interval')
     finally:
-        adb('shell','dumpsys','deviceidle','unforce')
-    for _ in range(24):
-        if adb('shell','cmd','deviceidle','get','deep') == 'ACTIVE':
-            return
-        time.sleep(.25)
-    raise RuntimeError('Device did not leave deep idle')
+        try:
+            adb('shell', 'dumpsys', 'deviceidle', 'unforce')
+        finally:
+            try:
+                adb('shell', 'dumpsys', 'battery', 'reset')
+            finally:
+                if enabled == '0':
+                    adb('shell', 'cmd', 'deviceidle', 'disable', 'deep')
+    if adb('shell', 'cmd', 'deviceidle', 'enabled', 'deep') != enabled:
+        raise RuntimeError('Doze configuration not restored')
+    await_state('ACTIVE')
 
 def screen(label, package, click=False):
     nodes=[]
