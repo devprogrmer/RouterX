@@ -151,3 +151,6 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-18 generate a P-256 identity on the phone, export only the public key for managed issuance, enroll it under operator authentication, bind both game and platform TLS to the Keystore and isolate the debug policy fixture. Verify renewal on the installed systemd worker as well as the emulator.
 - M4-17 passed the signed deadline, socket and withdrawal checks on Android 49934235677. Keep key provisioning and physical field qualification separate.
 - M2-22 support four independent authenticated game sockets on one signed Windows endpoint, with separate egress, bounded setup, overflow refusal, out-of-order delivery and TCP half-close for both address families.
+- M2-22 passed hosted installed service 49937511792 and packaged desktop 49937511759. The configured game endpoint still requires title support. Adaptive remains single-source.
+- M7-16 verify the packaged Keystore signing bridge and debug fixture separation against the actual Android artifacts, reject known enrollment files, retain engineering evidence for the current builds.
+- M4-18 passed 49936627281 with attached native enrollment and 49936627273 with the installed supervisor. Physical managed policy delivery, consumer enrollment and hardware-backed key verification remain open.

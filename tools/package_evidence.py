@@ -28,11 +28,41 @@ def check_pe(data, installer):
     raise ValueError("unexpected Windows machine type")
 
 
+def phone_identity(archive, extension):
+    # Structural evidence only. The emulator separately exercises KeyStore.
+    prefix = "base/dex/" if extension == "aab" else ""
+    private_inputs = {"key.der", "key.pem", "leaf.der", "leaf.pem", "platform.addr", "platform.name",
+                      "authority.pub", "catalog.pub", "fixture.json", "device.spki", "game.grant",
+                      "mobile.signed", "second.grant", "delivery.json", "mobile.json"}
+    for path in archive.namelist():
+        leaf = path.replace("\\", "/").rsplit("/", 1)[-1].casefold()
+        if leaf in private_inputs or leaf.endswith((".p12", ".pfx", ".jks", ".pk8", ".keystore")):
+            raise ValueError("unexpected enrollment or signing input in phone archive")
+    files = [f for f in archive.infolist() if f.filename.endswith(".dex")]
+    if not 1 <= len(files) <= 64 or sum(f.file_size for f in files) > 96*1024**2:
+        raise ValueError("invalid phone bytecode inventory")
+    found = set()
+    seen = set()
+    markers = {b"AndroidKeyStore", b"routerx_device_v1", b"signHandshake"}
+    for entry in files:
+        name = entry.filename
+        if not name.startswith(prefix+"classes") or "/" in name[len(prefix):] or name in seen:
+            raise ValueError("unexpected phone bytecode path")
+        seen.add(name)
+        raw = archive.read(entry)
+        if not raw.startswith(b"dex\n") or len(raw) < 112 or raw[7] != 0:
+            raise ValueError("invalid phone bytecode header")
+        found.update(mark for mark in markers | {b"fixture.json"} if mark in raw)
+    if found != (markers if extension == "aab" else markers | {b"fixture.json"}):
+        raise ValueError("unexpected device identity or policy provider")
+
+
 def check_mobile(extension, data):
     prefix = "base/" if extension == "aab" else ""
     expected = {prefix+"lib/"+abi+"/librouterx_mobile.so": machine
                 for abi, machine in (("arm64-v8a", 183), ("x86_64", 62))}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        phone_identity(archive, extension)
         names = [name for name in archive.namelist() if name.endswith("/librouterx_mobile.so")]
         if sorted(names) != sorted(expected):
             raise ValueError("missing, unexpected or duplicate JNI library")
@@ -43,6 +73,8 @@ def check_mobile(extension, data):
                 raise ValueError("invalid native library size")
             raw = archive.read(entry)
             check_elf(raw, machine)
+            if b"Java_net_routerx_mobile_Signed_bindKey" not in raw:
+                raise ValueError("missing phone signing bridge")
             hashes[path] = hashlib.sha256(raw).hexdigest()
         return hashes
 

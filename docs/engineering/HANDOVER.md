@@ -1,7 +1,7 @@
-# Handover · main · M2-22
+# Handover · main · M7-16
 
-Configured Windows endpoint now handles four UDP or TCP game sockets per signed single-relay policy. Managed Keystore enrollment and installed relay replacement in qualification.
+Managed Keystore enrollment, rolling gameplay and voice proofs, native supervisor renewal and simultaneous configured Windows sockets passed hosted tests. Added package identity and debug policy checks to the inventory.
 
-Next step — Check Windows service and desktop against simultaneous traffic, Android emulator against Keystore and renewal, Linux worker identity and withdrawal, plus updated engineering inventory. Keep transparent signed Windows integration and remaining gates open.
+Next step — Review the latest inventory, publish its evidence, then continue remaining signed Windows integration, consumer enrollment, Android TCP and remaining requirements in QUALIFICATION.md.
 
-035b17d Android 49934235677 passed renewal and egress continuity. 41bf4ec Windows service and frame benchmark passed, SEC-2 remains open. See TEST_RESULTS.md. See TEST_RESULTS.md. Compare the local state with origin/main before integrating any pending work. Windows could not start a shell. Changes made through GitHub directly. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+Android 49936627281, Transport 49936627273, Desktop 49937511759, Windows 49937511792 and benchmark 49936627115 passed. Source assurance 49937511702 failed SEC-2 after history and active Windows checks passed. See TEST_RESULTS.md. Compare the local state with origin/main before integrating any pending work. Windows could not start a shell. Changes made through GitHub directly. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.

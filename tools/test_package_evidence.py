@@ -236,14 +236,27 @@ class BinaryIdentity(unittest.TestCase):
 
     def test_mobile(self):
         for prefix, extension in [("", "apk"), ("base/", "aab")]:
-            for bad in [None, "swap", "missing", "extra"]:
+            for bad in [None, "swap", "missing", "extra", "policy", "key", "bridge", "dex", "header", "secret", "grant", "trust"]:
                 buf = io.BytesIO()
                 with zipfile.ZipFile(buf, "w") as archive:
+                    if bad in ("secret", "grant", "trust"):
+                        name = {"secret":"shipping.P12","grant":"game.grant","trust":"LEAF.der"}[bad]
+                        archive.writestr(prefix+"assets/"+name, b"forbidden")
+                    if bad != "dex":
+                        bytecode = b"dex\n039\0" + bytes(104) + b"routerx_device_v1\0signHandshake"
+                        if bad != "key":
+                            bytecode += b"\0AndroidKeyStore"
+                        if (extension == "apk") != (bad == "policy"):
+                            bytecode += b"\0fixture.json"
+                        if bad == "header":
+                            bytecode = b"bad" + bytecode[3:]
+                        archive.writestr(("base/dex/" if prefix else "")+"classes.dex", bytecode)
                     for abi, machine in [("arm64-v8a", 183), ("x86_64", 62)]:
                         if bad == "missing" and machine == 62:
                             continue
                         archive.writestr(prefix+"lib/"+abi+"/librouterx_mobile.so",
-                                         elf(245-machine if bad == "swap" else machine))
+                                         elf(245-machine if bad == "swap" else machine) +
+                                         (b"" if bad=="bridge" else b"Java_net_routerx_mobile_Signed_bindKey"))
                     if bad == "extra":
                         archive.writestr(prefix+"lib/x86/librouterx_mobile.so", elf(3))
                 if bad:

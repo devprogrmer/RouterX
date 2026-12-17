@@ -100,7 +100,13 @@ def payload(name,data,component,entry,sha):
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
     else:
-        entry.setdefault("jni",{})[name]=check_mobile(name.rsplit(".",1)[-1],data)
+        extension = name.rsplit(".",1)[-1]
+        entry.setdefault("jni",{})[name]=check_mobile(extension,data)
+        entry.setdefault("phone_identity",{})[extension] = {
+            "keystore_markers": True,
+            "jni_signing_bridge": True,
+            "debug_policy_marker": extension == "apk",
+        }
 
 # A component scan can start on the same push. Wait for its actual terminal
 # state, never select an older successful run as a fallback. Bound the total
@@ -212,3 +218,11 @@ with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
     print("\nArchive hashes identify this build only. Use separate trusted release signatures.\n",file=summary)
     for warning in report["limitations"]:
         print(f"- {warning}",file=summary)
+
+# Retain a directly reviewable record after the short-lived packages expire.
+# These reports contain only public component identities and digests, never
+# archive contents, application configurations or device certificates.
+for filename in ("manifest.json", "SHA256SUMS", "KIT.SHA256"):
+    print("Inventory record", filename, digest((out/filename).read_bytes()))
+    for line in (out/filename).read_text().splitlines():
+        print("Evidence", filename, line)
