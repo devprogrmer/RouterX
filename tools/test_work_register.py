@@ -1,0 +1,69 @@
+"""Negative coverage for the acceptance ledger, using the immutable original scope."""
+import unittest
+from unittest.mock import Mock, patch
+
+import work_register as work
+
+
+class RegisterTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original = work.git("show", f"{work.BASE}:{work.REGISTER}")
+        cls.body = cls.original.replace("plus eight external", "plus 8 external") + "\n" + work.LEDGER + "\n"
+        cls.attempt = f"A02 | 2026-12-17 | partial | {work.BASE} | checkpoint | 123 | tools/checkpoint.ps1 | Scoped evidence for file contention only."
+
+    def validate(self, body, eng=91):
+        return work.reconcile(self.original, body,
+                              dict(engineering_remaining=eng, external_remaining=8),
+                              [f"{eng} engineering tasks and 8 external gates"], Mock())
+
+    def test_baseline(self):
+        self.assertEqual(self.validate(self.body), (91, 8))
+
+    def test_integrity(self):
+        for old, new in [("A01", "A02"), ("A01", "A10"), ("Resolve plan drift", "Defer drift"),
+                         ("| 4 | 0 | 0 | 4 |", "| 4 | 0 | 0 | 3 |"),
+                         ("**99**", "**98**"), ("| E07 | E |", "| E07 | N |")]:
+            with self.subTest(old=old), self.assertRaises(ValueError):
+                self.validate(self.body.replace(old, new, 1))
+
+    def test_partial_and_retry(self):
+        self.validate(self.body + self.attempt.replace("partial", "failure") + "\n" + self.attempt)
+        for attempt in [self.attempt.replace("partial", "success"),
+                        self.attempt.replace("checkpoint |", "transport |"),
+                        self.attempt.replace("tools/checkpoint.ps1", "not-a-test"),
+                        self.attempt.replace("A02", "E01"),
+                        self.attempt.replace(work.BASE, "abc")]:
+            with self.subTest(attempt=attempt), self.assertRaises(ValueError):
+                self.validate(self.body + attempt)
+
+    def test_close_and_reopen(self):
+        closed = (self.body.replace("| A02 | P |", "| A02 | V |")
+                  .replace("| 4 | 0 | 0 | 4 |", "| 3 | 0 | 0 | 3 |", 1)
+                  .replace("**79**", "**78**").replace("**99**", "**98**")
+                  .replace("requires 91", "requires 90").replace("those 91", "those 90"))
+        success = self.attempt.replace("partial", "success")
+        failure = self.attempt.replace("partial", "failure")
+        self.assertEqual(self.validate(closed + success, 90), (90, 8))
+        for invalid in [closed, closed + self.attempt, closed + success + "\n" + failure]:
+            with self.assertRaises(ValueError):
+                self.validate(invalid, 90)
+        self.validate(self.body + success + "\n" + failure)
+
+    @patch("work_register.api")
+    def test_provenance(self, api):
+        data = dict(head_sha=work.BASE, head_branch="main", head_repository=dict(full_name=work.REPO),
+                    event="push", path=".github/workflows/checkpoint.yml", conclusion="success", run_attempt=1)
+        job = dict(labels=["windows-2025"], runner_group_name="GitHub Actions", conclusion="success")
+        jobs = dict(total_count=1, jobs=[job])
+        api.side_effect = [data, jobs]
+        work.hosted("123", work.BASE, "checkpoint", "success")
+        for change in [dict(head_sha="bad"), dict(head_branch="topic"), dict(event="pull_request"),
+                       dict(conclusion="failure"), dict(path="other"), dict(head_repository=dict(full_name="fork"))]:
+            api.side_effect = [data | change]
+            with self.assertRaises(ValueError):
+                work.hosted("123", work.BASE, "checkpoint", "success")
+        for change in [dict(labels=["self-hosted"]), dict(runner_group_name="private"), dict(conclusion="skipped")]:
+            api.side_effect = [data, dict(total_count=1, jobs=[job | change])]
+            with self.assertRaises(ValueError):
+                work.hosted("123", work.BASE, "checkpoint", "success")

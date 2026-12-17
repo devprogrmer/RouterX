@@ -2,7 +2,7 @@
 
 [Assessment and evidence](ASSESSMENT.md) · [Directive register](DIRECTIVE_MATRIX.md) · [Historical tasks](TASKS.md)
 
-**Development paused by owner.** These are proposed acceptance packages for counting, not work authorization or replacement milestone IDs. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
+**Development active.** These acceptance packages retain the original milestone IDs. V means verified with an entry in the evidence ledger. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
 
 References below identify related ledger entries and runners for existing work. They do not certify any open row. Ranges refer to existing entries only. The roadmap phases show prerequisites in [ROADMAP.md](../../ROADMAP.md). Repeated requirements share these IDs.
 
@@ -30,7 +30,7 @@ References below identify related ledger entries and runners for existing work. 
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
 | **Total** | | **79** | **12** | **8** | **99** |
 
-**Engineering requires 91 packages. Production requires those 91 plus eight external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 91 packages. Production requires those 91 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -310,3 +310,15 @@ Directive §§1, 12–22, 25–27, 31–34 · After relevant engineering gates �
 | E06 | E | Supply a legitimate Iranian provider sandbox and merchant authorization. Verify settlement, delayed callbacks, reversal, reconciliation and eventual production onboarding privately. |
 | E07 | E | Arrange independent security, privacy, license and redistribution review. Close resulting findings and approve data handling, third-party assets and any external model processing. |
 | E08 | E | Approve the final tested release, publication, staging-to-production rollout, spend limits, on-call ownership, canary and rollback criteria. Verify signed artifacts again before promotion. |
+
+## How to update the register
+
+The directive and milestone references above each table apply to each ID in it. The assessment maps runner codes to historical revisions, tests, limitations and failures. See [test history](TEST_RESULTS.md), [defects](BUGS.md) and [archived manifests](evidence/). The original criteria at bcd29d3 remain binding. The Acceptance register workflow lists all IDs and applicable test suites in its job summary. Suite names resolve to files in .github/workflows. Add new suites to tools/work_register.py before referencing them.
+
+Append one pipe-delimited line per attempt below. Include ID, UTC date, outcome, full tested main SHA, workflow stem, run ID, test path at that revision and a precise public-safe description. Use partial for scoped green checks, failure for failed runs and success only after reviewing all criteria and relevant test results together. Cite any companion runs in the description. Keep prior failures when retrying. Reopen a regressed row. Mark V only with full acceptance. Update the component, totals, headline, STATE.json, TASKS.md, HANDOVER.md, progress and test history in the same change. The workflow checks consistency and run identity. Reviewers must still read the evidence and confirm coverage.
+
+For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. CI checks reference format only. A reference alone never authorizes publication.
+
+## Acceptance evidence
+
+X01 | 2026-12-17 | failure | 8657022f0b3cf69cbf33b9d7fd26b68efed69083 | assurance | 49968724837 | .github/workflows/assurance.yml | SEC-2 remains open for chrono, glib and proc-macro-error in the full desktop lockfile.

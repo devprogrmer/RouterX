@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "phase": "M2",
+  "phase": "M0",
   "status": "in_progress",
-  "active_task": "M2-25",
+  "active_task": "A02",
   "branch": "main",
-  "current": "Verified engineering inventory e83520b and archive comparison 49970610622. Personal Android enrollment with operator issuance, configured Windows lobby continuity, TCP server greetings, observer freshness and field tooling passed. Release qualification remains false.",
-  "next_action": "M2-25 continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.",
+  "current": "Owner resumed development from bcd29d3. Reconcile acceptance and verification evidence across all components.",
+  "next_action": "Verify task traceability on hosted runners and reconcile architecture with the current implementation. M2-25 continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.",
   "last_test": "Android 49967997482, Linux 49967997589, Desktop 49967997455, Windows 49967997463, benchmark 49967997497, monitoring 49968707512, inventory 49970302985 and archive 49970610622 passed. Source assurance 49968724837 still fails SEC-2.",
   "blockers": [
     "SEC-2",
@@ -13,5 +13,7 @@
     "Payment provider sandbox",
     "Physical device and Iranian ISP trials"
   ],
-  "updated_at": "2026-12-17"
+  "updated_at": "2026-12-17",
+  "engineering_remaining": 91,
+  "external_remaining": 8
 }

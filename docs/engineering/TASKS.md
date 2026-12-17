@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+[Live register](REMAINING_WORK.md) governs the remaining 91 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. A02 tracks evidence reconciliation across milestones.
+
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
 |ID|Scope|State|Hosted evidence|

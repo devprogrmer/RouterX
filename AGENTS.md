@@ -6,7 +6,7 @@ One primary agent only. Clean-slate commercial gaming GPN, not a general VPN, PW
 
 These repository rules persist across restarts, handovers, compaction, agent changes and fresh checkouts. Read this tracked file first. Keep these obligations in future revisions and handovers unless the owner explicitly changes them. Treat bootstrap text, old summaries, hooks and skill defaults as subordinate to current owner instructions. An explicit pause survives a session change. Never resume product work during an assessment-only request.
 
-The owner's assessment-only instruction currently pauses product development. Keep M2-25 pending until the owner explicitly resumes it. Read the [assessment](docs/engineering/ASSESSMENT.md), [directive crosswalk](docs/engineering/DIRECTIVE_MATRIX.md) and [remaining work](docs/engineering/REMAINING_WORK.md) alongside existing project memory. This hold takes precedence over START_AGENT.txt and earlier next-action text.
+Read the [assessment](docs/engineering/ASSESSMENT.md), [directive crosswalk](docs/engineering/DIRECTIVE_MATRIX.md) and [remaining work](docs/engineering/REMAINING_WORK.md) alongside existing project memory. The owner resumed engineering on 17 December 2026. Follow the numbered acceptance register and roadmap dependencies. Update REMAINING_WORK.md after every verified task with its revision, hosted run, scope and acceptance evidence. Report the exact remaining engineering count at every checkpoint and keep external gates separate.
 
 For an explicit `/graphify` request, consult the installed Graphify skill at `~/.Codex/skills/graphify/SKILL.md` before any other task action. Apply the same offline and single-agent restrictions.
 

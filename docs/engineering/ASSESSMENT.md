@@ -1,6 +1,6 @@
 # RouterX 0.0.1 engineering assessment
 
-**17 December 2026 · main · product tree reviewed at [250053e](https://github.com/devprogrmer/RouterX/tree/250053e3682cf92d30d0831d789ca36bc67f6980) · development paused by the owner**
+**17 December 2026 · main · product tree reviewed at [250053e](https://github.com/devprogrmer/RouterX/tree/250053e3682cf92d30d0831d789ca36bc67f6980) · historical baseline before resumption**
 
 **Neither engineering qualification nor production release is complete.** The last builds are unsigned engineering artifacts marked 0.0.1-rc.1. A real game still needs a configurable endpoint on Windows. Android forwards approved UDP flows. A successful installer, enrollment or test fixture does not make either client ready for general field testing.
 
@@ -19,7 +19,7 @@ The count uses one numbered deliverable with a defined acceptance outcome per ro
 
 ## Evidence used
 
-The original 34-section **RouterX — Ultimate Product Development and Engineering Directive** controls scope with subsequent owner instructions. The [repository excerpt](../REQUIREMENTS.md) covers §§6–27 and 31–34. The audit also accounts for §§1–5 and 28–30. Cross-checked [MASTER_PLAN.md](../../MASTER_PLAN.md), all 16 phases in [ROADMAP.md](../../ROADMAP.md), [release gates](../../RELEASE_GATES.md), [decisions](DECISIONS.md), [defects](BUGS.md), [test results](TEST_RESULTS.md), implementation, tests, workflow definitions, GitHub results and [archived inventory](evidence/e83520b/manifest.json). The latest owner pause overrides older startup and continuation text. No product build, test, security scan, deployment or release was run for this documentation audit.
+The original 34-section **RouterX — Ultimate Product Development and Engineering Directive** controls scope with subsequent owner instructions. The [repository excerpt](../REQUIREMENTS.md) covers §§6–27 and 31–34. The audit also accounts for §§1–5 and 28–30. Cross-checked [MASTER_PLAN.md](../../MASTER_PLAN.md), all 16 phases in [ROADMAP.md](../../ROADMAP.md), [release gates](../../RELEASE_GATES.md), [decisions](DECISIONS.md), [defects](BUGS.md), [test results](TEST_RESULTS.md), implementation, tests, workflow definitions, GitHub results and [archived inventory](evidence/e83520b/manifest.json). The owner subsequently resumed engineering. See [live status](REMAINING_WORK.md). No product build, test, security scan, deployment or release was run for this documentation audit.
 
 | Key | Hosted result and source | Precisely what the result supports |
 |---|---|---|
@@ -74,7 +74,7 @@ The directive allows optional cinematic maps, 3D, shaders and advanced effects. 
 
 The twelve N packages are **C02, T02, T04, T05, S03, R03, W05, D01, B03, I04, H04 and O01**. They cover dynamic MTU and MSS, separate authenticated UDP, automatic transport selection and fallback, comparative protocol evaluation, complete egress failure treatment, ISP cohorts, Windows tray and user startup, Android TCP, Iranian gateway integration, authorized AI recovery, release management and distributed tracing. The crosswalk identifies missing subfeatures inside partial packages as well, including launcher coverage, named optimization modes, a complete library, automatic capability discovery, live interception, the signed update chain and production signatures.
 
-**Owner involvement is separate from software work.** [E01–08](REMAINING_WORK.md#e) cover protected signing access, real Windows and anti-cheat testing, Android devices and carriers, authorized infrastructure and private trust material, consenting Iranian ISP and game trials, payment sandbox and merchant access, independent review, and explicit approval for spend, publication and rollout. No credentials belong in chat, source control or public logs. Paid AI access is optional. Missing external access does not prevent fixture-based engineering. No owner action is requested during this pause.
+**Owner involvement is separate from software work.** [E01–08](REMAINING_WORK.md#e) cover protected signing access, real Windows and anti-cheat testing, Android devices and carriers, authorized infrastructure and private trust material, consenting Iranian ISP and game trials, payment sandbox and merchant access, independent review, and explicit approval for spend, publication and rollout. No credentials belong in chat, source control or public logs. Paid AI access is optional. Missing external access does not prevent fixture-based engineering.
 
 ## Release package and infrastructure
 
@@ -82,7 +82,7 @@ See the [hosted package index and installation guide](QUALIFICATION.md#engineeri
 
 The native bundle includes control, relay, node agent, platform, link and installer executables. Fabric, routing and AI functions can share processes. The profile uses Ubuntu 24.04 x86-64, systemd, PostgreSQL, private management and a Linux Ansible controller. No production Docker dependency. Initial per-host estimates are 4 vCPU, 8 GiB and 100 GiB NVMe for the platform, 2 vCPU, 4 GiB and 30 GiB per controller, relay or node, and 2 vCPU, 4 GiB and 50 GiB SSD for monitoring. These are planning estimates. Capacity is unverified. Keep the signing and restore environments separate. Test two independently measured ingress paths and a stable egress per target region against a matched direct baseline.
 
-Only on subsequently approved hosts, start with private inventory, trusted pins and independently signed inputs, run the [read-only preflight](../../ops/preflight.yml), and follow the [documented canary procedure](QUALIFICATION.md#installation-on-an-authorized-target). Rehearse health failure and rollback before expansion. Do not run deployment during the current pause.
+Only on subsequently approved hosts, start with private inventory, trusted pins and independently signed inputs, run the [read-only preflight](../../ops/preflight.yml), and follow the [documented canary procedure](QUALIFICATION.md#installation-on-an-authorized-target). Rehearse health failure and rollback before expansion. Production deployment requires owner authorization.
 
 ## Graphify validation and limitations
 
@@ -94,4 +94,4 @@ On the assessed tree the previous 4,661-node graph included 2,293 nodes from gen
 - **C++ header remains partial.** The extractor reported 13 symbols and a syntax warning near line 23 of [stage.h](../../windows/driver/stage.h#L23). The installed .h dispatcher defaults to C unless a conservative C++ token check matches. This header uses references, brace initialization and a range loop without those markers. That is a likely parser mismatch. The WDK workflow is the separate compile evidence. Inspect the filter conditions and consumers manually until an appropriate header grammar is available.
 - The forced scan also reported 20 inputs with no symbols, 15 unclassified paths and 50 non-code files skipped. These categories are not interchangeable with missing graph paths. Check XML manifests, [Protobuf](../../api/routerx/v1/fabric.proto), templates, installer metadata, lockfiles, CSS, Gradle and files with only top-level test scripts directly. Generated RPC bindings remain intentionally excluded. The graph contains 304 inferred edges. They are leads for source inspection only.
 
-For future sessions follow [AGENTS.md](../../AGENTS.md) before using graph output. The owner pause in AGENTS.md overrides the implementation instruction in the [earlier handover](HANDOVER.md). M2-25 is the first outstanding Windows task when the owner explicitly resumes development. No product implementation was changed by this audit.
+For future sessions follow [AGENTS.md](../../AGENTS.md) before using graph output. M2-25 remains a Windows priority under W01. No product implementation was changed by this audit.

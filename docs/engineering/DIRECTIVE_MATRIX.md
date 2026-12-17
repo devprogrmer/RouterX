@@ -376,7 +376,7 @@ Work groups [A](REMAINING_WORK.md#a) · [Z](REMAINING_WORK.md#z)
 
 ## 34. Final operating instructions
 
-This list defines the eventual final engineering report. Current evidence, engineering downloads, deployment examples, topology estimates, field validation and limitations are in QUALIFICATION.md and the operations guide. The latest owner instruction pauses implementation. On explicit resumption continue the verified baseline without rebootstrap, preserve checkpoints and address unblocked work.
+This list defines the eventual final engineering report. Current evidence, engineering downloads, deployment examples, topology estimates, field validation and limitations are in QUALIFICATION.md and the operations guide. Engineering resumed. Continue the verified baseline without rebootstrap, preserve checkpoints and address unblocked work.
 
 Work groups [A](REMAINING_WORK.md#a) · [Z](REMAINING_WORK.md#z) · [E](REMAINING_WORK.md#e)
 
