@@ -113,6 +113,7 @@ try {
         $window=Get-Process -Id $client.Id -ErrorAction Stop
         $phase=if (!$window.MainWindowHandle) {'no window'}
                elseif ($window.MainWindowTitle -ceq 'RouterX · Loading') {'loading'}
+               elseif ($window.MainWindowTitle -ceq 'RouterX · Checking') {'checking'}
                elseif ($window.MainWindowTitle -ceq 'RouterX') {'ready'}
                else {'unexpected title'}
         if ($phase -ne $observed) {
@@ -122,7 +123,11 @@ try {
         if ($phase -eq 'ready' -and $startup.ElapsedMilliseconds -lt 20000) {$ready=$true;break}
         Start-Sleep -Milliseconds 200
     }
-    if (!$ready) {throw "Desktop missed readiness deadline ($observed)"}
+    if (!$ready) {
+        $children=@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($client.Id)")
+        Write-Host "WebView2 child count $($children.Count), native responding $($window.Responding)"
+        throw "Desktop missed readiness deadline ($observed)"
+    }
     $client.Refresh()
     Write-Host 'React and native IPC ready'
     powershell.exe -NoProfile -File ./installed-controls.ps1 -ClientId $client.Id

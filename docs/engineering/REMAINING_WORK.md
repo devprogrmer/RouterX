@@ -10,7 +10,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 5 | 0 | 0 | 5 |
-| [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
+| [Transport selection](#t) | 4–5 · M1A/B | 2 | 1 | 0 | 3 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **75** | **9** | **8** | **92** |
+| **Total** | | **76** | **9** | **8** | **93** |
 
-**Engineering requires 84 packages. Production requires those 84 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 85 packages. Production requires those 85 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -69,7 +69,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 |---|---|---|
 | T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
 | T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
-| T03 | V | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
+| T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
 | T04 | P | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
 | T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
 
@@ -350,3 +350,7 @@ X01 | 2026-12-17 | failure | 3d934a5ab9a939d3732895296b9438fd53d13a4b | assuranc
 V05 | 2026-12-17 | failure | 3d934a5ab9a939d3732895296b9438fd53d13a4b | desktop | 50121150200 | desktop/qualify.ps1 | Installed desktop did not report readiness in twenty seconds. Upgrade and repair passed before the timeout.
 C02 | 2026-12-17 | partial | 3d934a5ab9a939d3732895296b9438fd53d13a4b | windows | 50121150013 | windows/service/qualify.ps1 | Windows regression suite passed with bounded QUIC discovery. This does not independently prove a route size change.
 C02 | 2026-12-17 | partial | 3d934a5ab9a939d3732895296b9438fd53d13a4b | transport | 50121150175 | tests/forwarding.rs | Signed IPv6 stream retained exact bytes across QUIC 1400 to 1200 to 1400 and measured independent TCP MSS 1208. WireGuard route transitions and TLS leg checks pending.
+X01 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | assurance | 50123013945 | .github/workflows/assurance.yml | Three unchanged desktop dependency findings remain open.
+T03 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | transport | 50123013980 | lab/wireguard6.sh | Reopened. Generation two did not authenticate within the existing deadline. Stock peers passed 50123013929.
+C02 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | transport | 50123013980 | lab/wireguard6.sh | Size reduction, underflow denial and restoration passed in generation one. Cold replacement blocked the overall run.
+V05 | 2026-12-17 | failure | 29121127806bd435d1065b8774db0b8fa0059338 | desktop | 50123013898 | desktop/qualify.ps1 | All seven browser tests passed but the installed window stayed at Loading through the original readiness deadline.

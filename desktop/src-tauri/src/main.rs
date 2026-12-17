@@ -76,7 +76,13 @@ fn snapshot() -> Option<Discovery> {
 }
 
 #[tauri::command]
-async fn discovery() -> Discovery {
+async fn discovery(window: tauri::WebviewWindow) -> Discovery {
+    // Distinguish the first successful renderer IPC call from the native
+    // window creation and the subsequent font and interface acknowledgement.
+    static FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+    if FIRST.swap(false, std::sync::atomic::Ordering::Relaxed) {
+        let _ = window.set_title("RouterX · Checking");
+    }
     tauri::async_runtime::spawn_blocking(snapshot).await.ok().flatten().unwrap_or(Discovery::Unknown)
 }
 
@@ -90,7 +96,7 @@ async fn boost(enable:bool)->bool{
 }
 
 #[tauri::command]
-fn interface_ready(window: tauri::WebviewWindow) -> Result<(), ()> {
+async fn interface_ready(window: tauri::WebviewWindow) -> Result<(), ()> {
     window.set_title("RouterX").map_err(|_| ())
 }
 
