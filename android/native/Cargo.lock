@@ -434,6 +434,7 @@ name = "routerx-mobile"
 version = "0.0.1-rc.1"
 dependencies = [
  "jni",
+ "libc",
  "quinn",
  "ring",
  "routerx-core",

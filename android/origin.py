@@ -44,15 +44,29 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
             for data,addr in reversed(batch):
                 origin.sendto(data,addr)
         print(f'Android VpnService confirmed {10*len(slots)} echoes across migration for {target}, {len(slots)} distinct stable mappings, fifth and excluded app denied',flush=True)
-        for _ in range(240):
+        deadline=time.monotonic()+120
+        origin.settimeout(.5)
+        while time.monotonic()<deadline:
+            try:
+                origin.recvfrom(1024)
+            except socket.timeout:
+                pass
+            else:
+                raise RuntimeError('Unexpected game traffic after forwarding')
             lines=log.read_bytes().splitlines()
-            if b'flow ended with error' in lines:
-                raise RuntimeError('Abnormal flow termination after forwarding')
             closes=lines.count(b'authenticated UDP disconnect')
+            if b'flow ended with error' in lines or closes>required:
+                raise RuntimeError('Abnormal flow termination after forwarding')
+            # The first nine closes have their own deadline. Require four
+            # more authenticated disconnects after the short mobile grant.
+            if required==9 and target=='192.0.2.1' and closes==9:
+                if (Path(sys.argv[1])/'expiry').exists():
+                    required=13
+                    deadline=time.monotonic()+60
+                continue
             if (Path(sys.argv[1])/'done').exists() and closes==required:
                 print(f'All {required} authenticated slots closed across disconnect and withdrawal',flush=True)
                 break
-            time.sleep(.5)
         else:
             raise TimeoutError(f'Observed {closes}/{required} authenticated disconnects')
     finally:

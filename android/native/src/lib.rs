@@ -1,6 +1,7 @@
 //! JNI calls execute on a dedicated service thread. No JNIEnv or object escapes a call.
 mod flow;
 mod identity;
+mod lifetime;
 mod managed;
 use flow::Flow;
 use jni::{
@@ -262,6 +263,7 @@ fn reclamation_requires_game_inactivity() {
 }
 
 fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Result<()> {
+    let mut lifetime = lifetime::Lifetime::start().ok_or("grant clock")?;
     let checked = profile(&dir)?;
     if checked != expected {
         return Err("profile changed".into());
@@ -308,6 +310,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
             .await?
         })?;
     }
+    if lifetime.expired(expires) {
+        return Ok(());
+    }
     let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
     if fd < 0 {
         return Err("permission".into());
@@ -336,6 +341,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         loop {
             tokio::select!{
                 _=tick.tick()=>{
+                    // A renewal arriving after a sleep gap cannot revive a
+                    // previously expired session. Require fresh admission.
+                    if lifetime.expired(expires){return Ok(())}
                     if let Some(id) = &tag {
                         if inspected.elapsed() >= Duration::from_secs(2) {
                             inspected = std::time::Instant::now();
@@ -346,10 +354,11 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                                 || checked.rsplit_once(' ').map(|v|v.0)!=Some(scope) {
                                 return Ok(())
                             }
+                            if lifetime.expired(expires){return Ok(())}
                             expires=end;
                         }
                     }
-                    if Grant::now()>=expires || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
+                    if !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
                     if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
                         last_rebind=Some(std::time::Instant::now());
                         // A failed replacement leaves the current session alone.
@@ -383,9 +392,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     }
                 }
                 ready=device.readable()=>{
-                    // Wall time may have advanced during device sleep before
-                    // the periodic lifecycle tick is polled again.
-                    if Grant::now()>=expires{return Ok(())}
+                    if lifetime.expired(expires){return Ok(())}
                     let mut guard=ready?;
                     let Ok(n)=guard.try_io(|d|d.get_ref().read(&mut buffer))else{continue};
                     let n=n?;
@@ -444,8 +451,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         // A reopened path retains the shorter freshness bound.
                         let first_open=std::mem::take(&mut cold[slot]);
                         let deadline=Duration::from_millis(if first_open{2000}else{500});
-                        if created.elapsed()<=deadline && Grant::now()<expires
+                        if created.elapsed()<=deadline
                             && env.call_method(svc,"keepRunning","()Z",&[])?.z()? {
+                            if lifetime.expired(expires){return Ok(())}
                             path.send_datagram(first.into())?;
                             sent[slot%count]+=1;
                         }
@@ -456,7 +464,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     }
                 }
                 (slot,reply)=next_reply(&paths)=>{
-                    if Grant::now()>=expires{return Ok(())}
+                    if lifetime.expired(expires){return Ok(())}
                     let Some(bytes)=reply else {
                         paths[slot]=None;
                         flows[slot]=None;

@@ -31,7 +31,7 @@ def run(*args, data=None):
 def adb(*args, data=None):
     return run('adb', *args, data=data).decode(errors='replace').strip()
 
-def idle_and_resume():
+def idle_and_resume(deadline=None):
     # Only the disposable API 35 emulator used by this workflow.
     if adb('shell','getprop','ro.kernel.qemu') != '1':
         raise RuntimeError('Expected Android emulator for the Doze case')
@@ -64,7 +64,15 @@ def idle_and_resume():
         adb('shell', 'dumpsys', 'battery', 'unplug')
         adb('shell', 'dumpsys', 'deviceidle', 'force-idle', 'deep')
         await_state('IDLE')
-        time.sleep(5)
+        if deadline is None:
+            time.sleep(5)
+        else:
+            remaining = deadline - int(adb('shell', 'date', '+%s'))
+            if not 5 <= remaining <= 25 or local not in adb('shell','ip',family,'addr','show'):
+                raise RuntimeError('No live tunnel before the Doze deadline')
+            time.sleep(remaining + 1)
+            if int(adb('shell', 'date', '+%s')) < deadline:
+                raise RuntimeError('Emulator did not reach the signed deadline')
         if deep_state() != 'IDLE':
             raise RuntimeError('Emulator left Doze during the idle interval')
     finally:
@@ -274,6 +282,32 @@ def verify():
     if dual:
         screen('No game session is assigned to this device.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+    if not dual and not v6 and not personal:
+        verify_idle_expiry()
+
+def verify_idle_expiry():
+    # Keep the original relay lease alive. Only the mobile proofs expire,
+    # so a server timeout cannot be mistaken for client enforcement.
+    adb('shell','am','force-stop',app)
+    expiry = int(adb('shell','date','+%s')) + 25
+    grants = [('game.grant','authority'), ('mobile.signed','catalog')]
+    for name, key in grants:
+        scope, previous = (client/name).read_bytes()[:-64].rsplit(b' ', 1)
+        if int(previous) <= expiry + 5:
+            raise RuntimeError('Insufficient independent relay lifetime')
+        data = sign(key, scope + b' ' + str(expiry).encode())
+        adb('shell','-T',f"run-as {app} sh -c 'cat > files/{name}'", data=data)
+    (server/'expiry').touch()
+    start(app,'.MainActivity')
+    screen(probe,[app])
+    screen('Boost game',[app],True)
+    screen('Waiting for game traffic',[app])
+    screen('0 / 0',[app])
+    idle_and_resume(expiry)
+    wait_closed()
+    wait_released(13)
+    screen('No valid profile for an installed game.',[app])
+    print('Mobile grant expired across Doze with TUN removal and four authenticated closes',flush=True)
 
 def wait_released(expected):
     for _ in range(25):
