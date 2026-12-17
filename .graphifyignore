@@ -21,3 +21,6 @@
 **/*.crt
 **/*.signed
 **/*.grant
+# Generated verification records and machine-local Git snapshots are not source.
+docs/engineering/evidence/**
+docs/engineering/GIT_CHECKPOINT*.json*

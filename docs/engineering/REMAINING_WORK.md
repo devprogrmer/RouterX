@@ -1,0 +1,312 @@
+# RouterX 0.0.1 remaining work
+
+[Assessment and evidence](ASSESSMENT.md) · [Directive register](DIRECTIVE_MATRIX.md) · [Historical tasks](TASKS.md)
+
+**Development paused by owner.** These are proposed acceptance packages for counting, not work authorization or replacement milestone IDs. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
+
+References below identify related ledger entries and runners for existing work. They do not certify any open row. Ranges refer to existing entries only. The roadmap phases show prerequisites in [ROADMAP.md](../../ROADMAP.md). Repeated requirements share these IDs.
+
+| Component | Phase and milestone | P | N | E | Remaining |
+|---|---|---:|---:|---:|---:|
+| [Planning and governance](#a) | 1–3 · M0 | 4 | 0 | 0 | 4 |
+| [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
+| [Transport selection](#t) | 4–5 · M1A/B | 2 | 3 | 0 | 5 |
+| [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
+| [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
+| [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
+| [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
+| [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
+| [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
+| [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
+| [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
+| [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
+| [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
+| [Admin and commercial web](#h) | 14 · M6W | 4 | 1 | 0 | 5 |
+| [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
+| [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
+| [Security and supply chain](#x) | 16 · M6S | 5 | 0 | 0 | 5 |
+| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
+| [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
+| [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
+| **Total** | | **79** | **12** | **8** | **99** |
+
+**Engineering requires 91 packages. Production requires those 91 plus eight external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+
+<a id="a"></a>
+
+## Planning and governance
+
+Directive §§1–7, 28–30, 32–34 · 1–3 · M0 · M0-001, CP-2 · K H
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| A01 | P | Resolve plan drift. Version the product architecture, API and data contracts, trust diagrams, threat model, platform boundaries and ADRs against the shipped stack. Record dependencies, owner, risks, rollback and tests per feature. |
+| A02 | P | Maintain complete traceability from this register through task IDs, acceptance tests, build revisions, failures and external evidence. Reconcile old summary states after each increment. |
+| A03 | P | Benchmark and document conditional architecture choices, including Redis, ClickHouse and Terraform. Record measured need, operating cost, license and adopt or defer decisions. Keep PostgreSQL and native deployment viable without them. |
+| A04 | P | Align platform and dependency support matrices, reproducible toolchain versions and upgrade policies across all targets, including Gradle and SDK compatibility. |
+
+<a id="c"></a>
+
+## Core networking
+
+Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
+| C02 | N | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
+| C03 | P | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
+| C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
+| C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
+
+<a id="t"></a>
+
+## Transport selection
+
+Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| T01 | P | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
+| T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
+| T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
+| T04 | N | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
+| T05 | N | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
+
+<a id="f"></a>
+
+## Fabric and orchestration
+
+Directive §§10, 20–21 · 6 · M5F · M5F-01…07, M5-19…25 · L M
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| F01 | P | Close the BackPack and EZTunnel comparison with license-reviewed conceptual baselines and reproducible setup, throughput and convergence results. No external code imports. |
+| F02 | P | Automate discovery, capability advertisement and authenticated role assignment from enrolled identities. Demonstrate new nodes join without hand-editing every peer. |
+| F03 | P | Generate, validate, authorize, sign and distribute topology changes automatically. Prove fresh generation allocation, bounded retries, rollback, loop and split-brain rejection under partitions. |
+| F04 | P | Establish multiple simultaneous independent inter-node links with protocol negotiation across regions and multiple ingress and egress nodes. Verify capacity, tenant and route isolation. |
+| F05 | P | Use live health, load and capacity for scheduling. Prove automated quarantine, maintenance drain, session-safe removal, restoration and drift repair during churn. |
+| F06 | P | Complete identity renewal, immediate revocation, authority rotation and compromise recovery. Prove revoked nodes lose existing as well as future access within a documented bound. |
+| F07 | P | Implement controlled fleet update waves with health pauses, rollback and auditable operator recovery. Verify interrupted critical stages without duplicate ownership. |
+
+<a id="m"></a>
+
+## Adaptive Multipath
+
+Directive §§8, 11 · 7 · M3A · M3A-01…04, M2-22 · L W B
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| M01 | P | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
+| M02 | P | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
+| M03 | P | Add bounded late packet ordering and repair deadlines to replay and deduplication handling. Test sequence edges, multiple losses and late or duplicate repair without extra game deliveries. |
+| M04 | P | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |
+
+<a id="s"></a>
+
+## MatchShield
+
+Directive §§8, 12 · 7 · M3A · M3A-03, M4-08/10/17, M2-23 · L W A
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| S01 | P | Integrate match-aware locking, hysteresis, prewarming, make-before-break and rollback into live sessions. Reject a marginal improvement that changes the active egress. |
+| S02 | P | Prove long-lived TCP and UDP continuity through ingress loss, NAT churn and network changes. Record packet gaps, interruption, identity and mapping before and after failure. |
+| S03 | N | Define and exercise full egress-loss behavior including state synchronization where feasible, safe reconnect or explicit session loss otherwise. Never promise transparent recovery without address continuity. |
+| S04 | P | Extend uninterrupted grant renewal, consent withdrawal and lease recovery to all supported clients and eligible flow types. Test stale, revoked and overlapping assignments. |
+
+<a id="r"></a>
+
+## Routing and ISP intelligence
+
+Directive §§11, 13 · 8 · M3B · M3B-01/03, M6-11 · L B K
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| R01 | P | Connect bounded candidate discovery and matched active game probes with passive session quality on both clients. Preserve separate relay RTT and return direct when gains are inconclusive. |
+| R02 | P | Feed measured tail latency, jitter, loss bursts, stability, diversity, resource cost, capacity, compatibility and game region into live route choice. Verify stale data, outages, cooldown and oscillation. |
+| R03 | N | Deliver opt-in, privacy-preserving ISP cohorts and time-of-day recommendations for Iranian fixed, mobile and regional providers. Test opt-out, deletion, minimum sample safeguards and sparse cohorts. |
+| R04 | P | Extend pair history to held-out route predictions and degradation warnings. Compare adaptive weights against a deterministic baseline with known false alarms and rollback. |
+
+<a id="g"></a>
+
+## Gaming-only policy
+
+Directive §§15–17, 19 · 9–10 · M2/M4 · M1A-03, M5-26/27, M4-16 · L W A
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| G01 | P | Build the supported international game library, signed discovery and release process. Validate per-title versions, regions, launcher and helper identities, publisher changes and false positives. |
+| G02 | P | Deliver fresh catalog selections to both clients with automatic endpoint and protocol matching for gameplay, authentication, matchmaking and voice. Test updates, rollback and obsolete signatures. |
+| G03 | P | Distinguish update and bulk-download flows from active game traffic. Prove direct handling for unrelated apps and unsupported destinations across DNS changes, IPv4, IPv6 and disconnect. Require controlled approval if custom requests ship. |
+
+<a id="w"></a>
+
+## Windows
+
+Directive §§7, 15–16 · 9 · M2 · M2-01…25, M2-UI · W D J
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| W01 | P | M2-25. Connect the signed redirect policy to the privileged service and verified driver. Bind approval to image, PID, logon and origin and validate redirection records before relay use. Retain configured mode. |
+| W02 | P | Complete transparent TCP and UDP for both families with concurrent users, process exits, timeouts and transactional teardown. Prove positive and negative isolation without injection or signing bypass. |
+| W03 | P | Deliver device trust bootstrap, protected key storage and in-app booking, entitlement, assignment renewal and revocation. Verify authenticated IPC under rotation and session changes. |
+| W04 | P | Complete interface, DNS, sleep, resume and crash restoration. Verify no stale filters, routes, workers or state after shutdown, reboot, repair and uninstall. |
+| W05 | N | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
+| W06 | P | Build signed installer, driver and application update workflows with downgrade protection, rollback and repair. Reconcile ROADMAP MSI acceptance with NSIS, test actual predecessor upgrades and document Wintun and WireGuardNT suitability. |
+
+<a id="d"></a>
+
+## Android
+
+Directive §§7, 15, 17 · 10 · M4 · M4-01…20 · A L
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| D01 | N | Complete game-scoped TCP forwarding with stream lifecycle, server-first traffic, backpressure and half-close. Prove excluded applications remain direct. |
+| D02 | P | Extend single-family UDP scope to mixed families, larger signed destination sets and multi-flow protection. Verify DNS, MTU, permissions and excluded traffic on the emulator. |
+| D03 | P | Automate remaining enrollment, certificate renewal, lost-key recovery and managed policy replacement safeguards. Verify tampered configuration and device removal fail safely. |
+| D04 | P | Complete handoff, Doze, background restrictions, process death and service restart recovery. Verify battery policy, notifications and permission changes without consent bypass. |
+| D05 | P | Finish signed distribution and update migration for supported Android versions and ABIs. Test install, upgrade, revoke and uninstall with disposable authorized signing fixtures. |
+
+<a id="b"></a>
+
+## Commercial backend and control plane
+
+Directive §§7, 19, 22 · 11 · M5C · M5C-01…03/07/08, M5-28…32 · L A
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| B01 | P | Complete public API lifecycle, authenticated ingress, schema migration and backward compatibility across HTTPS and gRPC. Qualify authorization boundaries for every actor and device. |
+| B02 | P | Complete subscription renewal, expiry, seat contention and session accounting from actual relay usage. Reconcile duplicate and delayed events, withdrawals, refunds and concurrent devices. |
+| B03 | N | Implement a provider-specific Iranian payment adapter and controlled callback verification. Use fixtures for duplicate, late, mismatched, reversal and reconciliation scenarios before requesting live access. |
+| B04 | P | Complete Toman billing, discount and referral lifecycles, recovery and account notifications. Test abuse, expiry, earning, reversal and user-visible receipts. |
+| B05 | P | Complete support queues and notification delivery across the player and operator surfaces. Test resolution, retries, delivery failures and access isolation. |
+
+<a id="i"></a>
+
+## AI Controller
+
+Directive §§14 · 12 · M5AI · M5AI-01…03, M3B-03 · L
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| I01 | P | Integrate trustworthy telemetry from routing, transport, ISP history, incidents, tunnel health, capacity and configuration drift. Reject missing, stale, conflicting and identifying data. |
+| I02 | P | Validate provider-neutral OpenAI-compatible, Anthropic, Gemini and local adapters against recorded schema, rate, timeout, malformed output and injection cases. Confirm deterministic operation offline. |
+| I03 | P | Expand bounded weight adjustments to reviewed routing, transport, incident, topology and capacity recommendations. Test confidence, operator authorization, cooldown, audit and rollback. |
+| I04 | N | Build a controlled action path for policy-approved quarantine and recovery where enabled. Enforce target allowlists and independent safety checks. Prove unavailable models cannot interrupt forwarding. |
+
+<a id="u"></a>
+
+## Premium experience
+
+Directive §§7, 18 · 13 · M6D · M6D-04, M2-18…21, M4-02/06/07/13 · D A L
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| U01 | P | Complete shared type, palette, spacing, iconography, component, hierarchy and interaction specifications, including the actual font choice. Verify light and dark themes and bilingual direction across surfaces. |
+| U02 | P | Finish the Windows dashboard, discovery, library, selection and one-click lifecycle for real approved titles. Cover onboarding, settings, empty, offline, loading, withdrawal and error states. |
+| U03 | P | Finish distinct mobile discovery, game and region selection, onboarding, support and account journeys. Check narrow, large, rotated and large-font screens. |
+| U04 | P | Bring live route exploration, network diagnostics, analytics, history and session reports to the supported surfaces. Label stale, missing, relay-only and game-level data accurately. |
+| U05 | P | Integrate subscriptions, device management, support and notifications with native navigation and consent boundaries. Verify returning users can resume interrupted tasks. |
+| U06 | P | Finish original licensed artwork, connection feedback, motion and route visualization. Decide optional maps, 3D and effects using measured value and budget. No synthetic performance claims. |
+| U07 | P | Qualify keyboard, focus, assistive technology, contrast, touch, RTL, responsive layouts and visual baselines. Resolve regressions across both themes. |
+| U08 | P | Implement adaptive quality, reduced motion, lightweight mode and rendering suspension during gameplay, background and minimization. Verify frame, CPU, GPU and memory budgets. |
+
+<a id="h"></a>
+
+## Admin and commercial web
+
+Directive §§18–19 · 14 · M6W · M6W-01/04, M6-18, M6O-01/02 · L M
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| H01 | P | Complete operator management of users, subscriptions, billing, referrals, support, devices and catalog publication. Verify granular permissions, reasons, version history and audit export. |
+| H02 | P | Combine desired and observed topology with server operations, tunnel and route health, capacity, traffic and ISP analytics. Verify stale reports and partial outages. |
+| H03 | P | Deliver actionable incident, recovery and AI status views with authorized controls, impact preview and reversible configuration changes. |
+| H04 | N | Deliver release management with staged targeting, version promotion, halt and rollback history. Verify separation of publishing authority. |
+| H05 | P | Finish the public commercial website distinct from signed-in controls. Verify bilingual product, pricing, supported games, download, support, privacy and purchase journeys end to end. |
+
+<a id="l"></a>
+
+## Native deployment
+
+Directive §§20–21, 26 · 15 · M6I · M6I-01…05, M6-23…26, M7-06/09 · L M K
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| L01 | P | Automate protected trust, TLS, administrator bootstrap, secret lifecycle, firewall and ingress configuration. Fail safely on invalid inputs and verify least privilege before activation. |
+| L02 | P | Automate all approved role dependencies and monitoring components from pinned binaries and packages. Exercise dedicated controller, platform, multiple relay roles and nodes without a source tree or Docker. |
+| L03 | P | Extend the installer matrix across roles for noninteractive setup, dry run, repeat install, validation logs, signature checks, repair, upgrade, automatic rollback, restart, interruption and safe removal. |
+| L04 | P | Qualify forward and backward database changes and full encrypted backup restoration on an isolated target. Prove state integrity, credential recovery and timed recovery after interruption. |
+| L05 | P | Qualify a whole staged topology from clean host to enrollment, assigned paths, authorized gameplay and withdrawal. Verify safe retry under partial deployment failure. |
+
+<a id="o"></a>
+
+## Observability
+
+Directive §§7, 19–21 · 15–16 · M6O · M6O-01/02, M6-19…23/25 · L M
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| O01 | N | Add OpenTelemetry and distributed traces with correlated structured events across client, control, relay and fleet operations. Test redaction, sampling and overhead. |
+| O02 | P | Complete retention, deletion, opt-in telemetry, cardinality limits, ingestion backpressure and service objectives. Load-test monitoring without player-identifying labels. |
+| O03 | P | Connect alerts to incident delivery, correlation, escalation and bounded recovery. Test missing data, stale credentials, notification failure and restoration. |
+
+<a id="x"></a>
+
+## Security and supply chain
+
+Directive §§6, 22–23 · 16 · M6S · M6S-01, SEC-2 · Q K
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| X01 | P | Resolve SEC-2 on the whole desktop dependency graph with compatible upstream fixes or replacements. Require both the full scan and target checks to pass without suppressed findings. |
+| X02 | P | Audit Rust unsafe code, native IPC, driver and JNI boundaries, credentials and privilege transitions. Test malformed, expired, replayed and unauthorized inputs and restrictive defaults. |
+| X03 | P | Complete resource ceilings, rate limits and security regression coverage under connection floods, slow consumers and repeated invalid sessions. Record leak and cleanup evidence. |
+| X04 | P | Finish license obligations, redistributable notices, complete binary and source SBOMs, provenance and independent verification for every distributable, including fonts and drivers. |
+| X05 | P | Complete secrets rotation, issuer compromise, signed configuration rollback protection and release key separation. Rehearse emergency revocation and recovery. |
+
+<a id="v"></a>
+
+## Lab, CI and performance
+
+Directive §§23–27 · 5, 16 · M1B/M6Q · M1B-01, M6Q-01, M6-11, M7-08 · L W D A B K
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| V01 | P | Expand controlled impairments with seeded loss bursts, duplicates, reordering, congestion, limited bandwidth, asymmetric routing, NAT, MTU and DNS faults. Measure payload correctness against direct and single paths. |
+| V02 | P | Add coordinated multi-node fault scenarios spanning crashes, partitions, control loss, failed changes, certificate expiry, invalid enrollments, interface transitions and concurrent sessions. Measure recovery and route isolation. |
+| V03 | P | Expand property and fuzz coverage beyond snapshot inputs to framing, packet, catalog, driver, JNI, API and installer boundaries. Retain sanitized failing seeds and regression tests. |
+| V04 | P | Exercise supported protocol and platform matrices with independent interoperability checks and visual comparisons against approved baselines. Route runner limitations to reusable authorized staging tests. |
+| V05 | P | Define budgets and benchmark application startup against the proposed three seconds, tunnel setup, sustained packet processing, memory growth, power, latency tails, bandwidth, failover gaps and cleanup. Compare with a pinned version. |
+| V06 | P | Complete fast, integration and release test tiers with required job dependencies, reproducible toolchains, matrix coverage, cache controls, efficient triggers, failure reporting and retained evidence. |
+
+<a id="z"></a>
+
+## Release engineering
+
+Directive §§23, 31–34 · 16 · M7 · M7-01…17 · K H Q
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| Z01 | P | Produce a single traceable release-candidate set including all supported binaries, installer helpers, update and rollback, web assets, templates, migration and service definitions. Recheck checksums and provenance against one release tree. |
+| Z02 | P | Complete operator and player guides, infrastructure sizing, deployment, troubleshooting, security, incident, rollback and limitation documents. Exercise them from the packaged kit. |
+| Z03 | P | Run complete hosted release qualification with no required failures or known blocking defects. Record exact revisions, platform results, artifacts and any unavoidable external-only checks. |
+
+<a id="e"></a>
+
+## External validation and release
+
+Directive §§1, 12–22, 25–27, 31–34 · After relevant engineering gates · RELEASE_GATES.md · Owner
+
+| ID | State | Deliverable and acceptance |
+|---|---|---|
+| E01 | E | Supply approved signing identities and access through protected channels. Validate Windows driver and installer signing, update trust and Android distribution signatures on the actual candidate. |
+| E02 | E | Authorize representative Windows 10 and 11 hardware and supported game accounts. Verify signed driver, anti-cheat compatibility, multiple logons, sleep, upgrades, recovery, unrelated traffic and full removal. |
+| E03 | E | Provide representative physical Android devices and network access. Verify OEM restrictions, hardware-backed key behavior, managed delivery, consent, Wi-Fi and cellular handoff, notifications, battery and data. |
+| E04 | E | Approve a staging fleet, domains, CA and private management access. Prove real path diversity, capacity, enrollment, rotation, multi-region failure recovery, monitored deployment and disaster restoration. |
+| E05 | E | Authorize consenting Iranian fixed, regional and mobile ISP trials across worldwide game regions. Collect matched direct and routed evidence by time, title and carrier. Validate privacy, continuity and overhead. |
+| E06 | E | Supply a legitimate Iranian provider sandbox and merchant authorization. Verify settlement, delayed callbacks, reversal, reconciliation and eventual production onboarding privately. |
+| E07 | E | Arrange independent security, privacy, license and redistribution review. Close resulting findings and approve data handling, third-party assets and any external model processing. |
+| E08 | E | Approve the final tested release, publication, staging-to-production rollout, spend limits, on-call ownership, canary and rollback criteria. Verify signed artifacts again before promotion. |
