@@ -79,6 +79,7 @@ func revokeDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,fingerprint
 	if _, err := tx.ExecContext(ctx, "UPDATE rx_leases SET expires=now() WHERE device=$1 AND expires>now()", key); err != nil {
 		return err
 	}
+    if _,err:=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE device=$1",key);err!=nil{return err}
 	return audit(ctx, tx, actor, subject, "device_revoked")
 }
 

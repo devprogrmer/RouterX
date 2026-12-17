@@ -14,6 +14,7 @@ probe = 'net.routerx.probe'
 root = pathlib.Path(tempfile.mkdtemp())
 server = root / 'server'
 client = root / 'client'
+personal = sys.argv[1:] == ['personal']
 dual = sys.argv[1:] == ['dual']
 servers = [server,root/'secondary'] if dual else [server]
 v6 = sys.argv[1:] == ['v6']
@@ -50,6 +51,8 @@ def screen(label, package, click=False):
                 adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
             return
         time.sleep(.3)
+    if personal:
+        raise RuntimeError(f"Missing {label}, activity packages: {sorted({n.get('package','') for n in nodes})}")
     raise RuntimeError(f"Missing {label}, screen entries: {[(n.get('package'),n.get('text'),n.get('resource-id')) for n in nodes if n.get('text')][:16]}")
 
 def sign(name,body):
@@ -91,10 +94,10 @@ def provision():
         '-CA',root/'client.crt','-CAkey',root/'client.key','-CAcreateserial','-days','1',
         '-extfile',client/'ext','-outform','DER','-out',client/'leaf.der')
     print('Issued a test certificate for a phone-generated Keystore public key',flush=True)
-    if dual:
+    if dual or personal:
         from paid import Platform
-        platform=Platform(root,signer,public)
-        inputs=['fixture.json']
+        platform=Platform(root,signer,public,personal)
+        inputs=[] if personal else ['fixture.json']
     else:
         expiry=int(time.time())+270
         peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
@@ -239,11 +242,70 @@ def wait_closed():
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
-if v6 or dual:
+if v6 or dual or personal:
     for package in [probe,probe+'.other',app]:
         adb('uninstall',package)
 print("Qualifying per-app UDP",family,len(servers),flush=True)
 provision()
+if personal:
+    path='/sdcard/Download/routerx-phone.json'
+    run('adb','push',root/'routerx-phone.json',path)
+    adb('shell','am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file://'+path)
+    start(app,'.MainActivity')
+    screen('English',[app],True)
+    screen('Add this phone',[app],True)
+    screen('Select file',[app],True)
+    picker=['com.google.android.documentsui','com.android.documentsui']
+    try:
+        screen('routerx-phone.json',picker,True)
+    except RuntimeError:
+        adb('shell','input','keyevent','KEYCODE_MENU')
+        screen('Downloads',picker,True)
+        screen('routerx-phone.json',picker,True)
+    screen('Change file',[app])
+    def submit(code):
+        for _ in range(10):
+            adb('shell','uiautomator','dump','/sdcard/routerx-view.xml')
+            nodes=ET.fromstring(adb('exec-out','cat','/sdcard/routerx-view.xml')).iter('node')
+            fields=[n.attrib for n in nodes if n.get('class')=='android.widget.EditText' and n.get('package')==app]
+            if len(fields)==1:
+                break
+        else:
+            raise RuntimeError('Missing phone code field')
+        l,t,r,b=map(int,re.findall(r'\d+',fields[0]['bounds']))
+        adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
+        adb('shell','-T',data=('input text '+code+'\n').encode())
+        time.sleep(.5)
+        if 'mInputShown=true' in adb('shell','dumpsys','input_method'):
+            adb('shell','input','keyevent','KEYCODE_BACK')
+        screen('Verify phone',[app],True)
+    submit(('0' if platform.code[0]!='0' else '1')+platform.code[1:])
+    screen('Check the file, verification code and expiry.',[app])
+    if 'personal' in adb('shell','run-as',app,'ls','files').splitlines():
+        raise RuntimeError('Wrong code installed profile')
+    submit(platform.code)
+    screen('Choose game',[app])
+    adb('shell','am','force-stop',app)
+    start(app,'.MainActivity')
+    screen('Choose game',[app],True)
+    screen('match · ci',[app],True)
+    screen('Reserve seat',[app],True)
+    screen(probe,[app])
+    if 'personal' not in adb('shell','run-as',app,'ls','files').splitlines():
+        raise RuntimeError('No personal profile after restart')
+    try:
+        platform.request('phone-setup',dict(Device=platform.device),platform.approval)
+    except RuntimeError as err:
+        if str(err)!='phone-setup returned 403':
+            raise
+    else:
+        raise RuntimeError('Setup retained after booking')
+    platform.collect()
+    screen('Release seat',[app],True)
+    screen('Confirm release',[app],True)
+    screen('No game session is assigned to this device.',[app])
+    print('Personal phone picker, wrong code rejection, Keystore restart, booking, retirement and release verified',flush=True)
+    sys.exit(0)
 if dual:
     # Observe a real device-owned release before starting either relay.
     # A new admission on the same single-seat plan must succeed.

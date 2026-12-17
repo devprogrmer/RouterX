@@ -102,3 +102,6 @@ td input{min-width:128px}
 .changeStats span{color:var(--dim);font-size:14px}
 .changeStats strong{display:block;color:var(--accent);font-size:28px}
 .catalogUpload input::file-selector-button{font:inherit;border:1px solid #37526a;border-radius:8px;cursor:pointer;background:#152838;color:var(--ink);padding:4px 12px;margin-inline-end:12px}
+.pairing{margin-block:18px;padding:20px;border:1px solid #337071;border-radius:16px;background:linear-gradient(112deg,#112c31,#0e162a)}
+.pairing code{display:block;color:var(--accent);font:600 clamp(14px,2vw,20px)/1.8 monospace;user-select:all;overflow-wrap:anywhere;letter-spacing:.04em}
+.pairing p{color:var(--dim);margin-block:8px 14px;max-width:70ch}

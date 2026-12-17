@@ -10,6 +10,8 @@ import (
     "crypto/x509"
     "crypto/x509/pkix"
     "encoding/json"
+    "encoding/hex"
+    "database/sql"
     "encoding/pem"
     "math/big"
     "os"
@@ -84,6 +86,7 @@ func TestManagedPhoneEnrollment(t *testing.T) {
     s.issuer.delivery=map[[32]byte]catalog.Request{id:q}
     attempt(false)
     s.issuer.delivery=nil
+    input["Personal"]=true
     result:=attempt(true)
     var fields map[string][]byte
     must(t,json.Unmarshal(result,&fields))
@@ -97,4 +100,46 @@ func TestManagedPhoneEnrollment(t *testing.T) {
         JOIN rx_accounts p ON e.subject=p.id WHERE e.kind='operator_enrolled_phone'
         AND a.handle=$1 AND p.handle=$2`,op,player).Scan(&count))
     if count!=1{t.Fatal("operator audit mismatch")}
+
+    other:=register("other-phone")
+    get:=func(session,ref string,ok bool)[]byte{
+        t.Helper()
+        var raw []byte
+        e:=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+            out,e:=s.execute(ctx,tx,a,"phone-setup",request{Device:ref},session)
+            if e!=nil{return e}
+            raw,e=json.Marshal(out)
+            return e
+        })
+        if (e==nil)!=ok || (len(raw)!=0)!=ok{t.Fatal("unexpected setup access")}
+        return raw
+    }
+    ref:=hex.EncodeToString(id[:])
+    get(other,ref,false)
+    get(admin,ref,false)
+    get(playerSession,token(),false)
+    var download struct{File []byte; Code string}
+    must(t,json.Unmarshal(get(playerSession,ref,true),&download))
+    sum:=sha256.Sum256(download.File)
+    var envelope struct{Expires int64;Profile json.RawMessage}
+    must(t,json.Unmarshal(download.File,&envelope))
+    if download.Code!=hex.EncodeToString(sum[:16]) || !bytes.Equal(envelope.Profile,result) ||
+        envelope.Expires>root.NotAfter.Unix() || envelope.Expires<=now.Unix(){t.Fatal("wrong personal file")}
+    must(t,s.authorized(ctx,playerSession,false,func(tx *sql.Tx,a account)error{
+        data,e:=snapshot(ctx,tx,a.ID,false)
+        if e!=nil{return e}
+        raw:=data["devices"]
+        if !bytes.Contains(raw,[]byte(`"setup_ready":true`)) || bytes.Contains(raw,[]byte(download.Code)) ||
+            bytes.Contains(raw,[]byte(name)){t.Fatal("unexpected setup projection")}
+        return nil
+    }))
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_setup SET expires=now() WHERE device=$1",id[:]);must(t,err)
+    get(playerSession,ref,false)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_setup SET expires=now()+interval '1 minute' WHERE device=$1",id[:]);must(t,err)
+    must(t,s.authorized(ctx,playerSession,false,func(tx *sql.Tx,a account)error{
+        return device(ctx,tx,a,ref,true)
+    }))
+    get(playerSession,ref,false)
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_phone_setup WHERE device=$1",id[:]).Scan(&count))
+    if count!=0{t.Fatal("revocation retained setup")}
 }

@@ -76,7 +76,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -170,7 +170,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return true, err
 	case "me":
 		return a, nil
-	case "allow-mobile-start","cancel-mobile-start":
+	case "phone-setup":
+        return phoneSetup(ctx,tx,a,p.Device)
+    case "allow-mobile-start","cancel-mobile-start":
         return true,mobilePermission(ctx,tx,a,p.Device,raw,op=="allow-mobile-start")
     case "end-play":
         return true,endPlay(ctx,tx,a,p,false)
@@ -268,7 +270,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
     ORDER BY l.expires,l.id LIMIT 100`,
   "incidents": "SELECT id,revision,en,fa,updated FROM (SELECT DISTINCT ON(id) id,revision,en,fa,updated FROM rx_incidents ORDER BY id,revision DESC) latest WHERE revision<3 OR updated>now()-interval '7 days' ORDER BY revision=3, updated DESC LIMIT 50",
 		"plans":   "SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
-		"devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
+		"devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",

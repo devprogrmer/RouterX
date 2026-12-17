@@ -52,6 +52,7 @@ class MainActivity : ComponentActivity() {
             var choosing by remember { mutableStateOf(false) }
             var pending by remember { mutableStateOf<GameChoice?>(null) }
             var bookingFailed by remember { mutableStateOf(false) }
+            var pairing by remember { mutableStateOf(false) }
             var exportFailed by remember { mutableStateOf(false) }
             val exportDevice = rememberLauncherForActivityResult(
                 ActivityResultContracts.CreateDocument("application/octet-stream")
@@ -102,6 +103,10 @@ class MainActivity : ComponentActivity() {
                         surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
                 MaterialTheme(colorScheme=colors) {
                     val choice=pending
+                    if (pairing && !running && !syncing) PhoneSetup(fa) { success ->
+                        pairing = false
+                        if (success) refresh++
+                    }
                     if (choosing && !syncing && !running && games.isNotEmpty()) {
                         AlertDialog(
                             onDismissRequest={choosing=false},
@@ -187,6 +192,12 @@ class MainActivity : ComponentActivity() {
                             }
                             RouteCard(phase,game,fa)
                             Measurements(fa)
+                            val unconfigured = !running && !syncing && game == null &&
+                                !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
+                            if (unconfigured) Button(onClick={ pairing=true },
+                                modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) {
+                                Text(tr("افزودن گوشی","Add this phone"))
+                            }
                             if (running || syncStatus!=0) Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
@@ -206,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                     Text(tr("آزادسازی ظرفیت","Release seat"))
                                 }
                             }
-                            if (!running && !syncing && game == null && !java.io.File(applicationContext.gameHome(),"leaf.der").exists()) {
+                            if (unconfigured) {
                                 OutlinedButton(onClick={ exportDevice.launch("routerx-device.spki") },
                                     modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
                                     Text(tr("ذخیره کلید عمومی دستگاه","Save device public key"))

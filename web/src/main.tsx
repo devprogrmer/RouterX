@@ -58,6 +58,16 @@ function App(){
  const [data,setData]=useState<Data>({})
  const [busy,working]=useState(true)
  const [message,notify]=useState('')
+ const [setup,setSetup]=useState<{code:string,device:string}>()
+ useEffect(()=>{
+   if(!setup)return
+   if(tab!=='devices'||!account||!data.devices?.some(r=>r.fingerprint===setup.device&&r.setup_ready&&!r.revoked)){
+     setSetup(undefined)
+     return
+   }
+   const timer=window.setTimeout(()=>setSetup(undefined),120000)
+   return ()=>window.clearTimeout(timer)
+ },[setup,account,tab,data.devices])
  const [recovery,show]=useState('')
  const [query,filter]=useState('')
  const [editing,edit]=useState<Row>()
@@ -151,9 +161,23 @@ function App(){
  useEffect(()=>{load(true).catch(e=>{if(e.message!=='403')notify(t('ارتباط برقرار نشد','Service unreachable'))}).finally(()=>working(false))},[])
  async function action(op:string,p:Input={},form?:HTMLFormElement){
    if(busy)return
-   working(true);notify('')
+   working(true);notify('');setSetup(undefined)
    try{
      const result=await api(op,p)
+     if(op==='phone-setup'){
+       if(!/^[a-f0-9]{32}$/.test(result.Code)||typeof result.File!=='string'||result.File.length>87384)throw Error('invalid')
+       const bytes=Uint8Array.from(atob(result.File),c=>c.charCodeAt(0))
+       const link=document.createElement('a')
+       const url=URL.createObjectURL(new Blob([bytes],{type:'application/json'}))
+       link.href=url
+       link.download='routerx-phone.json'
+       document.body.appendChild(link)
+       link.click()
+       link.remove()
+       window.setTimeout(()=>URL.revokeObjectURL(url),10000)
+       setSetup({code:result.Code,device:String(p.Device)})
+       return
+     }
      form?.reset()
      edit(undefined)
      if(op==='logout'){setPlayerClock(undefined);setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
@@ -181,7 +205,7 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
- const keys=Object.keys(rows[0]||{}).filter(k=>k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
@@ -216,6 +240,9 @@ function App(){
    }}>{t('توقف تمدید','Stop renewal')}</button>
    if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
    if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <>
+    {!admin&&row.setup_ready===true&&<button disabled={busy} onClick={()=>void action('phone-setup',{Device:row.fingerprint})}>
+     {t('دریافت فایل اتصال','Download phone setup')}
+    </button>}
     {!admin&&account&&paid&&(
       row.start_until?
       <button disabled={busy} onClick={()=>void action('cancel-mobile-start',{Device:row.fingerprint})}>{t('لغو مجوز شروع','Cancel approval')}</button>:
@@ -262,6 +289,13 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==="devices"&&!admin&&setup&&<aside className="pairing" role="region" aria-live="polite" aria-label={t('اتصال گوشی','Phone setup')}>
+   <strong>{t('کد تأیید گوشی','Phone verification code')}</strong>
+   <code dir="ltr">{setup.code}</code>
+   <p>{t('در برنامه «افزودن گوشی» را بزنید و فایل routerx-phone.json را باز کنید. فقط کد همین صفحه را وارد کنید. پس از اتصال، فایل را حذف کنید.',
+     'In RouterX, choose Add this phone and open routerx-phone.json. Enter only the code on this page. Delete the file after setup.')}</p>
+   <button onClick={()=>setSetup(undefined)}>{t('پنهان کردن کد','Hide code')}</button>
+ </aside>}
  {tab==="devices"&&!admin&&<p>{t('فقط دستگاه اندرویدی خود را تأیید کنید. برای رزرو، بازی نصب‌شده و مسیر سازگار لازم است.','Approve only your own Android device. Booking requires an installed game with a matching route.')}</p>}
  {tab==="reservations"&&<p>{t('این فهرست جایگاه‌های رزروشده را در زمان آخرین به‌روزرسانی نشان می‌دهد. تخصیص رله نشانهٔ جریان ترافیک نیست. آزاد کردن جایگاه دستگاه را حذف نمی‌کند. رلهٔ آفلاین ممکن است تا انقضا فعال بماند.','Seats reserved at the last refresh. Relay assignments do not confirm active traffic. Freeing a seat keeps the device registered. An offline relay may continue until expiry.')}</p>}
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}

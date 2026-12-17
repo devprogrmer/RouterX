@@ -74,3 +74,9 @@ CREATE TABLE IF NOT EXISTS rx_mobile_starts (
  expires timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rx_start_session ON rx_mobile_starts(session_digest);
+CREATE TABLE IF NOT EXISTS rx_phone_setup (
+ device bytea PRIMARY KEY REFERENCES rx_devices(fingerprint) ON DELETE CASCADE,
+ payload bytea NOT NULL CHECK(octet_length(payload) BETWEEN 1 AND 65536),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_phone_setup_expiry ON rx_phone_setup(expires);

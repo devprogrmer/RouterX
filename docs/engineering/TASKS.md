@@ -155,3 +155,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M7-16 verify the packaged Keystore signing bridge and debug fixture separation against the actual Android artifacts, reject known enrollment files, retain engineering evidence for the current builds.
 - M4-18 passed 49936627281 with attached native enrollment and 49936627273 with the installed supervisor. Physical managed policy delivery, consumer enrollment and hardware-backed key verification remain open.
 - M7-16 passed 49939247653. Hosted archive comparison 49939628260 matched the originating download. Repeat automatically for new evidence commits.
+- M4-19 add personal Android enrollment with provider issuance, time-limited player-only configuration retrieval, certificate binding, managed policy isolation and hosted Android and platform checks.

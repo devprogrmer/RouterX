@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 class Platform:
-    def __init__(self, root, signer, public):
+    def __init__(self, root, signer, public, personal=False):
         if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('GITHUB_ACTIONS') != 'true':
             raise RuntimeError('Hosted emulator required')
         os.umask(0o077)
@@ -28,7 +28,8 @@ class Platform:
         self.selector = dict(Game='match', Region='ci', Application=signer, Category='gameplay', Transport='udp')
         for leaf in ('leaf.pem', 'key.pem', 'trust.der'):
             shutil.copyfile(root/'server'/leaf, self.dir/leaf)
-        (self.dir/'database').write_text('host=/var/run/postgresql dbname=rx_android sslmode=disable')
+        db = 'rx_personal' if personal else 'rx_android'
+        (self.dir/'database').write_text(f'host=/var/run/postgresql dbname={db} sslmode=disable')
         self.run(self.bin, 'migrate', self.dir)
         password = secrets.token_hex(32)
         self.run(self.bin, 'bootstrap', self.dir, data=f'operator\n{password}\n'.encode())
@@ -51,7 +52,7 @@ class Platform:
         self.request('register', player)
         session = self.request('login', player)
         encode=lambda raw: base64.b64encode(raw).decode()
-        enrollment=dict(Session=admin.split('=',1)[1],Player=player['Name'],Address='10.0.2.2:39502',
+        enrollment=dict(Session=admin.split('=',1)[1],Personal=personal,Player=player['Name'],Address='10.0.2.2:39502',
                         Name='relay.routerx.test',Certificate=encode((root/'client/leaf.der').read_bytes()),
                         Public=encode(public),PlatformCA=encode((root/'client/trust.der').read_bytes()),
                         RelayCA=encode((root/'client/trust.der').read_bytes()))
@@ -68,7 +69,16 @@ class Platform:
         enroll(enrollment)
         if set(json.loads(policy))!={'leaf.der','trust.der','authority.pub','catalog.pub','platform.addr','platform.name','platform-ca.der'}:
             raise RuntimeError('Unexpected policy')
-        (root/'client/fixture.json').write_bytes(policy)
+        if personal:
+            self.device = hashlib.sha256((root/'client/leaf.der').read_bytes()).hexdigest()
+            setup = self.request('phone-setup',dict(Device=self.device),session)
+            payload = base64.b64decode(setup['File'],validate=True)
+            self.code = setup['Code']
+            if hashlib.sha256(payload).hexdigest()[:32]!=self.code or json.loads(payload)['Profile']!=json.loads(policy):
+                raise RuntimeError('Invalid player download')
+            (root/'routerx-phone.json').write_bytes(payload)
+        else:
+            (root/'client/fixture.json').write_bytes(policy)
         print('Native enrollment rejected unauthorized, wrong-host, wrong-key and replayed enrollment',flush=True)
         self.order = self.request('order', dict(Plan='standard'), session)['order']
         self.settle('paid')

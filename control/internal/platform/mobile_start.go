@@ -133,6 +133,7 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
             err=tx.QueryRowContext(ctx,`DELETE FROM rx_mobile_starts WHERE device=$1 AND nonce=$2
                 AND expires>clock_timestamp() RETURNING nonce`,peer[:],nonce).Scan(&nonce)
             if err!=nil {return err}
+            if _,err=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE device=$1",peer[:]);err!=nil{return err}
             return audit(ctx,tx,a.ID,a.ID,"mobile_start_used")
         }
         return denied

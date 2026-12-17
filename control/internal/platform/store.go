@@ -211,6 +211,8 @@ func (s *Store) recover(ctx context.Context, name, code, password string) (strin
 		if _, err := tx.ExecContext(ctx, "UPDATE rx_devices SET revoked=true WHERE account=$1", id); err != nil {
 			return err
 		}
+        if _,err:=tx.ExecContext(ctx,`DELETE FROM rx_phone_setup WHERE device IN
+            (SELECT fingerprint FROM rx_devices WHERE account=$1)`,id);err!=nil{return err}
 		return audit(ctx, tx, id, id, "recovered")
 	})
 	if err != nil {
@@ -243,7 +245,3 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 		return fn(tx, a)
 	})
 }
-
-
-
-

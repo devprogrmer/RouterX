@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-import {randomBytes,generateKeyPairSync,sign} from 'node:crypto'
+import {createHash,randomBytes,generateKeyPairSync,sign} from 'node:crypto'
 import {writeFileSync,readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {join} from 'node:path'
@@ -186,6 +186,26 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByRole('status')).toContainText('Seat released')
  await expect(page.getByRole('button',{name:'Free seat'})).toHaveCount(0)
  await click('Devices')
+ await expect(page.getByRole('button',{name:'Download phone setup'})).toHaveCount(0)
+ // The native enrollment test verifies issuance. Here stage only a disposable
+ // payload to exercise authenticated retrieval and the exact downloaded bytes.
+ const envelope=Buffer.from(JSON.stringify({Expires:1,Profile:{}}))
+ execFileSync('psql',['-d','routerx_portal','-v','ON_ERROR_STOP=1','-c',
+   `INSERT INTO rx_phone_setup(device,payload,expires)
+    SELECT fingerprint,decode('${envelope.toString('hex')}','hex'),now()+interval '1 hour'
+    FROM rx_devices WHERE account=(SELECT id FROM rx_accounts WHERE handle='player_01') AND NOT revoked`])
+ await click('Refresh')
+ const download=page.waitForEvent('download')
+ await click('Download phone setup')
+ const file=await download
+ expect(file.suggestedFilename()).toBe('routerx-phone.json')
+ expect(readFileSync(await file.path())).toEqual(envelope)
+ await expect(page.locator('.pairing code')).toHaveText(createHash('sha256').update(envelope).digest('hex').slice(0,32))
+ await click('فارسی')
+ await expect(page.getByRole('button',{name:'دریافت فایل اتصال'})).toBeVisible()
+ await click('پنهان کردن کد')
+ await expect(page.locator('.pairing code')).toHaveCount(0)
+ await click('English')
  page.once('dialog',dialog=>dialog.dismiss())
  await click('Approve Android start')
  await expect(page.getByRole('button',{name:'Cancel approval'})).toHaveCount(0)

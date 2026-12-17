@@ -9,6 +9,7 @@ import (
     "crypto/sha256"
     "crypto/x509"
     "database/sql"
+    "encoding/hex"
     "encoding/json"
     "encoding/pem"
     "net/netip"
@@ -23,6 +24,7 @@ import (
 func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,error) {
     var input struct {
         Session, Player, Address, Name string
+        Personal bool
         Certificate, Public, PlatformCA, RelayCA []byte
     }
     reader:=json.NewDecoder(bytes.NewReader(body))
@@ -78,7 +80,18 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         var player account
         if err:=tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE handle=$1
             AND role='player' AND NOT blocked FOR UPDATE`,input.Player).Scan(&player.ID);err!=nil{return denied}
-        return registerDevice(ctx,tx,admin.ID,player.ID,id[:],"operator_enrolled_phone")
+        if e:=registerDevice(ctx,tx,admin.ID,player.ID,id[:],"operator_enrolled_phone");e!=nil{return e}
+        if !input.Personal{return nil}
+        if _,e:=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE expires<=clock_timestamp()");e!=nil{return e}
+        deadline:=min(time.Now().Add(24*time.Hour).Unix(),leaf.NotAfter.Unix())
+        payload,e:=json.Marshal(struct{
+            Expires int64
+            Profile json.RawMessage
+        }{deadline,policy})
+        if e!=nil{return e}
+        _,e=tx.ExecContext(ctx,`INSERT INTO rx_phone_setup(device,payload,expires) VALUES($1,$2,$3)`,
+            id[:],payload,time.Unix(deadline,0))
+        return e
     })
     if err!=nil{return nil,denied}
     return policy,nil
@@ -91,4 +104,23 @@ func validPhoneHost(raw []byte,name string,roots *x509.CertPool)bool{
     if e!=nil{return false}
     _,e=cert.Verify(x509.VerifyOptions{DNSName:name,Roots:roots})
     return e==nil
+}
+
+// Only the enrolled player can request the public configuration. No setup
+// file, enrollment code or infrastructure value is included in a snapshot.
+func phoneSetup(ctx context.Context,tx *sql.Tx,a account,device string)(any,error){
+    id,err:=deliveryID(device)
+    if err!=nil || a.Role!="player"{return nil,denied}
+    var payload []byte
+    err=tx.QueryRowContext(ctx,`SELECT p.payload FROM rx_phone_setup p
+        JOIN rx_devices d ON d.fingerprint=p.device
+        WHERE p.device=$1 AND d.account=$2 AND NOT d.revoked
+        AND p.expires>clock_timestamp() FOR SHARE OF p`,id[:],a.ID).Scan(&payload)
+    if err!=nil{return nil,denied}
+    if err=audit(ctx,tx,a.ID,a.ID,"phone_setup_downloaded");err!=nil{return nil,err}
+    sum:=sha256.Sum256(payload)
+    return struct{
+        File []byte
+        Code string
+    }{payload,hex.EncodeToString(sum[:16])},nil
 }
