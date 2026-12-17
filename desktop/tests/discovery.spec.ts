@@ -236,3 +236,23 @@ test('relay explorer keeps the selected path distinct from service availability'
  await expect(rtl).toHaveCount(0)
  await expect(page.getByRole('button',{name:'قطع اتصال'})).toBeEnabled()
 })
+test('only the ready signal retries when the native window is temporarily unavailable', async({page})=>{
+  await page.addInitScript(()=>{
+    localStorage.auto='off'
+    localStorage.language='en'
+    const commands:string[]=[]
+    Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+      commands.push(cmd)
+      document.documentElement.dataset.commands=commands.join(',')
+      if(cmd==='discovery')return 'idle'
+      if(cmd==='interface_ready' && commands.filter(v=>v===cmd).length===3)return
+      throw Error('native window unavailable')
+    }}})
+  })
+  await page.goto('/')
+  const expected='discovery,interface_ready,interface_ready,interface_ready'
+  await expect(page.locator('html')).toHaveAttribute('data-commands',expected)
+  await page.getByText('فارسی',{exact:true}).first().click()
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl')
+  await expect(page.locator('html')).toHaveAttribute('data-commands',expected)
+})

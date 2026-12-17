@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/devprogrmer/RouterX/control/internal/actuator"
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
 )
 
@@ -44,7 +45,7 @@ func inspectLink(ctx context.Context,proof []byte,now time.Time) string {
 	var lease fabric.WireLease
 	// Pull has authenticated the complete proof before this read-only check.
 	if len(proof)<=64 || json.Unmarshal(proof[:len(proof)-64],&lease)!=nil || lease.Expires<=now.Unix(){return ""}
-	if device.MTU!=1320{return "mismatch"}
+	if device.MTU!=actuator.ExpectedSize(ctx,lease){return "mismatch"}
 	key,e:=exec.CommandContext(ctx,"/usr/bin/wg","show","rxwg0","public-key").Output()
 	if e!=nil{return ""}
 	if strings.TrimSpace(string(key))!=base64.StdEncoding.EncodeToString(lease.LocalKey[:]){return "mismatch"}

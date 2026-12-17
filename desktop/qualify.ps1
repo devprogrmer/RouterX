@@ -103,15 +103,27 @@ for ($i=0; $i -lt 50; $i++){
 }
 if ($i -eq 50) {throw "Service report missing after restart"}
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
+$startup=[Diagnostics.Stopwatch]::StartNew()
 $client=Start-Process $exe -PassThru -WindowStyle Normal
 try {
-    for ($i=0; $i -lt 50; $i++){
-        Start-Sleep -Milliseconds 400
-        $client.Refresh()
-        if ($client.HasExited) {throw 'Exited early'}
-        if ($client.MainWindowTitle -eq 'RouterX') {break}
+    $observed='none'
+    $ready=$false
+    while ($startup.ElapsedMilliseconds -lt 20000) {
+        if ($client.HasExited) {throw "Exited during startup with code $($client.ExitCode)"}
+        $window=Get-Process -Id $client.Id -ErrorAction Stop
+        $phase=if (!$window.MainWindowHandle) {'no window'}
+               elseif ($window.MainWindowTitle -ceq 'RouterX · Loading') {'loading'}
+               elseif ($window.MainWindowTitle -ceq 'RouterX') {'ready'}
+               else {'unexpected title'}
+        if ($phase -ne $observed) {
+            Write-Host "Desktop startup $phase at $($startup.ElapsedMilliseconds) ms"
+            $observed=$phase
+        }
+        if ($phase -eq 'ready' -and $startup.ElapsedMilliseconds -lt 20000) {$ready=$true;break}
+        Start-Sleep -Milliseconds 200
     }
-    if ($client.MainWindowTitle -ne 'RouterX') {throw 'Window missing'}
+    if (!$ready) {throw "Desktop missed readiness deadline ($observed)"}
+    $client.Refresh()
     Write-Host 'React and native IPC ready'
     powershell.exe -NoProfile -File ./installed-controls.ps1 -ClientId $client.Id
     if ($LASTEXITCODE) {throw 'Installed control flow failed'}

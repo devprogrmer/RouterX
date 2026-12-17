@@ -89,6 +89,7 @@ func Run(dir string,assignment io.Reader)(err error){
    "allowed-ips",w.Remote.String()+prefix,"endpoint",w.Underlay.String(),"persistent-keepalive","20")
  }
  if err=run("","/usr/bin/wg",config...);err!=nil{return err}
+ paths:=observePaths(ctx,leases)
  until:=time.Unix(lease.Expires,0)
  ttl:=int(time.Until(until)/time.Second)
  if ttl<1{return fabric.Invalid}
@@ -101,16 +102,19 @@ add element inet routerx_wg ports { %d timeout %ds }
 add chain inet routerx_wg input { type filter hook input priority -10; policy accept; }
 add chain inet routerx_wg output { type filter hook output priority -10; policy accept; }
 add chain inet routerx_wg forward { type filter hook forward priority -10; policy accept; }
-%sadd rule inet routerx_wg input iifname "rxwg0" drop
+add chain inet routerx_wg path
+add rule inet routerx_wg input iifname "rxwg0" jump path
+add rule inet routerx_wg output oifname "rxwg0" jump path
+%s%sadd rule inet routerx_wg input iifname "rxwg0" drop
 add rule inet routerx_wg input %s daddr %s drop
 add rule inet routerx_wg output oifname "rxwg0" drop
 add rule inet routerx_wg forward iifname "rxwg0" drop
 add rule inet routerx_wg forward oifname "rxwg0" drop
-`,lease.Port,ttl,peerRules(leases,family,in,out),family,lease.Local)
+`,lease.Port,ttl,paths.blocked,peerRules(leases,family,in,out),family,lease.Local)
  if err=run(rules,nft,"-f","-");err!=nil{return err}
  table=true
  if err=run("",ip,"addr","add",lease.Local.String()+prefix,"dev",dev);err!=nil{return err}
- if err=run("",ip,"link","set",dev,"mtu","1320","up");err!=nil{return err}
+ if err=run("",ip,"link","set",dev,"mtu",strconv.Itoa(paths.mtu),"up");err!=nil{return err}
  for _,w:=range leases {
   if err=run("",ip,"route","add",w.Remote.String()+prefix,"dev",dev,"src",lease.Local.String());err!=nil{return err}
  }
@@ -141,10 +145,24 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  log.Print("restricted WireGuard lease extended in place")
  case <-scan.C:
  device,e:=net.InterfaceByName(dev)
- if e!=nil || device.Flags&net.FlagUp==0 || device.MTU!=1320{
+ if e!=nil || device.Flags&net.FlagUp==0 || device.MTU!=paths.mtu{
  log.Print("owned link drift, relinquishing assignment")
  return nil
  }
+ next:=observePaths(ctx,leases)
+ if ctx.Err()!=nil{return nil}
+ // Reduce the common MTU before lifting a peer block. Apply both
+ // directions of a changed fence in a single nft transaction.
+ if next.mtu < paths.mtu {
+   if err=run("",ip,"link","set",dev,"mtu",strconv.Itoa(next.mtu));err!=nil{return err}
+ }
+ if next.blocked!=paths.blocked{
+   if err=run("flush chain inet routerx_wg path\n"+next.blocked,nft,"-f","-");err!=nil{return err}
+ }
+ if next.mtu > paths.mtu {
+   if err=run("",ip,"link","set",dev,"mtu",strconv.Itoa(next.mtu));err!=nil{return err}
+ }
+ paths=next
  }
  }
 }

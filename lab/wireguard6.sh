@@ -36,8 +36,8 @@ with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as good, socket.socket(so
     denied.bind(("fd47:48::2",39101))
     Path(sys.argv[1]).touch()
     good.settimeout(6)
-    data, peer = good.recvfrom(128)
-    if data != b"approved" or peer[0] != "fd47:48::1":
+    data, peer = good.recvfrom(1280)
+    if data != b"approved"*154 or peer[0] != "fd47:48::1":
         raise SystemExit("unexpected overlay sender")
     good.sendto(b"received", peer)
     if select.select([denied], [], [], .45)[0]:
@@ -51,7 +51,7 @@ import socket
 with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as sock:
     sock.bind(("fd47:48::1",0))
     sock.settimeout(5)
-    sock.sendto(b"approved",("fd47:48::2",39100))
+    sock.sendto(b"approved"*154,("fd47:48::2",39100))
     data, peer = sock.recvfrom(128)
     if data != b"received" or peer[:2] != ("fd47:48::2",39100):
         raise SystemExit("missing signed overlay reply")
@@ -103,6 +103,56 @@ for round in 1 2; do
   previous="$current"
   exchange "$round"
   if [[ "$round" == 1 ]]; then
+    # Keep one interface and lease through a smaller path, an unsupported
+    # path and recovery. The signed UDP payload fills a 1280-byte IPv6 packet.
+    index=$(sudo ip -n "$a" -o link show dev rxwg0 | cut -d: -f1)
+    await_size() {
+      for _ in {1..70}; do
+        if sudo ip -n "$a" -o link show dev rxwg0 | grep -q "^$index: .*mtu $1 "; then return 0; fi
+        sleep .1
+      done
+      return 1
+    }
+    sudo ip -n "$a" route add 10.46.0.2/32 dev ethx mtu 1340
+    await_size 1280
+    exchange reduced
+    sudo ip -n "$a" route replace 10.46.0.2/32 dev ethx mtu 1339
+    for _ in {1..70}; do
+      if sudo ip netns exec "$a" nft list chain inet routerx_wg path | grep -Fq 'daddr fd47:48::2 drop'; then break; fi
+      sleep .1
+    done
+    sudo ip netns exec "$a" nft list chain inet routerx_wg path | grep -Fq 'daddr fd47:48::2 drop'
+    sudo ip netns exec "$b" python3 - "$work/closed" <<'PY' &
+import socket, sys, pathlib, select
+with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as receiver:
+    receiver.bind(("fd47:48::2",39100))
+    pathlib.Path(sys.argv[1]).touch()
+    if select.select([receiver], [], [], 1.5)[0]:
+        raise SystemExit("game packet escaped across undersized path")
+PY
+    denied_pid=$!
+    for _ in {1..50}; do [[ -f "$work/closed" ]] && break; sleep .1; done
+    [[ -f "$work/closed" ]]
+    sudo ip netns exec "$a" python3 - <<'PY'
+import socket
+with socket.socket(socket.AF_INET6,socket.SOCK_DGRAM) as client:
+    client.bind(("fd47:48::1",0))
+    try:
+        client.sendto(b"blocked",("fd47:48::2",39100))
+    except PermissionError:
+        pass
+    else:
+        raise SystemExit("expected local deny")
+PY
+    wait "$denied_pid"
+    sudo ip -n "$a" route del 10.46.0.2/32 dev ethx
+    for _ in {1..70}; do
+      if ! sudo ip netns exec "$a" nft list chain inet routerx_wg path | grep -Fq 'daddr fd47:48::2 drop'; then break; fi
+      sleep .1
+    done
+    await_size 1320
+    exchange recovered
+    echo "WireGuard 1280-byte IPv6, below-minimum denial and in-place restoration passed"
     # Force authenticated endpoint roaming without changing either signed overlay.
     sudo ip -n "$a" addr del 10.46.0.1/24 dev ethx
     sudo ip -n "$a" addr add 10.46.0.9/24 dev ethx

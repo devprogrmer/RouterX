@@ -9,7 +9,7 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
+| [Core networking](#c) | 4 · M1A | 5 | 0 | 0 | 5 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
@@ -28,7 +28,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **74** | **10** | **8** | **92** |
+| **Total** | | **75** | **9** | **8** | **92** |
 
 **Engineering requires 84 packages. Production requires those 84 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
@@ -54,7 +54,7 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
-| C02 | N | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
+| C02 | P | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
 | C03 | P | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
 | C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
 | C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
@@ -346,3 +346,7 @@ X01 | 2026-12-17 | failure | a12ca35e0aaf00ddf393e6f1975e94c4d1f3b35d | assuranc
 T04 | 2026-12-17 | partial | 7826f0004951ae2ad8798d82bcfc931759f8abb8 | windows | 50119157664 | windows/service/qualify.ps1 | Signed Windows TCP timeout fallback, retained original stream, fresh QUIC recovery and paired revocation passed. Desktop 50119157360 also passed. Additional profile selection and measured budgets remain.
 X01 | 2026-12-17 | failure | 7826f0004951ae2ad8798d82bcfc931759f8abb8 | assurance | 50119157611 | .github/workflows/assurance.yml | Three desktop advisories persist.
 T03 | 2026-12-17 | success | a12ca35e0aaf00ddf393e6f1975e94c4d1f3b35d | transport | 50118705714 | lab/wireguard6.sh | Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04.
+X01 | 2026-12-17 | failure | 3d934a5ab9a939d3732895296b9438fd53d13a4b | assurance | 50121150259 | .github/workflows/assurance.yml | Three unchanged desktop dependency findings remain open.
+V05 | 2026-12-17 | failure | 3d934a5ab9a939d3732895296b9438fd53d13a4b | desktop | 50121150200 | desktop/qualify.ps1 | Installed desktop did not report readiness in twenty seconds. Upgrade and repair passed before the timeout.
+C02 | 2026-12-17 | partial | 3d934a5ab9a939d3732895296b9438fd53d13a4b | windows | 50121150013 | windows/service/qualify.ps1 | Windows regression suite passed with bounded QUIC discovery. This does not independently prove a route size change.
+C02 | 2026-12-17 | partial | 3d934a5ab9a939d3732895296b9438fd53d13a4b | transport | 50121150175 | tests/forwarding.rs | Signed IPv6 stream retained exact bytes across QUIC 1400 to 1200 to 1400 and measured independent TCP MSS 1208. WireGuard route transitions and TLS leg checks pending.

@@ -420,10 +420,20 @@ async fn parity_delivery(root: &Path) -> Result<()> {
     );
     Ok(())
 }
+fn game_mss(game:&TcpListener) -> Result<u16> {
+    let info = Command::new("ss").args(["-nti6", "sport", "=", &format!(":{}",game.local_addr()?.port())]).output()?;
+    assert!(info.status.success());
+    let mss: u16 = std::str::from_utf8(&info.stdout)?.split_whitespace()
+        .find_map(|field|field.strip_prefix("mss:")).ok_or("missing TCP MSS")?.parse()?;
+    assert!((1..=1220).contains(&mss), "oversized IPv6 TCP segment {mss}");
+    Ok(mss)
+}
+
 async fn tls_fallback(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result<()> {
     use routerx_core::stream;
     addr.set_port(addr.port() + 100);
-    let listener = TcpListener::bind(host).await?;
+    let origin_addr = if host.is_ipv6() { "[fd42:7::3]:0".parse()? } else {host};
+    let listener = TcpListener::bind(origin_addr).await?;
     let _relay = launch(root, addr, "tls", listener.local_addr()?)?;
     let name = "relay.routerx.test";
     assert!(
@@ -442,6 +452,9 @@ async fn tls_fallback(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Re
     player.write_all(b"gameplay").await?;
     player.shutdown().await?;
     let (mut game, from) = listener.accept().await?;
+    if host.is_ipv6() {
+        println!("TLS terminated with independent game MSS {}",game_mss(&listener)?);
+    }
     assert_eq!(from.ip(), addr.ip());
     let mut data = Vec::new();
     game.read_to_end(&mut data).await?;
@@ -532,11 +545,7 @@ async fn path_size(root: &Path) -> Result<()> {
     let (mut send, mut recv) = tunnel::open_game_stream(&c).await?;
     let (mut origin, peer) = game.accept().await?;
     assert_eq!(peer.ip(), addr.ip());
-    let info = Command::new("ss").args(["-nti6", "sport", "=", &format!(":{}",game.local_addr()?.port())]).output()?;
-    assert!(info.status.success());
-    let mss: u16 = std::str::from_utf8(&info.stdout)?.split_whitespace()
-        .find_map(|field|field.strip_prefix("mss:")).ok_or("missing TCP MSS")?.parse()?;
-    assert!((1..=1220).contains(&mss), "oversized IPv6 TCP segment {mss}");
+    let mss = game_mss(&game)?;
     while c.stats().path.current_mtu < 1370 {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }

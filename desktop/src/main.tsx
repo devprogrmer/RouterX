@@ -128,7 +128,22 @@ function App(){
  useEffect(()=>{void refresh()},[refresh])
  const initialized=last!==undefined
  useEffect(()=>{
-   if(initialized) void document.fonts.ready.then(()=>invoke("interface_ready")).catch(()=>{})
+   if(!initialized)return
+   // Only the idempotent native title acknowledgement may be retried.
+   // Never replay discovery, consent or a Boost command here.
+   let cancelled=false
+   let timer:number|undefined
+   const signal=async(attempt:number)=>{
+     if(cancelled)return
+     try{await invoke("interface_ready")}
+     catch{
+       if(!cancelled&&attempt<3){
+         timer=window.setTimeout(()=>void signal(attempt+1),250*(2**attempt))
+       }
+     }
+   }
+   void document.fonts.ready.then(()=>signal(0))
+   return ()=>{cancelled=true;window.clearTimeout(timer)}
  },[initialized])
  useEffect(()=>{
    localStorage.auto=auto?'on':'off'

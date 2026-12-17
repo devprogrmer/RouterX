@@ -1,7 +1,7 @@
 # Handover · main · C02
 
-Engineering active. 84 engineering tasks and 8 external gates remain. Set shared Quinn path discovery bounds with a six-second cooldown and a signed IPv6 stream qualification for size loss, recovery, reprobe and independent origin MSS. Hosted verification pending.
+Engineering active. 84 engineering tasks and 8 external gates remain. WireGuard per-peer route sizing, small-route isolation, TLS leg MSS checks and V05 desktop readiness diagnostics pending qualification.
 
-Review Linux loss and recovery logs, native Windows and Android runs. Cover path changes on WireGuard and other encapsulations before closing C02.
+Inspect the 3d934a5 Linux and Android results, then verify the combined kernel, signed stream, Windows startup and package checks. Review the desktop readiness phases.
 
-Register 50120448447 passed at 333f5d2. Android 50117639301 at cb97767 passed seven native tests, emulator checks and engineering artifact upload. No C02 result yet. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
+3d934a5 service 50121150013 passed. Desktop 50121150200 passed upgrade and repair but missed the installed window deadline. The prior run did not distinguish a missing handle from a stale title. No cause confirmed. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
