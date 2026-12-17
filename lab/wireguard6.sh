@@ -83,6 +83,21 @@ for round in 1 2; do
     sudo ip -n "$ns" -6 route show dev rxwg0 | grep -q 'fd47:48:'
     sudo ip netns exec "$ns" wg show rxwg0 allowed-ips | grep -qE 'fd47:48::[12]/128$'
   done
+  # An installed route proves only local configuration. The first
+  # keepalive may have raced peer creation. Require fresh key agreement
+  # at both ends before measuring delivery. Never retry a game datagram.
+  deadline=$((SECONDS + 15))
+  for ns in "$a" "$b"; do
+    until sudo ip netns exec "$ns" wg show rxwg0 latest-handshakes |
+      awk '$2 > 0 {ok++} END {exit !(NR == 1 && ok == 1)}'; do
+      if (( SECONDS >= deadline )); then
+        echo "No authenticated IPv6 peer in key generation $round" >&2
+        exit 1
+      fi
+      sleep .2
+    done
+  done
+  echo "Authenticated both ends of IPv6 generation $round"
   current=$(sudo ip netns exec "$a" wg show rxwg0 public-key)
   [[ -n "$current" && "$current" != "$previous" ]]
   previous="$current"

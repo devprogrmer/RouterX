@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "T03",
   "branch": "main",
-  "current": "T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04.",
-  "next_action": "Qualify native peer sets, isolated WireGuard interoperability during live rekey, and teardown. Keep managed generation and automation work separate. Graphify lacks SQL grammar and missed two VerifyWire calls. Check planner, renewals and migrations directly.",
-  "last_test": "T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04. SEC-2 remains unresolved under X01.",
+  "current": "T03 peer set rekey and churn verified, second IPv6 cold restart failed.",
+  "next_action": "Verify two key generations and roaming with explicit handshake readiness. Preserve timed delivery and unauthorized port negatives.",
+  "last_test": "WireGuard 50117639114 passed. Transport 50117639107 timed out after cold replacement. SEC-2 remains open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
