@@ -9,7 +9,7 @@ import shutil
 import ssl
 import subprocess as sp
 import tempfile
-from threading import Thread
+from threading import Thread, Event
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_ACTIONS")!="true":
     raise RuntimeError("Only supported on a disposable GitHub runner")
@@ -31,6 +31,7 @@ context.load_verify_locations(cafile=str(work/"client.crt"))
 context.load_cert_chain(work/"server/leaf.pem",work/"server/key.pem")
 context.verify_mode = ssl.CERT_REQUIRED
 seen = []
+withhold_metric = Event()
 
 
 class Protected(BaseHTTPRequestHandler):
@@ -43,6 +44,8 @@ class Protected(BaseHTTPRequestHandler):
             return
         seen.append(self.connection.version())
         data = b"# TYPE routerx_desired_nodes gauge\nrouterx_desired_nodes 3\n"
+        if withhold_metric.is_set():
+            data = b"# observer deliberately has no platform reading\n"
         self.send_response(200)
         self.send_header("Content-Type","text/plain; version=0.0.4")
         self.send_header("Content-Length",str(len(data)))
@@ -109,8 +112,35 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
             raise RuntimeError("Unreviewed rule profile change")
         params["rx_scrape_links"]=True
         (work/"params.json").write_text(json.dumps(params))
-        if "changed=0 " not in deploy(True) or pid()!=started:
+        before = len(seen)
+        if "changed=0 " not in deploy(True) or pid()!=started or len(seen)<=before:
             raise RuntimeError("Reapply replaced the observer")
+        # Replacing a file with identical verified bytes still leaves the
+        # running process on a different inode. Preserve and restore the original.
+        current=target/"prometheus"
+        saved=target/"prometheus.previous"
+        candidate=target/"prometheus.candidate"
+        sp.run(["sudo","cp","-p",current,candidate],check=True)
+        sp.run(["sudo","mv",current,saved],check=True)
+        try:
+            sp.run(["sudo","mv",candidate,current],check=True)
+            if "Require the active observer" not in deploy(False) or pid()!=started:
+                raise RuntimeError("An unverified running observer was accepted")
+        finally:
+            sp.run(["sudo","mv",saved,current],check=True)
+        print("Service image drift rejected without restarting Prometheus")
+        withhold_metric.set()
+        try:
+            before=len(seen)
+            result=deploy(False)
+            if ("Wait for an authenticated platform measurement" not in result
+                or len(seen)<=before or pid()!=started):
+                raise RuntimeError("Missing or stale measurement accepted")
+        finally:
+            withhold_metric.clear()
+        if "changed=0 " not in deploy(True) or pid()!=started:
+            raise RuntimeError("Observer did not recover in place")
+        print("Observer rejected stale measurements and verified fresh recovery without restart")
         sp.run(["sudo","chmod","0750",target/"promtool"],check=True)
         try:
             if "Refuse implicit observer binary replacement" not in deploy(False) or pid()!=started:

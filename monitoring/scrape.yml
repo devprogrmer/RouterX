@@ -215,13 +215,32 @@
             name: "{{ service }}"
             daemon_reload: true
             state: started
+        - name: Identify the running systemd observer
+          ansible.builtin.command:
+            argv: [systemctl, show, --property=MainPID, --value, "{{ service }}"]
+          register: observer_pid
+          changed_when: false
+          failed_when: observer_pid.rc != 0 or observer_pid.stdout | int <= 1
+        - name: Require the active observer to use the verified executable
+          ansible.builtin.command:
+            argv: [/usr/bin/test, "/proc/{{ observer_pid.stdout | int }}/exe", -ef, "{{ tool_dir }}/prometheus"]
+          changed_when: false
+        - name: Record a freshness boundary on the observer clock
+          ansible.builtin.command:
+            argv: [/usr/bin/date, '+%s.%N']
+          register: measurement_start
+          changed_when: false
+          failed_when: measurement_start.rc != 0 or measurement_start.stdout | float <= 0
         - name: Wait for an authenticated platform measurement
           ansible.builtin.uri:
             url: http://127.0.0.1:9090/api/v1/query
             method: POST
             body_format: form-urlencoded
             body:
-              query: 'routerx_desired_nodes{job="routerx-platform"} and on(instance) (up{job="routerx-platform"} == 1)'
+              query: >-
+                (timestamp(routerx_desired_nodes{job="routerx-platform"}) > {{ measurement_start.stdout }})
+                and on(instance) (up{job="routerx-platform"} == 1)
+                and on(instance) (timestamp(up{job="routerx-platform"}) > {{ measurement_start.stdout }})
             use_netrc: false
             follow_redirects: none
             use_proxy: false
@@ -231,6 +250,12 @@
           delay: 2
           until: result.status == 200 and result.json.status == 'success' and result.json.data.result | length == 1 and result.json.data.result[0].metric.instance == rx_scrape_host + ':' + (rx_scrape_port | string)
           no_log: true
+        - name: Reject a service restart during the measurement
+          ansible.builtin.command:
+            argv: [systemctl, show, --property=MainPID, --value, "{{ service }}"]
+          register: confirmed_pid
+          changed_when: false
+          failed_when: confirmed_pid.rc != 0 or confirmed_pid.stdout != observer_pid.stdout
         - name: Keep a healthy observer enabled on reboot
           ansible.builtin.systemd_service:
             name: "{{ service }}"

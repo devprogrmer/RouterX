@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M4",
+  "phase": "M6",
   "status": "in_progress",
-  "active_task": "M4-20",
+  "active_task": "M6-25",
   "branch": "main",
-  "current": "M4-19 personal phone setup and M2-23 Windows lobby checks passed on hosted runners. Added enrollment requests bound to the exact player and key plus a separate direct TCP ALPN for server greetings.",
-  "next_action": "Check the integrated Android, Transport, Windows, Desktop, benchmark and Source assurance workflows. Refresh hosted inventory after verifying the results and record unresolved field requirements.",
-  "last_test": "Android 49965721096 and Transport 49965721070 passed. Service 49966454898 and Desktop 49966454793 passed. SEC-2 remains open in 49966454930.",
+  "current": "Require a fresh authenticated Prometheus measurement on the verified executable and stable PID. Leave healthy existing services running on rejected reapply. Package inspection changes queued separately in tools.",
+  "next_action": "Check monitoring CI, source assurance and final 7aa8ccb jobs. Commit inventory and operations updates after qualifying components.",
+  "last_test": "Benchmark 49967997497 passed. Source assurance 49967997598 still fails SEC-2. Integrated build runs pending.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

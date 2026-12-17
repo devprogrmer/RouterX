@@ -160,3 +160,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-23 passed installed service 49966454898 and desktop package 49966454793. M2-24 extend the direct TCP relay to accept server greetings while retaining legacy client-first compatibility and signed origin isolation.
 - M4-20 connect Android public key export to a player-initiated portal request, allow withdrawal, require explicit operator retrieval, bind requests to issuance and test on the hosted database, browser and mobile path.
 - M4-19 passed 49965721096 and 49965721070. Keep physical policy delivery and device trust checks separate.
+- M6-25 verify active observer image and a fresh authenticated measurement on both initial deployment and reapply. Exercise executable drift, a reachable target missing its gauge, and recovery without a restart.
