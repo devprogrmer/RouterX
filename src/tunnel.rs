@@ -40,7 +40,16 @@ fn identity(dir: &Path) -> Result<Identity> {
 
 fn transport_for(protected: bool) -> Arc<TransportConfig> {
     let mut c = TransportConfig::default();
-    c.max_concurrent_bidi_streams(1u8.into())
+    // UDP payload sizes exclude IP and UDP headers. Leave room for IPv6
+    // even on the first flight. Keep the game frame cap independent of probes.
+    let mut mtu = quinn::MtuDiscoveryConfig::default();
+    mtu.upper_bound(1400)
+        .interval(Duration::from_secs(120))
+        .black_hole_cooldown(Duration::from_secs(6));
+    c.initial_mtu(1200)
+        .min_mtu(1200)
+        .mtu_discovery_config(Some(mtu))
+        .max_concurrent_bidi_streams(1u8.into())
         .max_concurrent_uni_streams(0u8.into())
         .max_idle_timeout(Some(Duration::from_secs(30).try_into().unwrap()))
         .receive_window(262144u32.into())

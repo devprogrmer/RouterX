@@ -224,6 +224,7 @@ async fn binary_forwarding() -> Result<()> {
         )
         .await??;
     }
+    timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15),wireguard_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
@@ -520,4 +521,67 @@ async fn recover_both(root:&Path)->Result<()> {
  assert!(timeout(Duration::from_millis(120),game.recv_from(&mut buf)).await.is_err());
  println!("Adaptive reconnect 24/24 over single and dual transport replacement with stable origin mapping and no stale inputs");
  Ok(())
+}
+// Exercise a real signed stream. The fixture has a 1280-byte game route and a
+// separate 1500-byte outer route. No ICMP error is returned for the size drop.
+async fn path_size(root: &Path) -> Result<()> {
+    let addr = "[fd42:7::2]:39071".parse()?;
+    let game = TcpListener::bind("[fd42:7::3]:0").await?;
+    let _relay = launch(root, addr, "tcp", game.local_addr()?)?;
+    let (_ep, c) = tunnel::connect_open(addr, "relay.routerx.test", &root.join("client")).await?;
+    let (mut send, mut recv) = tunnel::open_game_stream(&c).await?;
+    let (mut origin, peer) = game.accept().await?;
+    assert_eq!(peer.ip(), addr.ip());
+    let info = Command::new("ss").args(["-nti6", "sport", "=", &format!(":{}",game.local_addr()?.port())]).output()?;
+    assert!(info.status.success());
+    let mss: u16 = std::str::from_utf8(&info.stdout)?.split_whitespace()
+        .find_map(|field|field.strip_prefix("mss:")).ok_or("missing TCP MSS")?.parse()?;
+    assert!((1..=1220).contains(&mss), "oversized IPv6 TCP segment {mss}");
+    while c.stats().path.current_mtu < 1370 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let initial = c.stats().path;
+    println!("IPv6 game MSS {mss}, QUIC path before drop {}",initial.current_mtu);
+    let nft = |args: &[&str]| -> Result<()> {
+        let status=Command::new("sudo").args(["-n","ip","netns","exec","rxrelay","nft"]).args(args).status()?;
+        if !status.success(){return Err("path fixture rule failed".into())}
+        Ok(())
+    };
+    nft(&["add", "table", "ip6", "rx_path"])?;
+    nft(&["add", "chain", "ip6", "rx_path", "ingress", "{ type filter hook input priority -5; policy accept; }"])?;
+    nft(&["add","rule","ip6","rx_path","ingress","udp","dport","39071","udp","length",">","1240","counter","drop"])?;
+    let mut expected = Vec::new();
+    for index in 0..80u8 {
+        if c.stats().path.black_holes_detected > initial.black_holes_detected { break; }
+        // Separate large losses with small, acknowledgeable packets.
+        for len in [1300, 96] {
+            let frame = vec![index;len];
+            send.write_all(&frame).await?;
+            expected.extend_from_slice(&frame);
+            tokio::time::sleep(Duration::from_millis(14)).await;
+        }
+    }
+    let reduced = c.stats().path;
+    println!("IPv6 reduced MTU {}, detections {}",reduced.current_mtu,reduced.black_holes_detected);
+    assert!(reduced.black_holes_detected > initial.black_holes_detected);
+    assert!((1200..=1232).contains(&reduced.current_mtu));
+    let mut reconstructed=vec![0;expected.len()];
+    origin.read_exact(&mut reconstructed).await?;
+    assert_eq!(reconstructed,expected);
+    nft(&["list","table","ip6","rx_path"])?;
+    nft(&["delete","table","ip6","rx_path"])?;
+    while c.stats().path.current_mtu < 1370 {
+        send.write_all(&[0x5a]).await?;
+        assert_eq!(origin.read_u8().await?,0x5a);
+        tokio::time::sleep(Duration::from_millis(80)).await;
+    }
+    assert!(c.stats().path.sent_plpmtud_probes > initial.sent_plpmtud_probes);
+    send.finish()?;
+    assert_eq!(origin.read(&mut [0;1]).await?,0);
+    origin.write_all(&expected).await?;
+    origin.shutdown().await?;
+    assert_eq!(recv.read_to_end(expected.len()).await?,expected);
+    assert!(timeout(Duration::from_millis(150), game.accept()).await.is_err());
+    println!("IPv6 black-hole recovery and reprobe on one authenticated stream passed at {}",c.stats().path.current_mtu);
+    Ok(())
 }

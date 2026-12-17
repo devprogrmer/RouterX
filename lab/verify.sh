@@ -13,6 +13,9 @@ sudo ip -n rxrelay link set lo up
 sudo ip -n rxrelay link set rxedge up
 sudo ip -n rxrelay addr add 192.0.2.2/30 dev rxedge
 sudo ip -n rxrelay -6 addr add fd42:7::2/64 dev rxedge nodad
+# A smaller native TCP leg must negotiate MSS independently of the QUIC leg.
+sudo ip -6 addr add fd42:7::3/64 dev rxhost nodad
+sudo ip -n rxrelay -6 route add fd42:7::3/128 dev rxedge mtu 1280
 sudo ip netns exec rxrelay tc qdisc add dev rxedge root netem delay 5ms 1ms
 for pair in "backup 198.51.100" "origin 203.0.113"; do
   read -r link subnet <<< "$pair"

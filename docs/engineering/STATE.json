@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C02",
   "branch": "main",
-  "current": "T03 verified at a12ca35 by 50118705714. Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04.",
-  "next_action": "Qualify path size changes, black-hole recovery and TCP MSS. T04 Windows stream recovery passed in 50119157664. Expand measured resource and quality selection to additional approved profiles.",
-  "last_test": "T03 verified at a12ca35 by 50118705714. Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04. SEC-2 remains unresolved under X01.",
+  "current": "Set shared Quinn path discovery bounds with a six-second cooldown and a signed IPv6 stream qualification for size loss, recovery, reprobe and independent origin MSS. Hosted verification pending.",
+  "next_action": "Review Linux loss and recovery logs, native Windows and Android runs. Cover path changes on WireGuard and other encapsulations before closing C02.",
+  "last_test": "Register 50120448447 passed at 333f5d2. Android 50117639301 at cb97767 passed seven native tests, emulator checks and engineering artifact upload. No C02 result yet.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
