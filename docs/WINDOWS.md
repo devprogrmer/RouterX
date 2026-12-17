@@ -20,6 +20,8 @@ The service job tests the installed client path against a second executable with
 
 A signed single-relay policy supports up to four concurrent UDP source sockets or four TCP connections. The service authenticates one QUIC connection before reporting ready. Additional sockets authenticate independently. The approved loopback family, destination, game identity and WFP gate apply to all four. New TCP connections over the limit are closed. Excess UDP sources are dropped. An existing UDP source has a bounded queue of 16 packets during setup. Each flow has a separate remote socket. Queued replies carry a binding number, so they cannot move to another slot when a connection closes.
 
+A configured TCP listener uses a separate relay handshake for readiness. Each connection waits up to two minutes for the game's first byte before dialing its own relay stream. Server-first protocols remain unsupported on this path. QUIC keepalives run every twelve seconds on quiet single-relay links. These packets terminate at the relay. They do not reach the game or extend the signed deadline. A UDP mapping returns its slot after two minutes without game data in either direction. A TCP stream already carrying traffic remains subject to consent, process lifetime and route expiry.
+
 The desktop displays one live QUIC observation. The adaptive two-path mode still binds one game source. Check game compatibility with these limits before field use. The Windows service workflow exercises four simultaneous sources on both loopback families, reverse-order responses, TCP half-close, excess traffic and route withdrawal.
 
 ## Desktop command boundary

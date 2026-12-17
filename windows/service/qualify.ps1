@@ -59,7 +59,7 @@ try {
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
-    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6"){
+    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","lobby-udp","lobby-tcp6"){
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
@@ -87,7 +87,8 @@ try {
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
         }
-        if (!$flow.WaitForExit(35000)) {throw "SCM connection timeout"}
+        $deadline = if ($mode -like "lobby-*") {110000} else {35000}
+        if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"

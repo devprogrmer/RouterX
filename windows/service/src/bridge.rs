@@ -135,7 +135,12 @@ const QUEUE: usize = 16;
 async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
-    let pair = tunnel::connect(route.remote, &route.tls_name, &client).await?;
+    let udp=route.mode==Kind::Udp;
+    // Keep the QUIC association alive across lobby pauses. The relay consumes
+    // transport PINGs locally and the signed route still bounds the lifetime.
+    let bind=if route.remote.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
+    let pair = tunnel::connect_protected(route.remote, &route.tls_name, &client,
+        std::net::UdpSocket::bind(bind)?).await?;
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
@@ -144,7 +149,12 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     let mut timer=tokio::time::interval(Duration::from_secs(2));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let initial=routerx_core::continuity::reading(&pair.1);
-    let mut warm=Some(pair);
+    // A TCP relay limits stream setup to five seconds. Use this handshake
+    // only for admission, never reuse it after waiting for the game.
+    let mut warm=if udp {Some(pair)}else{
+        pair.1.close(0u8.into(),b"routerx/preflight");
+        None
+    };
     timer.tick().await;
     monitor.publish(dir,[initial,None]);
     let addr = route.listener;
@@ -156,7 +166,6 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
     let (observations,mut samples)=tokio::sync::mpsc::channel(FLOW_LIMIT*2);
     let mut serial=0u64;
     let remote=route.remote;
-    let udp=route.mode==Kind::Udp;
     let socket=if udp {Some(UdpSocket::bind(addr).await?)}else{None};
     let listener=if udp {None}else{Some(TcpListener::bind(addr).await?)};
     let mut peers=std::collections::HashMap::<SocketAddr,(u64,tokio::sync::mpsc::Sender<Vec<u8>>)>::new();
@@ -220,14 +229,24 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
         let observations=observations.clone();
         flows.spawn(async move{
             let run=async {
+                if let Some(stream)=&tcp {
+                    // QUIC open_bi is invisible to the peer until the first
+                    // write. Peek without consuming the game's first byte.
+                    if tokio::time::timeout(Duration::from_secs(120),stream.peek(&mut [0u8;1])).await??==0 {
+                        return Ok(());
+                    }
+                }
                 let (_endpoint,conn)=match first {
                     Some(pair)=>pair,
-                    None=>tunnel::connect(remote,&name,&client).await?,
+                    None=>tunnel::connect_protected(remote,&name,&client,std::net::UdpSocket::bind(bind)?).await?,
                 };
                 let forward=async{
                     if let Some(mut queue)=rx{
                         loop{
                             tokio::select!{
+                                // UDP has no FIN. Reclaim abandoned slots even
+                                // while QUIC keepalives continue on the wire.
+                                _=tokio::time::sleep(Duration::from_secs(120))=>return Ok(()),
                                 packet=queue.recv()=>{
                                     let Some(data)=packet else {return Ok(())};
                                     conn.send_datagram(data.into())?;

@@ -61,6 +61,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
+    let lobby=mode.starts_with("lobby-");
+    let mode=mode.strip_prefix("lobby-").unwrap_or(mode);
     let parallel=mode.starts_with("parallel-");
     let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
     let recover=mode=="recover";
@@ -111,7 +113,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         .build()
         .unwrap();
     rt.block_on(async {
-        timeout(Duration::from_secs(30), async {
+        timeout(Duration::from_secs(if lobby{105}else{30}), async {
             let server =
                 tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
             let grant = std::sync::Arc::new(grant);
@@ -130,6 +132,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 }))
             }else{None};
             let hop = dir.join("unused");
+            use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
+            let attempts=Arc::new(AtomicUsize::new(0));
+            let accepted=attempts.clone();
             let relay_task = tokio::spawn(async move {
                 let mut tasks=tokio::task::JoinSet::new();
                 loop {
@@ -139,6 +144,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                         }
                         incoming=server.accept()=>{
                             let Some(incoming)=incoming else {break};
+                            accepted.fetch_add(1,Ordering::Relaxed);
                             tasks.spawn(tunnel::serve(incoming,grant.clone(),shared.clone(),hop.clone()));
                         }
                     }
@@ -162,6 +168,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(path[0],slot as i64);
                 assert!((0..=60_000_000).contains(&path[1]));
                 assert!((0..=10000).contains(&path[3]));
+            }
+            if lobby {
+                sleep(Duration::from_secs(34)).await;
+                assert_eq!(fs::read(&ready).unwrap(),status);
+                assert_eq!(attempts.load(Ordering::Relaxed),1,"idle listener redialed");
             }
             let mut buffer = [0; 512];
             if parallel && mode=="udp" {
@@ -236,6 +247,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 source.connect(&local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
+                    if i==5 && lobby {
+                        sleep(Duration::from_secs(34)).await;
+                        assert_eq!(attempts.load(Ordering::Relaxed),1);
+                    }
                     if i==5 && adaptive {
                         primary.close(0u8.into(),b"hosted failover");
                         while fs::read(&ready).ok().as_deref()!=Some(b"single"){
@@ -254,7 +269,26 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             } else {
                 let destination = TcpListener::bind(game).await.unwrap();
                 let mut source = TcpStream::connect(&local).await.unwrap();
+                if lobby {
+                    sleep(Duration::from_secs(8)).await;
+                    assert_eq!(attempts.load(Ordering::Relaxed),1);
+                }
                 source.write_all(b"gaming").await.unwrap();
+                if lobby {
+                    let (mut origin,_) = destination.accept().await.unwrap();
+                    let mut data=[0;6];
+                    origin.read_exact(&mut data).await.unwrap();
+                    assert_eq!(&data,b"gaming");
+                    sleep(Duration::from_secs(34)).await;
+                    origin.write_all(b"resume").await.unwrap();
+                    source.read_exact(&mut data).await.unwrap();
+                    assert_eq!(&data,b"resume");
+                    source.shutdown().await.unwrap();
+                    assert_eq!(origin.read(&mut data).await.unwrap(),0);
+                    origin.shutdown().await.unwrap();
+                    assert_eq!(source.read(&mut data).await.unwrap(),0);
+                    assert_eq!(attempts.load(Ordering::Relaxed),2);
+                } else {
                 source.shutdown().await.unwrap();
                 let (mut origin, _) = destination.accept().await.unwrap();
                 let mut data = Vec::new();
@@ -265,6 +299,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 data.clear();
                 source.read_to_end(&mut data).await.unwrap();
                 assert_eq!(data, b"response");
+                }
+            }
+            if lobby {
+                println!("Quiet {mode} lobby and mid-game pause retained the connection without retries");
             }
             if recover{
                 fs::write(dir.join("state/active-before-crash"),b"1").unwrap();
