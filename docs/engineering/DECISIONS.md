@@ -19,3 +19,4 @@
 17. M2-23 / M2-24 keep signed expiry independent of idle QUIC probes. Use a distinct negotiated ALPN and consume an explicit open byte before dialing a direct TCP game on a server-first session. Do not send control bytes to legacy or relay-to-relay connections.
 - 2026-12-17 · Keep the assessment as a point-in-time baseline. Use REMAINING_WORK.md for current counts, retain failed attempts and separate external reviews from hosted checks. No change to release gates.
 - A01 · Implementation contract 1 records trust boundaries, four architecture decisions and rollback responsibilities. Preserve target behavior and version the exposed contracts as they evolve.
+- A03 · See CAPACITY.md for the four measured cases and conditional decisions. Retain native PostgreSQL. Defer additional services pending demand. A04 aligns Kotlin, Gradle, SDK, Java, Node, Rust and Go tool selection. See ../TOOLCHAINS.md.

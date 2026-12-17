@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M0",
   "status": "in_progress",
-  "active_task": "A03",
+  "active_task": "A04",
   "branch": "main",
-  "current": "A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.",
-  "next_action": "Benchmark the need for optional services with PostgreSQL and native binaries on isolated hosted fixtures. Record resource cost, licensing and adoption thresholds.",
-  "last_test": "A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification. SEC-2 remains unresolved under X01.",
+  "current": "A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397.",
+  "next_action": "Verify the pinned build and platform matrix across Windows, Android and Linux. Keep source assurance failure X01 separate and unresolved. Follow up on networking eligibility contracts T01.",
+  "last_test": "A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 89,
+  "engineering_remaining": 88,
   "external_remaining": 8
 }

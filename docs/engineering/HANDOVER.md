@@ -1,8 +1,8 @@
-# Handover · main · A03
+# Handover · main · A04
 
-Engineering active. 89 engineering tasks and 8 external gates remain. A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.
+Engineering active. 88 engineering tasks and 8 external gates remain. A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397.
 
-Benchmark the need for optional services with PostgreSQL and native binaries on isolated hosted fixtures. Record resource cost, licensing and adoption thresholds.
+Verify the pinned build and platform matrix across Windows, Android and Linux. Keep source assurance failure X01 separate and unresolved. Follow up on networking eligibility contracts T01.
 
 W01 / M2-25 remains open. Continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.
 

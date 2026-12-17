@@ -4,6 +4,8 @@ plugins {
 android {
     namespace = "net.routerx.probe"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
+    ndkVersion = "27.3.13750724"
     defaultConfig {
         applicationId = "net.routerx.probe"
         minSdk = 29

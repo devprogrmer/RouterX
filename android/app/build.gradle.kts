@@ -1,11 +1,13 @@
 plugins {
     id("com.android.application") version "8.10.1"
-    id("org.jetbrains.kotlin.android") version "2.1.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
+    id("org.jetbrains.kotlin.android") version "2.2.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
 }
 android {
     namespace = "net.routerx.mobile"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
+    ndkVersion = "27.3.13750724"
     defaultConfig {
         applicationId = "net.routerx.mobile"
         minSdk = 29

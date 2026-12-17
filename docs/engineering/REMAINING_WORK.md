@@ -8,7 +8,7 @@ References below identify related ledger entries and runners for existing work. 
 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
-| [Planning and governance](#a) | 1–3 · M0 | 2 | 0 | 0 | 2 |
+| [Planning and governance](#a) | 1–3 · M0 | 1 | 0 | 0 | 1 |
 | [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
 | [Transport selection](#t) | 4–5 · M1A/B | 2 | 3 | 0 | 5 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **77** | **12** | **8** | **97** |
+| **Total** | | **76** | **12** | **8** | **96** |
 
-**Engineering requires 89 packages. Production requires those 89 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 88 packages. Production requires those 88 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -42,7 +42,7 @@ Directive §§1–7, 28–30, 32–34 · 1–3 · M0 · M0-001, CP-2 · K H
 |---|---|---|
 | A01 | V | Resolve plan drift. Version the product architecture, API and data contracts, trust diagrams, threat model, platform boundaries and ADRs against the shipped stack. Record dependencies, owner, risks, rollback and tests per feature. |
 | A02 | V | Maintain complete traceability from this register through task IDs, acceptance tests, build revisions, failures and external evidence. Reconcile old summary states after each increment. |
-| A03 | P | Benchmark and document conditional architecture choices, including Redis, ClickHouse and Terraform. Record measured need, operating cost, license and adopt or defer decisions. Keep PostgreSQL and native deployment viable without them. |
+| A03 | V | Benchmark and document conditional architecture choices, including Redis, ClickHouse and Terraform. Record measured need, operating cost, license and adopt or defer decisions. Keep PostgreSQL and native deployment viable without them. |
 | A04 | P | Align platform and dependency support matrices, reproducible toolchain versions and upgrade policies across all targets, including Gradle and SDK compatibility. |
 
 <a id="c"></a>
@@ -325,3 +325,6 @@ X01 | 2026-12-17 | failure | 8657022f0b3cf69cbf33b9d7fd26b68efed69083 | assuranc
 A02 | 2026-12-17 | success | 18d168a44dfcdf78d4e20e36e6f8013f26339520 | work-register | 50056107729 | tools/test_work_register.py | Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance.
 A01 | 2026-12-17 | success | 59d191206847b8ae9b18a898e7d29296bfd744c8 | work-register | 50057127445 | tools/test_work_contract.py | Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.
 A03 | 2026-12-17 | failure | aa17c5da629ce3011f9ace0d00ffff80b8e2b4a2 | work-register | 50057894595 | tools/test_work_register.py | Transport scope incorrectly included A02. Narrow benchmark evidence to the relevant task.
+A03 | 2026-12-17 | partial | e88562e9c4c436e07e68c07dd3882e5e81758260 | work-register | 50058425397 | tools/test_work_register.py | Nine tests passed including rejection of unrelated benchmark evidence. Retain original failed attempt.
+X01 | 2026-12-17 | failure | aa17c5da629ce3011f9ace0d00ffff80b8e2b4a2 | assurance | 50057894776 | .github/workflows/assurance.yml | Same three desktop dependency findings remain unresolved.
+A03 | 2026-12-17 | success | aa17c5da629ce3011f9ace0d00ffff80b8e2b4a2 | transport | 50057894477 | lab/capacity.py | Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397.
