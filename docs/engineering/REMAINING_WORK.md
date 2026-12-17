@@ -10,7 +10,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
-| [Transport selection](#t) | 4–5 · M1A/B | 1 | 2 | 0 | 3 |
+| [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **74** | **11** | **8** | **93** |
+| **Total** | | **74** | **10** | **8** | **92** |
 
-**Engineering requires 85 packages. Production requires those 85 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 84 packages. Production requires those 84 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -69,8 +69,8 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 |---|---|---|
 | T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
 | T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
-| T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
-| T04 | N | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
+| T03 | V | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
+| T04 | P | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
 | T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
 
 <a id="f"></a>
@@ -343,3 +343,6 @@ T03 | 2026-12-17 | partial | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | wireguar
 T03 | 2026-12-17 | failure | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | transport | 50117639107 | lab/wireguard6.sh | IPv6 second generation received no reply within five seconds after cold key replacement. Investigating startup readiness.
 X01 | 2026-12-17 | failure | cb9776711ddd0f8b022af0422656bf3b3d6d7ffa | assurance | 50117639472 | .github/workflows/assurance.yml | Existing three whole-lockfile advisories persist.
 X01 | 2026-12-17 | failure | a12ca35e0aaf00ddf393e6f1975e94c4d1f3b35d | assurance | 50118705805 | .github/workflows/assurance.yml | Three desktop advisories remain open after IPv6 readiness change.
+T04 | 2026-12-17 | partial | 7826f0004951ae2ad8798d82bcfc931759f8abb8 | windows | 50119157664 | windows/service/qualify.ps1 | Signed Windows TCP timeout fallback, retained original stream, fresh QUIC recovery and paired revocation passed. Desktop 50119157360 also passed. Additional profile selection and measured budgets remain.
+X01 | 2026-12-17 | failure | 7826f0004951ae2ad8798d82bcfc931759f8abb8 | assurance | 50119157611 | .github/workflows/assurance.yml | Three desktop advisories persist.
+T03 | 2026-12-17 | success | a12ca35e0aaf00ddf393e6f1975e94c4d1f3b35d | transport | 50118705714 | lab/wireguard6.sh | Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04.

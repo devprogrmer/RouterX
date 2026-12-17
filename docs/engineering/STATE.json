@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "T03",
+  "active_task": "C02",
   "branch": "main",
-  "current": "T03 handshake readiness retry pending. T04 signed Windows stream fallback implemented and awaiting hosted checks.",
-  "next_action": "Check 50118705714 for both key generations. Verify Windows service and desktop package, including active TCP safety. Extend remaining client selection.",
-  "last_test": "WireGuard 50117639114 passed. Transport 50117639107 timed out after cold replacement. SEC-2 remains open.",
+  "current": "T03 verified at a12ca35 by 50118705714. Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04.",
+  "next_action": "Qualify path size changes, black-hole recovery and TCP MSS. T04 Windows stream recovery passed in 50119157664. Expand measured resource and quality selection to additional approved profiles.",
+  "last_test": "T03 verified at a12ca35 by 50118705714. Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 85,
+  "engineering_remaining": 84,
   "external_remaining": 8
 }

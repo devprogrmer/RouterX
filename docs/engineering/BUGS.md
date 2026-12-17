@@ -60,3 +60,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - Desktop 49921769077 correctly displayed 47.3 ms in the new explorer and the measurement list. The original timeout fixture matched two nodes. Check both readings by region and require both regions to disappear when stale.
 - A03 · 50057894595 caught an overly broad transport suite mapping for M0. Use per-task exceptions on top of the original group map. Retain the A02 rejection test.
 - T03 · 50117639107 lost the first IPv6 exchange after cold key replacement. Route presence did not establish mutual authentication. Require fresh handshakes at both peers before sending the single timed payload. Verify on hosted Linux.
+- T03 · Resolved in a12ca35. Run 50118705714 reported mutual readiness for each generation, then passed single-payload delivery under the original timeout, isolation and cleanup.

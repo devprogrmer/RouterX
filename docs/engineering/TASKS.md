@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 85 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 84 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -176,3 +176,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review.
 - T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.
 - T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04.
+- T03 verified at a12ca35 by 50118705714. Signed IPv6, endpoint roaming, host and port isolation, both cold key generations and cleanup passed. Peer set 50117639114 proved live rekey, link churn and 126 replies with stock peers. Managed multi-link planning remains F04.
