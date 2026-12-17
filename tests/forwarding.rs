@@ -227,6 +227,7 @@ async fn binary_forwarding() -> Result<()> {
         .await??;
     }
     timeout(Duration::from_secs(28),nat_handoff(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(20), pressure::competing(Path::new(&dir))).await??;
     for pass in 1..=2 {
         println!("IPv6 path change trial {pass}");
         timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;
@@ -236,7 +237,6 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
-    timeout(Duration::from_secs(20), pressure::competing(Path::new(&dir))).await??;
     Ok(())
 }
 async fn redundant(root: &Path) -> Result<()> {
@@ -595,18 +595,25 @@ async fn path_size(root: &Path) -> Result<()> {
     assert!(drops>0,"the outer path never rejected an oversized packet");
     assert!(reduced.black_holes_detected > initial.black_holes_detected);
     assert!((1200..=1232).contains(&reduced.current_mtu));
-    // Keep the original burst volume in the test while the drop rule
-    // is still enforced. All bytes must survive in order on this stream.
+    let mut reconstructed=vec![0;expected.len()];
+    origin.read_exact(&mut reconstructed).await?;
+    assert_eq!(reconstructed,expected);
+    println!("IPv6 recovered {} bytes before sustained load",expected.len());
+    // Keep the original cadence as well as the volume while the drop
+    // rule is enforced. Check delivery incrementally so the game socket
+    // cannot backpressure the relay while we're still offering writes.
     for index in 0..80u8 {
         for len in [1300,96] {
             let frame=vec![index;len];
             send.write_all(&frame).await?;
             expected.extend_from_slice(&frame);
+            tokio::time::sleep(Duration::from_millis(14)).await;
         }
+        let mut pair=[0;1396];
+        origin.read_exact(&mut pair).await?;
+        assert_eq!(pair,[index;1396]);
+        if index%20==19 {println!("IPv6 reduced-path pairs delivered {}",index+1)}
     }
-    let mut reconstructed=vec![0;expected.len()];
-    origin.read_exact(&mut reconstructed).await?;
-    assert_eq!(reconstructed,expected);
     nft(&["list","table","ip6","rx_path"])?;
     nft(&["delete","table","ip6","rx_path"])?;
     while c.stats().path.current_mtu < 1370 {

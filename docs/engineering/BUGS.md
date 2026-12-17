@@ -69,3 +69,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - C03 · 50177851661 failed before observing Doze. Inspect the emulator deep idle setting, require ACTIVE to IDLE for five seconds and back to ACTIVE, and restore the initial configuration even on error.
 - C02 · 50181032322 did not detect the black hole. Consecutive large writes may have prevented small acknowledgements during loss. Count actual rule drops before asserting. Separate large losses with small writes, retain the original traffic volume after reduction, and require two complete trials.
 - C03 · Confirmed healthy emulator Doze and restoration in 50179409752. Keep observed transitions and the separate expiring-grant check. Physical suspend unverified.
+- C02 · 50181894508 measured five real drops and one black-hole detection. Timed out before stream reconstruction. Original paired cadence and intermediate read checkpoints reinstated without relaxing the case deadline.

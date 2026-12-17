@@ -125,6 +125,8 @@ pub(super) async fn competing(root: &Path) -> Result<()> {
     for (_,link) in &slots[..FLOWS] {probe(link,8).await?}
     echo.abort();
     assert!(echo.await.unwrap_err().is_cancelled());
+    assert!(Command::new("sudo").args(["-n","ip","netns","exec","rxrelay","tc",
+        "qdisc","del","dev","rbackup","root"]).status()?.success());
     println!("competing slots=64 refused=1 reclaimed=1 peak_before_kib={before} peak_loaded_kib={peak}");
     Ok(())
 }

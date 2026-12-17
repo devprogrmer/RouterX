@@ -111,3 +111,4 @@
 - C04 · Added bounded competing flow baseline before changing transport parameters. C03 Android grant changes still in the working tree. 83 engineering tasks and 8 external gates remain.
 - C02 · Reopened after 50181032322 on 1df1789. V05 six paired warm launches passed, first installed launch above budget. 84 engineering tasks and 8 external gates remain.
 - C03 · Healthy Doze passed in 50179409752. Verify suspend-aware client expiration and four additional authenticated disconnects. 84 engineering tasks and 8 external gates remain.
+- C02 · Recovery detected in 91 ms. Original stream deadline missed during the unpaced follow-up. Restore the original cadence, drain each pair, and exercise C04 before the two path trials. 84 engineering tasks and 8 external gates remain.

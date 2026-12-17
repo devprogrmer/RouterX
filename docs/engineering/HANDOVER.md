@@ -1,7 +1,7 @@
-# Handover · main · C03
+# Handover · main · C02
 
-Engineering active. 84 engineering tasks and 8 external gates remain. Android healthy Doze passed. New mobile clock and independent short grant case under qualification. C02 remains reopened and C04 awaits the competing-flow baseline.
+Engineering active. 84 engineering tasks and 8 external gates remain. First path trial detected the loss but timed out during delivery. Recheck two complete sessions after restoring paced writes and incremental reads.
 
-Review mobile expiry, Transport 50181894508, assurance and receipts. Keep failed historical rows.
+Read transport baseline, per-pair delivery and reprobe evidence. Android 50182165471 is testing an independent short mobile grant.
 
-b2a4555 Android 50179409752 passed. 629cb6f acceptance register 50181894535 passed. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
+629cb6f transport 50181894508 failed before C04. 470f422 register passed and assurance reported three findings. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
