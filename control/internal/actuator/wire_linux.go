@@ -84,9 +84,11 @@ func Run(dir string,assignment io.Reader)(err error){
    if table{err=errors.Join(err,run("",nft,"delete","table","inet","routerx_wg"))}
  }()
  config:=[]string{"set",dev,"listen-port",strconv.Itoa(int(lease.Listen)),"private-key",filepath.Join(dir,"wire.key")}
+ keepalive:=[]string{"set",dev}
  for _,w:=range leases {
   config=append(config,"peer",base64.StdEncoding.EncodeToString(w.PeerKey[:]),
-   "allowed-ips",w.Remote.String()+prefix,"endpoint",w.Underlay.String(),"persistent-keepalive","20")
+   "allowed-ips",w.Remote.String()+prefix,"endpoint",w.Underlay.String())
+  keepalive=append(keepalive,"peer",base64.StdEncoding.EncodeToString(w.PeerKey[:]),"persistent-keepalive","20")
  }
  if err=run("","/usr/bin/wg",config...);err!=nil{return err}
  paths:=observePaths(ctx,leases)
@@ -118,6 +120,13 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  for _,w:=range leases {
   if err=run("",ip,"route","add",w.Remote.String()+prefix,"dev",dev,"src",lease.Local.String());err!=nil{return err}
  }
+ // Enabling persistent keepalive on a running interface initiates the
+ // first handshake. Let ingress start after routes and policy are in place.
+ // Arm the other end independently in case the ingress is behind NAT.
+ first:=250*time.Millisecond
+ if !lease.Ingress{first=2*time.Second}
+ arm:=time.NewTimer(first)
+ defer arm.Stop()
  log.Print("restricted WireGuard link ready")
  timer:=time.NewTimer(time.Until(until))
  defer timer.Stop()
@@ -128,6 +137,9 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  select{
  case <-ctx.Done():return nil
  case <-timer.C:return nil
+ case <-arm.C:
+ if !time.Now().Before(until){return nil}
+ if err=run("","/usr/bin/wg",keepalive...);err!=nil{return err}
  case proof,ok:=<-updates:
  if !ok{return nil}
  now:=time.Now()
@@ -141,7 +153,8 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  refresh:=fmt.Sprintf("delete element inet routerx_wg ports { %d }\nadd element inet routerx_wg ports { %d timeout %ds }\n",lease.Port,lease.Port,remaining)
  if e=run(refresh,nft,"-f","-");e!=nil{return e}
  lease=next
- timer.Reset(time.Until(expires))
+ until=expires
+ timer.Reset(time.Until(until))
  log.Print("restricted WireGuard lease extended in place")
  case <-scan.C:
  device,e:=net.InterfaceByName(dev)

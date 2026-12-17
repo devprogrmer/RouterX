@@ -2,7 +2,8 @@
 set -euo pipefail
 export ROUTERX_FIXTURE
 ROUTERX_FIXTURE=$(mktemp -d)
-trap 'sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
+nat_created=0
+trap 'if [[ $nat_created == 1 ]]; then sudo ip netns del rxnat; fi; sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
 bash lab/pki.sh "$ROUTERX_FIXTURE"
 sudo ip netns add rxrelay
 sudo ip link add rxhost type veth peer name rxedge netns rxrelay
@@ -40,6 +41,7 @@ sudo ip link set rxgame up
 sudo ip addr add 10.47.0.1/30 dev rxgame
 sudo ip -n rxexit link set origin up
 sudo ip -n rxexit addr add 10.47.0.2/30 dev origin
+source lab/nat.sh
 source lab/wireguard.sh
 cargo test --locked --all-targets -- --nocapture
 

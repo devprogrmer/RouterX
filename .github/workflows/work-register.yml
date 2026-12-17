@@ -18,6 +18,8 @@ jobs:
           fetch-depth: 0
       - name: Check rejection and recovery cases
         run: python3 -m unittest discover -s tools -p 'test_work_*.py' -v
+      - name: Verify skill receipt enforcement
+        run: python3 -m unittest discover -s tools -p 'test_skill_receipt_gate.py' -v
       - name: Reconcile all acceptance criteria with hosted evidence
         env:
           PRIOR: ${{ github.event.before || github.event.pull_request.base.sha }}

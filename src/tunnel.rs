@@ -38,7 +38,7 @@ fn identity(dir: &Path) -> Result<Identity> {
     Ok(Identity { roots, cert, key })
 }
 
-fn transport_for(protected: bool) -> Arc<TransportConfig> {
+fn transport_for(keepalive: Option<Duration>) -> Arc<TransportConfig> {
     let mut c = TransportConfig::default();
     // UDP payload sizes exclude IP and UDP headers. Leave room for IPv6
     // even on the first flight. Keep the game frame cap independent of probes.
@@ -58,14 +58,12 @@ fn transport_for(protected: bool) -> Arc<TransportConfig> {
         .datagram_send_buffer_size(65536);
     // The phone VPN and configured Windows sessions keep quiet lobbies alive.
     // QUIC PING is consumed by the relay. The signed grant still expires.
-    if protected {
-        c.keep_alive_interval(Some(Duration::from_secs(12)));
-    }
+    c.keep_alive_interval(keepalive);
     Arc::new(c)
 }
 
 fn transport() -> Arc<TransportConfig> {
-    transport_for(false)
+    transport_for(None)
 }
 
 pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
@@ -92,7 +90,7 @@ pub async fn connect(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoi
 pub async fn probe_tcp(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
     let mut tls = client_tls(dir, TCP_OPEN)?;
     tls.alpn_protocols.push(ALPN.to_vec());
-    dial_tls(addr, name, tls, None).await
+    dial_tls(addr, name, tls, None, None).await
 }
 
 pub fn explicit_open(c: &Connection) -> Result<bool> {
@@ -132,7 +130,17 @@ pub async fn connect_adaptive(
     name: &str,
     dir: &Path,
 ) -> Result<(Endpoint, Connection)> {
-    dial(addr, name, dir, ADAPTIVE, None).await
+    connect_leg(addr,name,dir,Duration::from_secs(12)).await
+}
+
+pub(crate) async fn connect_leg(
+    addr: SocketAddr,
+    name: &str,
+    dir: &Path,
+    cadence: Duration,
+) -> Result<(Endpoint, Connection)> {
+    let tls=client_tls(dir, ADAPTIVE)?;
+    dial_tls(addr,name,tls,None,Some(cadence)).await
 }
 async fn dial(
     addr: SocketAddr,
@@ -142,7 +150,8 @@ async fn dial(
     socket: Option<std::net::UdpSocket>,
 ) -> Result<(Endpoint, Connection)> {
     let tls = client_tls(dir, alpn)?;
-    dial_tls(addr, name, tls, socket).await
+    let keepalive=socket.as_ref().map(|_|Duration::from_secs(12));
+    dial_tls(addr, name, tls, socket, keepalive).await
 }
 
 /// A protected phone socket can authenticate with a non-exportable signing
@@ -154,7 +163,7 @@ pub async fn connect_signed(
     socket: std::net::UdpSocket,
 ) -> Result<(Endpoint, Connection)> {
     tls.alpn_protocols = vec![ALPN.to_vec()];
-    dial_tls(addr, name, tls, Some(socket)).await
+    dial_tls(addr, name, tls, Some(socket),Some(Duration::from_secs(12))).await
 }
 
 async fn dial_tls(
@@ -162,9 +171,10 @@ async fn dial_tls(
     name: &str,
     tls: rustls::ClientConfig,
     socket: Option<std::net::UdpSocket>,
+    keepalive: Option<Duration>,
 ) -> Result<(Endpoint, Connection)> {
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
-    config.transport_config(transport_for(socket.is_some()));
+    config.transport_config(transport_for(keepalive));
     let mut ep = match socket {
         Some(s) => {
             s.set_nonblocking(true)?;

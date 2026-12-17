@@ -383,6 +383,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     }
                 }
                 ready=device.readable()=>{
+                    // Wall time may have advanced during device sleep before
+                    // the periodic lifecycle tick is polled again.
+                    if Grant::now()>=expires{return Ok(())}
                     let mut guard=ready?;
                     let Ok(n)=guard.try_io(|d|d.get_ref().read(&mut buffer))else{continue};
                     let n=n?;
@@ -453,6 +456,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     }
                 }
                 (slot,reply)=next_reply(&paths)=>{
+                    if Grant::now()>=expires{return Ok(())}
                     let Some(bytes)=reply else {
                         paths[slot]=None;
                         flows[slot]=None;

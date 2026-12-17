@@ -224,6 +224,7 @@ async fn binary_forwarding() -> Result<()> {
         )
         .await??;
     }
+    timeout(Duration::from_secs(28),nat_handoff(Path::new(&dir))).await??;
     timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15),wireguard_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
@@ -592,5 +593,69 @@ async fn path_size(root: &Path) -> Result<()> {
     assert_eq!(recv.read_to_end(expected.len()).await?,expected);
     assert!(timeout(Duration::from_millis(150), game.accept()).await.is_err());
     println!("IPv6 black-hole recovery and reprobe on one authenticated stream passed at {}",c.stats().path.current_mtu);
+    Ok(())
+}
+
+// No payload probes. Observe Linux state for the single disposable tuple,
+// then check the authenticated relay still owns exactly one origin socket.
+async fn nat_handoff(root:&Path)->Result<()> {
+    fn gateway(args:&[&str])->Result<String>{
+        let out=Command::new("sudo").args(["-n","ip","netns","exec","rxnat"]).args(args).output()?;
+        if !out.status.success(){return Err("NAT fixture operation failed".into())}
+        Ok(String::from_utf8(out.stdout)?)
+    }
+    fn bindings()->Result<String>{
+        gateway(&["conntrack","-L","-p","udp","--dport","39091"])
+    }
+    fn translate(to:&str)->Result<()>{
+        // A single transaction avoids a translation gap during rebinding.
+        gateway(&["nft","flush","chain","ip","test_nat","post",";",
+            "add","rule","ip","test_nat","post","oifname","external",
+            "udp","dport","39091","snat","to",to])?;
+        Ok(())
+    }
+    let game=UdpSocket::bind("203.0.113.1:0").await?;
+    let relay="198.18.92.10:39091".parse()?;
+    let _worker=launch(root,relay,"udp",game.local_addr()?)?;
+    let socket=std::net::UdpSocket::bind("198.18.92.1:0")?;
+    let (endpoint,connection)=tunnel::connect_protected(relay,"relay.routerx.test",&root.join("client"),socket).await?;
+    let mut origin=None;
+    let mut data=[0;512];
+    for sequence in 0..3u8{
+        if sequence==1{
+            // The mapping must really expire before QUIC control traffic
+            // creates a fresh one. An old port or a game packet fails.
+            timeout(Duration::from_secs(8),async{
+                while !bindings()?.trim().is_empty(){tokio::time::sleep(Duration::from_millis(150)).await}
+                Ok::<(),Box<dyn std::error::Error+Send+Sync>>(())
+            }).await??;
+            translate("198.18.92.9:42002")?;
+            while !bindings()?.contains("dport=42002"){
+                tokio::time::sleep(Duration::from_millis(150)).await;
+            }
+            assert!(timeout(Duration::from_millis(150),game.recv_from(&mut data)).await.is_err());
+        }else if sequence==2{
+            translate("198.18.92.9:42003")?;
+            let changed=Command::new("sudo").args(["-n","ip","route","replace","198.18.92.10/32",
+                "via","198.18.92.6","dev","rxlan5"]).status()?;
+            assert!(changed.success());
+            let next=std::net::UdpSocket::bind("198.18.92.5:0")?;
+            next.set_nonblocking(true)?;
+            endpoint.rebind(next)?;
+        }
+        let payload=[sequence;96];
+        connection.send_datagram(payload.to_vec().into())?;
+        let (size,from)=timeout(Duration::from_secs(3),game.recv_from(&mut data)).await??;
+        assert_eq!(&data[..size],&payload);
+        assert_eq!(from.ip().to_string(),"203.0.113.2");
+        assert_eq!(origin.get_or_insert(from),&from);
+        game.send_to(&payload,from).await?;
+        assert_eq!(timeout(Duration::from_secs(3),connection.read_datagram()).await??.as_ref(),payload);
+        let port=format!("dport={}",42001+u16::from(sequence));
+        let client=if sequence==2{"src=198.18.92.5"}else{"src=198.18.92.1"};
+        assert!(bindings()?.lines().any(|line|line.contains(client)&&line.contains(&port)));
+    }
+    assert!(timeout(Duration::from_millis(150),game.recv_from(&mut data)).await.is_err());
+    println!("NAT mapping expiry, QUIC keepalive recovery, interface change and stable game origin passed");
     Ok(())
 }

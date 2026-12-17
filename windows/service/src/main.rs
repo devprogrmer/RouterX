@@ -7,7 +7,7 @@ use windows_service::{
     define_windows_service,
     service::{
         ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus,
-        ServiceType,
+        ServiceType, PowerEventParam,
     },
     service_control_handler::{self, ServiceControlHandlerResult},
     service_dispatcher,
@@ -24,11 +24,46 @@ fn service_main(_: Vec<OsString>) {
     let _ = run();
 }
 
+fn notify_power(state:&tokio::sync::watch::Sender<bool>,event: PowerEventParam) {
+    // Even a rapid suspend and resume with the same final state invalidates
+    // old subscribers. Do not block the SCM callback on networking or disk.
+    let suspended=match event {
+        PowerEventParam::Suspend=>true,
+        PowerEventParam::ResumeAutomatic|PowerEventParam::ResumeSuspend|PowerEventParam::ResumeCritical=>false,
+        _=>return,
+    };
+    state.send_replace(suspended);
+}
+
+#[test]
+fn sleep_and_wake_invalidate_every_old_receiver() {
+    let (tx,mut service)=tokio::sync::watch::channel(false);
+    let worker=service.clone();
+    notify_power(&tx,PowerEventParam::PowerStatusChange);
+    assert!(!service.has_changed().unwrap());
+    notify_power(&tx,PowerEventParam::Suspend);
+    assert!(*service.borrow());
+    notify_power(&tx,PowerEventParam::ResumeAutomatic);
+    assert!(service.has_changed().unwrap());
+    assert!(!*service.borrow_and_update());
+    assert!(worker.has_changed().unwrap());
+    let fresh=service.clone();
+    assert!(!fresh.has_changed().unwrap());
+    notify_power(&tx,PowerEventParam::ResumeSuspend);
+    assert!(fresh.has_changed().unwrap());
+    assert!(!*fresh.borrow());
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (sender, stop) = mpsc::sync_channel(1);
+    let (power_events,mut power)=tokio::sync::watch::channel(false);
     let handler = service_control_handler::register(NAME, move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
             let _ = sender.try_send(());
+            ServiceControlHandlerResult::NoError
+        }
+        ServiceControl::PowerEvent(event) => {
+            notify_power(&power_events,event);
             ServiceControlHandlerResult::NoError
         }
         ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
@@ -66,7 +101,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut detector = Discovery::default();
     status(
         ServiceState::Running,
-        ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN,
+        ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN | ServiceControlAccept::POWER_EVENT,
     )?;
     let mut last = None;
     let mut endpoint = None;
@@ -76,7 +111,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let route=root.join("state/route");
     let mut last_route="";
     loop {
-        let found = detector.detected(root);
+        if power.has_changed()? {
+            drop(power.borrow_and_update());
+            allowed=None;
+            channel=None;
+            endpoint=None;
+            let _=fs::remove_file(&target);
+        }
+        let sleeping=*power.borrow();
+        let found = if sleeping {None} else {detector.detected(root)};
         let candidate=found.and_then(|pid|bridge::approval(root).map(|id|(pid,id)));
         if candidate!=allowed{allowed=None;}
         if channel.as_ref().map(|c|c.target)!=candidate{
@@ -93,7 +136,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 _=>{}
             }
         }else{allowed=None;}
-        bridge::Session::reconcile(&mut endpoint,root,allowed);
+        bridge::Session::reconcile(&mut endpoint,root,allowed,&power);
         let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {

@@ -143,6 +143,11 @@ def main():
     old = git("show", f"{previous}:{REGISTER}")
     if LEDGER in old:
         check(body.split(LEDGER)[1].startswith(old.split(LEDGER)[1].rstrip()), "history rewritten")
+    # routerx-skill-receipt-v1:start
+    from skill_receipt_gate import require_skill_receipts
+    receipt_count = require_skill_receipts(body, previous, git, REGISTER, LEDGER)
+    print(f"Skill receipts checked: {receipt_count}")
+    # routerx-skill-receipt-v1:end
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
         print(f"**{eng} engineering tasks and {ext} external gates open**\n", file=out)
         print("| ID | State | Acceptance | Relevant suites |\n|---|---|---|---|", file=out)

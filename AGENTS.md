@@ -30,3 +30,15 @@ For an explicit `/graphify` request, consult the installed Graphify skill at `~/
 - Follow RELEASE_GATES.md; report exact evidence and residual risk. Continue unblocked work until the authorized scope is complete or blocked; no idle promises.
 ## Owner execution constraints (supersede bootstrap defaults)
 Free standard GitHub-hosted runners only for compilation, testing, scans, packaging, benchmarks and infrastructure validation. Local work is limited to editing, inspection, Git, GitHub CLI, checkpoints and offline Graphify. Public source push authorized. Never publish credentials, personal information or live infrastructure data. Never import former product code. See ROADMAP.md for phase order.
+
+<!-- routerx-skill-governance-v1:start -->
+## Mandatory skill evidence gate
+
+For each engineering task, follow the current owner constraints and the workflow in `docs/engineering/SKILL_GOVERNANCE.md`. Discover the current local skill catalog with `tools/skill-governance.ps1 -Mode Discover -TaskId <task-id>`, review all catalog entries at metadata level, and read the complete relevant skills and applicable references. Review provider-visible skills that are not on disk separately. Before starting or changing implementation scope, prepare the private plan and require `-Mode CheckPlan` to succeed. Before recording verified completion, require `-Mode Verify` for the same task and current revision; record the selected skill names, evidence, exceptions and gate result in the existing engineering records without publishing private paths, raw private catalogs or credentials. A failed gate means the task is not verified. Do not treat gate success as independent proof that instructions were followed or acceptance tests passed. Keep existing acceptance and hosted-evidence requirements. Never block recovery checkpoints because of incomplete skill evidence. Do not load unrelated skill bodies, execute unreviewed third-party code, or override scope, safety, licensing or owner constraints.
+<!-- routerx-skill-governance-v1:end -->
+
+<!-- routerx-skill-receipt-v1:start -->
+## Hosted skill receipt requirement
+
+In addition to the local skill evidence gate, before recording a new engineering `success` acceptance entry, export its sanitized receipt using `tools/export-skill-receipt.ps1` with the exact acceptance task ID, tested SHA, suite, hosted run ID and test path. Follow `docs/engineering/SKILL_RECEIPTS.md`. Include the receipt with the acceptance update; the hosted work register rejects missing or invalid post-activation receipts. Never change the activation baseline to bypass review. Do not fabricate receipts, mark a task verified from structural evidence alone, or publish private plans/catalogs. Keep existing hosted evidence, acceptance requirements and recovery checkpoint behavior unchanged. Historical acceptance entries and owner-only external gates are handled as documented. A failed gate leaves engineering work unverified; preserve recovery state.
+<!-- routerx-skill-receipt-v1:end -->

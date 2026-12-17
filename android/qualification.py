@@ -31,6 +31,23 @@ def run(*args, data=None):
 def adb(*args, data=None):
     return run('adb', *args, data=data).decode(errors='replace').strip()
 
+def idle_and_resume():
+    # Only the disposable API 35 emulator used by this workflow.
+    if adb('shell','getprop','ro.kernel.qemu') != '1':
+        raise RuntimeError('Expected Android emulator for the Doze case')
+    try:
+        adb('shell','dumpsys','deviceidle','force-idle')
+        if adb('shell','cmd','deviceidle','get','deep') != 'IDLE':
+            raise RuntimeError('Device did not enter deep idle')
+        time.sleep(5)
+    finally:
+        adb('shell','dumpsys','deviceidle','unforce')
+    for _ in range(24):
+        if adb('shell','cmd','deviceidle','get','deep') == 'ACTIVE':
+            return
+        time.sleep(.25)
+    raise RuntimeError('Device did not leave deep idle')
+
 def screen(label, package, click=False):
     nodes=[]
     for _ in range(10):
@@ -154,6 +171,13 @@ def verify():
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
     print("Game counters unchanged through 35-second pause before migration",flush=True)
+    if not dual and not v6 and not personal:
+        idle_and_resume()
+        screen('Traffic confirmed',[app])
+        screen('20 / 20',[app])
+        if local not in adb('shell','ip',family,'addr','show'):
+            raise RuntimeError('TUN missing after Doze')
+        print('Doze and wake retained the approved TUN without synthetic game traffic',flush=True)
     if dual:
         platform.verify_renewal()
     screen('Refresh path',[app],True)

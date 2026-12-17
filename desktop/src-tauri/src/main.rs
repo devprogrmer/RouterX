@@ -4,6 +4,8 @@
 mod control_client;
 mod setup;
 use std::{io::Read, path::Path};
+use tauri::Manager;
+use std::sync::atomic::{AtomicBool, Ordering};
 use windows_service::{
     service::{ServiceAccess, ServiceState},
     service_manager::{ServiceManager, ServiceManagerAccess},
@@ -75,12 +77,30 @@ fn snapshot() -> Option<Discovery> {
     })
 }
 
+// A slow renderer gets one recovery attempt before it has ever reached
+// discovery. There is no reload once the user can request a game route.
+static STARTING: AtomicBool = AtomicBool::new(true);
+
+fn local_startup(url:&tauri::Url)->bool {
+    matches!(url.scheme(),"http"|"https") && url.host_str()==Some("tauri.localhost")
+        && url.port().is_none() && matches!(url.path(),"/"|"/index.html")
+        && url.query().is_none() && url.fragment().is_none()
+        && url.username().is_empty() && url.password().is_none()
+}
+
+#[test]
+fn startup_recovery_is_local_only(){
+    assert!(local_startup(&"http://tauri.localhost/".parse().unwrap()));
+    for url in ["https://example.org/", "http://tauri.localhost.example.org/","http://tauri.localhost:8123/", "http://tauri.localhost/?next=x", "http://tauri.localhost/x"]{
+        assert!(!local_startup(&url.parse().unwrap()));
+    }
+}
+
 #[tauri::command]
 async fn discovery(window: tauri::WebviewWindow) -> Discovery {
     // Distinguish the first successful renderer IPC call from the native
     // window creation and the subsequent font and interface acknowledgement.
-    static FIRST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-    if FIRST.swap(false, std::sync::atomic::Ordering::Relaxed) {
+    if STARTING.swap(false, Ordering::AcqRel) {
         let _ = window.set_title("RouterX · Checking");
     }
     tauri::async_runtime::spawn_blocking(snapshot).await.ok().flatten().unwrap_or(Discovery::Unknown)
@@ -88,6 +108,7 @@ async fn discovery(window: tauri::WebviewWindow) -> Discovery {
 
 #[tauri::command]
 async fn boost(enable:bool)->bool{
+ STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
     let exe=std::env::current_exe().ok()?;
@@ -97,6 +118,7 @@ async fn boost(enable:bool)->bool{
 
 #[tauri::command]
 async fn interface_ready(window: tauri::WebviewWindow) -> Result<(), ()> {
+    STARTING.store(false,Ordering::Release);
     window.set_title("RouterX").map_err(|_| ())
 }
 
@@ -141,6 +163,27 @@ fn main() {
         std::process::exit(if setup::manage(&action).is_ok(){0}else{1})
     }
     tauri::Builder::default()
+        .setup(|app|{
+            let window=app.get_webview_window("main").ok_or("missing main window")?;
+            if STARTING.load(Ordering::Acquire) {
+                window.set_title("RouterX · Starting")?;
+            }
+            let handle=app.handle().clone();
+            std::thread::spawn(move ||{
+                std::thread::sleep(std::time::Duration::from_secs(8));
+                if !STARTING.load(Ordering::Acquire){return}
+                let Some(window)=handle.get_webview_window("main") else{return};
+                if !window.url().is_ok_and(|url|local_startup(&url)){return}
+                let ui=window.clone();
+                let _=window.run_on_main_thread(move ||{
+                    if STARTING.load(Ordering::Acquire) {
+                        let _=ui.set_title("RouterX · Reloading");
+                        let _=ui.reload();
+                    }
+                });
+            });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready,metrics])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");

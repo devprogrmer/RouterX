@@ -62,7 +62,7 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
     let acceptor = TlsAcceptor::from(Arc::new(tunnel::server_tls(dir, ALPN)?));
     let listener = TcpListener::bind(addr).await?;
     let slots = Arc::new(Semaphore::new(64));
-    let expiry = tokio::time::sleep(Duration::from_secs(grant.remaining()));
+    let expiry = grant.expired();
     tokio::pin!(expiry);
     eprintln!("listening");
     loop {
@@ -76,7 +76,11 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
                 let acceptor=acceptor.clone();
                 tokio::spawn(async move{
                     let _permit=permit;
-                    let _=timeout(Duration::from_secs(policy.remaining()),session(tcp,acceptor,&policy)).await;
+                    tokio::select! {
+                        biased;
+                        _=policy.expired()=>{},
+                        _=session(tcp,acceptor,&policy)=>{},
+                    }
                 });
             }
         }

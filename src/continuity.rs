@@ -9,6 +9,41 @@ use tokio::{sync::mpsc,task::JoinSet};
 type Link=(Endpoint,Connection);
 enum Event { Up(usize,Connection), Data(Bytes),Lost }
 
+// Per-leg only. A timeout is a hint, not proof of NAT expiry. Adjust the
+// next dial without interrupting an active session or sending game probes.
+struct Cadence { low_data:bool, pressure:u8 }
+impl Cadence {
+ fn interval(&self)->Duration{
+    let seconds=match (self.low_data,self.pressure){
+       (true,0)=>18,(true,1)|(false,0)=>12,(true,_)|(false,1)=>9,(false,_)=>6
+    };
+    Duration::from_secs(seconds)
+ }
+ fn observed(&mut self,timeout:bool,uptime:Duration){
+    if timeout && uptime<Duration::from_secs(120){
+       self.pressure=(self.pressure+1).min(2);
+    }else if uptime>=Duration::from_secs(120){
+       self.pressure=self.pressure.saturating_sub(1);
+    }
+ }
+}
+
+#[test]
+fn keepalive_adapts_per_leg_with_a_low_data_floor(){
+ for (low_data,expected) in [(true,[18,12,9]),(false,[12,9,6])]{
+    let mut policy=Cadence{low_data,pressure:0};
+    for delay in expected {
+        assert_eq!(policy.interval(),Duration::from_secs(delay));
+        policy.observed(false,Duration::from_secs(1));
+        assert_eq!(policy.interval(),Duration::from_secs(delay));
+        policy.observed(true,Duration::from_secs(30));
+    }
+    assert_eq!(policy.interval().as_secs(),expected[2]);
+    for _ in 0..3{policy.observed(false,Duration::from_secs(120));}
+    assert_eq!(policy.interval().as_secs(),expected[0]);
+ }
+}
+
 pub struct Adaptive {
  paths:[Option<Connection>;2],
  diversity:crate::diversity::Diversity,
@@ -30,11 +65,14 @@ impl Adaptive {
  let name=name.to_owned();
  let tx=tx.clone();
  workers.spawn(async move{
+ let mut cadence=Cadence{low_data,pressure:0};
  let mut delay=Duration::from_millis(250);
  loop{
  let since=Instant::now();
- if let Ok(link)=tunnel::connect_adaptive(addr,&name,&dir).await{
- if !listen(&tx,index,link).await {return}
+ if let Ok(link)=tunnel::connect_leg(addr,&name,&dir,cadence.interval()).await{
+ let started=Instant::now();
+ let Some(timeout)=listen(&tx,index,link).await else{return};
+ cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
  }
@@ -95,12 +133,12 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link)->bool{
- if tx.send(Event::Up(index,c.clone())).await.is_err(){return false}
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link)->Option<bool>{
+ tx.send(Event::Up(index,c.clone())).await.ok()?;
  while let Ok(packet)=c.read_datagram().await{
- if let Err(mpsc::error::TrySendError::Closed(_))=tx.try_send(Event::Data(packet)){return false}
+ if let Err(mpsc::error::TrySendError::Closed(_))=tx.try_send(Event::Data(packet)){return None}
  }
- true
+ Some(matches!(c.close_reason(),Some(quinn::ConnectionError::TimedOut)))
 }
 /// Local identity, relay RTT in microseconds, sent and lost QUIC packets.
 pub fn reading(c:&Connection)->Option<[u64;4]>{
@@ -119,6 +157,3 @@ pub(crate) fn measure(path:Option<&Connection>)->Leg{
  down:false,
  }
 }
-
-
-

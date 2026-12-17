@@ -63,7 +63,7 @@ PY
   wait "$receiver"
 }
 previous=""
-for round in 1 2; do
+for round in 1 2 3 4; do
   root="$work/$round"
   mkdir "$root"
   bash lab/pki.sh "$root"
@@ -94,6 +94,14 @@ for round in 1 2; do
         echo "No authenticated IPv6 peer in key generation $round" >&2
         exit 1
       fi
+      sleep .2
+    done
+  done
+  # Both peers must eventually maintain the NAT binding. Never log keys.
+  for ns in "$a" "$b"; do
+    until sudo ip netns exec "$ns" wg show rxwg0 persistent-keepalive |
+      awk '$2 == 20 {ok++} END {exit !(NR == 1 && ok == 1)}'; do
+      if (( SECONDS >= deadline )); then echo 'Missing peer keepalive' >&2; exit 1; fi
       sleep .2
     done
   done

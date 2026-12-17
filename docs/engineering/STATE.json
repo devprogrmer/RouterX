@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "T03",
   "branch": "main",
-  "current": "T03 reopened after a second cold-start failure. V05 desktop now distinguishes the renderer discovery call from window creation and acknowledges readiness asynchronously. C03 work pending locally.",
-  "next_action": "Stagger WireGuard initiators without delaying established sessions. Preserve both key checks and delivery timeouts. Review the installed desktop and Android results before integrating C03.",
-  "last_test": "2912112 Linux 50123013980 verified 1280-byte WireGuard overlay, blocked underflow and restored the link, then failed generation two. Desktop 50123013898 passed seven browser and two Rust tests but stayed at Loading through the twenty-second deadline.",
+  "current": "Four-generation WireGuard checks, QUIC mapping expiry and migration, Windows suspend handling, Android Doze and post-wake expiry tests pending hosted execution. V05 adds one local-page recovery before initial discovery.",
+  "next_action": "Check the full hosted suites. Require mutual WireGuard authentication, measured path recovery, NAT port changes without game identity changes, installed desktop controls and real emulator evidence. No physical device or ISP claim.",
+  "last_test": "24841ff desktop 50124364176 missed the deadline at Loading with one WebView2 child and a responsive native process. The renderer never reported discovery. Root cause unresolved.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

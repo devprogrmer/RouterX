@@ -350,7 +350,9 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>) {
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>) {
+        if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
+        let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
         let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.revision==id));
         if current.as_ref().is_some_and(|s| {
@@ -367,7 +369,7 @@ impl Session {
         };
         if let Ok(worker) = thread::Builder::new()
             .name("RouterX game endpoint".into())
-            .spawn(move || run(dir, checked, pid, stop))
+            .spawn(move || run(dir, checked, pid, stop, power))
         {
             *current = Some(Self {
                 pid,
@@ -378,15 +380,18 @@ impl Session {
         }
     }
 }
-fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>) {
+fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     {
         rt.block_on(async {
+            if *power.borrow() || now()>=route.expires {return}
             tokio::select! {
+            biased;
             _=stop=>{},
-            _=tokio::time::sleep(Duration::from_secs(route.expires.saturating_sub(now())))=>{},
+            _=power.changed()=>{},
+            _=routerx_core::grant::until_expiry(||route.expires)=>{},
             _=pump(&dir,&route,pid)=>{}
             }
         })

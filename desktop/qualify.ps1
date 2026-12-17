@@ -113,6 +113,8 @@ try {
         $window=Get-Process -Id $client.Id -ErrorAction Stop
         $phase=if (!$window.MainWindowHandle) {'no window'}
                elseif ($window.MainWindowTitle -ceq 'RouterX · Loading') {'loading'}
+               elseif ($window.MainWindowTitle -ceq 'RouterX · Starting') {'starting'}
+               elseif ($window.MainWindowTitle -ceq 'RouterX · Reloading') {'reloading'}
                elseif ($window.MainWindowTitle -ceq 'RouterX · Checking') {'checking'}
                elseif ($window.MainWindowTitle -ceq 'RouterX') {'ready'}
                else {'unexpected title'}

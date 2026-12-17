@@ -2,7 +2,7 @@
 use ring::signature::{ED25519, UnparsedPublicKey};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -24,6 +24,34 @@ pub struct Grant {
     pub(crate) game: SocketAddr,
     expires: AtomicU64,
     pub(crate) peer: [u8; 32],
+}
+
+// Wall time includes suspend on platforms where monotonic timers pause.
+// A backwards clock adjustment must never give a session extra lifetime.
+fn advance(previous:Duration,elapsed:Duration,wall:Duration)->Duration {
+    previous.saturating_add(elapsed).max(wall)
+}
+
+pub async fn until_expiry(deadline:impl Fn()->u64) {
+    let wall=||SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or(Duration::MAX);
+    let mut last=std::time::Instant::now();
+    let mut current=wall();
+    loop {
+        let remaining=Duration::from_secs(deadline()).saturating_sub(current);
+        if remaining.is_zero(){return}
+        tokio::time::sleep(remaining.min(Duration::from_secs(1))).await;
+        let observed=std::time::Instant::now();
+        current=advance(current,observed.duration_since(last),wall());
+        last=observed;
+    }
+}
+
+#[test]
+fn sleep_is_charged_and_rollback_cannot_extend_a_grant(){
+    let before=Duration::from_millis(100_800);
+    let resumed=advance(before,Duration::from_millis(25),Duration::from_millis(120_100));
+    assert!(resumed>Duration::from_secs(120));
+    assert_eq!(advance(resumed,Duration::from_millis(200),before),Duration::from_millis(120_300));
 }
 
 impl Grant {
@@ -52,15 +80,7 @@ impl Grant {
     }
 
     pub async fn expired(&self) {
-        let mut start = Self::now();
-        loop {
-            let end = self.expires_at();
-            let seconds = end.saturating_sub(start.max(Self::now()));
-            if seconds == 0 { return; }
-            tokio::time::sleep(std::time::Duration::from_secs(seconds)).await;
-            // A backwards wall-clock change cannot grant additional time.
-            start = end;
-        }
+        until_expiry(||self.expires_at()).await
     }
     pub fn verify(blob: &[u8], authority: &[u8; 32], now: u64) -> Option<Self> {
         if !(65..=384).contains(&blob.len()) {
