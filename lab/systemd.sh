@@ -56,6 +56,7 @@ echo 'Complete native bundle verified and wrong revision, altered role, extra en
 must_reject publish relay "$work/server/snapshot.signed"
 run_installer publish control "$work/server/snapshot.signed"
 run_installer dry-run control "$work/good" "$GITHUB_SHA"
+python3 lab/capacity.py "$installer" "$work/good"
 if sudo test -e /opt/routerx; then exit 1; fi
 must_reject install control "$work/good" 0000000000000000000000000000000000000000
 cp -r "$work/good" "$work/invalid"

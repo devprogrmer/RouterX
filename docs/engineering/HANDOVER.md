@@ -1,8 +1,8 @@
-# Handover · main · A01
+# Handover · main · A03
 
-Engineering active. 90 engineering tasks and 8 external gates remain. A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance.
+Engineering active. 89 engineering tasks and 8 external gates remain. A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.
 
-Version the implemented contracts, platform boundaries, threat controls and feature rollback plan. Preserve the historical assessment and M2-25 integration priority.
+Benchmark the need for optional services with PostgreSQL and native binaries on isolated hosted fixtures. Record resource cost, licensing and adoption thresholds.
 
 W01 / M2-25 remains open. Continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.
 

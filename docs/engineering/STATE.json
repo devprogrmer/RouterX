@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M0",
   "status": "in_progress",
-  "active_task": "A01",
+  "active_task": "A03",
   "branch": "main",
-  "current": "A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance.",
-  "next_action": "Version the implemented contracts, platform boundaries, threat controls and feature rollback plan. Preserve the historical assessment and M2-25 integration priority.",
-  "last_test": "A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance. SEC-2 remains unresolved under X01.",
+  "current": "A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.",
+  "next_action": "Benchmark the need for optional services with PostgreSQL and native binaries on isolated hosted fixtures. Record resource cost, licensing and adoption thresholds.",
+  "last_test": "A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 90,
+  "engineering_remaining": 89,
   "external_remaining": 8
 }

@@ -13,7 +13,7 @@ BASE = "bcd29d3a7efbf8284edffe7e3aa3997d90a7ef30"
 REPO = "devprogrmer/RouterX"
 LEDGER = "## Acceptance evidence"
 SUITES = {
-    "A": "work-register checkpoint", "C": "transport windows android",
+    "A": "work-register checkpoint transport", "C": "transport windows android",
     "T": "transport windows android benchmark", "F": "transport monitoring",
     "M": "transport benchmark windows android", "S": "transport windows android",
     "R": "transport benchmark android windows", "G": "transport windows android",

@@ -44,6 +44,10 @@ jobs:
           sudo -u postgres createuser --no-createdb --no-superuser --no-createrole "$USER"
           sudo -u postgres createdb -O "$USER" routerx_test
           echo "RX_TEST_DB=host=/var/run/postgresql dbname=routerx_test sslmode=disable" >> "$GITHUB_ENV"
+      - name: Measure optional-service demand in an isolated database
+        run: |
+          sudo -u postgres createdb -O "$USER" routerx_capacity
+          python3 lab/capacity.py
       - name: Control, Fabric, catalog and issuer
         working-directory: control
         run: |
