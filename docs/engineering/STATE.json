@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C03",
   "branch": "main",
-  "current": "T03 and C02 requalified. C03 Linux handoff passed. Android deep idle state and restoration under hosted review.",
-  "next_action": "Review the Android retry and register. Compare desktop startup with a pinned build on one runner.",
-  "last_test": "249378b Transport 50177852047 passed with Linux bundle. Windows service and desktop passed. Assurance 50177851639 and Android 50177851661 failed.",
+  "current": "T03 and C02 accepted by the hosted register. C03 Android Doze retry and V05 paired startup measurement pending.",
+  "next_action": "Check Android 50179409752, installed desktop controls and all paired samples. Keep performance and platform gates separate.",
+  "last_test": "b2a4555 register 50179409661 accepted two receipts. Assurance 50179409741 remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

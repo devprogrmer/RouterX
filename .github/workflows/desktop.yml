@@ -87,3 +87,29 @@ jobs:
           path: desktop/verified/*.exe
           if-no-files-found: error
           retention-days: 3
+      # Use the actual previously qualified client for timing. The 0.0.0
+      # installer above is a synthetic downgrade fixture built from HEAD.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7826f0004951ae2ad8798d82bcfc931759f8abb8
+          path: startup-reference
+          persist-credentials: false
+      - name: Build pinned desktop in a separate target directory
+        working-directory: startup-reference/desktop
+        run: |
+          Copy-Item ../../desktop/src-tauri/routerx-service.exe src-tauri/
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) {throw 'Reference install failed'}
+          npm run tauri -- icon public/mark.svg
+          if ($LASTEXITCODE) {throw 'Reference icons failed'}
+          npm run tauri -- build --no-bundle -- --locked
+          if ($LASTEXITCODE) {throw 'Reference build failed'}
+      - name: Compare offline renderer readiness after uninstall
+        run: ./startup.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && hashFiles('desktop/startup.jsonl') != ''
+        with:
+          name: desktop-startup
+          path: desktop/startup.jsonl
+          if-no-files-found: error
+          retention-days: 3

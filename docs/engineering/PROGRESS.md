@@ -107,3 +107,4 @@
 - 2026-12-17 · Recovered unfinished work and retained the receipt baseline at 24841ff. Applied routerx-network-testing, routerx-protocol-interoperability, routerx-session-recovery and tauri-window to hosted fixtures and startup diagnostics. Local builds and external graph services excluded. 85 engineering tasks and 8 external gates remain.
 - 2026-12-17 · T03 requalified on 249378b in 50177851761 with four key generations. 84 engineering tasks and 8 external gates remain.
 - 2026-12-17 · C02 verified on 249378b in 50177852047. C03 Linux handoff passed, Android Doze retry pending. 83 engineering tasks and 8 external gates remain.
+- V05 · Compare six alternating startup pairs against 7826f00 after installed acceptance. Keep the 20 s hard deadline and report all 3 s budget misses. 83 engineering tasks and 8 external gates remain.
