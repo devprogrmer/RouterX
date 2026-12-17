@@ -69,7 +69,12 @@ func TestTLSDistribution(t *testing.T) {
 	sync := func(who, node string) (fabric.Plan, error) {
 		return Pull(context.Background(), filepath.Join(dir, who), state, node, listener.Addr().String(), "relay.routerx.test", nil)
 	}
-	plan, err := sync("client", "entry")
+	for _, offer := range [][]string{nil,{"plan/2"},{"plan/1","plan/1"},{"plan/1","wireguard/0"}} {
+    _,err=pull(context.Background(),clientDir,state,"entry",listener.Addr().String(),"relay.routerx.test",nil,offer)
+    if status.Code(err)!=codes.FailedPrecondition{t.Fatal("bad version offer accepted",offer,err)}
+ }
+ if _,err=os.Stat(filepath.Join(state,"generation"));!os.IsNotExist(err){t.Fatal("rejected offer mutated generation")}
+ plan, err := sync("client", "entry")
 	if err != nil || len(plan.Establish) != 1 || plan.Establish[0].Peer != "exit" {
 		t.Fatalf("bad plan %v %v", plan, err)
 	}

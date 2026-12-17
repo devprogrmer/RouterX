@@ -40,6 +40,8 @@ jobs:
           cp desktop/public/mark.svg web/public/
           (cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
           cp -r web/dist control/internal/platform/public
+      - name: Check optional transport packet budgets
+        run: python3 lab/transport_costs.py
       - run: cargo fmt
       - run: gofmt -w control
       - name: Native disposable PostgreSQL

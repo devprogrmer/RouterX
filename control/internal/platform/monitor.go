@@ -143,6 +143,7 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  gauge:=func(name,help string,value int64){
   fmt.Fprintf(w,"# HELP routerx_%s %s\n# TYPE routerx_%s gauge\nrouterx_%s %d\n",name,help,name,name,value)
  }
+ s.transportDecisions.WriteMetrics(w)
  gauge("sessions","Unexpired account sessions.",sessions)
  gauge("leases","Unexpired game seat reservations.",leases)
  gauge("incidents","Open or monitored incidents.",incidents)

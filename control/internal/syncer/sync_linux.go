@@ -2,6 +2,7 @@
 package syncer
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/transport"
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -78,10 +79,15 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "snapshot unavailable")
 	}
-	if _, err = fabric.Reconcile(s.root, blob, r.GetNodeId(), key, fabric.Fence{}, nil, time.Now()); err != nil {
+	plan, err := fabric.Reconcile(s.root, blob, r.GetNodeId(), key, fabric.Fence{}, nil, time.Now())
+ if err != nil {
 		return nil, status.Error(codes.PermissionDenied, "assignment denied")
 	}
-	return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
+	// A node cannot use a version claim to bypass identity or topology checks.
+ if transport.Fabric(r.GetCapabilities(),len(plan.Wire)>0)!=transport.Compatible {
+  return nil,status.Error(codes.FailedPrecondition,"incompatible transport profile")
+ }
+ return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
 }
 
 func Server(dir string) (*grpc.Server, error) {
@@ -99,7 +105,11 @@ func Server(dir string) (*grpc.Server, error) {
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {
-	id, err := loadState(dir,state)
+	return pull(ctx,dir,state,node,address,serverName,links,[]string{transport.Plan,transport.Wire})
+}
+
+func pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link, capabilities []string) (fabric.Plan, error) {
+ id, err := loadState(dir,state)
 	if err != nil {
 		return fabric.Plan{}, err
 	}
@@ -114,7 +124,7 @@ func Pull(ctx context.Context, dir, state, node, address, serverName string, lin
 	defer conn.Close()
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	result, err := pb.NewFabricClient(conn).Sync(ctx, &pb.NodeReport{NodeId: node}, grpc.MaxCallRecvMsgSize((1<<20)+64))
+	result, err := pb.NewFabricClient(conn).Sync(ctx, &pb.NodeReport{NodeId: node,Capabilities:capabilities}, grpc.MaxCallRecvMsgSize((1<<20)+64))
 	if err != nil {
 		return fabric.Plan{}, err
 	}

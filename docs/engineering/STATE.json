@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M0",
+  "phase": "M1A",
   "status": "in_progress",
-  "active_task": "A04",
+  "active_task": "T01",
   "branch": "main",
-  "current": "A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397.",
-  "next_action": "Verify the pinned build and platform matrix across Windows, Android and Linux. Keep source assurance failure X01 separate and unresolved. Follow up on networking eligibility contracts T01.",
-  "last_test": "A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397. SEC-2 remains unresolved under X01.",
+  "current": "A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review.",
+  "next_action": "Verify the shared transport eligibility contract and T05 packet budget comparisons. Continue device and relay integration, mixed peer handling and signed WireGuard work. Preserve SEC-2.",
+  "last_test": "A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 88,
+  "engineering_remaining": 87,
   "external_remaining": 8
 }

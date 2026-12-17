@@ -3,6 +3,7 @@
 package platform
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/transport"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -28,6 +29,7 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ transportDecisions transport.Counters
  enroller *enrollmentAuthority
  observation observation
  issuer *issuer

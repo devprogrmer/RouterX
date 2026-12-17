@@ -2,6 +2,7 @@
 package catalog
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/transport"
 	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
@@ -49,7 +50,7 @@ func valid(r Rule) bool {
 		return false
 	}
 	return ident.MatchString(r.Game) && ident.MatchString(r.Region) && r.Application != [32]byte{} &&
-		(r.Transport == "tcp" || r.Transport == "tls" || r.Transport == "udp" || r.Transport == "redundant" || r.Transport == "adaptive") &&
+		transport.Profile(r.Transport) != "" &&
 		a.IsGlobalUnicast() && !a.Is4In6() && a.Zone() == "" && r.Target.Port() != 0
 }
 

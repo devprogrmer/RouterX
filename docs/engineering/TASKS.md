@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 88 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 87 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -173,3 +173,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance.
 - A01 verified at 59d1912 by 50057127445. Contract 1 reviewed with four ADRs and all feature responsibilities. Eight checks passed including method and action inventory, schemas, protocol identifiers, rollback coverage and A02 ledger verification.
 - A03 verified at aa17c5d by 50057894477. Four native benchmarks and hosted installation passed. CAPACITY.md records resource cost, licensing and deferral thresholds. Mapping correction passed 50058425397.
+- A04 verified at 1e85fcb by 50059737876. Pinned APK, AAB and emulator passed with supported plugin pairing. Matrix 50059737833, desktop 50059737393, Linux 50059737596 and dependency review 50059737618 passed. Gradle upgrade advisory remains under review.

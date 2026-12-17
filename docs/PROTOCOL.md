@@ -76,3 +76,19 @@ routerx-control plan "$PRIVATE_DIR/pairs.json" "$FABRIC_PUBLIC_KEY" "$NEW_SNAPSH
 ```
 
 Include the prior snapshot as the final argument to plan when continuing an assignment. The discovery query resolves only the requested IDs from one database snapshot. It requires a redeemed enrollment and a current client certificate under the pinned CA that covers the entire requested window. The certificate must bind the ID, TLS identity and WireGuard public key. An absent, repeated or conflicting identity rejects the operation. Output is exclusive and remains private. Validate the approved inventory on the trusted signing host. Enrollment cannot assign roles or activate links on its own. Use [native publication](../deploy/README.md) to distribute the verified result.
+
+## Transport eligibility contract 1
+
+Before reserving an account seat the platform checks the selected game mode against an optional authenticated offer. Admission accepts Capabilities (up to 16 unique profile strings of at most 48 bytes each) and MinimumTransportVersion (unsigned 16-bit). No list or a null list with a zero floor preserves the original exact-mode v1 call. An empty list explicitly rejects every profile. A nonzero floor requires an offer. There is no automatic downgrade or substitution of TCP for UDP.
+
+| Signed mode | Required profile | Meaning |
+|---|---|---|
+| udp | quic-datagram/1 | One approved datagram binding |
+| tcp | quic-stream/1 | Stream relay, separate explicit-open negotiation where supported |
+| tls | tls-stream/1 | Authorized TCP over mutual TLS |
+| adaptive | adaptive-datagram/1 | Adaptive protected datagrams |
+| redundant | redundant-datagram/1 | Replicated datagrams with deduplication |
+
+For explicit offers the Profile reply names the compatible entry. It is advisory. Enforce the signed mode, peer binding, application scope, deadline and actual handshake independently. A mismatched offer fails admission before reservation. HTTP denial remains generic. The authenticated metrics endpoint exports routerx_transport_decisions_total with bounded result values compatible, unsupported, downgrade, malformed and missing. These count profile checks, not active sessions.
+
+Fabric Sync uses the existing NodeReport.capabilities field. Upgrade agents before enforcing the new controller. Agents declare plan/1 and wireguard/1 for the supported signed lease formats. A signed WireGuard assignment requires both. A plan without a local wire requires plan/1. Old reporters without plan/1 receive FailedPrecondition. Identity and signature checks precede compatibility and the agent must independently verify any received snapshot. Profile support does not establish kernel readiness, key availability, path health or entitlement. Monitor actual link reports. On failure drain affected links and restore a compatible agent and controller together while retaining the generation fence.

@@ -43,6 +43,8 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Capabilities []string
+ MinimumTransportVersion uint16
  Reservation string
  deviceStart bool
  Android bool

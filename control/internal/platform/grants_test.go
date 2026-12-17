@@ -73,7 +73,18 @@ func TestNativeAdmission(t *testing.T){
  must(t,err)
  wrong:=q;wrong.Category="download"
  call("admission",wrong,403)
+ wrong=q
+ wrong.Capabilities=[]string{"tls-stream/1"}
+ call("admission",wrong,403)
+ wrong.Capabilities=[]string{"quic-datagram/1"}
+ wrong.MinimumTransportVersion=2
+ call("admission",wrong,403)
+ q.Capabilities=[]string{"quic-datagram/1","future/2"}
+ q.MinimumTransportVersion=1
  reply:=call("admission",q,200)
+ if reply.Profile!="quic-datagram/1"{t.Fatal("negotiated profile missing")}
+ q.Capabilities=nil
+ q.MinimumTransportVersion=0
  if len(reply.Grant)<=96 || reply.Revision!=3{t.Fatal("missing proof")}
  data:=reply.Grant[:len(reply.Grant)-64]
  fingerprint:=catalog.Fingerprint(cert.Certificate[0])

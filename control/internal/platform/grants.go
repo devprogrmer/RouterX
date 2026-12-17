@@ -1,6 +1,7 @@
 package platform
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/transport"
  "context"
  "bytes"
  "crypto/ed25519"
@@ -51,6 +52,7 @@ func(s *Store)ConfigureCatalog(dir string)error{
 }
 
 type Admission struct{
+ Profile string `json:",omitempty"`
  Mobile []byte `json:",omitempty"`
  SecondGrant []byte `json:",omitempty"`
  Lease Lease
@@ -80,6 +82,11 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
 // Hold the account lock through reservation, both deliveries and the audit.
 func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Certificate,p request,req catalog.Request,out *Admission)error{
  v:=s.issuer
+ // Even a compatible peer must still pass catalog, device and seat checks.
+ if !s.transportDecisions.Record(transport.Game(req.Transport,p.Capabilities,p.MinimumTransportVersion)){
+  return denied
+ }
+ if p.Capabilities!=nil {out.Profile=transport.Profile(req.Transport)}
  seat,err:=reserve(ctx,tx,a,req.Peer)
  if err!=nil{return err}
  // Bound unused one-shot starts. Only an active device can roll this forward.

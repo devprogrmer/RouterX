@@ -20,3 +20,5 @@
 - 2026-12-17 · Keep the assessment as a point-in-time baseline. Use REMAINING_WORK.md for current counts, retain failed attempts and separate external reviews from hosted checks. No change to release gates.
 - A01 · Implementation contract 1 records trust boundaries, four architecture decisions and rollback responsibilities. Preserve target behavior and version the exposed contracts as they evolve.
 - A03 · See CAPACITY.md for the four measured cases and conditional decisions. Retain native PostgreSQL. Defer additional services pending demand. A04 aligns Kotlin, Gradle, SDK, Java, Node, Rust and Go tool selection. See ../TOOLCHAINS.md.
+- T01 · Use explicit profile versions after identity verification. The agent rollout must precede controller enforcement. Never use a capability as an authority or fall back from a failed match to a different profile. See ../PROTOCOL.md.
+- T05 · Compare isolated CONNECT-UDP, conditional CONNECT-IP, trusted GRE, IP-in-IP and DTLS under a shared packet model. See ../TRANSPORT_OPTIONS.md. No additional protocol activation or client routing permission.
