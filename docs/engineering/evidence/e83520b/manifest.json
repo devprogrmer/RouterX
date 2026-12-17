@@ -1,0 +1,452 @@
+{
+  "version": "0.0.1-rc.1",
+  "revision": "e83520b8e4961280874e3baeeacb2e4067017796",
+  "release_qualified": false,
+  "limitations": [
+    "Unsigned engineering bundles",
+    "Field validation incomplete",
+    "Driver compiled without loading",
+    "Independent component builds",
+    "Full source dependency advisory gate failed",
+    "Windows Cargo declarations require independent license review"
+  ],
+  "runs": {
+    "desktop": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49967997455",
+      "revision": "7aa8ccb5e02cf032c6a2d9313a17974f10fef120",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Build an isolated predecessor for upgrade and rollback checks",
+        "Run npx playwright test",
+        "Create temporary relay identity for installed client acceptance",
+        "Run ./qualify.ps1"
+      ],
+      "screenshots": {
+        "artifact": 17077246609,
+        "digest": "sha256:983d6ac01bc82ca171b24f82d7a4409dcec43df7d41ce56e415db9591aac7b9d",
+        "expires_at": "2026-12-19T03:30:46Z",
+        "headers": {
+          "en.png": {
+            "width": 750,
+            "height": 580,
+            "sha256": "b98ffdd82e684169aeefa36ea56cbcf1058cf3c00127bba4fbb92ea395f87103"
+          },
+          "dual.png": {
+            "width": 1100,
+            "height": 869,
+            "sha256": "6586659b7ec2696a14c7f36f983e46cd8358c9d3237b2997d67d91f94c95d1a6"
+          },
+          "fa.png": {
+            "width": 1100,
+            "height": 720,
+            "sha256": "22bb1a412ac8dafa20430c053cbe9e5dd7d03269e5c1d6a280ac69bd20c1604a"
+          },
+          "relay-fa.png": {
+            "width": 750,
+            "height": 815,
+            "sha256": "91edef72896cccb29a7abcc99f54467c69ac957f46b3a38451a364901db3f5e8"
+          },
+          "report-fa.png": {
+            "width": 750,
+            "height": 1380,
+            "sha256": "d7414de41bf2027acf3ab9c4c05ff2cf194fdcde6e2e62f744f9c64b2248ebea"
+          },
+          "report.png": {
+            "width": 1100,
+            "height": 1433,
+            "sha256": "d048c298739db91d8f65f31491328579cd139a37fce808d941249f9691e2e52e"
+          }
+        }
+      },
+      "artifact": 17078020090,
+      "digest": "sha256:7c2d0e64fcba819c0af0b6cb07a1ef253d9f14a903da74976718790e54346f2e",
+      "expires_at": "2026-12-20T03:34:15Z",
+      "files": {
+        "RouterX_0.0.1-rc.1_x64-setup.exe": "021dc23ca7a2e11f88f6f14d3d5a2d417a77382e81812896dcedd39ce7b048b5"
+      },
+      "pe_machine": "x86"
+    },
+    "windows": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49967997463",
+      "revision": "7aa8ccb5e02cf032c6a2d9313a17974f10fef120",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Run cargo clippy --locked --all-targets -- -D warnings",
+        "Run ./qualify.ps1"
+      ],
+      "artifact": 17077866152,
+      "digest": "sha256:fbc59831f557aa528340fb28d3a2028df86c285ed989c09c57779f4b9dd5fa2b",
+      "expires_at": "2026-12-20T03:33:51Z",
+      "files": {
+        "routerx-service.exe": "411ff505c0df5da1c2360743ce0f99954581af158304bf9f92f84828a9c8a431"
+      },
+      "pe_machine": "x86_64",
+      "tcp_open_marker": true
+    },
+    "android": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49967997482",
+      "revision": "7aa8ccb5e02cf032c6a2d9313a17974f10fef120",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Native QUIC adapter",
+        "Compose APK and AAB",
+        "Check packaged native libraries",
+        "Host relay",
+        "Native paid mobile admission",
+        "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"
+      ],
+      "screenshots": {
+        "artifact": 17077622756,
+        "digest": "sha256:f6fe1ce9ea7e65d58568cca00ae7936ff1a6e94e40f1ba5a9c20814f7aff89e4",
+        "expires_at": "2026-12-19T03:44:32Z",
+        "headers": {
+          "dual/details.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "5ca6559c171da437663eda4701ca50846fdd68ec0f7936b97caa68450a9f6a2c"
+          },
+          "dual/forwarding-en.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "ae24c15030b80df8c189627e87ef12a77a93a5315ff4b975026a1f379d7c14e6"
+          },
+          "dual/available-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "8e94ea2798b86eb17cd1787315bb8c585badb41f23cbb56f7d8c8a4c34241453"
+          },
+          "dual/light-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "f8125dd00cb9dcff95d3a09f56cba58ef08aeb575a75889a74e2d439d68e9478"
+          },
+          "dual/light.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "f450da94c43ad9dc4d89f3e05a6c98afb0ed0f4efb69e1be57a8c48e8fd3aa9e"
+          },
+          "dual/reserve.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "9034e403f40112758954096e6fa646549728175cbb7db6f91ed98e9f820313d4"
+          },
+          "dual/unassigned.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "8b3602de663e411f70b9eb1c9224b705f282f9c6e475c5cd68c35e4b7fb53a97"
+          },
+          "ipv4/available-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "2bcb0b07a347fa58e1174566a55722f36f6cb8a6ba31f5755f01bcd9205801e7"
+          },
+          "ipv4/details.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "320cf980048acb85052ff1b4dca70d7a7f9c5a7857a7313e628c979f28ce0b21"
+          },
+          "ipv4/forwarding-en.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "5c2b260658002a471a2cba28a8a65713bea744d46ea07b2ae94c0d4434541314"
+          },
+          "ipv4/light-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "8289fd5e9a9c49f3be3843e1b4a08949999c2821ec841fa825f477cfc1f1d2ad"
+          },
+          "ipv4/light.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "c3bcd3db9dbcacfc8696f6d1d5e568d182c63946d7201b98169869ab25f5d2d0"
+          },
+          "ipv6/available-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "edc98a6db2a5268a45cc8d8112f88869106e6e02e2cb454234a2dd0f96aaf310"
+          },
+          "ipv6/forwarding-en.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "99ec1a56f0f602ea776a6b87a291d7807a9599d91b80f0f03b3d7492136f1231"
+          },
+          "ipv6/details.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "2cfa3cf1d20c4d1051a289507ed2e097a7de4a4951d01f81b4d18ce15c3b2c9b"
+          },
+          "ipv6/light-fa.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "21610c64310d0d26f6b0d04d6aa7e3a126dd8c88996ad02949b1f4df98f72d42"
+          },
+          "ipv6/light.png": {
+            "width": 320,
+            "height": 640,
+            "sha256": "1af27f5708ea2736d5cc6386912e0b258bbb6d4476a5b776633c2cacf5b176fd"
+          }
+        }
+      },
+      "artifact": 17077617641,
+      "digest": "sha256:91019a0c4173c3a0cace905e023aa1005d9e3f982372eebf837f36ff1b18a712",
+      "expires_at": "2026-12-20T03:44:33Z",
+      "files": {
+        "apk/debug/app-debug.apk": "8787e9f2b4707c748714af6d29e8487de8d9c374ee0eddf6c44ee69c3a612c62",
+        "bundle/release/app-release.aab": "5def08fd98274be866626f2cf52de7dca35c1292cfff6b23cb2bb4e80185b9d5"
+      },
+      "jni": {
+        "app-debug.apk": {
+          "lib/arm64-v8a/librouterx_mobile.so": "27f9a100dbbcd092bda57a0018cb126761dd9a512bac3407210c855ce988c35e",
+          "lib/x86_64/librouterx_mobile.so": "12348bace546c660e965137ef573b4b93737c1000771ce75472e4db515f28c02"
+        },
+        "app-release.aab": {
+          "base/lib/arm64-v8a/librouterx_mobile.so": "27f9a100dbbcd092bda57a0018cb126761dd9a512bac3407210c855ce988c35e",
+          "base/lib/x86_64/librouterx_mobile.so": "12348bace546c660e965137ef573b4b93737c1000771ce75472e4db515f28c02"
+        }
+      },
+      "phone_identity": {
+        "apk": {
+          "keystore_markers": true,
+          "personal_setup_markers": true,
+          "dex_checksums": true,
+          "jni_signing_bridge": true,
+          "debug_policy_marker": true
+        },
+        "aab": {
+          "keystore_markers": true,
+          "personal_setup_markers": true,
+          "dex_checksums": true,
+          "jni_signing_bridge": true,
+          "debug_policy_marker": false
+        }
+      },
+      "matching_native_libraries": true
+    },
+    "transport": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49967997589",
+      "revision": "7aa8ccb5e02cf032c6a2d9313a17974f10fef120",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Control, Fabric, catalog and issuer",
+        "Browser against native TLS platform",
+        "Provision kernel networking tools",
+        "Run bash lab/verify.sh",
+        "Assemble unsigned Linux engineering builds"
+      ],
+      "screenshots": {
+        "artifact": 17077352435,
+        "digest": "sha256:a849d0ce2f2d4a0d87a41c0c6e0ada07ffea359d6802feed7b1434d4df7c092c",
+        "expires_at": "2026-12-19T03:31:08Z",
+        "headers": {
+          "admin.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "561813f8241a43aa516fa78e35ff0727992fc5ff2466407c782eff32bbfd0608"
+          },
+          "catalog-preview-fa.png": {
+            "width": 1440,
+            "height": 1066,
+            "sha256": "5146fc1074c4e9a47cb57e6f29e1f499920d891f5b2bb3cd8e549c44e2d342df"
+          },
+          "catalog-preview.png": {
+            "width": 1440,
+            "height": 1066,
+            "sha256": "b9ab2375c61b6f5032f73a22c30f832f4d3de27e11c2f87c1da13a8751f71259"
+          },
+          "catalog.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "82fd92d75b3d90dc43bb0bb6be4b5f5648c2cd3a32d1cf8411de72a6ae8456d1"
+          },
+          "fa.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "a2efb1e3fcfc6651bd0269216bfd5c81b6d5fe7d694dd6feb6f25aa9c67f27f3"
+          },
+          "game-session-fa.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "7b1f8c8f1e096b0940b2754ef435f316415d957f33d76dc46e1c3c0794fbad3a"
+          },
+          "incident.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "e91a6e129b24318681c79e318f866a111f5ae58939bc8eb41e055d5782cd9dbc"
+          },
+          "link-reports.png": {
+            "width": 1440,
+            "height": 1040,
+            "sha256": "9d98344e0f74108bf49cb124ef7751d32a3e26ec16d3baed7a71380a4ec5a3bf"
+          },
+          "order-reversed.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "7db6f1c8399d33f91e72b0d718a53bf0a8fa6bcb9abcaaf765c7f3ddad95baff"
+          },
+          "path-fa.png": {
+            "width": 390,
+            "height": 3108,
+            "sha256": "d6fe0647d8f17f03f6309bca03de19dbf62d5022efbbeaf39e2199f22dec1e06"
+          },
+          "player.png": {
+            "width": 390,
+            "height": 1074,
+            "sha256": "b2fe8b5b84a5efc320c497b1e8a8788e60484c1e69a421e5f86a0d1c4a0b5bef"
+          },
+          "renewal.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "c22083399f386e143e2edd06111de5da476503adc34dadf77ec85bc5b4633287"
+          },
+          "route-review.png": {
+            "width": 1440,
+            "height": 940,
+            "sha256": "1ab4fdea763db2e3de0f1628dcbf7e0a58cad0ca101f8690f54d7fe1ce98309a"
+          },
+          "topology.png": {
+            "width": 1440,
+            "height": 1379,
+            "sha256": "5de117e33c5fd8d71c8605e2e822200fc39036311ba21131cdf51ed10abb9220"
+          }
+        }
+      },
+      "artifact": 17078100183,
+      "digest": "sha256:fc8b530cac0089ecabd9e61e3eaea67d22ea8e1761e79b9391de5032e5e37a7d",
+      "expires_at": "2026-12-20T03:35:36Z",
+      "files": {
+        "routerx-linux-x86_64.tar.gz": "a094a49418cbae3f48774367cc4ae4764783a45d1bea2d48c0044dab13b9fc7a"
+      },
+      "native_sha256": {
+        "routerx-control": "06dc0c141a50797374c552b1b835b772f5ce396ae321d311afc05ea06bce6dae",
+        "routerx-install": "eaea97189fa78df3f310a09e234f94f39d333a96b9a4d81bd266547126cc44aa",
+        "routerx-link": "bb1b5e81f65bba88f9d97d2afb37d321ac78ac5ec9386f8f0a7319d63e13ef26",
+        "routerx-node-agent": "7c6ca8b79fbca0c34d2995df1486d076fab7cf770d446502077517e22e178d52",
+        "routerx-platform": "ce95db9445e2c369e5a269af936d85ebacddd91352303cf3e72460e6020b888d",
+        "routerx-relay": "003c6bfa32c4bc8ba693a7ee99fcc995a0433ba3076a6b5becf85ac235b2669c",
+        "revision": "84475fa359ea5d001e376e7820b53d9fbf3ececd3bddb83276c1c0e46608dad2",
+        "SHA256SUMS": "a47064094c2794eaec1e5b862a5ae90024dfe4b53ede1e7261ac1d41e1ec5885"
+      },
+      "tcp_open_marker": true
+    },
+    "driver": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49143283579",
+      "revision": "d05b064d4830019bcb1ad37694fd9066e107773f",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "windows-2025",
+      "checked_steps": [
+        "Compile driver and exercise redirect policy without loading the driver",
+        "Validate isolated INF and create unsigned catalog without installation"
+      ]
+    },
+    "monitoring": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49968707512",
+      "revision": "8657022f0b3cf69cbf33b9d7fd26b68efed69083",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Fetch signed native monitoring packages",
+        "Check native dashboard provisioning",
+        "Validate provisioned panels through native Grafana and Prometheus",
+        "Verify native authenticated Prometheus service"
+      ]
+    },
+    "benchmark": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49967997497",
+      "revision": "7aa8ccb5e02cf032c6a2d9313a17974f10fef120",
+      "result": "success",
+      "attempt": 1,
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Locked optimized harness",
+        "Measure fixed loss matrix",
+        "Compare paired framing costs against verified revision"
+      ],
+      "artifact": 17077516932,
+      "digest": "sha256:7f013d51c6e5d02da21f24337414f612e64034c9a0bd648b94e54929a57f79ed",
+      "expires_at": "2026-12-19T03:31:17Z",
+      "files": {
+        "frame-cost.json": "f915c126774d3151eaca202b9d56b44f419dbfb07bbb03f334f311fb18728310"
+      },
+      "cost_summary": {
+        "reference": "a90c485e90965ddbb4f9bf596159abf205fb5b63",
+        "pairs": 9,
+        "checks": 38,
+        "process": {
+          "cpu_ms": 180,
+          "rss_kib": 2564
+        }
+      }
+    },
+    "assurance": {
+      "url": "https://github.com/devprogrmer/RouterX/actions/runs/49968724837",
+      "revision": "8657022f0b3cf69cbf33b9d7fd26b68efed69083",
+      "result": "failure",
+      "attempt": 1,
+      "runner_label": "ubuntu-24.04",
+      "checked_steps": [
+        "Verify scanner distributions",
+        "Check revision history without printing matched content",
+        "Source component and license inventory",
+        "Windows target dependency inventory and advisory gate"
+      ],
+      "full_advisory_scan": "failure",
+      "artifact": 17077142032,
+      "digest": "sha256:112186fd49920c734a0296253b964e6e08bb2a1969503a5d1ad427b83c0aa4f6",
+      "expires_at": "2026-12-19T03:34:36Z",
+      "files": {
+        "routerx.cdx.json": "d52fb39dc32a00fb429cd71a3784689cd584f9dce733263e012d12f92e6d661f",
+        "windows.cdx.json": "15c5d2bcf753f183ab1a321a2ac50c9eee8ed13a3a4a68adc1a95a5af378213a"
+      },
+      "target": "x86_64-pc-windows-msvc",
+      "active_dependencies": 224,
+      "license_evidence": {
+        "sha256": "e0c80d953dea99a8070addee8320f9d687a9e3fe7e76c3da04e6c550bb44ebaf",
+        "counts": {
+          "declared": 224
+        },
+        "reviewed": false
+      }
+    }
+  },
+  "operations": {
+    "preflight.yml": "6ecf2924cd0cf4b423f10e2b0a60bcdf596d53aee4b7d1b90e4c485725766a79",
+    "compare_sessions.py": "b169187d0f0d6d347b297680ad7962f82c8e079f57bfeaf582a9fcb0b399e553",
+    "ops/stage_native.py": "262346250d9f1f357cff3797cf4ba853759eaad4d112b7ca0ac0952255b20541",
+    "inventory.example.yml": "5368e26830d96e2c20e149fe83d15d80419f4f6ca805c1ec724b23a0d8da92bb",
+    "OPERATIONS.md": "c532c6e2932f84dbd308b5b74bc59ebb0f9642f9158912ac75556149e4862733",
+    "monitoring/source.yaml": "b3fe1dc61e043715b645ba5641e51f3695f87b57c1943d1eb0fd5b0aa80f3428",
+    "monitoring/provider.yaml": "637939971b27ea4c91e0689120bd854c7301fe21dd917dc13195a032e2b28115",
+    "monitoring/routerx.json": "0d60e7d315beabec6ebf304e84fdeff3bda26ffd71aed6abc4142a0753fc16a2",
+    "monitoring/configure.yml": "ff0730dc14eafc20368ae044fa5097cef3ce25816b8106c9228d9eeca5dd37d5",
+    "monitoring/scrape.yml": "459e8aa7cec5f4ad2f698a96eb66435e95cdea1165b1a2758b8e4e8e01c95548",
+    "monitoring/scrape.json.j2": "8953ff3ee6dd93c286bc7b595d4454249aebb5850b2ee67f3283ae8f91b2b9d4",
+    "monitoring/routerx-prometheus.service.j2": "9b48ae17d25ce0151c81129dd928cc630c1db5a54b70e87e91ca800dbc73613c",
+    "deploy/native.yml": "fc0b7c35cfb1d6bb9a9a43b285437e77dfb61c89d9ca17758bf9b11c70de498f",
+    "deploy/enroll.yml": "0f2744c69378d012a888b03df532ae3bab60d5efe742037148f800ff09f7d871",
+    "deploy/alerts.yml": "33095698c40cc9d482ca415a285ac4dd09bb0153d3d9f7314c2872bca805af35",
+    "deploy/link-alerts.yml": "b9b81ee04bfafe9e2a8d59322b75fd87e9350be21dde157520de453135deed02",
+    "deploy/README.md": "a2a0a82406a1534e85d72563d40fcced9d55d99c49780899d40a572fa683622e",
+    "docs/PLATFORM.md": "5d76baf3c1050964a6ccac75c5eada88dd33523da7045be7ce5717f0fc167f20",
+    "docs/PROTOCOL.md": "3c7d2bed92f0feb2411ff8a41844a400a127485fb2a7b6d8d15cb148c898bf03",
+    "docs/WINDOWS.md": "b0e4cf716fb125a068aa6a09f0bb87ec1cb1023d9eb0a227ca248e650ec4e598",
+    "docs/ANDROID.md": "e8d197a89eb8dd0590a841864e63f017b005de0d778a6b8da0012ffdb39217d2",
+    "RELEASE_GATES.md": "6c3a7b89cff96cdfee735d707940ac8b7239ceae640cd9c728503bc98c01d2aa"
+  },
+  "binary_inventory": {
+    "path": "binary.cdx.json",
+    "sha256": "0954af43670c51c2d072a5c9af3e7ddb53959c8fafb35c7afe877b2737851bb1",
+    "components": 25,
+    "scope": "Packaged applications, JNI libraries and embedded Go modules",
+    "complete": false
+  }
+}
