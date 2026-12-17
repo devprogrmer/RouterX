@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "T03",
   "branch": "main",
-  "current": "T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.",
-  "next_action": "Extend authenticated WireGuard links to IPv6. Exercise endpoint movement, fresh keys, disallowed ports and teardown. T01 server eligibility passed in 50063762175. Review client coverage and operational counters before closing.",
-  "last_test": "T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim. SEC-2 remains unresolved under X01.",
+  "current": "T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04.",
+  "next_action": "Qualify native peer sets, isolated WireGuard interoperability during live rekey, and teardown. Keep managed generation and automation work separate. Graphify lacks SQL grammar and missed two VerifyWire calls. Check planner, renewals and migrations directly.",
+  "last_test": "T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 86,
+  "engineering_remaining": 85,
   "external_remaining": 8
 }

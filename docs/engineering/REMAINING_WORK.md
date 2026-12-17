@@ -10,7 +10,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 4 | 1 | 0 | 5 |
-| [Transport selection](#t) | 4–5 · M1A/B | 2 | 2 | 0 | 4 |
+| [Transport selection](#t) | 4–5 · M1A/B | 1 | 2 | 0 | 3 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **75** | **11** | **8** | **94** |
+| **Total** | | **74** | **11** | **8** | **93** |
 
-**Engineering requires 86 packages. Production requires those 86 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 85 packages. Production requires those 85 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -67,7 +67,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| T01 | P | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
+| T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
 | T02 | N | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
 | T03 | P | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
 | T04 | N | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
@@ -335,3 +335,7 @@ A04 | 2026-12-17 | success | 1e85fcb1bbc9a82c3dd4cfb5abaad2a3febf370a | android 
 T05 | 2026-12-17 | success | 40a5d56c665c98ab135200778418f25057919bc2 | transport | 50063762175 | lab/transport_costs.py | Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.
 T01 | 2026-12-17 | partial | 40a5d56c665c98ab135200778418f25057919bc2 | transport | 50063762175 | control/internal/transport/profiles_test.go | Profile, mTLS sync, admission denial and bounded counters passed. Full client coverage under review.
 X01 | 2026-12-17 | failure | 40a5d56c665c98ab135200778418f25057919bc2 | assurance | 50063762119 | .github/workflows/assurance.yml | Existing three full desktop dependency findings persist.
+T03 | 2026-12-17 | partial | 81d4d5102250930e788ffb48237c97a0b6b21ea7 | transport | 50113553461 | lab/wireguard6.sh | Signed IPv6 traffic, wrong port denial, endpoint roaming, cold key change and teardown passed.
+X01 | 2026-12-17 | failure | 81d4d5102250930e788ffb48237c97a0b6b21ea7 | assurance | 50113553588 | .github/workflows/assurance.yml | Full desktop lockfile still reports the same three advisories.
+T01 | 2026-12-17 | partial | 81d4d5102250930e788ffb48237c97a0b6b21ea7 | transport | 50113553461 | control/internal/transport/profiles_test.go | Go race suite, profile compatibility, duplicate and downgrade negatives and kernel fixtures passed.
+T01 | 2026-12-17 | success | 81d4d5102250930e788ffb48237c97a0b6b21ea7 | android | 50113553587 | android/native/src/managed.rs | Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04.

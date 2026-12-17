@@ -8,14 +8,19 @@ import (
 )
 
 func main() {
-	if len(os.Args)>1 && os.Args[1]=="catalog" {
+	if len(os.Args)>1 && os.Args[1]=="wire-set" {
+        if len(os.Args)!=5 {log.Fatal("usage: routerx-control wire-set REQUEST PUBLIC_KEY NEW_LEASE < SIGNING_SEED")}
+        if err:=signFile(os.Args[2],os.Args[3],os.Args[4],nil,"wire-set");err!=nil{log.Fatal(err)}
+        return
+    }
+    if len(os.Args)>1 && os.Args[1]=="catalog" {
 		if len(os.Args)!=6 { log.Fatal("usage: routerx-control catalog REQUEST PUBLIC_KEY NEW_CATALOG --initial|PREVIOUS_CATALOG < SIGNING_SEED") }
-		if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],true);err!=nil{log.Fatal(err)}
+		if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],"catalog");err!=nil{log.Fatal(err)}
 		return
 	}
 	if len(os.Args) > 1 && os.Args[1]=="plan" {
 		if len(os.Args)!=5 && len(os.Args)!=6 {log.Fatal("usage: routerx-control plan REQUEST PUBLIC_KEY NEW_SNAPSHOT [PREVIOUS_SNAPSHOT] < SIGNING_SEED")}
-		if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],false);err!=nil{log.Fatal(err)}
+		if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],"plan");err!=nil{log.Fatal(err)}
 		return
 	}
 	if len(os.Args) != 3 {

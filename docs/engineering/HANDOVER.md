@@ -1,9 +1,7 @@
 # Handover · main · T03
 
-Engineering active. 86 engineering tasks and 8 external gates remain. T05 verified at 40a5d56 by 50063762175. Five additional profiles evaluated in TRANSPORT_OPTIONS.md. Both modeled envelope and stream ID boundary checks passed. No field benchmark or adoption claim.
+Engineering active. 85 engineering tasks and 8 external gates remain. T01 verified at 81d4d51 by 50113553587. Android profile acknowledgment, rejection tests and emulator passed. Transport 50113553461 verified signed profile eligibility, mTLS node offers, mixed versions, downgrade rejection and bounded counters for the game and fabric policies. Selection remains T04.
 
-Extend authenticated WireGuard links to IPv6. Exercise endpoint movement, fresh keys, disallowed ports and teardown. T01 server eligibility passed in 50063762175. Review client coverage and operational counters before closing.
+Qualify native peer sets, isolated WireGuard interoperability during live rekey, and teardown. Keep managed generation and automation work separate. Graphify lacks SQL grammar and missed two VerifyWire calls. Check planner, renewals and migrations directly.
 
-W01 / M2-25 remains open. Continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.
-
-Android 49967997482, Linux 49967997589, Desktop 49967997455, Windows 49967997463, benchmark 49967997497, monitoring 49968707512, inventory 49970302985 and archive 49970610622 passed. Source assurance 49968724837 still fails SEC-2. See TEST_RESULTS.md. Check git status -sb and compare against origin/main. Free standard GitHub Actions runners only. No local builds, tests, scanning or installation. No production authorization.
+See REMAINING_WORK.md, PROGRESS.md and TEST_RESULTS.md for prior evidence, including partial checks. Source assurance is blocked by SEC-2. Signing, real equipment and provider gates remain outstanding. Maintain the Windows M2-25 priority within W01. Standard free hosted qualification only. Preserve AGENTS.md and all restrictions. No production authorization.

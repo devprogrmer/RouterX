@@ -15,7 +15,8 @@ import (
 
 // The offline planner reads its signing seed only from a protected input
 // stream. The long-running controller receives only the public key and plan.
-func signFile(input, pin, output string, history []string, games bool) error {
+func signFile(input, pin, output string, history []string, command string) error {
+ games:=command=="catalog"
 	fail:=errors.New("cannot issue signed fabric plan")
 	if games { fail=errors.New("cannot issue signed game catalog") }
 	st,e:=os.Stdin.Stat()
@@ -44,7 +45,10 @@ func signFile(input, pin, output string, history []string, games bool) error {
 		if e!=nil || len(previous)==0{return fail}
 	}
 	var signed []byte
-	if games {
+	if command=="wire-set" {
+        if len(history)!=0{return fail}
+        signed,e=fabric.SignWireSet(raw,key,time.Now())
+    } else if games {
 		signed,e=catalog.SignRequest(raw,key,previous,time.Now())
 	} else {
 		var request fabric.PairRequest

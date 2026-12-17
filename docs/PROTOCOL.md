@@ -100,3 +100,11 @@ A signed link can use a matched pair of private IPv4 hosts or IPv6 ULA hosts. Ea
 ### Mobile capability acknowledgment
 
 Deploy the platform before upgrading Android clients. The device requests X-RouterX-Profile with quic-datagram/1 on mobile-start GET and POST. It requires a unique matching header on successful responses. A missing or invalid acknowledgment cannot activate a game. Mixed, duplicated or unsupported requests fail before the single-use approval is consumed. A legacy client without a profile remains limited to the original signed UDP selection. Device authentication, consent, limited lifetime and independent signed grant checks remain required.
+
+### Operator-approved peer sets
+
+A dedicated native routerx-link instance can use one complete peer set instead of a single lease. Use this only inside the private fabric. One interface accepts 2–16 distinct remote host routes under the same local identity, direction, local address, listen port, service port and expiry. No two peers may share a public key, overlay or underlay endpoint. No endpoint may overlap any overlay. Every peer must be approved for the same isolated workload. Each peer retains its own WireGuard key and host-sized AllowedIPs. Forwarding stays denied.
+
+The offline input is a canonical JSON object with a Peers array of WireLease objects in [declaration order](../control/internal/fabric/wireguard.go). Use the protected offline signer with the wire-set command, request path, fabric public key path and a fresh output path. Supply the seed through the existing protected input channel. Never pass secrets as arguments. The signer binds membership and ordering together under the routerx/fabric/wire-set/1 domain with a NUL delimiter. Maximum signed size is 16 KiB. The verifier rejects substitutions before creating an interface. Stage the verified output as wire.signed in the worker's protected credentials directory.
+
+Each set has a maximum lifetime of 900 seconds. WireGuard may rekey independently during that period. Rotate static identities or change membership by draining and replacing the standalone worker with an approved set. Never reuse expired credentials. Managed Fabric Sync remains single-pair and cannot silently upgrade an assignment to a set. Automated multi-link planning, fleet-wide renewal and recovery remain F03–F07 work.

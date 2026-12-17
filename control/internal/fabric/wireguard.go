@@ -8,8 +8,7 @@ import (
  "time"
 )
 
-// Each WireGuard interface is a single, time-limited, point-to-point Fabric
-// adjacency. No routes to games or Internet prefixes are installed here.
+// Each lease describes one time-limited point-to-point adjacency. No routes to games or Internet prefixes are installed here.
 type WireLease struct {
  LocalKey,PeerKey [32]byte
  Local,Remote netip.Addr
@@ -31,11 +30,16 @@ func VerifyWire(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)(W
  body,sig:=raw[:len(raw)-64],raw[len(raw)-64:]
  if !ed25519.Verify(pub,append([]byte(WireDomain),body...),sig)||json.Unmarshal(body,&w)!=nil{return WireLease{},Invalid}
  data,err:=json.Marshal(w)
- if err!=nil||!bytes.Equal(body,data)||w.LocalKey!=local||local==[32]byte{}||w.PeerKey==local||w.PeerKey==[32]byte{}||
+ if err!=nil||!bytes.Equal(body,data)||!w.valid(local,now){return WireLease{},Invalid}
+ return w,nil
+}
+
+func (w WireLease) valid(local [32]byte,now time.Time) bool {
+ if w.LocalKey!=local||local==[32]byte{}||w.PeerKey==local||w.PeerKey==[32]byte{}||
  !overlay(w.Local)||!overlay(w.Remote)||w.Local.BitLen()!=w.Remote.BitLen()||w.Local==w.Remote||
  w.Underlay.Addr().Is4In6()||w.Underlay.Addr()==w.Local||!w.Underlay.Addr().IsGlobalUnicast()||w.Underlay.Addr().Zone()!=""||w.Underlay.Addr()==w.Remote||w.Underlay.Port()==0||
- w.Port==0||w.Listen==0||w.Expires<=now.Unix()||w.Expires>now.Unix()+900{return WireLease{},Invalid}
- return w,nil
+ w.Port==0||w.Listen==0||w.Expires<=now.Unix()||w.Expires>now.Unix()+900{return false}
+ return true
 }
 // CanExtend compares already verified leases. Never change identity, scope or
 // forwarding parameters in place. A shortened or expired lease needs teardown.

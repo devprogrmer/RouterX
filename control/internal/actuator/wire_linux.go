@@ -36,7 +36,12 @@ func Run(dir string,assignment io.Reader)(err error){
  st,err:=os.Lstat(dir)
  if err!=nil||!st.IsDir()||st.Mode().Perm()&0077!=0{return errors.New("private directory required")}
  var raw []byte
- if assignment!=nil {raw,err=readAssignment(assignment)}else{raw,err=os.ReadFile(filepath.Join(dir,"wire.signed"))}
+ if assignment!=nil {raw,err=readAssignment(assignment)}else{
+   file,e:=os.Open(filepath.Join(dir,"wire.signed"))
+   if e!=nil{return e}
+   raw,err=io.ReadAll(io.LimitReader(file,fabric.MaxWireSet+1))
+   if e=file.Close();e!=nil{return e}
+ }
  if err!=nil{return err}
  authority,err:=os.ReadFile(filepath.Join(dir,"fabric.pub"))
  if err!=nil{return err}
@@ -46,12 +51,24 @@ func Run(dir string,assignment io.Reader)(err error){
  if err!=nil{return err}
  key,err:=ecdh.X25519().NewPrivateKey(secret)
  if err!=nil{return err}
- lease,err:=fabric.VerifyWire(authority,raw,[32]byte(key.PublicKey().Bytes()),time.Now())
- if err!=nil{return err}
- peer,err:=ecdh.X25519().NewPublicKey(lease.PeerKey[:])
- if err!=nil{return err}
- if _,err=key.ECDH(peer);err!=nil{return err}
-
+ local:=[32]byte(key.PublicKey().Bytes())
+ var leases []fabric.WireLease
+ if assignment!=nil {
+  // A managed plan is authorized for exactly one link. Never promote a
+  // standalone wire set to a renewable agent assignment.
+  single,e:=fabric.VerifyWire(authority,raw,local,time.Now())
+  if e!=nil{return e}
+  leases=[]fabric.WireLease{single}
+ }else{
+  leases,err=fabric.VerifyLinks(authority,raw,local,time.Now())
+  if err!=nil{return err}
+ }
+ lease:=leases[0]
+ for _,w:=range leases {
+  peer,e:=ecdh.X25519().NewPublicKey(w.PeerKey[:])
+  if e!=nil{return e}
+  if _,e=key.ECDH(peer);e!=nil{return e}
+ }
  ctx,cancel:=signal.NotifyContext(context.Background(),syscall.SIGTERM,os.Interrupt)
  defer cancel()
  const ip="/usr/sbin/ip"
@@ -66,9 +83,12 @@ func Run(dir string,assignment io.Reader)(err error){
    if e:=run("",ip,"link","delete",dev);e!=nil{err=errors.Join(err,e);return}
    if table{err=errors.Join(err,run("",nft,"delete","table","inet","routerx_wg"))}
  }()
- if err=run("","/usr/bin/wg","set",dev,"listen-port",strconv.Itoa(int(lease.Listen)),
-  "private-key",filepath.Join(dir,"wire.key"),"peer",base64.StdEncoding.EncodeToString(lease.PeerKey[:]),
-  "allowed-ips",lease.Remote.String()+prefix,"endpoint",lease.Underlay.String(),"persistent-keepalive","20");err!=nil{return err}
+ config:=[]string{"set",dev,"listen-port",strconv.Itoa(int(lease.Listen)),"private-key",filepath.Join(dir,"wire.key")}
+ for _,w:=range leases {
+  config=append(config,"peer",base64.StdEncoding.EncodeToString(w.PeerKey[:]),
+   "allowed-ips",w.Remote.String()+prefix,"endpoint",w.Underlay.String(),"persistent-keepalive","20")
+ }
+ if err=run("","/usr/bin/wg",config...);err!=nil{return err}
  until:=time.Unix(lease.Expires,0)
  ttl:=int(time.Until(until)/time.Second)
  if ttl<1{return fabric.Invalid}
@@ -81,21 +101,18 @@ add element inet routerx_wg ports { %d timeout %ds }
 add chain inet routerx_wg input { type filter hook input priority -10; policy accept; }
 add chain inet routerx_wg output { type filter hook output priority -10; policy accept; }
 add chain inet routerx_wg forward { type filter hook forward priority -10; policy accept; }
-add rule inet routerx_wg input iifname "rxwg0" ip saddr %s ip daddr %s udp %s @ports accept
-add rule inet routerx_wg input iifname "rxwg0" drop
-add rule inet routerx_wg input ip daddr %s drop
-add rule inet routerx_wg output oifname "rxwg0" ip saddr %s ip daddr %s udp %s @ports accept
+%sadd rule inet routerx_wg input iifname "rxwg0" drop
+add rule inet routerx_wg input %s daddr %s drop
 add rule inet routerx_wg output oifname "rxwg0" drop
-add rule inet routerx_wg output ip daddr %s drop
 add rule inet routerx_wg forward iifname "rxwg0" drop
 add rule inet routerx_wg forward oifname "rxwg0" drop
-`,lease.Port,ttl,lease.Remote,lease.Local,in,lease.Local,lease.Local,lease.Remote,out,lease.Remote)
- // The selector is a fixed token chosen from the verified address family.
- if family=="ip6"{rules=strings.ReplaceAll(rules," ip "," ip6 ")}
+`,lease.Port,ttl,peerRules(leases,family,in,out),family,lease.Local)
  if err=run(rules,nft,"-f","-");err!=nil{return err}
  table=true
- for _,args:=range [][]string{{"addr","add",lease.Local.String()+prefix,"dev",dev},{"link","set",dev,"mtu","1320","up"},{"route","add",lease.Remote.String()+prefix,"dev",dev,"src",lease.Local.String()}}{
-  if err=run("",ip,args...);err!=nil{return err}
+ if err=run("",ip,"addr","add",lease.Local.String()+prefix,"dev",dev);err!=nil{return err}
+ if err=run("",ip,"link","set",dev,"mtu","1320","up");err!=nil{return err}
+ for _,w:=range leases {
+  if err=run("",ip,"route","add",w.Remote.String()+prefix,"dev",dev,"src",lease.Local.String());err!=nil{return err}
  }
  log.Print("restricted WireGuard link ready")
  timer:=time.NewTimer(time.Until(until))
@@ -130,4 +147,17 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  }
  }
  }
+}
+
+// Exact peer allow rules precede the interface-wide drop. Output to a
+// leased destination on a different interface always remains blocked.
+func peerRules(leases []fabric.WireLease,family,in,out string) string {
+ var b strings.Builder
+ for _,w:=range leases {
+  fmt.Fprintf(&b,`add rule inet routerx_wg input iifname "rxwg0" %s saddr %s %s daddr %s udp %s @ports accept
+add rule inet routerx_wg output oifname "rxwg0" %s saddr %s %s daddr %s udp %s @ports accept
+add rule inet routerx_wg output %s daddr %s drop
+`,family,w.Remote,family,w.Local,in,family,w.Local,family,w.Remote,out,family,w.Remote)
+ }
+ return b.String()
 }

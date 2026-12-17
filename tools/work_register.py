@@ -29,6 +29,7 @@ SUITES = {
 def suites_for(key):
     # Infrastructure performance and platform compatibility have distinct acceptance jobs.
     return {
+        "T03": "transport wireguard",
         "A03": "work-register transport",
         "A04": "work-register transport desktop windows driver android assurance",
     }.get(key, SUITES[key[0]])

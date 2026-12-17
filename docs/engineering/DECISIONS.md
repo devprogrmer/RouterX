@@ -23,3 +23,4 @@
 - T01 · Use explicit profile versions after identity verification. The agent rollout must precede controller enforcement. Never use a capability as an authority or fall back from a failed match to a different profile. See ../PROTOCOL.md.
 - T05 · Compare isolated CONNECT-UDP, conditional CONNECT-IP, trusted GRE, IP-in-IP and DTLS under a shared packet model. See ../TRANSPORT_OPTIONS.md. No additional protocol activation or client routing permission.
 - T03 · Require a private same-family host pair and a separate IPv6 capability before returning a signed IPv6 overlay. Keep each kernel interface isolated. Cold replacement is separate from in-flight key rotation.
+- T03 · Standalone peer sets use a separate signature domain and a single isolated service policy. Keep single-lease managed renewals separate. An operator-approved set cannot authorize forwarding or a device-wide tunnel.

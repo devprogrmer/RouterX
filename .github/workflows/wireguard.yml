@@ -1,0 +1,32 @@
+name: WireGuard peer interoperability
+on:
+  push:
+    paths: ['control/internal/fabric/**', 'control/internal/actuator/**', 'control/cmd/routerx-link/**', 'control/cmd/routerx-control/**', 'control/go.*', 'lab/wire_set.sh', '.github/workflows/wireguard.yml']
+  pull_request:
+    paths: ['control/internal/fabric/**', 'control/internal/actuator/**', 'control/cmd/routerx-link/**', 'control/cmd/routerx-control/**', 'control/go.*', 'lab/wire_set.sh', '.github/workflows/wireguard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  peers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Build the restricted worker and offline signer
+        working-directory: control
+        run: |
+          go mod verify
+          go test -race -mod=readonly ./internal/fabric ./internal/actuator
+          go build -mod=readonly -trimpath -o "$RUNNER_TEMP/" ./cmd/routerx-link ./cmd/routerx-control
+      - name: Test two independent peers through rekey and link churn
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wireguard-tools nftables
+          bash lab/wire_set.sh
