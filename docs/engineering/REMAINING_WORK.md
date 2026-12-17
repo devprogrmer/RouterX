@@ -9,7 +9,7 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 4 | 0 | 0 | 4 |
+| [Core networking](#c) | 4 · M1A | 5 | 0 | 0 | 5 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **74** | **9** | **8** | **91** |
+| **Total** | | **75** | **9** | **8** | **92** |
 
-**Engineering requires 83 packages. Production requires those 83 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 84 packages. Production requires those 84 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -54,7 +54,7 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
-| C02 | V | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
+| C02 | P | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
 | C03 | P | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
 | C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
 | C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
@@ -364,3 +364,6 @@ C03 | 2026-12-17 | failure | 249378b057c1ce4238b1d7d1be7922b8831f5041 | android 
 C02 | 2026-12-17 | success | 249378b057c1ce4238b1d7d1be7922b8831f5041 | transport | 50177852047 | tests/forwarding.rs | IPv6 QUIC recovered from 1400 to 1200 and reprobed to 1400 on one authenticated stream. TLS and QUIC game sockets both measured MSS 1208. WireGuard passed 1280, smaller route denial and restoration.
 C03 | 2026-12-17 | partial | 249378b057c1ce4238b1d7d1be7922b8831f5041 | transport | 50177852047 | tests/forwarding.rs | Namespace NAT expiry, keepalive recovery, interface change and stable game origin passed. Platform sleep qualification outstanding.
 X01 | 2026-12-17 | failure | b2a4555e6e1713a3f10bc00341113afca2395633 | assurance | 50179409741 | .github/workflows/assurance.yml | Three full lockfile findings persist. No finding was suppressed.
+V05 | 2026-12-17 | partial | d05ff03c27ba3f9280a5d33d66c80cefbe9047e0 | desktop | 50179773141 | desktop/startup.ps1 | Six warm launches per build under three seconds. Candidate median 555 ms versus reference 549 ms. Installed first launch took 6407 ms. Cold-start target and remaining budgets stay open.
+C02 | 2026-12-17 | failure | 1df1789907b3dc9dfff6a673b1d4a17f60324dcb | transport | 50181032322 | tests/forwarding.rs | Reopened. IPv6 stream retained MTU 1400 with zero black-hole detections after the drop rule was installed.
+C04 | 2026-12-17 | failure | 1df1789907b3dc9dfff6a673b1d4a17f60324dcb | transport | 50181032322 | tests/forwarding/pressure.rs | Competing flow workload compiled but the preceding IPv6 path change failed before load was applied.

@@ -227,7 +227,10 @@ async fn binary_forwarding() -> Result<()> {
         .await??;
     }
     timeout(Duration::from_secs(28),nat_handoff(Path::new(&dir))).await??;
-    timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;
+    for pass in 1..=2 {
+        println!("IPv6 path change trial {pass}");
+        timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;
+    }
     timeout(Duration::from_secs(15),wireguard_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
@@ -563,21 +566,44 @@ async fn path_size(root: &Path) -> Result<()> {
     nft(&["add", "table", "ip6", "rx_path"])?;
     nft(&["add", "chain", "ip6", "rx_path", "ingress", "{ type filter hook input priority -5; policy accept; }"])?;
     nft(&["add","rule","ip6","rx_path","ingress","udp","dport","39071","udp","length",">","1240","counter","drop"])?;
-    let mut expected = Vec::new();
-    for index in 0..80u8 {
-        if c.stats().path.black_holes_detected > initial.black_holes_detected { break; }
-        // Separate large losses with small, acknowledgeable packets.
-        for len in [1300, 96] {
-            let frame = vec![index;len];
-            send.write_all(&frame).await?;
-            expected.extend_from_slice(&frame);
-            tokio::time::sleep(Duration::from_millis(14)).await;
-        }
+    // Keep room in the congestion window for small, independently
+    // acknowledgeable writes. Repeated large writes can fill the window
+    // before loss recovery emits a single small packet. Let QUIC resend
+    // the missing stream bytes instead of adding more large writes.
+    let mut expected = vec![0x9d;1300];
+    send.write_all(&expected).await?;
+    let started = Instant::now();
+    for index in 0..1200u16 {
+        let current=c.stats().path;
+        if current.black_holes_detected > initial.black_holes_detected
+            || started.elapsed()>=Duration::from_secs(7) {break}
+        tokio::time::sleep(Duration::from_millis(4)).await;
+        let frame=vec![index as u8;if index%80==79 {1300} else {32}];
+        send.write_all(&frame).await?;
+        expected.extend_from_slice(&frame);
     }
     let reduced = c.stats().path;
-    println!("IPv6 reduced MTU {}, detections {}",reduced.current_mtu,reduced.black_holes_detected);
+    let counters=Command::new("sudo").args(["-n","ip","netns","exec","rxrelay","nft",
+        "list","chain","ip6","rx_path","ingress"]).output()?;
+    assert!(counters.status.success());
+    let table=std::str::from_utf8(&counters.stdout)?;
+    let drops=table.split_once("counter packets ").ok_or("missing drop counter")?.1
+        .split_whitespace().next().ok_or("missing packet count")?.parse::<u64>()?;
+    println!("IPv6 reduced MTU {}, detections {}, drops {drops}, sent {}, lost {}, elapsed_ms {}",
+        reduced.current_mtu,reduced.black_holes_detected,reduced.sent_packets-initial.sent_packets,
+        reduced.lost_packets-initial.lost_packets,started.elapsed().as_millis());
+    assert!(drops>0,"the outer path never rejected an oversized packet");
     assert!(reduced.black_holes_detected > initial.black_holes_detected);
     assert!((1200..=1232).contains(&reduced.current_mtu));
+    // Keep the original burst volume in the test while the drop rule
+    // is still enforced. All bytes must survive in order on this stream.
+    for index in 0..80u8 {
+        for len in [1300,96] {
+            let frame=vec![index;len];
+            send.write_all(&frame).await?;
+            expected.extend_from_slice(&frame);
+        }
+    }
     let mut reconstructed=vec![0;expected.len()];
     origin.read_exact(&mut reconstructed).await?;
     assert_eq!(reconstructed,expected);

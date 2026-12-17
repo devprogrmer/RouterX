@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "C03",
+  "active_task": "C02",
   "branch": "main",
-  "current": "Mobile grant expiration during Doze is staged for a separate Android push. C04 adds a hosted overload fixture without changing relay behavior.",
-  "next_action": "Check Android 50179409752 before submitting the pending mobile source. Inspect desktop 50179773141 and the C04 hosted baseline.",
-  "last_test": "d05ff03 register 50179773071 passed. Assurance findings remain open.",
+  "current": "C02 diagnostic retry requires actual packet drops and two successful path changes. C04 baseline must still run. C03 Android source pending in checkout.",
+  "next_action": "Inspect transport and mobile runs. Require original deadlines and exact payloads. Register every failure.",
+  "last_test": "1df1789 Transport 50181032322 failed before C04. d05ff03 Desktop 50179773141 passed with first installed launch above budget.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 83,
+  "engineering_remaining": 84,
   "external_remaining": 8
 }
