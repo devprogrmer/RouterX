@@ -1,6 +1,6 @@
 # RouterX 0.0.1-rc.1 design and qualification contract
 
-This is the target architecture. Use engineering/TEST_RESULTS.md to determine implemented scope.
+This is the target architecture. See [implementation contract 1](IMPLEMENTATION.md) for the current engineering interfaces, trust boundaries and decisions. Use engineering/TEST_RESULTS.md to determine implemented scope.
 
 ## Player and trust boundaries
 

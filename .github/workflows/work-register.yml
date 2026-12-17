@@ -17,7 +17,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Check rejection and recovery cases
-        run: python3 -m unittest discover -s tools -p 'test_work_register.py' -v
+        run: python3 -m unittest discover -s tools -p 'test_work_*.py' -v
       - name: Reconcile all acceptance criteria with hosted evidence
         env:
           PRIOR: ${{ github.event.before || github.event.pull_request.base.sha }}

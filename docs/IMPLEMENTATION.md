@@ -1,0 +1,98 @@
+# RouterX 0.0.1 · implementation contract 1
+
+This is the deployed-interface design for the engineering tree at 18d168a. There is no production deployment. [Target design](ARCHITECTURE.md) and [delivery scope](engineering/REMAINING_WORK.md) still govern the outstanding work. The tagged file set below fixes field order, types, constraints and handlers at that revision. Update this contract with changes to those boundaries. Retain old decoders during migration or explicitly reject incompatible peers. Never reinterpret an existing signed domain, field number, mode or privilege. Use a new major version for a breaking change.
+
+## Trust and data flow
+
+```text
+Local unprivileged user | privileged OS service | tenant boundary | game network
+
+Tauri 2 + React -> local Game.v1 pipe -> Windows service -> configured bridge --+
+Compose -> user consent -> per-app VpnService -> JNI Rust UDP adapter ---------+
+                                                                             |
+   signed grant + client leaf -> authenticated ingress -> optional transit -> exit -> bound socket
+                   no grant -> no new relay flow               |
+                       revocation / expiry -> retire worker and close flow
+
+Separate authorities
+Browser -> HTTPS platform -> PostgreSQL (entitlements, leases, reviews)
+Native certificate + authorization -> platform -> signed endpoint grant -> managed worker
+Node mTLS -> Fabric.Sync -> signed generation -> agent -> native link / WireGuard peer
+Node telemetry -> operator review -> bounded weight change -> future grant
+```
+
+The diagram shows permitted interactions. No uniform multi-hop client selector exists yet. Browser content cannot issue arbitrary OS commands. A desktop request is intent, a service response acknowledges a command, and only observed game delivery is evidence of acceleration. The configured Windows bridge requires a cooperating destination. Driver staging and redirect context checks remain separate until W01. Android deployment is limited to the admitted UDP profile and tested family. A key reference or enrollment offer alone grants no traffic privilege. Other apps, stale sessions, unapproved targets, downloads and unknown identities must stay outside the accelerator. Stop and surface failures where a protected session cannot safely revert.
+
+## Versioned contracts and compatibility
+
+* **Windows Game.v1** · [control.cpp](../windows/service/native/control.cpp) and [service loop](../windows/service/src/main.rs). One local message of 37 bytes carries opcode 128 or 129, four bytes of game PID and 32 bytes of binding revision. The one-byte reply echoes the accepted opcode or zero. Bound connected wait is three seconds. The executable and session checks are independent of the message. Unknown or malformed requests cannot grant access. W01–W06 still govern production interception, lifecycle and installation.
+* **Android private ABI 1** · [GameService](../android/app/src/main/java/net/routerx/mobile/GameService.kt) and [native adapter](../android/native/src/lib.rs). The service owns permission and lifecycle. Keep Kotlin and its JNI library in one package revision. A failed signature check, empty allow-list or failed upstream protection must abort activation. Do not upgrade either half independently. See [Android](ANDROID.md) for qualification limits.
+* **Game v1** · [protocol profiles](PROTOCOL.md), [grant parser](../src/grant.rs) and [issuer](../control/internal/catalog/sign.go). The original three basic modes are a subset. The current kind set is Tcp Tls Udp Redundant Adaptive TransitUdp TransitTcp ExitUdp ExitTcp. The signed peer digest binds an exact socket, mode and absolute expiry. Adaptive weighting is part of the signed input. Reject trailing fields and expired proofs. Only a new verified UDP proof for the same binding can extend the managed UDP deadline before expiry. This does not provide restart continuity or universal key rotation.
+* **Transport v1** · [tunnel](../src/tunnel.rs) and [stream](../src/stream.rs). Declared negotiation identifiers are routerx/1 routerx/adaptive/1 routerx/tcp-open/1 routerx/exit-udp/1 routerx/exit-tcp/1 routerx/stream/1. Each peer must implement the matching profile. The 1150-byte packet ceiling does not establish dynamic PMTU handling. Reject mismatches and require a separately authorized grant for another transport. WireGuard in the fabric is link-level, separate from the end-user application grant.
+* **Fabric routerx.v1** · [protobuf](../api/routerx/v1/fabric.proto). Sync takes NodeReport with node_id 1, applied_generation 2, applied_sha256 3, capabilities 4 and healthy_peers 5. Assignment carries signed_snapshot 1 and retry_after_seconds 2. Authenticate identity separately from reports. Reject stale generation, invalid digest, signature or expiry. A retry hint cannot authorize an assignment. Preserve field numbers and reserve retired ones.
+* **Platform HTTPS v1** · [HTTP routing and request handling](../control/internal/platform/api.go), [operating contract](PLATFORM.md) and [store](../control/internal/platform/store.go). The versioned action endpoint accepts POST JSON. Distinguish browser session and administrative role checks from device-certificate and enrollment paths. Explicit methods take precedence over action dispatch. Keep unknown actions denied. Never cache sensitive profile or enrollment responses in a public intermediary. Use consistent additive responses and version incompatible methods. The following inventories pair with the field definitions and constraints in the linked source.
+
+```text
+GET /metrics
+GET /health
+GET /
+GET /v1/mobile-start
+POST /v1/mobile-start
+GET /v1/mobile-profile
+POST /v1/mobile-profile
+DELETE /v1/mobile-profile
+GET /v1/relay-grant
+POST /v1/link-report
+POST /v1/admin-catalog
+POST /v1/admin-catalog-preview
+POST /v1/enroll
+POST /v1/renew
+POST /v1/{action}
+```
+
+The action set is register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-weight admin-rollback admin-plan admin-discount admin-reply admin-block.
+
+**PostgreSQL 001 + 002** · [base](../control/internal/platform/001.sql) and [extensions](../control/internal/platform/002.sql) define the schema. The two migrations are the canonical data dictionary. Keep migration and runtime roles separate. Require an isolated restore rehearsal before incompatible changes. Never discard live orders, audit history or revocations to restore an older binary.
+
+| Data boundary | Tables |
+|---|---|
+| Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases |
+| Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
+| Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports |
+| Issuance and delivery | rx_enrollment rx_catalog rx_grant_delivery rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
+
+## Decisions and residual threats
+
+These decisions apply to contract 1. Revisit each on a change to the boundary or failed acceptance case.
+
+* **ADR 01 · Accepted · isolation**. A hostile local user can forge UI state. Keep policy and identity in the service or per-app OS adapter and verify issued grants again at egress. This limits transparent coverage until a signed driver passes PID reuse and cross-logon tests. Revoke the binding on identity change. Never broaden traffic capture on failure.
+* **ADR 02 · Accepted · recovery**. Correlated paths and replay can amplify loss. Separate profile authorization, sequence checks and stable egress from path choice. Extra redundancy costs bandwidth and cannot recover arbitrary TCP state. Fall back only within the authorized profile. Reject stale assignment replay even during rollback and reissue a known-good topology at a higher generation.
+* **ADR 03 · Accepted · commercial state**. Concurrent admissions, payment replays and telemetry poisoning can change entitlements or recommendations. PostgreSQL is authoritative for platform records. Fabric has separate signed state. Keep model advice outside the forwarding loop and require operator review. This trades off immediate adaptation. Drop stale observations and disable advice on uncertainty. Redis, ClickHouse and Terraform remain conditional under A03.
+* **ADR 04 · Accepted · packaging**. Release substitution or a compromised node can spread untrusted code. Keep native packages, isolated credentials, separate signers and staged recovery. An unsigned engineering artifact cannot be promoted by a successful test. Revoke affected identities, stop promotion and use a separately trusted recovery artifact. X04, X05 and E01 retain signing and supply-chain work.
+
+## Feature responsibilities and recovery
+
+Each ID inherits the corresponding row, the explicit dependencies in [ROADMAP](../ROADMAP.md), and its individual acceptance test in [the register](engineering/REMAINING_WORK.md). Each row names the accountable engineering role, prerequisite, main failure, first recovery action and an entry point for qualification. These are responsibilities for one primary engineer. Future tests remain mandatory even if an existing suite passes.
+
+| IDs | Owner | Prerequisite | Risk | Rollback | Test entry point |
+|---|---|---|---|---|---|
+| A01 A02 A03 A04 | Architecture | Approved directive | Untracked drift | Reopen affected IDs and restore reviewed contract | tools/test_work_register.py |
+| C01 C02 C03 C04 C05 | Core | Signed binding | Unrelated flow captured | Tear down the affected flow and release its lease | tests/forwarding.rs |
+| T01 T02 T03 T04 T05 | Protocol | Grant and capability match | Downgrade | Refuse incompatible peer and revoke profile | lab/verify.sh |
+| F01 F02 F03 F04 F05 F06 F07 | Fabric | Enrolled identities | Split brain | Freeze joins and reissue last valid plan | control/internal/fabric/publication_test.go |
+| M01 M02 M03 M04 | Multipath | Leased diverse legs | Duplicate delivery | Drain unhealthy leg and pin surviving path | tests/forwarding.rs |
+| S01 S02 S03 S04 | Continuity | Stable egress | In-flight migration loss | Abort switch while old leg remains eligible | src/continuity.rs |
+| R01 R02 R03 R04 | Routing | Quality history | Stale preference | Discard observation and retain safe path | src/routing.rs |
+| G01 G02 G03 | Catalog | Signed identity | Overbroad permission | Withdraw revision and retire grants | control/internal/catalog/sign_test.go |
+| W01 W02 W03 W04 W05 W06 | Windows | Local identity and signed profile | Cross-user redirect | Remove dynamic filters and stop worker | windows/service/qualify.ps1 |
+| D01 D02 D03 D04 D05 | Android | Package and consent | Device traffic leakage | Close protected worker and revoke TUN | android/app/src/androidTest/java/net/routerx/mobile/IdentityTest.kt |
+| B01 B02 B03 B04 B05 | Platform | Database and device trust | Double issue | Freeze issuance and reconcile reservations | control/internal/platform/grants_test.go |
+| I01 I02 I03 I04 | Advisor | Redacted telemetry | Unsafe weights | Disable provider and revert reviewed weights | control/internal/advisor/review_test.go |
+| U01 U02 U03 U04 U05 U06 U07 U08 | Experience | Authenticated state | False active indicator | Restore prior UI and leave unknown state visible | desktop/tests/discovery.spec.ts |
+| H01 H02 H03 H04 H05 | Web | Role enforcement | Unauthorized mutation | Invalidate sessions and reverse audited action | lab/portal.sh |
+| L01 L02 L03 L04 L05 | Operations | Verified native archives | Partial activation | Restore compatible slot and recheck health | tools/test_native_stage.py |
+| O01 O02 O03 | Monitoring | Authenticated reports | False healthy status | Expire data and restore alert rules | lab/alerts.test.yml |
+| X01 X02 X03 X04 X05 | Security | Trust roots | Compromised artifact | Quarantine revision and rotate affected keys | .github/workflows/assurance.yml |
+| V01 V02 V03 V04 V05 V06 | Qualification | Disposable fixtures | Unrepeatable result | Restore baseline and replay seed | tools/test_compare_frames.py |
+| Z01 Z02 Z03 | Release | Signed inventory | Mixed candidate | Block promotion and recover trusted set | tools/test_package_evidence.py |
+| E01 E02 E03 E04 E05 E06 E07 E08 | Owner | Candidate and private approvals | Unqualified rollout | Halt cohort and invoke approved recovery | RELEASE_GATES.md |

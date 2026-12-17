@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M0",
   "status": "in_progress",
-  "active_task": "A02",
+  "active_task": "A01",
   "branch": "main",
-  "current": "Owner resumed development from bcd29d3. Reconcile acceptance and verification evidence across all components.",
-  "next_action": "Verify task traceability on hosted runners and reconcile architecture with the current implementation. M2-25 continue the signed Windows service and redirect integration. Confirm exact game, logon, PID, approved origin and redirect record handling before any relay dial. Keep configured mode isolated. Real driver loading requires trusted signing and approved machines. Continue Android TCP and mixed families, fleet admission, commercial integration and the other gaps in QUALIFICATION.md. On resume compare git status -sb and origin/main, then gh run list.",
-  "last_test": "Android 49967997482, Linux 49967997589, Desktop 49967997455, Windows 49967997463, benchmark 49967997497, monitoring 49968707512, inventory 49970302985 and archive 49970610622 passed. Source assurance 49968724837 still fails SEC-2.",
+  "current": "A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance.",
+  "next_action": "Version the implemented contracts, platform boundaries, threat controls and feature rollback plan. Preserve the historical assessment and M2-25 integration priority.",
+  "last_test": "A02 verified at 18d168a by 50056107729. Five register tests and live reconciliation passed across 99 original criteria, milestone references, open counts, external review boundaries and SEC-2 failure provenance. SEC-2 remains unresolved under X01.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-17",
-  "engineering_remaining": 91,
+  "engineering_remaining": 90,
   "external_remaining": 8
 }
