@@ -161,3 +161,8 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M4-20 connect Android public key export to a player-initiated portal request, allow withdrawal, require explicit operator retrieval, bind requests to issuance and test on the hosted database, browser and mobile path.
 - M4-19 passed 49965721096 and 49965721070. Keep physical policy delivery and device trust checks separate.
 - M6-25 verify active observer image and a fresh authenticated measurement on both initial deployment and reapply. Exercise executable drift, a reachable target missing its gauge, and recovery without a restart.
+- M2-24 passed 49967997589, 49967997463 and 49967997455. Legacy peers still require client-first traffic. Signed transparent interception remains open.
+- M6-25 passed 49968707512 on a native observer, with an identical-byte executable replacement, withheld metric and in-place recovery.
+- M6-26 add the read-only field host assessment, reporting capacity and clock status before native deployment. Test the packaged playbook against a disposable runner and reject overlapping host roles.
+- M7-17 verify direct TCP markers, personal phone setup, DEX structure and checksums. Compare controlled matched windows by first route, payload, cadence and count without excluding reliability failures. Archive updated evidence.
+- M4-20 passed 49967997482 and 49967997589. Keep operator ownership verification, CA issuance, physical Android trust and managed policy delivery separate.

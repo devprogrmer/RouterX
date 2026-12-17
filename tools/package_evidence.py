@@ -2,6 +2,7 @@
 import hashlib
 import io
 import zipfile
+import zlib
 
 from compare_frames import MODES, SIZES, PAIRS, compare
 
@@ -28,15 +29,39 @@ def check_pe(data, installer):
     raise ValueError("unexpected Windows machine type")
 
 
+def check_tcp_open(image):
+    # A packaging consistency check only. CI also proves negotiation on wire.
+    if b"routerx/tcp-open/1" not in image:
+        raise ValueError("missing TCP open protocol marker")
+
+
+def check_dex(raw):
+    # https://source.android.com/docs/core/runtime/dex-format#header-item
+    # Current build targets standalone little-endian DEX v035 to v040.
+    # Reject future containers until their offset/length rules are supported.
+    if (len(raw) < 112 or raw[:4] != b"dex\n" or raw[7] != 0
+            or raw[4:7] not in {b"035", b"037", b"038", b"039", b"040"}
+            or int.from_bytes(raw[32:36], "little") != len(raw)
+            or int.from_bytes(raw[36:40], "little") != 112
+            or int.from_bytes(raw[40:44], "little") != 0x12345678):
+        raise ValueError("invalid phone bytecode header")
+    # These are format checksums. Authenticity requires release signing.
+    view = memoryview(raw)
+    if (int.from_bytes(raw[8:12], "little") != zlib.adler32(view[12:])
+            or raw[12:32] != hashlib.sha1(view[32:], usedforsecurity=False).digest()):
+        raise ValueError("damaged phone bytecode")
+
+
 def phone_identity(archive, extension):
     # Structural evidence only. The emulator separately exercises KeyStore.
     prefix = "base/dex/" if extension == "aab" else ""
     private_inputs = {"key.der", "key.pem", "leaf.der", "leaf.pem", "platform.addr", "platform.name",
                       "authority.pub", "catalog.pub", "fixture.json", "device.spki", "game.grant",
-                      "mobile.signed", "second.grant", "delivery.json", "mobile.json"}
+                      "mobile.signed", "second.grant", "delivery.json", "mobile.json",
+                      "routerx-phone.json", "platform-ca.der", "trust.der", "route.signed", "image.signed"}
     for path in archive.namelist():
         leaf = path.replace("\\", "/").rsplit("/", 1)[-1].casefold()
-        if leaf in private_inputs or leaf.endswith((".p12", ".pfx", ".jks", ".pk8", ".keystore")):
+        if leaf in private_inputs or leaf.endswith((".p12", ".pfx", ".jks", ".pk8", ".keystore", ".spki", ".key")):
             raise ValueError("unexpected enrollment or signing input in phone archive")
     files = [f for f in archive.infolist() if f.filename.endswith(".dex")]
     if not 1 <= len(files) <= 64 or sum(f.file_size for f in files) > 96*1024**2:
@@ -44,15 +69,18 @@ def phone_identity(archive, extension):
     found = set()
     seen = set()
     markers = {b"AndroidKeyStore", b"routerx_device_v1", b"signHandshake"}
+    markers.update({b"Phone verification code", b"Verify phone"})
     for entry in files:
         name = entry.filename
         if not name.startswith(prefix+"classes") or "/" in name[len(prefix):] or name in seen:
             raise ValueError("unexpected phone bytecode path")
         seen.add(name)
         raw = archive.read(entry)
-        if not raw.startswith(b"dex\n") or len(raw) < 112 or raw[7] != 0:
-            raise ValueError("invalid phone bytecode header")
+        check_dex(raw)
         found.update(mark for mark in markers | {b"fixture.json"} if mark in raw)
+    expected_names = {prefix+"classes"+(str(i) if i > 1 else "")+".dex" for i in range(1, len(files)+1)}
+    if seen != expected_names:
+        raise ValueError("unexpected multidex sequence")
     if found != (markers if extension == "aab" else markers | {b"fixture.json"}):
         raise ValueError("unexpected device identity or policy provider")
 
@@ -224,6 +252,7 @@ def check_native(files, revision):
         raise ValueError("wrong native revision")
     for role in NATIVE_ROLES:
         check_elf(files[role], 62)
+    check_tcp_open(files["routerx-relay"])
     digests = {name: hashlib.sha256(files[name]).hexdigest() for name in required}
     lines = files["SHA256SUMS"].split(b"\n")
     expected = {(digest+"  "+name).encode("ascii") for name, digest in digests.items()}

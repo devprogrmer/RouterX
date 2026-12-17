@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M6",
+  "phase": "M7",
   "status": "in_progress",
-  "active_task": "M6-25",
+  "active_task": "M7-17",
   "branch": "main",
-  "current": "Require a fresh authenticated Prometheus measurement on the verified executable and stable PID. Leave healthy existing services running on rejected reapply. Package inspection changes queued separately in tools.",
-  "next_action": "Check monitoring CI, source assurance and final 7aa8ccb jobs. Commit inventory and operations updates after qualifying components.",
-  "last_test": "Benchmark 49967997497 passed. Source assurance 49967997598 still fails SEC-2. Integrated build runs pending.",
+  "current": "Integrated personal enrollment, TCP server greetings, quiet lobbies and observer reapply passed on hosted runners. Added read-only host assessment, Android and TCP package checks and order-specific field comparisons.",
+  "next_action": "Verify the engineering inventory and archive the kit records. Retain the outstanding software and field requirements in QUALIFICATION.md.",
+  "last_test": "Android 49967997482, Linux 49967997589, Desktop 49967997455, Windows 49967997463, benchmark 49967997497 and observer 49968707512 passed. Source assurance 49968724837 still fails SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

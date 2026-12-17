@@ -48,6 +48,27 @@ jobs:
           assert len(v) == 4 and {a["rx_role"] for a in v.values()} == {"control","platform","relay","node-agent"}
           assert all(a["rx_prepare_archive"] is False and all(a[k] is None for k in ("rx_archive","rx_archive_sha256","rx_archive_signature")) for a in v.values())
           assert all(a["ansible_connection"]=="routerx_unconfigured" and not a.get("rx_revision") for a in v.values())'
+          /usr/bin/ansible-playbook -i inventory.example.yml preflight.yml --syntax-check
+          trial="$RUNNER_TEMP/rx-preflight.ini"
+          printf '[routerx]\ntrial ansible_connection=local rx_role=relay\n' > "$trial"
+          /usr/bin/ansible-playbook -i "$trial" preflight.yml --check > "$trial.log" || { tail -25 "$trial.log"; exit 1; }
+          grep -F 'changed=0' "$trial.log"
+          grep -F '"role": "relay"' "$trial.log"
+          grep -F '"release_qualified": false' "$trial.log"
+          printf '[routerx_monitoring]\ntrial ansible_connection=local\n' >> "$trial"
+          if /usr/bin/ansible-playbook -i "$trial" preflight.yml --check > "$trial.log" 2>&1; then
+            echo "Ambiguous observer accepted"
+            exit 1
+          fi
+          grep -F 'Choose a single supported role' "$trial.log"
+          printf '[routerx_monitoring]\ntrial ansible_connection=local\n' > "$trial"
+          /usr/bin/ansible-playbook -i "$trial" preflight.yml --check > "$trial.log"
+          grep -F '"role": "observer"' "$trial.log"
+          if /usr/bin/ansible-playbook -i "$trial" preflight.yml --check -e rx_mobile=true > "$trial.log" 2>&1; then
+            echo "Mobile delivery accepted on observer"
+            exit 1
+          fi
+          grep -F 'Optional service flags conflict' "$trial.log"
           /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/scrape.yml --syntax-check

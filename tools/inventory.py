@@ -10,7 +10,7 @@ import tarfile
 import time
 import tomllib
 import zipfile
-from package_evidence import UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_tcp_open, UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -62,6 +62,7 @@ def payload(name,data,component,entry,sha):
                 require(len(inner)<8 and total<=256*1024**2,"oversized native archive")
                 inner[file]=archive.extractfile(item).read()
             entry["native_sha256"]=check_native(inner,sha)
+            entry["tcp_open_marker"]=True
             linux_builds.update(binary_inventory.read_roles(inner,sha))
             # The next hosted step tests the packaged staging command with
             # this exact verified archive. Keep inputs outside the upload.
@@ -72,6 +73,9 @@ def payload(name,data,component,entry,sha):
                 sums.append(value+"  linux/"+k)
     elif name.endswith(".exe"):
         entry["pe_machine"]=check_pe(data, component=="desktop")
+        if component=="windows":
+            check_tcp_open(data)
+            entry["tcp_open_marker"]=True
     elif component=="benchmark":
         require(len(data)<1024*1024,"oversized cost report")
         entry["cost_summary"]=check_costs(json.loads(data),sha)
@@ -104,6 +108,8 @@ def payload(name,data,component,entry,sha):
         entry.setdefault("jni",{})[name]=check_mobile(extension,data)
         entry.setdefault("phone_identity",{})[extension] = {
             "keystore_markers": True,
+            "personal_setup_markers": True,
+            "dex_checksums": True,
             "jni_signing_bridge": True,
             "debug_policy_marker": extension == "apk",
         }
@@ -176,7 +182,7 @@ for component,(paths,artifact,extensions) in targets.items():
         entry["matching_native_libraries"]=True
 
 # Package an explicit public file list. Never glob private controller inputs.
-kit = {"ops/compare_sessions.py": "compare_sessions.py",
+kit = {"ops/preflight.yml": "preflight.yml", "ops/compare_sessions.py": "compare_sessions.py",
        "ops/stage_native.py": "ops/stage_native.py",
        "ops/inventory.example.yml": "inventory.example.yml",
        "ops/OPERATIONS.md": "OPERATIONS.md"}

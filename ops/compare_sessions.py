@@ -6,6 +6,7 @@ raw events, identifiers, network addresses or a production routing decision.
 from collections import Counter
 import json
 import sys
+from statistics import median
 
 
 def require(condition):
@@ -56,6 +57,47 @@ def measure(leg, count):
                 egress_changes=integer(leg["egress_changes"],0,count))
 
 
+def summarize(windows):
+    # Compare like-for-like windows only. Do not pool RTTs or discard
+    # adverse outcomes when summarizing complete matched windows.
+    groups = {}
+    for w in windows:
+        key = w["interval_ms"], w["payload_bytes"], w["direct"]["sent"]
+        groups.setdefault(key, []).append(w)
+    reports = []
+    for (interval, payload, count), rows in sorted(groups.items()):
+        orders = {}
+        for first in ("direct","routed"):
+            subset = [w for w in rows if w["first"] == first]
+            comparable = [w for w in subset if min(w["direct"]["received"],w["routed"]["received"]) >= 100]
+            deltas = [w["routed_minus_direct"]["p95_us"] for w in comparable]
+            totals = {}
+            for mode in ("direct","routed"):
+                totals[mode] = {k:sum(w[mode][k] for w in subset)
+                                for k in ("sent","lost","disconnects","egress_changes","wire_bytes")}
+            orders[first] = dict(pairs=len(subset), comparable_pairs=len(deltas),
+                                 outcomes=dict(Counter(w["result"] for w in subset)),
+                                 median_p95_delta_us=median(deltas) if deltas else None,
+                                 totals=totals)
+        a,b = orders["direct"],orders["routed"]
+        if a["pairs"] != b["pairs"]:
+            status = "unbalanced"
+        elif any(v["pairs"] != v["comparable_pairs"] for v in orders.values()):
+            status = "incomplete"
+        else:
+            x,y = a["median_p95_delta_us"],b["median_p95_delta_us"]
+            if x*y < 0:
+                status = "opposite_signs"
+            elif x*y == 0:
+                status = "includes_tie"
+            else:
+                status = "same_sign"
+        reports.append(dict(interval_ms=interval, payload_bytes=payload, requests_per_leg=count,
+                            p95_direction_by_order=status, by_first=orders,
+                            reliability_regressions=sum(w["result"]=="reliability_regression" for w in rows)))
+    return reports
+
+
 def compare(document):
     require(type(document) is dict and set(document) == {"version","consent","scope","matched","pairs"})
     require(document["version"] == "routerx/paired/1" and document["consent"] is True
@@ -96,7 +138,7 @@ def compare(document):
                             result=result))
     require(order["direct"] == order["routed"])
     return dict(version="routerx/comparison/1", release_qualified=False,
-                results=dict(Counter(w["result"] for w in windows)), windows=windows)
+                results=dict(Counter(w["result"] for w in windows)), windows=windows, groups=summarize(windows))
 
 
 if __name__ == "__main__":

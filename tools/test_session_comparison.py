@@ -58,6 +58,37 @@ class Sessions(unittest.TestCase):
         doc["pairs"][1]["routed"]["disconnects"]=1
         self.assertEqual(self.compare(doc)["results"],dict(reliability_regression=2))
 
+    def test_order_and_exposure(self):
+        doc=fixture()
+        doc["pairs"][1]["routed"]=leg(23500)
+        doc["pairs"][1]["routed"]["disconnects"]=1
+        group,=self.compare(doc)["groups"]
+        self.assertEqual(group["p95_direction_by_order"],"opposite_signs")
+        self.assertEqual(group["reliability_regressions"],1)
+        routed_first=group["by_first"]["routed"]
+        self.assertEqual(routed_first["median_p95_delta_us"],3500)
+        self.assertEqual(routed_first["totals"]["routed"]["disconnects"],1)
+        doc["pairs"][1]["routed"]=leg(None)
+        group,=self.compare(doc)["groups"]
+        self.assertEqual(group["p95_direction_by_order"],"incomplete")
+        self.assertEqual(group["by_first"]["routed"]["totals"]["routed"]["lost"],120)
+        self.assertIsNone(group["by_first"]["routed"]["median_p95_delta_us"])
+
+    def test_group_settings_and_median(self):
+        doc=fixture()
+        doc["pairs"][0]["interval_ms"]=200
+        groups=self.compare(doc)["groups"]
+        self.assertEqual([g["interval_ms"] for g in groups],[100,200])
+        self.assertTrue(all(g["p95_direction_by_order"]=="unbalanced" for g in groups))
+        doc=fixture()
+        doc["pairs"].extend(fixture()["pairs"])
+        doc["pairs"][2]["routed"]=leg(24000)
+        group,=self.compare(doc)["groups"]
+        self.assertEqual(group["p95_direction_by_order"],"includes_tie")
+        self.assertEqual(group["by_first"]["direct"]["median_p95_delta_us"],0)
+        self.assertEqual(group["by_first"]["direct"]["totals"]["direct"]["sent"],240)
+        self.assertEqual(self.compare(fixture())["groups"][0]["p95_direction_by_order"],"same_sign")
+
     def test_reject_mismatch_and_unconsented_input(self):
         doc=fixture()
         for change in (dict(consent=False),dict(matched=False),dict(scope="relay"),dict(identifier="other"),

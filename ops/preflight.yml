@@ -1,0 +1,93 @@
+---
+# Read-only assessment of existing, explicitly targeted hosts.
+- name: Review native RouterX field hosts
+  hosts: routerx:routerx_monitoring
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  vars:
+    observer: "{{ 'routerx_monitoring' in group_names }}"
+    assigned: "{{ 'observer' if observer | bool else rx_role | default('') }}"
+    sizing:
+      platform: [4, 8, 100]
+      control: [2, 4, 30]
+      relay: [2, 4, 30]
+      node-agent: [2, 4, 30]
+      observer: [2, 4, 50]
+  tasks:
+    - name: Require an unambiguous supported role before contacting the target
+      ansible.builtin.assert:
+        that:
+          - ('routerx' in group_names) != (observer | bool)
+          - assigned in sizing
+          - (assigned == 'observer') == (observer | bool)
+          - not (observer | bool) or rx_role is not defined
+        fail_msg: Choose a single supported role for this host.
+        quiet: true
+    - name: Match optional services to the native host role
+      ansible.builtin.assert:
+        that:
+          - not (rx_live_plan | default(false) | bool) or assigned in ['control','platform']
+          - not (rx_admission | default(false) | bool) or assigned == 'platform'
+          - not (rx_delivery | default(false) | bool) or rx_admission | default(false) | bool
+          - not (rx_mobile | default(false) | bool) or rx_delivery | default(false) | bool
+          - not (rx_grant_pull | default(false) | bool) or assigned == 'relay'
+          - not (rx_monitoring | default(false) | bool) or assigned == 'platform'
+          - not (rx_report_links | default(false) | bool) or assigned == 'node-agent'
+          - not (rx_enroll | default(false) | bool) or assigned == 'node-agent'
+          - not (rx_scrape | default(false) | bool) or assigned == 'observer'
+          - not (rx_fleet_dashboard | default(false) | bool) or assigned == 'observer'
+          - not (rx_scrape_links | default(false) | bool) or rx_scrape_alerts | default(false) | bool
+        fail_msg: Optional service flags conflict with the selected host role.
+        quiet: true
+    - name: Inspect OS and compute facts without publishing the hardware inventory
+      ansible.builtin.setup:
+        gather_subset: ['!all', '!min', distribution, service_mgr, architecture, processor, hardware]
+        filter: [ansible_distribution, ansible_distribution_version, ansible_architecture,
+                 ansible_service_mgr, ansible_processor_vcpus, ansible_memtotal_mb]
+      no_log: true
+    - name: Require the OS and init system supported by the native installer
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.architecture == 'x86_64'
+          - ansible_facts.service_mgr == 'systemd'
+          - ansible_facts.processor_vcpus | int > 0
+          - ansible_facts.memtotal_mb | int > 0
+        quiet: true
+    - name: Measure capacity on the service state filesystem
+      ansible.builtin.command:
+        argv: [/usr/bin/df, -B1, '--output=size,avail', /var/lib]
+      register: storage
+      changed_when: false
+      check_mode: false
+      failed_when: storage.rc != 0 or storage.stdout_lines | length != 2 or storage.stdout_lines[1].split() | length != 2
+    - name: Read synchronization status without changing time services
+      ansible.builtin.command:
+        argv: [/usr/bin/timedatectl, show, --property=NTPSynchronized, --value]
+      register: clock
+      changed_when: false
+      failed_when: false
+      check_mode: false
+    - name: Look for the isolated fabric namespace on a node
+      ansible.builtin.stat:
+        path: /run/netns/routerx-fabric
+        follow: false
+        get_checksum: false
+        get_mime: false
+        get_attributes: false
+      register: fabric
+      when: assigned == 'node-agent'
+    - name: Compare observed resources with provisional field estimates
+      ansible.builtin.debug:
+        msg:
+          role: "{{ assigned }}"
+          cpu_threads: "{{ ansible_facts.processor_vcpus | int }}"
+          memory_mib: "{{ ansible_facts.memtotal_mb | int }}"
+          state_gib: "{{ (storage.stdout_lines[1].split()[0] | int / 1073741824) | round(1) }}"
+          available_gib: "{{ (storage.stdout_lines[1].split()[1] | int / 1073741824) | round(1) }}"
+          clock_sync: "{{ clock.stdout if clock.rc == 0 and clock.stdout in ['yes','no'] else 'unknown' }}"
+          fabric_namespace_entry: "{{ (fabric.stat.exists and not fabric.stat.islnk) if assigned == 'node-agent' else 'n/a' }}"
+          estimated_vcpu_ram_gib_disk_gib: "{{ sizing[assigned] }}"
+          release_qualified: false

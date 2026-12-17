@@ -4,6 +4,7 @@ import io
 import hashlib
 import unittest
 import zipfile
+import zlib
 
 from compare_frames import MODES, SIZES, PAIRS, compare
 from package_evidence import UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
@@ -61,6 +62,7 @@ class BinaryIdentity(unittest.TestCase):
     def test_native_roles_and_manifest_bytes(self):
         rev = "a"*40
         roles = {name: elf(62)+name.encode() for name in NATIVE_ROLES}
+        roles["routerx-relay"] += b"routerx/tcp-open/1"
         files = roles | {"revision": (rev+"\n").encode()}
         def seal(parts):
             lines = [hashlib.sha256(data).hexdigest()+"  "+name+"\n" for name, data in parts.items()]
@@ -72,7 +74,8 @@ class BinaryIdentity(unittest.TestCase):
         for wrong in (
             seal(files | {"revision": rev.encode()}),
             seal(files | {"revision": ("b"*40+"\n").encode()}),
-            seal(files | {"routerx-relay": elf(183)}),
+            seal(files | {"routerx-relay": elf(183)+b"routerx/tcp-open/1"}),
+            seal(files | {"routerx-relay": elf(62)}),
             valid | {"routerx-link": elf(62)},
             valid | {"SHA256SUMS": valid["SHA256SUMS"].replace(b"\n",b"\r\n")},
             valid | {"SHA256SUMS": valid["SHA256SUMS"].rstrip()},
@@ -236,11 +239,12 @@ class BinaryIdentity(unittest.TestCase):
 
     def test_mobile(self):
         for prefix, extension in [("", "apk"), ("base/", "aab")]:
-            for bad in [None, "swap", "missing", "extra", "policy", "key", "bridge", "dex", "header", "secret", "grant", "trust"]:
+            for bad in [None, "size", "signature", "sum", "order", "personal", "setup", "spki", "swap", "missing", "extra", "policy", "key", "bridge", "dex", "header", "secret", "grant", "trust"]:
                 buf = io.BytesIO()
                 with zipfile.ZipFile(buf, "w") as archive:
-                    if bad in ("secret", "grant", "trust"):
-                        name = {"secret":"shipping.P12","grant":"game.grant","trust":"LEAF.der"}[bad]
+                    if bad in ("secret", "grant", "trust", "setup", "spki"):
+                        name = {"secret":"shipping.P12","grant":"game.grant","trust":"LEAF.der",
+                                "setup":"RouterX-Phone.JSON", "spki":"renamed.SPKI"}[bad]
                         archive.writestr(prefix+"assets/"+name, b"forbidden")
                     if bad != "dex":
                         bytecode = b"dex\n039\0" + bytes(104) + b"routerx_device_v1\0signHandshake"
@@ -248,9 +252,22 @@ class BinaryIdentity(unittest.TestCase):
                             bytecode += b"\0AndroidKeyStore"
                         if (extension == "apk") != (bad == "policy"):
                             bytecode += b"\0fixture.json"
+                        if bad != "personal":
+                            bytecode += b"\0Verify phone\0Phone verification code"
+                        bytecode = bytearray(bytecode)
+                        bytecode[32:36] = (len(bytecode)+(bad == "size")).to_bytes(4,"little")
+                        bytecode[36:40] = (112).to_bytes(4,"little")
+                        bytecode[40:44] = (0x12345678).to_bytes(4,"little")
+                        bytecode[12:32] = hashlib.sha1(bytecode[32:],usedforsecurity=False).digest()
+                        if bad == "signature":
+                            bytecode[12] ^= 1
+                        bytecode[8:12] = zlib.adler32(bytecode[12:]).to_bytes(4,"little")
+                        if bad == "sum":
+                            bytecode[8] ^= 1
                         if bad == "header":
                             bytecode = b"bad" + bytecode[3:]
-                        archive.writestr(("base/dex/" if prefix else "")+"classes.dex", bytecode)
+                        dex = "classes2.dex" if bad=="order" else "classes.dex"
+                        archive.writestr(("base/dex/" if prefix else "")+dex, bytecode)
                     for abi, machine in [("arm64-v8a", 183), ("x86_64", 62)]:
                         if bad == "missing" and machine == 62:
                             continue
