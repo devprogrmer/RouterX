@@ -154,4 +154,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M2-22 passed hosted installed service 49937511792 and packaged desktop 49937511759. The configured game endpoint still requires title support. Adaptive remains single-source.
 - M7-16 verify the packaged Keystore signing bridge and debug fixture separation against the actual Android artifacts, reject known enrollment files, retain engineering evidence for the current builds.
 - M4-18 passed 49936627281 with attached native enrollment and 49936627273 with the installed supervisor. Physical managed policy delivery, consumer enrollment and hardware-backed key verification remain open.
-- M7-16 passed 49939247653. Verify the archived public manifest and checksum files against the originating Actions download on every new evidence commit.
+- M7-16 passed 49939247653. Hosted archive comparison 49939628260 matched the originating download. Repeat automatically for new evidence commits.
