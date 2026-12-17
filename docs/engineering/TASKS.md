@@ -166,3 +166,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M6-26 add the read-only field host assessment, reporting capacity and clock status before native deployment. Test the packaged playbook against a disposable runner and reject overlapping host roles.
 - M7-17 verify direct TCP markers, personal phone setup, DEX structure and checksums. Compare controlled matched windows by first route, payload, cadence and count without excluding reliability failures. Archive updated evidence.
 - M4-20 passed 49967997482 and 49967997589. Keep operator ownership verification, CA issuance, physical Android trust and managed policy delivery separate.
+- M6-26 and M7-17 passed inventory 49970302985. The packaged preflight accepted separate local relay and observer fixtures and refused conflicting roles or unsupported mobile configuration. Verified e83520b records in 49970610622. SEC-2 and field eligibility stay open.
+- M2-25 pending. Connect signed redirect policy and per-flow context checks to the Windows service under explicit game consent. Preserve existing configured mode, direct traffic isolation and teardown. No unsigned driver loading.
