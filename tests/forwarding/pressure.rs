@@ -1,0 +1,130 @@
+//! Bounded workload for the disposable rxrelay namespace. No external peers.
+use super::{launch, timeout, tunnel, Command, Duration, Instant, Path, Result, UdpSocket};
+use quinn::Connection;
+
+const ROUNDS: usize = 160;
+const FLOWS: usize = 4;
+const SIZE: usize = 384;
+
+fn shape(rate: &str) -> Result<()> {
+    let status = Command::new("sudo")
+        .args(["-n", "ip", "netns", "exec", "rxrelay", "tc", "qdisc", "replace",
+               "dev", "rbackup", "root", "netem", "limit", "32", "delay", "4ms", "rate", rate])
+        .status()?;
+    assert!(status.success());
+    Ok(())
+}
+
+fn peak_kib() -> Result<u64> {
+    let pids = Command::new("sudo").args(["-n","ip","netns","pids","rxrelay"]).output()?;
+    assert!(pids.status.success());
+    let mut peaks = Vec::new();
+    for pid in std::str::from_utf8(&pids.stdout)?.split_whitespace() {
+        let pid = pid.parse::<u32>()?;
+        let Ok(status) = std::fs::read_to_string(format!("/proc/{pid}/status")) else {continue};
+        if status.lines().next() != Some("Name:\trouterx-relay") {continue}
+        let row = status.lines().find(|line|line.starts_with("VmHWM:")).ok_or("no peak")?;
+        peaks.push(row.split_whitespace().nth(1).ok_or("no size")?.parse()?);
+    }
+    assert_eq!(peaks.len(),1);
+    Ok(peaks[0])
+}
+
+async fn probe(link: &Connection, tag: u8) -> Result<()> {
+    link.send_datagram(vec![tag].into())?;
+    assert_eq!(timeout(Duration::from_secs(1),link.read_datagram()).await??.as_ref(), &[tag]);
+    Ok(())
+}
+
+// Bound both the run duration and the number of submitted game packets.
+// The first flow offers twelve times the traffic of each other flow.
+async fn measure(id: u8, link: Connection) -> Result<usize> {
+    let burst = if id==0 {12} else {1};
+    let total = ROUNDS*burst;
+    let mut arrivals=vec![None;total];
+    let mut submitted=vec![None;total];
+    let mut timer=tokio::time::interval(Duration::from_millis(5));
+    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut sent=0;
+    let start=Instant::now();
+    let mut finish=tokio::time::Instant::now()+Duration::from_secs(4);
+    loop {
+        tokio::select! {
+            _=timer.tick(), if sent<total=>{
+                for _ in 0..burst {
+                    let mut packet=[id;SIZE];
+                    packet[1..3].copy_from_slice(&(sent as u16).to_be_bytes());
+                    submitted[sent]=Some(Instant::now());
+                    link.send_datagram(packet.to_vec().into())?;
+                    sent+=1;
+                }
+                if sent==total {finish=tokio::time::Instant::now()+Duration::from_millis(500)}
+            }
+            data=link.read_datagram()=>{
+                let data=data?;
+                assert_eq!(data.len(),SIZE);
+                assert_eq!(data[0],id);
+                assert!(data[3..].iter().all(|byte|*byte==id));
+                let sequence=usize::from(u16::from_be_bytes([data[1],data[2]]));
+                let elapsed=submitted[sequence].expect("unsent reply").elapsed().as_micros();
+                assert!(arrivals[sequence].replace(elapsed).is_none());
+            }
+            _=tokio::time::sleep_until(finish)=>break,
+        }
+    }
+    assert_eq!(sent,total);
+    let mut delays:Vec<_>=arrivals.into_iter().flatten().collect();
+    delays.sort_unstable();
+    let count=delays.len();
+    assert!(count>0,"flow {id} starved");
+    let percentile=|p:usize|delays[(count*p).div_ceil(100)-1];
+    let bps=(count*SIZE*8) as f64/start.elapsed().as_secs_f64();
+    println!("competing flow={id} sent={total} received={count} lost={} payload_bps={bps:.0} p50_us={} p95_us={} p99_us={} congestion_events={}",
+        total-count,percentile(50),percentile(95),percentile(99),link.stats().path.congestion_events);
+    Ok(count)
+}
+
+pub(super) async fn competing(root: &Path) -> Result<()> {
+    let game=UdpSocket::bind("203.0.113.1:0").await?;
+    let relay="198.51.100.2:39120".parse()?;
+    let _worker=launch(root,relay,"udp",game.local_addr()?)?;
+    let client=root.join("client");
+    let dial=||tunnel::connect(relay,"relay.routerx.test",&client);
+    let echo=tokio::spawn(async move {
+        let mut data=[0;SIZE+1];
+        loop {
+            let (n,from)=game.recv_from(&mut data).await.unwrap();
+            assert!(n==SIZE || n==1);
+            assert_eq!(game.send_to(&data[..n],from).await.unwrap(),n);
+        }
+    });
+    let before=peak_kib()?;
+    let mut slots=Vec::with_capacity(64);
+    for _ in 0..64 {slots.push(dial().await?)}
+    for (_,link) in &slots {probe(link,42).await?}
+    let Err(error)=timeout(Duration::from_secs(2),dial()).await? else {panic!("slot 65 admitted")};
+    assert!(matches!(error.downcast_ref::<quinn::ConnectionError>(),
+        Some(quinn::ConnectionError::ConnectionClosed(close))
+            if close.error_code==quinn::TransportErrorCode::CONNECTION_REFUSED),"{error}");
+    shape("2mbit")?;
+    let mut tasks=tokio::task::JoinSet::new();
+    for (index,(_,link)) in slots.iter().take(FLOWS).enumerate() {
+        tasks.spawn(measure(index as u8,link.clone()));
+    }
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    shape("15mbit")?;
+    while let Some(result)=tasks.join_next().await {result??;}
+    let peak=peak_kib()?;
+    assert!(peak<131072,"relay peak exceeded 128 MiB");
+    let (_,last)=slots.last().unwrap();
+    last.close(0u8.into(),b"routerx/disconnect");
+    timeout(Duration::from_secs(2),last.closed()).await?;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let (_endpoint,new)=dial().await?;
+    probe(&new,7).await?;
+    for (_,link) in &slots[..FLOWS] {probe(link,8).await?}
+    echo.abort();
+    assert!(echo.await.unwrap_err().is_cancelled());
+    println!("competing slots=64 refused=1 reclaimed=1 peak_before_kib={before} peak_loaded_kib={peak}");
+    Ok(())
+}

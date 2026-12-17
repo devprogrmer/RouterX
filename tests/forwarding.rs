@@ -13,6 +13,8 @@ use tokio::{
 };
 
 struct Relay(Child);
+#[path = "forwarding/pressure.rs"]
+mod pressure;
 impl Drop for Relay {
     fn drop(&mut self) {
         let _ = Command::new("sudo")
@@ -231,6 +233,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(20), pressure::competing(Path::new(&dir))).await??;
     Ok(())
 }
 async fn redundant(root: &Path) -> Result<()> {

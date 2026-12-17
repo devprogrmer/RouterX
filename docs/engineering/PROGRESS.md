@@ -108,3 +108,4 @@
 - 2026-12-17 · T03 requalified on 249378b in 50177851761 with four key generations. 84 engineering tasks and 8 external gates remain.
 - 2026-12-17 · C02 verified on 249378b in 50177852047. C03 Linux handoff passed, Android Doze retry pending. 83 engineering tasks and 8 external gates remain.
 - V05 · Compare six alternating startup pairs against 7826f00 after installed acceptance. Keep the 20 s hard deadline and report all 3 s budget misses. 83 engineering tasks and 8 external gates remain.
+- C04 · Added bounded competing flow baseline before changing transport parameters. C03 Android grant changes still in the working tree. 83 engineering tasks and 8 external gates remain.
