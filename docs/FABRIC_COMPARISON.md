@@ -21,3 +21,16 @@ Run the Transport workflow at the tested revision on a standard GitHub-hosted Ub
 - Change ingress MTU from 1,320 to 1,280. Recovery starts immediately before the change and ends at the first correct echo after a new interface index, expected MTU and route are observed. For standalone workers the harness waits for withdrawal and immediately relaunches the ingress worker. Human response delay is excluded. Managed agents must repair unaided. In the partition profile only controller TCP is rejected for four seconds. The ingress interface must be absent before connectivity returns. The recovery interval includes this fault.
 - Every run must complete all 16 samples. Keep outliers. Any failed echo, wrong link, missing withdrawal, lingering interface or process, or timeout fails qualification. Socket timeout is four seconds, link polling is bounded at 16 seconds and the job has a ten-minute limit. A failed run cannot supply a passing comparison.
 - A shared virtual CPU, kernel scheduling, subprocess launches, polling intervals and four samples per condition limit interpretation. These numbers characterize a hosted synthetic workload. Capacity, tail latency, ISP behavior and product comparisons require separate evidence.
+
+## Hosted observations
+
+[Transport 50300313368, job 155152430579](https://github.com/devprogrmer/RouterX/actions/runs/50300313368/job/155152430579) passed on b0495fc5bf6d9cf209528c58ebff73a3d30f39b1. The log retains all 16 observations. The table shows medians across the four positions.
+
+| RouterX profile | Setup ms | Payload Mbit/s | Recovery ms | Recovered Mbit/s |
+|---|---:|---:|---:|---:|
+| Concurrent | 147.866 | 536.843 | 1016.563 | 517.383 |
+| Guided | 157.698 | 525.286 | 1065.265 | 504.329 |
+| Managed | 148.092 | 546.949 | 2919.480 | 524.545 |
+| Managed with controller partition | 146.586 | 544.630 | 4887.691 | 508.918 |
+
+The guided readiness barrier added about 10 ms to the median setup in this run. Initial goodput ranges overlap across profiles. Standalone repair benefited from immediate harness intervention. The managed agent waited for reconciliation, with a median recovery near its three-second polling period. Across the four partition samples, recovery took 4,883.890–4,901.141 ms including the four-second outage. The observed tradeoff favors supervision for unattended repair while exposing a measurable wait for fresh authorization. Shortening that wait needs separate retry and control-load qualification.

@@ -133,3 +133,4 @@
 - T02 verified, W06 and T04 pending. 78 engineering tasks and 8 external gates remain.
 - Windows T04 configured TCP policy passed. F01 independent pair benchmark prepared. 78 engineering tasks and 8 external gates remain.
 - W06 separate prior service and application rebuild passed. V05 first installed readiness still over three seconds. 78 engineering tasks and 8 external gates remain.
+- F01 verified on current hosted revision. 77 engineering tasks and 8 external gates remain. F02 client and authority work in progress.

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M5F",
   "status": "in_progress",
-  "active_task": "F01",
+  "active_task": "F02",
   "branch": "main",
-  "current": "T04 bounded Windows fallback passed in hosted SCM. F01 pair comparison prepared and skill plan passed for 58 of 448 entries.",
-  "next_action": "Check the Transport comparison, review setup, goodput and recovery for every profile and record evidence before acceptance. Keep the remaining T04 profiles open.",
-  "last_test": "Desktop 50298795925, Windows 50298795791 and register 50298795959 passed. Assurance 50298795943 remains red.",
+  "current": "F01 pair lifecycle comparison passed all profiles. F02 fresh capability proof and role discovery in progress.",
+  "next_action": "Qualify announcement, replay rejection, CSR pinning during automated enrollment and both signed role assignments in the hosted TLS lab. Keep publication and rollback under F03.",
+  "last_test": "Transport 50300313368 and WireGuard 50300313353 passed at b0495fc. Assurance 50300313462 remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 78,
+  "engineering_remaining": 77,
   "external_remaining": 8
 }

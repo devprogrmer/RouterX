@@ -11,7 +11,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
-| [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
+| [Fabric and orchestration](#f) | 6 · M5F | 6 | 0 | 0 | 6 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **70** | **8** | **8** | **86** |
+| **Total** | | **69** | **8** | **8** | **85** |
 
-**Engineering requires 78 packages. Production requires those 78 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 77 packages. Production requires those 77 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -81,7 +81,7 @@ Directive §§10, 20–21 · 6 · M5F · M5F-01…07, M5-19…25 · L M
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| F01 | P | Close the BackPack and EZTunnel comparison with license-reviewed conceptual baselines and reproducible setup, throughput and convergence results. No external code imports. |
+| F01 | V | Close the BackPack and EZTunnel comparison with license-reviewed conceptual baselines and reproducible setup, throughput and convergence results. No external code imports. |
 | F02 | P | Automate discovery, capability advertisement and authenticated role assignment from enrolled identities. Demonstrate new nodes join without hand-editing every peer. |
 | F03 | P | Generate, validate, authorize, sign and distribute topology changes automatically. Prove fresh generation allocation, bounded retries, rollback, loop and split-brain rejection under partitions. |
 | F04 | P | Establish multiple simultaneous independent inter-node links with protocol negotiation across regions and multiple ingress and egress nodes. Verify capacity, tenant and route isolation. |
@@ -411,3 +411,5 @@ T04 | 2026-12-18 | partial | 87b302dfbbe3c4e84b2824b511d4a4ddeb92c627 | windows 
 X01 | 2026-12-18 | failure | 87b302dfbbe3c4e84b2824b511d4a4ddeb92c627 | assurance | 50298795943 | .github/workflows/assurance.yml | Desktop lockfile still reports chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4.
 W06 | 2026-12-18 | partial | 87b302dfbbe3c4e84b2824b511d4a4ddeb92c627 | desktop | 50298795925 | desktop/qualify.ps1 | Distinct desktop and service binaries from 7826f00 and 87b302d. Three rollback cycles restored both prior hashes. NSIS 17227672846. Predecessor version overridden for this engineering fixture. Production signing and update gates remain.
 V05 | 2026-12-18 | partial | 87b302dfbbe3c4e84b2824b511d4a4ddeb92c627 | desktop | 50298795925 | desktop/startup.ps1 | Installed first readiness 6554 ms above proposal. Six warm median 456.5 ms versus 463 ms, four fresh median 524 ms versus 481 ms. Timing artifact 17227957427.
+F01 | 2026-12-18 | success | b0495fc5bf6d9cf209528c58ebff73a3d30f39b1 | transport | 50300313368 | lab/fabric_compare.py | License-pinned conceptual baselines documented in docs/FABRIC_COMPARISON.md. Job 155152430579 passed all 16 rotated native pair sessions, 4096 verified payloads before and after each fault, controller partition and cleanup. No external implementations or product rankings.
+X01 | 2026-12-18 | failure | b0495fc5bf6d9cf209528c58ebff73a3d30f39b1 | assurance | 50300313462 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged. No exceptions.
