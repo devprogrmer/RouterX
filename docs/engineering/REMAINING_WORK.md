@@ -10,7 +10,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
-| [Transport selection](#t) | 4–5 · M1A/B | 2 | 0 | 0 | 2 |
+| [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **71** | **8** | **8** | **87** |
+| **Total** | | **70** | **8** | **8** | **86** |
 
-**Engineering requires 79 packages. Production requires those 79 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 78 packages. Production requires those 78 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -68,7 +68,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
-| T02 | P | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
+| T02 | V | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
 | T03 | V | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
 | T04 | P | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
 | T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
@@ -404,3 +404,6 @@ C01 | 2026-12-18 | partial | 63006104b363f6c11a0e93f2902a5c0c9eb66ca8 | android 
 C01 | 2026-12-18 | success | 546f0a42d44ec8f386988596a223bab0161c8c8f | windows | 50219801965 | windows/service/examples/fixture.rs | Configured Windows single-hop TCP and UDP and two-hop UDP on both families, competing image and four verified exit port releases per family with entry live. Android 50218371418 and Linux 50218371300 at 6300610 verified the same relay core. W01, W02, D01 and D02 stay separate.
 W06 | 2026-12-18 | failure | 546f0a42d44ec8f386988596a223bab0161c8c8f | desktop | 50219801905 | desktop/qualify.ps1 | Installer rollback cycle 1 failed the prior image digest check after deliberate candidate hash failure. No package acceptance.
 X01 | 2026-12-18 | failure | 5f2d7a247200da2696375d39b0cc4b6bc1318989 | assurance | 50296901372 | .github/workflows/assurance.yml | Existing three desktop dependency findings still block full assurance.
+T02 | 2026-12-18 | success | 5f2d7a247200da2696375d39b0cc4b6bc1318989 | transport | 50296901373 | transports/dtls/tests/flows.rs | Independent DTLS 1.3 adapter and native relay passed both address families, eight trust and scope negatives, duplicate and prior ciphertext, bounded payloads and expiry. Go-issued proof interoperated with the Rust worker through two translated ports with 32 full payload exchanges each. Revocation released both origin bindings. Artifact 17225614779. Client selection remains T04.
+W06 | 2026-12-18 | partial | 5f2d7a247200da2696375d39b0cc4b6bc1318989 | desktop | 50296901365 | desktop/qualify.ps1 | Three rollback cycles identified desktop, desktop and service digest failures and verified both restored images. NSIS 17227282114. Both bundles still used the same service build. Pinned predecessor and signing remain open.
+V05 | 2026-12-18 | partial | 5f2d7a247200da2696375d39b0cc4b6bc1318989 | desktop | 50296901365 | desktop/startup.ps1 | First installed launch took 6391 ms. Candidate warm median 719 ms across six launches and fresh median 994.5 ms across four. Timing artifact 17226763987.

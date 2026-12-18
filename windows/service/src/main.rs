@@ -1,5 +1,6 @@
 mod channel;
 mod bridge;
+mod selection;
 mod wfp;
 use routerx_service::Discovery;
 use std::{ffi::OsString, fs, sync::mpsc, time::Duration};

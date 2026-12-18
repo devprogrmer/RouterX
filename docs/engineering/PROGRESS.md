@@ -129,3 +129,5 @@
 - C01 · Linux two-hop regression passed. Windows bounded shutdown prepared. T02 isolated tests passed without production enablement. 80 engineering tasks and 8 external gates remain.
 - T02 · Prepared independent authorization and hosted NAT coverage. Windows cancellation and Android isolated transit awaiting evidence. 80 engineering tasks and 8 external gates remain.
 - C01 · Verified with client and relay evidence plus structural skill receipt. 79 engineering tasks and 8 external gates remain. W06 rollback failure recorded separately.
+- Contract register 50297480372 passed with C01 evidence. T04 signed Windows setup budget pending hosted verification. 79 engineering tasks and 8 external gates remain.
+- T02 verified, W06 and T04 pending. 78 engineering tasks and 8 external gates remain.

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "T02",
+  "active_task": "T04",
   "branch": "main",
-  "current": "Native UDP subjob passed. Updated the missing Dtls kind in the implementation and protocol contracts.",
-  "next_action": "Review full hosted Transport and client results, verify the register and retain the desktop security gate.",
-  "last_test": "Register 50296901366 and assurance 50296901372 failed on 5f2d7a2. No new transport acceptance yet.",
+  "current": "T02 verified in the Linux transport workflow. Signed Windows v4 setup bounds and pinned desktop rollback prepared.",
+  "next_action": "Inspect hosted Windows timing, protocol refusal and three retained streams. Verify both pinned predecessor hashes and desktop repair. Review pending Android regression.",
+  "last_test": "Transport 50296901373, Desktop 50296901365 and register 50297480372 passed. Assurance 50296901372 remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 79,
+  "engineering_remaining": 78,
   "external_remaining": 8
 }

@@ -75,14 +75,15 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let mode=mode.strip_prefix("via-").unwrap_or(mode);
     let parallel=via || mode.starts_with("parallel-");
     let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
-    let automatic=mode=="auto";
+    let measured=mode=="measured";
+    let automatic=measured || mode=="auto";
     let recover=mode=="recover";
     let disconnect=mode=="disconnect";
     let (mode,v6)=match mode {
         "disconnect"|"recover"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
-        "auto"=>("tcp",false),
+        "auto"|"measured"=>("tcp",false),
         "adaptive6"=>("adaptive",true),
         "udp"|"tcp"=>(mode,false),
         _=>panic!("unsupported mode"),
@@ -97,7 +98,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let local=format!("{host}:{}",base+4);
     let backup=format!("[::1]:{}",base+5);
     let listener=base+4;
-    let header=if automatic {"routerx/windows-endpoint/3 v4"}else if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
+    let header=if measured {"routerx/windows-endpoint/4 v4"}else if automatic {"routerx/windows-endpoint/3 v4"}else if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
     let mut proof = digest(&SHA256, &cert).as_ref().to_vec();
     let request=if adaptive {format!("routerx/game/2 adaptive {game} {until} 65 9")}
         else{format!("routerx/game/1 {mode} {game} {until}")};
@@ -129,7 +130,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             use std::fmt::Write;
             write!(pin,"{byte:02x}").unwrap();
         }
-        route.extend_from_slice(format!(" 1200 {pin}").as_bytes());
+        let limits=if measured {"1200 400"} else {"1200"};
+        route.extend_from_slice(format!(" {limits} {pin}").as_bytes());
         Some(Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap())
     }else{None};
     route.extend_from_slice(signer.sign(&route).as_ref());
@@ -142,8 +144,6 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             if let Some(alternate)=alternate{
                 let target=TcpListener::bind(&game).await.unwrap();
                 let remote=relay.parse().unwrap();
-                // Consume no QUIC traffic until the game has a live fallback stream.
-                let blocked=UdpSocket::bind(remote).await.unwrap();
                 let credentials=dir.join("server");
                 let tls=tokio::spawn(async move{
                     routerx_core::stream::serve(remote,&credentials,std::sync::Arc::new(alternate)).await
@@ -151,6 +151,28 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 fs::write(dir.join("route.signed"), &route).unwrap();
                 let ready=dir.join("state/endpoint");
                 while !ready.exists(){sleep(Duration::from_millis(100)).await}
+                if measured {
+                    // This authenticated endpoint offers only the UDP ALPN.
+                    // A completed protocol refusal must not open the TLS origin.
+                    let mut token=digest(&SHA256,&cert).as_ref().to_vec();
+                    token.extend_from_slice(format!("routerx/game/1 udp {game} {until}").as_bytes());
+                    token.extend_from_slice(signer.sign(&token).as_ref());
+                    let policy=Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap();
+                    let wrong=tunnel::server(remote,&dir.join("server"),&policy).unwrap();
+                    let mut denied=TcpStream::connect(&local).await.unwrap();
+                    let incoming=timeout(Duration::from_secs(2),wrong.accept()).await.unwrap().unwrap();
+                    assert!(incoming.await.is_err());
+                    let ended=timeout(Duration::from_secs(2),denied.read(&mut [0u8;1])).await.unwrap();
+                    assert!(matches!(ended,Ok(0)|Err(_)));
+                    assert!(timeout(Duration::from_millis(350),target.accept()).await.is_err());
+                    wrong.close(0u8.into(),b"test complete");
+                    wrong.wait_idle().await;
+                    drop(wrong);
+                    tokio::task::yield_now().await;
+                    println!("Incompatible QUIC protocol refused without TLS origin");
+                }
+                // Consume no QUIC traffic until the game has a live fallback stream.
+                let blocked=UdpSocket::bind(remote).await.unwrap();
                 let mut first=TcpStream::connect(&local).await.unwrap();
                 let mut datagram=[0u8;1600];
                 assert!(blocked.recv_from(&mut datagram).await.unwrap().0>=1200);
@@ -159,6 +181,25 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 let mut data=[0u8;3];
                 first.read_exact(&mut data).await.unwrap();
                 assert_eq!(&data,b"tls");
+                // Two confirmed timeouts permit a shorter third probe.
+                // Retain every existing socket while UDP is unavailable.
+                let mut retained=Vec::new();
+                for round in 2..=3 {
+                    let began=std::time::Instant::now();
+                    let mut stream=TcpStream::connect(&local).await.unwrap();
+                    let (mut origin,_)=target.accept().await.unwrap();
+                    origin.write_all(b"alt").await.unwrap();
+                    stream.read_exact(&mut data).await.unwrap();
+                    assert_eq!(&data,b"alt");
+                    let elapsed=began.elapsed();
+                    println!("Authenticated fallback {round} ready after {} ms",elapsed.as_millis());
+                    if round==2 || !measured {
+                        assert!(elapsed>=Duration::from_millis(1200));
+                    } else {
+                        assert!(elapsed>=Duration::from_millis(400) && elapsed<Duration::from_millis(1200));
+                    }
+                    retained.push((stream,origin));
+                }
                 // Stop accepting new TLS traffic. Do not disturb the existing flow.
                 tls.abort();
                 let _=tls.await;
@@ -178,6 +219,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 first.write_all(b"old").await.unwrap();
                 original.read_exact(&mut data).await.unwrap();
                 assert_eq!(&data,b"old");
+                for (mut stream,mut origin) in retained {
+                    origin.write_all(b"old").await.unwrap();
+                    stream.read_exact(&mut data).await.unwrap();
+                    assert_eq!(&data,b"old");
+                }
                 assert!(timeout(Duration::from_millis(300),target.accept()).await.is_err());
                 fs::remove_file(client.join("fallback.grant")).unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await}

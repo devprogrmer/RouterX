@@ -50,7 +50,7 @@ jobs:
           if ($LASTEXITCODE) {throw "service build failed"}
           Copy-Item ../windows/service/target/release/routerx-service.exe src-tauri/
       - run: npm run tauri -- icon public/mark.svg
-      - name: Build an isolated predecessor for upgrade and rollback checks
+      - name: Isolate cached candidates before packaging
         run: |
           $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
           New-Item -ItemType Directory -Path $prior | Out-Null
@@ -65,6 +65,26 @@ jobs:
               Move-Item -LiteralPath $_.FullName -Destination "$prior\cached"
             }
           }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7826f0004951ae2ad8798d82bcfc931759f8abb8
+          path: startup-reference
+          persist-credentials: false
+      - name: Build the earlier client and service in their own checkout
+        working-directory: startup-reference/desktop
+        run: |
+          $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
+          $pin='7826f0004951ae2ad8798d82bcfc931759f8abb8'
+          if ((git rev-parse HEAD) -cne $pin -or (git -C ../.. rev-parse HEAD) -cne $env:GITHUB_SHA) {throw 'Unexpected revision pair'}
+          cargo build --locked --release --manifest-path ../windows/service/Cargo.toml --bin routerx-service
+          if ($LASTEXITCODE) {throw 'Prior service build failed'}
+          Copy-Item ../windows/service/target/release/routerx-service.exe src-tauri/
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) {throw 'Prior dependencies failed'}
+          npm run tauri -- icon public/mark.svg
+          if ($LASTEXITCODE) {throw 'Prior icons failed'}
+          # Both source revisions use the same RC version. Only the fixture
+          # version changes, so pre-release version checks stay meaningful.
           Set-Content "$prior\previous.json" '{"version":"0.0.0"}' -Encoding utf8NoBOM
           npm run tauri -- build --config "$prior\previous.json" --bundles nsis -- --locked
           if ($LASTEXITCODE) {throw 'Predecessor build failed'}
@@ -87,21 +107,9 @@ jobs:
           path: desktop/verified/*.exe
           if-no-files-found: error
           retention-days: 3
-      # Use the actual previously qualified client for timing. The 0.0.0
-      # installer above is a synthetic downgrade fixture built from HEAD.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 7826f0004951ae2ad8798d82bcfc931759f8abb8
-          path: startup-reference
-          persist-credentials: false
-      - name: Build pinned desktop in a separate target directory
+      - name: Rebuild pinned desktop with original version for timing
         working-directory: startup-reference/desktop
         run: |
-          Copy-Item ../../desktop/src-tauri/routerx-service.exe src-tauri/
-          npm ci --ignore-scripts --no-audit --no-fund
-          if ($LASTEXITCODE) {throw 'Reference install failed'}
-          npm run tauri -- icon public/mark.svg
-          if ($LASTEXITCODE) {throw 'Reference icons failed'}
           npm run tauri -- build --no-bundle -- --locked
           if ($LASTEXITCODE) {throw 'Reference build failed'}
       - name: Compare offline renderer readiness after uninstall

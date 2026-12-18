@@ -7,30 +7,33 @@ $dir=Join-Path $env:ProgramFiles RouterX
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
 $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
-function Get-BundledDesktopHash([string]$Bundle,[string]$Folder) {
+function Get-BundledDesktopHash([string]$Bundle,[string]$Folder,[string]$ServiceHash) {
     # Inspect the final NSIS payload independently of the installed files.
     # The bundler patches routerx.exe during packaging.
     $extract=Join-Path $prior $Folder
     New-Item -ItemType Directory -Path $extract | Out-Null
     & 7z.exe e $Bundle '-r' 'routerx.exe' 'routerx-service.exe' "-o$extract" -aou -y | Out-Host
     if ($LASTEXITCODE -ne 0 -or @(Get-ChildItem -LiteralPath $extract -File).Count -ne 2) {throw 'Invalid NSIS payload'}
-    if ((Get-FileHash "$extract\routerx-service.exe").Hash -ne (Get-FileHash src-tauri/routerx-service.exe).Hash) {throw 'Unexpected embedded service'}
+    if ((Get-FileHash "$extract\routerx-service.exe").Hash -ne $ServiceHash) {throw 'Unexpected embedded service'}
     $hash=(Get-FileHash "$extract\routerx.exe").Hash
     Write-Host "Verified $Folder service and extracted desktop SHA-256 $hash"
     return $hash
 }
+$oldService=(Get-FileHash ../startup-reference/windows/service/target/release/routerx-service.exe).Hash
+$newService=(Get-FileHash ../windows/service/target/release/routerx-service.exe).Hash
+if ($oldService -eq $newService) {throw 'Expected distinct service builds'}
 $old=@{
     Installer="$prior\baseline.exe"
     InstallerHash=(Get-FileHash "$prior\baseline.exe").Hash
-    AppHash=Get-BundledDesktopHash "$prior\baseline.exe" 'old'
-    ServiceHash=(Get-FileHash src-tauri/routerx-service.exe).Hash
+    AppHash=Get-BundledDesktopHash "$prior\baseline.exe" 'old' $oldService
+    ServiceHash=$oldService
     Version='0.0.0'
 }
 $new=@{
     Installer=$installer.FullName
     InstallerHash=(Get-FileHash $installer.FullName).Hash
-    AppHash=Get-BundledDesktopHash $installer.FullName 'candidate'
-    ServiceHash=$old.ServiceHash
+    AppHash=Get-BundledDesktopHash $installer.FullName 'candidate' $newService
+    ServiceHash=$newService
     Version=(Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
 }
 if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}

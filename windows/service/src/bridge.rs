@@ -33,6 +33,7 @@ struct Route {
     tls_name: String,
     mode: Kind,
     fallback_after: Option<Duration>,
+    probe_floor: Option<Duration>,
     expires: u64,
     identity: Profile,
 }
@@ -61,7 +62,7 @@ fn load(root: &Path) -> Option<Route> {
     let version=fields.next()?;
     let local=match version {
         "routerx/windows-endpoint/1"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
-        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3"=>match fields.next()?{
+        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3" | "routerx/windows-endpoint/4"=>match fields.next()?{
             "v4"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
             "v6"=>IpAddr::V6(Ipv6Addr::LOCALHOST),
             _=>return None,
@@ -75,9 +76,15 @@ fn load(root: &Path) -> Option<Route> {
     let expires: u64 = fields.next()?.parse().ok()?;
     // The operator binds both modes to one authenticated relay address and
     // game. Only TCP flows may opt into TLS after a bounded QUIC probe.
-    let fallback=if version=="routerx/windows-endpoint/3"{
+    let mut probe_floor=None;
+    let fallback=if matches!(version,"routerx/windows-endpoint/3"|"routerx/windows-endpoint/4"){
         let budget=fields.next()?.parse::<u64>().ok()?;
         if !(250..=3000).contains(&budget){return None}
+        if version=="routerx/windows-endpoint/4" {
+            let floor=fields.next()?.parse::<u64>().ok()?;
+            if !(250..=budget).contains(&floor){return None}
+            probe_floor=Some(Duration::from_millis(floor));
+        }
         let pin=fields.next()?;
         let alternate=fs::read(client.join("fallback.grant")).ok()?;
         let actual=digest(&SHA256,&alternate);
@@ -110,6 +117,7 @@ fn load(root: &Path) -> Option<Route> {
         && (mode!=Kind::Tcp || !alternate.accepts(Kind::Tls,game,peer.as_ref().try_into().ok()?,expires-1))
     {return None}
     Some(Route {
+        probe_floor,
         fallback_after:fallback.map(|(budget,_)|budget),
         preferred:grant.preference(),
         revision:digest(&SHA256,body).as_ref().try_into().ok()?,
@@ -175,6 +183,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
     // transport PINGs locally and the signed route still bounds the lifetime.
     let bind=if route.remote.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
     let fallback_after=route.fallback_after;
+    let history=std::sync::Arc::new(std::sync::Mutex::new(crate::selection::SetupHistory::default()));
     let (mut warm,initial,server_first)=if fallback_after.is_some(){
         // For dual-authorized routes the probe is per accepted socket.
         // Never preconnect TLS because its handshake can open the origin.
@@ -273,6 +282,13 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
             }
         };
         let id=serial;
+        // Only signed v4 TCP routes authorize a variable probe budget.
+        // Keep the decision fixed for the lifetime of the accepted socket.
+        let history=history.clone();
+        let fallback_after=if let (Some(limit),Some(floor))=(fallback_after,route.probe_floor) {
+            Some(history.lock().map_err(|_|"setup history unavailable")?
+                .budget(std::time::Instant::now(),limit,flows.len()).max(floor))
+        }else{fallback_after};
         readings.insert(id,None);
         let first=warm.take();
         let guard=warm_guard.take();
@@ -297,6 +313,8 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                         // Authentication failures and explicit refusals fail closed.
                         match tokio::time::timeout(budget,tunnel::connect_open(remote,&name,&client)).await{
                             Ok(result)=>{
+                                history.lock().map_err(|_|"setup history unavailable")?
+                                    .observe(id,std::time::Instant::now(),None);
                                 let pair=result?;
                                 if !tunnel::explicit_open(&pair.1)?{return Err("profile mismatch".into())}
                                 pair
@@ -304,7 +322,12 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                             Err(_)=>{
                                 let mut socket=tcp.ok_or("missing TCP flow")?;
                                 socket.set_nodelay(true)?;
-                                let mut tls=routerx_core::stream::connect(remote,&name,&client).await?;
+                                let began=std::time::Instant::now();
+                                let result=routerx_core::stream::connect(remote,&name,&client).await;
+                                let elapsed=began.elapsed();
+                                history.lock().map_err(|_|"setup history unavailable")?
+                                    .observe(id,std::time::Instant::now(),result.as_ref().ok().map(|_|elapsed));
+                                let mut tls=result?;
                                 tokio::io::copy_bidirectional(&mut socket,&mut tls).await?;
                                 return Ok(())
                             }
