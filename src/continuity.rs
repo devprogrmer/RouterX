@@ -2,13 +2,32 @@
 //! Only callers holding a verified game profile may supply these relay legs.
 use crate::{fec::{Decoder,Leg,Scheduler},tunnel::{self,MAX_PACKET,Result}};
 use bytes::Bytes;
+use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use quinn::{Connection,Endpoint};
 use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
 use tokio::{sync::mpsc,task::JoinSet};
 
 type Link=(Endpoint,Connection);
-enum Event { Up(usize,Connection), Data(Queued),Lost }
+
+#[tokio::test]
+async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> {
+    let (tx, rx) = mpsc::channel(DATA_SLOTS + 4);
+    let mut client = Adaptive::empty(rx, false);
+    let mut budget = Budget::new();
+    for (slot, epoch, payload) in [(0, 0, "old"), (1, 0, "peer"), (0, 1, "new")] {
+        let seq = if epoch == 0 { 7 } else { 8 };
+        let packet = crate::multipath::frame(seq, payload.as_bytes())?;
+        budget.offer(&tx, packet, |frame| Event::Data(slot, epoch, frame)).await?;
+    }
+    client.retire(0);
+    assert!(client.next_event().await?.is_empty());
+    assert_eq!(client.next_event().await?, [Bytes::from_static(b"peer")]);
+    assert_eq!(client.next_event().await?, [Bytes::from_static(b"new")]);
+    Ok(())
+}
+
+enum Event { Up(usize,u64,Connection), Data(usize,u64,Queued),Lost }
 
 // Per-leg only. A timeout is a hint, not proof of NAT expiry. Adjust the
 // next dial without interrupting an active session or sending game probes.
@@ -46,6 +65,7 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ epochs:[Arc<AtomicU64>;2],
  paths:[Option<Connection>;2],
  diversity:crate::diversity::Diversity,
  initial:Option<(usize,Instant)>,
@@ -57,24 +77,30 @@ pub struct Adaptive {
 }
 
 impl Adaptive {
+ fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
+ Self{epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
  // Reserve room for one loss and replacement notification on each leg.
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
- let mut workers=JoinSet::new();
+ let mut client=Self::empty(rx,low_data);
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
  let name=name.to_owned();
  let tx=tx.clone();
- workers.spawn(async move{
+ let generation=client.epochs[index].clone();
+ client.workers.spawn(async move{
  let mut cadence=Cadence{low_data,pressure:0};
  let mut budget=Budget::new();
  let mut delay=Duration::from_millis(250);
  loop{
  let since=Instant::now();
+ // Capture before dialing. A route change can race the handshake or a queued Up.
+ let epoch=generation.load(Ordering::Relaxed);
  if let Ok(link)=tunnel::connect_leg(addr,&name,&dir,cadence.interval()).await{
  let started=Instant::now();
- let Some(timeout)=listen(&tx,index,link,&mut budget).await else{return};
+ let Some(timeout)=listen(&tx,index,epoch,link,&mut budget).await else{return};
  cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
@@ -84,7 +110,7 @@ impl Adaptive {
  }
  });
  }
- Ok(Self{paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers,low_data})
+ Ok(client)
  }
 
  pub fn readings(&self)->[Option<[u64;4]>;2]{
@@ -93,18 +119,28 @@ impl Adaptive {
  pub fn online(&self)->usize{
  self.paths.iter().flatten().filter(|c|c.close_reason().is_none()).count()
  }
- // Explicitly retire an interface after an OS address or route change.
  pub fn initial_preference(&mut self,preferred:Option<usize>){
  self.initial=preferred.map(|leg|(leg,Instant::now()));
  }
  pub fn retire(&mut self,slot:usize){
+ // Invalidate queued events even if the handshake has not yet been consumed.
+ let Some(epoch)=self.epochs.get(slot) else{return};
+ epoch.fetch_add(1,Ordering::Relaxed);
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
  }
  pub async fn next_event(&mut self)->Result<Vec<Bytes>>{
  match self.rx.recv().await.ok_or("no workers")?{
- Event::Up(slot,c)=>{self.paths[slot]=Some(c);Ok(Vec::new())}
+ Event::Up(slot,epoch,c)=>{
+ if epoch==self.epochs[slot].load(Ordering::Relaxed){
+ self.paths[slot]=Some(c);
+ }else{c.close(0u8.into(),b"interface changed")}
+ Ok(Vec::new())
+ }
  Event::Lost=>Ok(Vec::new()),
- Event::Data(frame)=>Ok(self.decoder.receive(frame.packet,Instant::now()))
+ Event::Data(slot,epoch,frame)=>{
+ if epoch!=self.epochs[slot].load(Ordering::Relaxed){return Ok(Vec::new())}
+ Ok(self.decoder.receive(frame.packet,Instant::now()))
+ }
  }
  }
 
@@ -136,10 +172,10 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link,budget:&mut Budget)->Option<bool>{
- tx.send(Event::Up(index,c.clone())).await.ok()?;
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(_ep,c):Link,budget:&mut Budget)->Option<bool>{
+ tx.send(Event::Up(index,epoch,c.clone())).await.ok()?;
  while let Ok(packet)=c.read_datagram().await{
- if budget.offer(tx,packet,Event::Data).await.is_err(){
+ if budget.offer(tx,packet,|frame|Event::Data(index,epoch,frame)).await.is_err(){
     if tx.is_closed(){return None}
     c.close(1u8.into(),b"invalid frame");
     return Some(false)
