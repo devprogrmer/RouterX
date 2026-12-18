@@ -151,7 +151,23 @@ impl Monitor {
 const FLOW_LIMIT: usize = 4;
 const QUEUE: usize = 16;
 
-async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
+// The forwarding JoinSet is aborted on cancellation. Keep only the QUIC
+// close path alive outside it, with no listener or game data channels.
+fn on_release(
+    pending: &tokio::sync::watch::Receiver<()>,
+    close: impl Future<Output = ()> + Send + 'static,
+) -> oneshot::Sender<()> {
+    let ticket = pending.clone();
+    let (guard, released) = oneshot::channel();
+    tokio::spawn(async move {
+        let _ = released.await;
+        let _ = tokio::time::timeout(Duration::from_millis(500), close).await;
+        drop(ticket);
+    });
+    guard
+}
+
+async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
     let client = dir.join("client");
     let udp=route.mode==Kind::Udp;
@@ -177,6 +193,13 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
             (None,initial,explicit)
         }
     };
+    let mut warm_guard = warm.as_ref().map(|(ep,c)| {
+        let (endpoint,connection) = (ep.clone(),c.clone());
+        on_release(&pending,async move {
+            connection.close(0u8.into(),b"routerx/disconnect");
+            endpoint.wait_idle().await;
+        })
+    });
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
     if load(dir).as_ref() != Some(route) {
         return Err("profile changed".into());
@@ -252,6 +275,8 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
         let id=serial;
         readings.insert(id,None);
         let first=warm.take();
+        let guard=warm_guard.take();
+        let pending=pending.clone();
         let name=route.tls_name.clone();
         let client=client.clone();
         let out=out.clone();
@@ -265,7 +290,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
                         return Ok(());
                     }
                 }
-                let (_endpoint,conn)=match (first,fallback_after) {
+                let (endpoint,conn)=match (first,fallback_after) {
                     (Some(pair),_)=>pair,
                     (None,Some(budget))=>{
                         // Only elapsed setup time permits the alternate.
@@ -288,6 +313,13 @@ async fn pump(dir: &Path, route: &Route, pid:u32) -> Result<()> {
                     (None,None) if server_first=>tunnel::connect_open(remote,&name,&client).await?,
                     (None,None)=>tunnel::connect_protected(remote,&name,&client,std::net::UdpSocket::bind(bind)?).await?,
                 };
+                let _guard = guard.or_else(|| udp.then(|| {
+                    let (endpoint,connection)=(endpoint.clone(),conn.clone());
+                    on_release(&pending,async move {
+                        connection.close(0u8.into(),b"routerx/disconnect");
+                        endpoint.wait_idle().await;
+                    })
+                }));
                 let forward=async{
                     if let Some(mut queue)=rx{
                         loop{
@@ -387,13 +419,17 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
     {
         rt.block_on(async {
             if *power.borrow() || now()>=route.expires {return}
+            let (drained,pending)=tokio::sync::watch::channel(());
             tokio::select! {
             biased;
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||route.expires)=>{},
-            _=pump(&dir,&route,pid)=>{}
+            _=pump(&dir,&route,pid,pending)=>{}
             }
+            // Listener and gate have dropped. Give all closing associations
+            // one shared deadline before the current-thread runtime exits.
+            let _=tokio::time::timeout(Duration::from_millis(600),drained.closed()).await;
         })
     }
     let _ = fs::remove_file(dir.join("state/metrics"));

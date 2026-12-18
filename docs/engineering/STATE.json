@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C01",
   "branch": "main",
-  "current": "Windows bounded shutdown pending. T02 verifier error race under correction.",
-  "next_action": "Inspect hosted T02 negatives, changed-port restart and signed deadline. Verify shutdown without extending access to the game.",
-  "last_test": "Isolated UDP 50218824550 and assurance 50218824568 failed. Register 50218824603 passed.",
+  "current": "Prepared bounded Windows shutdown. Linux transit regression and isolated DTLS tests passed.",
+  "next_action": "Check hosted exit disconnects and socket release, the Android two-hop run and desktop fresh profiles. Bind the independent UDP mode to separate signed authorization.",
+  "last_test": "Linux 50218371300 and isolated UDP 50219151408 passed. Full assurance remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

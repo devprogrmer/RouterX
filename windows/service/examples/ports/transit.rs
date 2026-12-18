@@ -58,7 +58,7 @@ pub(super) fn start(dir:&Path,game:&str,end:u64)->(Grant,Exit) {
         }
         let mut released=0;
         while let Some(done)=flows.join_next().await {
-            let _=done.unwrap();
+            done.unwrap().expect("expected authenticated UDP disconnect at the exit");
             released+=1;
         }
         released
