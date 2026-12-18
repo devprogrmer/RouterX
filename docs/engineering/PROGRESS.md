@@ -118,3 +118,4 @@
 - 2026-12-18 · 346b101 passed equal-demand fairness, key changes and disconnect checks. Recheck congestion tails with a smaller send queue. 83 engineering tasks and 8 external gates remain.
 - 2026-12-18 · C03 verified at 7addf0f via Android 50194167428, Transport 50194167427 and Windows 50194167547. 82 engineering tasks and 8 external gates remain.
 - C05 restart and signed deadline passed 50196169898. Investigate cleanup when no close frame arrives. C04 16 KiB queue trial follows. 82 engineering tasks and 8 external gates remain.
+- C04 payload accounting corrected after 50197050296. C05 silent cleanup added. 82 engineering tasks and 8 external gates remain.

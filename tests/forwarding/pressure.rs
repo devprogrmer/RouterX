@@ -67,7 +67,10 @@ async fn measure(id: u8, link: Connection) -> Result<Delivery> {
     let mut arrivals=vec![None;total];
     let mut submitted=vec![None;total];
     let capacity=link.datagram_send_buffer_space();
-    assert_eq!(capacity,16*1024,"unexpected game send budget");
+    // Pinned quinn-proto reserves one Datagram (a Bytes handle) even when
+    // idle. Its API reports room for payload after this reservation.
+    let reservation=std::mem::size_of::<bytes::Bytes>();
+    assert_eq!(capacity+reservation,16*1024,"unexpected game send budget");
     let mut min_space=capacity;
     let mut timer=tokio::time::interval(Duration::from_millis(5));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -112,7 +115,7 @@ async fn measure(id: u8, link: Connection) -> Result<Delivery> {
     assert!(count>0,"flow {id} starved");
     let percentile=|p:usize|delays[(count*p).div_ceil(100)-1];
     let bps=(count*SIZE*8) as f64/start.elapsed().as_secs_f64();
-    println!("flow={id} client_send_budget_bytes={capacity} sampled_peak_queued_bytes={}",capacity-min_space);
+    println!("flow={id} client_payload_capacity_bytes={capacity} reservation_bytes={reservation} sampled_peak_queued_bytes={}",capacity-min_space);
     println!("competing flow={id} sent={total} received={count} lost={} payload_bps={bps:.0} p50_us={} p95_us={} p99_us={} congestion_events={}",
         total-count,percentile(50),percentile(95),percentile(99),link.stats().path.congestion_events);
     if !variation.is_empty() {
