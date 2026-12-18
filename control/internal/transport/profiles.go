@@ -36,6 +36,10 @@ func Game(mode string, offered []string, minimum uint16) Result {
     if profile == "" {
         return Unsupported
     }
+    if mode == "dtls" && minimum == 0 {
+        // A legacy request cannot opt into the independent UDP endpoint.
+        return Missing
+    }
     if offered == nil && minimum == 0 {
         return Compatible
     }
@@ -46,6 +50,8 @@ func Profile(mode string) string {
     switch mode {
     case "udp":
         return "quic-datagram/1"
+    case "dtls":
+        return "dtls13-datagram/1"
     case "tcp":
         return "quic-stream/1"
     case "tls":

@@ -20,13 +20,13 @@ fn proof(game: SocketAddr, player: &Identity, end: u64) -> Policy {
     let key = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
     let signer = Ed25519KeyPair::from_pkcs8(key.as_ref()).unwrap();
     let mut body = digest(&SHA256, &player.leaf).as_ref().to_vec();
-    body.extend(format!("routerx/game/1 udp {game} {end}").as_bytes());
+    body.extend(format!("routerx/game/1 dtls {game} {end}").as_bytes());
     body.extend_from_slice(signer.sign(&body).as_ref());
-    Policy { game, authority: signer.public_key().as_ref().try_into().unwrap(), proof: body }
+    Policy { game, authority: signer.public_key().as_ref().try_into().unwrap(), proof: body, counters:Default::default() }
 }
 
 fn copy(p: &Policy) -> Policy {
-    Policy { game: p.game, authority: p.authority, proof: p.proof.clone() }
+    Policy { game: p.game, authority: p.authority, proof: p.proof.clone(), counters:p.counters.clone() }
 }
 
 async fn socket(addr: &str) -> UdpSocket { UdpSocket::bind(addr).await.unwrap() }
@@ -52,6 +52,7 @@ async fn exchange(addr: &str) {
     let (down, right) = pair(addr).await;
     let other = socket(addr).await;
     let dest = down.local_addr().unwrap();
+    let stats=grant.counters.clone();
     let c = tokio::spawn(client(player, copy(&grant), NAME.into(), up, local));
     let r = tokio::spawn(relay(server, grant, down));
     let proxy = tokio::spawn(async move {
@@ -98,6 +99,12 @@ async fn exchange(addr: &str) {
     quiet(&game).await;
     quiet(&writer).await;
     assert!(!proxy.is_finished() && !c.is_finished() && !r.is_finished());
+    use std::sync::atomic::Ordering::Relaxed;
+    assert_eq!(stats.connected.load(Relaxed),2);
+    assert_eq!(stats.sent.load(Relaxed),8);
+    assert_eq!(stats.delivered.load(Relaxed),8);
+    assert_eq!(stats.oversized.load(Relaxed),2);
+    assert_eq!(stats.denied.load(Relaxed),0);
     c.abort();
     r.abort();
     proxy.abort();

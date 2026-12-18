@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "C01",
+  "active_task": "T02",
   "branch": "main",
-  "current": "Prepared bounded Windows shutdown. Linux transit regression and isolated DTLS tests passed.",
-  "next_action": "Check hosted exit disconnects and socket release, the Android two-hop run and desktop fresh profiles. Bind the independent UDP mode to separate signed authorization.",
-  "last_test": "Linux 50218371300 and isolated UDP 50219151408 passed. Full assurance remains red.",
+  "current": "C01 verified for configured game paths. Native DTLS and Windows rollback diagnostics awaiting hosted qualification.",
+  "next_action": "Check translated ports, distinct grant modes, native binary and all rollback cycles before acceptance.",
+  "last_test": "Windows 50219801965, Android 50218371418 and Linux 50218371300 passed. Desktop 50219801905 and assurance 50219802036 failed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 80,
+  "engineering_remaining": 79,
   "external_remaining": 8
 }

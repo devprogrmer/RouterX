@@ -9,6 +9,7 @@ pub enum Kind {
     Tcp,
     Tls,
     Udp,
+    Dtls,
     Redundant,
     Adaptive,
     TransitUdp,
@@ -59,6 +60,11 @@ impl Grant {
     pub fn mode(&self) -> Kind {
         self.kind
     }
+
+    /// Only a live, signed native grant may select a DTLS origin.
+    pub fn dtls_target(&self) -> Option<SocketAddr> {
+        (self.kind == Kind::Dtls && self.remaining() > 0).then_some(self.game)
+    }
     pub fn remaining(&self) -> u64 {
         self.expires_at().saturating_sub(Self::now())
     }
@@ -100,6 +106,7 @@ impl Grant {
             "tcp" => Kind::Tcp,
             "tls" => Kind::Tls,
             "udp" => Kind::Udp,
+            "dtls" => Kind::Dtls,
             "transit-udp" => Kind::TransitUdp,
             "transit-tcp" => Kind::TransitTcp,
             "exit-udp" => Kind::ExitUdp,
@@ -163,6 +170,11 @@ mod tests {
             proof
         };
         let grant = Grant::verify(&sign(1, "udp", 123, 200), &authority, 100).unwrap();
+        let native = Grant::verify(&sign(1, "dtls", 123, 200), &authority, 100).unwrap();
+        assert!(!native.accepts(Kind::Udp, grant.game, &[1;32], 100));
+        assert!(!grant.accepts(Kind::Dtls, native.game, &[1;32], 100));
+        assert!(!native.extend_udp(&sign(1,"udp",123,300), &authority,100));
+        assert!(!grant.extend_udp(&sign(1,"dtls",123,300), &authority,100));
         let next = sign(1, "udp", 123, 300);
         assert!(!grant.extend_udp(&next, &authority, 200));
         assert!(!grant.extend_udp(&next, &[0;32], 190));

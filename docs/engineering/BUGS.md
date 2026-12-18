@@ -75,3 +75,5 @@ No test evidence at initialization. Release blocked pending implementation and q
 - C01 · Windows 50216027908 allowed a second loopback-specific bind despite the wildcard exit. The former assertion could not establish socket ownership. Require the fixture PID in the native UDP inventory before revocation, absence after teardown and actual reuse. Do not log system rows.
 - C01 · Windows 50218371290 at 6300610 verified live ownership then timed out waiting for exit workers after revocation. Check the service runtime shutdown and authenticated close propagation. Preserve the five-second teardown assertion.
 - T02 · 50218824550 failure while observing negative case. Peer socket error raced grant validation. Assert the verifier result and origin silence independently.
+- C01 · Exit release verified on 546f0a4 in 50219801965 and Android at 6300610 in 50218371418. Initial UDP closure observation shortcomings and missing bounded Windows drain resolved for these cases.
+- W06 · Desktop 50219801905 at 546f0a4 failed first rollback verification with installed image digest mismatch. Need file-specific evidence and a complete hosted rollback, upgrade and repair run.

@@ -46,17 +46,23 @@ try {
 } catch {
     if ($_.Exception.Message -ne 'Installer digest mismatch') {throw}
 }
-$bad=$new.Clone()
-$bad.AppHash='0'*64
-foreach ($attempt in 1..2) {
-    Write-Host "Checking rollback cycle $attempt"
+$attempt=0
+foreach ($component in 'desktop','desktop','service') {
+    $attempt++
+    $bad=$new.Clone()
+    if ($component -eq 'desktop') {$bad.AppHash='0'*64} else {$bad.ServiceHash='0'*64}
+    Write-Host "Checking rollback cycle $attempt for $component"
     try {
         ./upgrade.ps1 -Current $old -Candidate $bad
-        throw 'Mismatched app accepted'
+        throw 'Mismatched installed image accepted'
     } catch {
-        if ($_.Exception.Message -ne 'Upgrade failed (Installed image digest mismatch). Prior installation restored') {throw}
+        $actualApp=(Get-FileHash -LiteralPath "$dir\routerx.exe").Hash
+        $actualService=(Get-FileHash -LiteralPath "$dir\routerx-service.exe").Hash
+        $image=if ($actualApp -eq $old.AppHash) {'prior'} elseif ($actualApp -eq $new.AppHash) {'candidate'} else {'unknown'}
+        Write-Host "Rollback cycle $attempt desktop=$image serviceRestored=$($actualService -eq $old.ServiceHash)"
+        if ($_.Exception.Message -ne "Upgrade failed (Installed image digest mismatch ($component)). Prior installation restored") {throw}
+        if ($image -ne 'prior' -or $actualService -ne $old.ServiceHash) {throw 'Failed to restore both prior images'}
     }
-    if ((Get-FileHash "$dir\routerx.exe").Hash -ne $old.AppHash) {throw 'Previous app missing after rollback'}
 }
 Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
 ./upgrade.ps1 -Current $old -Candidate $new

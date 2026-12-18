@@ -9,7 +9,7 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 1 | 0 | 0 | 1 |
+| [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 2 | 0 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **72** | **8** | **8** | **88** |
+| **Total** | | **71** | **8** | **8** | **87** |
 
-**Engineering requires 80 packages. Production requires those 80 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 79 packages. Production requires those 79 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -53,7 +53,7 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
+| C01 | V | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
 | C02 | V | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
 | C03 | V | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
 | C04 | V | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
@@ -399,3 +399,7 @@ C01 | 2026-12-18 | failure | 63006104b363f6c11a0e93f2902a5c0c9eb66ca8 | windows 
 X01 | 2026-12-18 | failure | c5e4c11e85dc4418c4141a468072a7e82af19633 | assurance | 50218824568 | .github/workflows/assurance.yml | Full scan still flags three desktop versions. No exceptions added.
 C01 | 2026-12-18 | partial | 63006104b363f6c11a0e93f2902a5c0c9eb66ca8 | transport | 50218371300 | lab/verify.sh | Isolated mTLS entry and exit passed 20 of 20 UDP exchanges and post-FIN TCP response. Windows revocation retry and Android transit pending.
 V05 | 2026-12-18 | partial | 63006104b363f6c11a0e93f2902a5c0c9eb66ca8 | desktop | 50218371284 | desktop/startup.ps1 | Installer 17192316823 passed. Installed first launch took 8919 ms. Candidate met 3000 ms in six warm and four fresh launches with medians 837.5 and 990.5 ms. Reference met five warm and four fresh.
+X01 | 2026-12-18 | failure | 546f0a42d44ec8f386988596a223bab0161c8c8f | assurance | 50219802036 | .github/workflows/assurance.yml | Desktop lock still has RUSTSEC-2026-0543, RUSTSEC-2024-0429 and RUSTSEC-2024-0370.
+C01 | 2026-12-18 | partial | 63006104b363f6c11a0e93f2902a5c0c9eb66ca8 | android | 50218371418 | android/qualification.py | Direct competitor during four approved IPv4 mappings, direct return on disconnect, IPv6 single hop and independently trusted IPv4 transit with 13 paired authenticated releases passed. Includes mobile expiry during Doze.
+C01 | 2026-12-18 | success | 546f0a42d44ec8f386988596a223bab0161c8c8f | windows | 50219801965 | windows/service/examples/fixture.rs | Configured Windows single-hop TCP and UDP and two-hop UDP on both families, competing image and four verified exit port releases per family with entry live. Android 50218371418 and Linux 50218371300 at 6300610 verified the same relay core. W01, W02, D01 and D02 stay separate.
+W06 | 2026-12-18 | failure | 546f0a42d44ec8f386988596a223bab0161c8c8f | desktop | 50219801905 | desktop/qualify.ps1 | Installer rollback cycle 1 failed the prior image digest check after deliberate candidate hash failure. No package acceptance.

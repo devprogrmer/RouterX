@@ -7,6 +7,7 @@ use rustls::{RootCertStore, client::{WebPkiServerVerifier, danger::ServerCertVer
              pki_types::{CertificateDer, ServerName, UnixTime}, server::WebPkiClientVerifier};
 use std::{net::SocketAddr, sync::Arc, time::{Duration, Instant}};
 use tokio::net::UdpSocket;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const MTU: usize = 1232;
@@ -22,6 +23,19 @@ pub struct Policy {
     pub game: SocketAddr,
     pub authority: [u8; 32],
     pub proof: Vec<u8>,
+    pub counters: Arc<Counters>,
+}
+
+/// One counter set per managed association or fixed operator grouping.
+/// No addresses, certificates, game labels or player identifiers.
+#[derive(Default)]
+pub struct Counters {
+    pub connected: AtomicU64,
+    pub sent: AtomicU64,
+    pub delivered: AtomicU64,
+    pub oversized: AtomicU64,
+    pub duplicate_frames: AtomicU64,
+    pub denied: AtomicU64,
 }
 
 enum Role {
@@ -41,6 +55,7 @@ struct Flow {
     seen: Window,
     next: u64,
     idle: Instant,
+    counters: Arc<Counters>,
 }
 
 fn hash(data: &[u8]) -> [u8; 32] {
@@ -52,7 +67,7 @@ impl Flow {
         let now = Grant::now();
         let grant = Grant::verify(&policy.proof, &policy.authority, now).ok_or("invalid game proof")?;
         let active = matches!(role, Role::Client(_));
-        if grant.mode() != Kind::Udp || (active && !grant.accepts(Kind::Udp, policy.game, &hash(&id.leaf), now)) {
+        if grant.mode() != Kind::Dtls || (active && !grant.accepts(Kind::Dtls, policy.game, &hash(&id.leaf), now)) {
             return Err("wrong local game binding".into());
         }
         let mut roots = RootCertStore::empty();
@@ -67,6 +82,7 @@ impl Flow {
             scope: hash(&policy.proof), trusted: false, connected: false,
             seen: Window::default(), next: 0,
             idle: Instant::now() + Duration::from_secs(8),
+            counters: policy.counters,
         })
     }
 
@@ -83,7 +99,7 @@ impl Flow {
             Role::Relay => {
                 WebPkiClientVerifier::builder_with_provider(self.roots.clone(), provider).build()?
                     .verify_client_cert(&leaf, &[], now)?;
-                if !self.grant.accepts(Kind::Udp, self.game, &hash(der), Grant::now()) {
+                if !self.grant.accepts(Kind::Dtls, self.game, &hash(der), Grant::now()) {
                     return Err("unauthorized game or client".into());
                 }
             }
@@ -112,6 +128,7 @@ impl Flow {
         if self.dtls.send_application_data(&frame[..size])? != size {
             return Err("incomplete record".into());
         }
+        self.counters.sent.fetch_add(1,Relaxed);
         self.activity();
         Ok(())
     }
@@ -127,17 +144,22 @@ impl Flow {
                     }
                 }
                 Output::PeerCert(der) => {
-                    self.authenticate(der)?;
+                    self.authenticate(der).inspect_err(|_| {
+                        self.counters.denied.fetch_add(1,Relaxed);
+                    })?;
                     self.trusted = true;
+                    if self.connected { self.counters.connected.fetch_add(1,Relaxed); }
                 }
                 Output::Connected => {
                     self.connected = true;
+                    if self.trusted { self.counters.connected.fetch_add(1,Relaxed); }
                     self.activity();
                 }
                 Output::KeyingMaterial(..) => {}
                 Output::ApplicationData(record) => {
                     if !self.live() || !(HEADER..=HEADER + MAX_PACKET).contains(&record.len())
                         || record[..32] != self.scope {
+                        self.counters.denied.fetch_add(1,Relaxed);
                         return Err("unauthorized record".into());
                     }
                     let n = u64::from_be_bytes(record[32..HEADER].try_into()?);
@@ -145,7 +167,10 @@ impl Flow {
                         if plain.send(&record[HEADER..]).await? != record.len() - HEADER {
                             return Err("incomplete delivery".into());
                         }
+                        self.counters.delivered.fetch_add(1,Relaxed);
                         self.activity();
+                    } else {
+                        self.counters.duplicate_frames.fetch_add(1,Relaxed);
                     }
                 }
                 _ => return Err("association ended".into()),
@@ -177,15 +202,25 @@ impl Flow {
             match input {
                 Some((true, n)) if n <= MTU => self.dtls.handle_packet(&incoming[..n])?,
                 Some((false, n)) if n <= MAX_PACKET => self.send(&outgoing[..n])?,
-                _ => continue,
+                Some(_) => {
+                    self.counters.oversized.fetch_add(1,Relaxed);
+                    continue;
+                }
+                None => continue,
             }
             deadline = self.drain(&wire, &plain).await?;
         }
     }
 }
 
-async fn run(role: Role, id: Identity, policy: Policy, wire: UdpSocket, plain: UdpSocket) -> Result<()> {
-    let flow = Flow::new(role, id, policy)?;
+fn admit(role: Role, id: Identity, policy: Policy) -> Result<Flow> {
+    let counters = policy.counters.clone();
+    Flow::new(role, id, policy).inspect_err(|_| {
+        counters.denied.fetch_add(1,Relaxed);
+    })
+}
+
+async fn run(flow: Flow, wire: UdpSocket, plain: UdpSocket) -> Result<()> {
     let end = flow.grant.expires_at();
     tokio::select! {
         biased;
@@ -197,13 +232,18 @@ async fn run(role: Role, id: Identity, policy: Policy, wire: UdpSocket, plain: U
 /// Both sockets must already be connected. The local adapter must classify
 /// and authorize the game process before supplying its private loopback pair.
 pub async fn client(id: Identity, policy: Policy, name: String, wire: UdpSocket, local: UdpSocket) -> Result<()> {
-    run(Role::Client(ServerName::try_from(name)?), id, policy, wire, local).await
+    run(admit(Role::Client(ServerName::try_from(name)?), id, policy)?, wire, local).await
 }
 
 /// Neither the transport peer nor an incoming record selects an origin.
 pub async fn relay(id: Identity, policy: Policy, wire: UdpSocket) -> Result<()> {
-    let bind = if policy.game.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+    let flow = admit(Role::Relay, id, policy)?;
+    if flow.grant.dtls_target() != Some(flow.game) {
+        flow.counters.denied.fetch_add(1,Relaxed);
+        return Err("unauthorized game or client".into());
+    }
+    let bind = if flow.game.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
     let origin = UdpSocket::bind(bind).await?;
-    origin.connect(policy.game).await?;
-    run(Role::Relay, id, policy, wire, origin).await
+    origin.connect(flow.game).await?;
+    run(flow, wire, origin).await
 }

@@ -13,9 +13,15 @@ function Assert-RouterXInstallation([hashtable]$Release) {
     $service = Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
     if (!$service -or $service.PathName.Trim('"') -ne $servicePath) {throw 'Unexpected service configuration'}
     if ($service.State -ne 'Running') {throw "Unexpected service state ($($service.State))"}
-    if ((Get-FileHash -ErrorAction Stop -LiteralPath "$root\routerx.exe").Hash -ne $Release.AppHash -or
-        (Get-FileHash -ErrorAction Stop -LiteralPath $servicePath).Hash -ne $Release.ServiceHash) {
-        throw 'Installed image digest mismatch'
+    $appHash=(Get-FileHash -ErrorAction Stop -LiteralPath "$root\routerx.exe" -Algorithm SHA256).Hash
+    $serviceHash=(Get-FileHash -ErrorAction Stop -LiteralPath $servicePath -Algorithm SHA256).Hash
+    $wrong=@(
+        if ($appHash -ne $Release.AppHash) {'desktop'}
+        if ($serviceHash -ne $Release.ServiceHash) {'service'}
+    )
+    if ($wrong.Count) {
+        # Report which verification failed without logging an installation path.
+        throw "Installed image digest mismatch ($($wrong -join ', '))"
     }
     $versions = @(foreach ($base in 'HKLM:\Software','HKLM:\Software\WOW6432Node') {
         $key="$base\Microsoft\Windows\CurrentVersion\Uninstall\RouterX"

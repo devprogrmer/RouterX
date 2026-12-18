@@ -34,6 +34,32 @@ func TestVersionFence(t *testing.T) {
     }
 }
 
+func TestNativeUDPRequiresExplicitVersion(t *testing.T) {
+    const profile = "dtls13-datagram/1"
+    for _, test := range []struct {
+        name string
+        offers []string
+        floor uint16
+        want Result
+    }{
+        {"legacy", nil, 0, Missing},
+        {"implicit", []string{profile}, 0, Missing},
+        {"no offer", nil, 1, Missing},
+        {"QUIC only", []string{"quic-datagram/1"}, 1, Unsupported},
+        {"new version", []string{"dtls13-datagram/2"}, 1, Unsupported},
+        {"downgrade", []string{profile}, 2, Downgrade},
+        {"duplicate", []string{profile,profile}, 1, Malformed},
+        {"mixed", []string{profile,"quic-datagram/1"}, 1, Compatible},
+    } {
+        t.Run(test.name,func(t *testing.T){
+            if got:=Game("dtls",test.offers,test.floor); got!=test.want {
+                t.Fatalf("got %v, want %v",got,test.want)
+            }
+        })
+    }
+    if Game("udp",[]string{profile},1)!=Unsupported {t.Fatal("DTLS offer selected QUIC")}
+}
+
 func TestDecisionMetrics(t *testing.T) {
     var c Counters
     if c.Record(Missing) || c.Record(255) || !c.Record(Compatible) {

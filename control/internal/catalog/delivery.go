@@ -17,7 +17,7 @@ func VerifyDelivery(blob []byte,key ed25519.PublicKey,peer [32]byte,kind string,
 	if !ed25519.Verify(key,body,blob[len(body):]) || !bytes.Equal(peer[:],body[:32]){return false}
 	fields:=strings.Split(string(body[32:])," ")
 	if len(fields)<4 || fields[1]!=kind{return false}
-	switch kind{case "udp","tcp","tls","adaptive","redundant":default:return false}
+	switch kind{case "udp","dtls","tcp","tls","adaptive","redundant":default:return false}
 	switch fields[0]{
 	case "routerx/game/1":
 		if len(fields)!=4{return false}

@@ -1,7 +1,5 @@
-name: Native UDP dependency review
+name: Native UDP qualification
 on:
-  push:
-    paths: ['.github/workflows/udp-dependencies.yml', 'transports/dtls/**']
   workflow_dispatch:
   workflow_call:
 permissions:
@@ -65,6 +63,15 @@ jobs:
             transports/dtls/additions.json
           if-no-files-found: error
           retention-days: 2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Build catalog issuer
+        working-directory: control
+        run: |
+          go test -mod=readonly ./internal/catalog ./internal/transport
+          go build -mod=readonly -o "$RUNNER_TEMP/labgrant" ./cmd/labgrant
       - name: Check native datagrams with short-lived runner identities
         working-directory: transports/dtls
         env:
@@ -75,3 +82,18 @@ jobs:
           bash tests/issue.sh
           cargo test --locked --all-targets -- --nocapture
           cargo clippy --locked --all-targets -- -D warnings
+          cargo build --locked --example nat
+          cargo build --locked --release --bin routerx-dtls-relay
+          bash tests/nat.sh
+          mkdir -p "$RUNNER_TEMP/udp-package"
+          install -m755 target/release/routerx-dtls-relay "$RUNNER_TEMP/udp-package/"
+          cd "$RUNNER_TEMP/udp-package"
+          printf '%s\n' "$GITHUB_SHA" > revision
+          sha256sum routerx-dtls-relay revision > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-udp-linux-x86_64-engineering-${{ github.sha }}
+          path: ${{ runner.temp }}/udp-package/
+          if-no-files-found: error
+          retention-days: 2

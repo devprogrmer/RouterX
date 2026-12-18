@@ -33,6 +33,25 @@ func TestAuthorization(t *testing.T) {
 		return grant
 	}
 	got := issue(blob, 7, q, 1900)
+	t.Run("native DTLS is a separate signed mode",func(t *testing.T){
+		rule,request:=r,q
+		rule.Transport,request.Transport="dtls","dtls"
+		policy:=sign(rule)
+		native,err:=Issue(policy,pub,signer,7,request,time.Unix(1900,0))
+		if err!=nil{t.Fatal(err)}
+		issuer:=signer.Public().(ed25519.PublicKey)
+		if !VerifyDelivery(native,issuer,q.Peer,"dtls",time.Unix(1900,0)) ||
+			VerifyDelivery(native,issuer,q.Peer,"udp",time.Unix(1900,0)) ||
+			VerifyDelivery(got,issuer,q.Peer,"dtls",time.Unix(1900,0)) {
+			t.Fatal("delivery mode confusion")
+		}
+		if _,err:=Issue(blob,pub,signer,7,request,time.Unix(1900,0));err==nil {
+			t.Fatal("QUIC policy issued a DTLS grant")
+		}
+		if _,err:=Issue(policy,pub,signer,7,q,time.Unix(1900,0));err==nil {
+			t.Fatal("DTLS policy issued a QUIC grant")
+		}
+	})
 	if len(got) <= 96 || string(got[32:len(got)-64]) != "routerx/game/1 udp 192.0.2.1:5000 2000" || !ed25519.Verify(signer.Public().(ed25519.PublicKey), got[:len(got)-64], got[len(got)-64:]) {
 		t.Fatal("invalid binding")
 	}

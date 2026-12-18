@@ -72,6 +72,7 @@ fn transport() -> Arc<TransportConfig> {
 
 pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
     let alpn = match grant.kind {
+        Kind::Dtls => return Err("native DTLS requires its own endpoint".into()),
         Kind::ExitUdp => EXIT_UDP,
         Kind::ExitTcp => EXIT_TCP,
         Kind::Adaptive => ADAPTIVE,
@@ -229,7 +230,7 @@ pub async fn serve(
     }
     let forward = async {
         match grant.kind {
-            Kind::Tls => Err("wrong transport".into()),
+            Kind::Tls | Kind::Dtls => Err("wrong transport".into()),
             Kind::Redundant | Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
             Kind::TransitUdp | Kind::TransitTcp => {
                 bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await

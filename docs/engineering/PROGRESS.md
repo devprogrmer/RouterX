@@ -127,3 +127,5 @@
 - T02 · Isolated DTLS 1.3 client and relay now use signed UDP grants, mutual PKI, a proof digest per frame, the shared sequence window and connected UDP tuples. Independent operator and shipping integration pending. 80 engineering tasks and 8 external gates remain.
 - T02 · Dual-stack encrypted data passed an initial run. Deterministic rejection checks and fresh association after port change pending. 80 engineering tasks and 8 external gates remain.
 - C01 · Linux two-hop regression passed. Windows bounded shutdown prepared. T02 isolated tests passed without production enablement. 80 engineering tasks and 8 external gates remain.
+- T02 · Prepared independent authorization and hosted NAT coverage. Windows cancellation and Android isolated transit awaiting evidence. 80 engineering tasks and 8 external gates remain.
+- C01 · Verified with client and relay evidence plus structural skill receipt. 79 engineering tasks and 8 external gates remain. W06 rollback failure recorded separately.
