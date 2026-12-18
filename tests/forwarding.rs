@@ -15,8 +15,11 @@ use tokio::{
 struct Relay(Child);
 #[path = "forwarding/pressure.rs"]
 mod pressure;
+#[path = "forwarding/lifetime.rs"]
+mod lifetime;
 impl Drop for Relay {
     fn drop(&mut self) {
+        if matches!(self.0.try_wait(),Ok(Some(_))) {return}
         let _ = Command::new("sudo")
             .args(["kill", "-TERM", &self.0.id().to_string()])
             .status();
@@ -25,14 +28,17 @@ impl Drop for Relay {
 }
 
 fn launch(root: &Path, addr: SocketAddr, kind: &str, game: SocketAddr) -> Result<Relay> {
-    let dir = root.join("server");
-
     let issued = Command::new(std::env::var("LAB_GRANT")?)
         .arg(root)
         .arg(kind)
         .arg(game.to_string())
         .status()?;
     assert!(issued.success());
+    launch_signed(root,addr,kind)
+}
+
+fn launch_signed(root: &Path, addr: SocketAddr, kind: &str) -> Result<Relay> {
+    let dir = root.join("server");
     let mut child = Relay(
         Command::new("sudo")
             .args([
@@ -259,6 +265,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(19),lifetime::restart_and_expire(Path::new(&dir))).await??;
     Ok(())
 }
 async fn redundant(root: &Path) -> Result<()> {
