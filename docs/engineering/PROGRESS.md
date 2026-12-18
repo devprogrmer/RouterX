@@ -144,3 +144,8 @@
 - F05 started from 1b8c7d6 with authenticated telemetry and session-aware topology planning. 74 engineering tasks and 8 external gates remain.
 - F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair. 74 engineering tasks and 8 external gates remain.
 - F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings. 73 engineering tasks and 8 external gates remain.
+- F06 started at 4a251f3 on main. 73 engineering tasks and 8 external gates remain.
+- F06 retirement and issuer cutover commands added with signed enrollment marker. 73 engineering tasks and 8 external gates remain.
+- F06 rechecks enrolled adjacencies at Sync, report and admission. Agents stop the worker on explicit denial. 73 engineering tasks and 8 external gates remain.
+- F06 implemented enrollment-backed Sync, cold issuer rotation, key retirement and peer withdrawal. 73 engineering tasks and 8 external gates remain.
+- F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery. 73 engineering tasks and 8 external gates remain.

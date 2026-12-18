@@ -191,3 +191,8 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair. Review hosted Transport and register results. Confirm load ingestion, churn, admission pause, node restoration and route repair before acceptance.
 - F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings. Check the F05 receipt register and Android 50311927701. F06 covers renewal, revocation, authority rotation and compromise recovery. Review its scope and skills before implementation.
 - 73 engineering tasks and 8 external gates remain after F05.
+- F06 started at 4a251f3 on main. Implement issuer cutover and retirement checks on existing and new node access. Verify in hosted Transport.
+- F06 retirement and issuer cutover commands added with signed enrollment marker. Wire ongoing Sync, reports and peer withdrawal to the live enrollment records. Add hosted coverage.
+- F06 rechecks enrolled adjacencies at Sync, report and admission. Agents stop the worker on explicit denial. Qualify revocation and CA cutover using the hosted portal fixture, then inspect revision-specific runs.
+- F06 implemented enrollment-backed Sync, cold issuer rotation, key retirement and peer withdrawal. Inspect hosted Transport including TestManagedLifetime, lab/enrollment.sh and lab/revocation.sh, then check all triggered suites.
+- F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery. Review native revocation fixture and register rerun before recording F06 acceptance.

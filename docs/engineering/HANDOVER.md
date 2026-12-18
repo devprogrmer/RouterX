@@ -1,7 +1,9 @@
 # Handover · main · F06
 
-73 engineering tasks and 8 external gates remain. F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings.
+73 engineering tasks and 8 external gates remain. F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery.
 
-Job 155192127492 passed platform race cases for load-aware selection, quarantine, restoration and an active game grant across a deferred maintenance change. After release the route moved and the drained node was removed. The hosted lab verified both mTLS load reports, idempotent quarantine and 192 replies over three route repair cycles without interface replacement or a cross-pool route. Register 50311927779 and WireGuard interoperability 50311927740 passed. Assurance 50311927703 failed on three existing desktop findings. Android 50311927701 was in progress. CheckPlan and Verify passed for 64 of 455 skills named in the F05 receipt. Reviewed authorization, shared and exclusive PostgreSQL locks, telemetry bounds, capacity and namespace isolation. Graphify omitted SQL, reviewed migrations directly. This evidence does not establish physical ISP continuity. Check the F05 receipt register and Android 50311927701. F06 covers renewal, revocation, authority rotation and compromise recovery. Review its scope and skills before implementation.
+Transport 50353970851 passed the Go race and fuzz step plus comparison and native datagram jobs. Portal and network qualification pending. Register 50353970842 failed the table inventory. Source assurance 50353970835 still reported chrono, glib and proc-macro-error.
 
-Preserve local governance, skill directories and lab/wireguard.sh. Graphify lacks the SQL parser. Review both platform migrations directly. Follow AGENTS.md and hosted-only qualification. SEC-2, signing, providers and field validation remain open.
+Review native revocation fixture and register rerun before recording F06 acceptance.
+
+Preserve pre-existing local governance, skills and lab/wireguard.sh. Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly. Follow AGENTS.md and hosted-only qualification. SEC-2, signing, providers and field validation remain open.
