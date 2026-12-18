@@ -31,6 +31,15 @@ sudo ip -n "$b" addr add 192.0.2.2/30 dev eth1
 sudo ip -n "$a" link set eth0 up
 sudo ip -n "$b" link set eth1 up
 run(){ sudo ip netns exec "$@"; }
+# The actuator deletes the link before removing its firewall table. A
+# missing link alone can be observed while the second command is running.
+withdrawn(){
+  local links tables
+  links=$(sudo ip -n "$1" -o link show) || return 1
+  [[ $links == *' lo:'* && $links != *' rxwg0:'* ]] || return 1
+  tables=$(run "$1" nft list tables) || return 1
+  [[ $tables != *'table inet routerx_wg'* ]]
+}
 cp "$base/fleet"/{trust.der,key.pem,leaf.pem,fabric.pub,enrollment.database} "$dir/server/"
 cp "$base/state/renewed.pem" "$dir/ci/"
 # Give the disconnected side a short, real kernel lease. No product clock changes.
@@ -84,9 +93,10 @@ stamp=$(date +%s%3N)
 "$platform" revoke-node "$base/operator"
 "$platform" revoke-node "$base/operator"
 for _ in {1..70}; do
-  if ! sudo ip -n "$b" link show rxwg0 >/dev/null 2>&1; then break; fi
+  if withdrawn "$b"; then break; fi
   sleep .1
 done
+withdrawn "$b"
 elapsed=$(( $(date +%s%3N) - stamp ))
 [[ $elapsed -le 10000 ]]
 if sudo ip -n "$b" link show rxwg0 2>/dev/null || sudo ip -n "$b" route get 10.48.0.1 2>/dev/null; then exit 1; fi
@@ -99,9 +109,11 @@ mkdir "$dir/replay"
 cp "$base/operator"/{join.csr,database,node.id} "$dir/replay/"
 if "$platform" invite "$dir/replay"; then exit 1; fi
 while (( $(date +%s) <= expiry+2 )); do
-  if ! sudo ip -n "$a" link show rxwg0 >/dev/null 2>&1; then break; fi
+  if withdrawn "$a"; then break; fi
   sleep .2
 done
+withdrawn "$a"
+(( $(date +%s%3N) <= (expiry+3)*1000 ))
 if sudo ip -n "$a" link show rxwg0 2>/dev/null || run "$a" nft list table inet routerx_wg 2>/dev/null; then exit 1; fi
 echo "F06 verified UDP before revocation, healthy peer withdrawal in ${elapsed}ms, new access denied and partitioned worker removed by 24s lease plus 3s tolerance"
 
