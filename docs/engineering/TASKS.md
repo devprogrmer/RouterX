@@ -182,3 +182,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - T02 · Independent native DTLS verified in 50296901373. Automatic selection, active match recovery and deployment remain separate.
 - F02 verified on 8efa7a2 in Transport 50301956926. F03 topology generation remains open. 76 engineering tasks and 8 external gates remain.
 - F03 prepared the serialized head, one-shot reconciliation and bounded delivery using the existing discovery callbacks and SQL migration. Inspect Transport race, lab/enrollment.sh and acceptance register results for this push. Verify the F03 plan before accepting.
+- F03 verified at a943990 on Transport 50305243040. The issuer requires one fenced PostgreSQL primary per signing authority. Check the F03 acceptance receipt run and Android 50305243077. F04 is next pending owner scope. Start with skill discovery and plan review for concurrent independent links.
