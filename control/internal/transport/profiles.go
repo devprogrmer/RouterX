@@ -13,6 +13,7 @@ const (
     Plan = "plan/1"
     Wire = "wireguard/1"
     WireIPv6 = "wireguard-ipv6/1"
+    ManagedSet = "wireguard-set/1"
     Version = 1
 )
 
@@ -63,6 +64,11 @@ func Profile(mode string) string {
     default:
         return ""
     }
+}
+
+func FabricSet(offered []string,wire,ipv6,managed bool) Result {
+    if r:=Fabric(offered,wire,ipv6);r!=Compatible || !managed{return r}
+    return require(ManagedSet,offered,Version)
 }
 
 func Fabric(offered []string, wire, ipv6 bool) Result {

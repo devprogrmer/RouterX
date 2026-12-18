@@ -4,7 +4,6 @@ package main
 import (
  "github.com/devprogrmer/RouterX/control/internal/join"
  "bytes"
- "encoding/json"
  "strings"
  "github.com/devprogrmer/RouterX/control/internal/actuator"
  "context"
@@ -118,10 +117,7 @@ type child struct {
 // Only compare proofs from verified, generation-fenced pulls. The actuator
 // authenticates again before changing its expiration timer.
 func extension(old,next []byte)bool{
- var a,b fabric.WireLease
- return len(old)>64 && len(next)>64 &&
-  json.Unmarshal(old[:len(old)-64],&a)==nil && json.Unmarshal(next[:len(next)-64],&b)==nil &&
-  a.CanExtend(b,time.Now())
+ return fabric.CanRenew(old,next,time.Now())
 }
 
 func(c *child)send(proof []byte)error{

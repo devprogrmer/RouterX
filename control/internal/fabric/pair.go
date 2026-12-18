@@ -8,6 +8,7 @@ type WirePair struct{
  Forward,Reverse []byte
 }
 func(s Snapshot)assignment(root ed25519.PublicKey,local string,now time.Time)([]byte,error){
+ if s.Sets!=nil{return s.managedAssignment(root,local,now)}
  if len(s.Wires)>len(s.Nodes)/2{return nil,Invalid}
  used:=map[string]bool{}
  keys:=map[[32]byte]bool{}

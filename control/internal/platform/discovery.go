@@ -23,6 +23,7 @@ type approvedMember struct {
 	ID, Region, Role, State, Pool string
 	Overlay netip.Addr
 	Underlay netip.AddrPort
+	MaxLinks uint16 `json:",omitempty"`
 }
 type inventory struct {
 	Generation uint64
@@ -73,12 +74,16 @@ func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins m
 		Expires:input.Expires, Port:input.Port, PreviousSHA256:input.PreviousSHA256}
 	ids:=make([]string,0,len(input.Members))
 	index:=make(map[string]int,len(input.Members))
+	multi:=false
 	for i,m:=range input.Members{
+		if m.MaxLinks==0{m.MaxLinks=1}
+		if m.MaxLinks>fabric.MaxManagedPeers{return denied}
+		if m.MaxLinks>1 && m.State=="active"{multi=true}
 		if _,ok:=index[m.ID];ok || m.ID=="" || len(m.ID)>63{return denied}
 		index[m.ID]=i
 		ids=append(ids,m.ID)
 		out.Members=append(out.Members,fabric.Member{
-			Node:fabric.Node{ID:m.ID,Region:m.Region,Role:m.Role,State:m.State,MaxLinks:1},
+			Node:fabric.Node{ID:m.ID,Region:m.Region,Role:m.Role,State:m.State,MaxLinks:m.MaxLinks},
 			Pool:m.Pool,Overlay:m.Overlay,Underlay:m.Underlay,
 		})
 	}
@@ -112,6 +117,7 @@ func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins m
 			if member.State=="active" {
 				var c join.Capability
 				if observed==nil || json.Unmarshal(proof,&c)!=nil || *observed!=c.At ||
+					(multi && c.WireVersion!=2) || uint16(c.MaxLinks)<out.Members[i].Node.MaxLinks ||
 					!c.ValidFor(leaf,now,60) || (!c.IPv4 && (member.Overlay.Is4() || member.Underlay.Addr().Is4())) ||
 					(!c.IPv6 && (member.Overlay.Is6() || member.Underlay.Addr().Is6())) {return denied}
 			}

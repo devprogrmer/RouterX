@@ -64,18 +64,24 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		if overlays[addr.Addr().Unmap()]{return nil,Invalid}
 	}
 	type pair struct{ left,right Member }
+	multi:=false
+	for _,m:=range members{
+		if m.Node.MaxLinks>MaxManagedPeers{return nil,Invalid}
+		if m.Node.State=="active" && m.Node.MaxLinks>1{multi=true}
+	}
+	var prior Snapshot
 	var selected []pair
 	used:=map[string]bool{}
 	if request.PreviousSHA256!="" || previous!=nil {
 		if len(previous)<=ed25519.SignatureSize || len(previous)>1<<20{return nil,Invalid}
 		digest:=sha256.Sum256(previous)
 		if hex.EncodeToString(digest[:])!=request.PreviousSHA256{return nil,Invalid}
-		var prior Snapshot
 		if json.Unmarshal(previous[:len(previous)-ed25519.SignatureSize],&prior)!=nil ||
 			len(prior.Nodes)==0 || prior.Generation+1!=s.Generation {return nil,Invalid}
 		first:=prior.Nodes[0]
 		root:=key.Public().(ed25519.PublicKey)
 		if _,e:=Reconcile(root,previous,first.ID,first.PublicKey,Fence{},nil,now);e!=nil{return nil,e}
+		if multi{return buildManaged(s,members,request.Port,key,prior,now)}
 		current:=map[string]Member{}
 		identities:=map[string][32]byte{}
 		for _,m:=range members{current[m.Node.ID]=m}
@@ -95,6 +101,7 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		}
 	}
 	// Assign all possible same-region peers before spending spare capacity.
+	if multi{return buildManaged(s,members,request.Port,key,prior,now)}
 	for _,local:=range []bool{true,false}{
 		for _,a:=range members{
 			if a.Node.State!="active" || a.Node.Role!="ingress" || used[a.Node.ID]{continue}

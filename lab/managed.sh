@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Two disjoint pools on one disposable underlay, with no host uplink.
+set -euo pipefail
+[[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+umask 077
+root=$(mktemp -d "$RUNNER_TEMP/managed.XXXXXXXX")
+bash lab/pki.sh "$root" managed
+mesh="rxm-$$"
+names=()
+cleanup(){
+  for ns in "${names[@]}"; do
+    sudo ip netns pids "$ns" | xargs -r sudo kill -TERM || true
+  done
+  for ns in "${names[@]}"; do sudo ip netns del "$ns"; done
+}
+trap cleanup EXIT
+for i in {0..6}; do
+  ns="$mesh-$i"
+  sudo ip netns add "$ns"
+  names+=("$ns")
+  sudo ip -n "$ns" link set lo up
+  if (( i == 0 )); then
+    sudo ip -n "$ns" link add br0 type bridge
+    sudo ip -n "$ns" addr add 10.77.0.254/24 dev br0
+    sudo ip -n "$ns" link set br0 up
+    continue
+  fi
+  sudo ip link add "leg$i" netns "$mesh-0" type veth peer name eth0 netns "$ns"
+  sudo ip -n "$mesh-0" link set "leg$i" master br0 up
+  sudo ip -n "$ns" addr add "10.77.0.$i/24" dev eth0
+  sudo ip -n "$ns" link set eth0 up
+  dir="$root/node$i"
+  mkdir "$dir/state"
+  wg genkey > "$dir/wire.key"
+  wg pubkey < "$dir/wire.key" > "$dir/wire.pub"
+  openssl x509 -in "$dir/leaf.pem" -pubkey -noout | openssl pkey -pubin -outform DER > "$dir/identity"
+done
+openssl genpkey -algorithm ED25519 -out "$root/issuer"
+openssl pkey -in "$root/issuer" -pubout -outform DER | tail -c 32 > "$root/server/fabric.pub"
+python3 - "$root" <<'PY'
+import base64, hashlib, json, pathlib, sys, time
+root = pathlib.Path(sys.argv[1])
+members = []
+for i in range(1,7):
+    name = f"node{i}"
+    d = root / name
+    key = hashlib.sha256((d/"identity").read_bytes()).digest()
+    wire = base64.b64decode((d/"wire.pub").read_text().strip(), validate=True)
+    node = dict(ID=name,Region="west" if i%2 else "east",
+                Role="ingress" if i in (1,2,5) else "egress",
+                PublicKey=list(key),State="active",MaxLinks=2 if i<=4 else 1)
+    members.append(dict(Node=node,Pool="red" if i<=4 else "blue",WireKey=list(wire),
+                        Overlay=f"10.78.0.{i}",Underlay=f"10.77.0.{i}:39155"))
+now = int(time.time())
+request = dict(Generation=1,NotBefore=now-1,Expires=now+360,Port=39100,Members=members)
+(root/"request").write_text(json.dumps(request,separators=(",",":")))
+PY
+openssl pkey -in "$root/issuer" -outform DER | tail -c 32 |
+  "$RUNNER_TEMP/routerx-control" plan "$root/request" "$root/server/fabric.pub" "$root/server/snapshot.signed"
+run(){ sudo ip netns exec "$mesh-$1" "${@:2}"; }
+run 0 "$RUNNER_TEMP/routerx-control" 10.77.0.254:39519 "$root/server" &
+for i in {1..6}; do
+  dir="$root/node$i"
+  cp "$root/server/fabric.pub" "$dir/"
+  run "$i" "$RUNNER_TEMP/routerx-node-agent" "$dir" "$dir/state" "node$i" 10.77.0.254:39519 relay.routerx.test --watch &
+done
+for i in {1..6}; do
+  count=2
+  if (( i > 4 )); then count=1; fi
+  for _ in {1..60}; do
+    if [[ $(run "$i" wg show rxwg0 peers 2>/dev/null | wc -l) == "$count" ]]; then break; fi
+    sleep .2
+  done
+  [[ $(run "$i" wg show rxwg0 peers | wc -l) == "$count" ]]
+  [[ $(sudo ip -n "$mesh-$i" -4 route show dev rxwg0 | wc -l) == "$count" ]]
+  foreign=6
+  if (( i > 4 )); then foreign=3; fi
+  if sudo ip -n "$mesh-$i" route get "10.78.0.$foreign" 2>/dev/null; then exit 1; fi
+done
+for i in 3 4 6; do
+  run "$i" python3 - "$i" <<'PY' &
+import socket, sys
+i = int(sys.argv[1])
+with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+    sock.bind((f"10.78.0.{i}",39100))
+    sock.settimeout(45)
+    while True:
+        data,peer = sock.recvfrom(128)
+        allowed = {1,2} if i!=6 else {5}
+        if peer[0] not in {f"10.78.0.{n}" for n in allowed}:
+            raise SystemExit("unexpected tenant")
+        sock.sendto(bytes([i])+data,peer)
+PY
+done
+sleep 1
+exchange(){
+  run "$1" python3 - "$@" <<'PY'
+import socket, sys
+i,j = map(int,sys.argv[1:])
+with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+    sock.bind((f"10.78.0.{i}",0))
+    sock.settimeout(4)
+    target = (f"10.78.0.{j}",39100)
+    for seq in range(32):
+        body = bytes([i,j,seq])
+        sock.sendto(body,target)
+        data,peer = sock.recvfrom(128)
+        if peer != target or data != bytes([j])+body:
+            raise SystemExit("wrong adjacency")
+PY
+}
+jobs=()
+for i in 1 2; do
+  for j in 3 4; do exchange "$i" "$j" & jobs+=("$!"); done
+done
+exchange 5 6 & jobs+=("$!")
+for pid in "${jobs[@]}"; do wait "$pid"; done
+echo 'F04 verified 160 replies on five negotiated links across two pools, with exact route counts and no cross-pool routes'
+sudo ip -n "$mesh-0" link set leg3 down
+exchange 1 4
+exchange 2 4
+exchange 5 6
+echo 'F04 verified 96 further replies on surviving paths after isolating one egress'

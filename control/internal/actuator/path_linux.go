@@ -88,9 +88,9 @@ func observePaths(parent context.Context,leases []fabric.WireLease)pathLimits{
     return limits(leases,string(raw),routeSize)
 }
 
-// ExpectedSize is used by the read-only single-lease health reporter.
-func ExpectedSize(ctx context.Context,lease fabric.WireLease)int{
-    observed:=observePaths(ctx,[]fabric.WireLease{lease})
+// ExpectedSize uses the same path minimum as the worker.
+func ExpectedSize(ctx context.Context,leases ...fabric.WireLease)int{
+    observed:=observePaths(ctx,leases)
     if observed.blocked!=""{return 0}
     return observed.mtu
 }

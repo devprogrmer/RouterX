@@ -84,7 +84,7 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 		return nil, status.Error(codes.PermissionDenied, "assignment denied")
 	}
 	// A node cannot use a version claim to bypass identity or topology checks.
- if transport.Fabric(r.GetCapabilities(),len(plan.Wire)>0,plan.WireIPv6)!=transport.Compatible {
+ if transport.FabricSet(r.GetCapabilities(),len(plan.Wire)>0,plan.WireIPv6,plan.ManagedSet)!=transport.Compatible {
   return nil,status.Error(codes.FailedPrecondition,"incompatible transport profile")
  }
  return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
@@ -105,7 +105,7 @@ func Server(dir string) (*grpc.Server, error) {
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {
-	return pull(ctx,dir,state,node,address,serverName,links,[]string{transport.Plan,transport.Wire,transport.WireIPv6})
+	return pull(ctx,dir,state,node,address,serverName,links,[]string{transport.Plan,transport.Wire,transport.WireIPv6,transport.ManagedSet})
 }
 
 func pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link, capabilities []string) (fabric.Plan, error) {

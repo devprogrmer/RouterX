@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "F04",
   "branch": "main",
-  "current": "F03 verified at a943990 on Transport 50305243040. The issuer requires one fenced PostgreSQL primary per signing authority.",
-  "next_action": "Check the corrected F03 register after 50306564549 rejected the missing task-log count and Android 50305243077. F04 is next pending owner scope. Start with skill discovery and plan review for concurrent independent links.",
-  "last_test": "Job 155169226867 passed platform and Fabric race tests, snapshot fuzzing and lab/enrollment.sh. Competing proposals produced one generation 2. A disconnected writer emitted nothing. After three failed deliveries the committed bytes matched. Both mTLS agents restored the original wire assignments at generation 3 and stale distribution failed. TestLease rejects a signed cycle and a same-generation conflict. Register 50305243025 passed. CheckPlan and Verify passed for 56 of 455 skills listed in the F03 receipt. Reviewed PostgreSQL locking, Go cancellation, shell retries and rollback. Graphify omitted SQL, checked directly. Assurance 50305242988 failed on three existing desktop advisories. Android 50305243077 was running. No production failover or packaging qualification.",
+  "current": "F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching.",
+  "next_action": "Inspect hosted Transport, especially the six-agent namespace test and protocol rejection cases. Export the skill receipt only after verification.",
+  "last_test": "CheckPlan passed for 58 of 455 skills. Added 16-peer and overflow cases, incompatible mTLS offers, signed capability limits, isolated pools and an egress outage. Hosted results pending. Graphify omits both SQL migrations. Neither changed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

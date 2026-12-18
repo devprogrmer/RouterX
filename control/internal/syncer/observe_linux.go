@@ -42,16 +42,37 @@ func inspectLink(ctx context.Context,proof []byte,now time.Time) string {
 		return "unassigned"
 	}
 	if e!=nil || device.Flags&net.FlagUp==0{return "absent"}
-	var lease fabric.WireLease
 	// Pull has authenticated the complete proof before this read-only check.
-	if len(proof)<=64 || json.Unmarshal(proof[:len(proof)-64],&lease)!=nil || lease.Expires<=now.Unix(){return ""}
-	if device.MTU!=actuator.ExpectedSize(ctx,lease){return "mismatch"}
+	leases:=fabric.AssignedLeases(proof)
+	if len(leases)==0 || leases[0].Expires<=now.Unix(){return ""}
+	if device.MTU!=actuator.ExpectedSize(ctx,leases...){return "mismatch"}
 	key,e:=exec.CommandContext(ctx,"/usr/bin/wg","show","rxwg0","public-key").Output()
 	if e!=nil{return ""}
-	if strings.TrimSpace(string(key))!=base64.StdEncoding.EncodeToString(lease.LocalKey[:]){return "mismatch"}
+	if strings.TrimSpace(string(key))!=base64.StdEncoding.EncodeToString(leases[0].LocalKey[:]){return "mismatch"}
 	raw,e:=exec.CommandContext(ctx,"/usr/bin/wg","show","rxwg0","latest-handshakes").Output()
 	if e!=nil{return ""}
-	return handshake(string(raw),lease.PeerKey,now.Unix())
+	return peerHealth(string(raw),leases,now.Unix())
+}
+
+func peerHealth(raw string,leases []fabric.WireLease,now int64)string{
+	expected:=make(map[string][32]byte,len(leases))
+	for _,w:=range leases{expected[base64.StdEncoding.EncodeToString(w.PeerKey[:])]=w.PeerKey}
+	result:="recent"
+	for _,row:=range strings.Split(strings.TrimSpace(raw),"\n"){
+		fields:=strings.Fields(row)
+		if len(fields)!=2{return "mismatch"}
+		key,ok:=expected[fields[0]]
+		if !ok{return "mismatch"}
+		delete(expected,fields[0])
+		switch handshake(row,key,now){
+		case "recent":
+		case "quiet": if result=="recent"{result="quiet"}
+		case "pending": result="pending"
+		default:return "mismatch"
+		}
+	}
+	if len(expected)!=0{return "mismatch"}
+	return result
 }
 
 // Reporter is optional. Drop observations on backpressure. A slow or offline

@@ -19,7 +19,11 @@ type WireSet struct {
 }
 
 func (s WireSet) valid(local [32]byte, now time.Time) bool {
-    if len(s.Peers) < 2 || len(s.Peers) > 16 {return false}
+    return len(s.Peers)>=2 && s.validPeers(local,now)
+}
+
+func (s WireSet) validPeers(local [32]byte, now time.Time) bool {
+    if len(s.Peers)==0 || len(s.Peers)>MaxManagedPeers {return false}
     first:=s.Peers[0]
     keys:=map[[32]byte]bool{}
     hosts:=map[netip.Addr]bool{first.Local:true}
@@ -51,8 +55,7 @@ func SignWireSet(request []byte,key ed25519.PrivateKey,now time.Time)([]byte,err
     return append(body,ed25519.Sign(key,append([]byte(wireSetDomain),body...))...),nil
 }
 
-// VerifyLinks is used by the native link worker. Managed agents still use
-// their authenticated, versioned single-pair plan and renewal protocol.
+// VerifyLinks accepts standalone proofs only. Managed sets use a separate domain.
 func VerifyLinks(pub ed25519.PublicKey,raw []byte,local [32]byte,now time.Time)([]WireLease,error) {
     if w,err:=VerifyWire(pub,raw,local,now);err==nil{return []WireLease{w},nil}
     if len(pub)!=ed25519.PublicKeySize || len(raw)<=ed25519.SignatureSize || len(raw)>MaxWireSet{return nil,Invalid}

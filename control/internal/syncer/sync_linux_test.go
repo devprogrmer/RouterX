@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -89,4 +90,25 @@ func TestTLSDistribution(t *testing.T) {
 	if _, err = sync("client", "entry"); err != fabric.Invalid {
 		t.Fatal("rollback accepted", err)
 	}
+	req:=fabric.PairRequest{Generation:10,NotBefore:now-1,Expires:now+120,Port:39100}
+	for i,name:=range []string{"entry","west","east"}{
+		n:=fabric.Node{ID:name,Region:name,State:"active",MaxLinks:1,Role:"egress",PublicKey:[32]byte{byte(i+1)}}
+		if i==0{n.Role="ingress";n.MaxLinks=2;n.PublicKey=id.key}
+		req.Members=append(req.Members,fabric.Member{Node:n,Pool:"lab",WireKey:[32]byte{byte(i+4)},
+			Overlay:netip.AddrFrom16([16]byte{0xfd,15:byte(i+1)}),
+			Underlay:netip.AddrPortFrom(netip.AddrFrom4([4]byte{192,0,2,byte(i+1)}),39155)})
+	}
+	blob,err:=fabric.BuildPairs(req,priv,time.Now())
+	if err!=nil{t.Fatal(err)}
+	put(filepath.Join(serverDir,"snapshot.signed"),blob)
+	for _,offer:=range [][]string{
+		{"plan/1","wireguard/1","wireguard-ipv6/1"},
+		{"plan/1","wireguard/1","wireguard-set/1"},
+		{"plan/1","wireguard/1","wireguard-ipv6/1","wireguard-set/2"},
+	}{
+		_,err=pull(context.Background(),clientDir,state,"entry",listener.Addr().String(),"relay.routerx.test",nil,offer)
+		if status.Code(err)!=codes.FailedPrecondition{t.Fatal("incompatible set accepted",offer,err)}
+	}
+	p,err:=sync("client","entry")
+	if err!=nil || !p.ManagedSet || !p.WireIPv6 || len(p.Establish)!=2{t.Fatal("managed negotiation",err)}
 }

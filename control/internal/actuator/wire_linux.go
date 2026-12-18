@@ -54,11 +54,8 @@ func Run(dir string,assignment io.Reader)(err error){
  local:=[32]byte(key.PublicKey().Bytes())
  var leases []fabric.WireLease
  if assignment!=nil {
-  // A managed plan is authorized for exactly one link. Never promote a
-  // standalone wire set to a renewable agent assignment.
-  single,e:=fabric.VerifyWire(authority,raw,local,time.Now())
-  if e!=nil{return e}
-  leases=[]fabric.WireLease{single}
+  leases,err=fabric.VerifyAssignment(authority,raw,local,time.Now())
+  if err!=nil{return err}
  }else{
   leases,err=fabric.VerifyLinks(authority,raw,local,time.Now())
   if err!=nil{return err}
@@ -143,16 +140,16 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  case proof,ok:=<-updates:
  if !ok{return nil}
  now:=time.Now()
- next,e:=fabric.VerifyWire(authority,proof,lease.LocalKey,now)
- if e!=nil || !lease.CanExtend(next,now){return fabric.Invalid}
- expires:=time.Unix(next.Expires,0)
+ next,e:=fabric.VerifyAssignment(authority,proof,lease.LocalKey,now)
+ if e!=nil || !fabric.CanRenew(raw,proof,now){return fabric.Invalid}
+ expires:=time.Unix(next[0].Expires,0)
  remaining:=int(time.Until(expires)/time.Second)
  if remaining<1{return fabric.Invalid}
  // One nft transaction replaces just the expiring element. No change to
  // keys, endpoints, routes, link identity or permitted traffic.
  refresh:=fmt.Sprintf("delete element inet routerx_wg ports { %d }\nadd element inet routerx_wg ports { %d timeout %ds }\n",lease.Port,lease.Port,remaining)
  if e=run(refresh,nft,"-f","-");e!=nil{return e}
- lease=next
+ raw,leases,lease=proof,next,next[0]
  until=expires
  timer.Reset(time.Until(until))
  log.Print("restricted WireGuard lease extended in place")

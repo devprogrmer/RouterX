@@ -138,3 +138,5 @@
 - F02 verified on 8efa7a2 in Transport 50301956926. F03 topology generation remains open. 76 engineering tasks and 8 external gates remain.
 - F03 prepared the serialized head, one-shot reconciliation and bounded delivery using the existing discovery callbacks and SQL migration. 76 engineering tasks and 8 external gates remain.
 - F03 verified at a943990 on Transport 50305243040. The issuer requires one fenced PostgreSQL primary per signing authority. 75 engineering tasks and 8 external gates remain.
+- F04 started from 3a732eb. Existing standalone peer sets require managed planning and negotiation. 75 engineering tasks and 8 external gates remain.
+- F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching. 75 engineering tasks and 8 external gates remain.

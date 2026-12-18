@@ -36,9 +36,10 @@ func (c Capability) Message() []byte {
 // authority and compare it with the current database record.
 func (c Capability) ValidFor(leaf *x509.Certificate, now time.Time, lifetime int64) bool {
     if leaf == nil || !bytes.Equal(leaf.Raw, c.Leaf) || c.At > now.Unix()+1 ||
-        c.At < now.Unix()-lifetime || c.WireVersion != 1 || c.MaxLinks != 1 || (!c.IPv4 && !c.IPv6) {
+        c.At < now.Unix()-lifetime || (!c.IPv4 && !c.IPv6) {
         return false
     }
+    if !(c.WireVersion==1 && c.MaxLinks==1 || c.WireVersion==2 && c.MaxLinks>=2 && c.MaxLinks<=16){return false}
     key, ok := leaf.PublicKey.(ed25519.PublicKey)
     return ok && ed25519.Verify(key, c.Message(), c.Signature)
 }
@@ -49,7 +50,7 @@ func Announce(ctx context.Context, dir, state string) error {
     if err != nil { return denied }
     key, ok := pair.PrivateKey.(ed25519.PrivateKey)
     if !ok { return denied }
-    c := Capability{Leaf:pair.Certificate[0], At:time.Now().Unix(), WireVersion:1, IPv4:true, IPv6:true, MaxLinks:1}
+    c := Capability{Leaf:pair.Certificate[0], At:time.Now().Unix(), WireVersion:2, IPv4:true, IPv6:true, MaxLinks:16}
     c.Signature = ed25519.Sign(key, c.Message())
     data, err := json.Marshal(c)
     if err != nil { return denied }

@@ -7,7 +7,9 @@ for role in server client; do
   openssl req -x509 -newkey ed25519 -nodes -days 1 -subj "/CN=lab-$role" \
     -keyout "$role.key" -out "$role.crt"
 done
-for name in server client unrelated; do
+names=(server client unrelated)
+if [[ ${2:-} == managed ]]; then names+=(node1 node2 node3 node4 node5 node6); fi
+for name in "${names[@]}"; do
   mkdir "$name"
   role=client
   trust=server
@@ -20,6 +22,6 @@ for name in server client unrelated; do
   openssl pkcs8 -topk8 -nocrypt -in "$name/key.pem" -outform DER -out "$name/key.der"
   openssl x509 -in "$trust.crt" -outform DER -out "$name/trust.der"
 done
-for name in server client unrelated; do
+for name in "${names[@]}"; do
   openssl x509 -inform DER -in "$name/leaf.der" -out "$name/leaf.pem"
 done

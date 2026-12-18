@@ -14,7 +14,7 @@ func TestLease(t *testing.T) {
 	}
 	node := func(id, role string, k byte) Node { return Node{id, "lab", role, [32]byte{k}, "active", 4} }
 	s := Snapshot{2, 100, 200, []Node{node("i", "ingress", 1), node("a", "relay", 2), node("b", "relay", 3), node("e", "egress", 4)},
-		[]Edge{{"i", "a"}, {"a", "b"}, {"b", "e"}},nil}
+		[]Edge{{"i", "a"}, {"a", "b"}, {"b", "e"}},nil,nil}
 	signed := func() []byte {
 		b, e := json.Marshal(s)
 		if e != nil {

@@ -108,7 +108,15 @@ A dedicated native routerx-link instance can use one complete peer set instead o
 
 The offline input is a canonical JSON object with a Peers array of WireLease objects in [declaration order](../control/internal/fabric/wireguard.go). Use the protected offline signer with the wire-set command, request path, fabric public key path and a fresh output path. Supply the seed through the existing protected input channel. Never pass secrets as arguments. The signer binds membership and ordering together under the routerx/fabric/wire-set/1 domain with a NUL delimiter. Maximum signed size is 16 KiB. The verifier rejects substitutions before creating an interface. Stage the verified output as wire.signed in the worker's protected credentials directory.
 
-Each set has a maximum lifetime of 900 seconds. WireGuard may rekey independently during that period. Rotate static identities or change membership by draining and replacing the standalone worker with an approved set. Never reuse expired credentials. Managed Fabric Sync remains single-pair and cannot silently upgrade an assignment to a set. Automated multi-link planning, fleet-wide renewal and recovery remain F03–F07 work.
+Each set has a maximum lifetime of 900 seconds. WireGuard may rekey independently during that period. Rotate static identities or change membership by draining and replacing the standalone worker with an approved set. Never reuse expired credentials.
+
+### Managed peer sets
+
+The optional final field `MaxLinks` in an approved role defaults to one. For an ingress it specifies the required number of distinct exits. For an egress it caps incoming adjacencies. Each tenant needs its own operator-controlled pool and distinct node identities. The planner considers only active nodes in the same pool with matching overlay and underlay families. It chooses the largest remaining exit capacities first, then prefers previous peers, the same region and stable IDs. Insufficient capacity fails the entire request.
+
+With one link per active node the original pair format remains in use. For larger sets, every active member must announce signed capability version 2 with capacity from 2 to 16. The approval cannot exceed that capacity. Upgrade agents and the controller before enabling sets. Each Sync offer for a set snapshot requires `wireguard-set/1` alongside the existing plan, wire and applicable IPv6 profiles. Incompatible offers fail before the local generation changes.
+
+The signed snapshot carries a `Sets` map keyed by node ID. Each value signs the pool and ordered peer leases under the NUL-terminated `routerx/fabric/managed-peers/1` domain. Each proof is limited to 16 KiB and the whole snapshot to 1 MiB. Both endpoints must agree on keys, hosts, ports, direction and expiry. The worker verifies its local proof independently. Only an expiry extension with unchanged pool, membership and routes refreshes in place. Each peer has a host route and an independent WireGuard session on the shared namespace interface. Losing that interface affects all its peers.
 
 ### Configured Windows TCP transport selection
 

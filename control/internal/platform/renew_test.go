@@ -19,6 +19,7 @@ import (
  "time"
 
  "github.com/devprogrmer/RouterX/control/internal/join"
+ "github.com/devprogrmer/RouterX/control/internal/fabric"
 )
 
 func TestManagedLifetime(t *testing.T){
@@ -77,6 +78,7 @@ func TestManagedLifetime(t *testing.T){
   func(c *join.Capability){c.At+=90},
   func(c *join.Capability){c.MaxLinks=2},
   func(c *join.Capability){c.WireVersion=2},
+  func(c *join.Capability){c.WireVersion=2;c.MaxLinks=17},
   func(c *join.Capability){c.IPv4=false},
  }{
   bad:=offer;modify(&bad);rejected(encode(bad))
@@ -95,7 +97,17 @@ func TestManagedLifetime(t *testing.T){
   if _,e:=os.Lstat(filepath.Join(dir,"pairs.json"));!os.IsNotExist(e){t.Fatal("partial output")}
  }
  expectRefusal()
+ rolePath:="roles/renew-test/role.json"
+ originalRole:=get(rolePath)
+ multiRole:=bytes.Replace(originalRole,[]byte("fd47:48::2"),[]byte("10.48.0.2"),1)
+ put(rolePath,bytes.Replace(multiRole,[]byte("}"),[]byte(`,"MaxLinks":2}`),1))
+ expectRefusal() // family matches but the signed v1 offer only permits one peer
  must(t,join.Announce(ctx,dir,state))
+ must(t,s.DiscoverLive(ctx,dir,header))
+ var multi fabric.PairRequest
+ if json.Unmarshal(get("pairs.json"),&multi)!=nil || len(multi.Members)!=1 || multi.Members[0].Node.MaxLinks!=2{t.Fatal("missing approved capacity")}
+ must(t,os.Remove(filepath.Join(dir,"pairs.json")))
+ put(rolePath,originalRole)
  must(t,s.DiscoverLive(ctx,dir,header))
  must(t,os.Remove(filepath.Join(dir,"pairs.json")))
  // No signed output can escape when another writer holds the fence.
