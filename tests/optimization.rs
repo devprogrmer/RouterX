@@ -9,7 +9,7 @@ fn matched_delivery_and_byte_limits() {
         data
     }).collect();
     // Same deterministic erasures on A for every sender, B remains usable.
-    let lost = |id: usize, leg: usize| leg == 0 && id % 10 == 0;
+    let lost = |id: usize, leg: usize| leg == 0 && id.is_multiple_of(10);
     for mode in Optimization::ALL {
         let mut results = Vec::new();
         for single in [true, false] {
@@ -38,8 +38,7 @@ fn matched_delivery_and_byte_limits() {
             results.push(seen.len());
             println!("M04 {mode:?} single={single} delivered={}/400 original={original} extra={extra}",seen.len());
         }
-        assert!(results[1] >= results[0]);
-        if mode != Optimization::LowestLatency { assert!(results[1] > results[0]); }
+        assert!(results[1] > results[0]);
     }
 }
 
@@ -57,6 +56,17 @@ fn ceilings_under_pressure_and_profile_priorities() {
             assert!(100 * repairs <= n * mode.ceiling() as usize);
         }
         assert_eq!(repairs, 2 * mode.ceiling() as usize);
+        for (class, limit) in [(Traffic::Voice,20),(Traffic::Authentication,15),(Traffic::Matchmaking,10)] {
+            let mut classified = Scheduler::new(mode,class);
+            let mut sent = 0;
+            let cap = mode.ceiling().min(limit);
+            for n in 1..=200 {
+                let out = classified.schedule(&[1;248],[bad;2],true,false).unwrap();
+                sent += u64::from(out.repair.is_some());
+                assert!(100 * sent <= n * cap);
+            }
+            assert_eq!(sent, 2 * cap);
+        }
         for peer in [Leg {congested:true,..bad}, Leg {relay_load:95,..bad}, Leg {down:true,..bad}] {
             let out = s.schedule(&[1], [peer,bad], true, false).unwrap();
             assert_eq!(out.primary, 1);
