@@ -3,6 +3,7 @@ import hashlib
 import os
 import pathlib
 import re
+import socket
 import subprocess as sp
 import tempfile
 import sys
@@ -124,6 +125,43 @@ def sign(name,body):
 def start(package,activity):
     adb('shell','am','start','-W','-n',package+'/'+activity,'--ez','ipv6',str(v6).lower(),'--ez','dual',str(dual).lower())
 
+def same_endpoint(active):
+    # This TEST-NET address already exists on the relay namespace's lo.
+    # Give the emulator's ordinary network a distinct local endpoint with
+    # the identical tuple. The host blackhole stays in place as a fallback.
+    if v6 or dual or personal or target!='192.0.2.1' or port!=49100:
+        raise RuntimeError('Invalid direct fixture scope')
+    package=probe+'.other' if active else probe
+    run('sudo','ip','addr','add',target+prefix,'dev','lo')
+    try:
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as direct:
+            direct.bind((target,port))
+            direct.settimeout(8)
+            adb('shell','am','force-stop',package)
+            adb('shell','am','start','-W','-n',package+'/'+probe+'.Probe','--ez','direct','true')
+            request,peer=direct.recvfrom(1024)
+            if request!=('direct-'+package).encode('ascii'):
+                raise RuntimeError('Unexpected packet at direct origin')
+            for phase in (b'active',b'complete'):
+                if phase==b'complete' and active:
+                    # The excluded app's socket remains open while the
+                    # authorized game establishes four relay mappings.
+                    start(probe,'.Probe')
+                    screen('Four flows at five echoes each',[probe])
+                direct.sendto(phase,peer)
+                if direct.recvfrom(1024)!=(b'confirmed-'+phase,peer):
+                    raise RuntimeError('Same-endpoint route isolation failed')
+            direct.settimeout(.35)
+            try:
+                direct.recvfrom(1024)
+            except socket.timeout:
+                pass
+            else:
+                raise RuntimeError('Traffic leaked to direct origin')
+    finally:
+        run('sudo','ip','addr','del',target+prefix,'dev','lo')
+    print('Direct IPv4 exchange confirmed '+('during four authorized relay flows' if active else 'after game disconnect'),flush=True)
+
 def provision():
     run('bash','lab/pki.sh',root)
     apk='android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk'
@@ -198,8 +236,11 @@ def verify():
         platform.extend_relays()
     start(probe+'.other',probe+'.Probe')
     screen('No relay response',[probe+'.other'])
-    start(probe,'.Probe')
-    screen('Four flows at five echoes each',[probe])
+    if not v6 and not dual and not personal:
+        same_endpoint(True)
+    else:
+        start(probe,'.Probe')
+        screen('Four flows at five echoes each',[probe])
     start(app,'.MainActivity')
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
@@ -252,6 +293,10 @@ def verify():
     screen('Disconnect',[app],True)
     wait_closed()
     wait_released(4)
+    if not v6 and not dual and not personal:
+        same_endpoint(False)
+        start(app,'.MainActivity')
+        screen('Inactive',[app])
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
     if local not in adb('shell','ip',family,'addr','show'):

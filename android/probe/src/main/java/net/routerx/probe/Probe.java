@@ -12,8 +12,34 @@ public class Probe extends Activity {
     private final java.util.concurrent.CountDownLatch resume = new java.util.concurrent.CountDownLatch(1);
     @Override protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
+        setIntent(intent);
         resume.countDown();
     }
+
+    // Only the hosted test application. No address, port or data comes
+    // from the launching activity. Require a reply unique to the direct path.
+    private void direct(TextView view) {
+        new Thread(() -> {
+            try (DatagramSocket socket = new DatagramSocket()) {
+                socket.connect(InetAddress.getByName("192.0.2.1"),49100);
+                socket.setSoTimeout(20000);
+                byte[] request=("direct-"+getPackageName()).getBytes(StandardCharsets.US_ASCII);
+                socket.send(new DatagramPacket(request,request.length));
+                for (String phase : new String[]{"active","complete"}) {
+                    DatagramPacket reply=new DatagramPacket(new byte[64],64);
+                    socket.receive(reply);
+                    String text=new String(reply.getData(),0,reply.getLength(),StandardCharsets.US_ASCII);
+                    if (!text.equals(phase)) throw new IllegalStateException("wrong path");
+                    byte[] ack=("confirmed-"+phase).getBytes(StandardCharsets.US_ASCII);
+                    socket.send(new DatagramPacket(ack,ack.length));
+                }
+                runOnUiThread(() -> view.setText("Direct exchange confirmed"));
+            } catch (Exception e) {
+                runOnUiThread(() -> view.setText("Direct exchange failed"));
+            }
+        }).start();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         TextView view=new TextView(this);
@@ -21,6 +47,10 @@ public class Probe extends Activity {
         setContentView(view);
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         final boolean dual = getIntent().getBooleanExtra("dual",false);
+        if (getIntent().getBooleanExtra("direct",false)) {
+            if (!ipv6 && !dual) direct(view);
+            return;
+        }
         new Thread(() -> {
             String result;
             int round=0;

@@ -120,3 +120,5 @@
 - C05 restart and signed deadline passed 50196169898. Investigate cleanup when no close frame arrives. C04 16 KiB queue trial follows. 82 engineering tasks and 8 external gates remain.
 - C04 payload accounting corrected after 50197050296. C05 silent cleanup added. 82 engineering tasks and 8 external gates remain.
 - C01 same game address probes prepared for configured Windows and Android. Multi-hop client policy, transparent redirect and real hardware remain open. 82 engineering tasks and 8 external gates remain.
+- C04 verified in 50197822679 at e14230c. Recorded the queue trade-off separately from release latency budgets. 81 engineering tasks and 8 external gates remain.
+- C05 verified at e14230c with 50197822679. C01 hosted probes extended. V05 first installed launch failed at 516369f. 80 engineering tasks and 8 external gates remain.

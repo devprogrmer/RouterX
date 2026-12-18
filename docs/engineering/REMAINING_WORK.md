@@ -9,7 +9,7 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 3 | 0 | 0 | 3 |
+| [Core networking](#c) | 4 · M1A | 1 | 0 | 0 | 1 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **73** | **9** | **8** | **90** |
+| **Total** | | **71** | **9** | **8** | **88** |
 
-**Engineering requires 82 packages. Production requires those 82 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 80 packages. Production requires those 80 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -56,8 +56,8 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 | C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
 | C02 | V | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
 | C03 | V | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
-| C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
-| C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
+| C04 | V | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
+| C05 | V | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
 
 <a id="t"></a>
 
@@ -385,3 +385,8 @@ C03 | 2026-12-18 | success | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | android 
 C05 | 2026-12-18 | partial | 225d78f8e852d2c2b1285cf0c12f683bb9a0fde9 | transport | 50196169898 | tests/forwarding/lifetime.rs | Bidirectional encrypted duplicates rejected across key transitions and a same-address restart. Replacement stopped at the original signed deadline. Silent abandonment still under review.
 C04 | 2026-12-18 | failure | 7fc689fc73fd07db5b602286b566a23d6221c530 | transport | 50197050296 | tests/forwarding/pressure.rs | Empty queue reports 16352 payload bytes. Initial measurement omitted a 32-byte reservation and failed before traffic. Packaging skipped.
 X01 | 2026-12-18 | failure | 7fc689fc73fd07db5b602286b566a23d6221c530 | assurance | 50197050166 | .github/workflows/assurance.yml | Desktop lockfile findings persist for chrono, glib and proc-macro-error.
+C04 | 2026-12-18 | success | e14230c42d23e4275e2a5aaddd3519e932c3f69c | transport | 50197822679 | tests/forwarding/pressure.rs | Per-leg saturation, cancellation, third-leg refusal and 16 KiB paced queue checks passed. Jain 0.9979. Quiet delivery 145,130,135 of 160 and 40 of 40 each in last quarter. Slot 65 refused then reclaimed. 63 survivors and replacement responded. Peak 14384 KiB. Delay and loss trade-offs in TEST_RESULTS.
+C01 | 2026-12-18 | partial | 516369f0da313bdfcfd8332e9eefb4e1ed63f87e | windows | 50198574407 | windows/service/examples/ports/direct.rs | Excluded image retained direct same-game TCP and UDP during four concurrent approved flows on each family. Verified source ports, listener isolation and revocation. Mobile and multi-hop cases pending.
+X01 | 2026-12-18 | failure | 516369f0da313bdfcfd8332e9eefb4e1ed63f87e | assurance | 50198574491 | .github/workflows/assurance.yml | Desktop lockfile still reports chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4.
+C05 | 2026-12-18 | success | e14230c42d23e4275e2a5aaddd3519e932c3f69c | transport | 50197822679 | tests/forwarding/lifetime.rs | IPv4 and IPv6 QUIC and TLS traffic key changes, return data after FIN and abort cleanup passed in tests/forwarding.rs. Both directions rejected duplicates across a key change and same-address restart. Original signed expiry stopped replacement. Silent TLS origin released at expiry and QUIC after 30002 ms with worker alive.
+V05 | 2026-12-18 | failure | 516369f0da313bdfcfd8332e9eefb4e1ed63f87e | desktop | 50198574530 | desktop/qualify.ps1 | Installer rollback and repair passed. Cold launch still loading past 20 seconds. One WebView2 child, native process responding. Warm checks did not run.

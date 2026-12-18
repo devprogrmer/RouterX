@@ -1,7 +1,7 @@
 # Handover · main · C01
 
-Engineering active. 82 engineering tasks and 8 external gates remain. C01 configured Windows same-endpoint competition ready for hosted tests. Android qualification edits pending.
+Engineering active. 80 engineering tasks and 8 external gates remain. C04 and C05 hosted evidence recovered. C01 compares direct Android traffic during four active flows and checks Windows configured two-hop exit port release on both address families.
 
-Check C04 and C05 on 50197822679. Let Android 50197050078 finish before changing its workflow inputs.
+Review hosted register, emulator, Windows and desktop results. Keep transparent interception and physical trials separate.
 
-Windows 50197050229 and register 50197822723 passed. C01 new cases outstanding. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
+516369f Windows 50198574407 passed. Desktop 50198574530 stalled before setup. Assurance 50198574491 remains red. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.

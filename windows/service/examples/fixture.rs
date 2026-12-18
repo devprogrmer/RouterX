@@ -1,6 +1,8 @@
 mod ports;
 #[path = "ports/direct.rs"]
 mod direct;
+#[path = "ports/transit.rs"]
+mod transit;
 use ring::{
     rand::SystemRandom,
     signature::{Ed25519KeyPair, KeyPair},
@@ -69,7 +71,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     };
     let lobby=mode.starts_with("lobby-");
     let mode=mode.strip_prefix("lobby-").unwrap_or(mode);
-    let parallel=mode.starts_with("parallel-");
+    let via=mode.starts_with("via-");
+    let mode=mode.strip_prefix("via-").unwrap_or(mode);
+    let parallel=via || mode.starts_with("parallel-");
     let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
     let automatic=mode=="auto";
     let recover=mode=="recover";
@@ -183,6 +187,13 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 println!("Authenticated TLS after UDP timeout, fresh QUIC recovery, retained original stream and paired revocation passed");
                 return;
             }
+            // The client still has only a game proof and an entry address.
+            // Inter-node permissions and the hop key stay with the relays.
+            let (grant,exit)=if via {
+                assert_eq!(mode,"udp");
+                let (entry,exit)=transit::start(dir,&game,until);
+                (entry,Some(exit))
+            } else {(grant,None)};
             let server =
                 tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
             let grant = std::sync::Arc::new(grant);
@@ -200,7 +211,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     result
                 }))
             }else{None};
-            let hop = dir.join("unused");
+            let hop = dir.join(if via {"hop"} else {"unused"});
             use std::sync::{Arc,atomic::{AtomicUsize,Ordering}};
             let attempts=Arc::new(AtomicUsize::new(0));
             let accepted=attempts.clone();
@@ -244,6 +255,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(attempts.load(Ordering::Relaxed),1,"idle listener redialed");
             }
             let mut buffer = [0; 512];
+            let mut mappings=[None;4];
             if parallel && mode=="udp" {
                 let destination=UdpSocket::bind(game).await.unwrap();
                 // Try the private port before saturation too. A full table
@@ -256,7 +268,6 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     socket.connect(&local).await.unwrap();
                     sockets.push(socket);
                 }
-                let mut mappings=[None;4];
                 for round in 0..10u8 {
                     for (id,socket) in sockets[..4].iter().enumerate(){
                         socket.send(&[round,id as u8]).await.unwrap();
@@ -398,6 +409,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 println!("Authenticated disconnect closed active worker with valid grant");
             }
             // Removing only the endpoint grant must stop the worker with the image still active.
+            if exit.is_some() {
+                for peer in mappings {
+                    let error=UdpSocket::bind(peer.unwrap()).await.unwrap_err();
+                    assert_eq!(error.kind(),std::io::ErrorKind::AddrInUse);
+                }
+            }
             fs::remove_file(dir.join("route.signed")).unwrap();
             while ready.exists() {
                 sleep(Duration::from_millis(100)).await
@@ -406,6 +423,18 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             if let Some(worker)=second{
                 worker.abort();
                 println!("Dual to single relay verified, 10/10 UDP echoes retained one origin mapping");
+            }
+            if let Some(exit)=exit {
+                // Revocation must release the exit while ingress is still live.
+                assert!(!relay_task.is_finished());
+                exit.finish().await;
+                let mut reclaimed=Vec::new();
+                for peer in mappings {
+                    reclaimed.push(UdpSocket::bind(peer.unwrap()).await.unwrap());
+                }
+                assert_eq!(reclaimed.len(),4);
+                assert!(!relay_task.is_finished());
+                println!("Reclaimed all four exit ports after revocation while entry stayed live");
             }
             relay_task.abort();
             println!("SCM WFP -> authenticated QUIC -> {mode} {local} verified and revoked");
