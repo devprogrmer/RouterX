@@ -140,3 +140,4 @@
 - F03 verified at a943990 on Transport 50305243040. The issuer requires one fenced PostgreSQL primary per signing authority. 75 engineering tasks and 8 external gates remain.
 - F04 started from 3a732eb. Existing standalone peer sets require managed planning and negotiation. 75 engineering tasks and 8 external gates remain.
 - F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching. 75 engineering tasks and 8 external gates remain.
+- F04 verified at 88130eb on Transport 50308394962. Six agents negotiated five links across two isolated pools. 74 engineering tasks and 8 external gates remain. 74 engineering tasks and 8 external gates remain.

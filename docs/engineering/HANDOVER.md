@@ -1,7 +1,7 @@
-# Handover · main · F04
+# Handover · main · F05
 
-75 engineering tasks and 8 external gates remain. F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching.
+74 engineering tasks and 8 external gates remain. F04 verified at 88130eb on Transport 50308394962. Six agents negotiated five links across two isolated pools. 74 engineering tasks and 8 external gates remain.
 
-CheckPlan passed for 58 of 455 skills. Added 16-peer and overflow cases, incompatible mTLS offers, signed capability limits, isolated pools and an egress outage. Hosted results pending. Graphify omits both SQL migrations. Neither changed. Inspect hosted Transport, especially the six-agent namespace test and protocol rejection cases. Export the skill receipt only after verification.
+Job 155180028623 passed Fabric, syncer, platform and actuator checks. The lab confirmed exact route counts, no cross-pool routes, 160 replies and 96 more after isolating one egress. Tests cover 16 peers, excess demand, explicit managed and IPv6 profiles and signed capacity refusal. Interoperability 50308394808, fleet monitoring 50308394922, Windows service 50308394802 and register 50308394902 passed. Assurance 50308394891 failed on three desktop advisories. Android 50308395013 and Desktop 50308394767 were running. CheckPlan and Verify passed for 58 of 455 skills listed in the F04 receipt. Used authenticated negotiation, pool matching, isolated Linux namespaces and negative Go tests. No physical region, throughput or ISP qualification. Sessions share the local interface. Offline Graphify omitted unchanged SQL migrations. Check the F04 acceptance register and remaining client runs. F05 is next pending owner scope. Review live health, capacity, quarantine and drain criteria before development.
 
 Preserve local governance, skill directories and lab/wireguard.sh. Graphify lacks the SQL parser. Review both platform migrations directly. Follow AGENTS.md and hosted-only qualification. SEC-2, signing, providers and field validation remain open.

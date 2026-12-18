@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M5F",
   "status": "in_progress",
-  "active_task": "F04",
+  "active_task": "F05",
   "branch": "main",
-  "current": "F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching.",
-  "next_action": "Inspect hosted Transport, especially the six-agent namespace test and protocol rejection cases. Export the skill receipt only after verification.",
-  "last_test": "CheckPlan passed for 58 of 455 skills. Added 16-peer and overflow cases, incompatible mTLS offers, signed capability limits, isolated pools and an egress outage. Hosted results pending. Graphify omits both SQL migrations. Neither changed.",
+  "current": "F04 verified at 88130eb on Transport 50308394962. Six agents negotiated five links across two isolated pools. 74 engineering tasks and 8 external gates remain.",
+  "next_action": "Check the F04 acceptance register and remaining client runs. F05 is next pending owner scope. Review live health, capacity, quarantine and drain criteria before development.",
+  "last_test": "Job 155180028623 passed Fabric, syncer, platform and actuator checks. The lab confirmed exact route counts, no cross-pool routes, 160 replies and 96 more after isolating one egress. Tests cover 16 peers, excess demand, explicit managed and IPv6 profiles and signed capacity refusal. Interoperability 50308394808, fleet monitoring 50308394922, Windows service 50308394802 and register 50308394902 passed. Assurance 50308394891 failed on three desktop advisories. Android 50308395013 and Desktop 50308394767 were running. CheckPlan and Verify passed for 58 of 455 skills listed in the F04 receipt. Used authenticated negotiation, pool matching, isolated Linux namespaces and negative Go tests. No physical region, throughput or ISP qualification. Sessions share the local interface. Offline Graphify omitted unchanged SQL migrations.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 75,
+  "engineering_remaining": 74,
   "external_remaining": 8
 }
