@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M5F",
   "status": "in_progress",
-  "active_task": "F05",
+  "active_task": "F06",
   "branch": "main",
-  "current": "F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair.",
-  "next_action": "Review hosted Transport and register results. Confirm load ingestion, churn, admission pause, node restoration and route repair before acceptance.",
-  "last_test": "CheckPlan passed for 64 of 455 skills. Added TestScheduledChurn, native grant drain coverage, issuer quarantine and native route removal checks. Hosted evidence pending. Both SQL sources omitted by Graphify after retry. Reviewed the lease FK, migration and head columns directly.",
+  "current": "F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings.",
+  "next_action": "Check the F05 receipt register and Android 50311927701. F06 covers renewal, revocation, authority rotation and compromise recovery. Review its scope and skills before implementation.",
+  "last_test": "Job 155192127492 passed platform race cases for load-aware selection, quarantine, restoration and an active game grant across a deferred maintenance change. After release the route moved and the drained node was removed. The hosted lab verified both mTLS load reports, idempotent quarantine and 192 replies over three route repair cycles without interface replacement or a cross-pool route. Register 50311927779 and WireGuard interoperability 50311927740 passed. Assurance 50311927703 failed on three existing desktop findings. Android 50311927701 was in progress. CheckPlan and Verify passed for 64 of 455 skills named in the F05 receipt. Reviewed authorization, shared and exclusive PostgreSQL locks, telemetry bounds, capacity and namespace isolation. Graphify omitted SQL, reviewed migrations directly. This evidence does not establish physical ISP continuity.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 74,
+  "engineering_remaining": 73,
   "external_remaining": 8
 }

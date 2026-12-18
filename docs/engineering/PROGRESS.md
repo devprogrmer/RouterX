@@ -143,3 +143,4 @@
 - F04 verified at 88130eb on Transport 50308394962. Six agents negotiated five links across two isolated pools. 74 engineering tasks and 8 external gates remain. 74 engineering tasks and 8 external gates remain.
 - F05 started from 1b8c7d6 with authenticated telemetry and session-aware topology planning. 74 engineering tasks and 8 external gates remain.
 - F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair. 74 engineering tasks and 8 external gates remain.
+- F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings. 73 engineering tasks and 8 external gates remain.

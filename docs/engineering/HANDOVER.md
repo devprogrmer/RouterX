@@ -1,7 +1,7 @@
-# Handover · main · F05
+# Handover · main · F06
 
-74 engineering tasks and 8 external gates remain. F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair.
+73 engineering tasks and 8 external gates remain. F05 verified at a6d6aea in Transport 50311927811. Scheduling requires an approved generation and protected delivery bindings.
 
-CheckPlan passed for 64 of 455 skills. Added TestScheduledChurn, native grant drain coverage, issuer quarantine and native route removal checks. Hosted evidence pending. Both SQL sources omitted by Graphify after retry. Reviewed the lease FK, migration and head columns directly. Review hosted Transport and register results. Confirm load ingestion, churn, admission pause, node restoration and route repair before acceptance.
+Job 155192127492 passed platform race cases for load-aware selection, quarantine, restoration and an active game grant across a deferred maintenance change. After release the route moved and the drained node was removed. The hosted lab verified both mTLS load reports, idempotent quarantine and 192 replies over three route repair cycles without interface replacement or a cross-pool route. Register 50311927779 and WireGuard interoperability 50311927740 passed. Assurance 50311927703 failed on three existing desktop findings. Android 50311927701 was in progress. CheckPlan and Verify passed for 64 of 455 skills named in the F05 receipt. Reviewed authorization, shared and exclusive PostgreSQL locks, telemetry bounds, capacity and namespace isolation. Graphify omitted SQL, reviewed migrations directly. This evidence does not establish physical ISP continuity. Check the F05 receipt register and Android 50311927701. F06 covers renewal, revocation, authority rotation and compromise recovery. Review its scope and skills before implementation.
 
 Preserve local governance, skill directories and lab/wireguard.sh. Graphify lacks the SQL parser. Review both platform migrations directly. Follow AGENTS.md and hosted-only qualification. SEC-2, signing, providers and field validation remain open.

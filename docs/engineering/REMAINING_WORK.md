@@ -11,7 +11,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
-| [Fabric and orchestration](#f) | 6 · M5F | 3 | 0 | 0 | 3 |
+| [Fabric and orchestration](#f) | 6 · M5F | 2 | 0 | 0 | 2 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **66** | **8** | **8** | **82** |
+| **Total** | | **65** | **8** | **8** | **81** |
 
-**Engineering requires 74 packages. Production requires those 74 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 73 packages. Production requires those 73 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -85,7 +85,7 @@ Directive §§10, 20–21 · 6 · M5F · M5F-01…07, M5-19…25 · L M
 | F02 | V | Automate discovery, capability advertisement and authenticated role assignment from enrolled identities. Demonstrate new nodes join without hand-editing every peer. |
 | F03 | V | Generate, validate, authorize, sign and distribute topology changes automatically. Prove fresh generation allocation, bounded retries, rollback, loop and split-brain rejection under partitions. |
 | F04 | V | Establish multiple simultaneous independent inter-node links with protocol negotiation across regions and multiple ingress and egress nodes. Verify capacity, tenant and route isolation. |
-| F05 | P | Use live health, load and capacity for scheduling. Prove automated quarantine, maintenance drain, session-safe removal, restoration and drift repair during churn. |
+| F05 | V | Use live health, load and capacity for scheduling. Prove automated quarantine, maintenance drain, session-safe removal, restoration and drift repair during churn. |
 | F06 | P | Complete identity renewal, immediate revocation, authority rotation and compromise recovery. Prove revoked nodes lose existing as well as future access within a documented bound. |
 | F07 | P | Implement controlled fleet update waves with health pauses, rollback and auditable operator recovery. Verify interrupted critical stages without duplicate ownership. |
 
@@ -419,3 +419,5 @@ F03 | 2026-12-18 | success | a94399048e1400d5034bec5cf4ba52c1071aa5e5 | transpor
 X01 | 2026-12-18 | failure | a94399048e1400d5034bec5cf4ba52c1071aa5e5 | assurance | 50305242988 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged.
 F04 | 2026-12-18 | success | 88130ebdc889809c0262d2e2fc7b2bc9e3cd5d5e | transport | 50308394962 | lab/managed.sh | Job 155180028623 passed six agents across two logical regions and two pools. Five negotiated WireGuard links carried 160 verified replies, then 96 on surviving paths after isolating one egress. Exact route counts and cross-pool denial passed. Go tests cover 16-peer capacity, overflow, signed approval and incompatible offers. No physical ISP claim.
 X01 | 2026-12-18 | failure | 88130ebdc889809c0262d2e2fc7b2bc9e3cd5d5e | assurance | 50308394891 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged.
+F05 | 2026-12-18 | success | a6d6aea3a3dbf619f5e09d332e32c5cbc9f4ec6c | transport | 50311927811 | control/internal/platform/scheduling_test.go | Job 155192127492 passed TestScheduledChurn and TestNativeAdmission with load hysteresis, capacity, stale quarantine, recovery, deferred maintenance, preserved bound grant and removal after release. Native mTLS load reports and three host-route repairs passed with 192 replies and preserved pool isolation. Opt-in at approved generations.
+X01 | 2026-12-18 | failure | a6d6aea3a3dbf619f5e09d332e32c5cbc9f4ec6c | assurance | 50311927703 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged.
