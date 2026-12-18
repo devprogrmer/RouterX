@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3A",
   "status": "in_progress",
-  "active_task": "M03",
+  "active_task": "M04",
   "branch": "main",
-  "current": "M02 verified at 6f2a885 in Transport 50376337442 and Gaming frame benchmark 50376337505. Recent QUIC quality, queue pressure and traffic class drive original packet shares and bounded repair rates in both directions.",
-  "next_action": "Review the M02 register on main before M03. M03 covers late packet ordering and repair deadlines. Keep the six user-facing optimization modes in M04. Physical ISP results and production rollout remain separate.",
-  "last_test": "Transport job 155416168163 passed 19 unit, three pressure and two forwarding tests plus strict Clippy. All 288 pressure cases respected the 35% prefix ceiling. Adaptive reconnect delivered 24/24 echoes and received authenticated load on both legs at inputs 0, 8 and 16. Nine paired benchmark comparisons passed. Windows service 50376337474 and register 50376337541 passed. SEC-2 remains open in 50376337464. Android 50376337508 passed. See the Desktop attempt history in TEST_RESULTS.md.",
+  "current": "M03 verified at 9fd8efd in Transport 50383270816. Both directions order packets across legs with a 32-packet cap and a 20 ms gap deadline. XOR groups expire at 100 ms.",
+  "next_action": "Review the M03 register on main before M04. M04 covers six user-facing scheduling policies, explicit bandwidth ceilings and single-path comparisons. Preserve the signed flow boundary and existing external gates.",
+  "last_test": "Transport job 155441467827 passed 27 unit, three pressure and two forwarding tests plus strict Clippy. The game received 13 unique packets in order, including one recovered shard. Two holes and one expired repair stayed skipped. All 120 permutations, exact timing boundaries, timer-only release, replay edges, slot reuse and sequence exhaustion passed. Windows service 50383270870, benchmark 50383270878 and register 50383270850 passed. SEC-2 remains open in 50383270799. Desktop 50383271002 passed checkout, packaging, qualification and offline readiness despite a Git connection timeout annotation. Android 50383270809 passed with a Gradle 8.11.1 advisory.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 69,
+  "engineering_remaining": 68,
   "external_remaining": 8
 }

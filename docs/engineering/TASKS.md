@@ -208,3 +208,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - 71 engineering tasks and 8 external gates remain after F07.
 - M01 verified at e7fa24c in Transport 50371281202. Two signed ingress paths use independent client sockets and share a stable game-facing exit. 70 engineering tasks and 8 external gates remain.
 - M02 verified at 6f2a885 in Transport 50376337442 and Gaming frame benchmark 50376337505. Recent QUIC quality, queue pressure and traffic class drive original packet shares and bounded repair rates in both directions. 69 engineering tasks and 8 external gates remain.
+- M03 verified at 9fd8efd in Transport 50383270816. Both directions order packets across legs with a 32-packet cap and a 20 ms gap deadline. XOR groups expire at 100 ms. 68 engineering tasks and 8 external gates remain.

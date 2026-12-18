@@ -33,9 +33,19 @@ Each direction uses its own unsigned 64-bit big-endian sequence followed by up t
 
 The [hosted fixture](../tests/forwarding/paired.rs) separates ingress namespaces and both sets of links. Physical carrier diversity, production credential distribution, device route binding and replacement of a failed exit remain separate qualifications.
 
+## Ordered multipath delivery
+
+The [client](../src/continuity.rs) and [relay](../src/multipath.rs) each keep one [delivery cursor](../src/order.rs) per flow direction. Both legs share it across retirement and rejoin. The cursor starts at zero. Replay checks reject duplicates and old sequence numbers before delivery. A packet below the cursor can never reopen a skipped gap, even if it is still within the replay window. Sequence exhaustion requires a fresh flow.
+
+An in-order payload goes straight to the game along with any contiguous successors. A packet beyond a gap can wait up to 20 ms from admission to the local ingress queue. A timer releases buffered data even during silence. At expiry the receiver skips missing positions through the highest expired sequence and drains contiguous successors. New packets cannot extend an earlier deadline. At 32 buffered payloads the lowest sequence is released early to keep the queue bounded. These are receiver scheduling limits. OS scheduling and socket delays can still affect wall-clock delivery.
+
+The same cursor orders replicated and adaptive data. For adaptive repair, the first admitted shard starts a separate 100 ms lifetime for its group. A repair must arrive before that lifetime ends and before delivery has advanced past the recovered sequence. A single XOR shard cannot fill two missing positions. Later originals can still complete the group within both limits. Replay and ordering state are volatile and scoped to the current flow.
+
+The [boundary tests](../src/order_tests.rs) use a controlled clock. The [forwarding test](../tests/forwarding/ordering.rs) observes the actual game socket with two authenticated legs, including quiet intervals, duplicate parity and late originals.
+
 ## Adaptive datagram profile
 
-Only an adaptive grant negotiates `routerx/adaptive/1`. The top bit of the 64-bit sequence identifies XOR parity over an aligned group of four. Parity covers the big-endian lengths and zero-padded data. The payload maximum is 1,148 bytes. Originals pass immediately through the replay window. The decoder keeps 32 blocks and expires incomplete repair groups after 100 ms.
+Only an adaptive grant negotiates `routerx/adaptive/1`. The top bit of the 64-bit sequence identifies XOR parity over an aligned group of four. Parity covers the big-endian lengths and zero-padded data. The payload maximum is 1,148 bytes. The decoder retains 32 repair blocks. Original and recovered shards carry their sequence into ordered delivery. The low-level framing benchmark exercises the decoder separately from the delivery queue.
 
 ### Path selection
 
