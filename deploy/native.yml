@@ -158,6 +158,15 @@
         - {path: /etc/routerx/release.pub, pin: "{{ rx_key_sha256 }}"}
       register: target_pin
       failed_when: not target_pin.stat.isreg or target_pin.stat.checksum != item.pin or target_pin.stat.uid != 0
+    - name: Check pre-existing role before ending a fleet staging pass
+      when: rx_fleet_stage_only | default(false) | bool
+      block:
+        - name: Verify the staged role against current credentials without activation
+          ansible.builtin.command:
+            argv: ["{{ stage }}/routerx-install", dry-run, "{{ rx_role }}", "{{ stage }}", "{{ rx_revision }}"]
+          changed_when: false
+        - name: Leave activation to the fleet controller
+          ansible.builtin.meta: end_host
     - name: Install initial credentials without overwriting existing material
       ansible.builtin.copy:
         src: "{{ rx_identity }}/{{ rx_role }}/{{ item }}"

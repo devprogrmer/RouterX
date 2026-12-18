@@ -109,6 +109,9 @@ func ctl(args ...string) error {
 }
 
 func run(args []string) error {
+	if len(args) > 0 && args[0] == "fleet" {
+		return runFleet(args[1:])
+	}
 	if len(args) < 2 || roles[args[1]] == nil {
 		return errors.New("expected install|provision|dry-run|verify-backup|recover|uninstall control|relay|platform|node-agent [bundle revision]")
 	}
@@ -131,7 +134,7 @@ func run(args []string) error {
 	}
 	recoverOnly := args[0] == "recover" && len(args) == 2
 	managed:=args[0]=="provision" && role=="platform"
- if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly && args[0] != "publish" && args[0] != "receive" {
+ if args[0] != "install" && args[0] != "uninstall" && !managed && !recoverOnly && args[0] != "publish" && args[0] != "receive" && args[0] != "fleet-target" {
 		return errors.New("unknown action")
 	}
 	lock, err := os.OpenFile("/run/routerx-install.lock", os.O_CREATE|os.O_RDWR, 0600)
@@ -142,6 +145,14 @@ func run(args []string) error {
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
+	if args[0] == "fleet-target" {
+		return fleetTarget(args, base)
+	}
+	return runLocked(args, role, base, service, unitPath, managed, recoverOnly)
+}
+
+// Keep the installer lock across fleet preconditions, recovery and activation.
+func runLocked(args []string, role, base, service, unitPath string, managed, recoverOnly bool) error {
 	if args[0] == "receive" {
 		if role!="relay" || len(args)!=2 || !trustedDirectory(config+"/relay",0700){return errors.New("expected receive relay")}
 		if _,e:=os.Lstat(base+pendingName);!errors.Is(e,os.ErrNotExist){return errors.New("recover pending activation first")}

@@ -129,6 +129,7 @@ run_installer install control "$work/upgrade" "$next"
 sync_node
 run_installer install relay "$work/good" "$GITHUB_SHA"
 sudo ss -lun | grep -F '127.0.0.1:39501'
+source lab/fleet.sh
 run_installer uninstall relay
 run_installer uninstall control
 for role in relay control; do

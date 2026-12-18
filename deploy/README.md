@@ -119,3 +119,19 @@ Enable rx_admission and rx_delivery on the platform and provision the protected 
 - delivery.peer holds the enrolled device certificate digest in lowercase hex. delivery.transport matches the signed catalog transport.
 
 Run the same native playbook after approving both roles. The installer verifies the supervisor and relay against the signed bundle. The unprivileged service polls every three seconds after each request. An active unit with no game socket is expected before admission. Confirm an actual game exchange after checkout. The grant lives under /run/routerx-relay and is discarded on withdrawal. Keep the loopback binding behind the managed network ingress. Retain the offline mode for separately provisioned relays. Never copy a grant manually into a supervised role.
+
+## Controlled upgrades of installed services
+
+Use one protected management host and one writer per service. Keep the same independently pinned, fleet-capable installer at /usr/local/sbin/routerx-install on each machine. Use unique SSH aliases in root-owned configuration, pinned host keys and a restricted deployment identity authorized only for the approved target operations. Reserve "local" for the management host. Never supply SSH arguments, credentials or URLs in a plan.
+
+1. Prestage both signed bundles with the existing native playbook and rx_fleet_stage_only=true. Keep /var/lib/routerx-deploy/<revision> private and retain both revisions until rollback closes. Check database backups and schema compatibility separately. A rollback restores executables and service units. It cannot undo data migrations.
+2. Place the identical private plan at /var/lib/routerx-fleet/plan.json on the manager and /etc/routerx/<role>/fleet.json at each target. Write each local alias to fleet.host alongside fleet.json. Use root ownership, directories 0700 and files 0600. Protect these files and the journal from service users. No inventory belongs in Git.
+3. Use compact JSON in exactly this field order, replacing the version placeholders with the current symlink value and the independently approved candidate version. Each value is the 40-character lowercase Git revision, a hyphen and the 64-character lowercase SHA-256 of that role binary. Use distinct revisions. Start with one canary, then at most 32 members per wave, 32 waves and 256 unique host and role pairs in total.
+
+```json
+{"Epoch":1,"Waves":[[{"Host":"canary","Role":"control","From":"OLD","To":"NEW"}],[{"Host":"edge","Role":"relay","From":"OLD","To":"NEW"}]]}
+```
+
+4. Approve the SHA-256 of the exact file bytes including any final newline. Run routerx-install fleet advance HASH 1 as root. Inspect routerx-install fleet status HASH 1 and independent end-to-end traffic and error metrics before explicitly advancing each subsequent wave by number. Automated checks cover staged signatures, service unit, process identity and readiness. Control requires a TCP connection, platform uses HTTPS and enrolled agents check identity. A healthy relay process alone cannot prove game delivery.
+5. On a pause or interruption inspect state.json and the failed service journal. Resolve the cause and use fleet resume HASH WAVE for the current forward wave, or fleet rollback HASH WAVE to restore all attempted members in reverse order. Repeat rollback if interrupted. An uncertain target is reconciled under its installer lock. Never delete a fence, use concurrent manual installs, edit a journal or skip a failed member. The status log records operator UID hints, timestamps and zero-based plan indices. Correlate with independent sudo logs for attribution.
+6. Retain the approved plan with the terminal audit record. Use a strictly higher epoch only after completion or reversion. Back up the private journal and fence state before moving management ownership. Fence the original writer first. Never run two independent managers.
