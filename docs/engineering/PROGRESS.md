@@ -113,3 +113,4 @@
 - C03 · Healthy Doze passed in 50179409752. Verify suspend-aware client expiration and four additional authenticated disconnects. 84 engineering tasks and 8 external gates remain.
 - C02 · Recovery detected in 91 ms. Original stream deadline missed during the unpaced follow-up. Restore the original cadence, drain each pair, and exercise C04 before the two path trials. 84 engineering tasks and 8 external gates remain.
 - 2026-12-18 · C03 mobile grant expiry passed. C02 and C04 remain under hosted qualification. 84 engineering tasks and 8 external gates remain.
+- C02 requalified on 7addf0f, Transport 50194167427. Updated structural evidence receipt included. 83 engineering tasks and 8 external gates remain.

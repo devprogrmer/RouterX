@@ -38,7 +38,30 @@ async fn probe(link: &Connection, tag: u8) -> Result<()> {
 
 // Bound both the run duration and the number of submitted game packets.
 // The first flow offers twelve times the traffic of each other flow.
-async fn measure(id: u8, link: Connection) -> Result<usize> {
+struct Delivery {
+    flow: usize,
+    count: usize,
+    last_quarter: usize,
+}
+
+// Only compare identical offered loads. The saturated producer is measured
+// separately so excessive demand cannot make the peers look more equitable.
+fn fairness(counts: &[usize]) -> f64 {
+    let sum = counts.iter().sum::<usize>() as f64;
+    let squares = counts.iter().map(|&v| (v as f64).powi(2)).sum::<f64>();
+    if squares == 0.0 {return 0.0}
+    sum * sum / (counts.len() as f64 * squares)
+}
+
+#[test]
+fn fairness_distinguishes_silence_from_equal_delivery() {
+    assert_eq!(fairness(&[0,0,0]),0.0);
+    assert_eq!(fairness(&[100,100,100]),1.0);
+    assert!(fairness(&[0,100,100])<0.7);
+    assert!(fairness(&[143,145,141])>0.99);
+}
+
+async fn measure(id: u8, link: Connection) -> Result<Delivery> {
     let burst = if id==0 {12} else {1};
     let total = ROUNDS*burst;
     let mut arrivals=vec![None;total];
@@ -73,6 +96,12 @@ async fn measure(id: u8, link: Connection) -> Result<usize> {
         }
     }
     assert_eq!(sent,total);
+    // Measure the tail of the submission sequence. A delayed packet from
+    // the slow phase cannot count as a successful post-recovery write.
+    let last_quarter=arrivals[total*3/4..].iter().flatten().count();
+    let variation:Vec<_>=arrivals.windows(2).filter_map(|pair| {
+        Some(pair[0]?.abs_diff(pair[1]?))
+    }).collect();
     let mut delays:Vec<_>=arrivals.into_iter().flatten().collect();
     delays.sort_unstable();
     let count=delays.len();
@@ -81,7 +110,11 @@ async fn measure(id: u8, link: Connection) -> Result<usize> {
     let bps=(count*SIZE*8) as f64/start.elapsed().as_secs_f64();
     println!("competing flow={id} sent={total} received={count} lost={} payload_bps={bps:.0} p50_us={} p95_us={} p99_us={} congestion_events={}",
         total-count,percentile(50),percentile(95),percentile(99),link.stats().path.congestion_events);
-    Ok(count)
+    if !variation.is_empty() {
+        println!("flow={id} consecutive_pairs={} mean_adjacent_rtt_delta_us={} late_submissions_delivered={last_quarter}",
+            variation.len(),variation.iter().sum::<u128>()/variation.len() as u128);
+    }
+    Ok(Delivery {flow:usize::from(id),count,last_quarter})
 }
 
 pub(super) async fn competing(root: &Path) -> Result<()> {
@@ -113,7 +146,21 @@ pub(super) async fn competing(root: &Path) -> Result<()> {
     }
     tokio::time::sleep(Duration::from_millis(400)).await;
     shape("15mbit")?;
-    while let Some(result)=tasks.join_next().await {result??;}
+    let mut delivered=[0;FLOWS];
+    let mut recovered=[0;FLOWS];
+    while let Some(result)=tasks.join_next().await {
+        let report=result??;
+        delivered[report.flow]=report.count;
+        recovered[report.flow]=report.last_quarter;
+    }
+    let score=fairness(&delivered[1..]);
+    println!("competing received={delivered:?} final_quarter={recovered:?} equal_load_jain={score:.4}");
+    assert!(score>=0.95, "uneven service among equal demands");
+    for i in 1..FLOWS {
+        assert!(delivered[i]>=ROUNDS/2, "insufficient quiet flow delivery {i}");
+        assert!(recovered[i]>=ROUNDS/8, "quiet flow did not recover {i}");
+    }
+    assert!(recovered[0]>=ROUNDS/4, "busy flow did not recover");
     let peak=peak_kib()?;
     assert!(peak<131072,"relay peak exceeded 128 MiB");
     let (_,last)=slots.last().unwrap();
@@ -122,7 +169,8 @@ pub(super) async fn competing(root: &Path) -> Result<()> {
     tokio::time::sleep(Duration::from_millis(200)).await;
     let (_endpoint,new)=dial().await?;
     probe(&new,7).await?;
-    for (_,link) in &slots[..FLOWS] {probe(link,8).await?}
+    // Check every original surviving connection, including the idle ones.
+    for (i,(_,link)) in slots[..63].iter().enumerate() {probe(link,8+i as u8).await?}
     echo.abort();
     assert!(echo.await.unwrap_err().is_cancelled());
     assert!(Command::new("sudo").args(["-n","ip","netns","exec","rxrelay","tc",

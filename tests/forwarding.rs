@@ -89,6 +89,9 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
     let mut latency = vec![];
     let mut source = None;
     for n in [0, 1, 1150].into_iter().chain(2..99) {
+        // Force one key phase transition after a confirmed round trip.
+        // All later datagrams must retain the same game socket.
+        if n==48 {c.force_key_update();}
         let bytes = vec![n as u8; n];
         let start = Instant::now();
         c.send_datagram(bytes.clone().into())?;
@@ -202,15 +205,34 @@ async fn exercise(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Result
     let mut greeting=[0;7];
     recv.read_exact(&mut greeting).await?;
     assert_eq!(&greeting,b"welcome");
+    link.force_key_update();
     send.write_all(&[1,0,255]).await?;
     send.finish()?;
     let mut reply=Vec::new();
     game.read_to_end(&mut reply).await?;
     assert_eq!(reply,[1,0,255]);
+    game.write_all(b"after-fin").await?;
     game.shutdown().await?;
-    assert!(recv.read_to_end(1).await?.is_empty());
+    assert_eq!(recv.read_to_end(9).await?,b"after-fin");
+    let (_aborted,session)=tunnel::connect_open(addr,name,&client).await?;
+    let (mut uplink,_downlink)=tunnel::open_game_stream(&session).await?;
+    uplink.write_all(b"X").await?;
+    let (mut abandoned,_)=listener.accept().await?;
+    assert_eq!(abandoned.read_u8().await?,b'X');
+    session.close(1u8.into(),b"abandoned");
+    assert_origin_closed(&mut abandoned).await?;
+    println!("{addr}: QUIC live key updates, stable UDP mapping, return data after FIN and abort cleanup passed");
     println!("{addr}: TCP server greeting, half-close, invalid command and UDP separation verified");
     Ok(())
+}
+
+async fn assert_origin_closed(origin:&mut tokio::net::TcpStream) -> Result<()> {
+    match timeout(Duration::from_secs(2),origin.read(&mut [0u8;1])).await? {
+        Ok(0)=>Ok(()),
+        Err(e) if e.kind()==std::io::ErrorKind::ConnectionReset=>Ok(()),
+        Err(e)=>Err(e.into()),
+        Ok(_)=>Err("unexpected data after session abort".into()),
+    }
 }
 
 #[tokio::test]
@@ -467,13 +489,32 @@ async fn tls_fallback(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Re
             .is_err()
     );
     let mut player = stream::connect(addr, name, &root.join("client")).await?;
-    player.write_all(b"gameplay").await?;
-    player.shutdown().await?;
+    player.write_all(b"game").await?;
+    player.flush().await?;
     let (mut game, from) = listener.accept().await?;
     if host.is_ipv6() {
         println!("TLS terminated with independent game MSS {}",game_mss(&listener)?);
     }
     assert_eq!(from.ip(), addr.ip());
+    let mut prefix=[0;4];
+    game.read_exact(&mut prefix).await?;
+    assert_eq!(&prefix,b"game");
+    game.write_all(b"ack").await?;
+    let mut ack=[0;3];
+    player.read_exact(&mut ack).await?;
+    assert_eq!(&ack,b"ack");
+    player.get_mut().1.refresh_traffic_keys()?;
+    player.write_all(b"play").await?;
+    player.flush().await?;
+    // Let the server's KeyUpdate and application reply reach the client
+    // before close_notify. A successful call alone would not prove delivery.
+    game.read_exact(&mut prefix).await?;
+    assert_eq!(&prefix,b"play");
+    game.write_all(b"new").await?;
+    player.read_exact(&mut ack).await?;
+    assert_eq!(&ack,b"new");
+    player.write_all(b"gameplay").await?;
+    player.shutdown().await?;
     let mut data = Vec::new();
     game.read_to_end(&mut data).await?;
     assert_eq!(data, b"gameplay");
@@ -482,6 +523,14 @@ async fn tls_fallback(root: &Path, host: SocketAddr, mut addr: SocketAddr) -> Re
     let mut answer = Vec::new();
     player.read_to_end(&mut answer).await?;
     assert_eq!(answer, b"confirmed");
+    let mut abrupt=stream::connect(addr,name,&root.join("client")).await?;
+    abrupt.write_all(b"X").await?;
+    abrupt.flush().await?;
+    let (mut abandoned,_)=listener.accept().await?;
+    assert_eq!(abandoned.read_u8().await?,b'X');
+    drop(abrupt);
+    assert_origin_closed(&mut abandoned).await?;
+    println!("{addr}: TLS 1.3 key refresh, bidirectional delivery, half-close and abrupt disconnect passed");
     println!("TLS TCP fallback {addr} half-close and negative authorization passed");
     Ok(())
 }

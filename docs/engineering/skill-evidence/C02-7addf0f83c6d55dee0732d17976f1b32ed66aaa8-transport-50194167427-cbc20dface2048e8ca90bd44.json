@@ -1,0 +1,256 @@
+{
+    "version":  1,
+    "task_id":  "C02",
+    "revision":  "7addf0f83c6d55dee0732d17976f1b32ed66aaa8",
+    "gate_revision":  "7addf0f83c6d55dee0732d17976f1b32ed66aaa8",
+    "suite":  "transport",
+    "run_id":  "50194167427",
+    "test_path":  "tests/forwarding.rs",
+    "gate":  "PASS_STRUCTURAL",
+    "catalog_fingerprint":  "b7905345a5d3ba2b6bbe92aba3cfe316a429ea8ce9d8394fc00db4f5ec0c5abc",
+    "plan_sha256":  "121292187339faf914e9925f3ee678cd82e70a1fe96f4a5aa0c1562a0d08f24f",
+    "catalog_count":  448,
+    "selected_count":  34,
+    "excluded_count":  414,
+    "unavailable_count":  0,
+    "selected":  [
+                     {
+                         "name":  "linux-network-admin",
+                         "id_sha256":  "14103f9d567ce02c5edcb9622fac93250839467b7860fd16b35792d69d952583",
+                         "skill_sha256":  "68a0bf4e2a93968a9d5ed94a606a73eb9a66f2b97c84794c9c333875bac61b4b",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-project-memory",
+                         "id_sha256":  "16ec122f1316a892a74680a58b860869a07ec6253bc7889282ab8b05325c1df2",
+                         "skill_sha256":  "12a8258bd17b8a4d228aff775548643989aba2d9d7a0f39c2de34556c18584a5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-packet-analysis",
+                         "id_sha256":  "1b1f29696cd7424bc1783b67b5c47365f3d552bab9d9ae833d1d3ddfaee7c53c",
+                         "skill_sha256":  "e71be8cc77328df990def8dbfc4b88e02a234f6002feddb4b503e5be96bfc348",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-release-engineering",
+                         "id_sha256":  "1fa87db62be0ca44d887262aa4cb72a10ad6b6686975d01f17cd016b0d2255fa",
+                         "skill_sha256":  "a2aeb9d0ef575e5ee4453d68c80b24e1b216757bd96ac5eb6534c9a302d9c409",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "git-workflow-and-versioning",
+                         "id_sha256":  "2119a64c9a9470c7012e30eaef5413947130afb85cb8418c80527d757db0bb97",
+                         "skill_sha256":  "eda099c54b9fd33ae280b315dba346d6ef56f3cba93f5f1940b71888ef794dd1",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-protocol-engine",
+                         "id_sha256":  "281214afc7713e4269ee0a8973e93dec91e05fdd255d0d6f24e5789256384f86",
+                         "skill_sha256":  "42c20a368fc72da765dfcbe17926b7abe0339024c2b6afbe22258387f1c7ed40",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-cross-platform-testing",
+                         "id_sha256":  "294e272031690b76215197a3386513cac48093abe9bd49f5a3818ea2940ae292",
+                         "skill_sha256":  "057b8eb8083a593d1c0b79b0a6b171ffa27b0c8497025dbb04d8813b4ad1f022",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-tunnel-fabric",
+                         "id_sha256":  "2c16397cbf723f505d36657c6d748858fc99c361208b551e5343d688da74bae3",
+                         "skill_sha256":  "04608be1bb1593ac54f12b9ee66a7e13091d038f9bf493f229c6453a5ede17de",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-quic-engineering",
+                         "id_sha256":  "36ea094a64d85a0f294d24beec0711f209152944e9571932d61db7e0cc0fb8ba",
+                         "skill_sha256":  "ef7b5da0899599987f4c34189685e5610ba9f7523f0d93494f18cdffbee094c5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-testing",
+                         "id_sha256":  "49eacac82eeefed5218b8526739569ab7bc8dee78cd2b2189b8893e241d44235",
+                         "skill_sha256":  "1a4f966dcfe16699f0fc37a530c85403efd009a017153ae971f2df84c90eaecd",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "golang-context",
+                         "id_sha256":  "5dd309760eddb72e928b03611c0893fc00f54fc0bce8999c9ea5917bf8124c49",
+                         "skill_sha256":  "2f9d09a4b5847cba9f491fd06709de8720954ad3a914884a4226d77706e46bb3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "graphify",
+                         "id_sha256":  "66258a35d55546e06e6e2b9af95eacba79200e7b3b008805263d5033b3dde6bf",
+                         "skill_sha256":  "522a9ccb66e0a920b8c65c478734a43a2e568fce054e43d0d9c7e57e9805dabf",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "golang-error-handling",
+                         "id_sha256":  "6700665bcc3c94e6953d99ac3772d990b4f9b5726ab271b4be9a950d77b49d51",
+                         "skill_sha256":  "51681cbc09e5e13670c864d7ff139ea1778e58cae8847d2558ef085d233f6f94",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-graphify",
+                         "id_sha256":  "6d7c2a32dd15c34ee041f8aba52a74b15bfff7992a4da1de0e6d7c52f1591c7e",
+                         "skill_sha256":  "6dfbe259c57cab587f3a58ef825fbe75631f14f0871f1e88ec8b985b39c562c4",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-progress-tracking",
+                         "id_sha256":  "853bad56195ccb78db5933f89670c7d3907969d6180ccc172f78513c34531d68",
+                         "skill_sha256":  "8572f6a54440da33e37540b9e635f4cc1c54fc2a52c11b4c6b3fe5485729a8ff",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-async",
+                         "id_sha256":  "8926e0a769017e9ff80d3581f9bc2331cde4a84df7819423c2e1d8d62dc31732",
+                         "skill_sha256":  "4f592d78c4cccd694f67f6d38ea4149544508afb0b91a17d6041691820c0deaf",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "golang-security",
+                         "id_sha256":  "8d312ed2a976825b0eb706c2eac75db08c454a8fa3e80d633382ad18cc553eb0",
+                         "skill_sha256":  "1cba87ba0e21d4dab2e74465f851c1f72c96ab6ee79d7e7e1c5eac98e61e23ac",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-skill-security",
+                         "id_sha256":  "90a5b386f80661bf24d851c51850fe8365ce8493f3db9f2ceb9a896afdc3576f",
+                         "skill_sha256":  "4c9d829a1498ff7e57c19a9c5986fe548c9c53c18957f69f574b6d89b98b4c1e",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-network-leak-prevention",
+                         "id_sha256":  "91e2f77efe942ae6feefc973ce2251f902aeeb013784b22f85f67fe099cb6ff0",
+                         "skill_sha256":  "b0e3e278e6db87505fbb81450a2c0334a67836a43a221e43c87a5e6cc57ba8b8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-security",
+                         "id_sha256":  "96be3b53ea64c18504497257e15b5a1a5acee8c9d8e31916a03f7a0618384182",
+                         "skill_sha256":  "6ed8033eae6e0a6ee66f999709fbe432d70c4dc1062fc06ac150b28f5c9599c0",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "golang-concurrency",
+                         "id_sha256":  "99af4fb5a9cf81234d0451a936e44885de7f609a05c158c5b72128d3f7b72164",
+                         "skill_sha256":  "0b75c0d3c5958575b9a6a736371c12d8f1d2691dc58949b72edaedfa62d6b7eb",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-error-handling",
+                         "id_sha256":  "a740f18ca0687e233447c00d7ffd9214c739c4ad1019413639af3b5c3d47fadf",
+                         "skill_sha256":  "2de8f8342b0f0833fb35cf3e8056368b0f03d3b1bfac53dcc6277e4af4653302",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-protocol-interoperability",
+                         "id_sha256":  "afa1b2b641d73dedec8e6800077ef9139b30585c790e307682d630fae1559558",
+                         "skill_sha256":  "a21bd7eb55cf7b8a2b327a03733bdc3da2d6d2454fdfdb3b8187c3f18ba07cf8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "bash-defensive-patterns",
+                         "id_sha256":  "b258509ccc1c275507b96dea78cc35762a1d2ddba67d4f5696e9e54c889e6576",
+                         "skill_sha256":  "01ca58e501ed4c63de80cf9e33bb75ea00a0a8f903614bf8c9ae26c2f52d3914",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "network-troubleshooting",
+                         "id_sha256":  "b79c911578275c449231e0353000622d037417326e341d3121c9e21f5c344fb6",
+                         "skill_sha256":  "3d6576da825bab68550deb92dd55c68d30d706924baa1e4e7194724a78a1b62b",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "golang-testing",
+                         "id_sha256":  "bdcd3fa6cbdd2b9eb4450929ad67fa415a8b41cd1d1b7137c2a1bffa28c0e0ca",
+                         "skill_sha256":  "effed0abbfc48deaaa3d4f51af84fbc403f2b5b03e8c7c1a749a4222fb465817",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-autonomous-workflow",
+                         "id_sha256":  "c40f06cade6dbff7ad4086d00254b151aa5470981a55d53fecc1100a20fee6ce",
+                         "skill_sha256":  "b5bf6286a36bccddc18d46357f293fa08947b67d3a97ac4f539f7dddc4460c07",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-checkpoint",
+                         "id_sha256":  "ca48ff3c9eec3e9985165ee530af3e964b64c92330daf2e413512931b1a64763",
+                         "skill_sha256":  "4a5d64a3b7c9228fd220127b3f1bcc22839426099a7b85466ac7616f2daf837f",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-skill-enforcement",
+                         "id_sha256":  "d3232813e720ed73aed12e3f34cc64d98f5893bc9d3c81bc3e7fe78bf098c2eb",
+                         "skill_sha256":  "d3f8174ab99da582995dbc45b29b6428c40c46c322b094de4e8c012dedb3db9e",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-release-regression",
+                         "id_sha256":  "d7798aa317afc86521644111f824e98e2fa879c33c460f3010f92209d06c05f1",
+                         "skill_sha256":  "8f7146ae85cb0236ca2f321523eca5b78ac129b7f962164f3e66a379af496368",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-network-testing",
+                         "id_sha256":  "dd8cf87c18cde04ad22301e4a9f339c25154014d2ca64cf6dfa50196a0c8943d",
+                         "skill_sha256":  "3c736420a6ca9c456d6dc0eb8453197e5599baf4ee1e91cba685015175f05be3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "debugging-strategies",
+                         "id_sha256":  "de102ad3512c6a354b14b781e74842bd1ecda2fdc8ea05c1539df8b946ddf0d1",
+                         "skill_sha256":  "932c0f92076f0ac38d49ac7a9c9cf254039c6993195d7fa4ae054e7da7c6d7ae",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-networking",
+                         "id_sha256":  "e5a3d2fb708031e9e18c66706e76dc095f49d050770d53906cf8c3511ae80efd",
+                         "skill_sha256":  "888bade8348934c5ffebd09fb4eb0241ab620c0a6d6563a37141e21863d375e3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "github-actions-templates",
+                         "id_sha256":  "eea862ef6f00b2b06e8dc671c505f3f90a40c242f6c386439c49bad0be57d10e",
+                         "skill_sha256":  "342fa23b58b7c34ddaf8244e9b67d49e0752554b006a1fe02eadfd0f4745e4bc",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     }
+                 ]
+}
