@@ -4,7 +4,7 @@
 
 Issue only after device and entitlement authorization. The current lab injects fixture identities. The signed catalog uses compact Go struct JSON in declared field order, followed by a raw Ed25519 signature over ASCII routerx/catalog/1, one NUL byte, then JSON. One exact game, region, application digest, traffic category and transport must match. Allow gameplay, authentication, matchmaking and voice only. No wildcards or updates.
 
-The issuer signs the raw 32-byte SHA256 of the client DER leaf followed by ASCII routerx/game/1, a space, mode (tcp, udp or redundant), a space, numeric socket address, a space and decimal expiry in Unix seconds. Append the 64-byte signature. No newline. Authority is a separate trusted raw Ed25519 public key. Go clamps TTL to five minutes and catalog expiry. Rust independently caps remaining lifetime to one hour. All credentials are runtime inputs. Use independent roots for server and client authentication.
+The issuer signs the raw 32-byte SHA256 of the client DER leaf followed by ASCII routerx/game/1, a space, mode (tcp, tls, udp, dtls, redundant or adaptive for a game catalog grant), a space, numeric socket address, a space and decimal expiry in Unix seconds. Append the 64-byte signature. No newline. Authority is a separate trusted raw Ed25519 public key. Go clamps TTL to five minutes and catalog expiry. Rust independently caps remaining lifetime to one hour. All credentials are runtime inputs. Use independent roots for server and client authentication.
 
 QUIC ALPN routerx/1 carries either one bidi stream with half-close or datagrams up to 1150 payload bytes. Redundant mode dedicates one grant and process to one UDP flow with up to two authenticated legs. Prefix each redundant payload with a big-endian unsigned 64-bit sequence per direction, starting at zero. Drop previously seen and >127 behind high-water. New flow requires a new grant. No duplicate identity continuity across process restarts. Fixed redundancy may double traffic, unsuitable as default. The binary lab uses synthetic profiles and isolated documentation ranges.
 
@@ -79,11 +79,12 @@ Include the prior snapshot as the final argument to plan when continuing an assi
 
 ## Transport eligibility contract 1
 
-Before reserving an account seat the platform checks the selected game mode against an optional authenticated offer. Admission accepts Capabilities (up to 16 unique profile strings of at most 48 bytes each) and MinimumTransportVersion (unsigned 16-bit). No list or a null list with a zero floor preserves the original exact-mode v1 call. An empty list explicitly rejects every profile. A nonzero floor requires an offer. There is no automatic downgrade or substitution of TCP for UDP.
+Before reserving an account seat the platform checks the selected game mode against an optional authenticated offer. Admission accepts Capabilities (up to 16 unique profile strings of at most 48 bytes each) and MinimumTransportVersion (unsigned 16-bit). For legacy modes, a missing or null list with a zero floor preserves the original exact-mode v1 call. The [native UDP profile](../transports/dtls/README.md) always requires an explicit dtls13-datagram/1 offer and a version floor of 1. The issuer, delivery verifier and worker distinguish dtls from udp. Neither may renew or substitute for the other. An empty list explicitly rejects every profile. A nonzero floor requires an offer. There is no automatic downgrade or substitution of TCP for UDP.
 
 | Signed mode | Required profile | Meaning |
 |---|---|---|
 | udp | quic-datagram/1 | One approved datagram binding |
+| dtls | dtls13-datagram/1 | One mutually authenticated DTLS 1.3 association with a separate signed proof |
 | tcp | quic-stream/1 | Stream relay, separate explicit-open negotiation where supported |
 | tls | tls-stream/1 | Authorized TCP over mutual TLS |
 | adaptive | adaptive-datagram/1 | Adaptive protected datagrams |

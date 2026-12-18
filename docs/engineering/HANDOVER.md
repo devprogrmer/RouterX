@@ -1,7 +1,7 @@
 # Handover · main · T02
 
-Engineering active. 79 engineering tasks and 8 external gates remain. C01 verified for configured game paths. Native DTLS and Windows rollback diagnostics awaiting hosted qualification.
+Engineering active. 79 engineering tasks and 8 external gates remain. Native UDP subjob passed. Updated the missing Dtls kind in the implementation and protocol contracts.
 
-Check translated ports, distinct grant modes, native binary and all rollback cycles before acceptance.
+Review full hosted Transport and client results, verify the register and retain the desktop security gate.
 
-Windows 50219801965, Android 50218371418 and Linux 50218371300 passed. Desktop 50219801905 and assurance 50219802036 failed. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
+Register 50296901366 and assurance 50296901372 failed on 5f2d7a2. No new transport acceptance yet. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.

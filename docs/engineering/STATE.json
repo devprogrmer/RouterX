@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "T02",
   "branch": "main",
-  "current": "C01 verified for configured game paths. Native DTLS and Windows rollback diagnostics awaiting hosted qualification.",
-  "next_action": "Check translated ports, distinct grant modes, native binary and all rollback cycles before acceptance.",
-  "last_test": "Windows 50219801965, Android 50218371418 and Linux 50218371300 passed. Desktop 50219801905 and assurance 50219802036 failed.",
+  "current": "Native UDP subjob passed. Updated the missing Dtls kind in the implementation and protocol contracts.",
+  "next_action": "Review full hosted Transport and client results, verify the register and retain the desktop security gate.",
+  "last_test": "Register 50296901366 and assurance 50296901372 failed on 5f2d7a2. No new transport acceptance yet.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

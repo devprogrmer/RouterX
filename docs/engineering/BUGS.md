@@ -77,3 +77,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - T02 · 50218824550 failure while observing negative case. Peer socket error raced grant validation. Assert the verifier result and origin silence independently.
 - C01 · Exit release verified on 546f0a4 in 50219801965 and Android at 6300610 in 50218371418. Initial UDP closure observation shortcomings and missing bounded Windows drain resolved for these cases.
 - W06 · Desktop 50219801905 at 546f0a4 failed first rollback verification with installed image digest mismatch. Need file-specific evidence and a complete hosted rollback, upgrade and repair run.
+- T02 · Register 50296901366 identified Dtls contract drift. Corrected both tracked profiles and the kind inventory. Await hosted rerun.
