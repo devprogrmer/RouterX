@@ -1,4 +1,6 @@
 mod ports;
+#[path = "ports/direct.rs"]
+mod direct;
 use ring::{
     rand::SystemRandom,
     signature::{Ed25519KeyPair, KeyPair},
@@ -11,6 +13,10 @@ fn main() {
         std::thread::sleep(std::time::Duration::from_secs(90));
         return;
     };
+    if arg=="direct" {
+        direct::other();
+        return;
+    }
     if arg == "probe" {
         use std::net::{SocketAddr, TcpStream, UdpSocket};
         let addr: SocketAddr = env::args().nth(2).unwrap().parse().unwrap();
@@ -240,6 +246,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let mut buffer = [0; 512];
             if parallel && mode=="udp" {
                 let destination=UdpSocket::bind(game).await.unwrap();
+                // Try the private port before saturation too. A full table
+                // must not mask a missing image filter.
+                direct::udp(dir, &destination).await;
+                assert!(timeout(Duration::from_millis(400),destination.recv_from(&mut buffer)).await.is_err());
                 let mut sockets=Vec::new();
                 for _ in 0..5{
                     let socket=UdpSocket::bind(format!("{host}:0")).await.unwrap();
@@ -262,6 +272,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                         batch.push((id,peer));
                     }
                     if round==0{
+                        direct::udp(dir, &destination).await;
                         sockets[4].send(b"excess").await.unwrap();
                         assert!(timeout(Duration::from_millis(400),destination.recv_from(&mut buffer)).await.is_err());
                     }
@@ -273,6 +284,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                         assert_eq!(&buffer[..n],&[round,id as u8]);
                     }
                 }
+                assert_eq!(attempts.load(Ordering::Relaxed),4);
                 println!("40 UDP echoes on four distinct stable mappings, excess source denied");
             } else if parallel {
                 let destination=TcpListener::bind(game).await.unwrap();
@@ -291,6 +303,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     assert_eq!(data.len(),1);
                     origins.push((origin,data[0]));
                 }
+                direct::tcp(dir, &destination).await;
                 let mut excess=TcpStream::connect(&local).await.unwrap();
                 let _=excess.write_all(b"excess").await;
                 assert!(timeout(Duration::from_millis(400),destination.accept()).await.is_err());
