@@ -45,10 +45,10 @@ func main(){
  write("pair.json",must(json.Marshal(request)))
  write("ephemeral.seed",priv.Seed())
  snapshot:=must(fabric.BuildPairs(request,priv,time.Now()))
- if v6{
+ if v6 || (len(os.Args)==3 && os.Args[2]=="standalone"){
   for _,m:=range request.Members{
    plan:=must(fabric.Reconcile(pub,snapshot,m.Node.ID,m.Node.PublicKey,fabric.Fence{},nil,time.Now()))
-   if !plan.WireIPv6 || len(plan.Wire)==0{panic("missing IPv6 link")}
+   if plan.WireIPv6!=v6 || len(plan.Wire)==0{panic("missing signed link")}
    write(m.Node.ID+"/wire.signed",plan.Wire)
   }
   return
