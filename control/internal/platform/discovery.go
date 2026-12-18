@@ -33,10 +33,18 @@ type inventory struct {
 }
 
 func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
-	return s.discover(ctx,dir,raw,nil)
+    return discover(ctx,s.db,dir,raw,nil,savePairs(dir))
 }
 
-func (s *Store) discover(ctx context.Context, dir string, raw []byte, pins map[string]*x509.CertificateRequest) error {
+func savePairs(dir string)func(fabric.PairRequest)error{
+    return func(out fabric.PairRequest)error{
+        data,err:=json.Marshal(out)
+        if err!=nil || len(data)>1<<20{return denied}
+        return join.Save(dir,"pairs.json",data)
+    }
+}
+
+func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins map[string]*x509.CertificateRequest, emit func(fabric.PairRequest)error) error {
 	var input inventory
 	now := time.Now()
 	if !join.Private(dir) || len(raw)>1<<20 || json.Unmarshal(raw,&input)!=nil ||
@@ -76,7 +84,7 @@ func (s *Store) discover(ctx context.Context, dir string, raw []byte, pins map[s
 	}
 	// One statement gives all rows the same database snapshot. Missing,
 	// unredeemed and short-lived identities cannot form a partial request.
-	rows,err:=s.db.QueryContext(ctx,`SELECT node,public_key,wire_key,current_leaf,c.proof,c.observed
+	rows,err:=db.QueryContext(ctx,`SELECT node,public_key,wire_key,current_leaf,c.proof,c.observed
 		FROM rx_enrollment LEFT JOIN rx_node_capabilities c USING(node)
         WHERE node=ANY($1::text[]) AND used IS NOT NULL
 		AND current_leaf IS NOT NULL AND valid_until >= $2`,ids,end)
@@ -113,7 +121,5 @@ func (s *Store) discover(ctx context.Context, dir string, raw []byte, pins map[s
 		delete(index,id)
 	}
 	if len(index)!=0 || rows.Err()!=nil || ctx.Err()!=nil{return denied}
-	data,err:=json.Marshal(out)
-	if err!=nil || len(data)>1<<20{return denied}
-	return join.Save(dir,"pairs.json",data)
+	return emit(out)
 }

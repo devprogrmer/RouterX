@@ -62,6 +62,22 @@ func run() error {
 	}
 	defer s.Close()
 	switch op {
+	case "reconcile":
+		st, err := os.Stdin.Stat()
+		if err != nil || st.Mode()&os.ModeCharDevice != 0 {
+			return bad
+		}
+		seed, err := io.ReadAll(io.LimitReader(os.Stdin, 33))
+		defer clear(seed)
+		if err != nil {
+			return bad
+		}
+		signed, err := s.ReconcileFabric(startup, dir, seed)
+		if err != nil {
+			return err
+		}
+		_, err = os.Stdout.Write(signed)
+		return err
  case "discover","discover-live":
   st,err:=os.Stdin.Stat()
   if err!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}

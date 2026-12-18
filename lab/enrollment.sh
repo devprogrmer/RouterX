@@ -159,7 +159,55 @@ mkdir "$enroll/fleet" "$enroll/pair-state" "$enroll/managed-state"
 cp "$enroll/server"/{trust.der,leaf.pem,key.pem} "$enroll/fleet/"
 openssl genpkey -algorithm ED25519 -out "$enroll/signing.pem"
 openssl pkey -in "$enroll/signing.pem" -pubout -outform DER | tail -c 32 > "$enroll/fleet/fabric.pub"
-openssl pkey -in "$enroll/signing.pem" -outform DER | tail -c 32 | "$enroll/control" plan "$live/pairs.json" "$enroll/fleet/fabric.pub" "$enroll/fleet/snapshot.signed"
+cp "$enroll/fleet/fabric.pub" "$live/"
+seed(){ openssl pkey -in "$enroll/signing.pem" -outform DER | tail -c 32; }
+issue(){ seed | "$work/platform" reconcile "$1"; }
+digest(){ sha256sum "$1" | cut -d' ' -f1; }
+snapshot="$enroll/fleet/snapshot.signed"
+jq -c '.Generation=0 | .Port=39099' "$live/header" > "$live/proposal.json"
+issue "$live" > "$enroll/first"
+issue "$live" > "$enroll/retry"
+cmp "$enroll/first" "$enroll/retry"
+parent=$(digest "$enroll/first")
+jq -c --arg parent "$parent" '.Generation=0 | .PreviousSHA256=$parent' "$live/header" > "$live/proposal.json"
+# Two isolated controllers see the same head and propose different successors.
+mkdir "$enroll/rival"
+cp -r "$live"/{roles,database,node-ca.pem,fabric.pub} "$enroll/rival/"
+jq -c '.Port=39101' "$live/proposal.json" > "$enroll/rival/proposal.json"
+issue "$live" > "$enroll/a" & a=$!
+issue "$enroll/rival" > "$enroll/b" & b=$!
+if wait "$a"; then
+  if wait "$b"; then exit 1; fi
+  winner="$live"; loser="$enroll/rival"; chosen="$enroll/a"; refused="$enroll/b"
+else
+  wait "$b"
+  winner="$enroll/rival"; loser="$live"; chosen="$enroll/b"; refused="$enroll/a"
+fi
+[[ -s $chosen && ! -s $refused ]]
+if issue "$loser" > "$enroll/stale"; then exit 1; fi
+[[ ! -s "$enroll/stale" ]]
+# A disconnected authority cannot manufacture a competing snapshot.
+mkdir "$enroll/isolated"
+cp -r "$winner"/{roles,proposal.json,node-ca.pem,fabric.pub} "$enroll/isolated/"
+printf 'postgres://127.0.0.1:1/unreachable?connect_timeout=1\n' > "$enroll/isolated/database"
+if issue "$enroll/isolated" > "$enroll/disconnected"; then exit 1; fi
+[[ ! -s "$enroll/disconnected" ]]
+publish(){
+  seed | bash deploy/reconcile.sh "$work/platform" "$1" /bin/bash -ec '
+    echo attempt >> "$1/attempts"
+    cat > "$1/incoming"
+    if [[ -e "$1/partition" ]]; then exit 1; fi
+    mv "$1/incoming" "$1/fleet/snapshot.signed"
+  ' publish "$enroll"
+}
+touch "$enroll/partition"
+if publish "$winner"; then exit 1; fi
+[[ $(wc -l < "$enroll/attempts") == 3 && ! -e $snapshot ]]
+cmp "$chosen" "$enroll/incoming"
+rm "$enroll/partition"
+publish "$winner"
+cmp "$chosen" "$snapshot"
+echo 'F03 elected one generation 2, refused a partitioned writer and recovered identical bytes after three failed deliveries'
 kill -TERM "$owner"
 wait "$owner" || [[ $? == 143 ]]
 trap - EXIT
@@ -177,3 +225,18 @@ sudo "$enroll/agent" "$enroll/managed" "$enroll/managed-state" auto-ci 127.0.0.1
 sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
 [[ "$(od -An -N8 -tx1 "$enroll/pair-state/generation" | tr -d '[:space:]')" == 0000000000000002 ]]
 echo 'Discovered independently certified identities from enrollment, signed the pair and verified both mTLS assignments'
+# Roll back the approved port as generation three, without restarting control.
+jq -c --arg parent "$(digest "$snapshot")" '.Generation=0 | .Port=39099 | .PreviousSHA256=$parent' "$live/header" > "$live/proposal.json"
+publish "$live"
+for file in "$enroll/first" "$snapshot"; do
+  head -c -64 "$file" | jq -c 'del(.Generation)' > "$file.body"
+done
+cmp "$enroll/first.body" "$snapshot.body"
+"$enroll/agent" "$enroll/client" "$enroll/pair-state" ci 127.0.0.1:39519 relay.routerx.test
+sudo "$enroll/agent" "$enroll/managed" "$enroll/managed-state" auto-ci 127.0.0.1:39519 relay.routerx.test
+sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
+[[ "$(od -An -N8 -tx1 "$enroll/pair-state/generation" | tr -d '[:space:]')" == 0000000000000003 ]]
+cp "$chosen" "$snapshot"
+if "$enroll/agent" "$enroll/client" "$enroll/pair-state" ci 127.0.0.1:39519 relay.routerx.test; then exit 1; fi
+sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
+echo 'F03 restored the original wire assignments at generation 3 on both agents and rejected stale distribution'

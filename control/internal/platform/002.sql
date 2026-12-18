@@ -21,6 +21,13 @@ CREATE TABLE IF NOT EXISTS rx_node_capabilities (
  observed bigint NOT NULL CHECK(observed>0),
  proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 1 AND 4096)
 );
+CREATE TABLE IF NOT EXISTS rx_fabric_heads (
+ authority bytea PRIMARY KEY CHECK(octet_length(authority)=32),
+ generation bigint NOT NULL CHECK(generation>0),
+ parent bytea NOT NULL CHECK(octet_length(parent)=32),
+ intent bytea NOT NULL CHECK(octet_length(intent)=32),
+ snapshot bytea NOT NULL CHECK(octet_length(snapshot) BETWEEN 65 AND 1048576)
+);
 CREATE TABLE IF NOT EXISTS rx_route_history (
  revision bigint PRIMARY KEY REFERENCES rx_weights(revision),
  pair text NOT NULL, primary_transport smallint NOT NULL CHECK(primary_transport BETWEEN 1 AND 5),

@@ -61,6 +61,20 @@ On the protected deployment controller, create a private generation workspace wi
 3. Use `routerx-platform discover-live PRIVATE_DIR` with a canonical generation header on standard input, containing `Generation`, `NotBefore`, `Expires`, `Port` and, for successors, `PreviousSHA256`. Omit members. Every active approval must have a matching current certificate and compatible signed observation no older than 60 seconds. Inactive approvals still require matching identities. The command refuses incomplete input or an existing output. Review the generated private `pairs.json` before passing it to the independent planner. Keep the existing explicit-inventory command separate.
 4. On refusal verify the migration, clock, enrollment leaf, state directory, controller-side CSR and authorized role. A one-shot `routerx-node-agent --announce PRIVATE_DIR STATE_DIR` can refresh an offer after repair. Repeated reports in one second are refused. Withhold publication on failure. Existing authorization ends according to the signed lease. A report cannot create a route or change an assigned role.
 
+## Automatic topology changes
+
+Use one writable PostgreSQL primary per dedicated Fabric key. Fence a failed primary before promoting another. Never use independent writable copies, reset the head, or reuse the same key with the manual planner. An unreachable primary stops issuance. After restoring an older backup, keep signing disabled until the latest committed head is recovered or trust is rotated.
+
+On the protected deployment controller, run the migration and grant the issuer read access to enrollment and capabilities plus select, insert and update on `rx_fabric_heads`. Keep that write permission and the seed away from the HTTP service and agents. Use the private approval directory above with a mode 0600 raw 32-byte `fabric.pub` and immutable `proposal.json`. Use the canonical header order with `Generation` set to zero, current Unix `NotBefore`, `Expires` within 900 seconds, and approved `Port`. Append `PreviousSHA256` containing the lowercase SHA-256 of the entire preceding signed file for every successor. Only the first proposal omits it.
+
+Run the one-shot issuer on an approved change or lease renewal. Supply the seed through a protected input stream. Use an absolute path for each executable and the workspace. A trusted publisher can forward its input to the native installer on a separate host.
+
+```sh
+bash deploy/reconcile.sh "$PLATFORM_BIN" "$APPROVED_DIR" "$PUBLISHER" publish control < "$SEED_FILE"
+```
+
+The issuer attempts the transaction lock three times with 50 and 100 ms waits. It releases signed bytes only after commit. The wrapper delivers those same bytes up to three times with a 15-second timeout per attempt. Retain the published digest for the next approval. After lost acknowledgement, retry the unchanged workspace while the lease and proofs remain fresh. If the lease has expired, retrieve the committed snapshot digest from the protected head and approve a fresh successor. For rollback, reapprove the previous settings against the latest digest. Agents reject decreasing generations and conflicting snapshots at the same generation.
+
 ## Live signed assignment publication
 
 The protected inventory can opt into these settings independently.

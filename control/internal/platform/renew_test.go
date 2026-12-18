@@ -7,6 +7,7 @@ import (
  "crypto/tls"
  "crypto/x509"
  "crypto/x509/pkix"
+ "encoding/binary"
  "encoding/json"
  "encoding/pem"
  "math/big"
@@ -97,6 +98,27 @@ func TestManagedLifetime(t *testing.T){
  must(t,join.Announce(ctx,dir,state))
  must(t,s.DiscoverLive(ctx,dir,header))
  must(t,os.Remove(filepath.Join(dir,"pairs.json")))
+ // No signed output can escape when another writer holds the fence.
+ authority,signer,e:=ed25519.GenerateKey(rand.Reader);must(t,e)
+ put("fabric.pub",authority)
+ put("proposal.json",header)
+ refusePlan:=func(seed []byte,want error){
+  t.Helper()
+  raw,err:=s.ReconcileFabric(ctx,dir,seed)
+  if raw!=nil || err!=want{t.Fatalf("unexpected reconciliation result: %v",err)}
+ }
+ refusePlan(signer.Seed(),denied) // callers cannot allocate generation 1
+ proposal,e:=json.Marshal(inventory{NotBefore:now.Unix()-1,Expires:now.Unix()+180,Port:39100});must(t,e)
+ put("proposal.json",proposal)
+ refusePlan(key.Seed(),denied)
+ lock,e:=s.db.BeginTx(ctx,nil);must(t,e)
+ defer lock.Rollback()
+ _,e=lock.ExecContext(ctx,"SELECT pg_advisory_xact_lock($1)",int64(binary.BigEndian.Uint64(authority)));must(t,e)
+ refusePlan(signer.Seed(),busyHead)
+ must(t,lock.Rollback())
+ firstPlan,e:=s.ReconcileFabric(ctx,dir,signer.Seed());must(t,e)
+ retry,e:=s.ReconcileFabric(ctx,dir,signer.Seed());must(t,e)
+ if len(firstPlan)<=64 || !bytes.Equal(firstPlan,retry){t.Fatal("lost response forked the head")}
  var saved []byte
  var observed int64
  must(t,s.db.QueryRowContext(ctx,"SELECT proof,observed FROM rx_node_capabilities WHERE node='renew-test'").Scan(&saved,&observed))

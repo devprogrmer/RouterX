@@ -12,6 +12,7 @@ import (
     "strings"
 
     "github.com/devprogrmer/RouterX/control/internal/join"
+    "github.com/devprogrmer/RouterX/control/internal/fabric"
 )
 
 // The deployment authority keeps one immutable directory per approval.
@@ -31,6 +32,10 @@ func approvalFile(dir, name string) ([]byte,error) {
 }
 
 func (s *Store) DiscoverLive(ctx context.Context, dir string, raw []byte) error {
+    return discoverLive(ctx,s.db,dir,raw,savePairs(dir))
+}
+
+func discoverLive(ctx context.Context, db linkReader, dir string, raw []byte, emit func(fabric.PairRequest)error) error {
     var header inventory
     if !join.Private(dir) || len(raw)>1024 || json.Unmarshal(raw,&header)!=nil || header.Members!=nil {
         return denied
@@ -67,5 +72,5 @@ func (s *Store) DiscoverLive(ctx context.Context, dir string, raw []byte) error 
     slices.SortFunc(header.Members,func(a,b approvedMember)int{return strings.Compare(a.ID,b.ID)})
     data,err:=json.Marshal(header)
     if err!=nil{return denied}
-    return s.discover(ctx,dir,data,pins)
+    return discover(ctx,db,dir,data,pins,emit)
 }
