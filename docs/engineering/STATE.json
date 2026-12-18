@@ -2,18 +2,18 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "C02",
+  "active_task": "C04",
   "branch": "main",
-  "current": "First path trial detected the loss but timed out during delivery. Recheck two complete sessions after restoring paced writes and incremental reads.",
-  "next_action": "Read transport baseline, per-pair delivery and reprobe evidence. Android 50182165471 is testing an independent short mobile grant.",
-  "last_test": "629cb6f transport 50181894508 failed before C04. 470f422 register passed and assurance reported three findings.",
+  "current": "Two-path queue limits and earlier leg admission under hosted qualification. Android short-grant test passed. C02 now checks wire segment lengths on an isolated veth pair.",
+  "next_action": "Inspect Transport for both recovery trials, rejection and slot recovery. Evaluate C03 on the shared core and Android runs. Keep physical evidence separate.",
+  "last_test": "5e4c55e Transport 50182820368 timed out after 80 pairs. Android 50182165471 passed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
     "Payment provider sandbox",
     "Physical device and Iranian ISP trials"
   ],
-  "updated_at": "2026-12-17",
+  "updated_at": "2026-12-18",
   "engineering_remaining": 84,
   "external_remaining": 8
 }

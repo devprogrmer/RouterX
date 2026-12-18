@@ -2,12 +2,13 @@
 //! Only callers holding a verified game profile may supply these relay legs.
 use crate::{fec::{Decoder,Leg,Scheduler},tunnel::{self,MAX_PACKET,Result}};
 use bytes::Bytes;
+use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use quinn::{Connection,Endpoint};
 use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
 use tokio::{sync::mpsc,task::JoinSet};
 
 type Link=(Endpoint,Connection);
-enum Event { Up(usize,Connection), Data(Bytes),Lost }
+enum Event { Up(usize,Connection), Data(Queued),Lost }
 
 // Per-leg only. A timeout is a hint, not proof of NAT expiry. Adjust the
 // next dial without interrupting an active session or sending game probes.
@@ -58,7 +59,8 @@ pub struct Adaptive {
 impl Adaptive {
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
- let(tx,rx)=mpsc::channel(128);
+ // Reserve room for one loss and replacement notification on each leg.
+ let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut workers=JoinSet::new();
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
@@ -66,12 +68,13 @@ impl Adaptive {
  let tx=tx.clone();
  workers.spawn(async move{
  let mut cadence=Cadence{low_data,pressure:0};
+ let mut budget=Budget::new();
  let mut delay=Duration::from_millis(250);
  loop{
  let since=Instant::now();
  if let Ok(link)=tunnel::connect_leg(addr,&name,&dir,cadence.interval()).await{
  let started=Instant::now();
- let Some(timeout)=listen(&tx,index,link).await else{return};
+ let Some(timeout)=listen(&tx,index,link,&mut budget).await else{return};
  cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
@@ -101,7 +104,7 @@ impl Adaptive {
  match self.rx.recv().await.ok_or("no workers")?{
  Event::Up(slot,c)=>{self.paths[slot]=Some(c);Ok(Vec::new())}
  Event::Lost=>Ok(Vec::new()),
- Event::Data(bytes)=>Ok(self.decoder.receive(bytes,Instant::now()))
+ Event::Data(frame)=>Ok(self.decoder.receive(frame.packet,Instant::now()))
  }
  }
 
@@ -133,10 +136,14 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link)->Option<bool>{
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,(_ep,c):Link,budget:&mut Budget)->Option<bool>{
  tx.send(Event::Up(index,c.clone())).await.ok()?;
  while let Ok(packet)=c.read_datagram().await{
- if let Err(mpsc::error::TrySendError::Closed(_))=tx.try_send(Event::Data(packet)){return None}
+ if budget.offer(tx,packet,Event::Data).await.is_err(){
+    if tx.is_closed(){return None}
+    c.close(1u8.into(),b"invalid frame");
+    return Some(false)
+ }
  }
  Some(matches!(c.close_reason(),Some(quinn::ConnectionError::TimedOut)))
 }

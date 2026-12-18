@@ -1,10 +1,11 @@
 //! A redundant grant owns exactly one UDP mapping and one sequence space.
 //! Both authenticated legs may join this grant from different interfaces.
 use crate::tunnel::{MAX_PACKET, Result};
+use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use bytes::{BufMut, Bytes, BytesMut};
 use quinn::Connection;
-use std::{net::SocketAddr, time::Duration};
-use tokio::{net::UdpSocket, sync::mpsc, time::timeout};
+use std::{net::SocketAddr, sync::Arc, time::Duration};
+use tokio::{net::UdpSocket, sync::{Semaphore,mpsc}, time::timeout};
 
 #[derive(Default)]
 pub struct Window {
@@ -50,7 +51,10 @@ pub fn frame(seq: u64, data: &[u8]) -> Result<Bytes> {
 }
 
 #[derive(Clone)]
-pub struct Egress(mpsc::Sender<(Connection, Bytes)>);
+pub struct Egress {
+    tx: mpsc::Sender<(Connection, Queued)>,
+    legs: Arc<Semaphore>,
+}
 
 impl Egress {
     pub async fn start(game: SocketAddr, adaptive: bool) -> Result<Self> {
@@ -61,29 +65,33 @@ impl Egress {
         })
         .await?;
         socket.connect(game).await?;
-        let (tx, rx) = mpsc::channel(128);
+        let (tx, rx) = mpsc::channel(DATA_SLOTS);
         tokio::spawn(async move {
             if forward(socket, rx, adaptive).await.is_err() {
                 eprintln!("egress stopped");
             }
         });
-        Ok(Self(tx))
+        Ok(Self {tx, legs: Arc::new(Semaphore::new(2))})
     }
 
     pub async fn join(&self, path: &Connection) -> Result<()> {
+        // Enforce the existing two-leg limit before queue admission.
+        // An extra authenticated connection cannot spend either leg's share.
+        let Ok(_active) = self.legs.try_acquire() else {
+            path.close(1u8.into(),b"path limit");
+            return Err("path limit".into());
+        };
+        let mut budget = Budget::new();
         loop {
             let packet = timeout(Duration::from_secs(30), path.read_datagram()).await??;
-            if !(8..=MAX_PACKET + 8).contains(&packet.len()) {
-                return Err("invalid length".into());
-            }
-            self.0.try_send((path.clone(), packet))?;
+            budget.offer(&self.tx, packet, |frame| (path.clone(), frame)).await?;
         }
     }
 }
 
 async fn forward(
     socket: UdpSocket,
-    mut rx: mpsc::Receiver<(Connection, Bytes)>,
+    mut rx: mpsc::Receiver<(Connection, Queued)>,
     adaptive: bool,
 ) -> Result<()> {
     let mut seq = 0u64;
@@ -96,7 +104,9 @@ async fn forward(
     loop {
         tokio::select! {
             msg=rx.recv()=>{
-                let Some((path,packet))=msg else{return Ok(())};
+                let Some((path,frame))=msg else{return Ok(())};
+                if path.close_reason().is_some(){continue}
+                let packet=frame.packet;
                 paths.retain(|p|p.close_reason().is_none());
                 if !paths.iter().any(|p|p.stable_id()==path.stable_id()){
                     if paths.len()>=2 {path.close(1u8.into(),b"path limit");continue}

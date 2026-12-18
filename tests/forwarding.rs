@@ -257,6 +257,17 @@ async fn redundant(root: &Path) -> Result<()> {
     let mut buf = [0; 512];
     let mut replies = Window::default();
     for seq in 0..30u64 {
+        if seq == 3 {
+            // Both legitimate legs have already delivered traffic. A third
+            // signed connection must be rejected before sending any data.
+            let reason = match connect("198.51.100.2:39010".parse()?).await {
+                Ok((_ep, extra)) => timeout(Duration::from_secs(2),extra.closed()).await?,
+                Err(error) => *error.downcast::<quinn::ConnectionError>()?,
+            };
+            assert!(matches!(reason,quinn::ConnectionError::ApplicationClosed(ref close)
+                if close.error_code==1u8.into() && close.reason.as_ref()==b"path limit"));
+            println!("Third authenticated leg rejected before application data");
+        }
         // Impair both directions of the primary QUIC link. The origin return link remains up.
         if seq == 10 || seq == 20 {
             let loss = if seq == 10 { "100%" } else { "0%" };
@@ -568,8 +579,8 @@ async fn path_size(root: &Path) -> Result<()> {
     nft(&["add","rule","ip6","rx_path","ingress","udp","dport","39071","udp","length",">","1240","counter","drop"])?;
     // Keep room in the congestion window for small, independently
     // acknowledgeable writes. Repeated large writes can fill the window
-    // before loss recovery emits a single small packet. Let QUIC resend
-    // the missing stream bytes instead of adding more large writes.
+    // before loss recovery emits a single small packet. Space the larger
+    // writes apart so lost and acknowledged packets remain distinguishable.
     let mut expected = vec![0x9d;1300];
     send.write_all(&expected).await?;
     let started = Instant::now();
@@ -614,6 +625,10 @@ async fn path_size(root: &Path) -> Result<()> {
         assert_eq!(pair,[index;1396]);
         if index%20==19 {println!("IPv6 reduced-path pairs delivered {}",index+1)}
     }
+    let loaded=c.stats().path;
+    println!("IPv6 sustained transfer MTU {}, probes {}, lost {}, elapsed_ms {}",
+        loaded.current_mtu,loaded.sent_plpmtud_probes-reduced.sent_plpmtud_probes,
+        loaded.lost_packets-reduced.lost_packets,started.elapsed().as_millis());
     nft(&["list","table","ip6","rx_path"])?;
     nft(&["delete","table","ip6","rx_path"])?;
     while c.stats().path.current_mtu < 1370 {
@@ -621,12 +636,17 @@ async fn path_size(root: &Path) -> Result<()> {
         assert_eq!(origin.read_u8().await?,0x5a);
         tokio::time::sleep(Duration::from_millis(80)).await;
     }
-    assert!(c.stats().path.sent_plpmtud_probes > initial.sent_plpmtud_probes);
+    assert!(c.stats().path.sent_plpmtud_probes > loaded.sent_plpmtud_probes);
+    println!("IPv6 reprobe reached {} after {} ms",c.stats().path.current_mtu,started.elapsed().as_millis());
     send.finish()?;
     assert_eq!(origin.read(&mut [0;1]).await?,0);
-    origin.write_all(&expected).await?;
-    origin.shutdown().await?;
-    assert_eq!(recv.read_to_end(expected.len()).await?,expected);
+    let echo = async {
+        origin.write_all(&expected).await?;
+        origin.shutdown().await
+    };
+    let (sent,received)=tokio::join!(echo,recv.read_to_end(expected.len()));
+    sent?;
+    assert_eq!(received?,expected);
     assert!(timeout(Duration::from_millis(150), game.accept()).await.is_err());
     println!("IPv6 black-hole recovery and reprobe on one authenticated stream passed at {}",c.stats().path.current_mtu);
     Ok(())

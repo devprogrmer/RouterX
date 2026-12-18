@@ -12,6 +12,12 @@ sudo ip addr add 192.0.2.1/30 dev rxhost
 sudo ip -6 addr add fd42:7::1/64 dev rxhost nodad
 sudo ip -n rxrelay link set lo up
 sudo ip -n rxrelay link set rxedge up
+# On this isolated veth the MTU fixture must see individual UDP packets.
+# A coalesced buffer can exceed 1280 even when every wire packet fits.
+sudo ethtool -K rxhost tx-udp-segmentation off
+sudo ip netns exec rxrelay ethtool -K rxedge gro off
+sudo ethtool -k rxhost | grep -E '^tx-udp-segmentation: off'
+sudo ip netns exec rxrelay ethtool -k rxedge | grep -E '^generic-receive-offload: off'
 sudo ip -n rxrelay addr add 192.0.2.2/30 dev rxedge
 sudo ip -n rxrelay -6 addr add fd42:7::2/64 dev rxedge nodad
 # A smaller native TCP leg must negotiate MSS independently of the QUIC leg.
