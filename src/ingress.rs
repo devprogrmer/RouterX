@@ -19,6 +19,9 @@ pub(crate) struct Budget {
 }
 
 impl Budget {
+    pub(crate) fn load(&self) -> u8 {
+        ((PER_LEG - self.slots.available_permits()) * 100 / PER_LEG) as u8
+    }
     pub(crate) fn new() -> Self {
         Self { slots: Arc::new(Semaphore::new(PER_LEG)), dropped: 0 }
     }

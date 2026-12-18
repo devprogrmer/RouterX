@@ -574,7 +574,8 @@ async fn recover_both(root:&Path)->Result<()> {
  let game=UdpSocket::bind("203.0.113.1:0").await?;
  let _relay=launch(root,"0.0.0.0:39122".parse()?,"adaptive",game.local_addr()?)?;
  let paths=["192.0.2.2:39122".parse()?,"198.51.100.2:39122".parse()?];
- let mut client=Adaptive::start(paths,"relay.routerx.test",&root.join("client"),false)?;
+ let mut client=Adaptive::classified(paths,"relay.routerx.test",&root.join("client"),false,
+     routerx_core::fec::Traffic::Voice)?;
  let pubkey=std::fs::read(root.join("server/authority.pub"))?;
  let proof=std::fs::read(root.join("server/game.grant"))?;
  use routerx_core::grant::Grant;
@@ -586,10 +587,18 @@ async fn recover_both(root:&Path)->Result<()> {
  for seq in 0..24u8 {
  if seq==0 || seq==8 || seq==16{
  while client.online()<2 {assert!(client.next_event().await?.is_empty())}
+ timeout(Duration::from_secs(3),async {
+    while client.relay_load().contains(&None) {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+ }).await?;
+ assert!(client.relay_load().iter().all(|v|matches!(v,Some(0..=100))));
+ println!("M02 authenticated relay queue feedback on both legs at input {seq}");
  }
  if seq==4{
  client.retire(0);
  assert_eq!(client.online(),1);
+ assert_eq!(client.relay_load()[0],None);
  }
  if seq==12{
  client.retire(0);

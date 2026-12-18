@@ -1,9 +1,10 @@
 //! The scheduler, replay state and egress grant outlive either transport.
 //! Only callers holding a verified game profile may supply these relay legs.
-use crate::{fec::{Decoder,Leg,Scheduler},tunnel::{self,MAX_PACKET,Result}};
+use crate::{fec::{Decoder,Leg,Scheduler},tunnel::{self,Result}};
 use bytes::Bytes;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
+use crate::{feedback::{self, Load, Policy}, fec::Traffic, health::History};
 use quinn::{Connection,Endpoint};
 use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
 use tokio::{sync::mpsc,task::JoinSet};
@@ -27,7 +28,7 @@ async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> 
     Ok(())
 }
 
-enum Event { Up(usize,u64,SocketAddr,Connection), Data(usize,u64,Queued),Lost }
+enum Event { Up(usize,u64,SocketAddr,Connection,Load), Data(usize,u64,Queued),Lost }
 
 /// Signed two-hop profiles. Neither mode falls back to a direct game route.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -79,6 +80,8 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ history:[History;2],
+ loads:[Option<Load>;2],
  pair: Option<Pair>,
  local: [Option<SocketAddr>;2],
  epochs:[Arc<AtomicU64>;2],
@@ -94,10 +97,15 @@ pub struct Adaptive {
 
 impl Adaptive {
  fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
- Self{pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ Self{history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
  }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
- Self::spawn(addresses,name,dir,low_data,None)
+ Self::classified(addresses,name,dir,low_data,Traffic::Gameplay)
+ }
+
+ /// Traffic class changes scheduling only. The signed destination is unchanged.
+ pub fn classified(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool,class:Traffic)->Result<Self>{
+ Self::spawn(addresses,name,dir,Policy{class,economy:low_data},None)
  }
 
  /// Use the two authenticated ingress addresses of one approved game flow.
@@ -106,14 +114,16 @@ impl Adaptive {
  if addresses[0].ip().to_canonical()==addresses[1].ip().to_canonical(){
  return Err("distinct ingress addresses required".into())
  }
- Self::spawn(addresses,name,dir,false,Some(mode))
+ Self::spawn(addresses,name,dir,Policy::default(),Some(mode))
  }
 
- fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool,mode:Option<Delivery>)->Result<Self>{
+ fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,policy:Policy,mode:Option<Delivery>)->Result<Self>{
+ let low_data=policy.economy;
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
  // Reserve room for one loss and replacement notification on each leg.
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut client=Self::empty(rx,low_data);
+ client.schedule.set_traffic(policy.class);
  client.pair=mode.map(|mode|Pair{mode,sequence:0,replies:Default::default(),traffic:[[0;2];2]});
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
@@ -134,7 +144,7 @@ impl Adaptive {
  };
  if let Ok(link)=attempt{
  let started=Instant::now();
- let Some(timeout)=listen(&tx,index,epoch,link,&mut budget).await else{return};
+ let Some(timeout)=listen(&tx,index,epoch,link,&mut budget,mode.is_none().then_some(policy)).await else{return};
  cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
@@ -160,6 +170,13 @@ impl Adaptive {
  self.pair.as_ref().map_or([[0;2];2],|pair|pair.traffic)
  }
 
+ /// Peak relay queue occupancy by leg. Missing or expired reports stay unknown.
+ pub fn relay_load(&self)->[Option<u8>;2]{
+ std::array::from_fn(|i|{
+ self.paths[i].as_ref().filter(|c|c.close_reason().is_none())?;
+ feedback::fresh(self.loads[i].as_ref()?)
+ })
+ }
  pub fn readings(&self)->[Option<[u64;4]>;2]{
  self.paths.each_ref().map(|p|p.as_ref().and_then(reading))
  }
@@ -177,9 +194,11 @@ impl Adaptive {
  }
  pub async fn next_event(&mut self)->Result<Vec<Bytes>>{
  match self.rx.recv().await.ok_or("no workers")?{
- Event::Up(slot,epoch,local,c)=>{
+ Event::Up(slot,epoch,local,c,load)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
  self.local[slot]=Some(local);
+ self.history[slot]=History::default();
+ self.loads[slot]=Some(load);
  self.paths[slot]=Some(c);
  }else{c.close(0u8.into(),b"interface changed")}
  Ok(Vec::new())
@@ -212,7 +231,8 @@ impl Adaptive {
  }
  return Ok(sent)
  }
- let legs:[Leg;2]=std::array::from_fn(|i|measure(self.paths[i].as_ref()));
+ let load=self.relay_load();
+ let legs:[Leg;2]=std::array::from_fn(|i|self.history[i].measure(self.paths[i].as_ref(),load[i].unwrap_or(0)));
  if legs.iter().all(|l|l.down){return Ok(false)}
  if let Some((leg,t))=self.initial {
  if t.elapsed()>Duration::from_secs(2){self.initial=None}
@@ -237,8 +257,10 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget)->Option<bool>{
- tx.send(Event::Up(index,epoch,ep.local_addr().ok()?,c.clone())).await.ok()?;
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget,policy:Option<Policy>)->Option<bool>{
+ let (report,load)=tokio::sync::watch::channel(None);
+ tx.send(Event::Up(index,epoch,ep.local_addr().ok()?,c.clone(),load)).await.ok()?;
+ let receive=async {
  while let Ok(packet)=c.read_datagram().await{
  if budget.offer(tx,packet,|frame|Event::Data(index,epoch,frame)).await.is_err(){
     if tx.is_closed(){return None}
@@ -247,6 +269,15 @@ async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget
  }
  }
  Some(matches!(c.close_reason(),Some(quinn::ConnectionError::TimedOut)))
+ };
+ tokio::pin!(receive);
+ if let Some(policy)=policy {
+ tokio::select! {
+ result=&mut receive=>return result,
+ _=feedback::request(&c,policy,report)=>{}
+ }
+ }
+ receive.await
 }
 /// Local identity, relay RTT in microseconds, sent and lost QUIC packets.
 pub fn reading(c:&Connection)->Option<[u64;4]>{
@@ -254,14 +285,4 @@ pub fn reading(c:&Connection)->Option<[u64;4]>{
  let path=c.stats().path;
  if path.sent_packets==0{return None}
  Some([c.stable_id() as u64,path.rtt.as_micros().min(60_000_000) as u64,path.sent_packets,path.lost_packets])
-}
-pub(crate) fn measure(path:Option<&Connection>)->Leg{
- let Some(c)=path.filter(|c|c.close_reason().is_none()) else{return Leg{down:true,..Default::default()}};
- let stats=c.stats().path;
- Leg{
- rtt_ms:stats.rtt.as_millis().min(60000) as u32,
- loss_per_mille:(stats.lost_packets.saturating_mul(1000)/stats.sent_packets.max(1)).min(1000) as u32,
- congested:c.datagram_send_buffer_space()<2*MAX_PACKET,
- down:false,
- }
 }

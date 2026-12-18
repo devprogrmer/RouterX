@@ -120,18 +120,53 @@ impl Decoder {
     }
 }
 
+/// Approved flow category. No inspection of game payloads is needed.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Traffic {
+    #[default]
+    Gameplay,
+    Voice,
+    Authentication,
+    Matchmaking,
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Leg {
     pub rtt_ms: u32,
     pub loss_per_mille: u32,
+    pub jitter_ms: u32,
+    pub spike_ms: u32,
+    /// Clustered losses in the latest measurement interval.
+    pub burst: u8,
+    /// Estimated unused congestion window per RTT, not a link speed guarantee.
+    pub available_kbps: Option<u32>,
+    /// Recent instability and relay queue occupancy, in percent.
+    pub instability: u8,
+    pub relay_load: u8,
     pub congested: bool,
     pub down: bool,
 }
 impl Leg {
-    fn cost(self) -> u64 {
-        u64::from(self.rtt_ms)
-            + u64::from(self.loss_per_mille) * 2
-            + if self.congested { 500 } else { 0 }
+    fn restricted(self) -> bool {
+        self.congested || self.relay_load >= 95 || self.available_kbps.is_some_and(|v| v < 128)
+    }
+
+    fn cost(self, class: Traffic) -> u64 {
+        let (jitter, loss) = match class {
+            Traffic::Voice => (5, 1),
+            Traffic::Gameplay => (3, 2),
+            Traffic::Authentication => (1, 4),
+            Traffic::Matchmaking => (1, 3),
+        };
+        16 + u64::from(self.rtt_ms)
+            + u64::from(self.loss_per_mille) * loss
+            + u64::from(self.jitter_ms) * jitter
+            + u64::from(self.spike_ms)
+            + u64::from(self.burst) * 12
+            + u64::from(self.instability)
+            + u64::from(self.relay_load.saturating_sub(60)) * 3
+            + u64::from(1024u32.saturating_sub(self.available_kbps.unwrap_or(1024))) / 16
+            + if self.restricted() { 500 } else { 0 }
     }
 }
 
@@ -147,10 +182,63 @@ pub struct Scheduler {
     next: u64,
     credit: u64,
     primary: usize,
+    class: Traffic,
+    balance: i32,
+    seeded: bool,
+    group_loss: u32,
 }
 impl Scheduler {
+    pub fn set_traffic(&mut self, class: Traffic) {
+        if self.class != class {
+            self.class = class;
+            self.credit = 0;
+            self.balance = 0;
+        }
+    }
+
     pub(crate) fn seed(&mut self, preference:usize){
-        if preference<2 {self.primary=preference;}
+        if preference<2 {self.primary=preference; self.seeded=true;}
+    }
+
+    fn choose(&mut self, legs: [Leg;2], split: bool) -> usize {
+        let cost = legs.map(|p| p.cost(self.class));
+        let preferred = self.primary;
+        let peer = 1-preferred;
+        let seeded = std::mem::take(&mut self.seeded);
+        if legs[0].down || legs[1].down {
+            self.balance = 0;
+            return usize::from(legs[0].down);
+        }
+        if legs[0].restricted() != legs[1].restricted() {
+            self.balance = 0;
+            return usize::from(legs[0].restricted());
+        }
+        let best = if cost[peer]+8 < cost[preferred] {peer} else {preferred};
+        // Avoid striping across severe asymmetry or shared impairment. Otherwise
+        // distribute originals by inverse cost, carrying fractional packet debt.
+        if !split || seeded || cost[0].max(cost[1]) > cost[0].min(cost[1])*4 {
+            self.balance = 0;
+            return best;
+        }
+        self.balance += ((1000 * cost[1]) / (cost[0]+cost[1])) as i32;
+        if self.balance >= 500 {
+            self.balance -= 1000;
+            0
+        } else { 1 }
+    }
+
+    fn repair_rate(&self, legs:[Leg;2], urgent:bool) -> u64 {
+        if legs.iter().any(|p|p.restricted()) { return 0; }
+        let mut rate = match self.class {
+            Traffic::Gameplay => 35,
+            Traffic::Voice => 20,
+            Traffic::Authentication => 15,
+            Traffic::Matchmaking => 10,
+        };
+        if !urgent && legs.iter().all(|p|p.loss_per_mille < 10) { rate /= 2; }
+        if legs.iter().any(|p|p.available_kbps.is_some_and(|v|v<512)) { rate /= 2; }
+        if legs.iter().any(|p|p.relay_load>=75) { rate /= 2; }
+        rate
     }
     // At most 35 extra application framing bytes per 100 original bytes.
     // One-frame credit cap prevents long idle periods accumulating a burst.
@@ -164,29 +252,33 @@ impl Scheduler {
         if self.next >= PARITY || payload.len() > LIMIT || legs.iter().all(|l| l.down) {
             return Err("no eligible transmission".into());
         }
-        let mut i = self.primary;
-        let j = 1 - i;
-        if legs[i].down || (!legs[j].down && legs[j].cost() + 8 < legs[i].cost()) {
-            i = j
-        }
+        let i = self.choose(legs, diverse && !low_data);
         self.primary = i;
         let seq = self.next;
         self.next += 1;
         let packet = frame(seq, payload)?;
         let slot = (seq % COUNT) as usize;
         if slot == 0 {
-            self.group = Group::default()
+            self.group = Group::default();
+            self.group_loss = 0;
         }
         self.group.data[slot] = Some(packet.slice(8..));
         let mut repair = None;
-        let other = legs[1 - i];
-        if low_data || !diverse || other.down || other.congested {
+        // A healthy final shard must not hide a lossy earlier leg.
+        let current = legs[i].loss_per_mille;
+        if current < 80 { self.group_loss = self.group_loss.max(current); }
+        let loss = self.group_loss;
+        let urgent = current >= 80 || legs[i].burst >= 2 ||
+            (legs[i].spike_ms >= 50 && matches!(self.class, Traffic::Voice | Traffic::Gameplay));
+        let rate = if low_data || !diverse || legs[1-i].down || (!urgent && loss<5) {
+            0
+        } else { self.repair_rate(legs,urgent) };
+        if rate == 0 {
             self.credit = 0;
         } else {
             self.credit =
-                (self.credit + 35 * packet.len() as u64).min(100 * (MAX_PACKET + 8) as u64);
-            let loss = legs[i].loss_per_mille;
-            let candidate = if loss >= 80 {
+                (self.credit + rate * packet.len() as u64).min(100 * (MAX_PACKET + 8) as u64);
+            let candidate = if urgent {
                 Some(packet.clone())
             } else if loss >= 5 && slot == 3 {
                 let xor = self.group.xor(None).ok_or("parity encoding")?;

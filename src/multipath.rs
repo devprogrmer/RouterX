@@ -2,6 +2,8 @@
 //! Both authenticated legs may join this grant from different interfaces.
 use crate::tunnel::{MAX_PACKET, Result};
 use crate::grant::Kind;
+use crate::{feedback::{self, Policy},health::History};
+use std::sync::{OnceLock,atomic::{AtomicU8,Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use bytes::{BufMut, Bytes, BytesMut};
 use quinn::Connection;
@@ -81,6 +83,7 @@ pub struct Egress {
     tx: mpsc::Sender<(Connection, Queued)>,
     legs: Arc<Semaphore>,
     members: Option<Members>,
+    policy: Option<Arc<OnceLock<Policy>>>,
 }
 
 impl Egress {
@@ -99,12 +102,14 @@ impl Egress {
         let (tx, rx) = mpsc::channel(DATA_SLOTS);
         let members=matches!(kind,Kind::ExitActive | Kind::ExitPassive).then(Members::default);
         let registered=members.clone();
+        let policy=(kind==Kind::Adaptive).then(||Arc::new(OnceLock::new()));
+        let selected=policy.clone();
         tokio::spawn(async move {
-            if forward(socket, rx, kind, registered).await.is_err() {
+            if forward(socket, rx, kind, registered, selected).await.is_err() {
                 eprintln!("egress stopped");
             }
         });
-        Ok(Self {tx, legs: Arc::new(Semaphore::new(2)), members})
+        Ok(Self {tx, legs: Arc::new(Semaphore::new(2)), members, policy})
     }
 
     pub async fn join(&self, path: &Connection) -> Result<()> {
@@ -117,13 +122,28 @@ impl Egress {
         let mut budget = Budget::new();
         let membership=self.members.as_ref().map(|m|m.register(path)).transpose()?;
         if membership.is_some() { crate::tunnel::ready(path).await?; }
+        let peak=AtomicU8::new(0);
+        let receive=async {
         loop {
             // A warm standby sends no gameplay. QUIC liveness and signed grant
             // expiry still bound the session even when the game is silent.
             let packet = if membership.is_some() { path.read_datagram().await? }
                 else { timeout(Duration::from_secs(30), path.read_datagram()).await?? };
             budget.offer(&self.tx, packet, |frame| (path.clone(), frame)).await?;
+            if self.policy.is_some() {
+                let shared=100*(DATA_SLOTS-self.tx.capacity())/DATA_SLOTS;
+                peak.fetch_max(budget.load().max(shared as u8),Ordering::Relaxed);
+            }
         }
+        };
+        tokio::pin!(receive);
+        if let Some(policy)=&self.policy {
+            tokio::select! {
+                result=&mut receive=>return result,
+                _=feedback::respond(path,policy,&peak)=>{}
+            }
+        }
+        receive.await
     }
 }
 
@@ -132,7 +152,9 @@ async fn forward(
     mut rx: mpsc::Receiver<(Connection, Queued)>,
     kind: Kind,
     members: Option<Members>,
+    policy: Option<Arc<OnceLock<Policy>>>,
 ) -> Result<()> {
+    let mut history:[History;2]=Default::default();
     let adaptive = kind == Kind::Adaptive;
     let mut seq = 0u64;
     let mut decoder = crate::fec::Decoder::default();
@@ -179,15 +201,17 @@ async fn forward(
                 if adaptive{
                     paths.retain(|p|p.close_reason().is_none());
                     if paths.is_empty() || n>crate::fec::LIMIT {continue}
-                    let legs=std::array::from_fn(|i|crate::continuity::measure(paths.get(i)));
+                    let load=(100*rx.len()/DATA_SLOTS) as u8;
+                    let legs=std::array::from_fn(|i|history[i].measure(paths.get(i),load));
                     // A distinct remote address is necessary but does not establish physical independence.
                     let distinct=diversity.eligible([paths.first(),paths.get(1)]);
-                    let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
-                    if let Some(repair)=dispatch.repair{
+                    let flow=policy.as_ref().and_then(|p|p.get()).copied().unwrap_or_default();
+                    scheduler.set_traffic(flow.class);
+                    let dispatch=scheduler.schedule(&reply[..n],legs,distinct,flow.economy)?;
+                    if paths[dispatch.primary].send_datagram(dispatch.packet.clone()).is_err(){
+                        if paths.len()==2 {let _=paths[1-dispatch.primary].send_datagram(dispatch.packet);}
+                    } else if let Some(repair)=dispatch.repair{
                         let _=paths[1-dispatch.primary].send_datagram(repair);
-                    }
-                    if paths[dispatch.primary].send_datagram(dispatch.packet.clone()).is_err()&&paths.len()==2{
-                        let _=paths[1-dispatch.primary].send_datagram(dispatch.packet);
                     }
                     continue;
                 }
