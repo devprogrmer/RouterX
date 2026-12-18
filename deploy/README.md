@@ -43,6 +43,24 @@ If certificate delivery was interrupted after redemption, preserve the identity,
 Renewal is disabled by default. To authorize a new node for up to 30 days set rx_authorize_renewal to true on its first enrolled deployment. Rerunning the play does not refresh this grant or reauthorize a suspended node. The operator may separately use routerx-platform enable-renewal or stop-renewal with a protected directory containing database, node.id and the original signed join.csr. Verify the public request against the approved inventory. Older enrollment rows without an issued certificate record require separate review. Stopping renewal does not invalidate an existing certificate or withdraw routes. Withdraw the signed assignment separately.
 
 A managed agent checks its leaf every five minutes and signs a freshness proof during the final six hours. Ensure the namespace can reach the trusted enrollment HTTPS server and has a synchronized clock. The server verifies the issuing CA, public keys, certificate generation and operator deadline. Concurrent retries with the previous still-valid certificate return the existing replacement. Only the public certificate is replaced in the private systemd state directory. Each gRPC pull loads it alongside the original local key. A restart is unnecessary. A fully expired identity fails closed. This process preserves the existing keys. Key replacement and CA rollover remain separate operations.
+## Enrolled node discovery
+
+Run the existing native platform migration before updating the service. The new health check requires the capability table. Use the same enrollment HTTPS origin and synchronized clocks. An enrolled agent in watch mode reports software support immediately and every 20 seconds, independently of controller pulls and certificate renewal. The signed statement covers the current certificate, timestamp, WireGuard assignment format, address families and one-link limit. It does not certify kernel availability, spare capacity or observed link health.
+
+The server accepts canonical reports at `POST /v1/node-capability` over TLS 1.3. It requires the current enrolled leaf, valid node CA chain, matching public keys and an Ed25519 signature. It accepts a timestamp within the previous ten seconds or one second ahead and retains only a strictly newer observation per identity. An agent behind a shared address shares its source request budget with other agents. Do not send guest or game traffic to this endpoint.
+
+On the protected deployment controller, create a private generation workspace with the discovery database credential and pinned `node-ca.pem`. Keep the signing seed separate. Create `roles/<approved-id>/` for each independently approved node. Directories need mode 0700 and files 0600. The operator owns the inventory. Keep it read-only to agents and the online platform.
+
+1. Supply a canonical `role.json` per directory using the exact order and case of the fields below. The example uses reserved fixture addresses. Actual endpoints belong only in protected inventory.
+
+   ```json
+   {"ID":"example-exit","Region":"lab","Role":"egress","State":"active","Pool":"lab","Overlay":"10.48.0.2","Underlay":"192.0.2.2:39155"}
+   ```
+
+2. Set `rx_fabric_role_dir` for each new node to the absolute controller directory for that identity. During enrollment Ansible stores the invited public `join.csr` there and checks both digests before delivering the voucher. A conflicting pin fails closed. For an existing enrollment use the original authenticated request from protected inventory. Never substitute a request received from an unverified endpoint.
+3. Use `routerx-platform discover-live PRIVATE_DIR` with a canonical generation header on standard input, containing `Generation`, `NotBefore`, `Expires`, `Port` and, for successors, `PreviousSHA256`. Omit members. Every active approval must have a matching current certificate and compatible signed observation no older than 60 seconds. Inactive approvals still require matching identities. The command refuses incomplete input or an existing output. Review the generated private `pairs.json` before passing it to the independent planner. Keep the existing explicit-inventory command separate.
+4. On refusal verify the migration, clock, enrollment leaf, state directory, controller-side CSR and authorized role. A one-shot `routerx-node-agent --announce PRIVATE_DIR STATE_DIR` can refresh an offer after repair. Repeated reports in one second are refused. Withhold publication on failure. Existing authorization ends according to the signed lease. A report cannot create a route or change an assigned role.
+
 ## Live signed assignment publication
 
 The protected inventory can opt into these settings independently.

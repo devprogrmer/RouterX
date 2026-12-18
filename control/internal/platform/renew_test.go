@@ -7,6 +7,7 @@ import (
  "crypto/tls"
  "crypto/x509"
  "crypto/x509/pkix"
+ "encoding/json"
  "encoding/pem"
  "math/big"
  "net/http/httptest"
@@ -49,6 +50,69 @@ func TestManagedLifetime(t *testing.T){
  must(t,os.Chmod(state,0700))
  must(t,join.Refresh(ctx,dir,state))
  if _,e=os.Stat(filepath.Join(state,"renewed.pem"));!os.IsNotExist(e){t.Fatal("renewed too early")}
+ // Enrollment authorizes proof of software support, never a self-selected role.
+ first,e:=join.Pair(dir,state);must(t,e)
+ offer:=join.Capability{Leaf:first.Certificate[0],At:time.Now().Unix()-2,WireVersion:1,IPv4:true,MaxLinks:1}
+ encode:=func(c join.Capability)[]byte{
+  c.Signature=ed25519.Sign(first.PrivateKey.(ed25519.PrivateKey),c.Message())
+  data,e:=json.Marshal(c);must(t,e)
+  return data
+ }
+ data:=encode(offer)
+ outcomes:=make(chan error,2)
+ for range 2 {go func(){outcomes<-s.acceptCapability(ctx,data)}()}
+ if (<-outcomes==nil)==(<-outcomes==nil){t.Fatal("duplicate proof was not accepted exactly once")}
+ rejected:=func(data []byte){
+  t.Helper()
+  if s.acceptCapability(ctx,data)==nil{t.Fatal("invalid node capability accepted")}
+ }
+ rejected(data)
+ offer.At++
+ valid:=encode(offer)
+ rejected(bytes.Replace(valid,[]byte(`"IPv4":true`),[]byte(`"IPv4":true,"Role":"ingress"`),1))
+ rejected(bytes.Replace(valid,[]byte(`"IPv6":false`),[]byte(`"IPv6":true`),1))
+ for _,modify:=range []func(*join.Capability){
+  func(c *join.Capability){c.At-=90},
+  func(c *join.Capability){c.At+=90},
+  func(c *join.Capability){c.MaxLinks=2},
+  func(c *join.Capability){c.WireVersion=2},
+  func(c *join.Capability){c.IPv4=false},
+ }{
+  bad:=offer;modify(&bad);rejected(encode(bad))
+ }
+ // Use a signed IPv4-only offer to prove the live reader enforces
+ // address families, independently of admission-time validation.
+ must(t,s.acceptCapability(ctx,valid))
+ roles:=filepath.Join(dir,"roles","renew-test")
+ must(t,os.MkdirAll(roles,0700))
+ put("roles/renew-test/join.csr",get("join.csr"))
+ put("roles/renew-test/role.json",[]byte(`{"ID":"renew-test","Region":"lab","Role":"egress","State":"active","Pool":"lab","Overlay":"fd47:48::2","Underlay":"192.0.2.2:39155"}`))
+ header,e:=json.Marshal(inventory{Generation:1,NotBefore:now.Unix()-1,Expires:now.Unix()+180,Port:39100});must(t,e)
+ expectRefusal:=func(){
+  t.Helper()
+  if s.DiscoverLive(ctx,dir,header)==nil{t.Fatal("unqualified live discovery")}
+  if _,e:=os.Lstat(filepath.Join(dir,"pairs.json"));!os.IsNotExist(e){t.Fatal("partial output")}
+ }
+ expectRefusal()
+ must(t,join.Announce(ctx,dir,state))
+ must(t,s.DiscoverLive(ctx,dir,header))
+ must(t,os.Remove(filepath.Join(dir,"pairs.json")))
+ var saved []byte
+ var observed int64
+ must(t,s.db.QueryRowContext(ctx,"SELECT proof,observed FROM rx_node_capabilities WHERE node='renew-test'").Scan(&saved,&observed))
+ replace:=func(proof []byte,at int64){
+  t.Helper()
+  _,e:=s.db.ExecContext(ctx,"UPDATE rx_node_capabilities SET proof=$1,observed=$2 WHERE node='renew-test'",proof,at)
+  must(t,e)
+ }
+ stale:=offer
+ stale.At=time.Now().Unix()-61
+ stale.IPv6=true
+ replace(encode(stale),stale.At)
+ expectRefusal()
+ replace(saved,observed+1)
+ expectRefusal()
+ replace(saved,observed)
  // Bring only this fixture inside the six-hour renewal window.
  raw,_:=pem.Decode(get("leaf.pem"))
  cert,e:=x509.ParseCertificate(raw.Bytes);must(t,e)
@@ -56,6 +120,9 @@ func TestManagedLifetime(t *testing.T){
  old,e:=x509.CreateCertificate(rand.Reader,cert,root,cert.PublicKey,key);must(t,e)
  putCert("leaf.pem",old)
  _,e=s.db.ExecContext(ctx,"UPDATE rx_enrollment SET current_leaf=$1,valid_until=$2 WHERE node='renew-test'",old,cert.NotAfter);must(t,e)
+ offer.At=time.Now().Unix()+1
+ rejected(encode(offer))
+ expectRefusal()
  if join.Refresh(ctx,dir,state)==nil{t.Fatal("renewal without authorization")}
  must(t,s.AllowRenewal(ctx,dir,true))
  other:=t.TempDir()

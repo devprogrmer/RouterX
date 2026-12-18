@@ -22,6 +22,10 @@ import (
 )
 
 func main(){
+ if len(os.Args)==4 && os.Args[1]=="--announce" {
+  if join.Announce(context.Background(),os.Args[2],os.Args[3])!=nil{log.Fatal("capability registration denied")}
+  return
+ }
  if len(os.Args)==3 && os.Args[1]=="--check-identity"{
   dir:=os.Args[2]
   state:=""
@@ -64,6 +68,16 @@ func main(){
  return
  }
  if _,e:=os.Stat(filepath.Join(os.Args[1],"enroll.url"));e==nil{
+ // Advertise even before the first assignment. Never hold a link pull
+ // or credential renewal behind an unavailable registration endpoint.
+ go func(){
+  tick:=time.NewTicker(20*time.Second)
+  defer tick.Stop()
+  for {
+   if join.Announce(ctx,os.Args[1],os.Args[2])!=nil && ctx.Err()==nil {log.Print("capability registration unavailable")}
+   select{case <-ctx.Done():return;case <-tick.C:}
+  }
+ }()
  // Renewal never holds up a signed link reconciliation. The next pull
  // opens the new leaf without restarting or removing kernel interfaces.
  go func(){

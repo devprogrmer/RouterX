@@ -73,12 +73,13 @@ func (s *Store) Handler() http.Handler {
  mux.HandleFunc("POST /v1/admin-catalog-preview",s.uploadCatalog)
  mux.HandleFunc("POST /v1/enroll",s.enrollmentHandler())
  mux.HandleFunc("POST /v1/renew",s.renewalHandler())
+ mux.HandleFunc("POST /v1/node-capability",s.capabilityHandler())
  mux.Handle("GET /",portal())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}

@@ -75,12 +75,15 @@ cmp "$enroll/state/generation" "$enroll/fence"
 echo 'Automatic renewal, restart without bootstrap leaf and unchanged signed generation verified'
 # Use a second approved identity to exercise actual unattended provisioning.
 mkdir -p "$enroll/identity/node-agent"
+live="$enroll/live"
+mkdir -p "$live/roles"/{ci,auto-ci} "$live/state"
 echo auto-ci > "$enroll/identity/node-agent/node.id"
 sudo install -d -m700 "$enroll/managed"
 sudo install -m600 "$enroll/identity/node-agent/node.id" "$enroll"/client/{join-ca.pem,node-ca.pem,enroll.url} "$enroll/managed/"
 auto_join(){
  /usr/bin/ansible-playbook -i localhost, lab/enrollment.yml \
   -e rx_authorize_renewal=true -e "rx_identity=$enroll/identity" -e "rx_join_path=$enroll/managed" \
+  -e "rx_fabric_role_dir=$live/roles/auto-ci" \
   -e "rx_join_agent=$enroll/agent" -e "rx_join_authority=$work/platform" \
   -e "rx_join_database=$work/server/database" \
   -e "rx_agent_sha256=$(sha256sum "$enroll/agent" | cut -d' ' -f1)" \
@@ -117,12 +120,46 @@ cp "$work/server/node-ca.pem" "$enroll/discovery/"
 discover < "$enroll/approved"
 [[ $(stat -c %a "$enroll/discovery/pairs.json") == 600 ]]
 if discover < "$enroll/approved";then exit 1;fi
+# Retain one independent authorization per enrolled identity. No peer
+# identifiers or keys appear in the generation request.
+cp "$work/server"/{database,node-ca.pem} "$live/"
+cp "$enroll/operator/join.csr" "$live/roles/ci/"
+sudo cmp "$enroll/managed/join.csr" "$live/roles/auto-ci/join.csr"
+for id in ci auto-ci; do
+  jq -c --arg id "$id" '.Members[] | select(.ID==$id)' "$enroll/approved" > "$live/roles/$id/role.json"
+done
+jq -c 'del(.Members)' "$enroll/approved" > "$live/header"
+discover_live(){
+  "$work/platform" discover-live "$live" < "$live/header"
+}
+if discover_live;then exit 1;fi
+# The watch loop announces independently of its first controller assignment.
+"$enroll/agent" "$enroll/client" "$enroll/state" ci 127.0.0.1:39519 relay.routerx.test --watch &
+watcher=$!
+trap 'kill "$owner" "$watcher" 2>/dev/null || true' EXIT
+for i in {1..50};do
+  if [[ $(psql -d routerx_portal -Atc "select count(*) from rx_node_capabilities where node='ci' and observed>=extract(epoch from now())-5") == 1 ]];then break;fi
+  sleep .2
+done
+kill -TERM "$watcher"
+wait "$watcher"
+trap 'kill "$owner" || true' EXIT
+if discover_live;then exit 1;fi
+sudo "$enroll/agent" --announce "$enroll/managed" "$live/state"
+if "$work/platform" discover-live "$live" < "$enroll/approved";then exit 1;fi
+cp "$enroll/other/join.csr" "$live/roles/ci/join.csr"
+if discover_live;then exit 1;fi
+cp "$enroll/operator/join.csr" "$live/roles/ci/join.csr"
+[[ ! -e "$live/pairs.json" ]]
+discover_live
+cmp <(jq -c '.Members|sort_by(.Node.ID)' "$enroll/discovery/pairs.json") <(jq -c '.Members|sort_by(.Node.ID)' "$live/pairs.json")
+echo 'Fresh capability discovery matched both operator-approved roles and rejected missing offers, peer injection and a same-name CSR swap'
 # Independent ephemeral authority and isolated generation fence for this pair.
 mkdir "$enroll/fleet" "$enroll/pair-state" "$enroll/managed-state"
 cp "$enroll/server"/{trust.der,leaf.pem,key.pem} "$enroll/fleet/"
 openssl genpkey -algorithm ED25519 -out "$enroll/signing.pem"
 openssl pkey -in "$enroll/signing.pem" -pubout -outform DER | tail -c 32 > "$enroll/fleet/fabric.pub"
-openssl pkey -in "$enroll/signing.pem" -outform DER | tail -c 32 | "$enroll/control" plan "$enroll/discovery/pairs.json" "$enroll/fleet/fabric.pub" "$enroll/fleet/snapshot.signed"
+openssl pkey -in "$enroll/signing.pem" -outform DER | tail -c 32 | "$enroll/control" plan "$live/pairs.json" "$enroll/fleet/fabric.pub" "$enroll/fleet/snapshot.signed"
 kill -TERM "$owner"
 wait "$owner" || [[ $? == 143 ]]
 trap - EXIT

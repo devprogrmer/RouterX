@@ -58,6 +58,48 @@
       delegate_to: localhost
       become: false
       no_log: true
+    - name: Bind this enrollment to an independently provisioned Fabric role
+      when: rx_fabric_role_dir is defined
+      delegate_to: localhost
+      become: false
+      no_log: true
+      tags: [fabric]
+      block:
+        - name: Require the authorized controller directory for this ID
+          ansible.builtin.assert:
+            that:
+              - rx_fabric_role_dir is match('^/')
+              - (rx_fabric_role_dir | basename) == (lookup('ansible.builtin.file', invitation.path + '/node.id') | trim)
+        - name: Refuse shared or redirected role storage
+          ansible.builtin.stat:
+            path: "{{ rx_fabric_role_dir }}"
+            follow: false
+          register: role_storage
+          failed_when: not role_storage.stat.isdir or role_storage.stat.mode != '0700'
+        - name: Pin only the public request without replacing an earlier enrollment
+          ansible.builtin.copy:
+            src: "{{ invitation.path }}/join.csr"
+            dest: "{{ rx_fabric_role_dir }}/join.csr"
+            mode: '0600'
+            force: false
+            follow: false
+          diff: false
+        - name: Normalize temporary public request permissions
+          ansible.builtin.file:
+            path: "{{ invitation.path }}/join.csr"
+            mode: '0600'
+        - name: Require the stored pin to match this exact invitation
+          ansible.builtin.stat:
+            path: "{{ item }}/join.csr"
+            follow: false
+            checksum_algorithm: sha256
+          loop: ["{{ invitation.path }}", "{{ rx_fabric_role_dir }}"]
+          register: enrollment_pins
+          failed_when: not enrollment_pins.stat.isreg or enrollment_pins.stat.mode != '0600'
+        - name: Reject a conflicting controller pin before voucher delivery
+          ansible.builtin.assert:
+            that:
+              - enrollment_pins.results[0].stat.checksum == enrollment_pins.results[1].stat.checksum
     - name: Deliver proof through authenticated provisioning channel
       ansible.builtin.copy:
         src: "{{ invitation.path }}/invite.once"

@@ -28,11 +28,15 @@ type inventory struct {
 	Generation uint64
 	NotBefore, Expires int64
 	Port uint16
-	Members []approvedMember
+	Members []approvedMember `json:",omitempty"`
 	PreviousSHA256 string `json:",omitempty"`
 }
 
 func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
+	return s.discover(ctx,dir,raw,nil)
+}
+
+func (s *Store) discover(ctx context.Context, dir string, raw []byte, pins map[string]*x509.CertificateRequest) error {
 	var input inventory
 	now := time.Now()
 	if !join.Private(dir) || len(raw)>1<<20 || json.Unmarshal(raw,&input)!=nil ||
@@ -72,15 +76,17 @@ func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
 	}
 	// One statement gives all rows the same database snapshot. Missing,
 	// unredeemed and short-lived identities cannot form a partial request.
-	rows,err:=s.db.QueryContext(ctx,`SELECT node,public_key,wire_key,current_leaf
-		FROM rx_enrollment WHERE node=ANY($1::text[]) AND used IS NOT NULL
+	rows,err:=s.db.QueryContext(ctx,`SELECT node,public_key,wire_key,current_leaf,c.proof,c.observed
+		FROM rx_enrollment LEFT JOIN rx_node_capabilities c USING(node)
+        WHERE node=ANY($1::text[]) AND used IS NOT NULL
 		AND current_leaf IS NOT NULL AND valid_until >= $2`,ids,end)
 	if err!=nil{return denied}
 	defer rows.Close()
 	for rows.Next(){
 		var id string
-		var public,wire,der []byte
-		if rows.Scan(&id,&public,&wire,&der)!=nil || len(public)!=32 || len(wire)!=32 || len(der)>2048{return denied}
+		var public,wire,der,proof []byte
+		var observed *int64
+		if rows.Scan(&id,&public,&wire,&der,&proof,&observed)!=nil || len(public)!=32 || len(wire)!=32 || len(der)>2048{return denied}
 		i,ok:=index[id]
 		if !ok{return denied}
 		leaf,err:=x509.ParseCertificate(der)
@@ -90,6 +96,18 @@ func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
 			sha256.Sum256(leaf.RawSubjectPublicKeyInfo)!=[32]byte(public){return denied}
 		if _,err=leaf.Verify(x509.VerifyOptions{Roots:roots, CurrentTime:now,
 			KeyUsages:[]x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}});err!=nil{return denied}
+		if pins!=nil {
+			csr:=pins[id]
+			if csr==nil || !bytes.Equal(csr.RawSubjectPublicKeyInfo,leaf.RawSubjectPublicKeyInfo) ||
+				csr.Subject.SerialNumber!=leaf.Subject.SerialNumber{return denied}
+			member:=input.Members[i]
+			if member.State=="active" {
+				var c join.Capability
+				if observed==nil || json.Unmarshal(proof,&c)!=nil || *observed!=c.At ||
+					!c.ValidFor(leaf,now,60) || (!c.IPv4 && (member.Overlay.Is4() || member.Underlay.Addr().Is4())) ||
+					(!c.IPv6 && (member.Overlay.Is6() || member.Underlay.Addr().Is6())) {return denied}
+			}
+		}
 		out.Members[i].Node.PublicKey=[32]byte(public)
 		out.Members[i].WireKey=[32]byte(wire)
 		delete(index,id)

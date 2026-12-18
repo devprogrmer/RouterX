@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "F02",
   "branch": "main",
-  "current": "F01 pair lifecycle comparison passed all profiles. F02 fresh capability proof and role discovery in progress.",
-  "next_action": "Qualify announcement, replay rejection, CSR pinning during automated enrollment and both signed role assignments in the hosted TLS lab. Keep publication and rollback under F03.",
-  "last_test": "Transport 50300313368 and WireGuard 50300313353 passed at b0495fc. Assurance 50300313462 remains red.",
+  "current": "F01 accepted by the hosted register. F02 adds versioned node announcements, operator CSR pins and live discovery with independent assignment signing.",
+  "next_action": "Inspect hosted Go race tests, native portal enrollment and the managed link comparison. Verify the fresh enrollment, repeated play and both native role assignments. Keep publication work under F03.",
+  "last_test": "Register 50301600348, Transport 50300313368 and WireGuard 50300313353 passed. Assurance 50300313462 remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

@@ -16,6 +16,11 @@ CREATE TABLE IF NOT EXISTS rx_enrollment (
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS current_leaf bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS previous_hash bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS renew_until timestamptz;
+CREATE TABLE IF NOT EXISTS rx_node_capabilities (
+ node text PRIMARY KEY REFERENCES rx_enrollment(node) ON DELETE CASCADE,
+ observed bigint NOT NULL CHECK(observed>0),
+ proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 1 AND 4096)
+);
 CREATE TABLE IF NOT EXISTS rx_route_history (
  revision bigint PRIMARY KEY REFERENCES rx_weights(revision),
  pair text NOT NULL, primary_transport smallint NOT NULL CHECK(primary_transport BETWEEN 1 AND 5),
