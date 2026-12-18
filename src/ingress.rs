@@ -10,6 +10,7 @@ pub(crate) const DATA_SLOTS: usize = PER_LEG * 2;
 
 pub(crate) struct Queued {
     pub(crate) packet: Bytes,
+    pub(crate) admitted: std::time::Instant,
     _slot: OwnedSemaphorePermit,
 }
 
@@ -39,7 +40,7 @@ impl Budget {
         }
         if tx.is_closed() { return Err("receiver closed"); }
         if let Ok(slot) = self.slots.clone().try_acquire_owned() {
-            match tx.try_send(wrap(Queued {packet, _slot: slot})) {
+            match tx.try_send(wrap(Queued {packet, admitted:std::time::Instant::now(), _slot: slot})) {
                 Ok(()) => return Ok(()),
                 Err(mpsc::error::TrySendError::Closed(_)) => return Err("receiver closed"),
                 Err(mpsc::error::TrySendError::Full(_)) => {}

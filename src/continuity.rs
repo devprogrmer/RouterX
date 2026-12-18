@@ -4,6 +4,7 @@ use crate::{fec::{Decoder,Leg,Scheduler},tunnel::{self,Result}};
 use bytes::Bytes;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
+use crate::order::{self,Playout};
 use crate::{feedback::{self, Load, Policy}, fec::Traffic, health::History};
 use quinn::{Connection,Endpoint};
 use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
@@ -17,14 +18,38 @@ async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> 
     let mut client = Adaptive::empty(rx, false);
     let mut budget = Budget::new();
     for (slot, epoch, payload) in [(0, 0, "old"), (1, 0, "peer"), (0, 1, "new")] {
-        let seq = if epoch == 0 { 7 } else { 8 };
-        let packet = crate::multipath::frame(seq, payload.as_bytes())?;
+        let packet = crate::multipath::frame(epoch, payload.as_bytes())?;
         budget.offer(&tx, packet, |frame| Event::Data(slot, epoch, frame)).await?;
     }
     client.retire(0);
     assert!(client.next_event().await?.is_empty());
     assert_eq!(client.next_event().await?, [Bytes::from_static(b"peer")]);
     assert_eq!(client.next_event().await?, [Bytes::from_static(b"new")]);
+    Ok(())
+}
+
+#[tokio::test]
+async fn client_releases_silent_gaps_and_rejects_late_replies() -> Result<()> {
+    for paired in [false,true] {
+        let (tx,rx)=mpsc::channel(DATA_SLOTS+4);
+        let mut client=Adaptive::empty(rx,false);
+        if paired {
+            client.pair=Some(Pair{mode:Delivery::ActivePassive,sequence:0,
+                replies:Default::default(),traffic:[[0;2];2]});
+        }
+        let mut budget=Budget::new();
+        let offer=|seq:u8|crate::multipath::frame(u64::from(seq),&[seq]);
+        budget.offer(&tx,offer(1)?,|f|Event::Data(1,0,f)).await?;
+        assert!(client.next_event().await?.is_empty());
+        let ready=tokio::time::timeout(Duration::from_secs(1),client.next_event()).await??;
+        assert_eq!(ready,[Bytes::from_static(&[1])]);
+        for id in [0,1,3,2] {
+            budget.offer(&tx,offer(id)?,|f|Event::Data(0,0,f)).await?;
+            let batch=client.next_event().await?;
+            if id==2 {assert_eq!(batch,[Bytes::from_static(&[2]),Bytes::from_static(&[3])]);}
+            else {assert!(batch.is_empty());}
+        }
+    }
     Ok(())
 }
 
@@ -80,6 +105,7 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ playout:Playout,
  history:[History;2],
  loads:[Option<Load>;2],
  pair: Option<Pair>,
@@ -97,7 +123,7 @@ pub struct Adaptive {
 
 impl Adaptive {
  fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
- Self{history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ Self{playout:Playout::default(),history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
  }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
  Self::classified(addresses,name,dir,low_data,Traffic::Gameplay)
@@ -193,7 +219,12 @@ impl Adaptive {
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
  }
  pub async fn next_event(&mut self)->Result<Vec<Bytes>>{
- match self.rx.recv().await.ok_or("no workers")?{
+ let event=tokio::select! {
+ biased;
+ _=order::wait(self.playout.deadline())=>return Ok(self.playout.flush(Instant::now())),
+ event=self.rx.recv()=>event.ok_or("no workers")?,
+ };
+ match event{
  Event::Up(slot,epoch,local,c,load)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
  self.local[slot]=Some(local);
@@ -208,9 +239,10 @@ impl Adaptive {
  if epoch!=self.epochs[slot].load(Ordering::Relaxed){return Ok(Vec::new())}
  if let Some(pair)=&mut self.pair{
  pair.traffic[slot][1]=pair.traffic[slot][1].saturating_add(1);
- return Ok(pair.replies.decode(frame.packet).into_iter().collect())
+ let Some((id,body))=pair.replies.numbered(frame.packet) else {return Ok(Vec::new())};
+ return Ok(self.playout.plain(id,body,frame.admitted,Instant::now()))
  }
- Ok(self.decoder.receive(frame.packet,Instant::now()))
+ Ok(self.playout.adaptive(&mut self.decoder,frame.packet,frame.admitted,Instant::now()))
  }
  }
  }

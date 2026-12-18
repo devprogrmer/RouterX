@@ -1,5 +1,5 @@
 //! Low-latency, systematic 4+1 XOR codes within authenticated datagrams.
-//! Deliver originals immediately. Only synthesize a packet if a single shard is missing.
+//! Return numbered originals and single-erasure repairs to the flow's playout queue.
 use crate::{
     multipath::{Window, frame},
     tunnel::{MAX_PACKET, Result},
@@ -68,8 +68,13 @@ pub struct Decoder {
 impl Decoder {
     pub fn receive(&mut self, raw: Bytes, now: Instant) -> Vec<Bytes> {
         let mut output = Vec::with_capacity(2);
+        self.numbered(raw,now,now,|_,packet|output.push(packet));
+        output
+    }
+
+    pub(crate) fn numbered(&mut self, raw:Bytes, admitted:Instant, now:Instant, mut emit:impl FnMut(u64,Bytes)) {
         if !(8..=MAX_PACKET + 8).contains(&raw.len()) {
-            return output;
+            return;
         }
         let id = u64::from_be_bytes(raw[..8].try_into().unwrap());
         let seq = id & !PARITY;
@@ -78,28 +83,28 @@ impl Decoder {
         let is_parity = id & PARITY != 0;
         if is_parity {
             if seq != base || payload.len() < 2 || !self.parity.admit(base / COUNT) {
-                return output;
+                return;
             }
         } else {
             if payload.len() > LIMIT || !self.data.admit(seq) {
-                return output;
+                return;
             }
-            output.push(payload.clone());
+            emit(seq,payload.clone());
         }
         let slot = &mut self.slots[(base / COUNT % 32) as usize];
         if slot.as_ref().is_some_and(|p| p.base > base) {
-            return output;
+            return;
         }
         if slot.as_ref().is_none_or(|p| p.base != base) {
             *slot = Some(Pending {
                 base,
-                started: now,
+                started: admitted,
                 group: Group::default(),
             });
         }
         let p = slot.as_mut().unwrap();
-        if now.saturating_duration_since(p.started) > TTL {
-            return output;
+        if now.saturating_duration_since(p.started) >= TTL {
+            return;
         }
         let g = &mut p.group;
         if is_parity {
@@ -114,9 +119,8 @@ impl Decoder {
             && self.data.admit(base + missing as u64)
         {
             g.data[missing] = Some(recovered.clone());
-            output.push(recovered)
+            emit(base+missing as u64,recovered)
         }
-        output
     }
 }
 
@@ -305,6 +309,13 @@ impl Scheduler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sequence_exhaustion_cannot_enter_the_parity_namespace() {
+        let mut sender=Scheduler {next:PARITY-1,..Scheduler::default()};
+        let last=sender.schedule(b"last",legs(),true,true).unwrap();
+        assert_eq!(&last.packet[..8],&(PARITY-1).to_be_bytes());
+        assert!(sender.schedule(b"wrap",legs(),true,true).is_err());
+    }
     #[test]
     fn signed_preference_yields_to_local_health() {
         let mut scheduler=Scheduler::default();

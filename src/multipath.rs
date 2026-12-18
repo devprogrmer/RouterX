@@ -2,6 +2,7 @@
 //! Both authenticated legs may join this grant from different interfaces.
 use crate::tunnel::{MAX_PACKET, Result};
 use crate::grant::Kind;
+use crate::order::{self,Playout};
 use crate::{feedback::{self, Policy},health::History};
 use std::sync::{OnceLock,atomic::{AtomicU8,Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
@@ -35,11 +36,15 @@ impl Window {
         true
     }
     pub fn decode(&mut self, packet: Bytes) -> Option<Bytes> {
+        self.numbered(packet).map(|(_,data)|data)
+    }
+
+    pub(crate) fn numbered(&mut self, packet:Bytes) -> Option<(u64,Bytes)> {
         if packet.len() > MAX_PACKET + 8 {
             return None;
         }
         let seq = u64::from_be_bytes(packet.get(..8)?.try_into().ok()?);
-        self.admit(seq).then(|| packet.slice(8..))
+        self.admit(seq).then(|| (seq,packet.slice(8..)))
     }
 }
 
@@ -162,38 +167,39 @@ async fn forward(
  let mut diversity=crate::diversity::Diversity::default();
     let mut paths: Vec<Connection> = Vec::with_capacity(2);
     let mut window = Window::default();
+    let mut playout = Playout::default();
     let mut reply = [0; MAX_PACKET + 1];
     loop {
+        let due=playout.deadline();
+        if due.is_some_and(|at|at<=std::time::Instant::now()) {
+            for data in playout.flush(std::time::Instant::now()) { socket.send(&data).await?; }
+            continue;
+        }
         tokio::select! {
+            _=order::wait(due)=>continue,
             msg=rx.recv()=>{
                 let Some((path,frame))=msg else{return Ok(())};
                 if path.close_reason().is_some(){continue}
                 let packet=frame.packet;
-                if kind == Kind::ExitActive {
-                    if let Some(data)=window.decode(packet){socket.send(&data).await?;}
-                    continue;
-                }
+                let now=std::time::Instant::now();
                 paths.retain(|p|p.close_reason().is_none());
-                if kind == Kind::ExitPassive {
-                    // A late packet from the former primary may still be useful,
-                    // but must never redirect replies away from the new primary.
-                    let old = window.high;
-                    if let Some(data) = window.decode(packet) {
-                        if window.high != old {
-                            paths.clear();
-                            paths.push(path);
-                        }
-                        socket.send(&data).await?;
-                    }
-                    continue;
-                }
-                if !paths.iter().any(|p|p.stable_id()==path.stable_id()){
+                if members.is_none() && !paths.iter().any(|p|p.stable_id()==path.stable_id()){
                     if paths.len()>=2 {path.close(1u8.into(),b"path limit");continue}
-                    paths.push(path);
+                    paths.push(path.clone());
                 }
-                if adaptive{
-                    for data in decoder.receive(packet,std::time::Instant::now()){socket.send(&data).await?;}
-                }else if let Some(data)=window.decode(packet){socket.send(&data).await?;}
+                let ready=if adaptive {
+                    playout.adaptive(&mut decoder,packet,frame.admitted,now)
+                }else{
+                    let old=window.high;
+                    let Some((id,data))=window.numbered(packet) else {continue};
+                    // Reordered arrivals must never steer replies back to the old primary.
+                    if kind==Kind::ExitPassive && window.high!=old {
+                        paths.clear();
+                        paths.push(path);
+                    }
+                    playout.plain(id,data,frame.admitted,now)
+                };
+                for data in ready {socket.send(&data).await?;}
             }
             n=socket.recv(&mut reply)=>{
                 let n=n?;

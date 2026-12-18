@@ -19,6 +19,8 @@ mod pressure;
 mod lifetime;
 #[path = "forwarding/paired.rs"]
 mod paired;
+#[path = "forwarding/ordering.rs"]
+mod ordering;
 impl Drop for Relay {
     fn drop(&mut self) {
         if matches!(self.0.try_wait(),Ok(Some(_))) {return}
@@ -268,6 +270,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(15), two_hop(Path::new(&dir))).await??;
     timeout(Duration::from_secs(16),recover_both(Path::new(&dir))).await??;
     timeout(Duration::from_secs(10), parity_delivery(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(10), ordering::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     timeout(Duration::from_secs(19),lifetime::restart_and_expire(Path::new(&dir))).await??;
     timeout(Duration::from_secs(48),lifetime::silent_peers(Path::new(&dir))).await??;
