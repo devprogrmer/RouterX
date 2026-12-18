@@ -1,0 +1,70 @@
+name: Native UDP dependency review
+on:
+  push:
+    paths: ['.github/workflows/udp-dependencies.yml', 'transports/dtls/Cargo.toml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve a proposed lock without running package build scripts
+        run: |
+          set -euo pipefail
+          rustup show active-toolchain
+          mkdir -p transports/dtls/src
+          cd transports/dtls
+          # Metadata needs a target even before the adapter is compiled.
+          if [[ ! -f src/lib.rs ]]; then touch src/lib.rs; fi
+          if [[ ! -f Cargo.lock ]]; then cp ../../Cargo.lock .; fi
+          cargo metadata --format-version 1 > "$RUNNER_TEMP/udp-metadata.json"
+          cargo tree --locked -e features -p dimpl
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          original = tomllib.loads(pathlib.Path('../../Cargo.lock').read_text())
+          proposed = tomllib.loads(pathlib.Path('Cargo.lock').read_text())
+          def versions(lock):
+              return {(p['name'],p['version']):p['checksum'] for p in lock['package'] if 'source' in p}
+          base, candidate = versions(original), versions(proposed)
+          if any(base[k] != candidate[k] for k in base.keys() & candidate.keys()):
+              raise ValueError('Existing checksum changed')
+          metadata = json.loads((tmp/'udp-metadata.json').read_text())
+          rows = []
+          for p in metadata['packages']:
+              if p['source'] is None:
+                  if p['name'] not in ('routerx-core','routerx-dtls'):
+                      raise ValueError('Unexpected path dependency')
+                  continue
+              if p['source'] != 'registry+https://github.com/rust-lang/crates.io-index':
+                  raise ValueError('Unexpected dependency source')
+              if (p['name'],p['version']) not in base:
+                  rows.append({key:p.get(key) for key in ('name','version','license','rust_version')})
+          if not any(row['name']=='dimpl' for row in rows):
+              raise ValueError('Missing candidate transport')
+          pathlib.Path('additions.json').write_text(json.dumps(rows, indent=2))
+          print('New registry versions relative to shared core:',len(rows))
+          PY
+      - name: Check proposed dependency graph without exemptions
+        working-directory: transports/dtls
+        run: |
+          set -euo pipefail
+          scanner="$RUNNER_TEMP/osv-scanner"
+          curl --fail --silent --show-error --location --retry 2 --proto '=https' --proto-redir '=https' \
+            https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 -o "$scanner"
+          printf '%s  %s\n' fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8 "$scanner" | sha256sum --check
+          chmod 755 "$scanner"
+          "$scanner" scan source --recursive --format table .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: udp-dependency-review
+          path: |
+            transports/dtls/Cargo.lock
+            transports/dtls/additions.json
+          if-no-files-found: error
+          retention-days: 2
