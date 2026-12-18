@@ -45,3 +45,4 @@ cp "$work/server/database" "$work/database"
 export RX_PAYMENT_FIXTURE="$work"
 (cd web && ./node_modules/.bin/playwright test portal.spec.ts --workers=1 --reporter=list)
 scrape -f --cert "$work/client/leaf.pem" --key "$work/client/key.pem" | grep -Fx 'routerx_node_renewals_enabled 0'
+bash lab/revocation.sh "$work"

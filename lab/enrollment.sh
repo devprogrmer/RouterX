@@ -157,6 +157,7 @@ echo 'Fresh capability discovery matched both operator-approved roles and reject
 # Independent ephemeral authority and isolated generation fence for this pair.
 mkdir "$enroll/fleet" "$enroll/pair-state" "$enroll/managed-state"
 cp "$enroll/server"/{trust.der,leaf.pem,key.pem} "$enroll/fleet/"
+cp "$work/server/database" "$enroll/fleet/enrollment.database"
 openssl genpkey -algorithm ED25519 -out "$enroll/signing.pem"
 openssl pkey -in "$enroll/signing.pem" -pubout -outform DER | tail -c 32 > "$enroll/fleet/fabric.pub"
 cp "$enroll/fleet/fabric.pub" "$live/"

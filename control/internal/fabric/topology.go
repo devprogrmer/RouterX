@@ -32,6 +32,7 @@ type Snapshot struct {
 	Edges              []Edge
  Wires []WirePair `json:",omitempty"`
  Sets map[string][]byte `json:",omitempty"`
+ Enrolled bool `json:",omitempty"`
 }
 type Fence struct {
 	Generation uint64

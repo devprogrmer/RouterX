@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+	"github.com/devprogrmer/RouterX/control/internal/join"
 )
 
 func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
@@ -34,7 +35,8 @@ func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
 		return
 	}
 	identity:=sha256.Sum256(r.TLS.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
-	p,e:=fabric.Reconcile(s.observation.key,s.currentPlan(),report.Node,identity,fabric.Fence{},nil,now)
+	blob:=s.currentPlan()
+	p,e:=fabric.Reconcile(s.observation.key,blob,report.Node,identity,fabric.Fence{},nil,now)
 	if e!=nil || p.Next.Generation!=report.Generation || hex.EncodeToString(p.Next.Digest[:])!=report.Digest ||
 		!report.ValidFor(len(p.Wire)>0){
 		w.WriteHeader(http.StatusForbidden)
@@ -42,6 +44,12 @@ func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
 	}
 	ctx,cancel:=context.WithTimeout(r.Context(),time.Second)
 	defer cancel()
+	var plan fabric.Snapshot
+	if json.Unmarshal(blob[:len(blob)-64],&plan)!=nil ||
+		join.AuthorizeSync(ctx,s.db,plan,report.Node,r.TLS.VerifiedChains[0][0])!=nil{
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
 	result,e:=s.db.ExecContext(ctx,`INSERT INTO rx_link_reports(node,digest,observed,link,load_pct,stable_since)
 		VALUES($1,$2,$3,$4,$5,$3) ON CONFLICT(node) DO UPDATE SET
 		stable_since=CASE WHEN rx_link_reports.digest=EXCLUDED.digest AND rx_link_reports.link=EXCLUDED.link

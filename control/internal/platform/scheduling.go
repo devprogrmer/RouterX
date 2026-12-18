@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+	"github.com/devprogrmer/RouterX/control/internal/join"
 )
 
 var ErrDraining = errors.New("fabric admission paused until existing leases finish")
@@ -84,6 +85,7 @@ func reserveFabric(ctx context.Context,tx *sql.Tx,route fabricRoute,lease string
 	var plan fabric.Snapshot
 	if !until.After(now) || fabric.ValidatePublication(root[:],nil,raw,now)!=nil ||
 		json.Unmarshal(raw[:len(raw)-64],&plan)!=nil || time.Unix(plan.Expires,0).Before(until){return denied}
+	if join.AuthorizeSync(ctx,tx,plan,route.Ingress,nil)!=nil{return denied}
 	samples,err:=currentSamples(ctx,tx,raw,now)
 	if err!=nil{return err}
 	ready:=func(id string)bool{v:=samples[id];return v.link=="recent" && v.load<90}

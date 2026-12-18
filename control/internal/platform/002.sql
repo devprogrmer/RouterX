@@ -16,6 +16,19 @@ CREATE TABLE IF NOT EXISTS rx_enrollment (
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS current_leaf bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS previous_hash bytea;
 ALTER TABLE rx_enrollment ADD COLUMN IF NOT EXISTS renew_until timestamptz;
+-- Keep retired material across same-name recovery and authority cutovers.
+CREATE TABLE IF NOT EXISTS rx_retired_nodes (
+ public_key bytea PRIMARY KEY CHECK(octet_length(public_key)=32),
+ wire_key bytea NOT NULL UNIQUE CHECK(octet_length(wire_key)=32),
+ request bytea NOT NULL UNIQUE CHECK(octet_length(request)=32),
+ retired timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS rx_node_issuers (
+ pin bytea PRIMARY KEY CHECK(octet_length(pin)=32),
+ active boolean NOT NULL CHECK(active),
+ retired timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_one_issuer ON rx_node_issuers(active) WHERE retired IS NULL;
 CREATE TABLE IF NOT EXISTS rx_node_capabilities (
  node text PRIMARY KEY REFERENCES rx_enrollment(node) ON DELETE CASCADE,
  observed bigint NOT NULL CHECK(observed>0),

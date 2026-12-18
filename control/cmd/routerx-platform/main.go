@@ -103,6 +103,10 @@ func run() error {
   return s.AllowRenewal(startup,dir,op=="enable-renewal")
  case "invite":
   return s.Invite(startup,dir)
+ case "revoke-node":
+  return s.RevokeNode(startup,dir)
+ case "rotate-node-ca":
+  return s.RotateNodeCA(startup,dir)
 	case "migrate":
 		return s.Migrate(startup)
 	case "bootstrap":

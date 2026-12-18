@@ -8,10 +8,13 @@ import (
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	pb "github.com/devprogrmer/RouterX/control/api/routerx/v1"
@@ -22,6 +25,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type identity struct {
@@ -61,6 +65,7 @@ func loadState(dir,state string) (identity, error) {
 
 type service struct {
 	pb.UnimplementedFabricServer
+	db *sql.DB
 	dir  string
 	root ed25519.PublicKey
 }
@@ -71,10 +76,14 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 		return nil, status.Error(codes.Unauthenticated, "missing peer")
 	}
 	auth, ok := remote.AuthInfo.(credentials.TLSInfo)
-	if !ok || len(auth.State.VerifiedChains) == 0 {
+	if !ok || len(auth.State.VerifiedChains) == 0 || len(auth.State.VerifiedChains[0]) == 0 {
 		return nil, status.Error(codes.Unauthenticated, "missing verified peer")
 	}
-	key := sha256.Sum256(auth.State.VerifiedChains[0][0].RawSubjectPublicKeyInfo)
+	leaf := auth.State.VerifiedChains[0][0]
+	if !time.Now().Before(leaf.NotAfter) {
+		return nil, status.Error(codes.Unauthenticated, "expired identity")
+	}
+	key := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
 	blob, err := fabric.ReadSnapshot(s.dir)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "snapshot unavailable")
@@ -83,6 +92,17 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
  if err != nil {
 		return nil, status.Error(codes.PermissionDenied, "assignment denied")
 	}
+	var snapshot fabric.Snapshot
+	if json.Unmarshal(blob[:len(blob)-64], &snapshot) != nil || snapshot.Enrolled != (s.db != nil) {
+		return nil, status.Error(codes.PermissionDenied, "enrollment policy mismatch")
+	}
+	if snapshot.Enrolled {
+		check, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		if join.AuthorizeSync(check, s.db, snapshot, r.GetNodeId(), leaf) != nil {
+			return nil, status.Error(codes.PermissionDenied, "inactive adjacency")
+		}
+	}
 	// A node cannot use a version claim to bypass identity or topology checks.
  if transport.FabricSet(r.GetCapabilities(),len(plan.Wire)>0,plan.WireIPv6,plan.ManagedSet)!=transport.Compatible {
   return nil,status.Error(codes.FailedPrecondition,"incompatible transport profile")
@@ -90,18 +110,46 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
  return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
 }
 
-func Server(dir string) (*grpc.Server, error) {
+type Controller struct {
+	*grpc.Server
+	db *sql.DB
+}
+
+func (c *Controller) Stop() {
+	c.Server.Stop()
+	if c.db != nil {
+		c.db.Close()
+	}
+}
+
+func Server(dir string) (*Controller, error) {
 	id, err := load(dir)
 	if err != nil {
 		return nil, err
 	}
 	id.tls.ClientAuth = tls.RequireAndVerifyClientCert
+	var db *sql.DB
+	raw, err := os.ReadFile(filepath.Join(dir, "enrollment.database"))
+	if err == nil {
+		if len(raw) > 4096 || strings.TrimSpace(string(raw)) == "" {
+			return nil, errors.New("invalid enrollment database")
+		}
+		db, err = sql.Open("pgx", strings.TrimSpace(string(raw)))
+		if err != nil {
+			return nil, errors.New("invalid enrollment database")
+		}
+		db.SetMaxOpenConns(8)
+		db.SetMaxIdleConns(2)
+		db.SetConnMaxLifetime(15*time.Minute)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
 	server := grpc.NewServer(grpc.Creds(credentials.NewTLS(id.tls)), grpc.MaxRecvMsgSize(8192), grpc.MaxConcurrentStreams(8), grpc.ConnectionTimeout(5*time.Second))
 	if os.Getenv("ROUTERX_LIVE_PLAN") == "1" {
 		dir = "/run/routerx-control-plans"
 	}
-	pb.RegisterFabricServer(server, &service{dir: dir, root: id.root})
-	return server, nil
+	pb.RegisterFabricServer(server, &service{dir: dir, root: id.root, db: db})
+	return &Controller{server,db}, nil
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {

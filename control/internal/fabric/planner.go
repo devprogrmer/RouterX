@@ -20,6 +20,7 @@ type PairRequest struct {
 	Members []Member
 	PreviousSHA256 string `json:",omitempty"`
 	Schedule bool `json:",omitempty"`
+	Enrolled bool `json:",omitempty"`
 }
 
 type Member struct {
@@ -57,7 +58,7 @@ func nextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 	}
 	members:=append([]Member(nil),request.Members...)
 	sort.Slice(members,func(i,j int)bool{return members[i].Node.ID<members[j].Node.ID})
-	s:=Snapshot{Generation:request.Generation,NotBefore:request.NotBefore,Expires:request.Expires}
+	s:=Snapshot{Generation:request.Generation,NotBefore:request.NotBefore,Expires:request.Expires,Enrolled:request.Enrolled}
 	keys:=map[[32]byte]bool{}
 	overlays:=map[netip.Addr]bool{}
 	endpoints:=map[netip.AddrPort]bool{}
@@ -92,6 +93,7 @@ func nextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		if json.Unmarshal(previous[:len(previous)-ed25519.SignatureSize],&prior)!=nil ||
 			len(prior.Nodes)==0 || prior.Generation+1!=s.Generation {return nil,Invalid}
 		first:=prior.Nodes[0]
+		if prior.Enrolled && !s.Enrolled{return nil,Invalid}
 		root:=key.Public().(ed25519.PublicKey)
 		if _,e:=Reconcile(root,previous,first.ID,first.PublicKey,Fence{},nil,now);e!=nil{return nil,e}
 		if multi || request.Schedule{return buildManaged(s,members,request.Port,key,prior,now,load)}

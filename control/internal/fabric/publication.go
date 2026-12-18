@@ -34,6 +34,7 @@ func ValidatePublication(root ed25519.PublicKey, previous, next []byte, now time
 		return Invalid
 	}
 	var fence Fence
+	var enrolled bool
 	if previous != nil {
 		if len(previous) <= 64 || len(previous) > 1<<20 {
 			return Invalid
@@ -49,9 +50,10 @@ func ValidatePublication(root ed25519.PublicKey, previous, next []byte, now time
 			return Invalid
 		}
 		fence = Fence{Generation: old.Generation, Digest: sha256.Sum256(data)}
+		enrolled = old.Enrolled
 	}
 	var candidate Snapshot
-	if json.Unmarshal(next[:len(next)-64], &candidate) != nil || len(candidate.Nodes) == 0 {
+	if json.Unmarshal(next[:len(next)-64], &candidate) != nil || len(candidate.Nodes) == 0 || enrolled && !candidate.Enrolled {
 		return Invalid
 	}
 	first := candidate.Nodes[0]

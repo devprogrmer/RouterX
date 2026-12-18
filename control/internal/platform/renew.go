@@ -53,6 +53,7 @@ func(s *Store)renew(ctx context.Context,r join.Renewal)([]byte,error){
  if !ok || !ed25519.Verify(key,r.Message(),r.Signature){return nil,denied}
  var result []byte
  e=s.transaction(ctx,func(tx *sql.Tx)error{
+  if err:=checkIssuer(ctx,tx,a.ca);err!=nil{return err}
   var current,previous []byte
   var until time.Time
   if e:=tx.QueryRowContext(ctx,`SELECT current_leaf,previous_hash,renew_until FROM rx_enrollment

@@ -18,6 +18,8 @@ import (
 
  "github.com/devprogrmer/RouterX/control/internal/fabric"
  "github.com/devprogrmer/RouterX/control/internal/syncer"
+ "google.golang.org/grpc/codes"
+ "google.golang.org/grpc/status"
 )
 
 func main(){
@@ -174,6 +176,12 @@ func watch(ctx context.Context,dir string,pull func()(fabric.Plan,error),report 
  p,e:=pull()
  if ctx.Err()!=nil{return nil}
  if e!=nil{
+ // A verified controller denial withdraws the whole signed set, even
+ // when the revoked peer ignores its own shutdown. Outages retain only
+ // the outstanding kernel lease and cannot extend it.
+ if code:=status.Code(e);code==codes.PermissionDenied || code==codes.Unauthenticated{
+  if err:=current.stop();err!=nil{return err}
+ }
  log.Printf("assignment unavailable (%T)",e)
  tick.Reset(backoff)
  backoff=min(30*time.Second,2*backoff)

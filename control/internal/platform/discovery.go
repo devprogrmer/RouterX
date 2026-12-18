@@ -71,7 +71,7 @@ func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins m
 	roots.AddCert(ca)
 	end:=time.Unix(input.Expires,0)
 	if ca.NotAfter.Before(end){return denied}
-	out:=fabric.PairRequest{Generation:input.Generation, NotBefore:input.NotBefore,
+	out:=fabric.PairRequest{Generation:input.Generation, NotBefore:input.NotBefore, Enrolled:true,
 		Expires:input.Expires, Port:input.Port, PreviousSHA256:input.PreviousSHA256,Schedule:input.Schedule}
 	ids:=make([]string,0,len(input.Members))
 	index:=make(map[string]int,len(input.Members))

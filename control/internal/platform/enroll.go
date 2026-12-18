@@ -50,6 +50,7 @@ func(s *Store) Invite(ctx context.Context,dir string)error{
  if e!=nil || csr.Subject.CommonName!=strings.TrimSpace(string(node)){return denied}
  voucher:=token()
  return s.transaction(ctx,func(tx *sql.Tx)error{
+ if err:=allowNodeKeys(ctx,tx,csr);err!=nil{return err}
  var created string
  e:=tx.QueryRowContext(ctx,`INSERT INTO rx_enrollment(node,proof,request,expires)
  VALUES($1,$2,$3,now()+interval '5 minutes')
@@ -68,6 +69,8 @@ func(s *Store) redeem(ctx context.Context,claim join.Claim)([]byte,error){
  if e!=nil{return nil,denied}
  var leaf []byte
  err:=s.transaction(ctx,func(tx *sql.Tx)error{
+  if err:=allowNodeKeys(ctx,tx,csr);err!=nil{return err}
+  if err:=checkIssuer(ctx,tx,a.ca);err!=nil{return err}
   var id string
   err:=tx.QueryRowContext(ctx,`UPDATE rx_enrollment SET used=clock_timestamp()
  WHERE proof=$1 AND request=$2 AND node=$3 AND used IS NULL AND expires>clock_timestamp() RETURNING node`,

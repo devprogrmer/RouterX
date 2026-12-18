@@ -180,4 +180,5 @@ func TestManagedLifetime(t *testing.T){
  must(t,os.Symlink(filepath.Join(dir,"leaf.pem"),filepath.Join(other,"renewed.pem")))
  if _,e=join.Pair(dir,other);e==nil{t.Fatal("followed an untrusted leaf reference")}
  if _,e=s.renew(ctx,join.Renewal{Leaf:old,At:time.Now().Unix()});e==nil{t.Fatal("unsigned renewal")}
+ checkConnectedRevocation(t,s,dir,state,authority,firstPlan,der)
 }

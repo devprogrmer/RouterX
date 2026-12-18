@@ -20,7 +20,7 @@ func TestRestartAndInterruptedUpdate(t *testing.T) {
 	}
 	local := [32]byte{1}
 	issue := func(gen uint64, region string) error {
-		s := Snapshot{gen, 10, 20, []Node{{"exit", region, "egress", local, "active", 1}}, nil,nil,nil}
+		s := Snapshot{gen, 10, 20, []Node{{"exit", region, "egress", local, "active", 1}}, nil,nil,nil,false}
 		b, err := json.Marshal(s)
 		if err != nil {
 			t.Fatal(err)
