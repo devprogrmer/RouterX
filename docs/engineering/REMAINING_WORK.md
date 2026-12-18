@@ -97,7 +97,7 @@ Directive §§8, 11 · 7 · M3A · M3A-01…04, M2-22 · L W B
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| M01 | P | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
+| M01 | P | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. Partial [b78c8aa](https://github.com/devprogrmer/RouterX/actions/runs/50364023149/job/155373263241) covered stale queued replies and 24/24 reconnect exchanges on one relay. |
 | M02 | P | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
 | M03 | P | Add bounded late packet ordering and repair deadlines to replay and deduplication handling. Test sequence edges, multiple losses and late or duplicate repair without extra game deliveries. |
 | M04 | P | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |

@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "M01",
   "branch": "main",
-  "current": "F07 verified at 39366dc in Transport 50359968625. Signed fleet waves pause on failed health and resume or roll back under one management owner.",
-  "next_action": "Start M01 independent flow sockets and ingress paths with fresh skill discovery. Keep T04 open for client transport selection. Review the F07 acceptance register run before starting.",
-  "last_test": "F07 job 155359177314 on 39366dc passed Go race tests, native Linux packaging and two signed systemd waves. A competing writer failed. Resuming after lost acknowledgment kept the original canary PID. A stopped canary blocked relay expansion. Interrupted rollback restored the relay then control and rejected stale activation. Verified mTLS sync and UDP listener on one disposable Ubuntu runner. Remote SSH, live topology, production signing and data rollback are outside this result. The revocation fixture confirmed withdrawal in 2576 ms and disconnected cleanup within the 24 s lease plus 3 s. Register 50359968899 passed. Assurance 50359968587 failed on desktop SEC-2. CheckPlan and Verify passed for 41 of 448 skills named in the F07 receipt. Used one agent, hosted tests, offline Graphify and direct inspection of both SQL migrations because tree_sitter_sql is unavailable. Android 50353970781 passed at 60ce8eb. Android 50358949071 passed on 8a07669 with two Android 15 emulator tests, 13 paired two-hop UDP closes, Keystore restart, reservation, retirement and release. Gradle 8.11.1 raised an advisory. Physical devices remain unverified.",
+  "current": "M01 partial at b78c8aa on main. Adaptive tags handshakes and queued frames with per-leg generations. Explicit retirement invalidates both before replay admission.",
+  "next_action": "Continue M01 with fresh discovery and CheckPlan for independent authenticated ingress and socket evidence in both delivery modes. The current reconnect fixture uses one relay. Pending handshake invalidation still needs a controlled race test. Windows bridge does not call retire directly.",
+  "last_test": "Transport 50364023149 job 155373263241 passed at b78c8aa. All 17 unit tests passed including retirement_filters_queued_data_before_replay_admission and bounded peer queue recovery. Forwarding passed 24/24 adaptive exchanges with stable origin across single and dual replacement. Register 50364023510 passed. Assurance 50364023193 failed on SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
