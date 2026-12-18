@@ -14,7 +14,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
-| [Adaptive Multipath](#m) | 7 · M3A | 3 | 0 | 0 | 3 |
+| [Adaptive Multipath](#m) | 7 · M3A | 2 | 0 | 0 | 2 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **62** | **8** | **8** | **78** |
+| **Total** | | **61** | **8** | **8** | **77** |
 
-**Engineering requires 70 packages. Production requires those 70 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 69 packages. Production requires those 69 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -100,7 +100,7 @@ Directive §§8, 11 · 7 · M3A · M3A-01…04, M2-22 · L W B
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | M01 | V | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
-| M02 | P | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
+| M02 | V | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
 | M03 | P | Add bounded late packet ordering and repair deadlines to replay and deduplication handling. Test sequence edges, multiple losses and late or duplicate repair without extra game deliveries. |
 | M04 | P | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |
 
@@ -431,3 +431,5 @@ X01 | 2026-12-18 | failure | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | assuranc
 F07 | 2026-12-18 | success | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | transport | 50359968625 | lab/fleet.sh | Job 155359177314 on one disposable Ubuntu runner verified two signed service waves. Controller loss preserved the canary PID, competing ownership failed and an unhealthy canary paused expansion. Interrupted rollback restored relay then control with audited indices, mTLS sync and UDP listener. Stale activation was refused. Go race tests covered logical multi-member retries. Remote SSH and live deployment remain unqualified.
 X01 | 2026-12-18 | failure | e7fa24c7784e7a386ba131b03fe73e94fd6d108f | assurance | 50371281111 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 M01 | 2026-12-18 | success | e7fa24c7784e7a386ba131b03fe73e94fd6d108f | transport | 50371281202 | tests/forwarding/paired.rs | Job 155398563795 verified distinct sockets, separate authenticated ingress namespaces and backhauls, active-active replication and active-passive standby. Both modes delivered four unique echoes with stable egress, retirement, rejoin, single and correlated loss and offline rejection. Physical path independence remains unqualified.
+X01 | 2026-12-18 | failure | 6f2a8854df93e60b41d13faf5c2ab06655ee6e4d | assurance | 50376337464 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+M02 | 2026-12-18 | success | 6f2a8854df93e60b41d13faf5c2ab06655ee6e4d | transport | 50376337442 | tests/adaptive_pressure.rs | Job 155416168163 verified path shares under individual signals, restoration, 288 repair pressure cases across four traffic classes, 35% prefix ceiling and live two-leg queue feedback through replacement. Benchmark 50376337505 passed nine paired comparisons. See TEST_RESULTS.md for duplication and parity byte counts. Estimates and controlled signals do not qualify physical ISP behavior.

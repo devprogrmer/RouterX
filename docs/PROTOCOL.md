@@ -35,7 +35,30 @@ The [hosted fixture](../tests/forwarding/paired.rs) separates ingress namespaces
 
 ## Adaptive datagram profile
 
-Only an adaptive grant negotiates routerx/adaptive/1. Sequence numbers occupy 63 bits. Bit 63 identifies parity over an aligned block of four, with XOR of the four big-endian payload lengths and zero-padded data. Payload maximum 1148 bytes. Keep original frames unordered for latency, reject late reconstructions after 100ms, 32 retained blocks. Loss below 5 per mille disables repair. From 5 to 79 use parity, above that selectively duplicate. Cap repair bytes to 35% with one-frame credit. Low data and non-diverse legs suppress repair. Current return path uses QUIC cumulative loss, RTT and available send buffer. Different IPs do not establish physical independence.
+Only an adaptive grant negotiates `routerx/adaptive/1`. The top bit of the 64-bit sequence identifies XOR parity over an aligned group of four. Parity covers the big-endian lengths and zero-padded data. The payload maximum is 1,148 bytes. Originals pass immediately through the replay window. The decoder keeps 32 blocks and expires incomplete repair groups after 100 ms.
+
+### Path selection
+
+The client and relay sample each live QUIC leg on demand at intervals of at least 200 ms. Each keeps the previous counters, smoothed RTT variation, recent loss and a slower instability score. An identity change, counter reset or gap over two seconds resets the sample window. A cluster of losses in one interval estimates burst loss. It does not identify consecutive lost application packets. Estimated spare kbit/s equals the congestion window per RTT less measured UDP transmit rate, floored at zero. Neither estimator measures physical link capacity or independence.
+
+The [scheduler](../src/fec.rs) assigns originals in inverse proportion to weighted cost, carrying fractional packet shares. It favors stability for authentication and matchmaking and penalizes jitter most for voice. A restricted leg yields to an unrestricted peer. Severe asymmetry, shared impairment or low data uses one preferred leg with hysteresis. Signed initial preferences yield to local health. Neither class nor local path selection changes the authorized destination.
+
+### Repair policy
+
+| Class | Repair credit per 100 original framed bytes |
+|---|---:|
+| Gameplay | 35 |
+| Voice | 20 |
+| Authentication | 15 |
+| Matchmaking | 10 |
+
+Loss of 5–79 per thousand can trigger one parity frame for the group. Loss of 80 or more, multiple losses in a sample, or an RTT spike of at least 50 ms for gameplay or voice can trigger selective duplication. Mild isolated loss, spare capacity below 512 kbit/s and queue pressure at 75% each reduce credit. Congestion, a missing leg, spare capacity below 128 kbit/s, queue pressure at 95%, shared impairment or low data suppress repairs. Credit holds at most one maximum repair frame. The [pressure matrix](../tests/adaptive_pressure.rs) counts duplicates and parity separately against original framed bytes. It excludes link, encryption, QUIC and feedback overhead.
+
+### Optional queue feedback
+
+On each authenticated adaptive connection the client may open one bidirectional stream. The four-byte header is hexadecimal `52 58 02` followed by a policy byte. Bits 0–1 select gameplay, voice, authentication or matchmaking in that order. Bit 2 requests low data. All higher bits must be zero. The first valid policy fixes the return policy for the grant. Before negotiation the relay uses gameplay defaults. `Adaptive::start` defaults to gameplay and `Adaptive::classified` takes an explicit approved class.
+
+The client sends one `?` byte and waits for one unsigned byte from 0 to 100. The relay reports peak occupancy across the leg's 32 slots and the shared 64-slot forwarding queue sampled at admission. This describes forwarding pressure, not server CPU. Each endpoint spaces reports by at least 500 ms. Reports expire after two seconds. An unsupported, invalid or stalled stream leaves local measurements in control. No game payload, endpoint address, credential or player identifier enters a report. Samples remain in memory. Feedback never enters the game socket.
 ## Reliable stream fallback
 
 A tls grant permits only TCP application data. Require mutual TLS 1.3 with routerx/stream/1 ALPN, verified client leaf and unexpired assignment before dialing the game. Never translate UDP into a reliable stream. Changing protocol requires a new signed flow. Bound handshakes and origin connect to five seconds each, 64 concurrent sessions per listener and signed expiry.
