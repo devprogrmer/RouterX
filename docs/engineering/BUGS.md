@@ -80,3 +80,5 @@ No test evidence at initialization. Release blocked pending implementation and q
 - T02 · Register 50296901366 identified Dtls contract drift. Corrected both tracked profiles and the kind inventory. Await hosted rerun.
 - F06 · Register 50353970842 on 60ce8eb found two absent node retirement tables in docs/IMPLEMENTATION.md. Correct the contract inventory and retain the exact schema comparison.
 - F06 · Contract drift resolved at d8e7676. Register 50354592629 passed with the original exact table comparison.
+- F07 · Transport 50358949111 at 8a07669 stopped in lab/revocation.sh between deletion of rxwg0 and its nft table. The worker logged exit 15 ms after the table read. Wait for successful listings confirming both removals with the original 10 s and lease plus 3 s bounds.
+- F07 · 39366dc resolved the teardown observation race in Transport 50359968625. Both namespaces had to show completed link and firewall cleanup. Healthy peer withdrawal took 2576 ms. The disconnected side met the original lease deadline.

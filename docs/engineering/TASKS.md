@@ -198,3 +198,11 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery. Review native revocation fixture and register rerun before recording F06 acceptance.
 - F06 verified at 60ce8eb in Transport 50353970851. The node CA cutover requires fleet re-enrollment. Check the F06 register and Android 50353970781. Review F07 controlled fleet updates, health pauses, rollback and interrupted ownership with fresh skill discovery before implementation.
 - 72 engineering tasks and 8 external gates remain after F06.
+- F07 started at e6b0810. Existing installer recovery handles a single role. Implement staged canary waves with per-role fencing, health gates and reverse recovery on the native installer.
+- F07 controller and target logic implemented locally for approved signed revision pairs. Add hosted interruption, health gate and rollback coverage before publishing.
+- F07 signed fleet waves, native staging, recovery tests and operations guide are ready for GitHub qualification. Push F07 with the Linux binary fixture and inspect the hosted canary, admission lock, health gate and interrupted reverse rollout.
+- F07 pushed as 8a07669 on main. The single protected manager dispatches numbered service waves under local target locks. Inspect job 155355625122 for native systemd recovery, signed activation, health refusal and reverse restoration before accepting F07.
+- F07 paused after 50358949111. Updated the prerequisite namespace checks to require both link and table withdrawal. Rerun full Transport with Linux packaging on GitHub and inspect native process recovery.
+- F07 implementation 8a07669 and strengthened teardown checks 39366dc are on main. Inspect the revocation and systemd stages of Transport 50359968625, then verify F07 and export the receipt if qualified.
+- F07 verified at 39366dc in Transport 50359968625. Signed fleet waves pause on failed health and resume or roll back under one management owner. Start M01 independent flow sockets and ingress paths with fresh skill discovery. Keep T04 open for client transport selection. Review the F07 acceptance register run before starting.
+- 71 engineering tasks and 8 external gates remain after F07.

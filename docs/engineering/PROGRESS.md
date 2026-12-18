@@ -150,3 +150,10 @@
 - F06 implemented enrollment-backed Sync, cold issuer rotation, key retirement and peer withdrawal. 73 engineering tasks and 8 external gates remain.
 - F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery. 73 engineering tasks and 8 external gates remain.
 - F06 verified at 60ce8eb in Transport 50353970851. The node CA cutover requires fleet re-enrollment. 72 engineering tasks and 8 external gates remain.
+- F07 started at e6b0810. Existing installer recovery handles a single role. 72 engineering tasks and 8 external gates remain.
+- F07 controller and target logic implemented locally for approved signed revision pairs. 72 engineering tasks and 8 external gates remain.
+- F07 signed fleet waves, native staging, recovery tests and operations guide are ready for GitHub qualification. 72 engineering tasks and 8 external gates remain.
+- F07 pushed as 8a07669 on main. The single protected manager dispatches numbered service waves under local target locks. 72 engineering tasks and 8 external gates remain.
+- F07 paused after 50358949111. Updated the prerequisite namespace checks to require both link and table withdrawal. 72 engineering tasks and 8 external gates remain.
+- F07 implementation 8a07669 and strengthened teardown checks 39366dc are on main. 72 engineering tasks and 8 external gates remain.
+- F07 verified at 39366dc in Transport 50359968625. Signed fleet waves pause on failed health and resume or roll back under one management owner. 71 engineering tasks and 8 external gates remain.

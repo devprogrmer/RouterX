@@ -11,7 +11,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
-| [Fabric and orchestration](#f) | 6 · M5F | 1 | 0 | 0 | 1 |
+| [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **64** | **8** | **8** | **80** |
+| **Total** | | **63** | **8** | **8** | **79** |
 
-**Engineering requires 72 packages. Production requires those 72 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 71 packages. Production requires those 71 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -87,7 +87,7 @@ Directive §§10, 20–21 · 6 · M5F · M5F-01…07, M5-19…25 · L M
 | F04 | V | Establish multiple simultaneous independent inter-node links with protocol negotiation across regions and multiple ingress and egress nodes. Verify capacity, tenant and route isolation. |
 | F05 | V | Use live health, load and capacity for scheduling. Prove automated quarantine, maintenance drain, session-safe removal, restoration and drift repair during churn. |
 | F06 | V | Complete identity renewal, immediate revocation, authority rotation and compromise recovery. Prove revoked nodes lose existing as well as future access within a documented bound. |
-| F07 | P | Implement controlled fleet update waves with health pauses, rollback and auditable operator recovery. Verify interrupted critical stages without duplicate ownership. |
+| F07 | V | Implement controlled fleet update waves with health pauses, rollback and auditable operator recovery. Verify interrupted critical stages without duplicate ownership. |
 
 <a id="m"></a>
 
@@ -423,3 +423,7 @@ F05 | 2026-12-18 | success | a6d6aea3a3dbf619f5e09d332e32c5cbc9f4ec6c | transpor
 X01 | 2026-12-18 | failure | a6d6aea3a3dbf619f5e09d332e32c5cbc9f4ec6c | assurance | 50311927703 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged.
 F06 | 2026-12-18 | success | 60ce8ebd93c0d11f36b9da095c6396634b31aa1d | transport | 50353970851 | lab/revocation.sh | Job 155338280937 passed automatic renewal, same-connection Sync denial under Go race, live UDP and healthy-peer withdrawal in 2505 ms. Partitioned worker removed by 24 s lease plus 3 s tolerance. New access denied. CA cutover, fresh-key recovery and refusal of stale issuer, revoke and rollback verified. Enrolled generations only. Maximum signed lease 900 s. Contract correction passed 50354592629.
 X01 | 2026-12-18 | failure | 60ce8ebd93c0d11f36b9da095c6396634b31aa1d | assurance | 50353970835 | .github/workflows/assurance.yml | SEC-2 remains open for desktop chrono, glib and proc-macro-error.
+X01 | 2026-12-18 | failure | 8a0766979783ad45f66d95af0c5efb3722c8d8e3 | assurance | 50358948937 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain flagged by SEC-2.
+F07 | 2026-12-18 | failure | 8a0766979783ad45f66d95af0c5efb3722c8d8e3 | transport | 50358949111 | lab/revocation.sh | Go race passed. The portal fixture sampled the partitioned namespace during table teardown before systemd fleet qualification.
+X01 | 2026-12-18 | failure | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | assurance | 50359968587 | .github/workflows/assurance.yml | SEC-2 still flags desktop chrono, glib and proc-macro-error.
+F07 | 2026-12-18 | success | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | transport | 50359968625 | lab/fleet.sh | Job 155359177314 on one disposable Ubuntu runner verified two signed service waves. Controller loss preserved the canary PID, competing ownership failed and an unhealthy canary paused expansion. Interrupted rollback restored relay then control with audited indices, mTLS sync and UDP listener. Stale activation was refused. Go race tests covered logical multi-member retries. Remote SSH and live deployment remain unqualified.
