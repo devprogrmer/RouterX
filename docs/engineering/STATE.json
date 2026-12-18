@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C04",
   "branch": "main",
-  "current": "C03 verified at 7addf0f. C04 send queue reduction awaiting comparison. C05 restart fixture on 225d78f.",
-  "next_action": "Compare C04 against 50195442912 and inspect C05 restart and signed expiry.",
-  "last_test": "C03 passed 50194167428, 50194167427 and 50194167547. E02 and E03 remain.",
+  "current": "C03 verified. C05 restart and signed expiry passed. C04 16 KiB outgoing queue trial.",
+  "next_action": "Assess C04 delivery and tails against 50195442912 and qualify abandoned streams without a close frame.",
+  "last_test": "225d78f Transport 50196169898 passed. C03 hosted acceptance filed at fd2214c.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

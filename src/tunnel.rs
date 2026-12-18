@@ -22,6 +22,10 @@ const ADAPTIVE: &[u8] = b"routerx/adaptive/1";
 const TCP_OPEN: &[u8] = b"routerx/tcp-open/1";
 const ALPN: &[u8] = b"routerx/1";
 pub const MAX_PACKET: usize = 1150;
+// Keep the newest game state when Quinn's pacer is waiting for capacity.
+// Allow a burst of 12 full frames plus headroom for multipath framing.
+// This is a byte budget per connection, independent of the stream window.
+const SEND_BACKLOG: usize = 16 * 1024;
 const SETUP: Duration = Duration::from_secs(5);
 
 struct Identity {
@@ -55,7 +59,7 @@ fn transport_for(keepalive: Option<Duration>) -> Arc<TransportConfig> {
         .receive_window(262144u32.into())
         .send_window(262144)
         .datagram_receive_buffer_size(Some(65536))
-        .datagram_send_buffer_size(65536);
+        .datagram_send_buffer_size(SEND_BACKLOG);
     // The phone VPN and configured Windows sessions keep quiet lobbies alive.
     // QUIC PING is consumed by the relay. The signed grant still expires.
     c.keep_alive_interval(keepalive);
