@@ -45,7 +45,8 @@ func main() {
 	req := catalog.Request{Game: "lab", Region: "ci", Category: "gameplay", Application: app, Transport: transport, Peer: peer}
 	var grant []byte
 	switch transport {
-	case "exit-tcp", "exit-udp", "transit-tcp", "transit-udp":
+	case "exit-tcp", "exit-udp", "transit-tcp", "transit-udp",
+		"exit-aa", "exit-ap", "transit-aa", "transit-ap":
 		// Internal grants use a separate fixture authority. Never extend the public catalog to issue node links.
 		body := fmt.Appendf(peer[:], "routerx/game/1 %s %s %d", transport, target, now.Unix()+60)
 		grant = append(body, ed25519.Sign(signer, body)...)

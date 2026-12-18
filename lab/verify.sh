@@ -3,7 +3,8 @@ set -euo pipefail
 export ROUTERX_FIXTURE
 ROUTERX_FIXTURE=$(mktemp -d)
 nat_created=0
-trap 'if [[ $nat_created == 1 ]]; then sudo ip netns del rxnat; fi; sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
+second_created=0
+trap 'if [[ $second_created == 1 ]]; then sudo ip netns pids rxsecond | xargs -r sudo kill || true; sudo ip netns del rxsecond; fi; if [[ $nat_created == 1 ]]; then sudo ip netns del rxnat; fi; sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
 bash lab/pki.sh "$ROUTERX_FIXTURE"
 sudo ip netns add rxrelay
 sudo ip link add rxhost type veth peer name rxedge netns rxrelay
@@ -51,6 +52,20 @@ source lab/nat.sh
 source lab/wireguard.sh
 [[ $(psql -X -At -v ON_ERROR_STOP=1 -d routerx_observations -c "SELECT count(*) FROM rx_link_reports WHERE node IN ('rxrelay','rxexit') AND load_pct BETWEEN 0 AND 100 AND stable_since<=observed") == 2 ]]
 echo 'F05 received bounded load and health over mTLS from both native agents'
+# A second ingress owns a separate access link and a separate link to the exit.
+sudo ip netns add rxsecond
+second_created=1
+sudo ip -n rxsecond link set lo up
+sudo ip link add rxother type veth peer name access netns rxsecond
+sudo ip addr add 10.49.0.1/30 dev rxother
+sudo ip link set rxother up
+sudo ip -n rxsecond addr add 10.49.0.2/30 dev access
+sudo ip -n rxsecond link set access up
+sudo ip -n rxsecond link add backhaul type veth peer name other netns rxexit
+sudo ip -n rxsecond addr add 10.146.0.1/30 dev backhaul
+sudo ip -n rxsecond link set backhaul up
+sudo ip -n rxexit addr add 10.146.0.2/30 dev other
+sudo ip -n rxexit link set other up
 cargo test --locked --all-targets -- --nocapture
 
 for ns in rxrelay rxexit; do

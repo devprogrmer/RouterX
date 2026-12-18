@@ -12,6 +12,10 @@ pub enum Kind {
     Dtls,
     Redundant,
     Adaptive,
+    TransitActive,
+    TransitPassive,
+    ExitActive,
+    ExitPassive,
     TransitUdp,
     TransitTcp,
     ExitUdp,
@@ -113,6 +117,10 @@ impl Grant {
             "exit-tcp" => Kind::ExitTcp,
             "redundant" => Kind::Redundant,
             "adaptive" => Kind::Adaptive,
+            "transit-aa" => Kind::TransitActive,
+            "transit-ap" => Kind::TransitPassive,
+            "exit-aa" => Kind::ExitActive,
+            "exit-ap" => Kind::ExitPassive,
             _ => return None,
         };
         let game: SocketAddr = f.next()?.parse().ok()?;

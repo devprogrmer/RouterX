@@ -27,7 +27,21 @@ async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> 
     Ok(())
 }
 
-enum Event { Up(usize,u64,Connection), Data(usize,u64,Queued),Lost }
+enum Event { Up(usize,u64,SocketAddr,Connection), Data(usize,u64,Queued),Lost }
+
+/// Signed two-hop profiles. Neither mode falls back to a direct game route.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Delivery {
+    ActiveActive,
+    ActivePassive,
+}
+
+struct Pair {
+    mode: Delivery,
+    sequence: u64,
+    replies: crate::multipath::Window,
+    traffic: [[u64;2];2],
+}
 
 // Per-leg only. A timeout is a hint, not proof of NAT expiry. Adjust the
 // next dial without interrupting an active session or sending game probes.
@@ -65,6 +79,8 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ pair: Option<Pair>,
+ local: [Option<SocketAddr>;2],
  epochs:[Arc<AtomicU64>;2],
  paths:[Option<Connection>;2],
  diversity:crate::diversity::Diversity,
@@ -78,13 +94,27 @@ pub struct Adaptive {
 
 impl Adaptive {
  fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
- Self{epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ Self{pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
  }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
+ Self::spawn(addresses,name,dir,low_data,None)
+ }
+
+ /// Use the two authenticated ingress addresses of one approved game flow.
+ /// Slot zero is preferred in active-passive mode and resumes after admission.
+ pub fn paired(addresses:[SocketAddr;2],name:&str,dir:&Path,mode:Delivery)->Result<Self>{
+ if addresses[0].ip().to_canonical()==addresses[1].ip().to_canonical(){
+ return Err("distinct ingress addresses required".into())
+ }
+ Self::spawn(addresses,name,dir,false,Some(mode))
+ }
+
+ fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool,mode:Option<Delivery>)->Result<Self>{
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
  // Reserve room for one loss and replacement notification on each leg.
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut client=Self::empty(rx,low_data);
+ client.pair=mode.map(|mode|Pair{mode,sequence:0,replies:Default::default(),traffic:[[0;2];2]});
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
  let name=name.to_owned();
@@ -98,7 +128,11 @@ impl Adaptive {
  let since=Instant::now();
  // Capture before dialing. A route change can race the handshake or a queued Up.
  let epoch=generation.load(Ordering::Relaxed);
- if let Ok(link)=tunnel::connect_leg(addr,&name,&dir,cadence.interval()).await{
+ let attempt=match mode{
+ Some(mode)=>tunnel::paired_leg(addr,&name,&dir,mode).await,
+ None=>tunnel::connect_leg(addr,&name,&dir,cadence.interval()).await,
+ };
+ if let Ok(link)=attempt{
  let started=Instant::now();
  let Some(timeout)=listen(&tx,index,epoch,link,&mut budget).await else{return};
  cadence.observed(timeout,started.elapsed());
@@ -111,6 +145,19 @@ impl Adaptive {
  });
  }
  Ok(client)
+ }
+
+ /// Local UDP binding and authenticated remote endpoint. Never export to telemetry.
+ pub fn sockets(&self)->[Option<(SocketAddr,SocketAddr)>;2]{
+ std::array::from_fn(|i|{
+ let c=self.paths[i].as_ref().filter(|c|c.close_reason().is_none())?;
+ Some((self.local[i]?,c.remote_address()))
+ })
+ }
+
+ /// Paired application frames queued and received per leg, before deduplication.
+ pub fn traffic(&self)->[[u64;2];2]{
+ self.pair.as_ref().map_or([[0;2];2],|pair|pair.traffic)
  }
 
  pub fn readings(&self)->[Option<[u64;4]>;2]{
@@ -130,8 +177,9 @@ impl Adaptive {
  }
  pub async fn next_event(&mut self)->Result<Vec<Bytes>>{
  match self.rx.recv().await.ok_or("no workers")?{
- Event::Up(slot,epoch,c)=>{
+ Event::Up(slot,epoch,local,c)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
+ self.local[slot]=Some(local);
  self.paths[slot]=Some(c);
  }else{c.close(0u8.into(),b"interface changed")}
  Ok(Vec::new())
@@ -139,6 +187,10 @@ impl Adaptive {
  Event::Lost=>Ok(Vec::new()),
  Event::Data(slot,epoch,frame)=>{
  if epoch!=self.epochs[slot].load(Ordering::Relaxed){return Ok(Vec::new())}
+ if let Some(pair)=&mut self.pair{
+ pair.traffic[slot][1]=pair.traffic[slot][1].saturating_add(1);
+ return Ok(pair.replies.decode(frame.packet).into_iter().collect())
+ }
  Ok(self.decoder.receive(frame.packet,Instant::now()))
  }
  }
@@ -147,6 +199,19 @@ impl Adaptive {
  // Never queue a burst of old game inputs while offline.
  pub fn send(&mut self,payload:&[u8])->Result<bool>{
  if self.online()==0{return Ok(false)}
+ if let Some(pair)=&mut self.pair{
+ let packet=crate::multipath::frame(pair.sequence,payload)?;
+ pair.sequence=pair.sequence.checked_add(1).ok_or("sequence exhausted")?;
+ let mut sent=false;
+ for (slot,path) in self.paths.iter().enumerate(){
+ if let Some(c)=path && c.close_reason().is_none() && c.send_datagram(packet.clone()).is_ok(){
+ pair.traffic[slot][0]=pair.traffic[slot][0].saturating_add(1);
+ sent=true;
+ if pair.mode==Delivery::ActivePassive{break}
+ }
+ }
+ return Ok(sent)
+ }
  let legs:[Leg;2]=std::array::from_fn(|i|measure(self.paths[i].as_ref()));
  if legs.iter().all(|l|l.down){return Ok(false)}
  if let Some((leg,t))=self.initial {
@@ -172,8 +237,8 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(_ep,c):Link,budget:&mut Budget)->Option<bool>{
- tx.send(Event::Up(index,epoch,c.clone())).await.ok()?;
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget)->Option<bool>{
+ tx.send(Event::Up(index,epoch,ep.local_addr().ok()?,c.clone())).await.ok()?;
  while let Ok(packet)=c.read_datagram().await{
  if budget.offer(tx,packet,|frame|Event::Data(index,epoch,frame)).await.is_err(){
     if tx.is_closed(){return None}

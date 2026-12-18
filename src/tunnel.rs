@@ -19,6 +19,10 @@ use tokio::{
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 const ADAPTIVE: &[u8] = b"routerx/adaptive/1";
+const ACTIVE: &[u8] = b"routerx/pair-aa/1";
+const PASSIVE: &[u8] = b"routerx/pair-ap/1";
+const EXIT_ACTIVE: &[u8] = b"routerx/exit-aa/1";
+const EXIT_PASSIVE: &[u8] = b"routerx/exit-ap/1";
 const TCP_OPEN: &[u8] = b"routerx/tcp-open/1";
 const ALPN: &[u8] = b"routerx/1";
 pub const MAX_PACKET: usize = 1150;
@@ -76,6 +80,10 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
         Kind::ExitUdp => EXIT_UDP,
         Kind::ExitTcp => EXIT_TCP,
         Kind::Adaptive => ADAPTIVE,
+        Kind::TransitActive => ACTIVE,
+        Kind::TransitPassive => PASSIVE,
+        Kind::ExitActive => EXIT_ACTIVE,
+        Kind::ExitPassive => EXIT_PASSIVE,
         _ => ALPN,
     };
     let mut tls = server_tls(dir, alpn)?;
@@ -147,6 +155,37 @@ pub(crate) async fn connect_leg(
     let tls=client_tls(dir, ADAPTIVE)?;
     dial_tls(addr,name,tls,None,Some(cadence)).await
 }
+// Each leg has its own endpoint, short failure detector and authenticated
+// readiness signal. A TLS handshake alone cannot prove exit admission.
+pub(crate) async fn paired_leg(
+    addr: SocketAddr, name: &str, dir: &Path, mode: crate::continuity::Delivery,
+) -> Result<(Endpoint, Connection)> {
+    let protocol = match mode {
+        crate::continuity::Delivery::ActiveActive => ACTIVE,
+        crate::continuity::Delivery::ActivePassive => PASSIVE,
+    };
+    paired_dial(addr, name, dir, protocol).await
+}
+
+async fn paired_dial(addr: SocketAddr, name: &str, dir: &Path, protocol: &[u8])
+    -> Result<(Endpoint, Connection)> {
+    let tls = client_tls(dir, protocol)?;
+    let link = dial_tls(addr,name,tls,None,Some(Duration::from_millis(750))).await?;
+    timeout(SETUP, async {
+        let (_,mut rx) = link.1.accept_bi().await?;
+        if rx.read_to_end(1).await? != [1] { return Err("invalid path admission".into()) }
+        Ok::<(),Box<dyn std::error::Error + Send + Sync>>(())
+    }).await??;
+    Ok(link)
+}
+
+pub(crate) async fn ready(c: &Connection) -> Result<()> {
+    let (mut tx,_) = c.open_bi().await?;
+    tx.write_all(&[1]).await?;
+    tx.finish()?;
+    Ok(())
+}
+
 async fn dial(
     addr: SocketAddr,
     name: &str,
@@ -178,8 +217,14 @@ async fn dial_tls(
     socket: Option<std::net::UdpSocket>,
     keepalive: Option<Duration>,
 ) -> Result<(Endpoint, Connection)> {
+    let mut transport = transport_for(keepalive);
+    if matches!(tls.alpn_protocols.first().map(Vec::as_slice),
+                Some(ACTIVE | PASSIVE | EXIT_ACTIVE | EXIT_PASSIVE)) {
+        Arc::get_mut(&mut transport).ok_or("shared transport")?
+            .max_idle_timeout(Some(Duration::from_secs(3).try_into()?));
+    }
     let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
-    config.transport_config(transport_for(keepalive));
+    config.transport_config(transport);
     let mut ep = match socket {
         Some(s) => {
             s.set_nonblocking(true)?;
@@ -202,9 +247,9 @@ fn wildcard(addr: SocketAddr) -> SocketAddr {
 
 use crate::multipath::Egress;
 pub async fn shared(grant: &Grant) -> Result<Option<Egress>> {
-    if matches!(grant.kind, Kind::Redundant | Kind::Adaptive) {
+    if matches!(grant.kind, Kind::Redundant | Kind::Adaptive | Kind::ExitActive | Kind::ExitPassive) {
         Ok(Some(
-            Egress::start(grant.game, grant.kind == Kind::Adaptive).await?,
+            Egress::for_grant(grant.game, grant.kind).await?,
         ))
     } else {
         Ok(None)
@@ -231,7 +276,18 @@ pub async fn serve(
     let forward = async {
         match grant.kind {
             Kind::Tls | Kind::Dtls => Err("wrong transport".into()),
-            Kind::Redundant | Kind::Adaptive => shared.ok_or("no egress")?.join(&c).await,
+            Kind::Redundant | Kind::Adaptive | Kind::ExitActive | Kind::ExitPassive =>
+                shared.ok_or("no egress")?.join(&c).await,
+            Kind::TransitActive | Kind::TransitPassive => {
+                let protocol = if grant.kind == Kind::TransitActive { EXIT_ACTIVE } else { EXIT_PASSIVE };
+                let name = fs::read_to_string(hop.join("server-name"))?;
+                let (endpoint,exit) = paired_dial(grant.game,name.trim(),&hop,protocol).await?;
+                ready(&c).await?;
+                let result = forward_datagrams(&c,&exit,&endpoint,MAX_PACKET+8).await;
+                exit.close(0u8.into(),b"ingress ended");
+                c.close(0u8.into(),b"path ended");
+                result
+            }
             Kind::TransitUdp | Kind::TransitTcp => {
                 bridge(&c, grant.game, &hop, grant.kind == Kind::TransitTcp).await
             }
@@ -337,6 +393,10 @@ async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: boo
         )?;
         return Ok(());
     }
+    forward_datagrams(client,&exit,&endpoint,MAX_PACKET).await
+}
+
+async fn forward_datagrams(client:&Connection, exit:&Connection, endpoint:&Endpoint, limit:usize) -> Result<()> {
     loop {
         let (data, dest) = tokio::select! {
             data=client.read_datagram()=>match data {
@@ -350,11 +410,11 @@ async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: boo
                     eprintln!("authenticated transit disconnect");
                     return Ok(());
                 }
-                result=>(result?,&exit),
+                result=>(result?,exit),
             },
             data=exit.read_datagram()=>(data?,client),
         };
-        if data.len() > MAX_PACKET {
+        if data.len() > limit {
             return Err("oversize transit datagram".into());
         }
         dest.send_datagram(data)?;

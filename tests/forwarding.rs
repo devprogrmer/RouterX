@@ -17,6 +17,8 @@ struct Relay(Child);
 mod pressure;
 #[path = "forwarding/lifetime.rs"]
 mod lifetime;
+#[path = "forwarding/paired.rs"]
+mod paired;
 impl Drop for Relay {
     fn drop(&mut self) {
         if matches!(self.0.try_wait(),Ok(Some(_))) {return}
@@ -48,6 +50,8 @@ fn launch_signed(root: &Path, addr: SocketAddr, kind: &str) -> Result<Relay> {
                 "exec",
                 if kind.starts_with("exit-") {
                     "rxexit"
+                } else if addr.ip() == std::net::Ipv4Addr::new(10,49,0,2) {
+                    "rxsecond"
                 } else {
                     "rxrelay"
                 },
@@ -267,6 +271,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     timeout(Duration::from_secs(19),lifetime::restart_and_expire(Path::new(&dir))).await??;
     timeout(Duration::from_secs(48),lifetime::silent_peers(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(80),paired::exercise(Path::new(&dir))).await??;
     Ok(())
 }
 async fn redundant(root: &Path) -> Result<()> {

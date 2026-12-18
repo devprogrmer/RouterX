@@ -1,10 +1,11 @@
 //! A redundant grant owns exactly one UDP mapping and one sequence space.
 //! Both authenticated legs may join this grant from different interfaces.
 use crate::tunnel::{MAX_PACKET, Result};
+use crate::grant::Kind;
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use bytes::{BufMut, Bytes, BytesMut};
 use quinn::Connection;
-use std::{net::SocketAddr, sync::Arc, time::Duration};
+use std::{net::SocketAddr, sync::{Arc, Mutex}, time::Duration};
 use tokio::{net::UdpSocket, sync::{Semaphore,mpsc}, time::timeout};
 
 #[derive(Default)]
@@ -50,14 +51,44 @@ pub fn frame(seq: u64, data: &[u8]) -> Result<Bytes> {
     Ok(packet.freeze())
 }
 
+// Registration is tied to the join future, including cancellation on expiry.
+// Never hold this lock across I/O or an await.
+#[derive(Clone,Default)]
+struct Members(Arc<Mutex<Vec<Connection>>>);
+
+struct Membership(Members,usize);
+impl Drop for Membership {
+    fn drop(&mut self) {
+        if let Ok(mut live) = self.0.0.lock() {
+            live.retain(|c| c.stable_id()!=self.1);
+        }
+    }
+}
+
+impl Members {
+    fn register(&self, path:&Connection) -> Result<Membership> {
+        let mut live=self.0.lock().map_err(|_|"membership unavailable")?;
+        if live.iter().any(|c| c.remote_address().ip()==path.remote_address().ip()) {
+            return Err("duplicate ingress".into());
+        }
+        live.push(path.clone());
+        Ok(Membership(self.clone(),path.stable_id()))
+    }
+}
+
 #[derive(Clone)]
 pub struct Egress {
     tx: mpsc::Sender<(Connection, Queued)>,
     legs: Arc<Semaphore>,
+    members: Option<Members>,
 }
 
 impl Egress {
     pub async fn start(game: SocketAddr, adaptive: bool) -> Result<Self> {
+        Self::for_grant(game,if adaptive {Kind::Adaptive} else {Kind::Redundant}).await
+    }
+
+    pub(crate) async fn for_grant(game: SocketAddr, kind: Kind) -> Result<Self> {
         let socket = UdpSocket::bind(if game.is_ipv4() {
             "0.0.0.0:0"
         } else {
@@ -66,12 +97,14 @@ impl Egress {
         .await?;
         socket.connect(game).await?;
         let (tx, rx) = mpsc::channel(DATA_SLOTS);
+        let members=matches!(kind,Kind::ExitActive | Kind::ExitPassive).then(Members::default);
+        let registered=members.clone();
         tokio::spawn(async move {
-            if forward(socket, rx, adaptive).await.is_err() {
+            if forward(socket, rx, kind, registered).await.is_err() {
                 eprintln!("egress stopped");
             }
         });
-        Ok(Self {tx, legs: Arc::new(Semaphore::new(2))})
+        Ok(Self {tx, legs: Arc::new(Semaphore::new(2)), members})
     }
 
     pub async fn join(&self, path: &Connection) -> Result<()> {
@@ -82,8 +115,13 @@ impl Egress {
             return Err("path limit".into());
         };
         let mut budget = Budget::new();
+        let membership=self.members.as_ref().map(|m|m.register(path)).transpose()?;
+        if membership.is_some() { crate::tunnel::ready(path).await?; }
         loop {
-            let packet = timeout(Duration::from_secs(30), path.read_datagram()).await??;
+            // A warm standby sends no gameplay. QUIC liveness and signed grant
+            // expiry still bound the session even when the game is silent.
+            let packet = if membership.is_some() { path.read_datagram().await? }
+                else { timeout(Duration::from_secs(30), path.read_datagram()).await?? };
             budget.offer(&self.tx, packet, |frame| (path.clone(), frame)).await?;
         }
     }
@@ -92,8 +130,10 @@ impl Egress {
 async fn forward(
     socket: UdpSocket,
     mut rx: mpsc::Receiver<(Connection, Queued)>,
-    adaptive: bool,
+    kind: Kind,
+    members: Option<Members>,
 ) -> Result<()> {
+    let adaptive = kind == Kind::Adaptive;
     let mut seq = 0u64;
     let mut decoder = crate::fec::Decoder::default();
     let mut scheduler = crate::fec::Scheduler::default();
@@ -107,7 +147,24 @@ async fn forward(
                 let Some((path,frame))=msg else{return Ok(())};
                 if path.close_reason().is_some(){continue}
                 let packet=frame.packet;
+                if kind == Kind::ExitActive {
+                    if let Some(data)=window.decode(packet){socket.send(&data).await?;}
+                    continue;
+                }
                 paths.retain(|p|p.close_reason().is_none());
+                if kind == Kind::ExitPassive {
+                    // A late packet from the former primary may still be useful,
+                    // but must never redirect replies away from the new primary.
+                    let old = window.high;
+                    if let Some(data) = window.decode(packet) {
+                        if window.high != old {
+                            paths.clear();
+                            paths.push(path);
+                        }
+                        socket.send(&data).await?;
+                    }
+                    continue;
+                }
                 if !paths.iter().any(|p|p.stable_id()==path.stable_id()){
                     if paths.len()>=2 {path.close(1u8.into(),b"path limit");continue}
                     paths.push(path);
@@ -136,6 +193,11 @@ async fn forward(
                 }
                 let packet=frame(seq,&reply[..n])?;
                 seq=seq.checked_add(1).ok_or("sequence exhausted")?;
+                if kind==Kind::ExitActive {
+                    let live=members.as_ref().ok_or("missing membership")?.0.lock()
+                        .map_err(|_|"membership unavailable")?;
+                    paths.clone_from(&live);
+                }
                 paths.retain(|p|p.send_datagram(packet.clone()).is_ok());
             }
         }
