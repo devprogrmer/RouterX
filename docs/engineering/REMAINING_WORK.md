@@ -2,7 +2,7 @@
 
 [Assessment and evidence](ASSESSMENT.md) · [Directive register](DIRECTIVE_MATRIX.md) · [Historical tasks](TASKS.md)
 
-M01 remains open. Partial [b78c8aa](https://github.com/devprogrmer/RouterX/actions/runs/50364023149/job/155373263241) covered stale queued replies and 24/24 reconnect exchanges on one relay.
+M01 passed [two-ingress verification](https://github.com/devprogrmer/RouterX/actions/runs/50371281202/job/155398563795) on a hosted Linux runner. Physical ISP diversity remains an external gate.
 
 **Development active.** These acceptance packages retain the original milestone IDs. V means verified with an entry in the evidence ledger. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
 
@@ -14,7 +14,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
-| [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
+| [Adaptive Multipath](#m) | 7 · M3A | 3 | 0 | 0 | 3 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **63** | **8** | **8** | **79** |
+| **Total** | | **62** | **8** | **8** | **78** |
 
-**Engineering requires 71 packages. Production requires those 71 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 70 packages. Production requires those 70 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -99,7 +99,7 @@ Directive §§8, 11 · 7 · M3A · M3A-01…04, M2-22 · L W B
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| M01 | P | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
+| M01 | V | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
 | M02 | P | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
 | M03 | P | Add bounded late packet ordering and repair deadlines to replay and deduplication handling. Test sequence edges, multiple losses and late or duplicate repair without extra game deliveries. |
 | M04 | P | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |
@@ -429,3 +429,5 @@ X01 | 2026-12-18 | failure | 8a0766979783ad45f66d95af0c5efb3722c8d8e3 | assuranc
 F07 | 2026-12-18 | failure | 8a0766979783ad45f66d95af0c5efb3722c8d8e3 | transport | 50358949111 | lab/revocation.sh | Go race passed. The portal fixture sampled the partitioned namespace during table teardown before systemd fleet qualification.
 X01 | 2026-12-18 | failure | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | assurance | 50359968587 | .github/workflows/assurance.yml | SEC-2 still flags desktop chrono, glib and proc-macro-error.
 F07 | 2026-12-18 | success | 39366dc33ce3d55ed5e4762bebb5306d74a6471d | transport | 50359968625 | lab/fleet.sh | Job 155359177314 on one disposable Ubuntu runner verified two signed service waves. Controller loss preserved the canary PID, competing ownership failed and an unhealthy canary paused expansion. Interrupted rollback restored relay then control with audited indices, mTLS sync and UDP listener. Stale activation was refused. Go race tests covered logical multi-member retries. Remote SSH and live deployment remain unqualified.
+X01 | 2026-12-18 | failure | e7fa24c7784e7a386ba131b03fe73e94fd6d108f | assurance | 50371281111 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+M01 | 2026-12-18 | success | e7fa24c7784e7a386ba131b03fe73e94fd6d108f | transport | 50371281202 | tests/forwarding/paired.rs | Job 155398563795 verified distinct sockets, separate authenticated ingress namespaces and backhauls, active-active replication and active-passive standby. Both modes delivered four unique echoes with stable egress, retirement, rejoin, single and correlated loss and offline rejection. Physical path independence remains unqualified.

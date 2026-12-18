@@ -16,6 +16,23 @@ Proposed RPC envelope in api/routerx/v1. Node identity must match the transport 
 Direct TCP relays also negotiate `routerx/tcp-open/1` for games where a server can speak first. An authenticated readiness probe opens no stream and creates no game socket. For each accepted game connection, use a fresh connection with that ALPN, open one bidirectional stream and send the single byte 0x01 before any payload. The relay consumes exactly that byte and dials only the signed TCP destination. Missing, invalid or late commands fail before origin connect. The stream and command share one five-second deadline. Application data then passes unchanged in both directions. Legacy `routerx/1` clients still send unframed data. UDP, exit and transit listeners never advertise the new ALPN.
 
 A transit-udp or transit-tcp grant pins one game client to a specific relay socket. The ingress uses a separate hop credential directory and a trusted server-name file. Only an exit-udp or exit-tcp listener accepts the corresponding routerx/exit-udp/1 or routerx/exit-tcp/1 ALPN. Exit grants bind the ingress leaf to one origin. No node links are issued by the game catalog. The two-hop fixture uses separate transient signing keys. Live Fabric provisioning and continuous reconciliation remain separate acceptance gates.
+## Paired UDP ingress
+
+Use `Adaptive::paired` with two approved ingress addresses on different IPs. Each worker opens a separate UDP socket. The signed listener grants select a single protocol on each hop.
+
+| Delivery | Ingress grant and ALPN | Exit grant and ALPN |
+|---|---|---|
+| Active-active | `transit-aa` · `routerx/pair-aa/1` | `exit-aa` · `routerx/exit-aa/1` |
+| Active-passive | `transit-ap` · `routerx/pair-ap/1` | `exit-ap` · `routerx/exit-ap/1` |
+
+Provision a dedicated exit listener, hop identity and grant per flow. Both ingress processes authenticate to that exit with the flow's hop credential. The exit accepts at most two connections from distinct source IPs, and owns one connected origin socket until grant expiry. Each ingress grant binds the client leaf to the appropriate exit address. These internal profiles use the signed game v1 format and remain outside public catalog issuance.
+
+After authorization and slot reservation the exit opens a bidirectional stream, writes one byte `01` and finishes the send side. Only then does the ingress do the same for the client. A missing or malformed acknowledgment fails admission within five seconds. On each hop QUIC keepalives run at 750 ms with a three-second idle timeout. No probes reach the origin. Workers retry with bounded backoff. Connection loss can drop in-flight datagrams.
+
+Each direction uses its own unsigned 64-bit big-endian sequence followed by up to 1150 payload bytes. Both legs share a 128-position replay window per direction across reconnects. Active-active sends one copy per available leg and accepts the first arrival. Active-passive sends through slot zero when available and uses slot one during failure. Replies follow the leg that supplied the highest admitted sequence. A delayed older frame cannot switch the return route. If both legs fail, new inputs are discarded until a path is admitted. Explicit retirement invalidates pending events for that leg.
+
+The [hosted fixture](../tests/forwarding/paired.rs) separates ingress namespaces and both sets of links. Physical carrier diversity, production credential distribution, device route binding and replacement of a failed exit remain separate qualifications.
+
 ## Adaptive datagram profile
 
 Only an adaptive grant negotiates routerx/adaptive/1. Sequence numbers occupy 63 bits. Bit 63 identifies parity over an aligned block of four, with XOR of the four big-endian payload lengths and zero-padded data. Payload maximum 1148 bytes. Keep original frames unordered for latency, reject late reconstructions after 100ms, 32 retained blocks. Loss below 5 per mille disables repair. From 5 to 79 use parity, above that selectively duplicate. Cap repair bytes to 35% with one-frame credit. Low data and non-diverse legs suppress repair. Current return path uses QUIC cumulative loss, RTT and available send buffer. Different IPs do not establish physical independence.

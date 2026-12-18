@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3A",
   "status": "in_progress",
-  "active_task": "M01",
+  "active_task": "M02",
   "branch": "main",
-  "current": "M01 partial at b78c8aa on main. Adaptive tags handshakes and queued frames with per-leg generations. Explicit retirement invalidates both before replay admission.",
-  "next_action": "Continue M01 with fresh discovery and CheckPlan for independent authenticated ingress and socket evidence in both delivery modes. The current reconnect fixture uses one relay. Pending handshake invalidation still needs a controlled race test. Windows bridge does not call retire directly.",
-  "last_test": "Transport 50364023149 job 155373263241 passed at b78c8aa. All 17 unit tests passed including retirement_filters_queued_data_before_replay_admission and bounded peer queue recovery. Forwarding passed 24/24 adaptive exchanges with stable origin across single and dual replacement. Register 50364023510 passed. Assurance 50364023193 failed on SEC-2.",
+  "current": "M01 verified at e7fa24c in Transport 50371281202. Two signed ingress paths use independent client sockets and share a stable game-facing exit.",
+  "next_action": "Review the M01 acceptance register on main before M02. M02 covers measured adaptive weights and repair overhead under pressure. Keep T04 client selection, physical binding and ISP diversity outside the M01 lab result.",
+  "last_test": "Job 155398563795 on Ubuntu verified 4/4 unique maximum-size echoes per mode. Active-active used both legs and active-passive used only the primary while healthy. Both survived retirement and rejoin, switched to the second leg after 100% primary loss, refused offline input during shared loss and restored both paths with one unchanged origin mapping. All 17 unit tests and two forwarding tests passed. Windows service 50371281126 and gaming frame benchmark 50371281280 passed. SEC-2 remains open in 50371281111.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 71,
+  "engineering_remaining": 70,
   "external_remaining": 8
 }

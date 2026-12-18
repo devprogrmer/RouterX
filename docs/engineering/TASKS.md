@@ -206,4 +206,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - F07 implementation 8a07669 and strengthened teardown checks 39366dc are on main. Inspect the revocation and systemd stages of Transport 50359968625, then verify F07 and export the receipt if qualified.
 - F07 verified at 39366dc in Transport 50359968625. Signed fleet waves pause on failed health and resume or roll back under one management owner. Start M01 independent flow sockets and ingress paths with fresh skill discovery. Keep T04 open for client transport selection. Review the F07 acceptance register run before starting.
 - 71 engineering tasks and 8 external gates remain after F07.
-- M01 remains partial. Exercise separate authenticated ingress paths and independent flow sockets in both modes, including single and correlated outages, stable egress and recovery.
+- M01 verified at e7fa24c in Transport 50371281202. Two signed ingress paths use independent client sockets and share a stable game-facing exit. 70 engineering tasks and 8 external gates remain.
