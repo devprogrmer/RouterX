@@ -175,8 +175,9 @@ fn on_release(
     guard
 }
 
-async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>) -> Result<()> {
-    if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid).await}
+use routerx_core::fec::Optimization;
+async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,profile:Optimization) -> Result<()> {
+    if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile).await}
     let client = dir.join("client");
     let udp=route.mode==Kind::Udp;
     // Keep the QUIC association alive across lobby pauses. The relay consumes
@@ -405,7 +406,7 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>) {
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:Optimization) {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
@@ -424,7 +425,7 @@ impl Session {
         };
         if let Ok(worker) = thread::Builder::new()
             .name("RouterX game endpoint".into())
-            .spawn(move || run(dir, checked, pid, stop, power))
+            .spawn(move || run(dir, checked, pid, stop, power,profile))
         {
             *current = Some(Self {
                 pid,
@@ -435,7 +436,7 @@ impl Session {
         }
     }
 }
-fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>) {
+fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:Optimization) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -448,7 +449,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||route.expires)=>{},
-            _=pump(&dir,&route,pid,pending)=>{}
+            _=pump(&dir,&route,pid,pending,profile)=>{}
             }
             // Listener and gate have dropped. Give all closing associations
             // one shared deadline before the current-thread runtime exits.
@@ -468,9 +469,9 @@ impl Drop for Session {
         }
     }
 }
-async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32)->Result<()>{
+async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optimization)->Result<()>{
  use routerx_core::{continuity::Adaptive,fec::LIMIT};
- let mut client=Adaptive::start([route.remote,backup],&route.tls_name,&dir.join("client"),false)?;
+ let mut client=Adaptive::optimized([route.remote,backup],&route.tls_name,&dir.join("client"),routerx_core::fec::Traffic::Gameplay,profile)?;
  client.initial_preference(route.preferred);
  while client.online()==0{client.next_event().await?;}
  let _gate=Gate::open(dir,route.listener.port(),pid)?;

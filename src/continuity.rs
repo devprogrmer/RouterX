@@ -5,7 +5,7 @@ use bytes::Bytes;
 use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use crate::order::{self,Playout};
-use crate::{feedback::{self, Load, Policy}, fec::Traffic, health::History};
+use crate::{feedback::{self, Load, Policy}, fec::{Optimization,Traffic}, health::History};
 use quinn::{Connection,Endpoint};
 use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
 use tokio::{sync::mpsc,task::JoinSet};
@@ -131,7 +131,13 @@ impl Adaptive {
 
  /// Traffic class changes scheduling only. The signed destination is unchanged.
  pub fn classified(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool,class:Traffic)->Result<Self>{
- Self::spawn(addresses,name,dir,Policy{class,economy:low_data},None)
+ let mode=if low_data {Optimization::LowData} else {Optimization::Automatic};
+ Self::spawn(addresses,name,dir,Policy{class,mode},None,false)
+ }
+
+ /// Require the relay to confirm this grant's immutable profile before first use.
+ pub fn optimized(addresses:[SocketAddr;2],name:&str,dir:&Path,class:Traffic,mode:Optimization)->Result<Self>{
+ Self::spawn(addresses,name,dir,Policy{class,mode},None,true)
  }
 
  /// Use the two authenticated ingress addresses of one approved game flow.
@@ -140,16 +146,16 @@ impl Adaptive {
  if addresses[0].ip().to_canonical()==addresses[1].ip().to_canonical(){
  return Err("distinct ingress addresses required".into())
  }
- Self::spawn(addresses,name,dir,Policy::default(),Some(mode))
+ Self::spawn(addresses,name,dir,Policy::default(),Some(mode),false)
  }
 
- fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,policy:Policy,mode:Option<Delivery>)->Result<Self>{
- let low_data=policy.economy;
+ fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,policy:Policy,mode:Option<Delivery>,confirm:bool)->Result<Self>{
+ let low_data=policy.mode==Optimization::LowData;
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
  // Reserve room for one loss and replacement notification on each leg.
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut client=Self::empty(rx,low_data);
- client.schedule.set_traffic(policy.class);
+ client.schedule=Scheduler::new(policy.mode,policy.class);
  client.pair=mode.map(|mode|Pair{mode,sequence:0,replies:Default::default(),traffic:[[0;2];2]});
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
@@ -170,7 +176,7 @@ impl Adaptive {
  };
  if let Ok(link)=attempt{
  let started=Instant::now();
- let Some(timeout)=listen(&tx,index,epoch,link,&mut budget,mode.is_none().then_some(policy)).await else{return};
+ let Some(timeout)=listen(&tx,index,epoch,link,&mut budget,mode.is_none().then_some((policy,confirm))).await else{return};
  cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
@@ -289,8 +295,21 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget,policy:Option<Policy>)->Option<bool>{
- let (report,load)=tokio::sync::watch::channel(None);
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget,policy:Option<(Policy,bool)>)->Option<bool>{
+ let (report,mut load)=tokio::sync::watch::channel(None);
+ let feedback=async {
+    if let Some((profile,_))=policy {let _=feedback::request(&c,profile,report).await;}
+    else {std::future::pending::<()>().await;}
+ };
+ tokio::pin!(feedback);
+ if matches!(policy,Some((_,true))) {
+    // The first sample follows the server's successful grant-wide policy check.
+    tokio::select! {
+        _=&mut feedback=>return Some(false),
+        result=load.changed()=>if result.is_err(){return Some(false)},
+        _=tokio::time::sleep(Duration::from_secs(5))=>return Some(true),
+    }
+ }
  tx.send(Event::Up(index,epoch,ep.local_addr().ok()?,c.clone(),load)).await.ok()?;
  let receive=async {
  while let Ok(packet)=c.read_datagram().await{
@@ -303,11 +322,9 @@ async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget
  Some(matches!(c.close_reason(),Some(quinn::ConnectionError::TimedOut)))
  };
  tokio::pin!(receive);
- if let Some(policy)=policy {
  tokio::select! {
  result=&mut receive=>return result,
- _=feedback::request(&c,policy,report)=>{}
- }
+ _=&mut feedback=>{}
  }
  receive.await
 }

@@ -107,12 +107,12 @@ async fn discovery(window: tauri::WebviewWindow) -> Discovery {
 }
 
 #[tauri::command]
-async fn boost(enable:bool)->bool{
+async fn boost(enable:bool,profile:u8)->bool{
  STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
     let exe=std::env::current_exe().ok()?;
-    control_client::request(exe.parent()?,enable)?.then_some(())
+    control_client::request(exe.parent()?,enable,profile)?.then_some(())
  }).await.ok().flatten().is_some()
 }
 

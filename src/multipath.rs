@@ -212,8 +212,8 @@ async fn forward(
                     // A distinct remote address is necessary but does not establish physical independence.
                     let distinct=diversity.eligible([paths.first(),paths.get(1)]);
                     let flow=policy.as_ref().and_then(|p|p.get()).copied().unwrap_or_default();
-                    scheduler.set_traffic(flow.class);
-                    let dispatch=scheduler.schedule(&reply[..n],legs,distinct,flow.economy)?;
+                    scheduler.configure(flow.mode,flow.class);
+                    let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
                     if paths[dispatch.primary].send_datagram(dispatch.packet.clone()).is_err(){
                         if paths.len()==2 {let _=paths[1-dispatch.primary].send_datagram(dispatch.packet);}
                     } else if let Some(repair)=dispatch.repair{

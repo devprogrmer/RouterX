@@ -1,6 +1,6 @@
 //! Optional request/response on the authenticated adaptive connection only.
 //! Never forward these bytes to the game or wait on them to deliver datagrams.
-use crate::{fec::Traffic, tunnel::Result};
+use crate::{fec::{Optimization,Traffic}, tunnel::Result};
 use quinn::Connection;
 use std::{sync::{OnceLock,atomic::{AtomicU8,Ordering}}, time::{Duration,Instant}};
 use tokio::{sync::watch,time::{sleep,timeout}};
@@ -12,7 +12,7 @@ pub(crate) type Load = watch::Receiver<Option<(Instant,u8)>>;
 #[derive(Clone,Copy,Default)]
 pub(crate) struct Policy {
     pub class: Traffic,
-    pub economy: bool,
+    pub mode: Optimization,
 }
 
 impl Policy {
@@ -21,16 +21,17 @@ impl Policy {
             Traffic::Gameplay=>0, Traffic::Voice=>1,
             Traffic::Authentication=>2, Traffic::Matchmaking=>3,
         };
-        code | (u8::from(self.economy)<<2)
+        code | ((self.mode as u8)<<2)
     }
 
     fn decode(value:u8) -> Option<Self> {
-        let class=match value & !4 {
+        let mode=*Optimization::ALL.get(usize::from(value >> 2))?;
+        let class=match value & 3 {
             0=>Traffic::Gameplay, 1=>Traffic::Voice,
             2=>Traffic::Authentication, 3=>Traffic::Matchmaking,
             _=>return None,
         };
-        Some(Self {class,economy:value&4!=0})
+        Some(Self {class,mode})
     }
 }
 
@@ -80,7 +81,7 @@ mod tests {
     #[test]
     fn policy_bounds_and_staleness() {
         for value in 0..=u8::MAX {
-            assert_eq!(Policy::decode(value).map(Policy::encode),(value<8).then_some(value));
+            assert_eq!(Policy::decode(value).map(Policy::encode),(value<24).then_some(value));
         }
         let (tx,rx)=watch::channel(None);
         assert_eq!(fresh(&rx),None);

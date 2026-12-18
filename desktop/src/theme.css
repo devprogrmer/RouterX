@@ -103,6 +103,9 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .inspect input[type=range]{appearance:auto;background:transparent;padding:0}
 .routeActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
 .routeActions .primary{margin-top:0}
+.profile{display:grid;gap:6px;margin-block-start:14px;color:var(--muted);font-size:14px}
+.profile select{width:fit-content;max-width:100%;padding:10px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+.profile select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .routeActions .manual{min-height:46px}
 .routeActions button:disabled{opacity:.65;cursor:wait}
 .mapped .terrain{opacity:.26}

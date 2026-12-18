@@ -107,6 +107,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut last = None;
     let mut endpoint = None;
     let mut allowed=None;
+    let mut profile=routerx_core::fec::Optimization::Automatic;
     let mut channel:Option<channel::Channel>=None;
     let target=root.join("state/target");
     let route=root.join("state/route");
@@ -132,12 +133,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if let Some(pipe)=channel.as_mut(){
             match pipe.poll(){
-                128=>allowed=candidate,
+                action @ (128 | 130..=134) if allowed.is_none()=>{
+                    let index=action.saturating_sub(129) as usize;
+                    if let Some(selected)=routerx_core::fec::Optimization::ALL.get(index){
+                        profile=*selected;
+                        allowed=candidate;
+                    }
+                }
                 129=>allowed=None,
                 _=>{}
             }
         }else{allowed=None;}
-        bridge::Session::reconcile(&mut endpoint,root,allowed,&power);
+        bridge::Session::reconcile(&mut endpoint,root,allowed,&power,profile);
         let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {

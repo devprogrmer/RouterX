@@ -158,6 +158,10 @@ function App(){
  const [error,failed]=useState(false)
  const engaged=activeStates.includes(status)
  const actionable=!stale&&status==='available'
+ const [profile,setProfile]=useState(0)
+ const profiles=fa
+   ? ['خودکار · ۳۵٪','مصرف کم · ۰٪','کمترین تأخیر · ۵٪','بیشترین پایداری · ۳۵٪','رقابتی · ۲۵٪','متعادل · ۱۵٪']
+   : ['Automatic · 35%','Low data · 0%','Lowest latency · 5%','Maximum stability · 35%','Competitive · 25%','Balanced · 15%']
  const refreshButton=<button className={canStop||actionable?'manual':'primary'} disabled={busy||sending} onClick={refresh}>
    <RefreshCw size={17}/>{t.refresh}
  </button>
@@ -166,7 +170,7 @@ function App(){
    request.current++
    setBusy(false);send(true);failed(false)
    try{
-     if(!await invoke<boolean>('boost',{enable:!canStop})){failed(true);await refresh();return}
+     if(!await invoke<boolean>('boost',{enable:!canStop,profile})){failed(true);await refresh();return}
      if(!canStop)allowStop(true)
      await new Promise(resolve=>setTimeout(resolve,1300))
      await refresh()
@@ -189,6 +193,12 @@ function App(){
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
        <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):t[status]}</h2>
        <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):t.hints[status]}</p></div>
+       {actionable&&!canStop&&<label className="profile">
+         {fa?'حالت چندمسیری و سقف ترافیک اضافی برای بازیابی بسته‌ها':'Multipath mode and maximum extra repair traffic'}
+         <select value={profile} disabled={sending} onChange={event=>setProfile(Number(event.target.value))}>
+           {profiles.map((label,id)=><option key={id} value={id}>{label}</option>)}
+         </select>
+       </label>}
        <div className="routeActions">
          {(canStop||actionable)&&<button className="primary" disabled={sending||(busy&&!canStop)} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
          {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}

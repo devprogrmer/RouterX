@@ -13,8 +13,9 @@ fn main(){
    stale[4]^=1;
    std::fs::write(&file,stale).unwrap();
  }
- let result=control_client::request(&root,mode!="off");
+ let profile=mode.parse::<u8>().unwrap_or_default();
+ let result=control_client::request(&root,mode!="off",profile);
  if mode=="stale"{std::fs::write(&file,original).unwrap()}
- assert_eq!(result,Some(matches!(mode.as_str(),"on"|"off")));
+ assert_eq!(result,Some(matches!(mode.as_str(),"on"|"off") || (1..=5).contains(&profile)));
  println!("verified desktop request {mode}");
 }

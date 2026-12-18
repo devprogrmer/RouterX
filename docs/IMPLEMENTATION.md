@@ -25,7 +25,7 @@ The diagram shows permitted interactions. No uniform multi-hop client selector e
 
 ## Versioned contracts and compatibility
 
-* **Windows Game.v1** · [control.cpp](../windows/service/native/control.cpp) and [service loop](../windows/service/src/main.rs). One local message of 37 bytes carries opcode 128 or 129, four bytes of game PID and 32 bytes of binding revision. The one-byte reply echoes the accepted opcode or zero. Bound connected wait is three seconds. The executable and session checks are independent of the message. Unknown or malformed requests cannot grant access. W01–W06 still govern production interception, lifecycle and installation.
+* **Windows Game.v1** · [control.cpp](../windows/service/native/control.cpp) and [service loop](../windows/service/src/main.rs). One local message of 37 bytes carries opcode 128 (automatic), 129 (stop) or 130–134 (low data, lowest latency, maximum stability, competitive, balanced), four bytes of game PID and 32 bytes of binding revision. The one-byte reply echoes the accepted opcode or zero. Bound connected wait is three seconds. The executable and session checks are independent of the message. Unknown or malformed requests cannot grant access. W01–W06 still govern production interception, lifecycle and installation.
 * **Android private ABI 1** · [GameService](../android/app/src/main/java/net/routerx/mobile/GameService.kt) and [native adapter](../android/native/src/lib.rs). The service owns permission and lifecycle. Keep Kotlin and its JNI library in one package revision. A failed signature check, empty allow-list or failed upstream protection must abort activation. Do not upgrade either half independently. See [Android](ANDROID.md) for qualification limits.
 * **Game v1** · [protocol profiles](PROTOCOL.md), [grant parser](../src/grant.rs) and [issuer](../control/internal/catalog/sign.go). The original three basic modes are a subset. The current kind set is Tcp Tls Udp Dtls Redundant Adaptive TransitActive TransitPassive ExitActive ExitPassive TransitUdp TransitTcp ExitUdp ExitTcp. The signed peer digest binds an exact socket, mode and absolute expiry. Adaptive weighting is part of the signed input. Reject trailing fields and expired proofs. Only a new verified UDP proof for the same binding can extend the managed UDP deadline before expiry. [Native DTLS](../transports/dtls/README.md) requires its own signed mode, explicit profile and fresh association after a translated port change. A QUIC grant cannot authorize that worker. This does not provide restart continuity or universal key rotation.
 * **Transport v1** · [tunnel](../src/tunnel.rs) and [stream](../src/stream.rs). Declared negotiation identifiers are routerx/1 routerx/adaptive/1 routerx/pair-aa/1 routerx/pair-ap/1 routerx/exit-aa/1 routerx/exit-ap/1 routerx/tcp-open/1 routerx/exit-udp/1 routerx/exit-tcp/1 routerx/stream/1. Each peer must implement the matching profile. The 1150-byte packet ceiling does not establish dynamic PMTU handling. Reject mismatches and require a separately authorized grant for another transport. WireGuard in the fabric is link-level, separate from the end-user application grant.
@@ -99,3 +99,18 @@ Each ID inherits the corresponding row, the explicit dependencies in [ROADMAP](.
 | V01 V02 V03 V04 V05 V06 | Qualification | Disposable fixtures | Unrepeatable result | Restore baseline and replay seed | tools/test_compare_frames.py |
 | Z01 Z02 Z03 | Release | Signed inventory | Mixed candidate | Block promotion and recover trusted set | tools/test_package_evidence.py |
 | E01 E02 E03 E04 E05 E06 E07 E08 | Owner | Candidate and private approvals | Unqualified rollout | Halt cohort and invoke approved recovery | RELEASE_GATES.md |
+
+### M04 · Adaptive game profiles
+
+Select a mode before boosting a signed two-leg route. Single-leg grants retain their existing behavior. The two high-level choices of path topology and adaptive optimization are independent. In RX2 the low two bits select the existing traffic class. The upper six encode the profile index below. Values 24–255 are invalid. The first accepted policy binds the grant across reconnections. A policy change requires a fresh grant. Explicit clients wait for a valid sample before admission, then continue if feedback goes stale. Legacy automatic and economy clients retain optional feedback.
+
+| Index | Mode | Maximum extra bytes per 100 original bytes | Scheduling |
+|---|---|---:|---|
+| 0 | Automatic | 35 | Class-aware weighting and loss-triggered parity or urgent duplication |
+| 1 | Low data | 0 | Prefer one healthy path, fail over without repairs |
+| 2 | Lowest latency | 5 | Favor RTT, urgent duplicates only |
+| 3 | Maximum stability | 35 | Penalize instability and loss, allow proactive XOR |
+| 4 | Competitive | 25 | Favor stable timing on one path, duplicate urgent inputs |
+| 5 | Balanced | 15 | Share by cost with a smaller adaptive repair budget |
+
+Each direction separately charges every scheduled duplicate and parity frame, including headers and XOR length, against framed original bytes from the same scheduler. Credit is limited to one maximum frame. Traffic class and pressure can only reduce the allowance. These are application scheduling limits. They exclude transport headers, retransmissions, probes and control traffic. Original gameplay is never rate-limited by the repair budget. No ISP performance guarantee follows from the emulated comparisons.

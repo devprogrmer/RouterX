@@ -134,6 +134,35 @@ pub enum Traffic {
     Matchmaking,
 }
 
+/// Stable profile numbers shared by the desktop and authenticated feedback stream.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Optimization {
+    #[default]
+    Automatic = 0,
+    LowData = 1,
+    LowestLatency = 2,
+    MaximumStability = 3,
+    Competitive = 4,
+    Balanced = 5,
+}
+
+impl Optimization {
+    pub const ALL: [Self; 6] = [Self::Automatic, Self::LowData, Self::LowestLatency,
+        Self::MaximumStability, Self::Competitive, Self::Balanced];
+
+    /// Maximum duplicate plus parity bytes per 100 framed original bytes.
+    pub const fn ceiling(self) -> u64 {
+        match self {
+            Self::LowestLatency => 5,
+            Self::MaximumStability | Self::Automatic => 35,
+            Self::Competitive => 25,
+            Self::Balanced => 15,
+            Self::LowData => 0,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Leg {
     pub rtt_ms: u32,
@@ -155,14 +184,21 @@ impl Leg {
         self.congested || self.relay_load >= 95 || self.available_kbps.is_some_and(|v| v < 128)
     }
 
-    fn cost(self, class: Traffic) -> u64 {
+    fn cost(self, class: Traffic, mode: Optimization) -> u64 {
         let (jitter, loss) = match class {
             Traffic::Voice => (5, 1),
             Traffic::Gameplay => (3, 2),
             Traffic::Authentication => (1, 4),
             Traffic::Matchmaking => (1, 3),
         };
-        16 + u64::from(self.rtt_ms)
+        let priority = match mode {
+            Optimization::LowestLatency => 12 * u64::from(self.rtt_ms),
+            Optimization::MaximumStability => 6 * u64::from(self.loss_per_mille)
+                + 4 * u64::from(self.instability) + 32 * u64::from(self.burst),
+            Optimization::Competitive => 6 * u64::from(self.jitter_ms) + 3 * u64::from(self.spike_ms),
+            _ => 0,
+        };
+        priority + 16 + u64::from(self.rtt_ms)
             + u64::from(self.loss_per_mille) * loss
             + u64::from(self.jitter_ms) * jitter
             + u64::from(self.spike_ms)
@@ -182,6 +218,7 @@ pub struct Dispatch {
 
 #[derive(Default)]
 pub struct Scheduler {
+    mode: Optimization,
     group: Group,
     next: u64,
     credit: u64,
@@ -192,6 +229,19 @@ pub struct Scheduler {
     group_loss: u32,
 }
 impl Scheduler {
+    pub fn new(mode: Optimization, class: Traffic) -> Self {
+        Self { mode, class, ..Self::default() }
+    }
+
+    pub(crate) fn configure(&mut self, mode: Optimization, class: Traffic) {
+        if self.mode != mode {
+            self.mode = mode;
+            self.credit = 0;
+            self.balance = 0;
+        }
+        self.set_traffic(class);
+    }
+
     pub fn set_traffic(&mut self, class: Traffic) {
         if self.class != class {
             self.class = class;
@@ -205,7 +255,7 @@ impl Scheduler {
     }
 
     fn choose(&mut self, legs: [Leg;2], split: bool) -> usize {
-        let cost = legs.map(|p| p.cost(self.class));
+        let cost = legs.map(|p| p.cost(self.class, self.mode));
         let preferred = self.primary;
         let peer = 1-preferred;
         let seeded = std::mem::take(&mut self.seeded);
@@ -239,7 +289,8 @@ impl Scheduler {
             Traffic::Authentication => 15,
             Traffic::Matchmaking => 10,
         };
-        if !urgent && legs.iter().all(|p|p.loss_per_mille < 10) { rate /= 2; }
+        rate = rate.min(self.mode.ceiling());
+        if self.mode != Optimization::MaximumStability && !urgent && legs.iter().all(|p|p.loss_per_mille < 10) { rate /= 2; }
         if legs.iter().any(|p|p.available_kbps.is_some_and(|v|v<512)) { rate /= 2; }
         if legs.iter().any(|p|p.relay_load>=75) { rate /= 2; }
         rate
@@ -256,7 +307,8 @@ impl Scheduler {
         if self.next >= PARITY || payload.len() > LIMIT || legs.iter().all(|l| l.down) {
             return Err("no eligible transmission".into());
         }
-        let i = self.choose(legs, diverse && !low_data);
+        let split = matches!(self.mode, Optimization::Automatic | Optimization::Balanced | Optimization::MaximumStability);
+        let i = self.choose(legs, split && diverse && !low_data);
         self.primary = i;
         let seq = self.next;
         self.next += 1;
@@ -274,7 +326,12 @@ impl Scheduler {
         let loss = self.group_loss;
         let urgent = current >= 80 || legs[i].burst >= 2 ||
             (legs[i].spike_ms >= 50 && matches!(self.class, Traffic::Voice | Traffic::Gameplay));
-        let rate = if low_data || !diverse || legs[1-i].down || (!urgent && loss<5) {
+        let parity = match self.mode {
+            Optimization::MaximumStability => true,
+            Optimization::LowestLatency | Optimization::Competitive => false,
+            _ => loss >= 5,
+        };
+        let rate = if low_data || !diverse || legs[1-i].down || (!urgent && !parity) {
             0
         } else { self.repair_rate(legs,urgent) };
         if rate == 0 {
@@ -284,7 +341,7 @@ impl Scheduler {
                 (self.credit + rate * packet.len() as u64).min(100 * (MAX_PACKET + 8) as u64);
             let candidate = if urgent {
                 Some(packet.clone())
-            } else if loss >= 5 && slot == 3 {
+            } else if parity && slot == 3 {
                 let xor = self.group.xor(None).ok_or("parity encoding")?;
                 Some(frame(PARITY | (seq - 3), &xor)?)
             } else {

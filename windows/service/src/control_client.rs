@@ -25,13 +25,19 @@ fn failed(stage:&str)->Option<bool>{
     None
 }
 
-pub fn request(root:&Path,enable:bool)->Option<bool>{
+pub fn request(root:&Path,enable:bool,profile:u8)->Option<bool>{
+    let opcode=match (enable,profile) {
+        (false,_)=>129,
+        (true,0)=>128,
+        (true,1..=5)=>129+profile,
+        _=>return None,
+    };
     let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
     let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
     let snapshot=fs::read(root.join("state/target")).ok()?;
     if snapshot.len()!=36{return None}
     let mut message=[0u8;37];
-    message[0]=if enable{128}else{129};
+    message[0]=opcode;
     message[1..].copy_from_slice(&snapshot);
     let until=Instant::now()+Duration::from_secs(6);
     let mut pipe=loop{

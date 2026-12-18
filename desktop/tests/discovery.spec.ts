@@ -20,11 +20,12 @@ test('RTL, keyboard, preferences and offline handling',async({page})=>{
 test('signed route states and button intent with an isolated IPC fixture',async({page})=>{
  await page.addInitScript(()=>{
     let state='available'
-    Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean})=>{
+    Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean,profile:number})=>{
       if(cmd==='discovery')return state
       if(cmd==='metrics')return [[0,42300,2200,25],[1,51800,-1,0]]
       if(cmd==='interface_ready')return
       if(cmd==='boost' && args){
+        if(args.profile!==4)throw Error("wrong optimization mode")
         if(args.enable!==(state==='available'))throw Error("wrong action")
         state=args.enable?'dual':'available'
         return true
@@ -34,6 +35,10 @@ test('signed route states and button intent with an isolated IPC fixture',async(
  })
  await page.goto('/')
  await page.getByText('English').click()
+ const selector=page.getByRole('combobox',{name:/Multipath mode/})
+ await expect(selector).toHaveValue('0')
+ await expect(selector.locator('option')).toHaveText(['Automatic · 35%','Low data · 0%','Lowest latency · 5%','Maximum stability · 35%','Competitive · 25%','Balanced · 15%'])
+ await selector.selectOption('4')
  await page.getByRole('button',{name:'Boost game'}).click()
  await expect(page.getByRole('heading',{name:'Two paths online'})).toBeVisible()
  await expect(page.getByText('42.3 ms',{exact:true})).toBeVisible()
