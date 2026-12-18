@@ -3,6 +3,7 @@ import hashlib
 import os
 import pathlib
 import re
+import shutil
 import socket
 import subprocess as sp
 import tempfile
@@ -17,7 +18,9 @@ server = root / 'server'
 client = root / 'client'
 personal = sys.argv[1:] == ['personal']
 dual = sys.argv[1:] == ['dual']
-servers = [server,root/'secondary'] if dual else [server]
+transit = sys.argv[1:] == ['transit']
+exit_home = root / 'exit'
+servers = [server,root/'secondary'] if dual else [exit_home/'server' if transit else server]
 v6 = sys.argv[1:] == ['v6']
 target = '2001:db8:90::2' if v6 else '192.0.2.1'
 endpoint = f'[{target}]' if v6 else target
@@ -122,6 +125,27 @@ def sign(name,body):
     (root/'payload').write_bytes(body)
     return body+run('openssl','pkeyutl','-sign','-inkey',key,'-rawin','-in',root/'payload')
 
+def issue_transit(player, expiry):
+    # A separate trust domain for the node link. The phone receives only
+    # the original per-game proof and its own entry trust anchor.
+    exit_home.mkdir()
+    run('bash','lab/pki.sh',exit_home)
+    hop = server/'hop'
+    hop.mkdir()
+    for item in ('trust.der','leaf.der','key.der'):
+        shutil.copyfile(exit_home/'client'/item,hop/item)
+    (hop/'server-name').write_text('relay.routerx.test')
+    node = hashlib.sha256((hop/'leaf.der').read_bytes()).digest()
+    if node == player or (hop/'trust.der').read_bytes() == (client/'trust.der').read_bytes():
+        raise RuntimeError('Expected independent client and transit trust')
+    for directory, identity, scope, key in [
+        (server,player,'transit-udp 10.123.191.6:49101','entry-issuer'),
+        (exit_home/'server',node,f'exit-udp {endpoint}:{port}','exit-issuer'),
+    ]:
+        body = identity + f'routerx/game/1 {scope} {expiry}'.encode()
+        (directory/'game.grant').write_bytes(sign(key,body))
+        shutil.copyfile(client/(key+'.pub'),directory/'authority.pub')
+
 def start(package,activity):
     adb('shell','am','start','-W','-n',package+'/'+activity,'--ez','ipv6',str(v6).lower(),'--ez','dual',str(dual).lower())
 
@@ -197,9 +221,12 @@ def provision():
         expiry=int(time.time())+270
         peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
         grant=sign('authority',peer+f'routerx/game/1 udp {endpoint}:{port} {expiry}'.encode())
-        (server/'game.grant').write_bytes(grant)
         (client/'game.grant').write_bytes(grant)
-        (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
+        if transit:
+            issue_transit(peer,expiry)
+        else:
+            (server/'game.grant').write_bytes(grant)
+            (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
         profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
         (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
         inputs+=['game.grant','mobile.signed']
@@ -209,7 +236,7 @@ def provision():
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
-    captures=pathlib.Path('android/screens') / ('dual' if dual else 'ipv6' if v6 else 'ipv4')
+    captures=pathlib.Path('android/screens') / ('transit' if transit else 'dual' if dual else 'ipv6' if v6 else 'ipv4')
     captures.mkdir(parents=True,exist_ok=True)
     (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
@@ -342,7 +369,7 @@ def verify_idle_expiry():
             raise RuntimeError('Insufficient independent relay lifetime')
         data = sign(key, scope + b' ' + str(expiry).encode())
         adb('shell','-T',f"run-as {app} sh -c 'cat > files/{name}'", data=data)
-    (server/'expiry').touch()
+    (servers[0]/'expiry').touch()
     start(app,'.MainActivity')
     screen(probe,[app])
     screen('Boost game',[app],True)
@@ -360,6 +387,14 @@ def wait_released(expected):
         count=lines.count(b'authenticated UDP disconnect')
         if b'flow ended with error' in lines or count>expected:
             raise RuntimeError('Unexpected relay close result')
+        if transit:
+            entry = (server/'relay-status').read_bytes().splitlines()
+            released = entry.count(b'authenticated transit disconnect')
+            if b'flow ended with error' in entry or released>expected:
+                raise RuntimeError('Unexpected entry close result')
+            if released != expected:
+                time.sleep(.2)
+                continue
         if count==expected:
             print(f'Confirmed {count} released UDP sockets at authenticated relay',flush=True)
             return
@@ -377,7 +412,7 @@ def wait_closed():
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
-if v6 or dual or personal:
+if v6 or dual or personal or transit:
     for package in [probe,probe+'.other',app]:
         adb('uninstall',package)
 print("Qualifying per-app UDP",family,len(servers),flush=True)
@@ -478,6 +513,12 @@ if dual:
     screen('English',[app])
     adb('shell','am','force-stop',app)
     print('Android cancellation retained the seat, confirmed release permitted fresh paid admission',flush=True)
+def stop_fixture(namespace):
+    for pid in run('sudo','ip','netns','pids',namespace).split():
+        sp.run(['sudo','kill','-TERM',pid],check=False)
+    run('sudo','ip','netns','del',namespace)
+
+exit_created=False
 run('sudo','ip','netns','add','rxmobile')
 try:
     run('sudo','ip','link','add','rxemhost','type','veth','peer','name','rxorigin','netns','rxmobile')
@@ -486,14 +527,30 @@ try:
     run('sudo','ip','-n','rxmobile','link','set','lo','up')
     run('sudo','ip','-n','rxmobile','link','set','rxorigin','up')
     run('sudo','ip','-n','rxmobile','addr','add','10.123.191.2/30','dev','rxorigin')
-    run('sudo','ip','-n','rxmobile','addr','add',target+prefix,'dev','lo')
-    # The origin exists only in rxmobile. Trap any direct attempt inside the CI VM.
+    origin_ns='rxmobile'
+    if transit:
+        origin_ns='rxmobileout'
+        run('sudo','ip','netns','add',origin_ns)
+        exit_created=True
+        run('sudo','ip','-n','rxmobile','link','add','rxhop','type','veth','peer','name','rxexit','netns',origin_ns)
+        for ns,iface,address in [('rxmobile','rxhop','10.123.191.5/30'),(origin_ns,'rxexit','10.123.191.6/30')]:
+            run('sudo','ip','-n',ns,'addr','add',address,'dev',iface)
+            run('sudo','ip','-n',ns,'link','set',iface,'up')
+        run('sudo','ip','-n',origin_ns,'link','set','lo','up')
+        run('sudo','ip','-n','rxmobile','route','add','blackhole',target+prefix)
+    run('sudo','ip','-n',origin_ns,'addr','add',target+prefix,'dev','lo')
+    # Only the authorized exit owns the game. Direct traffic stays in CI.
     run('sudo','ip','route','add','blackhole',target+prefix)
     if dual:
         run('sudo','ip','-n','rxmobile','addr','add','192.0.2.2/32','dev','lo')
         run('sudo','ip','route','add','blackhole','192.0.2.2/32')
-    workers=[sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',run('id','-un').decode().strip(),'--',
-                       sys.executable,'android/origin.py',role,host]+(['dual'] if dual else []))
+    user=run('id','-un').decode().strip()
+    if transit:
+        with (server/'relay-status').open('xb') as log:
+            entry=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
+                            'target/debug/routerx-relay','10.123.191.2:49101',server],stderr=log)
+    workers=[sp.Popen(['sudo','ip','netns','exec',origin_ns,'runuser','-u',user,'--',
+                       sys.executable,'android/origin.py',role,host]+(['dual'] if dual else ['transit'] if transit else []))
              for role,host in zip(servers,[target,'192.0.2.2'])]
     try:
         verify()
@@ -511,10 +568,14 @@ try:
         (role/'done').touch()
     if any(worker.wait(timeout=12)!=0 for worker in workers):
         raise RuntimeError("Origin did not verify per-app isolation")
+    if transit:
+        if entry.poll() is not None:
+            raise RuntimeError('Entry stopped before exit teardown')
+        print('Two-hop Android UDP verified with independent roots, isolated exit and 13 paired closes',flush=True)
 finally:
-    for pid in run('sudo','ip','netns','pids','rxmobile').split():
-        sp.run(['sudo','kill','-TERM',pid],check=False)
-    run('sudo','ip','netns','del','rxmobile')
+    if exit_created:
+        stop_fixture('rxmobileout')
+    stop_fixture('rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+prefix],check=False)
     if dual:
         sp.run(['sudo','ip','route','del','blackhole','192.0.2.2/32'],check=False)

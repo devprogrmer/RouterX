@@ -7,7 +7,8 @@ import time
 
 # Only reachable in the namespace of the real relay.
 target = sys.argv[2]
-dual=len(sys.argv)>3
+dual=sys.argv[3:]==['dual']
+transit=sys.argv[3:]==['transit']
 second=target=='192.0.2.2'
 slots=range(2,4) if second else range(2 if dual else 4)
 required=5 if dual else 9
@@ -18,7 +19,8 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
     origin.settimeout(120)
     log=Path(sys.argv[1])/'relay-status'
     status=log.open('xb')
-    relay=sp.Popen(['target/debug/routerx-relay','10.123.191.2:49102' if second else '10.123.191.2:49101',sys.argv[1]],stderr=status,
+    bind='10.123.191.6:49101' if transit else '10.123.191.2:49102' if second else '10.123.191.2:49101'
+    relay=sp.Popen(['target/debug/routerx-relay',bind,sys.argv[1]],stderr=status,
                    env=dict(os.environ,ROUTERX_MANAGED_UDP="1" if dual else "0"))
     try:
         peers={}

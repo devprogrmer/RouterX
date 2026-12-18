@@ -15,6 +15,34 @@ fn issue(leaf:&[u8],kind:&str,target:&str,end:u64)->Grant {
 
 pub(super) struct Exit(JoinHandle<usize>);
 
+// The exit binds a wildcard UDP socket. A successful bind to the specific
+// loopback address does not prove that the wildcard owner released it.
+// Check the fixture PID and family without logging the system socket table.
+pub(super) fn check_owners(mappings:[Option<std::net::SocketAddr>;4],live:bool) {
+    let system=std::env::var_os("SystemRoot").unwrap();
+    let result=std::process::Command::new(Path::new(&system).join("System32/netstat.exe"))
+        .arg("-ano").output().unwrap();
+    assert!(result.status.success());
+    let data=String::from_utf8_lossy(&result.stdout);
+    let pid=std::process::id().to_string();
+    let endpoints:Vec<std::net::SocketAddr>=data.lines().filter_map(|line|{
+        let mut fields=line.split_whitespace();
+        if fields.next()? != "UDP" {return None}
+        let addr=fields.next()?;
+        if fields.next_back()? != pid {return None}
+        addr.parse().ok()
+    }).collect();
+    // The entry relay still owns its socket in both samples.
+    assert!(!endpoints.is_empty(),"fixture UDP inventory missing");
+    for peer in mappings {
+        let peer=peer.unwrap();
+        let owned=endpoints.iter().any(|addr|addr.port()==peer.port()
+            && addr.is_ipv4()==peer.is_ipv4()
+            && (addr.ip().is_unspecified() || addr.ip()==peer.ip()));
+        assert_eq!(owned,live,"unexpected exit socket ownership");
+    }
+}
+
 pub(super) fn start(dir:&Path,game:&str,end:u64)->(Grant,Exit) {
     let player=fs::read(dir.join("client/leaf.der")).unwrap();
     let hop=fs::read(dir.join("hop/leaf.der")).unwrap();

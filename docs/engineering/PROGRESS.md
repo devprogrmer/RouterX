@@ -123,3 +123,4 @@
 - C04 verified in 50197822679 at e14230c. Recorded the queue trade-off separately from release latency budgets. 81 engineering tasks and 8 external gates remain.
 - C05 verified at e14230c with 50197822679. C01 hosted probes extended. V05 first installed launch failed at 516369f. 80 engineering tasks and 8 external gates remain.
 - C01 · Two-hop Android coverage in progress with independent trust domains. Windows ownership check under revision. 80 engineering tasks and 8 external gates remain.
+- C01 and V05 qualification extended. T02 hosted candidate review passed. 80 engineering tasks and 8 external gates remain.

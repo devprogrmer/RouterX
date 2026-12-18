@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C01",
   "branch": "main",
-  "current": "Windows exit ownership and isolated Android transit pending. T02 independent UDP dependency review queued.",
-  "next_action": "Inspect e3f6faa Android, then qualify updated client and desktop cases. Review the T02 hosted lock delta before use.",
-  "last_test": "Desktop 50216027922 passed but installed readiness took 8029 ms. Windows 50216027908 and assurance 50216027924 failed. Register 50216027866 passed.",
+  "current": "Prepared Windows socket ownership checks, a separately authorized Android exit and extra desktop fresh-profile measurements.",
+  "next_action": "Check both client workflows, transport regressions and desktop timings. Qualify an isolated T02 adapter using the reviewed dependency graph.",
+  "last_test": "At 59e5611 dependency review 50217705813 and register 50217705759 passed. Full assurance remains red.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

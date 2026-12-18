@@ -410,10 +410,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             }
             // Removing only the endpoint grant must stop the worker with the image still active.
             if exit.is_some() {
-                for peer in mappings {
-                    let error=UdpSocket::bind(peer.unwrap()).await.unwrap_err();
-                    assert_eq!(error.kind(),std::io::ErrorKind::AddrInUse);
-                }
+                transit::check_owners(mappings,true);
             }
             fs::remove_file(dir.join("route.signed")).unwrap();
             while ready.exists() {
@@ -428,6 +425,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 // Revocation must release the exit while ingress is still live.
                 assert!(!relay_task.is_finished());
                 exit.finish().await;
+                transit::check_owners(mappings,false);
                 let mut reclaimed=Vec::new();
                 for peer in mappings {
                     reclaimed.push(UdpSocket::bind(peer.unwrap()).await.unwrap());

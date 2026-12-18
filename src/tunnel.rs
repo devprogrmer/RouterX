@@ -321,7 +321,12 @@ const EXIT_TCP: &[u8] = b"routerx/exit-tcp/1";
 async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: bool) -> Result<()> {
     let name = fs::read_to_string(dir.join("server-name"))?;
     let alpn = if is_tcp { EXIT_TCP } else { EXIT_UDP };
-    let (_endpoint, exit) = dial(target, name.trim(), dir, alpn, None).await?;
+    // The client's QUIC PING terminates at the entry. Maintain the UDP
+    // leg to the exit independently during a quiet lobby. Both grants
+    // still expire independently and no probe reaches the game socket.
+    let keepalive = (!is_tcp).then_some(Duration::from_secs(12));
+    let tls = client_tls(dir, alpn)?;
+    let (endpoint, exit) = dial_tls(target, name.trim(), tls, None, keepalive).await?;
     if is_tcp {
         let (toward_player, from_player) = timeout(SETUP, client.accept_bi()).await??;
         let (toward_game, from_game) = timeout(SETUP, exit.open_bi()).await??;
@@ -333,7 +338,19 @@ async fn bridge(client: &Connection, target: SocketAddr, dir: &Path, is_tcp: boo
     }
     loop {
         let (data, dest) = tokio::select! {
-            data=client.read_datagram()=>(data?,&exit),
+            data=client.read_datagram()=>match data {
+                Err(quinn::ConnectionError::ApplicationClosed(close))
+                    if close.error_code==0u8.into() && close.reason.as_ref()==b"routerx/disconnect"=>{
+                    exit.close(0u8.into(), b"routerx/disconnect");
+                    // This endpoint belongs to this one transit flow. Retain
+                    // the driver briefly so the authenticated close can leave.
+                    let _ = timeout(Duration::from_secs(1),endpoint.wait_idle()).await;
+                    #[cfg(debug_assertions)]
+                    eprintln!("authenticated transit disconnect");
+                    return Ok(());
+                }
+                result=>(result?,&exit),
+            },
             data=exit.read_datagram()=>(data?,client),
         };
         if data.len() > MAX_PACKET {
