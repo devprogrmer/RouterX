@@ -9,7 +9,7 @@ References below identify related ledger entries and runners for existing work. 
 | Component | Phase and milestone | P | N | E | Remaining |
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
-| [Core networking](#c) | 4 · M1A | 4 | 0 | 0 | 4 |
+| [Core networking](#c) | 4 · M1A | 3 | 0 | 0 | 3 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 1 | 0 | 2 |
 | [Fabric and orchestration](#f) | 6 · M5F | 7 | 0 | 0 | 7 |
 | [Adaptive Multipath](#m) | 7 · M3A | 4 | 0 | 0 | 4 |
@@ -28,9 +28,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **74** | **9** | **8** | **91** |
+| **Total** | | **73** | **9** | **8** | **90** |
 
-**Engineering requires 83 packages. Production requires those 83 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 82 packages. Production requires those 82 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -55,7 +55,7 @@ Directive §§7–9, 22, 27 · 4 · M1A · M1A-01…04, M1B-01 · L W A
 |---|---|---|
 | C01 | P | Apply per-flow classification, direct bypass and single or multi-hop routing consistently on both clients. Test the same approved endpoint with competing unapproved traffic and verify cleanup. |
 | C02 | V | Implement dynamic path MTU discovery, black-hole recovery and appropriate TCP MSS handling across encapsulations. Prove size changes and IPv6 minimum handling without leakage. |
-| C03 | P | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
+| C03 | V | Complete NAT traversal, rebinding and adaptive keepalives. Exercise mapping expiry, address and interface changes and platform sleep while respecting grant deadlines. |
 | C04 | P | Tune queue bounds, backpressure, pacing, congestion response and fairness across concurrent flows. Verify overload rejection, bounded memory and starvation recovery. |
 | C05 | P | Complete live session key renewal and replay fencing across restart and expiry. Verify both directions, half-close, abrupt disconnect and abandoned flow cleanup. |
 
@@ -379,3 +379,6 @@ C02 | 2026-12-18 | success | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | transpor
 C03 | 2026-12-18 | partial | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | windows | 50194167547 | windows/service/src/main.rs | Suspend and wake invalidated all existing listeners. Installed service controls and revocation passed. Physical resume is E02.
 C04 | 2026-12-18 | partial | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | transport | 50194167427 | tests/forwarding/pressure.rs | Overload refusal and recovery, two leg limit, queue saturation and 14516 KiB loaded peak passed. Explicit fairness bounds pending.
 V05 | 2026-12-18 | partial | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | desktop | 50194167555 | desktop/startup.ps1 | Installed startup 19326 ms. Six warm launches under three seconds, median 544.5 ms versus 537.5 ms reference. Installer uploaded.
+C04 | 2026-12-18 | partial | 346b101c500305fa838e14a6f29e529750fff378 | transport | 50195442912 | tests/forwarding/pressure.rs | Equal-demand Jain index 0.9994 with 148, 142 and 140 of 160 delivered. Busy 881 of 1920. Peak 14548 KiB. Queue latency tuning remains.
+C05 | 2026-12-18 | partial | 346b101c500305fa838e14a6f29e529750fff378 | transport | 50195442912 | tests/forwarding.rs | Both address families passed live QUIC and TLS key updates, stable UDP mapping, bidirectional delivery, FIN response and abrupt stream cleanup. Signed restart and replay test pending.
+C03 | 2026-12-18 | success | 7addf0f83c6d55dee0732d17976f1b32ed66aaa8 | android | 50194167428 | android/qualification.py | Android healthy Doze and independent signed expiry, TUN removal, four additional authenticated closes and IPv4, IPv6 and dual migration passed. Same revision Transport 50194167427 NAT expiry, adaptive cadence, address and interface change, stable origin and 24 of 24 reconnects. Windows 50194167547 suspend and wake invalidated all previous receivers. E02 and E03 remain.

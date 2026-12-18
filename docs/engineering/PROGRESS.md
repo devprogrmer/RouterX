@@ -115,3 +115,5 @@
 - 2026-12-18 · C03 mobile grant expiry passed. C02 and C04 remain under hosted qualification. 84 engineering tasks and 8 external gates remain.
 - C02 requalified on 7addf0f, Transport 50194167427. Updated structural evidence receipt included. 83 engineering tasks and 8 external gates remain.
 - C05 · Added isolated restart and signed deadline coverage for the native QUIC worker. No acceptance without hosted evidence. 83 engineering tasks and 8 external gates remain.
+- 2026-12-18 · 346b101 passed equal-demand fairness, key changes and disconnect checks. Recheck congestion tails with a smaller send queue. 83 engineering tasks and 8 external gates remain.
+- 2026-12-18 · C03 verified at 7addf0f via Android 50194167428, Transport 50194167427 and Windows 50194167547. 82 engineering tasks and 8 external gates remain.

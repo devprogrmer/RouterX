@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M1A",
   "status": "in_progress",
-  "active_task": "C05",
+  "active_task": "C04",
   "branch": "main",
-  "current": "C05 same-address restart and signed expiry test prepared. C04 equal-demand, key transition and abort checks in 50195442912.",
-  "next_action": "Read transport and mobile results before the next checkpoint. Require duplicate rejection and a successful fresh exchange in both directions.",
-  "last_test": "Desktop 50194167555 passed above budget. 346b101 register 50195443035 passed.",
+  "current": "C03 verified at 7addf0f. C04 send queue reduction awaiting comparison. C05 restart fixture on 225d78f.",
+  "next_action": "Compare C04 against 50195442912 and inspect C05 restart and signed expiry.",
+  "last_test": "C03 passed 50194167428, 50194167427 and 50194167547. E02 and E03 remain.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 83,
+  "engineering_remaining": 82,
   "external_remaining": 8
 }
