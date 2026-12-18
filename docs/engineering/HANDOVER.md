@@ -1,7 +1,7 @@
 # Handover · main · C01
 
-Engineering active. 80 engineering tasks and 8 external gates remain. Prepared Windows socket ownership checks, a separately authorized Android exit and extra desktop fresh-profile measurements.
+Engineering active. 80 engineering tasks and 8 external gates remain. Windows exit join timed out after revocation. Isolated native UDP adapter prepared.
 
-Check both client workflows, transport regressions and desktop timings. Qualify an isolated T02 adapter using the reviewed dependency graph.
+Drain authenticated Windows closes on cancellation. Check Android and DTLS evidence separately.
 
-At 59e5611 dependency review 50217705813 and register 50217705759 passed. Full assurance remains red. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.
+Windows 50218371290 and full assurance 50218371397 failed. Benchmark and register passed. See REMAINING_WORK.md and TEST_RESULTS.md. Preserve AGENTS.md including Graphify, skills and hosted-only qualification. SEC-2, signing, providers and field validation remain open. No production authorization.

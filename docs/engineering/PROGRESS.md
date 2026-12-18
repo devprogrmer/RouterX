@@ -124,3 +124,4 @@
 - C05 verified at e14230c with 50197822679. C01 hosted probes extended. V05 first installed launch failed at 516369f. 80 engineering tasks and 8 external gates remain.
 - C01 · Two-hop Android coverage in progress with independent trust domains. Windows ownership check under revision. 80 engineering tasks and 8 external gates remain.
 - C01 and V05 qualification extended. T02 hosted candidate review passed. 80 engineering tasks and 8 external gates remain.
+- T02 · Isolated DTLS 1.3 client and relay now use signed UDP grants, mutual PKI, a proof digest per frame, the shared sequence window and connected UDP tuples. Independent operator and shipping integration pending. 80 engineering tasks and 8 external gates remain.

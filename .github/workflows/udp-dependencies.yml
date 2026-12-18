@@ -1,8 +1,9 @@
 name: Native UDP dependency review
 on:
   push:
-    paths: ['.github/workflows/udp-dependencies.yml', 'transports/dtls/Cargo.toml']
+    paths: ['.github/workflows/udp-dependencies.yml', 'transports/dtls/**']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -17,12 +18,8 @@ jobs:
         run: |
           set -euo pipefail
           rustup show active-toolchain
-          mkdir -p transports/dtls/src
           cd transports/dtls
-          # Metadata needs a target even before the adapter is compiled.
-          if [[ ! -f src/lib.rs ]]; then touch src/lib.rs; fi
-          if [[ ! -f Cargo.lock ]]; then cp ../../Cargo.lock .; fi
-          cargo metadata --format-version 1 > "$RUNNER_TEMP/udp-metadata.json"
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/udp-metadata.json"
           cargo tree --locked -e features -p dimpl
           python3 - <<'PY'
           import json, os, pathlib, tomllib
@@ -68,3 +65,13 @@ jobs:
             transports/dtls/additions.json
           if-no-files-found: error
           retention-days: 2
+      - name: Check native datagrams with short-lived runner identities
+        working-directory: transports/dtls
+        env:
+          RX_RUNNER: ${{ runner.environment }}
+        run: |
+          set -euo pipefail
+          export RX_CERTS="$(mktemp -d "$RUNNER_TEMP/udp.XXXXXXXX")"
+          bash tests/issue.sh
+          cargo test --locked --all-targets -- --nocapture
+          cargo clippy --locked --all-targets -- -D warnings
