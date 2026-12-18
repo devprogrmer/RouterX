@@ -196,3 +196,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - F06 rechecks enrolled adjacencies at Sync, report and admission. Agents stop the worker on explicit denial. Qualify revocation and CA cutover using the hosted portal fixture, then inspect revision-specific runs.
 - F06 implemented enrollment-backed Sync, cold issuer rotation, key retirement and peer withdrawal. Inspect hosted Transport including TestManagedLifetime, lab/enrollment.sh and lab/revocation.sh, then check all triggered suites.
 - F06 implementation pushed at 60ce8eb. Corrected contract inventory and documented rollout, revocation bounds and issuer recovery. Review native revocation fixture and register rerun before recording F06 acceptance.
+- F06 verified at 60ce8eb in Transport 50353970851. The node CA cutover requires fleet re-enrollment. Check the F06 register and Android 50353970781. Review F07 controlled fleet updates, health pauses, rollback and interrupted ownership with fresh skill discovery before implementation.
+- 72 engineering tasks and 8 external gates remain after F06.

@@ -79,3 +79,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - W06 · Desktop 50219801905 at 546f0a4 failed first rollback verification with installed image digest mismatch. Need file-specific evidence and a complete hosted rollback, upgrade and repair run.
 - T02 · Register 50296901366 identified Dtls contract drift. Corrected both tracked profiles and the kind inventory. Await hosted rerun.
 - F06 · Register 50353970842 on 60ce8eb found two absent node retirement tables in docs/IMPLEMENTATION.md. Correct the contract inventory and retain the exact schema comparison.
+- F06 · Contract drift resolved at d8e7676. Register 50354592629 passed with the original exact table comparison.
