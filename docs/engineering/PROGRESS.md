@@ -135,3 +135,4 @@
 - W06 separate prior service and application rebuild passed. V05 first installed readiness still over three seconds. 78 engineering tasks and 8 external gates remain.
 - F01 verified on current hosted revision. 77 engineering tasks and 8 external gates remain. F02 client and authority work in progress.
 - F01 register accepted. F02 prepared for hosted verification. 77 engineering tasks and 8 external gates remain.
+- F02 verified on 8efa7a2 in Transport 50301956926. F03 topology generation remains open. 76 engineering tasks and 8 external gates remain.

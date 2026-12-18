@@ -180,3 +180,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - T03 reopened at 2912112. Run 50123013980 did not authenticate the second key generation within fifteen seconds.
 - C01 verified on configured per-flow routes. Windows 50219801965, Android 50218371418, Linux 50218371300. W01, W02, D01 and D02 remain open.
 - T02 · Independent native DTLS verified in 50296901373. Automatic selection, active match recovery and deployment remain separate.
+- F02 verified on 8efa7a2 in Transport 50301956926. F03 topology generation remains open. 76 engineering tasks and 8 external gates remain.

@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M5F",
   "status": "in_progress",
-  "active_task": "F02",
+  "active_task": "F03",
   "branch": "main",
-  "current": "F02 pushed with operator role binding and fresh announcements. Implementation contract corrected after platform drift detection.",
-  "next_action": "Review Transport 50301956926, Android 50301956885 and the corrected contract register. Finish F02 evidence before accepting it.",
-  "last_test": "Acceptance register 50301956836 failed platform contract drift. Assurance 50301956870 remains red.",
+  "current": "F02 verified on 8efa7a2. F03 has uncommitted discovery callbacks and a topology head table on main.",
+  "next_action": "Run skill discovery and CheckPlan for F03. Inspect linkReader and the pending migration before implementing serialized generation allocation, bounded retry, rollback and partition tests.",
+  "last_test": "Transport 50301956926 passed. Register 50302302944 passed the contract correction at bb2b077. Source assurance 50301956870 failed. Android 50301956885 was still running.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-18",
-  "engineering_remaining": 77,
+  "engineering_remaining": 76,
   "external_remaining": 8
 }
