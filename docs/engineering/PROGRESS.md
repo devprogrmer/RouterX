@@ -125,3 +125,4 @@
 - C01 · Two-hop Android coverage in progress with independent trust domains. Windows ownership check under revision. 80 engineering tasks and 8 external gates remain.
 - C01 and V05 qualification extended. T02 hosted candidate review passed. 80 engineering tasks and 8 external gates remain.
 - T02 · Isolated DTLS 1.3 client and relay now use signed UDP grants, mutual PKI, a proof digest per frame, the shared sequence window and connected UDP tuples. Independent operator and shipping integration pending. 80 engineering tasks and 8 external gates remain.
+- T02 · Dual-stack encrypted data passed an initial run. Deterministic rejection checks and fresh association after port change pending. 80 engineering tasks and 8 external gates remain.

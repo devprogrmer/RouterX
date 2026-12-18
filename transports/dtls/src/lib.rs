@@ -74,13 +74,14 @@ impl Flow {
         if self.trusted { return Err("duplicate identity".into()); }
         let leaf = CertificateDer::from(der);
         let now = UnixTime::now();
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
         match &self.role {
             Role::Client(name) => {
-                WebPkiServerVerifier::builder(self.roots.clone()).build()?
+                WebPkiServerVerifier::builder_with_provider(self.roots.clone(), provider).build()?
                     .verify_server_cert(&leaf, &[], name, &[], now)?;
             }
             Role::Relay => {
-                WebPkiClientVerifier::builder(self.roots.clone()).build()?
+                WebPkiClientVerifier::builder_with_provider(self.roots.clone(), provider).build()?
                     .verify_client_cert(&leaf, &[], now)?;
                 if !self.grant.accepts(Kind::Udp, self.game, &hash(der), Grant::now()) {
                     return Err("unauthorized game or client".into());

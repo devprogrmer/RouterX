@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "C01",
   "branch": "main",
-  "current": "Windows exit join timed out after revocation. Isolated native UDP adapter prepared.",
-  "next_action": "Drain authenticated Windows closes on cancellation. Check Android and DTLS evidence separately.",
-  "last_test": "Windows 50218371290 and full assurance 50218371397 failed. Benchmark and register passed.",
+  "current": "Windows bounded shutdown pending. T02 verifier error race under correction.",
+  "next_action": "Inspect hosted T02 negatives, changed-port restart and signed deadline. Verify shutdown without extending access to the game.",
+  "last_test": "Isolated UDP 50218824550 and assurance 50218824568 failed. Register 50218824603 passed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
