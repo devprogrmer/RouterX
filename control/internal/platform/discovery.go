@@ -31,6 +31,7 @@ type inventory struct {
 	Port uint16
 	Members []approvedMember `json:",omitempty"`
 	PreviousSHA256 string `json:",omitempty"`
+	Schedule bool `json:",omitempty"`
 }
 
 func (s *Store) Discover(ctx context.Context, dir string, raw []byte) error {
@@ -71,7 +72,7 @@ func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins m
 	end:=time.Unix(input.Expires,0)
 	if ca.NotAfter.Before(end){return denied}
 	out:=fabric.PairRequest{Generation:input.Generation, NotBefore:input.NotBefore,
-		Expires:input.Expires, Port:input.Port, PreviousSHA256:input.PreviousSHA256}
+		Expires:input.Expires, Port:input.Port, PreviousSHA256:input.PreviousSHA256,Schedule:input.Schedule}
 	ids:=make([]string,0,len(input.Members))
 	index:=make(map[string]int,len(input.Members))
 	multi:=false
@@ -116,8 +117,10 @@ func discover(ctx context.Context, db linkReader, dir string, raw []byte, pins m
 			member:=input.Members[i]
 			if member.State=="active" {
 				var c join.Capability
-				if observed==nil || json.Unmarshal(proof,&c)!=nil || *observed!=c.At ||
-					(multi && c.WireVersion!=2) || uint16(c.MaxLinks)<out.Members[i].Node.MaxLinks ||
+				if input.Schedule && (observed==nil || *observed<now.Unix()-60){
+					out.Members[i].Node.State="quarantine"
+				}else if observed==nil || json.Unmarshal(proof,&c)!=nil || *observed!=c.At ||
+					((multi || input.Schedule) && c.WireVersion!=2) || uint16(c.MaxLinks)<out.Members[i].Node.MaxLinks ||
 					!c.ValidFor(leaf,now,60) || (!c.IPv4 && (member.Overlay.Is4() || member.Underlay.Addr().Is4())) ||
 					(!c.IPv6 && (member.Overlay.Is6() || member.Underlay.Addr().Is6())) {return denied}
 			}

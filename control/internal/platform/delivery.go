@@ -21,7 +21,10 @@ import (
 // Independent relays can serve the same selector for redundant paths.
 type deliveryRule struct {
 	Relay, Device, Application, Game, Region, Category, Transport string
+	Fabric *fabricRoute `json:",omitempty"`
 }
+
+type fabricRoute struct{ Authority, Ingress string }
 
 func deliveryID(value string) ([32]byte,error) {
 	b,e:=hex.DecodeString(value)
@@ -31,7 +34,7 @@ func deliveryID(value string) ([32]byte,error) {
 	return [32]byte(b),nil
 }
 
-func loadDelivery(dir string)(map[[32]byte]catalog.Request,error) {
+func loadDelivery(dir string,routes map[[32]byte]fabricRoute)(map[[32]byte]catalog.Request,error) {
 	data,e:=os.ReadFile(filepath.Join(dir,"delivery.json"))
 	if errors.Is(e,os.ErrNotExist){return nil,nil}
 	var rows []deliveryRule
@@ -50,6 +53,10 @@ func loadDelivery(dir string)(map[[32]byte]catalog.Request,error) {
 		index[relay]=catalog.Request{Peer:device,Application:app,Game:r.Game,Region:r.Region,
 			Category:r.Category,Transport:r.Transport}
 		devices[device]=true
+		if r.Fabric!=nil{
+			if _,err:=deliveryID(r.Fabric.Authority);err!=nil || r.Fabric.Ingress=="" || len(r.Fabric.Ingress)>63{return nil,denied}
+			routes[relay]=*r.Fabric
+		}
 	}
 	for id:=range index{if devices[id]{return nil,denied}}
 	return index,nil
@@ -66,6 +73,9 @@ func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request
 	for relay,match:=range v.delivery{
 		if match!=request{continue}
 		matched=true
+		if route,ok:=v.fabricRoutes[relay];ok{
+			if err:=reserveFabric(ctx,tx,route,lease);err!=nil{return err}
+		}
 		result,e:=tx.ExecContext(ctx,`INSERT INTO rx_grant_delivery(relay,binding,lease,authority,revision,proof)
 		 VALUES($1,$2,$3,$4,$5,$6)
 		 ON CONFLICT(relay) DO UPDATE SET binding=excluded.binding,lease=excluded.lease,

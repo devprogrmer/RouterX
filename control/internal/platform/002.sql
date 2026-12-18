@@ -28,6 +28,15 @@ CREATE TABLE IF NOT EXISTS rx_fabric_heads (
  intent bytea NOT NULL CHECK(octet_length(intent)=32),
  snapshot bytea NOT NULL CHECK(octet_length(snapshot) BETWEEN 65 AND 1048576)
 );
+ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS scheduled boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS paused boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS rx_fabric_reservations (
+ authority bytea NOT NULL REFERENCES rx_fabric_heads(authority),
+ lease text NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,
+ ingress text NOT NULL CHECK(length(ingress) BETWEEN 1 AND 63),
+ PRIMARY KEY(authority,lease,ingress)
+);
+CREATE INDEX IF NOT EXISTS rx_fabric_lease ON rx_fabric_reservations(lease);
 CREATE TABLE IF NOT EXISTS rx_route_history (
  revision bigint PRIMARY KEY REFERENCES rx_weights(revision),
  pair text NOT NULL, primary_transport smallint NOT NULL CHECK(primary_transport BETWEEN 1 AND 5),
@@ -54,6 +63,8 @@ CREATE TABLE IF NOT EXISTS rx_link_reports (
  link text NOT NULL CHECK(link IN ('absent','mismatch','quiet','recent','pending','unassigned','unexpected'))
 );
 CREATE INDEX IF NOT EXISTS rx_reports_digest ON rx_link_reports(digest);
+ALTER TABLE rx_link_reports ADD COLUMN IF NOT EXISTS load_pct smallint CHECK(load_pct BETWEEN 0 AND 100);
+ALTER TABLE rx_link_reports ADD COLUMN IF NOT EXISTS stable_since bigint;
 CREATE TABLE IF NOT EXISTS rx_catalog (
  authority bytea PRIMARY KEY CHECK(octet_length(authority)=32),
  revision bigint NOT NULL CHECK(revision>0),

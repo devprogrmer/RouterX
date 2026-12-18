@@ -141,3 +141,5 @@
 - F04 started from 3a732eb. Existing standalone peer sets require managed planning and negotiation. 75 engineering tasks and 8 external gates remain.
 - F04 implemented managed peer sets, explicit protocol negotiation and capacity-constrained pool matching. 75 engineering tasks and 8 external gates remain.
 - F04 verified at 88130eb on Transport 50308394962. Six agents negotiated five links across two isolated pools. 74 engineering tasks and 8 external gates remain. 74 engineering tasks and 8 external gates remain.
+- F05 started from 1b8c7d6 with authenticated telemetry and session-aware topology planning. 74 engineering tasks and 8 external gates remain.
+- F05 implemented opt-in generation-bound scheduling, transactional game reservations, deferred maintenance and signed route repair. 74 engineering tasks and 8 external gates remain.

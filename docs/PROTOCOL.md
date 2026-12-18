@@ -118,6 +118,14 @@ With one link per active node the original pair format remains in use. For large
 
 The signed snapshot carries a `Sets` map keyed by node ID. Each value signs the pool and ordered peer leases under the NUL-terminated `routerx/fabric/managed-peers/1` domain. Each proof is limited to 16 KiB and the whole snapshot to 1 MiB. Both endpoints must agree on keys, hosts, ports, direction and expiry. The worker verifies its local proof independently. Only an expiry extension with unchanged pool, membership and routes refreshes in place. Each peer has a host route and an independent WireGuard session on the shared namespace interface. Losing that interface affects all its peers.
 
+### Scheduled Fabric generations
+
+The optional link-report field `LoadPct` carries Linux one-minute load per available processor, capped at 100. It measures runnable and blocked work. Missing load cannot qualify a scheduled route. Only authenticated observations matching the current snapshot digest and less than 15 seconds old are eligible.
+
+The scheduler runs at reconciliation. It respects operator restrictions and isolates stale, missing or unhealthy members. At 90 percent load it drains an active node. Recovery requires unassigned reports below 75 percent spanning at least five seconds. New nodes bootstrap without admitting games until both ends report recent handshakes. Available slots take priority. Among equally capable exits, keep the incumbent unless load improves by more than ten percentage points. An ingress with too few compatible exits is quarantined without borrowing capacity from another pool.
+
+Admission locks the signed head in the seat transaction. A bound route must outlast the seat and every assigned peer must be healthy. Reconciliation checks the complete worker proofs at both ends of each reserved link. Identical proofs and unchanged memberships with extended expiry can continue. Other changes wait for release. The worker checks its signed host routes every second and adds missing routes without replacing conflicting entries or extending the signed lifetime.
+
 ### Configured Windows TCP transport selection
 
 The optional routerx/windows-endpoint/3 envelope follows the version 2 address family and endpoint fields, then adds a decimal QUIC setup deadline in milliseconds (250–3000) and the hexadecimal SHA-256 digest of client/fallback.grant. The operator must sign the entire envelope and both grants. The primary proof permits TCP over QUIC with explicit stream open. The alternate must authorize mutual TLS to the same game and certificate, covering the signed route lifetime. Both modes use the same signed relay host, port and identity. Any removal or mismatch invalidates the combined binding. Versions 1 and 2 retain their existing behavior.

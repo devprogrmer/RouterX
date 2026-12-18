@@ -19,6 +19,7 @@ type PairRequest struct {
 	Port uint16
 	Members []Member
 	PreviousSHA256 string `json:",omitempty"`
+	Schedule bool `json:",omitempty"`
 }
 
 type Member struct {
@@ -39,6 +40,18 @@ func BuildPairs(request PairRequest, key ed25519.PrivateKey, now time.Time) ([]b
 // NextPairs retains still-authorized adjacencies before allocating unused
 // exits. A prior snapshot is only a preference. It never authorizes a node.
 func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now time.Time) ([]byte,error) {
+	if request.Schedule{return nil,Invalid}
+	return nextPairs(request,key,previous,now,nil)
+}
+
+// ScheduledPairs requires the deployment authority's verified health view.
+// The standalone planner cannot silently ignore the scheduling requirement.
+func ScheduledPairs(request PairRequest,key ed25519.PrivateKey,previous []byte,now time.Time,load map[string]uint8)([]byte,error){
+	if !request.Schedule || load==nil{return nil,Invalid}
+	return nextPairs(request,key,previous,now,load)
+}
+
+func nextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now time.Time,load map[string]uint8) ([]byte,error) {
 	if len(key)!=ed25519.PrivateKeySize || request.Port==0 || len(request.Members)==0 || len(request.Members)>1024 {
 		return nil,Invalid
 	}
@@ -81,7 +94,7 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		first:=prior.Nodes[0]
 		root:=key.Public().(ed25519.PublicKey)
 		if _,e:=Reconcile(root,previous,first.ID,first.PublicKey,Fence{},nil,now);e!=nil{return nil,e}
-		if multi{return buildManaged(s,members,request.Port,key,prior,now)}
+		if multi || request.Schedule{return buildManaged(s,members,request.Port,key,prior,now,load)}
 		current:=map[string]Member{}
 		identities:=map[string][32]byte{}
 		for _,m:=range members{current[m.Node.ID]=m}
@@ -101,7 +114,7 @@ func NextPairs(request PairRequest, key ed25519.PrivateKey, previous []byte, now
 		}
 	}
 	// Assign all possible same-region peers before spending spare capacity.
-	if multi{return buildManaged(s,members,request.Port,key,prior,now)}
+	if multi || request.Schedule{return buildManaged(s,members,request.Port,key,prior,now,load)}
 	for _,local:=range []bool{true,false}{
 		for _,a:=range members{
 			if a.Node.State!="active" || a.Node.Role!="ingress" || used[a.Node.ID]{continue}

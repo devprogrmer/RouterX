@@ -49,6 +49,8 @@ sudo ip -n rxexit link set origin up
 sudo ip -n rxexit addr add 10.47.0.2/30 dev origin
 source lab/nat.sh
 source lab/wireguard.sh
+[[ $(psql -X -At -v ON_ERROR_STOP=1 -d routerx_observations -c "SELECT count(*) FROM rx_link_reports WHERE node IN ('rxrelay','rxexit') AND load_pct BETWEEN 0 AND 100 AND stable_since<=observed") == 2 ]]
+echo 'F05 received bounded load and health over mTLS from both native agents'
 cargo test --locked --all-targets -- --nocapture
 
 for ns in rxrelay rxexit; do

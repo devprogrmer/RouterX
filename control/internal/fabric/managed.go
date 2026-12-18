@@ -28,7 +28,7 @@ func signManaged(domain string, value any, key ed25519.PrivateKey) ([]byte,error
 // Within a pool and address-family class every ingress can use every exit.
 // Take the largest remaining capacities first so a flexible early allocation
 // cannot strand a later ingress needing several distinct peers.
-func buildManaged(s Snapshot, members []Member, port uint16, key ed25519.PrivateKey, prior Snapshot, now time.Time) ([]byte,error) {
+func buildManaged(s Snapshot, members []Member, port uint16, key ed25519.PrivateKey, prior Snapshot, now time.Time,load map[string]uint8) ([]byte,error) {
 	remaining:=make(map[string]uint16)
 	previous:=make(map[Edge]bool)
 	for _,e:=range prior.Edges{previous[e]=true}
@@ -46,18 +46,31 @@ func buildManaged(s Snapshot, members []Member, port uint16, key ed25519.Private
 		})
 		groups[a.Node.ID]=g
 	}
-	for _,a:=range members{
+	for index,a:=range members{
 		if a.Node.State!="active" || a.Node.Role!="ingress"{continue}
 		var exits []Member
 		for _,b:=range members{
 			if remaining[b.Node.ID]>0 && a.Pool==b.Pool && a.Overlay.BitLen()==b.Overlay.BitLen() &&
 				a.Underlay.Addr().BitLen()==b.Underlay.Addr().BitLen(){exits=append(exits,b)}
 		}
-		if len(exits)<int(a.Node.MaxLinks){return nil,Invalid}
+		if len(exits)<int(a.Node.MaxLinks){
+			if load==nil{return nil,Invalid}
+			// Never issue a partial set or borrow another pool's capacity.
+			s.Nodes[index].State="quarantine"
+			continue
+		}
 		sort.Slice(exits,func(i,j int)bool{
 			x,y:=exits[i].Node,exits[j].Node
 			if remaining[x.ID]!=remaining[y.ID]{return remaining[x.ID]>remaining[y.ID]}
 			px,py:=previous[Edge{a.Node.ID,x.ID}],previous[Edge{a.Node.ID,y.ID}]
+			if load!=nil{
+				// Keep the incumbent unless another equally capable exit
+				// improves on its load by more than ten percentage points.
+				lx,ly:=int(load[x.ID]),int(load[y.ID])
+				if px{lx-=10}
+				if py{ly-=10}
+				if lx!=ly{return lx<ly}
+			}
 			if px!=py{return px}
 			if (x.Region==a.Node.Region)!=(y.Region==a.Node.Region){return x.Region==a.Node.Region}
 			return x.ID<y.ID
@@ -69,7 +82,7 @@ func buildManaged(s Snapshot, members []Member, port uint16, key ed25519.Private
 			add(b,a)
 		}
 	}
-	if len(groups)==0 || len(s.Edges)>4096{return nil,Invalid}
+	if (len(groups)==0 && load==nil) || len(s.Edges)>4096{return nil,Invalid}
 	if _,err:=s.validate(now.Unix());err!=nil{return nil,err}
 	s.Sets=make(map[string][]byte,len(groups))
 	total:=0

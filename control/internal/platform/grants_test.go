@@ -208,6 +208,12 @@ func TestNativeAdmission(t *testing.T){
  invalid:=q;invalid.Android=false;refuse(invalid)
  invalid=q;invalid.SecondCategory="gameplay";refuse(invalid)
  invalid=q;invalid.SecondCategory="authentication";refuse(invalid)
+ fleet:=startFleet(t,s)
+ mainBinding.Fabric=&fabricRoute{Authority:hex.EncodeToString(fleet.root),Ingress:"entry"}
+ writeJSON("delivery.json",[]deliveryRule{mainBinding,extraBinding})
+ must(t,restarted.ConfigureCatalog(dir))
+ refuse(q) // missing current telemetry must roll back the seat
+ fleet.healthy(t)
  combined,err:=restarted.admit(ctx,session,leaf,q);must(t,err)
  if combined.Revision!=5 || len(combined.Mobile)<=64 || len(combined.SecondGrant)<=96{t.Fatal("missing dual assignment")}
  assertPolicy(combined,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",combined.Lease.Until.Unix()))
@@ -279,10 +285,24 @@ func TestNativeAdmission(t *testing.T){
     })
  }
  firstID:=hex.EncodeToString(digest(combined.Lease.ID))
+ fleet.req.Members[1].Node.State="drain"
+ fleet.step(t,true)
+ // The old delivery must remain available, while new reservations are fenced.
+ checkPair(combined.Grant,combined.SecondGrant)
+ if err=s.transaction(ctx,func(tx *sql.Tx)error{
+   return reserveFabric(ctx,tx,*mainBinding.Fabric,combined.Lease.ID)
+ });err==nil{t.Fatal("paused authority admitted a reservation")}
  if release(session,true,firstID,subject)==nil || release(admin,false,firstID,subject)==nil ||
     release(session,false,firstID,subject+1)==nil || release(session,false,combined.Lease.ID,subject)==nil{t.Fatal("incorrect release authority")}
  checkPair(combined.Grant,combined.SecondGrant)
  must(t,release(session,false,firstID,subject))
+ fleet.step(t,false)
+ if len(fleet.plan.Edges)!=1 || fleet.plan.Edges[0].To!="exit-b"{t.Fatal("maintenance did not move released path")}
+ fleet.healthy(t)
+ fleet.req.Members=append(fleet.req.Members[:1],fleet.req.Members[2:]...)
+ fleet.step(t,false)
+ if len(fleet.plan.Nodes)!=2{t.Fatal("drained exit not removed")}
+ fleet.healthy(t)
  checkPair(nil,nil)
  mobileFetch(nil)
  nextSeat,e:=restarted.admit(ctx,session,leaf,q);must(t,e)

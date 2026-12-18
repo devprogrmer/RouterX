@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -75,6 +76,18 @@ func peerHealth(raw string,leases []fabric.WireLease,now int64)string{
 	return result
 }
 
+// Linux one-minute runnable/blocked task load per available processor.
+// An unreadable sample must never be treated as an idle host.
+func hostLoad() *uint8 {
+	raw,err:=os.ReadFile("/proc/loadavg")
+	fields:=strings.Fields(string(raw))
+	if err!=nil || len(fields)==0{return nil}
+	n,err:=strconv.ParseFloat(fields[0],64)
+	if err!=nil || !(n>=0){return nil}
+	pct:=uint8(min(100.0,n*100/float64(runtime.NumCPU())))
+	return &pct
+}
+
 // Reporter is optional. Drop observations on backpressure. A slow or offline
 // platform must never delay reconciliation, quarantine or lease expiry.
 func Reporter(ctx context.Context,dir,state,node,name string)(func(fabric.Plan),error){
@@ -104,7 +117,7 @@ func Reporter(ctx context.Context,dir,state,node,name string)(func(fabric.Plan),
 					client:=http.Client{Transport:&http.Transport{TLSClientConfig:id.tls,DisableKeepAlives:true},
 						CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
 					report:=fabric.LinkReport{Node:node,Generation:plan.Next.Generation,
-						Digest:hex.EncodeToString(plan.Next.Digest[:]),Observed:now.Unix(),Link:link}
+						Digest:hex.EncodeToString(plan.Next.Digest[:]),Observed:now.Unix(),Link:link,LoadPct:hostLoad()}
 					body,err:=json.Marshal(report)
 					if err!=nil{return}
 					request,err:=http.NewRequestWithContext(call,http.MethodPost,"https://"+address.String()+"/v1/link-report",bytes.NewReader(body))

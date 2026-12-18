@@ -75,6 +75,16 @@ bash deploy/reconcile.sh "$PLATFORM_BIN" "$APPROVED_DIR" "$PUBLISHER" publish co
 
 The issuer attempts the transaction lock three times with 50 and 100 ms waits. It releases signed bytes only after commit. The wrapper delivers those same bytes up to three times with a 15-second timeout per attempt. Retain the published digest for the next approval. After lost acknowledgement, retry the unchanged workspace while the lease and proofs remain fresh. If the lease has expired, retrieve the committed snapshot digest from the protected head and approve a fresh successor. For rollback, reapprove the previous settings against the latest digest. Agents reject decreasing generations and conflicting snapshots at the same generation.
 
+## Health-aware maintenance
+
+Use the additive platform migration before upgrading the platform and both agents. Enable link reports on every member. Give the deployment issuer read access to link reports, Fabric reservations and lease expiries. The admission service needs read and row-lock access to the Fabric head and permission to insert reservations. Keep the signing seed on the deployment controller.
+
+To opt in, append `"Schedule":true` after the parent digest in the proposal, or after the port for a new authority. Use version 2 capability announcements and managed-set support throughout the pool. Reconcile on each approved generation, with new timestamps and the latest committed digest. A scheduled authority rejects a return to the unscheduled protocol. Publish to both the reporting platform and control service. Keep the lease long enough to cover the five-minute game seat and allow time for agents to report before proposing another change.
+
+For each protected delivery, append a `Fabric` object to its delivery.json rule. Set `Authority` to the lowercase hex of the 32-byte Fabric public key and `Ingress` to the operator-approved entry ID. Bind all affected relays before accepting games and retain those bindings through maintenance. Unbound deliveries do not reserve a Fabric path. Initial activation requires a window without outstanding unbound sessions.
+
+Request maintenance by setting the role state to `drain`. If a change would replace a worker serving an active reservation, reconciliation commits an authority-wide admission pause and exits 75 without emitting a snapshot. Keep the existing plan published. Retry the proposal after release or expiry, refreshing its times if needed. A safe successor clears the pause. Confirm that the drained node has no links before removing its approval. To restore it, reapprove the identity as active and wait for fresh capability and stable unassigned reports. This procedure protects authorized sessions from planned changes. Physical failures can still interrupt traffic.
+
 ## Live signed assignment publication
 
 The protected inventory can opt into these settings independently.

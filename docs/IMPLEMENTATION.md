@@ -59,7 +59,7 @@ The action set is register recover login lease device admission logout me submit
 |---|---|
 | Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
-| Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_fabric_heads |
+| Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_fabric_heads rx_fabric_reservations |
 | Issuance and delivery | rx_enrollment rx_node_capabilities rx_catalog rx_grant_delivery rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
 
 An enrolled node signs its current leaf digest, observation time, supported assignment format, address families and link limit. The HTTPS capability handler rejects replay, unknown fields and superseded certificates. Discovery independently checks the latest proof against current enrollment and the operator-pinned request. The [operator procedure](../deploy/README.md) keeps role selection and peer authorization outside the announcement channel.

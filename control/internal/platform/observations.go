@@ -42,10 +42,15 @@ func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
 	}
 	ctx,cancel:=context.WithTimeout(r.Context(),time.Second)
 	defer cancel()
-	result,e:=s.db.ExecContext(ctx,`INSERT INTO rx_link_reports(node,digest,observed,link)
-		VALUES($1,$2,$3,$4) ON CONFLICT(node) DO UPDATE SET
+	result,e:=s.db.ExecContext(ctx,`INSERT INTO rx_link_reports(node,digest,observed,link,load_pct,stable_since)
+		VALUES($1,$2,$3,$4,$5,$3) ON CONFLICT(node) DO UPDATE SET
+		stable_since=CASE WHEN rx_link_reports.digest=EXCLUDED.digest AND rx_link_reports.link=EXCLUDED.link
+		  AND EXCLUDED.observed-rx_link_reports.observed<15
+		  AND (rx_link_reports.load_pct<75)=(EXCLUDED.load_pct<75)
+		  THEN coalesce(rx_link_reports.stable_since,EXCLUDED.observed) ELSE EXCLUDED.observed END,
+		load_pct=EXCLUDED.load_pct,
 		digest=EXCLUDED.digest,observed=EXCLUDED.observed,link=EXCLUDED.link
-		WHERE rx_link_reports.observed<EXCLUDED.observed`,report.Node,p.Next.Digest[:],report.Observed,report.Link)
+		WHERE rx_link_reports.observed<EXCLUDED.observed`,report.Node,p.Next.Digest[:],report.Observed,report.Link,report.LoadPct)
 	if e!=nil{w.WriteHeader(http.StatusServiceUnavailable);return}
 	if n,e:=result.RowsAffected();e!=nil||n!=1{w.WriteHeader(http.StatusConflict);return}
 	w.WriteHeader(http.StatusNoContent)

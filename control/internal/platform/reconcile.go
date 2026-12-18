@@ -61,6 +61,7 @@ func (s *Store) ReconcileFabric(ctx context.Context, dir string, seed []byte) ([
 	}
 	for attempt := 0; attempt < 3; attempt++ {
 		var committed []byte
+		var draining bool
 		err = s.transaction(ctx, func(tx *sql.Tx) error {
 			var locked bool
 			lockID := int64(binary.BigEndian.Uint64(root))
@@ -73,10 +74,15 @@ func (s *Store) ReconcileFabric(ctx context.Context, dir string, seed []byte) ([
 			return discoverLive(ctx, tx, dir, header, func(req fabric.PairRequest) error {
 				var err error
 				committed, err = advanceHead(ctx, tx, key, parent, req, time.Now())
+				if err==ErrDraining{
+					draining=true
+					return nil // persist the admission pause without publishing
+				}
 				return err
 			})
 		})
 		if err == nil {
+			if draining{return nil,ErrDraining}
 			return committed, nil
 		}
 		if err != busyHead || attempt == 2 {
@@ -99,22 +105,25 @@ func advanceHead(ctx context.Context, tx *sql.Tx, key ed25519.PrivateKey, parent
 	}
 	intent := sha256.Sum256(raw)
 	var generation int64
+	var prior fabric.Snapshot
+	var scheduled,paused bool
 	var old, priorParent, priorIntent []byte
-	err = tx.QueryRowContext(ctx, `SELECT generation, parent, intent, snapshot
+	err = tx.QueryRowContext(ctx, `SELECT generation, parent, intent, snapshot, scheduled, paused
 		FROM rx_fabric_heads WHERE authority=$1 FOR UPDATE`, []byte(root)).
-		Scan(&generation, &priorParent, &priorIntent, &old)
+		Scan(&generation, &priorParent, &priorIntent, &old,&scheduled,&paused)
 	switch err {
 	case sql.ErrNoRows:
 		if parent != [32]byte{} {
 			return nil, denied
 		}
 	case nil:
-		var prior fabric.Snapshot
+		if scheduled && !req.Schedule{return nil,denied}
 		if len(old) <= ed25519.SignatureSize || json.Unmarshal(old[:len(old)-ed25519.SignatureSize], &prior) != nil ||
 			prior.Generation != uint64(generation) || prior.NotBefore > now.Unix() {
 			return nil, denied
 		}
 		if bytes.Equal(priorParent, parent[:]) && bytes.Equal(priorIntent, intent[:]) {
+			if paused{return nil,ErrDraining}
 			if fabric.ValidatePublication(root, nil, old, now) != nil {
 				return nil, denied
 			}
@@ -136,14 +145,35 @@ func advanceHead(ctx context.Context, tx *sql.Tx, key ed25519.PrivateKey, parent
 	if req.PreviousSHA256 == "" {
 		preference = nil
 	}
-	next, err := fabric.NextPairs(req, key, preference, now)
+	var next []byte
+	if req.Schedule {
+		var samples map[string]sample
+		if preference!=nil{
+			samples,err=currentSamples(ctx,tx,old,now)
+			if err!=nil{return nil,err}
+		}
+		req.Members=append([]fabric.Member(nil),req.Members...)
+		load:=scheduleMembers(&req,prior,samples)
+		next,err=fabric.ScheduledPairs(req,key,preference,now,load)
+	}else{
+		next,err=fabric.NextPairs(req,key,preference,now)
+	}
 	if err != nil || fabric.ValidatePublication(root, old, next, now) != nil {
 		return nil, denied
 	}
-	result, err := tx.ExecContext(ctx, `INSERT INTO rx_fabric_heads(authority,generation,parent,intent,snapshot)
-		VALUES($1,$2,$3,$4,$5) ON CONFLICT(authority) DO UPDATE SET
+	if scheduled{
+		blocked,e:=disruptsSessions(ctx,tx,root,prior,next,now)
+		if e!=nil{return nil,e}
+		if blocked{
+			if _,e=tx.ExecContext(ctx,"UPDATE rx_fabric_heads SET paused=true WHERE authority=$1",[]byte(root));e!=nil{return nil,e}
+			return nil,ErrDraining
+		}
+	}
+	result, err := tx.ExecContext(ctx, `INSERT INTO rx_fabric_heads(authority,generation,parent,intent,snapshot,scheduled)
+		VALUES($1,$2,$3,$4,$5,$7) ON CONFLICT(authority) DO UPDATE SET
+		scheduled=EXCLUDED.scheduled, paused=false,
 		generation=EXCLUDED.generation, parent=EXCLUDED.parent, intent=EXCLUDED.intent, snapshot=EXCLUDED.snapshot
-		WHERE rx_fabric_heads.generation=$6`, []byte(root), generation+1, parent[:], intent[:], next, generation)
+		WHERE rx_fabric_heads.generation=$6`, []byte(root), generation+1, parent[:], intent[:], next, generation,req.Schedule)
 	if err != nil {
 		return nil, err
 	}

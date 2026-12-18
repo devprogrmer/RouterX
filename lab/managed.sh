@@ -116,6 +116,19 @@ done
 exchange 5 6 & jobs+=("$!")
 for pid in "${jobs[@]}"; do wait "$pid"; done
 echo 'F04 verified 160 replies on five negotiated links across two pools, with exact route counts and no cross-pool routes'
+index=$(sudo ip -n "$mesh-1" -o link show rxwg0 | cut -d: -f1)
+for round in 1 2 3; do
+  sudo ip -n "$mesh-1" route del 10.78.0.3/32 dev rxwg0
+  exchange 1 4
+  for _ in {1..40}; do
+    if sudo ip -n "$mesh-1" route get 10.78.0.3 2>/dev/null | grep -q 'dev rxwg0'; then break; fi
+    sleep .1
+  done
+  exchange 1 3
+  [[ $(sudo ip -n "$mesh-1" -o link show rxwg0 | cut -d: -f1) == "$index" ]]
+  if sudo ip -n "$mesh-1" route get 10.78.0.6 2>/dev/null; then exit 1; fi
+done
+echo 'F05 repaired three removed signed routes without replacing the interface, verified 192 replies and preserved pool isolation'
 sudo ip -n "$mesh-0" link set leg3 down
 exchange 1 4
 exchange 2 4

@@ -236,7 +236,16 @@ cmp "$enroll/first.body" "$snapshot.body"
 sudo "$enroll/agent" "$enroll/managed" "$enroll/managed-state" auto-ci 127.0.0.1:39519 relay.routerx.test
 sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
 [[ "$(od -An -N8 -tx1 "$enroll/pair-state/generation" | tr -d '[:space:]')" == 0000000000000003 ]]
+latest=$(digest "$snapshot")
 cp "$chosen" "$snapshot"
 if "$enroll/agent" "$enroll/client" "$enroll/pair-state" ci 127.0.0.1:39519 relay.routerx.test; then exit 1; fi
 sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
 echo 'F03 restored the original wire assignments at generation 3 on both agents and rejected stale distribution'
+# The new authority has no reports for the generation-three digest. An
+# unrelated browser observation under the same node name cannot qualify it.
+jq -c --arg parent "$latest" '.Generation=0 | .PreviousSHA256=$parent | .Schedule=true' "$live/header" > "$live/proposal.json"
+publish "$live"
+head -c -64 "$snapshot" | jq -e '.Generation==4 and (.Nodes|length)==2 and all(.Nodes[]; .State=="quarantine") and (.Edges|length)==0' >/dev/null
+issue "$live" > "$enroll/quarantine-retry"
+cmp "$snapshot" "$enroll/quarantine-retry"
+echo 'F05 live issuer quarantined both unobserved identities and returned identical bytes on retry'

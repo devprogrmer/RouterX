@@ -8,9 +8,11 @@ type LinkReport struct {
 	Digest string
 	Observed int64
 	Link string
+	LoadPct *uint8 `json:",omitempty"`
 }
 
 func (r LinkReport) ValidFor(wire bool) bool {
+	if r.LoadPct!=nil && *r.LoadPct>100{return false}
 	if !wire {
 		return r.Link=="unassigned" || r.Link=="unexpected"
 	}

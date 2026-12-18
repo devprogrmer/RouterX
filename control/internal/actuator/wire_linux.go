@@ -8,6 +8,7 @@ import(
  "net"
  "crypto/ecdh"
  "encoding/base64"
+ "encoding/json"
  "errors"
  "fmt"
  "log"
@@ -159,6 +160,10 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  log.Print("owned link drift, relinquishing assignment")
  return nil
  }
+ if err=repairRoutes(ctx,leases);err!=nil{
+  if ctx.Err()!=nil{return nil}
+  return err
+ }
  next:=observePaths(ctx,leases)
  if ctx.Err()!=nil{return nil}
  // Reduce the common MTU before lifting a peer block. Apply both
@@ -175,6 +180,30 @@ add rule inet routerx_wg forward oifname "rxwg0" drop
  paths=next
  }
  }
+}
+
+// Restore only missing signed host routes on our own interface. Never
+// replace a conflicting route or change the namespace's default route.
+func repairRoutes(ctx context.Context,leases []fabric.WireLease)error{
+ family,prefix:="-4","/32"
+ if leases[0].Local.Is6(){family,prefix="-6","/128"}
+ call,cancel:=context.WithTimeout(ctx,time.Second)
+ defer cancel()
+ raw,err:=exec.CommandContext(call,"/usr/sbin/ip","-j",family,"route","show","dev","rxwg0").Output()
+ if err!=nil{return err}
+ var routes []struct{Dst,Gateway,Prefsrc string}
+ if json.Unmarshal(raw,&routes)!=nil{return fabric.Invalid}
+ found:=map[string]bool{}
+ for _,r:=range routes{
+  if r.Gateway=="" && r.Prefsrc==leases[0].Local.String(){found[strings.TrimSuffix(r.Dst,prefix)]=true}
+ }
+ for _,w:=range leases{
+  if found[w.Remote.String()]{continue}
+  if !time.Now().Before(time.Unix(w.Expires,0)){return fabric.Invalid}
+  err=exec.CommandContext(call,"/usr/sbin/ip",family,"route","add",w.Remote.String()+prefix,"dev","rxwg0","src",w.Local.String()).Run()
+  if err!=nil{return err}
+ }
+ return nil
 }
 
 // Exact peer allow rules precede the interface-wide drop. Output to a

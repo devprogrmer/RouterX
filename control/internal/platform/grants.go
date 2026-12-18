@@ -23,6 +23,7 @@ type issuer struct{
  signer ed25519.PrivateKey
  revision uint64
  delivery map[[32]byte]catalog.Request
+ fabricRoutes map[[32]byte]fabricRoute
 }
 
 // ConfigureCatalog is called before starting HTTP. Optional credential files
@@ -42,9 +43,10 @@ func(s *Store)ConfigureCatalog(dir string)error{
  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
  defer cancel()
  if err:=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
- deliveries,err:=loadDelivery(dir)
+ routes:=make(map[[32]byte]fabricRoute)
+ deliveries,err:=loadDelivery(dir,routes)
  if err!=nil{return denied}
- v:=&issuer{root:root,signer:ed25519.NewKeyFromSeed(seed),revision:revision,delivery:deliveries}
+ v:=&issuer{root:root,signer:ed25519.NewKeyFromSeed(seed),revision:revision,delivery:deliveries,fabricRoutes:routes}
  v.mobile,err=loadMobile(dir,v)
  if err!=nil{return denied}
  s.issuer=v

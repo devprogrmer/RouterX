@@ -22,7 +22,11 @@ import (
 )
 
 func main() {
-	if run() != nil {
+	if err:=run();err!=nil {
+		if errors.Is(err,platform.ErrDraining){
+			fmt.Fprintln(os.Stderr,"fabric admission paused, retry after existing leases finish")
+			os.Exit(75)
+		}
 		fmt.Fprintln(os.Stderr, "platform failed, check credentials, migration and listener")
 		os.Exit(1)
 	}
