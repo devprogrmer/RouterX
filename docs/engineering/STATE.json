@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3B",
   "status": "in_progress",
-  "active_task": "R03",
+  "active_task": "R04",
   "branch": "main",
-  "current": "R03 contract reconciliation on 0c70eae. The API and two new consent tables were missing from docs/IMPLEMENTATION.md. Added the handler and both tables with the consent and erasure contract.",
-  "next_action": "Check the hosted register again and inspect Transport 50551383669. R02 remains qualified on 3884989.",
-  "last_test": "Acceptance register 50551383691 failed test_platform before the receipt check. Kept all assertions intact and synchronized the API and schema inventory.",
+  "current": "R03 verified. R04 next-slot forecasts and held-out weight comparison implemented.",
+  "next_action": "Check R04 Transport, Go race and PostgreSQL rollback outcomes. Verify and export the receipt if green.",
+  "last_test": "R03 Transport 50551383669 and register 50551629860 passed. SEC-2 persists in 50551383629.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-20",
-  "engineering_remaining": 61,
+  "engineering_remaining": 60,
   "external_remaining": 8
 }

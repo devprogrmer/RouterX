@@ -271,3 +271,15 @@ For optimized gameplay, both legs use the existing version 3 feedback exchange. 
 After admission, the first observation of zero live legs starts a 12-second recovery window, separate from QUIC failure detection. During recovery the client discards new inputs. Only a live leg admitted to the original mapping before the deadline restores service. Callers must drive next_event. At expiry, send and next_event return SessionLost, stop retries and discard queued replies. Create a fresh authorized flow to play again. Never replay previous inputs or route them directly.
 
 For TCP and UDP mobility a closed QUIC connection ends that flow. Observe connection().closed() for the transport cause. A subsequent network_changed call returns SessionLost. No TCP redial or UDP replay occurs. Neither an idle timeout nor loss of both paths proves a particular node failed. Legacy unconfirmed and paired profiles do not negotiate this mapping guarantee.
+
+### Next-window weight review
+
+An admin adjustment can return a transient Forecast for the next three-hour UTC slot.
+StartUTC is Unix seconds. Preferred describes historical pair direction. AtRisk names
+the currently favored leg only when the preference reverses. Days counts non-tied
+daily majorities for the same pair and ordered transports over the last 14 completed
+UTC days. Require three days, at least one of the last two and 75% agreement.
+AgreementPct is observed agreement rounded down, not a probability of failure.
+A reversal caps the adjustment at one point in its original direction. Holds,
+incidents and rollback have no forecast. Rollback removes the vote. The forecast
+predicts relative preference, not absolute latency or an outage.

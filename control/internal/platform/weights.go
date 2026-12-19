@@ -16,6 +16,7 @@ type Weight struct {
 	Source     string
 	Confidence int
 	At         time.Time
+    Forecast *Forecast `json:",omitempty"`
 }
 
 // A pair is a logical policy identifier. Neither an endpoint nor a grant
@@ -63,6 +64,8 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
 			return Weight{}, denied
 		}
   decision,err=dampen(ctx,tx,pair,w,decision)
+  if err!=nil{return Weight{},err}
+  decision,next.Forecast,err=anticipate(ctx,tx,pair,w,decision)
   if err!=nil || w.End<time.Now().Unix()-30{return Weight{},denied}
 		next.Primary = max(20, min(80, prev.Primary+decision.Delta))
 		next.Source = decision.Source

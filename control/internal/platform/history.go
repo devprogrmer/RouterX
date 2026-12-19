@@ -20,17 +20,9 @@ func dampen(ctx context.Context,tx *sql.Tx,pair string,w advisor.Window,d adviso
  if !comparable(w) || (d.Delta>=-1 && d.Delta<=1){return d,nil}
  direction:=1
  if d.Delta<0{direction=-1}
- // Count at most one vote per completed UTC day. Ignore ties and never
- // extrapolate across transports or different three-hour periods.
- var days,opposed int
- e:=tx.QueryRowContext(ctx,`WITH votes AS (
- SELECT day_utc,sum(direction) AS preference FROM rx_route_history
- WHERE pair=$1 AND primary_transport=$2 AND reserve_transport=$3 AND slot=$4
- AND day_utc>=$5::bigint-14 AND day_utc<$5 GROUP BY day_utc HAVING sum(direction)<>0
- ) SELECT count(*),count(*) FILTER(WHERE preference*$6::bigint<0) FROM votes`,
- pair,w.Primary.Transport,w.Reserve.Transport,(w.End/10800)%8,w.End/86400,direction).Scan(&days,&opposed)
- if e!=nil{return advisor.Action{},e}
- if days>=3 && opposed*4>=days*3{
+ v,err:=dailyVotes(ctx,tx,pair,w,(w.End/10800)%8)
+ if err!=nil{return advisor.Action{},err}
+ if v.preference()*direction<0{
   d.Delta=direction
   d.Source+="_damped"
  }
@@ -45,4 +37,55 @@ func recordDirection(ctx context.Context,tx *sql.Tx,pair string,revision int64,w
  _,e:=tx.ExecContext(ctx,`INSERT INTO rx_route_history(revision,pair,primary_transport,reserve_transport,day_utc,slot,direction)
  VALUES($1,$2,$3,$4,$5,$6,$7)`,revision,pair,w.Primary.Transport,w.Reserve.Transport,w.End/86400,(w.End/10800)%8,vote)
  return e
+}
+
+// One majority per completed UTC day. The cutoff is the observation day
+// even when the target slot starts tomorrow.
+type votes struct { days,primary int; latest int64 }
+
+func dailyVotes(ctx context.Context,tx *sql.Tx,pair string,w advisor.Window,slot int64)(votes,error){
+ var v votes
+ err:=tx.QueryRowContext(ctx,`WITH days AS (
+ SELECT day_utc,sum(direction) AS preference FROM rx_route_history
+ WHERE pair=$1 AND primary_transport=$2 AND reserve_transport=$3 AND slot=$4
+ AND day_utc>=$5::bigint-14 AND day_utc<$5 GROUP BY day_utc HAVING sum(direction)<>0
+ ) SELECT count(*),count(*) FILTER(WHERE preference>0),coalesce(max(day_utc),0) FROM days`,
+ pair,w.Primary.Transport,w.Reserve.Transport,slot,w.End/86400).Scan(&v.days,&v.primary,&v.latest)
+ return v,err
+}
+
+func (v votes) preference()int{
+ if v.days<3{return 0}
+ if v.primary*4>=v.days*3{return 1}
+ if (v.days-v.primary)*4>=v.days*3{return -1}
+ return 0
+}
+
+type Forecast struct {
+ StartUTC int64
+ Preferred string
+ Days,AgreementPct int
+ AtRisk string
+}
+
+// Warn only about a relative reversal. History may reduce an increase,
+// never initiate a move, reverse it or override incident handling.
+func anticipate(ctx context.Context,tx *sql.Tx,pair string,w advisor.Window,d advisor.Action)(advisor.Action,*Forecast,error){
+ if !comparable(w) || d.Delta==0{return d,nil,nil}
+ target:=w.End/10800+1
+ v,err:=dailyVotes(ctx,tx,pair,w,target%8)
+ if err!=nil{return d,nil,err}
+ sign:=v.preference()
+ if sign==0 || v.latest<w.End/86400-2{return d,nil,nil}
+ f:=&Forecast{StartUTC:target*10800,Preferred:"primary",Days:v.days,AgreementPct:100*max(v.primary,v.days-v.primary)/v.days}
+ if sign<0{f.Preferred="reserve"}
+ if sign*d.Delta<0{
+  f.AtRisk="primary"
+  if d.Delta<0{f.AtRisk="reserve"}
+  if d.Delta>1 || d.Delta< -1{
+   d.Delta= -sign
+   d.Source+="_damped"
+  }
+ }
+ return d,f,nil
 }
