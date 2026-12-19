@@ -462,3 +462,4 @@ R02 verified. Protected gameplay uses measured ingress tails, variability, trans
 - Ingress feedback timing is separate from game RTT. Region eligibility requires signed Windows v5 policy. Hosted fixtures do not qualify physical providers or a release.
 - R03 consent, scoped provider advice and erasure implemented for signed adaptive deliveries. CheckPlan passed for 31 of 448 skills. Hosted results pending.
 - Preserve unrelated local governance, untracked skills and lab/wireguard.sh. Offline Graphify lacks tree_sitter_sql. Inspected both migrations directly including the new cohort tables. Retry offline indexing on recovery.
+- R03 · Acceptance register 50551383691 failed test_platform before the receipt check. Kept all assertions intact and synchronized the API and schema inventory.

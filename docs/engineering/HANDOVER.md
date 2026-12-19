@@ -13,3 +13,4 @@ R03 consent, scoped provider advice and erasure implemented for signed adaptive 
 Check R03 Transport, including Go race tests with PostgreSQL and verified-device HTTP, then Verify and export its receipt. Continue to R04.
 
 Preserve unrelated local governance, untracked skills and lab/wireguard.sh. Offline Graphify lacks tree_sitter_sql. Inspected both migrations directly including the new cohort tables. Retry offline indexing on recovery.
+- R03 · R03 contract reconciliation on 0c70eae. The API and two new consent tables were missing from docs/IMPLEMENTATION.md. Added the handler and both tables with the consent and erasure contract. Check the hosted register again and inspect Transport 50551383669. R02 remains qualified on 3884989. 61 engineering tasks and 8 external gates remain.
