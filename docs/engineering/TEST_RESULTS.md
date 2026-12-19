@@ -344,3 +344,24 @@ The pressure cases use controlled scheduler inputs. Byte totals exclude QUIC, IP
 
 [Benchmark 50383270878](https://github.com/devprogrmer/RouterX/actions/runs/50383270878) passed nine paired comparisons against a90c485. Median process CPU changed from 150 to 160 ms (190 ceiling), peak RSS from 2712 to 2720 KiB (3736 ceiling) and diverse 64-byte group p95 from 821 to 881 ns (1108 ceiling). This fixed framing harness excludes the new ordering queue, network and encryption. Receiver deadlines do not guarantee OS or carrier latency. Windows service 50383270870 passed.
 Desktop 50383271002 passed checkout, packaging, qualification and offline readiness despite a Git connection timeout annotation. Android 50383270809 passed with a Gradle 8.11.1 advisory.
+M04 pending hosted comparison of all modes against one path, service selection and desktop checks.
+- M04 02f7666. Transport 50410478522, Windows 50410478526, desktop 50410478516 and benchmark 50410478561 pending. Graphify skips both SQL migrations without tree_sitter_sql and has no symbols for discovery.spec.ts. Checked all three files directly.
+- M04 02f7666. Transport 50410478522 passed all delivery and ceiling cases then failed strict lint on a manual multiple check. Replaced that expression and strengthened all six comparisons plus class cap assertions. Windows service and benchmark passed. SEC-2 reproduced in 50410478513.
+- M04 3beb0ec. Only tests/optimization.rs changed since 02f7666. Awaiting Transport 50411721432 and register 50411720948. Earlier source workflows cover identical application code.
+
+### M04 · Hosted mode comparisons
+
+M04 verified at 3beb0ec in Transport 50411721432. All six profiles negotiated across two emulated paths. Every mode met its repair byte ceiling and exceeded the single-path delivery count on both controlled comparisons. Job 155539553014 passed 27 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Fabric setup timed out, then passed in 155544186707. Windows service 50410478526, benchmark 50410478561 and Android 50410478546 passed at 02f7666. Desktop 50410478516 at 02f7666 timed out downloading NSIS, then job 155549192720 failed rollback cycle one with installer exit 2. On attempt three, job 155556346367 passed selector tests, all three rollbacks, upgrade and startup checks. Intermittent rollback risk remains. SEC-2 remains open in 50410478513.
+
+All cases used 233,915 original framed bytes. The deterministic trace erased every tenth original on A. B had a higher RTT and no erasures. The one-path control delivered 360 of 400 with zero extra bytes. The extra column includes scheduled duplicates and XOR frames. Each class ceiling was also exercised under sustained burst pressure with prefix assertions.
+
+| Mode | Ceiling | Delivered of 400 | Extra bytes |
+|---|---:|---:|---:|
+| Lowest latency | 5% | 368 | 11,623 |
+| Maximum stability | 35% | 400 | 62,969 |
+| Competitive | 25% | 400 | 0 |
+| Balanced | 15% | 388 | 0 |
+| Low data | 0% | 400 | 0 |
+| Automatic | 35% | 388 | 0 |
+
+In a separate authenticated namespace test each profile completed 12 of 12 round trips on two legs versus 8 of 12 on one. Both cases retired the primary before packet nine. Windows job 155535367990 accepted competitive profile 4 and retained one origin mapping across 10 echoes. Playwright checked the six displayed caps, default and competitive selection. Only tests/optimization.rs changed between 02f7666 and 3beb0ec. Results exclude transport header costs and cannot predict live ISP or game latency.

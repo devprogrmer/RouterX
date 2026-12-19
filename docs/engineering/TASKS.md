@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 77 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 67 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -209,3 +209,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M01 verified at e7fa24c in Transport 50371281202. Two signed ingress paths use independent client sockets and share a stable game-facing exit. 70 engineering tasks and 8 external gates remain.
 - M02 verified at 6f2a885 in Transport 50376337442 and Gaming frame benchmark 50376337505. Recent QUIC quality, queue pressure and traffic class drive original packet shares and bounded repair rates in both directions. 69 engineering tasks and 8 external gates remain.
 - M03 verified at 9fd8efd in Transport 50383270816. Both directions order packets across legs with a 32-packet cap and a 20 ms gap deadline. XOR groups expire at 100 ms. 68 engineering tasks and 8 external gates remain.
+- M04 verified at 3beb0ec in Transport 50411721432. All six profiles negotiated across two emulated paths. Every mode met its repair byte ceiling and exceeded the single-path delivery count on both controlled comparisons. 67 engineering tasks and 8 external gates remain.

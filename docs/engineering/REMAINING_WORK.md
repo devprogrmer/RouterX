@@ -14,7 +14,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
-| [Adaptive Multipath](#m) | 7 · M3A | 1 | 0 | 0 | 1 |
+| [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **60** | **8** | **8** | **76** |
+| **Total** | | **59** | **8** | **8** | **75** |
 
-**Engineering requires 68 packages. Production requires those 68 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 67 packages. Production requires those 67 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -102,7 +102,7 @@ Directive §§8, 11 · 7 · M3A · M3A-01…04, M2-22 · L W B
 | M01 | V | Extend two-leg delivery to verified independent sockets and ingress paths per flow. Prove active-active and active-passive modes, safe removal, rejoin and correlated failure handling. |
 | M02 | V | Adapt weights and repair rates to jitter, burst loss, spikes, capacity, congestion, history, relay load and traffic class. Quantify duplication and FEC overhead per mode under pressure. |
 | M03 | V | Add bounded late packet ordering and repair deadlines to replay and deduplication handling. Test sequence edges, multiple losses and late or duplicate repair without extra game deliveries. |
-| M04 | P | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |
+| M04 | V | Expose and exercise lowest-latency, maximum-stability, competitive, balanced, low-data and automatic policies. Verify explicit bandwidth ceilings and compare each against single-path delivery. |
 
 <a id="s"></a>
 
@@ -435,3 +435,6 @@ X01 | 2026-12-18 | failure | 6f2a8854df93e60b41d13faf5c2ab06655ee6e4d | assuranc
 M02 | 2026-12-18 | success | 6f2a8854df93e60b41d13faf5c2ab06655ee6e4d | transport | 50376337442 | tests/adaptive_pressure.rs | Job 155416168163 verified path shares under individual signals, restoration, 288 repair pressure cases across four traffic classes, 35% prefix ceiling and live two-leg queue feedback through replacement. Benchmark 50376337505 passed nine paired comparisons. See TEST_RESULTS.md for duplication and parity byte counts. Estimates and controlled signals do not qualify physical ISP behavior.
 X01 | 2026-12-18 | failure | 9fd8efd5454304d93610d883eba60f4bd16bc4c2 | assurance | 50383270799 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 M03 | 2026-12-18 | success | 9fd8efd5454304d93610d883eba60f4bd16bc4c2 | transport | 50383270816 | tests/forwarding/ordering.rs | Job 155441467827 verified 13 ordered unique deliveries over two legs with one repair, two unrecoverable gaps and one expired tail. No extra deliveries from replay or delayed repair. All 120 permutations, silent timer release, strict deadline edges, 32-packet cap, replay boundaries and sequence exhaustion passed. Benchmark 50383270878 passed the unchanged framing budgets.
+X01 | 2026-12-18 | failure | 02f766680747b1611d605b729f99a8ed3181aa7d | assurance | 50410478513 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+M04 | 2026-12-18 | failure | 02f766680747b1611d605b729f99a8ed3181aa7d | transport | 50410478522 | tests/optimization.rs | Delivery checks passed but strict lint rejected the manual multiple test in the erasure fixture.
+M04 | 2026-12-18 | success | 3beb0ec755bab307716382d3193521cfcb08522b | transport | 50411721432 | tests/optimization.rs | Job 155539553014 verified all six mode and class ceilings, 368–400 deliveries versus 360 of 400, and 12 versus 8 of 12 authenticated round trips per mode after retiring A in tests/forwarding/modes.rs. Strict lint passed. Fabric setup timed out and job 155544186707 passed on retry. Only the comparison fixture changed since the desktop, Windows service and benchmark source revision 02f7666.
