@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 signed catalog extension, offline discovery and release verification implemented. Native measurements and approved builds pending.",
-  "next_action": "Check hosted Transport Go race, PostgreSQL and CLI fixtures. Keep G01 partial without the reviewed commercial library.",
-  "last_test": "R04 register 50554000996 and Android 50552966019 passed. SEC-2 open.",
+  "current": "Operator-side Windows signature and artifact measurement added. CheckPlan passed for 30 of 455 skills.",
+  "next_action": "Check Windows signed and unsigned fixtures, Transport and the corrected register. Approved commercial builds remain pending.",
+  "last_test": "45ccd1c Transport 50555440566 Go stage passed. Register 50555440652 rejected a section link, now corrected. Source assurance 50555440549 repeated SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

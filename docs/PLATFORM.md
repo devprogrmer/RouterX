@@ -213,3 +213,12 @@ regions. Failure returns no match data. This command trusts the observations
 from the verifier. It never checks a native process or attests a device.
 Do not use the output as authorization. The hosted fixtures are synthetic.
 Commercial title enrollment and native measurements remain outstanding.
+
+For Windows staging, run [Measure-GameBuild.ps1](../windows/service/Measure-GameBuild.ps1)
+with PowerShell 7.4 or newer and an absolute local `-LiteralPath` in a protected,
+operator-controlled directory. Use the resulting compact JSON as the observation.
+The script checks Windows signature status and measures the file without launching it.
+[Microsoft documents](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/get-authenticodesignature)
+that Windows catalog signing takes precedence when both signatures exist. Review
+the selected certificate separately against the approved vendor. An arbitrary
+trusted executable does not become an approved game. Do not publish observations.

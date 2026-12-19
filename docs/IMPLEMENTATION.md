@@ -139,4 +139,4 @@ The [mapping loss contract](PROTOCOL.md) limits simultaneous path recovery for p
 
 ### Signed build library (G01)
 
-The [catalog validator](../control/internal/catalog/library.go) links exact builds to existing rules. The [release procedure](PLATFORM.md#signed-game-library) uses the offline catalog signer, admin preview and publication transaction. Legacy catalogs have no discovery capability. Discovery is a local classification and cannot mint a grant.
+The [catalog validator](../control/internal/catalog/library.go) links exact builds to existing rules. The [release procedure](PLATFORM.md) uses the offline catalog signer, admin preview and publication transaction. Legacy catalogs have no discovery capability. Discovery is a local classification and cannot mint a grant.

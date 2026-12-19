@@ -9,6 +9,25 @@ Copy-Item target/release/examples/fixture.exe $dir
 Copy-Item target/release/examples/controller.exe "$dir\routerx.exe"
 Copy-Item target/release/examples/controller.exe "$dir\other\routerx.exe"
 Copy-Item target/release/examples/fixture.exe "$dir\other"
+# Use a disposable copy of the runner's signed shell as a stand-in. Do not
+# execute the copy or emit hashes, publisher details or local paths.
+$sample = Join-Path $dir 'other\Sample.exe'
+Copy-Item -LiteralPath (Join-Path $PSHOME 'pwsh.exe') -Destination $sample
+$identity = & "$PSScriptRoot\Measure-GameBuild.ps1" -LiteralPath $sample | ConvertFrom-Json
+if ($identity.Image -cne 'sample.exe' -or $identity.Platform -cne 'windows' -or
+    $identity.Version -notmatch '^\d+\.\d+\.\d+\.\d+$' -or $identity.Publisher -cnotmatch '^[0-9a-f]{64}$' -or
+    $identity.Application -cne (Get-FileHash -LiteralPath $sample -Algorithm SHA256).Hash.ToLowerInvariant()) {
+    throw 'Signed image measurement failed'
+}
+$rejected = $false
+try {
+    & "$PSScriptRoot\Measure-GameBuild.ps1" -LiteralPath "$dir\fixture.exe" | Out-Null
+} catch {
+    if ($_.Exception.Message -ne 'A trusted signature is required') { throw }
+    $rejected = $true
+}
+if (-not $rejected) { throw 'Unsigned game accepted' }
+Write-Host 'Signed image measured and unsigned fixture rejected'
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
 & target/release/examples/isolation.exe $dir
