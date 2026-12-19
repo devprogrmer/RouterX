@@ -8,14 +8,14 @@ use tokio::task::JoinHandle;
 
 pub enum Transport { Tcp, Udp }
 
-const SAMPLE:Duration=Duration::from_millis(100);
-const MIN_SILENCE:Duration=Duration::from_millis(800);
+const SAMPLE:Duration=Duration::from_millis(50);
+const MIN_SILENCE:Duration=Duration::from_millis(200);
 const RETRY:Duration=Duration::from_secs(3);
 
 #[derive(Default)]
 struct Detector {
     previous:Option<(u64,u64)>,
-    pending:Option<Instant>,
+    pending:Option<(Instant,Instant)>,
     switched:Option<Instant>,
 }
 
@@ -26,11 +26,14 @@ impl Detector {
             self.pending=None;
             return false;
         }
-        // A quiet lobby has no pending outbound traffic. A new send starts
-        // its own wait, independent of how long the session has been idle.
-        if tx>sent {self.pending.get_or_insert(now);}
+        // A trailing ACK or isolated keepalive needs no response. Only
+        // continuing traffic in distinct intervals can signal failure.
+        if tx==sent {return false}
         let limit=rtt.saturating_mul(4).clamp(MIN_SILENCE,RETRY);
-        self.pending.is_some_and(|at|now.duration_since(at)>=limit)
+        let (start,last)=self.pending.get_or_insert((now,now));
+        if now.duration_since(*last)>limit*2 {*start=now;}
+        *last=now;
+        now.duration_since(*start)>=limit
             && self.switched.is_none_or(|at|now.duration_since(at)>=RETRY)
     }
 
@@ -132,6 +135,21 @@ impl Drop for Session {
 mod tests {
     use super::*;
     #[test]
+    fn trailing_ack_and_idle_time_are_not_outages() {
+        let mut d=Detector::default();
+        let start=Instant::now();
+        let mut sample=|ms,tx,rx|d.stalled(start+Duration::from_millis(ms),tx,rx,Duration::from_millis(10));
+        assert!(!sample(0,0,0));
+        assert!(!sample(50,1,0));
+        assert!(!sample(5000,1,0));
+        assert!(!sample(12000,2,0));
+        assert!(!sample(12050,2,1));
+        assert!(!sample(12100,3,1));
+        assert!(!sample(12299,4,1));
+        assert!(sample(12300,5,1));
+    }
+
+    #[test]
     fn silence_requires_a_send_and_obeys_rtt_and_retry() {
         let mut d=Detector::default();
         let start=Instant::now();
@@ -145,9 +163,10 @@ mod tests {
         d.reset(at(61001));
         assert!(!d.stalled(at(61100),4,0,rtt));
         assert!(!d.stalled(at(61200),5,0,rtt));
-        assert!(!d.stalled(at(64000),6,0,rtt));
-        assert!(d.stalled(at(64001),7,0,rtt));
-        assert!(!d.stalled(at(64100),8,1,rtt));
-        assert!(!d.stalled(at(70000),8,1,rtt));
+        assert!(!d.stalled(at(63000),6,0,rtt));
+        assert!(!d.stalled(at(64000),7,0,rtt));
+        assert!(d.stalled(at(64001),8,0,rtt));
+        assert!(!d.stalled(at(64100),9,1,rtt));
+        assert!(!d.stalled(at(70000),9,1,rtt));
     }
 }

@@ -66,8 +66,8 @@ impl Delivery {
     fn report(&self,label:&str) {
         let missing:Vec<_>=(0..6).map(|p|120-self.ids.range(p*120..(p+1)*120).count()).collect();
         println!("S02 {label} delivered={}/720 missing={missing:?} max_interarrival_ms={:?}",self.ids.len(),self.gaps);
-        assert!(missing.iter().all(|&count|count<60));
-        assert!(self.gaps.iter().all(|&ms|ms<3000));
+        assert!(missing.iter().all(|&count|count<15));
+        assert!(self.gaps.iter().all(|&ms|ms<750));
         assert!(self.ids.contains(&0) && self.ids.contains(&(COUNT-1)));
     }
 }
