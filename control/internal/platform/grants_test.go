@@ -533,11 +533,28 @@ func TestNativeAdmission(t *testing.T){
  recoveredExpiry:=expiryOf(readCurrent())
  must(t,permission(session,allow,id))
  previous:=start(leaf,"GET",200)
- must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
+ lastLegacy:=sign(6,until,replacement)
+ must(t,s.publishCatalog(ctx,admin,lastLegacy,5))
  start(leaf,"GET",403)
  start(leaf,"POST",403,previous)
  renew(leaf,recoveredTag,412,recoveredExpiry)
  renew(leaf,activeTag,412,expiryOf(after))
  checkPair(nil,nil)
  mobileFetch(nil)
+
+ // Adopt a signed library on top of the exact legacy publication.
+ appHex:=hex.EncodeToString(application[:])
+ publisher:=catalog.Fingerprint([]byte("fixture publisher"))
+ previousHash:=catalog.Fingerprint(lastLegacy)
+ build:=catalog.Build{Identity:catalog.Identity{Platform:"windows",Image:"match.exe",Version:"1.0",Publisher:hex.EncodeToString(publisher[:]),Application:appHex},Role:"game",Regions:[]string{"ci"}}
+ input:=catalog.SignInput{Version:7,Expires:until,PreviousSHA256:hex.EncodeToString(previousHash[:]),
+  Titles:[]catalog.Title{{Game:"match",Name:"Match",Revision:1,Builds:[]catalog.Build{build}}},
+  Rules:[]catalog.RuleInput{{Game:"match",Region:"ci",Application:appHex,Category:"gameplay",Transport:"udp",Target:replacement.Target}}}
+ libraryRequest,e:=json.Marshal(input);must(t,e)
+ library,e:=catalog.SignRequest(libraryRequest,key,lastLegacy,time.Now());must(t,e)
+ _,e=s.reviewCatalog(ctx,admin,library);must(t,e)
+ must(t,s.publishCatalog(ctx,admin,library,6))
+ downgrade:=sign(8,until,replacement)
+ if _,e=s.reviewCatalog(ctx,admin,downgrade);e==nil{t.Fatal("preview accepted library removal")}
+ if s.publishCatalog(ctx,admin,downgrade,7)==nil{t.Fatal("publish accepted library removal")}
 }

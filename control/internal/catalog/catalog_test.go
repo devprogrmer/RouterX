@@ -21,7 +21,7 @@ func TestAuthorization(t *testing.T) {
 	r := Rule{"game", "eu", app, "gameplay", "udp", netip.MustParseAddrPort("192.0.2.1:5000"),""}
 	q := Request{r.Game, r.Region, r.Category, r.Transport, app, Fingerprint([]byte("client"))}
 	sign := func(rules ...Rule) []byte {
-		b, e := json.Marshal(Catalog{7, 2000, rules})
+		b, e := json.Marshal(Catalog{Version:7, Expires:2000, Rules:rules})
 		if e != nil {
 			t.Fatal(e)
 		}

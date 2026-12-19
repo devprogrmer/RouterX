@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"time"
+    "strconv"
 
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
 	"github.com/devprogrmer/RouterX/control/internal/catalog"
@@ -21,17 +22,9 @@ func signFile(input, pin, output string, history []string, command string) error
 	if games { fail=errors.New("cannot issue signed game catalog") }
 	st,e:=os.Stdin.Stat()
 	if e!=nil || st.Mode()&os.ModeCharDevice!=0{return fail}
-	read:=func(path string,limit int64)([]byte,error){
-		f,e:=os.Open(path)
-		if e!=nil{return nil,fail}
-		defer f.Close()
-		data,e:=io.ReadAll(io.LimitReader(f,limit+1))
-		if e!=nil||int64(len(data))>limit{return nil,fail}
-		return data,nil
-	}
-	raw,e:=read(input,1<<20)
+	raw,e:=readBounded(input,1<<20)
 	if e!=nil{return fail}
-	pub,e:=read(pin,ed25519.PublicKeySize)
+	pub,e:=readBounded(pin,ed25519.PublicKeySize)
 	if e!=nil||len(pub)!=ed25519.PublicKeySize{return fail}
 	seed,e:=io.ReadAll(io.LimitReader(os.Stdin,ed25519.SeedSize+1))
 	defer clear(seed)
@@ -41,7 +34,7 @@ func signFile(input, pin, output string, history []string, command string) error
 	if !bytes.Equal(pub,key.Public().(ed25519.PublicKey)){return fail}
 	var previous []byte
 	if len(history)==1 && !(games && history[0]=="--initial"){
-		previous,e=read(history[0],1<<20)
+		previous,e=readBounded(history[0],1<<20)
 		if e!=nil || len(previous)==0{return fail}
 	}
 	var signed []byte
@@ -67,4 +60,30 @@ func signFile(input, pin, output string, history []string, command string) error
 		return fail
 	}
 	return nil
+}
+
+func readBounded(path string,limit int64)([]byte,error){
+		f,e:=os.Open(path)
+		if e!=nil{return nil,catalog.Denied}
+		defer f.Close()
+		data,e:=io.ReadAll(io.LimitReader(f,limit+1))
+		if e!=nil||int64(len(data))>limit{return nil,catalog.Denied}
+		return data,nil
+	}
+
+func discover(args []string,in io.Reader,out io.Writer)error{
+    raw,err:=readBounded(args[0],1<<20)
+    if err!=nil{return err}
+    root,err:=readBounded(args[1],ed25519.PublicKeySize)
+    if err!=nil{return err}
+    rev,err:=strconv.ParseUint(args[2],10,64)
+    if err!=nil{return err}
+    var id catalog.Identity
+    data,err:=io.ReadAll(io.LimitReader(in,1025))
+    if err!=nil || len(data)>1024 || json.Unmarshal(data,&id)!=nil{return catalog.Denied}
+    canonical,err:=json.Marshal(id)
+    if err!=nil || !bytes.Equal(canonical,bytes.TrimSpace(data)){return catalog.Denied}
+    match,err:=catalog.Discover(raw,root,rev,time.Now(),id,args[3])
+    if err!=nil{return err}
+    return json.NewEncoder(out).Encode(match)
 }

@@ -34,6 +34,7 @@ type Catalog struct {
 	Version uint64
 	Expires int64
 	Rules   []Rule
+    Library *Library `json:",omitempty"`
 }
 type Request struct {
 	Game, Region, Category, Transport string
@@ -122,5 +123,6 @@ func decode(data []byte) (Catalog,error) {
 		if !valid(r)||seen[q]{return Catalog{},Denied}
 		seen[q]=true
 	}
-	return p,nil
+	if !validLibrary(p){return Catalog{},Denied}
+    return p,nil
 }

@@ -174,3 +174,42 @@ In **Phone requests**, use **Download public key** for the selected player. Conf
 For [personal enrollment](ANDROID.md#enroll-a-personal-phone), keep the command output private. The player retrieves the profile through Devices. The platform stores a copy in PostgreSQL for download until the earlier of certificate expiry or 24 hours from enrollment. Apply the migration to existing installations before enabling the portal. Limit access to database rows and backups. Expired downloads are refused even before the next personal issuance removes expired rows. Successful reservation, device revocation and account recovery remove the download. Copies already saved by the player cannot be recalled.
 
 The authenticated player action `POST /v1/phone-setup` accepts the enrolled device fingerprint in `Device`. The response contains the base64-encoded JSON file in `File` and the lowercase hexadecimal first 16 bytes of its SHA-256 digest in `Code`. This comparison depends on the signed-in portal as the trusted channel. The code is a file check, never a login credential or proof of ownership. The platform records the download event. The phone must still hold the matching private key to authenticate. An administrator cannot fetch the player download through this endpoint.
+
+### Signed game library
+
+Keep the full catalog, root pin and review records on the trusted operator side.
+Use the existing offline catalog command with canonical compact JSON. Insert
+`Titles` after `Rules` and before `PreviousSHA256`. Each title carries `Game`,
+`Name`, `Revision` and `Builds` in that order. Use the same game ID in the rules.
+Revision starts positive and cannot exceed the catalog version. Increment it on
+any title change. Keep retired IDs with an empty Builds array and remove their rules.
+
+For each build, review the vendor source, platform signing status, exact release
+and approved regions. Retain the review separately. Record the following fields
+in order. Use UTF-8 and the canonical encoding of Go encoding/json.
+
+- Platform is windows or android. Image is a lower-case executable basename or
+  the exact case-sensitive Android package. Version is an exact build token.
+- Publisher is the SHA-256 digest of the independently verified signing leaf
+  certificate DER. Application is the SHA-256 digest of the reviewed artifact.
+  Both pins are lowercase hex. Review signer changes against vendor evidence
+  before signing a replacement. A matching filename alone proves nothing.
+- Role is game, launcher or helper. Regions is a sorted unique list of region IDs.
+  Each game build requires gameplay rules for every listed region. Launcher
+  and helper entries are discovery only. Ambiguous shared artifact hashes fail.
+
+Use the current signed file as the predecessor. Preview and publish through
+the existing admin workflow. After adoption every revision must retain the
+library, increment the catalog version by one and bind the previous file digest.
+Recover by signing a new reviewed revision, including advancing changed title
+revisions. Confirm removal of retired identities and verify the replacement
+before distribution. Upgrade all readers before adopting the extension.
+
+For an offline comparison run
+`routerx-control discover CATALOG PUBLIC_KEY REVISION REGION < VERIFIED_IDENTITY`.
+Use the current trusted catalog revision. Supply just the first five build fields
+in the order above. Success returns game ID, name, role, title revision and
+regions. Failure returns no match data. This command trusts the observations
+from the verifier. It never checks a native process or attests a device.
+Do not use the output as authorization. The hosted fixtures are synthetic.
+Commercial title enrollment and native measurements remain outstanding.

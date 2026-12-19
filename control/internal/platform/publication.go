@@ -57,7 +57,7 @@ func (s *Store) reviewCatalog(ctx context.Context,session string,raw []byte)(cat
 		var revision int64
 		if tx.QueryRowContext(ctx,"SELECT revision,policy FROM rx_catalog WHERE authority=$1",[]byte(v.root)).Scan(&revision,&current)!=nil{return denied}
 		old,err:=catalog.Inspect(current,v.root)
-		if err!=nil || old.Version!=uint64(revision) || next.Version<=old.Version{return denied}
+		if err!=nil || old.Version!=uint64(revision) || !catalog.Successor(old,current,next){return denied}
 		remaining:=make(map[catalog.Rule]bool,len(old.Rules))
 		for _,r:=range old.Rules{remaining[r]=true}
 		for _,r:=range next.Rules{
@@ -80,7 +80,11 @@ func (s *Store) publishCatalog(ctx context.Context,session string,raw []byte,exp
 	return s.authorized(ctx,session,true,func(tx *sql.Tx,a account) error {
 		p,err:=catalog.Inspect(raw,v.root)
 		if err!=nil || p.Version<=v.revision || p.Expires<=time.Now().Unix(){return denied}
-		// Exclusive update serializes with admission's shared row lock.
+		var current []byte
+        if tx.QueryRowContext(ctx,"SELECT policy FROM rx_catalog WHERE authority=$1 AND revision=$2 FOR UPDATE",[]byte(v.root),expected).Scan(&current)!=nil{return denied}
+        old,err:=catalog.Inspect(current,v.root)
+        if err!=nil || old.Version!=uint64(expected) || !catalog.Successor(old,current,p){return denied}
+        // Exclusive update serializes with admission's shared row lock.
 		result,err:=tx.ExecContext(ctx,`UPDATE rx_catalog SET revision=$2,expires=$3,games=$4,rules=$5,
 			policy=$6,updated=clock_timestamp() WHERE authority=$1 AND revision=$7 AND revision<$2 AND $3>clock_timestamp()`,
 			[]byte(v.root),int64(p.Version),time.Unix(p.Expires,0),gameCount(p),len(p.Rules),raw,expected)

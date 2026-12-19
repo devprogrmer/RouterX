@@ -1,0 +1,97 @@
+package catalog
+
+import (
+    "crypto/ed25519"
+    "encoding/hex"
+    "encoding/json"
+    "net/netip"
+    "testing"
+    "time"
+)
+
+func TestSignedLibrary(t *testing.T){
+    pub,key,err:=ed25519.GenerateKey(nil)
+    if err!=nil{t.Fatal(err)}
+    now:=time.Unix(100,0)
+    digest:=func(s string)string{b:=Fingerprint([]byte(s));return hex.EncodeToString(b[:])}
+    game:=Identity{"windows","arena.exe","1.2",digest("studio"),digest("game")}
+    launcher:=Identity{"windows","start.exe","3",digest("studio"),digest("launcher")}
+    helper:=Identity{"windows","helper.exe","5",digest("studio"),digest("helper")}
+    mobile:=Identity{"android","org.example.race","10",digest("other"),digest("mobile")}
+    rule:=func(game,region,app string)RuleInput{
+        return RuleInput{Game:game,Region:region,Application:app,Category:"gameplay",Transport:"udp",Target:netip.MustParseAddrPort("192.0.2.1:49100")}
+    }
+    input:=func()SignInput{
+        return SignInput{Version:8,Expires:200,Rules:[]RuleInput{
+            rule("arena","eu",game.Application),rule("arena","me",game.Application),rule("race","ap",mobile.Application),
+        },Titles:[]Title{
+            {"arena","Arena",1,[]Build{{game,"game",[]string{"eu","me"}},{launcher,"launcher",[]string{"eu"}},{helper,"helper",[]string{"me"}}}},
+            {"race","مسابقه",3,[]Build{{mobile,"game",[]string{"ap"}}}},
+        }}
+    }
+    sign:=func(p SignInput,previous []byte)([]byte,error){
+        t.Helper()
+        b,e:=json.Marshal(p)
+        if e!=nil{t.Fatal(e)}
+        return SignRequest(b,key,previous,now)
+    }
+    raw,err:=sign(input(),nil)
+    if err!=nil{t.Fatal(err)}
+    for _,tc:=range []struct{id Identity;region,role string}{
+        {game,"eu","game"},{game,"me","game"},{mobile,"ap","game"},{launcher,"eu","launcher"},{helper,"me","helper"},
+    }{
+        m,e:=Discover(raw,pub,8,now,tc.id,tc.region)
+        if e!=nil || m.Role!=tc.role{t.Fatal(tc.role,e)}
+        app,_:=hex.DecodeString(tc.id.Application)
+        req:=Request{m.Game,tc.region,"gameplay","udp",[32]byte(app),Fingerprint([]byte("peer"))}
+        if _,e=Issue(raw,pub,key,8,req,now);(e==nil)!=(tc.role=="game"){t.Fatal("wrong grant",tc.role)}
+    }
+    for i:=0;i<5;i++{
+        other:=game
+        fields:=[]*string{&other.Platform,&other.Image,&other.Version,&other.Publisher,&other.Application}
+        *fields[i]+="x"
+        if _,e:=Discover(raw,pub,8,now,other,"eu");e==nil{t.Fatal("identity mismatch",i)}
+    }
+    if _,e:=Discover(raw,pub,8,now,game,"ap");e==nil{t.Fatal("cross-region")}
+    if _,e:=Discover(raw,pub,9,now,game,"eu");e==nil{t.Fatal("stale revision")}
+    if _,e:=Discover(raw,pub,8,time.Unix(200,0),game,"eu");e==nil{t.Fatal("expired")}
+    for _,mutate:=range []func(*SignInput){
+        func(p *SignInput){p.Rules[0].Application=helper.Application},
+        func(p *SignInput){p.Rules[0].Region="ap"},
+        func(p *SignInput){p.Titles[1].Builds[0].Application=game.Application},
+        func(p *SignInput){p.Titles[0].Builds[0].Image="../arena.exe"},
+        func(p *SignInput){p.Titles[0].Builds[0].Role="updater"},
+        func(p *SignInput){p.Titles[0].Builds[0].Publisher=""},
+        func(p *SignInput){p.Rules=p.Rules[1:]},
+    }{
+        p:=input();mutate(&p)
+        if _,e:=sign(p,nil);e==nil{t.Fatal("invalid library signed")}
+    }
+    next:=input()
+    next.Version++
+    next.PreviousSHA256=digest(string(raw))
+    update:=&next.Titles[0].Builds[0]
+    update.Publisher=digest("new publisher")
+    next.Titles[0].Revision++
+    if _,e:=sign(next,raw);e==nil{t.Fatal("same bytes relabeled with another publisher")}
+    next.Titles[0].Revision--
+    update.Application=digest("new build")
+    next.Rules[0].Application=update.Application
+    next.Rules[1].Application=update.Application
+    if _,e:=sign(next,raw);e==nil{t.Fatal("changed publisher without title revision")}
+    next.Titles[0].Revision++
+    rotated,e:=sign(next,raw)
+    if e!=nil{t.Fatal(e)}
+    if _,e=Discover(rotated,pub,9,now,game,"eu");e==nil{t.Fatal("old build matched")}
+    if _,e=Discover(rotated,pub,9,now,update.Identity,"eu");e!=nil{t.Fatal(e)}
+    next.Version++
+    next.PreviousSHA256=digest(string(rotated))
+    next.Titles[0].Revision++
+    next.Titles[0].Builds=[]Build{}
+    next.Rules=next.Rules[2:]
+    retired,e:=sign(next,rotated)
+    if e!=nil{t.Fatal(e)}
+    if _,e=Discover(retired,pub,10,now,update.Identity,"eu");e==nil{t.Fatal("retired build matched")}
+    raw[0]^=1
+    if _,e=Discover(raw,pub,8,now,game,"eu");e==nil{t.Fatal("tampered catalog")}
+}

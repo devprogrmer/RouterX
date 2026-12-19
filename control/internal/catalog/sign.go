@@ -26,6 +26,7 @@ type SignInput struct {
 	Version uint64
 	Expires int64
 	Rules []RuleInput
+    Titles []Title `json:",omitempty"`
 	PreviousSHA256 string `json:",omitempty"`
 }
 
@@ -37,8 +38,9 @@ func SignRequest(raw []byte, key ed25519.PrivateKey, previous []byte, now time.T
 	}
 	canonical,e:=json.Marshal(input)
 	if e!=nil || !bytes.Equal(bytes.TrimSpace(raw),canonical){return nil,Denied}
-	if previous!=nil {
-		prior,e:=Inspect(previous,key.Public().(ed25519.PublicKey))
+	var prior Catalog
+    if previous!=nil {
+		prior,e=Inspect(previous,key.Public().(ed25519.PublicKey))
 		digest:=sha256.Sum256(previous)
 		if e!=nil || input.PreviousSHA256!=hex.EncodeToString(digest[:]) || input.Version!=prior.Version+1{
 			return nil,Denied
@@ -46,7 +48,9 @@ func SignRequest(raw []byte, key ed25519.PrivateKey, previous []byte, now time.T
 	} else if input.PreviousSHA256!="" {return nil,Denied}
 
 	p:=Catalog{Version:input.Version,Expires:input.Expires,Rules:make([]Rule,0,len(input.Rules))}
-	for _,r:=range input.Rules{
+	if input.Titles!=nil {p.Library=&Library{Titles:input.Titles,PreviousSHA256:input.PreviousSHA256}}
+    if !Successor(prior,previous,p){return nil,Denied}
+    for _,r:=range input.Rules{
 		app,e:=hex.DecodeString(r.Application)
 		if e!=nil || len(app)!=32 || hex.EncodeToString(app)!=r.Application{return nil,Denied}
 		p.Rules=append(p.Rules,Rule{Game:r.Game,Region:r.Region,Application:[32]byte(app),

@@ -1,0 +1,139 @@
+package catalog
+
+import (
+    "crypto/ed25519"
+    "encoding/hex"
+    "reflect"
+    "regexp"
+    "slices"
+    "strings"
+    "time"
+    "unicode"
+)
+
+// Library is optional for legacy catalogs only. A retired title retains its
+// revision and an empty Builds array. Reintroduction must advance that floor.
+type Library struct {
+    Titles []Title
+    PreviousSHA256 string `json:",omitempty"`
+}
+
+type Title struct {
+    Game, Name string
+    Revision uint64
+    Builds []Build
+}
+
+type Identity struct {
+    Platform, Image, Version, Publisher, Application string
+}
+
+type Build struct {
+    Identity
+    Role string
+    Regions []string
+}
+
+type Match struct {
+    Game, Name, Role string
+    Revision uint64
+    Regions []string
+}
+
+var windowsImage = regexp.MustCompile(`^[a-z0-9][a-z0-9_.-]{0,119}\.exe$`)
+var androidPackage = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$`)
+var buildVersion = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,63}$`)
+
+func pin(s string) bool {
+    if len(s)!=64 || strings.ToLower(s)!=s {return false}
+    b,err:=hex.DecodeString(s)
+    return err==nil && [32]byte(b)!=[32]byte{}
+}
+
+func validLibrary(p Catalog) bool {
+    l:=p.Library
+    if l==nil{return true}
+    if len(l.Titles)==0 || len(l.Titles)>1024 || (l.PreviousSHA256!="" && !pin(l.PreviousSHA256)){return false}
+    type binding struct{ game,region,app string }
+    apps:=map[string]bool{}
+    games:=map[string]bool{}
+    required:=map[binding]bool{}
+    for _,t:=range l.Titles{
+        if !ident.MatchString(t.Game) || games[t.Game] || t.Revision==0 || t.Revision>p.Version ||
+            t.Builds==nil || len(t.Builds)>128 || len(t.Name)==0 || len(t.Name)>128 || strings.TrimSpace(t.Name)!=t.Name ||
+            strings.IndexFunc(t.Name,func(r rune)bool{return !unicode.IsPrint(r)})>=0{return false}
+        games[t.Game]=true
+        playable:=false
+        for _,b:=range t.Builds{
+            if !pin(b.Application) || apps[b.Application] || !pin(b.Publisher) || !buildVersion.MatchString(b.Version) ||
+                len(b.Regions)==0 || len(b.Regions)>64{return false}
+            apps[b.Application]=true
+            switch b.Platform{
+            case "windows":
+                if !windowsImage.MatchString(b.Image){return false}
+            case "android":
+                if len(b.Image)>255 || !androidPackage.MatchString(b.Image){return false}
+            default:return false
+            }
+            if b.Role!="game" && b.Role!="launcher" && b.Role!="helper"{return false}
+            for i,region:=range b.Regions{
+                if !ident.MatchString(region) || (i>0 && region<=b.Regions[i-1]){return false}
+                if b.Role=="game"{
+                    required[binding{t.Game,region,b.Application}]=true
+                    playable=true
+                }
+            }
+        }
+        if len(t.Builds)>0 && !playable{return false}
+    }
+    for _,r:=range p.Rules{
+        k:=binding{r.Game,r.Region,hex.EncodeToString(r.Application[:])}
+        if _,ok:=required[k];!ok{return false}
+        if r.Category=="gameplay"{required[k]=false}
+    }
+    for _,missing:=range required{if missing{return false}}
+    return true
+}
+
+// Successor compares already authenticated documents at signing and publication.
+// The previous digest also binds a candidate to one specific publication branch.
+func Successor(old Catalog,raw []byte,next Catalog)bool{
+    if next.Version<=old.Version{return false}
+    if next.Library==nil{return old.Library==nil}
+    if raw==nil{return old.Version==0 && next.Library.PreviousSHA256==""}
+    sum:=Fingerprint(raw)
+    if next.Version!=old.Version+1 || next.Library.PreviousSHA256!=hex.EncodeToString(sum[:]){return false}
+    if old.Library==nil{return true}
+    titles:=map[string]Title{}
+    // The same artifact cannot silently change its signer, platform, title
+    // or role. Region-only corrections are allowed at a higher revision.
+    type owner struct{ game,role string; id Identity }
+    owners:=map[string]owner{}
+    for _,t:=range next.Library.Titles{
+        titles[t.Game]=t
+        for _,b:=range t.Builds{owners[b.Application]=owner{t.Game,b.Role,b.Identity}}
+    }
+    for _,prior:=range old.Library.Titles{
+        for _,b:=range prior.Builds{
+            if current,exists:=owners[b.Application];exists && current!=(owner{prior.Game,b.Role,b.Identity}){return false}
+        }
+        t,ok:=titles[prior.Game]
+        if !ok || t.Revision<prior.Revision || (t.Revision==prior.Revision && !reflect.DeepEqual(prior,t)){return false}
+    }
+    return true
+}
+
+// Discover only classifies an exact observation. The caller must independently
+// verify the publisher and measure the image. No observation authorizes a grant.
+func Discover(raw []byte,root ed25519.PublicKey,revision uint64,now time.Time,id Identity,region string)(Match,error){
+    p,err:=Inspect(raw,root)
+    if err!=nil || p.Version!=revision || p.Expires<=now.Unix() || p.Library==nil{return Match{},Denied}
+    for _,t:=range p.Library.Titles{
+        for _,b:=range t.Builds{
+            if b.Identity==id && slices.Contains(b.Regions,region){
+                return Match{t.Game,t.Name,b.Role,t.Revision,b.Regions},nil
+            }
+        }
+    }
+    return Match{},Denied
+}

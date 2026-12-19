@@ -8,6 +8,11 @@ import (
 )
 
 func main() {
+    if len(os.Args)>1 && os.Args[1]=="discover" {
+        if len(os.Args)!=6 {log.Fatal("usage: routerx-control discover CATALOG PUBLIC_KEY REVISION REGION < VERIFIED_IDENTITY")}
+        if err:=discover(os.Args[2:],os.Stdin,os.Stdout);err!=nil{log.Fatal("no approved build match")}
+        return
+    }
 	if len(os.Args)>1 && os.Args[1]=="wire-set" {
         if len(os.Args)!=5 {log.Fatal("usage: routerx-control wire-set REQUEST PUBLIC_KEY NEW_LEASE < SIGNING_SEED")}
         if err:=signFile(os.Args[2],os.Args[3],os.Args[4],nil,"wire-set");err!=nil{log.Fatal(err)}

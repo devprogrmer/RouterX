@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "phase": "M3B",
+  "phase": "M2",
   "status": "in_progress",
-  "active_task": "R04",
+  "active_task": "G01",
   "branch": "main",
-  "current": "M3B complete. R03 and R04 accepted on hosted fixtures.",
-  "next_action": "Check acceptance register, then scope G01 for phase 9.",
-  "last_test": "R04 Transport 50552965998 and register 50552966040 passed. SEC-2 persists in 50552966026.",
+  "current": "G01 signed catalog extension, offline discovery and release verification implemented. Native measurements and approved builds pending.",
+  "next_action": "Check hosted Transport Go race, PostgreSQL and CLI fixtures. Keep G01 partial without the reviewed commercial library.",
+  "last_test": "R04 register 50554000996 and Android 50552966019 passed. SEC-2 open.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
