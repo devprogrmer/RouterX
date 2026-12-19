@@ -7,8 +7,40 @@ use tokio::{sync::watch,time::{sleep,timeout}};
 
 const AGE: Duration = Duration::from_secs(2);
 const PERIOD: Duration = Duration::from_millis(500);
-pub(crate) type Sample = Option<(Instant,u8,u64)>;
+#[derive(Clone,Copy,Debug,Default)]
+pub(crate) struct Delay {
+    pub us:[u32;3],
+    pub jitter:u32,
+}
+
+// One bounded window per connection. Sort only on feedback, off the packet path.
+struct Window {
+    last:Option<Instant>,
+    values:[u32;100],
+    len:usize,
+}
+
+impl Window {
+    fn new()->Self {Self{last:None,values:[0;100],len:0}}
+    fn observe(&mut self,at:Instant,elapsed:Duration)->Delay {
+        if self.last.replace(at).is_some_and(|last|at.duration_since(last)>=AGE){self.len=0;}
+        if self.len==self.values.len(){
+            self.values.rotate_left(1);
+        }else{self.len+=1;}
+        self.values[self.len-1]=elapsed.as_micros().clamp(1,AGE.as_micros()) as u32;
+        let delta:u64=self.values[..self.len].windows(2).map(|p|u64::from(p[0].abs_diff(p[1]))).sum();
+        let mut copy=self.values;
+        Delay{us:crate::routing::percentiles(&mut copy[..self.len]),
+            jitter:(delta/(self.len-1).max(1) as u64) as u32}
+    }
+}
+
+pub(crate) type Sample = Option<(Instant,u8,u64,Delay)>;
 pub(crate) type Load = watch::Receiver<Sample>;
+
+pub(crate) fn recent(sample:Sample,now:Instant)->Sample {
+    sample.filter(|(at,..)|now.checked_duration_since(*at).is_some_and(|age|age<AGE))
+}
 
 #[derive(Default)]
 pub(crate) struct Binding {
@@ -43,7 +75,7 @@ impl Policy {
 }
 
 pub(crate) fn fresh(rx:&Load) -> Option<u8> {
-    (*rx.borrow()).filter(|(at,..)|at.elapsed()<AGE).map(|(_,value,_)|value)
+    recent(*rx.borrow(),Instant::now()).map(|(_,value,..)|value)
 }
 
 pub(crate) async fn request(c:&Connection, policy:Policy, report:watch::Sender<Sample>, binding:Option<&Binding>) -> Result<()> {
@@ -52,9 +84,11 @@ pub(crate) async fn request(c:&Connection, policy:Policy, report:watch::Sender<S
     send.write_all(&[b'R',b'X',version,policy.encode()]).await?;
     let mut mapping=[0;16];
     if binding.is_some(){timeout(AGE,recv.read_exact(&mut mapping)).await??;}
+    let mut window=Window::new();
     loop {
         let mut load=[0];
         let mut receipt=[0;8];
+        let started=Instant::now();
         timeout(AGE,async {
             send.write_all(b"?").await?;
             recv.read_exact(&mut load).await?;
@@ -66,7 +100,9 @@ pub(crate) async fn request(c:&Connection, policy:Policy, report:watch::Sender<S
             lock.rejected.fetch_add(1,Ordering::Relaxed);
             return Err("different game mapping".into())
         }
-        report.send_replace(Some((Instant::now(),load[0],u64::from_be_bytes(receipt))));
+        let now=Instant::now();
+        let delay=window.observe(now,now.duration_since(started));
+        report.send_replace(Some((now,load[0],u64::from_be_bytes(receipt),delay)));
         sleep(PERIOD).await;
     }
 }
@@ -107,9 +143,24 @@ mod tests {
         }
         let (tx,rx)=watch::channel(None);
         assert_eq!(fresh(&rx),None);
-        tx.send_replace(Some((Instant::now(),98,0)));
+        tx.send_replace(Some((Instant::now(),98,0,Delay::default())));
         assert_eq!(fresh(&rx),Some(98));
-        tx.send_replace(Some((Instant::now()-AGE,98,0)));
+        tx.send_replace(Some((Instant::now()-AGE,98,0,Delay::default())));
         assert_eq!(fresh(&rx),None);
+        tx.send_replace(Some((Instant::now()+AGE,98,0,Delay::default())));
+        assert_eq!(fresh(&rx),None);
+    }
+
+    #[test]
+    fn delay_percentiles_jitter_eviction_and_gap() {
+        let mut window=Window::new();
+        let at=Instant::now();
+        for n in 1..=100 {window.observe(at,Duration::from_millis(n));}
+        let next=window.observe(at,Duration::from_millis(101));
+        assert_eq!(next.us,[51_000,96_000,100_000]);
+        assert_eq!(next.jitter,1000);
+        let reset=window.observe(at+AGE,Duration::from_millis(8));
+        assert_eq!(reset.us,[8000;3]);
+        assert_eq!(reset.jitter,0);
     }
 }

@@ -166,6 +166,10 @@ impl Optimization {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Leg {
     pub rtt_ms: u32,
+    /// Excess ingress feedback delay and variation over the recent median.
+    pub tail_us: u32,
+    /// Local UDP transmit rate, including QUIC overhead.
+    pub wire_kbps: u32,
     pub loss_per_mille: u32,
     pub jitter_ms: u32,
     pub spike_ms: u32,
@@ -199,6 +203,9 @@ impl Leg {
             _ => 0,
         };
         priority + 16 + u64::from(self.rtt_ms)
+            + u64::from(self.tail_us)/1000
+            // Bound the busy-leg bias below the minimum voluntary switch margin.
+            + u64::from((self.wire_kbps / 512).min(2))
             + u64::from(self.loss_per_mille) * loss
             + u64::from(self.jitter_ms) * jitter
             + u64::from(self.spike_ms)

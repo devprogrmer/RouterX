@@ -68,6 +68,7 @@ impl History {
         let ceiling = s.window.saturating_mul(8)/u64::from(s.rtt.max(1));
         let used = (s.bytes-old.bytes).saturating_mul(8)/elapsed;
         self.latest = Leg {
+            wire_kbps:used.min(u64::from(u32::MAX)) as u32,
             rtt_ms:s.rtt, jitter_ms:(self.latest.jitter_ms*3 + delta)/4,
             spike_ms:spike, burst:lost.min(255) as u8,
             loss_per_mille:(self.latest.loss_per_mille + 3*loss)/4,
@@ -92,6 +93,7 @@ mod tests {
         let leg=h.latest;
         assert_eq!((leg.jitter_ms,leg.spike_ms,leg.burst),(20,80,3));
         assert_eq!(leg.available_kbps,Some(0));
+        assert_eq!(leg.wire_kbps,1000);
         assert!(leg.congested && leg.loss_per_mille>80 && leg.instability>0);
         let mut next=spike;
         for _ in 0..32 {
@@ -104,6 +106,7 @@ mod tests {
         assert_eq!((h.latest.loss_per_mille,h.latest.instability),(0,0));
         h.observe(Sample{id:2,..next});
         assert_eq!(h.latest.available_kbps,None);
+        assert_eq!(h.latest.wire_kbps,0);
         h.observe(Sample{at:next.at+Duration::from_secs(3),lost:900,id:2,..next});
         assert_eq!(h.latest.burst,0);
     }

@@ -63,6 +63,10 @@ pub(super) async fn exercise(root:&Path)->Result<()> {
             if flow.protection().trial.is_some(){break}
         }
         let trial=flow.protection();
+        let [Some(a_delay),Some(b_delay)]=trial.ingress_us else {panic!("missing authenticated timing")};
+        assert!(a_delay[1]>=40_000 && a_delay[2]>=a_delay[1]);
+        assert!(b_delay[0]>0 && b_delay[0]<=b_delay[1] && b_delay[1]<=b_delay[2]);
+        assert!(trial.scores_us[0].unwrap()>trial.scores_us[1].unwrap());
         assert_eq!((trial.active,trial.trial,trial.sent[1]),(Some(0),Some(1),1));
         assert!(trial.sent[0]>=3);
         assert_eq!(flow.online(),2);

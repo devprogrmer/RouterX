@@ -6,6 +6,7 @@ use ring::{
     signature::{ED25519, UnparsedPublicKey},
 };
 use routerx_core::{
+    continuity::Regions,
     grant::{Grant, Kind},
     tunnel::{self, MAX_PACKET, Result},
 };
@@ -32,6 +33,7 @@ struct Route {
     game:SocketAddr,
     remote: SocketAddr,
     backup: Option<SocketAddr>,
+    regions: Regions,
     tls_name: String,
     mode: Kind,
     fallback_after: Option<Duration>,
@@ -132,7 +134,7 @@ fn load(root: &Path) -> Option<Route> {
     let version=fields.next()?;
     let local=match version {
         "routerx/windows-endpoint/1"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
-        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3" | "routerx/windows-endpoint/4"=>match fields.next()?{
+        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3" | "routerx/windows-endpoint/4" | "routerx/windows-endpoint/5"=>match fields.next()?{
             "v4"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
             "v6"=>IpAddr::V6(Ipv6Addr::LOCALHOST),
             _=>return None,
@@ -167,6 +169,10 @@ fn load(root: &Path) -> Option<Route> {
         Some((Duration::from_millis(budget),Grant::verify(&alternate,&key,original)?))
     }else{None};
     let backup=match fields.next(){Some(s)=>Some(s.parse::<SocketAddr>().ok()?),None=>None};
+    let regions=if version=="routerx/windows-endpoint/5" {
+        backup?;
+        Regions::matching(fields.next()?,[fields.next()?,fields.next()?])?
+    }else{Regions::BOTH};
     if backup.is_some_and(|b|b==remote || b.port()==0 || b.ip().is_unspecified() || b.ip().is_multicast()) || fields.next().is_some()
         || port < 1024
         || remote.port() == 0
@@ -200,6 +206,7 @@ fn load(root: &Path) -> Option<Route> {
         game,
         remote,
         backup,
+        regions,
         tls_name,
         mode,
         expires,
@@ -591,7 +598,7 @@ impl Drop for Session {
 }
 async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optimization)->Result<()>{
  use routerx_core::{continuity::Adaptive,fec::LIMIT};
- let mut client=Adaptive::optimized([route.remote,backup],&route.tls_name,&dir.join("client"),routerx_core::fec::Traffic::Gameplay,profile)?;
+ let mut client=Adaptive::regional([route.remote,backup],&route.tls_name,&dir.join("client"),routerx_core::fec::Traffic::Gameplay,profile,route.regions)?;
  client.initial_preference(route.preferred);
  while client.online()==0{client.next_event().await?;}
  let _gate=Gate::open(dir,route.listener.port(),pid)?;

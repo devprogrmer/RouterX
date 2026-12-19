@@ -168,6 +168,35 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
  }
 }
 
+/// Restrict the original signed slot order before dialing. Region labels are
+/// supplied by the approved game profile and never inferred from an address.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct Regions([bool;2]);
+
+impl Regions {
+    pub const BOTH: Self=Self([true,true]);
+    pub fn matching(game:&str,served:[&str;2])->Option<Self>{
+        for token in [game,served[0],served[1]] {
+            if token.is_empty() || token.len()>63 || !token.as_bytes()[0].is_ascii_alphanumeric()
+                || !token.bytes().all(|b|b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b)) {
+                return None;
+            }
+        }
+        let allowed=served.map(|region|region==game);
+        allowed.contains(&true).then_some(Self(allowed))
+    }
+}
+
+#[test]
+fn region_scope_is_exact_and_preserves_signed_slots(){
+    assert_eq!(Regions::matching("eu-1",["eu-10","eu-1"]),Some(Regions([false,true])));
+    assert_eq!(Regions::matching("eu-1",["eu-1","eu-1"]),Some(Regions([true,true])));
+    assert_eq!(Regions::matching("eu-1",["eu-10","eu"]),None);
+    for bad in ["","EU","-eu","eu/1","eu 1",&"a".repeat(64)]{
+        assert_eq!(Regions::matching("eu",["eu",bad]),None);
+    }
+}
+
 pub struct Adaptive {
  recovery:Recovery,
  shield:Option<Shield>,
@@ -199,12 +228,16 @@ impl Adaptive {
  /// Traffic class changes scheduling only. The signed destination is unchanged.
  pub fn classified(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool,class:Traffic)->Result<Self>{
  let mode=if low_data {Optimization::LowData} else {Optimization::Automatic};
- Self::spawn(addresses,name,dir,Policy{class,mode},None,false)
+ Self::spawn(addresses,name,dir,Policy{class,mode},None,None)
  }
 
  /// Require the relay to confirm this grant's immutable profile before first use.
  pub fn optimized(addresses:[SocketAddr;2],name:&str,dir:&Path,class:Traffic,mode:Optimization)->Result<Self>{
- Self::spawn(addresses,name,dir,Policy{class,mode},None,true)
+ Self::regional(addresses,name,dir,class,mode,Regions::BOTH)
+ }
+
+ pub fn regional(addresses:[SocketAddr;2],name:&str,dir:&Path,class:Traffic,mode:Optimization,regions:Regions)->Result<Self>{
+ Self::spawn(addresses,name,dir,Policy{class,mode},None,Some(regions))
  }
 
  /// Use the two authenticated ingress addresses of one approved game flow.
@@ -213,22 +246,23 @@ impl Adaptive {
  if addresses[0].ip().to_canonical()==addresses[1].ip().to_canonical(){
  return Err("distinct ingress addresses required".into())
  }
- Self::spawn(addresses,name,dir,Policy::default(),Some(mode),false)
+ Self::spawn(addresses,name,dir,Policy::default(),Some(mode),None)
  }
 
- fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,policy:Policy,mode:Option<Delivery>,confirm:bool)->Result<Self>{
+ fn spawn(addresses:[SocketAddr;2],name:&str,dir:&Path,policy:Policy,mode:Option<Delivery>,regions:Option<Regions>)->Result<Self>{
  let low_data=policy.mode==Optimization::LowData;
  if addresses[0]==addresses[1]{return Err("duplicate path".into())}
  // Reserve room for one loss and replacement notification on each leg.
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut client=Self::empty(rx,low_data);
  client.schedule=Scheduler::new(policy.mode,policy.class);
- if confirm {
+ if regions.is_some() {
     client.binding=Some(Arc::new(Binding::default()));
     if policy.class==Traffic::Gameplay {client.shield=Some(Shield::new());}
  }
  client.pair=mode.map(|mode|Pair{mode,sequence:0,replies:Default::default(),traffic:[[0;2];2]});
  for (index,addr) in addresses.into_iter().enumerate(){
+ if regions.is_some_and(|allowed|!allowed.0[index]) {continue}
  let dir=dir.to_owned();
  let name=name.to_owned();
  let tx=tx.clone();
@@ -298,7 +332,7 @@ impl Adaptive {
  pub fn retire(&mut self,slot:usize){
  // Invalidate queued events even if the handshake has not yet been consumed.
  let Some(epoch)=self.epochs.get(slot) else{return};
- if let Some(shield)=&mut self.shield {shield.invalidate(slot,Instant::now());}
+ if let Some(shield)=&mut self.shield {shield.invalidate(Instant::now());}
  epoch.fetch_add(1,Ordering::Relaxed);
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
  // Record the start even if the caller stops polling while it changes networks.
@@ -345,7 +379,7 @@ impl Adaptive {
  match event{
  Event::Up(slot,epoch,local,c,load)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
- if let Some(shield)=&mut self.shield {shield.invalidate(slot,Instant::now());}
+ if let Some(shield)=&mut self.shield {shield.invalidate(Instant::now());}
  self.local[slot]=Some(local);
  self.history[slot]=History::default();
  self.loads[slot]=Some(load);
@@ -383,17 +417,19 @@ impl Adaptive {
  }
  return Ok(sent)
  }
- let load=self.relay_load();
  if payload.len()>crate::fec::LIMIT{return Err("oversize adaptive input".into())}
- let legs:[Leg;2]=std::array::from_fn(|i|self.history[i].measure(self.paths[i].as_ref(),load[i].unwrap_or(0)));
+ let snapshot=self.loads.each_ref().map(|rx|rx.as_ref().and_then(|r|*r.borrow()));
+ let now=Instant::now();
+ let samples=snapshot.map(|s|feedback::recent(s,now));
+ let mut legs:[Leg;2]=std::array::from_fn(|i|self.history[i].measure(self.paths[i].as_ref(),samples[i].map_or(0,|s|s.1)));
+ if let Some(shield)=&mut self.shield {shield.prepare(now,&mut legs,samples);}
  if legs.iter().all(|l|l.down){return Ok(false)}
  let mut diverse=self.diversity.eligible([self.paths[0].as_ref(),self.paths[1].as_ref()]);
  if let Some(shield)=&mut self.shield {
     let hint=self.initial.take().filter(|(_,t)|t.elapsed()<=Duration::from_secs(2)).map(|(i,_)|i);
-    let samples=self.loads.each_ref().map(|rx|rx.as_ref().and_then(|r|*r.borrow()));
-    let (anchor,reserved)=shield.plan(Instant::now(),legs,self.schedule.scores(legs),samples,hint,self.schedule.next_id());
+    let (anchor,reserved)=shield.plan(now,legs,self.schedule.scores(legs),samples,hint,self.schedule.next_id());
     self.schedule.anchor(anchor);
-    diverse &= !reserved;
+    diverse &= !reserved && samples.iter().all(Option::is_some);
  } else if let Some((leg,t))=self.initial {
  if t.elapsed()>Duration::from_secs(2){self.initial=None}
  else if legs.iter().all(|l| !l.down && !l.congested){
@@ -403,9 +439,9 @@ impl Adaptive {
  }
  let out=self.schedule.schedule(payload,legs,diverse,self.low_data)?;
  let other=1-out.primary;
- let send=|i:usize,data| self.paths[i].as_ref().is_some_and(|c|c.send_datagram(data).is_ok());
+ let send=|i:usize,data| !legs[i].down && self.paths[i].as_ref().is_some_and(|c|c.send_datagram(data).is_ok());
  let sent=if send(out.primary,out.packet.clone()){out.primary}else{
-    if let Some(shield)=&mut self.shield {shield.invalidate(out.primary,Instant::now());}
+    if let Some(shield)=&mut self.shield {shield.invalidate(Instant::now());}
     if !send(other,out.packet){return Ok(false)}
     other
  };

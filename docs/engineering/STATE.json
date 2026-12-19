@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "phase": "M3B",
-  "status": "verified",
-  "active_task": "R01",
+  "status": "in_progress",
+  "active_task": "R02",
   "branch": "main",
-  "current": "R01 verified on main for opt-in comparisons on signed UDP echo endpoints. Windows recommended direct on loopback. Android recommended the relay under controlled direct delay. Both retain separate game, passive and relay readings. 62 engineering tasks and 8 external gates remain.",
-  "next_action": "Next is R02 in M3B. Review R02 in REMAINING_WORK.md and run skill discovery for R02 before connecting measured route metrics to live choice, cooldown and outage handling.",
-  "last_test": "At b75d25f, Android 50545638196, Windows service 50545638198, Transport 50545638181, benchmark 50545638174 and register 50545638217 passed. Desktop 50545922079 and register 50545922070 passed on 0846340. Source assurance 50545922062 failed under SEC-2.",
+  "current": "R02 live cost, signed Windows endpoint v5 and protected stale standby exclusions implemented. Existing game mapping proof and earlier envelopes retained.",
+  "next_action": "Check Transport trial timing, stale/outage/oscillation cases and Windows regional no-dial evidence before Verify and receipt.",
+  "last_test": "Hosted checks pending. Added 100-response window and eviction, wire cost cap, stale trial, forced outage and signed region exercises. Offline SQL parser unavailable, both migrations inspected directly.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

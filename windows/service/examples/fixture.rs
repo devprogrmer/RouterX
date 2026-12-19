@@ -77,6 +77,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let parallel=via || mode.starts_with("parallel-");
     let mode=mode.strip_prefix("parallel-").unwrap_or(mode);
     let measured=mode=="measured";
+    let regional=mode=="regional";
     let automatic=measured || mode=="auto";
     let recover=mode=="recover";
     let disconnect=mode=="disconnect";
@@ -85,13 +86,14 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
-        "adaptive6"=>("adaptive",true),
+        "adaptive6"|"regional"=>("adaptive",true),
         "udp"|"tcp"=>(mode,false),
         _=>panic!("unsupported mode"),
     };
     let adaptive=mode=="adaptive";
     let renewed_end=until;
-    let until=if lobby{now()+58}else if adaptive || measured{now()+16}else{until};
+    let dual=adaptive && !regional;
+    let until=if lobby{now()+58}else if dual || measured{now()+16}else{until};
     let client = dir.join("client");
     let cert = fs::read(client.join("leaf.der")).unwrap();
     let base=ports::choose();
@@ -101,7 +103,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let local=format!("{host}:{}",base+4);
     let backup=format!("{host}:{}",base+5);
     let listener=base+4;
-    let header=if measured {"routerx/windows-endpoint/4 v4"}else if automatic {"routerx/windows-endpoint/3 v4"}else if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
+    let header=if regional {"routerx/windows-endpoint/5 v6"}else if measured {"routerx/windows-endpoint/4 v4"}else if automatic {"routerx/windows-endpoint/3 v4"}else if v6 {"routerx/windows-endpoint/2 v6"}else{"routerx/windows-endpoint/1"};
     let mut proof = digest(&SHA256, &cert).as_ref().to_vec();
     let request=if adaptive {format!("routerx/game/2 adaptive {game} {until} 65 9")}
         else{format!("routerx/game/1 {mode} {game} {until}")};
@@ -122,6 +124,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     );
     if adaptive{
         route.extend_from_slice(format!(" {backup}").as_bytes());
+        if regional {route.extend_from_slice(b" ci other ci");}
     }
     let alternate=if automatic{
         let mut token=digest(&SHA256,&cert).as_ref().to_vec();
@@ -318,12 +321,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             });
             fs::write(dir.join("route.signed"), &route).unwrap();
             let ready = dir.join("state/endpoint");
-            let status:&[u8]=if adaptive{b"dual"}else{b"ready"};
+            let status:&[u8]=if regional{b"single"}else if dual{b"dual"}else{b"ready"};
             while fs::read(&ready).ok().as_deref() != Some(status) {
                 sleep(Duration::from_millis(100)).await
             }
             let metrics=dir.join("state/metrics");
-            let expected=if adaptive {8}else{4};
+            let expected=if dual {8}else{4};
             let counts=loop{
                 let stats=fs::read_to_string(&metrics).unwrap_or_default();
                 let values:Vec<i64>=stats.split_whitespace().map(|s|s.parse().unwrap()).collect();
@@ -331,7 +334,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 sleep(Duration::from_millis(100)).await;
             };
             for (slot,path) in counts.chunks_exact(4).enumerate(){
-                assert_eq!(path[0],slot as i64);
+                assert_eq!(path[0],slot as i64+i64::from(regional));
                 assert!((0..=60_000_000).contains(&path[1]));
                 assert!((0..=10000).contains(&path[3]));
             }
@@ -426,7 +429,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                         assert!(now()>until);
                         assert_eq!(attempts.load(Ordering::Relaxed),1);
                     }
-                    if i==5 && adaptive {
+                    if i==5 && dual {
                         renew(&live,None);
                         while now()<=until+1{sleep(Duration::from_millis(100)).await}
                         primary.close(0u8.into(),b"hosted failover");
@@ -531,7 +534,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             if exit.is_some() {
                 transit::check_owners(mappings,true);
             }
-            if lobby || adaptive{
+            if lobby || dual{
                 fs::remove_file(dir.join("lease.signed")).unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await}
                 println!("Expired original route could not outlive lease withdrawal");
@@ -548,6 +551,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             if let Some(worker)=second{
                 if compare{
                     worker.await.unwrap().unwrap();
+                }else if regional{
+                    worker.abort();
+                    assert_eq!(attempts.load(Ordering::Relaxed),0);
+                    println!("R02 signed region selected only slot 1, 10/10 UDP echoes, zero excluded primary dials");
                 }else{
                     worker.abort();
                     println!("Dual to single relay verified, 10/10 UDP echoes retained one origin mapping");

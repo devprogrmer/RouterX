@@ -23,7 +23,7 @@ impl Diversity {
             *self = Self::default();
             return false;
         };
-        if a.remote_address().ip() == b.remote_address().ip() {
+        if a.remote_address().ip().to_canonical() == b.remote_address().ip().to_canonical() {
             *self = Self::default();
             return false;
         }

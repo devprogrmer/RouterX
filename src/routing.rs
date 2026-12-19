@@ -29,6 +29,12 @@ pub struct Metrics {
     pub longest_burst: u32,
 }
 
+// Nearest rank over a nonempty window. Never mix ingress and game samples.
+pub(crate) fn percentiles(samples: &mut [u32]) -> [u32;3] {
+    samples.sort_unstable();
+    [50,95,99].map(|p|samples[(samples.len()*p).div_ceil(100)-1])
+}
+
 impl Candidate {
     pub fn metrics(&self) -> Option<Metrics> {
         let mut received = [0u32; 100];
@@ -52,12 +58,9 @@ impl Candidate {
         if count == 0 {
             return None;
         }
-        received[..count].sort_unstable();
-        let percentile = |p: usize| received[(count * p).div_ceil(100) - 1];
+        let [median,p95,p99]=percentiles(&mut received[..count]);
         Some(Metrics {
-            median: percentile(50),
-            p95: percentile(95),
-            p99: percentile(99),
+            median, p95, p99,
             jitter: (delta / count.saturating_sub(1).max(1) as u64) as u32,
             lost: 100 - count as u32,
             longest_burst: longest,
