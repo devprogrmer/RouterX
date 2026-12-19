@@ -160,12 +160,12 @@ fn rejects_stale_format_and_duplicate_slots(){
 }
 
 #[tauri::command]
-async fn comparison()->Option<[i64;5]>{
+async fn comparison()->Option<([i64;5],u64)>{
     tauri::async_runtime::spawn_blocking(||{
         if snapshot()!=Some(Discovery::Ready){return None}
         let exe=std::env::current_exe().ok()?;
         let file=std::fs::File::open(exe.parent()?.join("state/comparison")).ok()?;
-        if file.metadata().ok()?.modified().ok()?.elapsed().ok()?.as_secs()>=10{return None}
+        let modified=file.metadata().ok()?.modified().ok()?;
         let mut raw=String::new();
         file.take(81).read_to_string(&mut raw).ok()?;
         if raw.len()>80 || !raw.ends_with('\n'){return None}
@@ -174,7 +174,9 @@ async fn comparison()->Option<[i64;5]>{
         if !(0..=2).contains(&choice) || !(1..=1_000_000).contains(&p)
             || [d,r,a].iter().any(|v|*v!= -1 && !(1..=250_000).contains(v))
             || (choice>0 && (d<0 || values[choice as usize+1]<0)){return None}
-        Some(values)
+        let remaining=std::time::Duration::from_secs(10).checked_sub(modified.elapsed().ok()?)?;
+        let ms=remaining.as_millis() as u64;
+        (ms>0).then_some((values,ms))
     }).await.ok().flatten()
 }
 

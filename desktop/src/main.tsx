@@ -44,6 +44,7 @@ type Status=keyof typeof strings.en.hints
 const activeStates = ['connecting','recovering','ready','dual','single']
 const maxAge = 15000
 type Reading = {wall:number,monotonic:number}
+type Comparison = [[number,number,number,number,number],number]
 function remaining(reading:Reading){
  return maxAge-Math.max(Date.now()-reading.wall,performance.now()-reading.monotonic)
 }
@@ -68,6 +69,9 @@ function App(){
  const [auto,setAuto]=useState(localStorage.auto!=='off')
  const [status,setStatus]=useState<Status>('checking')
  const [last,setLast]=useState<Reading>()
+ const [comparison,setComparison]=useState<Comparison|null>(null)
+ const gameTimes=comparison?.[0]
+ const lifetime=comparison?.[1]
  const [expired,expire]=useState(false)
  const [canStop,allowStop]=useState(false)
  useEffect(()=>{
@@ -77,8 +81,11 @@ function App(){
    function check(){
      window.clearTimeout(timer)
      const left=remaining(reading)
-     if(left<=0)expire(true)
-     else timer=window.setTimeout(check,Math.ceil(left))
+     if(left<=0){expire(true);setComparison(null);return}
+     // Charge the IPC time against the native file's remaining lifetime.
+     const gameLeft=lifetime===undefined?left:lifetime-(maxAge-left)
+     if(gameLeft<=0){setComparison(null);return}
+     timer=window.setTimeout(check,Math.ceil(Math.min(left,gameLeft)))
    }
    check()
    document.addEventListener('visibilitychange',check)
@@ -88,10 +95,9 @@ function App(){
      document.removeEventListener('visibilitychange',check)
      window.removeEventListener('focus',check)
    }
- },[last])
+ },[last,lifetime])
  const [legs,read]=useState<number[][]>([])
  const [compare,setCompare]=useState(false)
- const [gameTimes,setGameTimes]=useState<number[]|null>(null)
  const [sending,send]=useState(false)
  const [busy,setBusy]=useState(false)
  const [history,remember]=useState<History>([])
@@ -107,12 +113,12 @@ function App(){
    })
    let next:Status='unknown'
    let snapshot:number[][]=[]
-   let game:number[]|null=null
+   let game:Comparison|null=null
    try{
      next=await Promise.race([invoke<Exclude<Status,'checking'>>('discovery'),limit])
      if(['dual','ready','single'].includes(next)){
        snapshot=(await Promise.race([invoke<number[][]|null>('metrics'),limit]).catch(()=>null))??[]
-       if(next==='ready')game=await Promise.race([invoke<number[]|null>('comparison'),limit]).catch(()=>null)
+       if(next==='ready')game=await Promise.race([invoke<Comparison|null>('comparison'),limit]).catch(()=>null)
      }
    }catch{next='unknown'}finally{window.clearTimeout(timeout)}
    if(current!==request.current)return
@@ -120,7 +126,7 @@ function App(){
    expire(remaining(reading)<=0)
    setStatus(next)
    read(snapshot)
-   setGameTimes(game)
+   setComparison(game && game[1]>maxAge-remaining(reading) && game[1]<=10000 ? game : null)
    if(next!=='unknown')remember(records=>observe(records,next,snapshot,reading.wall))
    setLast(reading)
    setBusy(false)

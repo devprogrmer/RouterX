@@ -130,7 +130,7 @@ test('direct comparison is optional and separate from relay RTT',async({page})=>
      if(cmd==='interface_ready')return
      if(cmd==='discovery')return state
      if(cmd==='metrics')return [[0,42300,2200,25]]
-     if(cmd==='comparison')return [0,20200,30200,-1,34000]
+     if(cmd==='comparison')return [[0,20200,30200,-1,34000],10000]
      if(cmd==='boost' && args){
        if(args.enable&&!args.compare)return false
        state=args.enable?'ready':'available'
@@ -151,6 +151,29 @@ test('direct comparison is optional and separate from relay RTT',async({page})=>
  await page.getByRole('button',{name:'Disconnect'}).click()
  await expect(page.getByText('Next match · Direct')).toHaveCount(0)
  await expect(toggle).not.toBeChecked()
+})
+
+test('a pinned recommendation expires before its separate relay reading',async({page})=>{
+ await page.clock.install()
+ await page.addInitScript(()=>{
+   localStorage.auto='off'
+   localStorage.language='en'
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'ready'
+     if(cmd==='metrics')return [[0,42300,2200,25]]
+     if(cmd==='comparison')return [[1,80200,30200,-1,34000],4000]
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ const choice=page.getByText('Next match · Current relay')
+ await expect(choice).toBeVisible()
+ await page.clock.fastForward(4100)
+ await expect(choice).toHaveCount(0)
+ await expect(page.getByText('Direct game RTT')).toHaveCount(0)
+ await expect(page.getByText('42.3 ms',{exact:true}).first()).toBeVisible()
+ await expect(page.getByRole('button',{name:'Disconnect'})).toBeEnabled()
 })
 
 test('a metrics outage does not report a path failure and pinned observations expire',async({page})=>{

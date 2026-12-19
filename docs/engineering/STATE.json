@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "R01",
   "branch": "main",
-  "current": "Shared sampling rejects late passive responses and stale batches. Android retains unused consent through setup and clears measurements on rebind. Windows exercises two relays and a signed profile without consent.",
-  "next_action": "Check gh run list on main for the R01 candidate. Verify exact echo counts, separate timings, disconnect and negative cases.",
-  "last_test": "Hosted verification pending after 91b293b failures. Offline Graphify still cannot parse 001.sql and 002.sql without tree_sitter_sql. Inspected both and src/lib.rs directly. Retry each refresh without installing tools.",
+  "current": "Desktop now expires comparisons using the remaining native lifetime even with auto-refresh off. A clock-driven test keeps relay RTT visible after the recommendation expires. CheckPlan passed for 53 of 448.",
+  "next_action": "Follow Android 50545638196, Transport 50545638181 and Windows 50545638198. Require the desktop expiry regression to pass before recording R01.",
+  "last_test": "b75d25f passed register 50545638217 and benchmark 50545638174. Assurance 50545638180 still reports chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4 in desktop/src-tauri/Cargo.lock. No advisory exemptions.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
