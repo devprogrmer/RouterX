@@ -378,3 +378,27 @@ Two authenticated relay instances used the same grant, certificate and game dest
 With two prewarmed legs to one socket, adding 45 ms to the incumbent produced seven original sends on A and one trial on B. In the successful case B confirmed ingress and original counts became 7/2. Retiring B during the trial yielded 8/1, one rollback and the same game peer. Repeated samples, stale feedback, late and insufficient receipts, the exact 2 s deadline and cooldown were checked separately. Windows job 155564890231 delivered 10/10 echoes across a dual-to-single change. Desktop job 155564890770 passed three installer rollback cycles and upgrade verification.
 
 Receipts confirm relay ingress only. The fixture establishes neither physical path independence nor continuity through complete egress failure. Android was a regression check. S02–S04 remain open.
+- S02 0f310c0. Plan passed for 51 of 455 entries. Qualify protected QUIC TCP and UDP sessions across two isolated ingress gateways. Preserve preexisting edits. Checked both migrations directly because Graphify lacks tree_sitter_sql.
+- S02 0f310c0. Shared mobility session and paired TCP/UDP fixture prepared for hosted testing. No grant, destination or transport wire change. Checked src/lib.rs directly.
+- S02 39efe2c. Awaiting Transport 50422647887, Windows 50422647750, benchmark 50422647822, Android 50422647776, register 50422647782, desktop 50422647799 and assurance 50422647836.
+- S02 39efe2c. Transport 50422647887 passed with 720/720 TCP, 702/720 UDP and 916/951 ms worst echo gaps. Tightening detection and test limits after observing 18 lost UDP inputs. New idle ACK case and fresh hosted run required.
+- S02 e6cdd54. Awaiting Transport 50423906080 with stricter limits, Windows 50423905722, benchmark 50423905752, Android 50423906010, register 50423906034, desktop 50423905997 and assurance 50423905856.
+
+### S02 · Long-lived TCP and UDP continuity
+
+S02 verified at e6cdd54 in Transport 50423906080. Shared Rust mobility preserved TCP and UDP game peers through an ingress outage, two NAT changes and explicit network transitions. TCP returned 720 of 720 records and UDP returned 715 of 720. Job 155580652828 passed 31 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Maximum TCP/UDP echo gaps were 311/301 ms. Windows service 50423905722 and benchmark 50423905752 passed. Android 50423906010 passed with a Gradle 8.11.1 advisory. Desktop 50423905997 hit a null value in installed-controls.ps1 on attempt one, then passed unchanged on retry in job 155584359266. SEC-2 remains open in 50423905856.
+
+Transport 50422647887 on 39efe2c passed the initial bounds but lost 18 UDP inputs and recorded TCP/UDP echo gaps of 916/951 ms. Its Android run 50422647776 was superseded. Transport 50423906080 on e6cdd54 applied stricter per-phase limits of less than 750 ms maximum interarrival and fewer than 15 missing records. The following observations came from a single hosted run per revision. They do not predict production performance.
+
+Each direction used 720 numbered 96-byte records over 36 seconds with one six-second phase per row. Values are maximum interarrival in ms.
+
+| Phase | TCP game | TCP echoes | UDP game | UDP echoes | Missing UDP inputs |
+|---|---:|---:|---:|---:|---:|
+| Initial access | 70 | 70 | 70 | 70 | 0 |
+| First NAT change | 104 | 104 | 104 | 104 | 0 |
+| First gateway forwarding disabled | 310 | 311 | 301 | 301 | 5 |
+| Second NAT change | 103 | 103 | 102 | 103 | 0 |
+| Explicit move back | 50 | 54 | 50 | 53 | 0 |
+| Explicit move forward | 51 | 54 | 51 | 54 | 0 |
+
+Connection tracking verified source translations 43000/43001 to 44000/44001 on each gateway. Both original QUIC identities survived three access switches. Synthetic game peers remained 203.0.113.2:42058 for TCP and 203.0.113.2:49013 for UDP. The TCP listener accepted no replacement, all records arrived in order and the game sent a final response after FIN. UDP echoed every delivered record without duplication. This qualifies the shared transport in Linux IPv4 namespaces, with a surviving authenticated relay. Physical network changes and complete egress loss remain separate.

@@ -1,11 +1,11 @@
-# Handover · main · S02
+# Handover · main · S03
 
-66 engineering tasks and 8 external gates remain. S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent.
+65 engineering tasks and 8 external gates remain. S02 verified at e6cdd54 in Transport 50423906080. Shared Rust mobility preserved TCP and UDP game peers through an ingress outage, two NAT changes and explicit network transitions. TCP returned 720 of 720 records and UDP returned 715 of 720.
 
-Job 155564890685 passed 29 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Native UDP setup timed out and passed on retry in 155568676382. Windows service 50419185451, benchmark 50419185751, desktop 50419185584 and Android 50419185512 passed. Android reported an advisory on Gradle 8.11.1. SEC-2 remains open in 50419185827.
+Job 155580652828 passed 31 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Maximum TCP/UDP echo gaps were 311/301 ms. Windows service 50423905722 and benchmark 50423905752 passed. Android 50423906010 passed with a Gradle 8.11.1 advisory. Desktop 50423905997 hit a null value in installed-controls.ps1 on attempt one, then passed unchanged on retry in job 155584359266. SEC-2 remains open in 50423905856.
 
-Start S02 after reviewing the S01 register. Measure interruption, packet gaps and identity across ingress loss, NAT churn and network changes for long-lived TCP and UDP.
+Start S03 after reviewing the S02 register. Define complete egress-loss behavior. Verify safe reconnect or explicit loss when address and session continuity cannot be proven.
 
-Optimized sessions require RX3. Legacy RX2 has no mapping protection. A new game-facing socket cannot inherit a protected session. S03 owns complete egress loss. No physical ISP or device qualification. CheckPlan and Verify passed for 49 of 455 entries. See the sanitized receipt in PROGRESS.md.
+The IPv4 fixture used two independent forwarding gateways and a single authenticated relay. Access sockets must be approved and bound by the caller. Platform regression tests do not establish device or ISP handoff. No claim of surviving the loss of the egress. CheckPlan and Verify passed for 51 of 455 entries. See the sanitized receipt in PROGRESS.md.
 
 Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Continue single-agent, hosted-only testing per AGENTS.md.

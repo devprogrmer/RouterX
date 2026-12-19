@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 66 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 65 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -211,3 +211,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - M03 verified at 9fd8efd in Transport 50383270816. Both directions order packets across legs with a 32-packet cap and a 20 ms gap deadline. XOR groups expire at 100 ms. 68 engineering tasks and 8 external gates remain.
 - M04 verified at 3beb0ec in Transport 50411721432. All six profiles negotiated across two emulated paths. Every mode met its repair byte ceiling and exceeded the single-path delivery count on both controlled comparisons. 67 engineering tasks and 8 external gates remain.
 - S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent. 66 engineering tasks and 8 external gates remain.
+- S02 verified at e6cdd54 in Transport 50423906080. Shared Rust mobility preserved TCP and UDP game peers through an ingress outage, two NAT changes and explicit network transitions. TCP returned 720 of 720 records and UDP returned 715 of 720. 65 engineering tasks and 8 external gates remain.

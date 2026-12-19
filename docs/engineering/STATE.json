@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3A",
   "status": "in_progress",
-  "active_task": "S02",
+  "active_task": "S03",
   "branch": "main",
-  "current": "S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent.",
-  "next_action": "Start S02 after reviewing the S01 register. Measure interruption, packet gaps and identity across ingress loss, NAT churn and network changes for long-lived TCP and UDP.",
-  "last_test": "Job 155564890685 passed 29 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Native UDP setup timed out and passed on retry in 155568676382. Windows service 50419185451, benchmark 50419185751, desktop 50419185584 and Android 50419185512 passed. Android reported an advisory on Gradle 8.11.1. SEC-2 remains open in 50419185827.",
+  "current": "S02 verified at e6cdd54 in Transport 50423906080. Shared Rust mobility preserved TCP and UDP game peers through an ingress outage, two NAT changes and explicit network transitions. TCP returned 720 of 720 records and UDP returned 715 of 720.",
+  "next_action": "Start S03 after reviewing the S02 register. Define complete egress-loss behavior. Verify safe reconnect or explicit loss when address and session continuity cannot be proven.",
+  "last_test": "Job 155580652828 passed 31 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Maximum TCP/UDP echo gaps were 311/301 ms. Windows service 50423905722 and benchmark 50423905752 passed. Android 50423906010 passed with a Gradle 8.11.1 advisory. Desktop 50423905997 hit a null value in installed-controls.ps1 on attempt one, then passed unchanged on retry in job 155584359266. SEC-2 remains open in 50423905856.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-19",
-  "engineering_remaining": 66,
+  "engineering_remaining": 65,
   "external_remaining": 8
 }
