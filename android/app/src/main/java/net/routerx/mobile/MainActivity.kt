@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
             var light by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("light",false)) }
             var slow by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("slow",false)) }
             var details by rememberSaveable { mutableStateOf(false) }
-            var compare by remember { mutableStateOf(false) }
+            var compare by rememberSaveable { mutableStateOf(false) }
             var approval by remember { mutableStateOf<Pair<String,Boolean>?>(null) }
             val game = approval?.first
             val paired = approval?.second == true
@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
                 compare=false
             }
             val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                if (it.resultCode == Activity.RESULT_OK) connect()
+                if (it.resultCode == Activity.RESULT_OK) connect() else compare=false
             }
             fun tr(persian: String, english: String) = if (fa) persian else english
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {

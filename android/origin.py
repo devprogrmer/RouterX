@@ -41,6 +41,8 @@ with socket.socket(socket.AF_INET6 if ':' in target else socket.AF_INET,socket.S
                         raise RuntimeError('Comparison changed egress')
                     comparison_peer=addr
                     tags.add(data)
+                    if len(tags)==8:
+                        print('Eight distinct authenticated relay game probes',flush=True)
                     origin.sendto(data,addr)
                     continue
                 if data not in expected:

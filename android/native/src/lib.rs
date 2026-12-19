@@ -310,6 +310,14 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     } else {
         None
     };
+    if compare {
+        env.call_method(
+            svc,
+            "comparisonReady",
+            "(Z)V",
+            &[JValue::Bool(u8::from(discovery.is_some()))],
+        )?;
+    }
     let warm = if saver { count } else { SLOTS };
     if warm > 1 {
         runtime.block_on(async {
@@ -381,7 +389,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                             if env.call_method(svc,"protect","(I)Z",&[JValue::Int(next.as_raw_fd())])?.z()?
                                && next.set_nonblocking(true).is_ok() && endpoint.rebind(next).is_ok() {
                                 env.call_method(svc,"rebound","()V",&[])?;
-                                discovery=None;
+                                // The initial network callback can precede the first
+                                // game packet. Keep an unused signed permit, but never
+                                // mix samples across networks or repeat a started batch.
+                                passive=Default::default();
                                 survey=tokio::task::JoinSet::new();
                                 seen=false;
                                 previous=None;
@@ -490,6 +501,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 (slot,reply)=next_reply(&paths)=>{
                     if lifetime.expired(expires){return Ok(())}
                     let Some(bytes)=reply else {
+                        if slot==0{
+                            passive=Default::default();
+                            survey=tokio::task::JoinSet::new();
+                        }
                         paths[slot]=None;
                         flows[slot]=None;
                         if paths.iter().all(Option::is_none) && opening.is_empty(){return Err("relay closed".into())}

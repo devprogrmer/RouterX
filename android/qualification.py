@@ -175,7 +175,10 @@ def same_endpoint(active):
                     def baseline():
                         tags=set()
                         for _ in range(8):
-                            packet,source=direct.recvfrom(1024)
+                            try:
+                                packet,source=direct.recvfrom(1024)
+                            except TimeoutError as error:
+                                raise TimeoutError(f'Received {len(tags)}/8 direct probes') from error
                             if source==peer or len(packet)!=20 or not packet.startswith(b'RXG1') or packet in tags:
                                 raise RuntimeError('Invalid direct game comparison')
                             tags.add(packet)
@@ -264,6 +267,7 @@ def verify():
     screen(probe,[app])
     if compare:
         screen('Compare with direct if supported',[app],True)
+        screen('Cancel direct comparison',[app])
     if v6:
         screen('Details',[app],True)
         screen('Data saver',[app],True)
@@ -294,6 +298,10 @@ def verify():
     start(app,'.MainActivity')
     if compare:
         screen('Next match · Current relay',[app])
+        doc=adb('exec-out','cat','/sdcard/routerx-view.xml')
+        for label in ('Direct game RTT','Routed game RTT','Session response'):
+            if not re.search(label+r' (?:&lt;1|[1-9][0-9]*) ms',doc):
+                raise RuntimeError(f'Missing measured {label}')
         print('Measured relay recommendation on impaired direct path, separate from relay RTT',flush=True)
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
@@ -583,6 +591,10 @@ try:
     try:
         verify()
     except Exception:
+        if compare:
+            stages=adb('logcat','-d','-v','raw','RouterXComparison:D','*:S').splitlines()
+            print('Comparison stages:',[s for s in stages if s in
+                  {'signed','unsupported','rebound','matched','incomplete'}],flush=True)
         start(app,'.MainActivity')
         time.sleep(2)
         adb('shell','uiautomator','dump','/sdcard/routerx-view.xml')

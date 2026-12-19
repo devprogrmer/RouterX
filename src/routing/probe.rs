@@ -43,6 +43,10 @@ impl Plan {
 
     pub async fn compare(self,ep:Endpoint,socket:std::net::UdpSocket,passive:u32)->Report{
         let fallback=[0,-1,-1,-1,i64::from(passive)];
+        let started=Instant::now();
+        let wall=std::time::SystemTime::now();
+        let stale=||started.elapsed()>Duration::from_secs(5) ||
+            wall.elapsed().unwrap_or(Duration::MAX)>Duration::from_secs(5);
         let links=Links({
             let endpoint=&ep;
             let name=&self.name;
@@ -56,9 +60,11 @@ impl Plan {
         let Ok(())=socket.set_nonblocking(true) else{return fallback};
         let Ok(direct)=UdpSocket::from_std(socket) else{return fallback};
         if direct.connect(self.game).await.is_err(){return fallback}
-        let mut samples=[[None;N];3];
+        let [mut baseline,mut primary,mut alternate]=[[None;N];3];
         let rng=SystemRandom::new();
-        for index in 0..N{
+        for (index,((direct_slot,primary_slot),alternate_slot)) in baseline.iter_mut()
+            .zip(&mut primary).zip(&mut alternate).enumerate(){
+            if stale(){return fallback}
             let mut tags=[[0u8;20];3];
             for tag in &mut tags{
                 tag[..4].copy_from_slice(b"RXG1");
@@ -67,12 +73,13 @@ impl Plan {
             let (d,a,b)=tokio::join!(
                 echo(&direct,&tags[0]),via(links.0[0].as_ref(),&tags[1]),via(links.0[1].as_ref(),&tags[2])
             );
-            samples[0][index]=d;
-            samples[1][index]=a;
-            samples[2][index]=b;
+            *direct_slot=d;
+            *primary_slot=a;
+            *alternate_slot=b;
             if index+1<N{tokio::time::sleep(Duration::from_millis(60)).await}
         }
-        decide(samples,passive)
+        if stale(){return fallback}
+        decide([baseline,primary,alternate],passive)
     }
 }
 struct Links([Option<Connection>;2]);
@@ -145,7 +152,10 @@ impl Passive{
     }
     pub fn response(&mut self)->Option<u32>{
         let start=self.sent.take()?;
-        if std::mem::take(&mut self.ambiguous){self.count=0;return None}
+        if std::mem::take(&mut self.ambiguous) || start.elapsed()>LIMIT{
+            self.count=0;
+            return None
+        }
         if self.last.is_some_and(|t|t.elapsed()>Duration::from_secs(3)){self.count=0}
         self.last=Some(Instant::now());
         self.values[self.count]=micros(start);
@@ -160,6 +170,23 @@ impl Passive{
 #[cfg(test)]
 mod tests{
     use super::*;
+    #[tokio::test]
+    async fn stale_or_oversized_echo_is_not_a_measurement(){
+        let origin=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let source=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        source.connect(origin.local_addr().unwrap()).await.unwrap();
+        for reply in [&[1u8;20][..],&[2u8;21][..]]{
+            let responder=async{
+                let mut packet=[0;21];
+                let (n,peer)=origin.recv_from(&mut packet).await.unwrap();
+                assert_eq!(n,20);
+                origin.send_to(reply,peer).await.unwrap();
+            };
+            let (sample,())=tokio::join!(echo(&source,&[2;20]),responder);
+            assert_eq!(sample,None)
+        }
+    }
+
     #[test]
     fn direct_on_noise_loss_outliers_or_poor_live_responses(){
         let d=[Some(50_000);N];
@@ -171,7 +198,7 @@ mod tests{
         for gain in 0..=5000{
             assert_eq!(decide([d,[Some(50_000-gain);N],missing],10_000)[0],0)
         }
-        for index in 0..N{
+        for (index,_) in d.iter().enumerate(){
             for bad in [None,Some(0),Some(u32::MAX),Some(230_000)]{
                 let mut altered=a;
                 altered[index]=bad;
@@ -206,6 +233,9 @@ mod tests{
         let mut p=Passive::default();
         p.sent();p.sent();
         assert_eq!(p.response(),None);
+        assert_eq!(p.response(),None);
+        for _ in 0..2{p.sent();assert_eq!(p.response(),None)}
+        p.sent=Some(Instant::now()-Duration::from_secs(1));
         assert_eq!(p.response(),None);
         for i in 1..=3{p.sent();assert_eq!(p.response().is_some(),i==3)}
     }

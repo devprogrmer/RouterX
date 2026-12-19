@@ -211,8 +211,19 @@ class GameService : VpnService() {
     fun dataSaver() = displayPrefs().getBoolean("onDemand",false)
     fun compareGame() = compare && active.get() && !stopping.get()
 
+    // The hosted debug APK reports stages only. No addresses, identifiers or samples.
+    private fun comparisonStage(stage:String) {
+        if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+            android.util.Log.d("RouterXComparison",stage)
+    }
+
+    fun comparisonReady(authorized:Boolean) {
+        comparisonStage(if (authorized) "signed" else "unsupported")
+    }
+
     fun comparison(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long) {
         if (!compareGame()) return
+        comparisonStage(if (direct>0 && relay>0) "matched" else "incomplete")
         val result=listOf(choice,direct,relay,alternate,turn)
         Session.comparison=result
         android.os.Handler(mainLooper).postDelayed({
@@ -223,6 +234,7 @@ class GameService : VpnService() {
     fun needsRebind() = Session.refresh.getAndSet(false)
 
     fun rebound() {
+        if (compareGame()) comparisonStage("rebound")
         Session.comparison=null
         if (active.get() && !stopping.get()) {
             Session.traffic = null
