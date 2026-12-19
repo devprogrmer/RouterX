@@ -365,3 +365,16 @@ All cases used 233,915 original framed bytes. The deterministic trace erased eve
 | Automatic | 35% | 388 | 0 |
 
 In a separate authenticated namespace test each profile completed 12 of 12 round trips on two legs versus 8 of 12 on one. Both cases retired the primary before packet nine. Windows job 155535367990 accepted competitive profile 4 and retained one origin mapping across 10 echoes. Playwright checked the six displayed caps, default and competitive selection. Only tests/optimization.rs changed between 02f7666 and 3beb0ec. Results exclude transport header costs and cannot predict live ISP or game latency.
+- S01 137dfb9. Plan passed for 49 of 455 entries. Protect optimized adaptive game sessions with confirmed egress identity, warm trials, measured hysteresis and rollback. Existing unrelated changes preserved. SQL parser unavailable for both migrations, inspected directly.
+- S01 137dfb9. RX3 mapping admission, trial and rollback logic plus unit and live fixtures prepared. Hosted results pending. Both SQL sources and the symbol-free module list reviewed directly.
+- S01 119d6a3. Pending Transport 50419185586, Windows service 50419185451, benchmark 50419185751, desktop 50419185584, Android 50419185512, assurance 50419185827 and register 50419185788.
+
+### S01 · MatchShield
+
+S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent. Job 155564890685 passed 29 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Native UDP setup timed out and passed on retry in 155568676382. Windows service 50419185451, benchmark 50419185751, desktop 50419185584 and Android 50419185512 passed. Android reported an advisory on Gradle 8.11.1. SEC-2 remains open in 50419185827.
+
+Two authenticated relay instances used the same grant, certificate and game destination. The second avoided the first link's configured 5 ms delay but had a different game socket. The client refused it, kept a stable game peer and stopped dispatch when the incumbent was retired. A separate deterministic test rejected a change from 50 ms to 49 ms across egress IDs for 30 rounds. Missing active evidence produced Interrupted.
+
+With two prewarmed legs to one socket, adding 45 ms to the incumbent produced seven original sends on A and one trial on B. In the successful case B confirmed ingress and original counts became 7/2. Retiring B during the trial yielded 8/1, one rollback and the same game peer. Repeated samples, stale feedback, late and insufficient receipts, the exact 2 s deadline and cooldown were checked separately. Windows job 155564890231 delivered 10/10 echoes across a dual-to-single change. Desktop job 155564890770 passed three installer rollback cycles and upgrade verification.
+
+Receipts confirm relay ingress only. The fixture establishes neither physical path independence nor continuity through complete egress failure. Android was a regression check. S02–S04 remain open.

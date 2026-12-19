@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3A",
   "status": "in_progress",
-  "active_task": "S01",
+  "active_task": "S02",
   "branch": "main",
-  "current": "M04 verified at 3beb0ec in Transport 50411721432. All six profiles negotiated across two emulated paths. Every mode met its repair byte ceiling and exceeded the single-path delivery count on both controlled comparisons.",
-  "next_action": "Start S01 MatchShield after reviewing the M04 register. Implement match locking, hysteresis, prewarming, make-before-break and rollback. Reject marginal changes of active egress.",
-  "last_test": "Job 155539553014 passed 27 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Fabric setup timed out, then passed in 155544186707. Windows service 50410478526, benchmark 50410478561 and Android 50410478546 passed at 02f7666. Desktop 50410478516 at 02f7666 timed out downloading NSIS, then job 155549192720 failed rollback cycle one with installer exit 2. On attempt three, job 155556346367 passed selector tests, all three rollbacks, upgrade and startup checks. Intermittent rollback risk remains. SEC-2 remains open in 50410478513.",
+  "current": "S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent.",
+  "next_action": "Start S02 after reviewing the S01 register. Measure interruption, packet gaps and identity across ingress loss, NAT churn and network changes for long-lived TCP and UDP.",
+  "last_test": "Job 155564890685 passed 29 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Native UDP setup timed out and passed on retry in 155568676382. Windows service 50419185451, benchmark 50419185751, desktop 50419185584 and Android 50419185512 passed. Android reported an advisory on Gradle 8.11.1. SEC-2 remains open in 50419185827.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-19",
-  "engineering_remaining": 67,
+  "engineering_remaining": 66,
   "external_remaining": 8
 }

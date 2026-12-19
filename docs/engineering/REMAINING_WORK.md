@@ -15,7 +15,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
 | [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
-| [MatchShield](#s) | 7 · M3A | 3 | 1 | 0 | 4 |
+| [MatchShield](#s) | 7 · M3A | 2 | 1 | 0 | 3 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 3 | 1 | 0 | 4 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
 | [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **59** | **8** | **8** | **75** |
+| **Total** | | **58** | **8** | **8** | **74** |
 
-**Engineering requires 67 packages. Production requires those 67 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 66 packages. Production requires those 66 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -112,7 +112,7 @@ Directive §§8, 12 · 7 · M3A · M3A-03, M4-08/10/17, M2-23 · L W A
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| S01 | P | Integrate match-aware locking, hysteresis, prewarming, make-before-break and rollback into live sessions. Reject a marginal improvement that changes the active egress. |
+| S01 | V | Integrate match-aware locking, hysteresis, prewarming, make-before-break and rollback into live sessions. Reject a marginal improvement that changes the active egress. |
 | S02 | P | Prove long-lived TCP and UDP continuity through ingress loss, NAT churn and network changes. Record packet gaps, interruption, identity and mapping before and after failure. |
 | S03 | N | Define and exercise full egress-loss behavior including state synchronization where feasible, safe reconnect or explicit session loss otherwise. Never promise transparent recovery without address continuity. |
 | S04 | P | Extend uninterrupted grant renewal, consent withdrawal and lease recovery to all supported clients and eligible flow types. Test stale, revoked and overlapping assignments. |
@@ -438,3 +438,5 @@ M03 | 2026-12-18 | success | 9fd8efd5454304d93610d883eba60f4bd16bc4c2 | transpor
 X01 | 2026-12-18 | failure | 02f766680747b1611d605b729f99a8ed3181aa7d | assurance | 50410478513 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 M04 | 2026-12-18 | failure | 02f766680747b1611d605b729f99a8ed3181aa7d | transport | 50410478522 | tests/optimization.rs | Delivery checks passed but strict lint rejected the manual multiple test in the erasure fixture.
 M04 | 2026-12-18 | success | 3beb0ec755bab307716382d3193521cfcb08522b | transport | 50411721432 | tests/optimization.rs | Job 155539553014 verified all six mode and class ceilings, 368–400 deliveries versus 360 of 400, and 12 versus 8 of 12 authenticated round trips per mode after retiring A in tests/forwarding/modes.rs. Strict lint passed. Fabric setup timed out and job 155544186707 passed on retry. Only the comparison fixture changed since the desktop, Windows service and benchmark source revision 02f7666.
+X01 | 2026-12-19 | failure | 119d6a3df1cc4b04d569ccd04b788a07b977019e | assurance | 50419185827 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+S01 | 2026-12-19 | success | 119d6a3df1cc4b04d569ccd04b788a07b977019e | transport | 50419185586 | tests/forwarding/shield.rs | Job 155564890685 rejected a faster alternate game mapping with the same grant, verified a 1 ms marginal challenge, warm two-leg trials, receipt-based commit and rollback with stable origin. Three fresh rounds, deadline, cooldown and strict lint passed. Native UDP setup timed out then passed on retry in job 155568676382.

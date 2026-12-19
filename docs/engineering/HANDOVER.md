@@ -1,11 +1,11 @@
-# Handover · main · S01
+# Handover · main · S02
 
-67 engineering tasks and 8 external gates remain. M04 verified at 3beb0ec in Transport 50411721432. All six profiles negotiated across two emulated paths. Every mode met its repair byte ceiling and exceeded the single-path delivery count on both controlled comparisons.
+66 engineering tasks and 8 external gates remain. S01 verified at 119d6a3 in Transport 50419185586. MatchShield locks the approved adaptive gameplay session to one egress mapping. Warm trials require sustained improvement and per-leg ingress confirmation. Failed transitions retain the incumbent.
 
-Job 155539553014 passed 27 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Fabric setup timed out, then passed in 155544186707. Windows service 50410478526, benchmark 50410478561 and Android 50410478546 passed at 02f7666. Desktop 50410478516 at 02f7666 timed out downloading NSIS, then job 155549192720 failed rollback cycle one with installer exit 2. On attempt three, job 155556346367 passed selector tests, all three rollbacks, upgrade and startup checks. Intermittent rollback risk remains. SEC-2 remains open in 50410478513.
+Job 155564890685 passed 29 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Native UDP setup timed out and passed on retry in 155568676382. Windows service 50419185451, benchmark 50419185751, desktop 50419185584 and Android 50419185512 passed. Android reported an advisory on Gradle 8.11.1. SEC-2 remains open in 50419185827.
 
-Start S01 MatchShield after reviewing the M04 register. Implement match locking, hysteresis, prewarming, make-before-break and rollback. Reject marginal changes of active egress.
+Start S02 after reviewing the S01 register. Measure interruption, packet gaps and identity across ingress loss, NAT churn and network changes for long-lived TCP and UDP.
 
-Mode changes require a fresh adaptive grant. The prefix ceilings cover framed repair and duplicate bytes in each direction. Physical path independence, ISP outcomes and device qualification remain external. CheckPlan and Verify passed for 63 of 455 entries. See the sanitized receipt in PROGRESS.md.
+Optimized sessions require RX3. Legacy RX2 has no mapping protection. A new game-facing socket cannot inherit a protected session. S03 owns complete egress loss. No physical ISP or device qualification. CheckPlan and Verify passed for 49 of 455 entries. See the sanitized receipt in PROGRESS.md.
 
-Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free discovery.spec.ts. Continue single-agent, hosted-only testing per AGENTS.md.
+Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Continue single-agent, hosted-only testing per AGENTS.md.
