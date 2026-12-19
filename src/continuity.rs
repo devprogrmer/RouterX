@@ -11,6 +11,9 @@ use std::{net::SocketAddr,path::Path,time::{Duration,Instant}};
 use tokio::{sync::mpsc,task::JoinSet};
 
 type Link=(Endpoint,Connection);
+pub use crate::shield::Protection;
+use crate::shield::Shield;
+use crate::feedback::Binding;
 
 #[tokio::test]
 async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> {
@@ -105,6 +108,8 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ shield:Option<Shield>,
+ binding:Option<Arc<Binding>>,
  playout:Playout,
  history:[History;2],
  loads:[Option<Load>;2],
@@ -123,7 +128,7 @@ pub struct Adaptive {
 
 impl Adaptive {
  fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
- Self{playout:Playout::default(),history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ Self{shield:None,binding:None,playout:Playout::default(),history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
  }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
  Self::classified(addresses,name,dir,low_data,Traffic::Gameplay)
@@ -156,12 +161,17 @@ impl Adaptive {
  let(tx,rx)=mpsc::channel(DATA_SLOTS+4);
  let mut client=Self::empty(rx,low_data);
  client.schedule=Scheduler::new(policy.mode,policy.class);
+ if confirm {
+    client.binding=Some(Arc::new(Binding::default()));
+    if policy.class==Traffic::Gameplay {client.shield=Some(Shield::new());}
+ }
  client.pair=mode.map(|mode|Pair{mode,sequence:0,replies:Default::default(),traffic:[[0;2];2]});
  for (index,addr) in addresses.into_iter().enumerate(){
  let dir=dir.to_owned();
  let name=name.to_owned();
  let tx=tx.clone();
  let generation=client.epochs[index].clone();
+ let binding=client.binding.clone();
  client.workers.spawn(async move{
  let mut cadence=Cadence{low_data,pressure:0};
  let mut budget=Budget::new();
@@ -176,7 +186,7 @@ impl Adaptive {
  };
  if let Ok(link)=attempt{
  let started=Instant::now();
- let Some(timeout)=listen(&tx,index,epoch,link,&mut budget,mode.is_none().then_some((policy,confirm))).await else{return};
+ let Some(timeout)=listen(&tx,index,epoch,link,&mut budget,mode.is_none().then_some((policy,binding.as_deref()))).await else{return};
  cadence.observed(timeout,started.elapsed());
  if tx.send(Event::Lost).await.is_err(){return}
  if since.elapsed()>Duration::from_secs(10){delay=Duration::from_millis(250)}
@@ -218,9 +228,15 @@ impl Adaptive {
  pub fn initial_preference(&mut self,preferred:Option<usize>){
  self.initial=preferred.map(|leg|(leg,Instant::now()));
  }
+ pub fn protection(&self)->Protection {
+    let mut status=self.shield.as_ref().map_or_else(Protection::default,|s|s.state);
+    if let Some(binding)=&self.binding {status.rejected=binding.rejected.load(Ordering::Relaxed);}
+    status
+ }
  pub fn retire(&mut self,slot:usize){
  // Invalidate queued events even if the handshake has not yet been consumed.
  let Some(epoch)=self.epochs.get(slot) else{return};
+ if let Some(shield)=&mut self.shield {shield.invalidate(slot,Instant::now());}
  epoch.fetch_add(1,Ordering::Relaxed);
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
  }
@@ -233,6 +249,7 @@ impl Adaptive {
  match event{
  Event::Up(slot,epoch,local,c,load)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
+ if let Some(shield)=&mut self.shield {shield.invalidate(slot,Instant::now());}
  self.local[slot]=Some(local);
  self.history[slot]=History::default();
  self.loads[slot]=Some(load);
@@ -270,20 +287,35 @@ impl Adaptive {
  return Ok(sent)
  }
  let load=self.relay_load();
+ if payload.len()>crate::fec::LIMIT{return Err("oversize adaptive input".into())}
  let legs:[Leg;2]=std::array::from_fn(|i|self.history[i].measure(self.paths[i].as_ref(),load[i].unwrap_or(0)));
  if legs.iter().all(|l|l.down){return Ok(false)}
- if let Some((leg,t))=self.initial {
+ let mut diverse=self.diversity.eligible([self.paths[0].as_ref(),self.paths[1].as_ref()]);
+ if let Some(shield)=&mut self.shield {
+    let hint=self.initial.take().filter(|(_,t)|t.elapsed()<=Duration::from_secs(2)).map(|(i,_)|i);
+    let samples=self.loads.each_ref().map(|rx|rx.as_ref().and_then(|r|*r.borrow()));
+    let (anchor,reserved)=shield.plan(Instant::now(),legs,self.schedule.scores(legs),samples,hint,self.schedule.next_id());
+    self.schedule.anchor(anchor);
+    diverse &= !reserved;
+ } else if let Some((leg,t))=self.initial {
  if t.elapsed()>Duration::from_secs(2){self.initial=None}
  else if legs.iter().all(|l| !l.down && !l.congested){
  self.schedule.seed(leg);
  self.initial=None;
  }
  }
- let diverse=self.diversity.eligible([self.paths[0].as_ref(),self.paths[1].as_ref()]);
  let out=self.schedule.schedule(payload,legs,diverse,self.low_data)?;
  let other=1-out.primary;
  let send=|i:usize,data| self.paths[i].as_ref().is_some_and(|c|c.send_datagram(data).is_ok());
- if !send(out.primary,out.packet.clone()){return Ok(send(other,out.packet))}
+ let sent=if send(out.primary,out.packet.clone()){out.primary}else{
+    if let Some(shield)=&mut self.shield {shield.invalidate(out.primary,Instant::now());}
+    if !send(other,out.packet){return Ok(false)}
+    other
+ };
+ if let Some(shield)=&mut self.shield {
+    shield.state.sent[sent]=shield.state.sent[sent].saturating_add(1);
+ }
+ if sent!=out.primary {return Ok(true)}
  if let Some(extra)=out.repair{send(other,extra);}
  Ok(true)
  }
@@ -295,14 +327,14 @@ impl Drop for Adaptive {
  for path in self.paths.iter().flatten(){path.close(0u8.into(),b"end")}
  }
 }
-async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget,policy:Option<(Policy,bool)>)->Option<bool>{
+async fn listen(tx:&mpsc::Sender<Event>,index:usize,epoch:u64,(ep,c):Link,budget:&mut Budget,policy:Option<(Policy,Option<&Binding>)>)->Option<bool>{
  let (report,mut load)=tokio::sync::watch::channel(None);
  let feedback=async {
-    if let Some((profile,_))=policy {let _=feedback::request(&c,profile,report).await;}
+    if let Some((profile,binding))=policy {let _=feedback::request(&c,profile,report,binding).await;}
     else {std::future::pending::<()>().await;}
  };
  tokio::pin!(feedback);
- if matches!(policy,Some((_,true))) {
+ if matches!(policy,Some((_,Some(_)))) {
     // The first sample follows the server's successful grant-wide policy check.
     tokio::select! {
         _=&mut feedback=>return Some(false),

@@ -4,7 +4,8 @@ use crate::tunnel::{MAX_PACKET, Result};
 use crate::grant::Kind;
 use crate::order::{self,Playout};
 use crate::{feedback::{self, Policy},health::History};
-use std::sync::{OnceLock,atomic::{AtomicU8,Ordering}};
+use std::sync::{OnceLock,atomic::{AtomicBool,AtomicU8,AtomicU64,Ordering}};
+use ring::rand::{SecureRandom,SystemRandom};
 use crate::ingress::{Budget, DATA_SLOTS, Queued};
 use bytes::{BufMut, Bytes, BytesMut};
 use quinn::Connection;
@@ -85,7 +86,8 @@ impl Members {
 
 #[derive(Clone)]
 pub struct Egress {
-    tx: mpsc::Sender<(Connection, Queued)>,
+    tx: mpsc::Sender<(Connection, Queued, Arc<AtomicU64>)>,
+    mapping: [u8;16],
     legs: Arc<Semaphore>,
     members: Option<Members>,
     policy: Option<Arc<OnceLock<Policy>>>,
@@ -104,6 +106,9 @@ impl Egress {
         })
         .await?;
         socket.connect(game).await?;
+        // A new game socket, even for the same grant, is a different mapping.
+        let mut mapping=[0;16];
+        SystemRandom::new().fill(&mut mapping).map_err(|_|"mapping identity unavailable")?;
         let (tx, rx) = mpsc::channel(DATA_SLOTS);
         let members=matches!(kind,Kind::ExitActive | Kind::ExitPassive).then(Members::default);
         let registered=members.clone();
@@ -114,7 +119,7 @@ impl Egress {
                 eprintln!("egress stopped");
             }
         });
-        Ok(Self {tx, legs: Arc::new(Semaphore::new(2)), members, policy})
+        Ok(Self {tx, mapping, legs: Arc::new(Semaphore::new(2)), members, policy})
     }
 
     pub async fn join(&self, path: &Connection) -> Result<()> {
@@ -128,13 +133,19 @@ impl Egress {
         let membership=self.members.as_ref().map(|m|m.register(path)).transpose()?;
         if membership.is_some() { crate::tunnel::ready(path).await?; }
         let peak=AtomicU8::new(0);
+        let receipt=Arc::new(AtomicU64::new(0));
+        let warm=AtomicBool::new(false);
         let receive=async {
         loop {
             // A warm standby sends no gameplay. QUIC liveness and signed grant
             // expiry still bound the session even when the game is silent.
             let packet = if membership.is_some() { path.read_datagram().await? }
-                else { timeout(Duration::from_secs(30), path.read_datagram()).await?? };
-            budget.offer(&self.tx, packet, |frame| (path.clone(), frame)).await?;
+                else { match timeout(Duration::from_secs(30), path.read_datagram()).await {
+                    Ok(packet)=>packet?,
+                    Err(_) if warm.swap(false,Ordering::Relaxed)=>continue,
+                    Err(e)=>return Err(e.into()),
+                }};
+            budget.offer(&self.tx, packet, |frame| (path.clone(), frame,receipt.clone())).await?;
             if self.policy.is_some() {
                 let shared=100*(DATA_SLOTS-self.tx.capacity())/DATA_SLOTS;
                 peak.fetch_max(budget.load().max(shared as u8),Ordering::Relaxed);
@@ -145,7 +156,7 @@ impl Egress {
         if let Some(policy)=&self.policy {
             tokio::select! {
                 result=&mut receive=>return result,
-                _=feedback::respond(path,policy,&peak)=>{}
+                _=feedback::respond(path,policy,&peak,&self.mapping,&receipt,&warm)=>warm.store(false,Ordering::Relaxed),
             }
         }
         receive.await
@@ -154,7 +165,7 @@ impl Egress {
 
 async fn forward(
     socket: UdpSocket,
-    mut rx: mpsc::Receiver<(Connection, Queued)>,
+    mut rx: mpsc::Receiver<(Connection, Queued, Arc<AtomicU64>)>,
     kind: Kind,
     members: Option<Members>,
     policy: Option<Arc<OnceLock<Policy>>>,
@@ -178,7 +189,7 @@ async fn forward(
         tokio::select! {
             _=order::wait(due)=>continue,
             msg=rx.recv()=>{
-                let Some((path,frame))=msg else{return Ok(())};
+                let Some((path,frame,receipt))=msg else{return Ok(())};
                 if path.close_reason().is_some(){continue}
                 let packet=frame.packet;
                 let now=std::time::Instant::now();
@@ -188,6 +199,11 @@ async fn forward(
                     paths.push(path.clone());
                 }
                 let ready=if adaptive {
+                    // Report per-leg ingress, never game delivery. Zero means no original yet.
+                    let id=u64::from_be_bytes(packet[..8].try_into().unwrap());
+                    if id < 1<<63 && packet.len()<=crate::fec::LIMIT+8 {
+                        receipt.fetch_max(id+1,Ordering::Relaxed);
+                    }
                     playout.adaptive(&mut decoder,packet,frame.admitted,now)
                 }else{
                     let old=window.high;

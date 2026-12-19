@@ -101,6 +101,39 @@ pub struct Selector {
 }
 
 impl Selector {
+    // Both the end-to-end route selector and same-mapping ingress trials
+    // require three distinct measurements. Times are monotonic seconds.
+    pub(crate) fn challenge(&mut self, now:u64, old:Path, path:Path, at:u64, score:u64, cost:u64)->bool {
+        if path == old
+            || cost.saturating_add(score.div_ceil(10).max(3000)) >= score
+            || self.switched.is_some_and(|t| now.saturating_sub(t) < 15)
+        {
+            self.pending = None;
+            return false;
+        }
+        let wins = match self.pending {
+            Some((from, to, n, last))
+                if from == old && to == path && at >= last && at - last <= 10 =>
+            {
+                n + u8::from(at > last)
+            }
+            _ => 1,
+        };
+        if wins < 3 {
+            self.pending = Some((old, path, wins, at));
+            return false;
+        }
+        self.pending = None;
+        true
+    }
+
+    pub(crate) fn settle(&mut self,now:u64){
+        self.pending=None;
+        self.switched=Some(now);
+    }
+
+    pub(crate) fn clear_pending(&mut self){ self.pending=None; }
+
     pub fn choose(
         &mut self,
         now: u64,
@@ -149,29 +182,10 @@ impl Selector {
                 path
             });
         };
-        if let Some(score) = active {
-            if path == old
-                || cost + score.div_ceil(10).max(3000) >= score
-                || self.switched.is_some_and(|t| now.saturating_sub(t) < 15)
-            {
-                self.pending = None;
-                return Decision::Hold(old);
-            }
-            let wins = match self.pending {
-                Some((from, to, n, last))
-                    if from == old && to == path && at >= last && at - last <= 10 =>
-                {
-                    n + u8::from(at > last)
-                }
-                _ => 1,
-            };
-            if wins < 3 {
-                self.pending = Some((old, path, wins, at));
-                return Decision::Hold(old);
-            }
+        if let Some(score) = active && !self.challenge(now,old,path,at,score,cost) {
+            return Decision::Hold(old);
         }
-        self.pending = None;
-        self.switched = Some(now);
+        self.settle(now);
         Decision::Use(path)
     }
 }

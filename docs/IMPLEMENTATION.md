@@ -102,7 +102,7 @@ Each ID inherits the corresponding row, the explicit dependencies in [ROADMAP](.
 
 ### M04 · Adaptive game profiles
 
-Select a mode before boosting a signed two-leg route. Single-leg grants retain their existing behavior. The two high-level choices of path topology and adaptive optimization are independent. In RX2 the low two bits select the existing traffic class. The upper six encode the profile index below. Values 24–255 are invalid. The first accepted policy binds the grant across reconnections. A policy change requires a fresh grant. Explicit clients wait for a valid sample before admission, then continue if feedback goes stale. Legacy automatic and economy clients retain optional feedback.
+Select a mode before boosting a signed two-leg route. Single-leg grants retain their existing behavior. The two high-level choices of path topology and adaptive optimization are independent. In RX2 and RX3 the low two bits select the existing traffic class. The upper six encode the profile index below. Values 24–255 are invalid. The first accepted policy binds the grant across reconnections. A policy change requires a fresh grant. Explicit clients wait for a valid sample before admission, then continue if feedback goes stale. Legacy automatic and economy clients retain optional feedback.
 
 | Index | Mode | Maximum extra bytes per 100 original bytes | Scheduling |
 |---|---|---:|---|
@@ -114,3 +114,11 @@ Select a mode before boosting a signed two-leg route. Single-leg grants retain t
 | 5 | Balanced | 15 | Share by cost with a smaller adaptive repair budget |
 
 Each direction separately charges every scheduled duplicate and parity frame, including headers and XOR length, against framed original bytes from the same scheduler. Credit is limited to one maximum frame. Traffic class and pressure can only reduce the allowance. These are application scheduling limits. They exclude transport headers, retransmissions, probes and control traffic. Original gameplay is never rate-limited by the repair budget. No ISP performance guarantee follows from the emulated comparisons.
+
+### S01 · MatchShield
+
+The Windows adaptive bridge uses Adaptive::optimized for the signed gameplay route. Both workers prewarm independently. RX3 runs inside the existing authenticated adaptive QUIC stream. The relay sends a random 16-byte identifier scoped to the connected game socket after accepting the four-byte policy header. Each question mark then returns one load byte and an eight-byte big-endian high-water mark for originals admitted from that leg (sequence plus one, initially zero). This is an ingress receipt only. No game probes, addresses or tokens are logged. A different socket cannot join, even with identical credentials and policy. A new protected session requires a fresh handshake. Legacy RX2 keeps its original one-byte sample and has no mapping protection. Explicit clients require RX3 and never silently downgrade.
+
+The first approved gameplay input locks the primary until the session ends or the path fails. During active play a challenger must beat the current weighted score by more than 10% and 3 ms equivalent across three distinct fresh measurement seconds. Healthy striping and repairs within the pinned mapping retain the selected profile. Primary changes use one original on the warm challenger, then retain the incumbent while waiting. The next send checks for a receipt within two seconds. A failed trial, missing receipt at the deadline, lost advantage or candidate replacement restores the prior selection. A 15-second cooldown follows settlement. Closed or pressure-limited paths may fail over immediately. Neither leg can authorize a different egress. Simultaneous loss stops dispatch until an admitted path returns.
+
+The protection boundary is one signed adaptive gameplay session. Session teardown, revocation and expiry take precedence. No guarantee of NAT persistence or migration after egress loss. S02–S04 cover extended continuity, egress loss and renewal separately.

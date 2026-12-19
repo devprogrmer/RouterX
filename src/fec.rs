@@ -180,7 +180,7 @@ pub struct Leg {
     pub down: bool,
 }
 impl Leg {
-    fn restricted(self) -> bool {
+    pub(crate) fn restricted(self) -> bool {
         self.congested || self.relay_load >= 95 || self.available_kbps.is_some_and(|v| v < 128)
     }
 
@@ -218,6 +218,7 @@ pub struct Dispatch {
 
 #[derive(Default)]
 pub struct Scheduler {
+    anchor: Option<usize>,
     mode: Optimization,
     group: Group,
     next: u64,
@@ -229,6 +230,14 @@ pub struct Scheduler {
     group_loss: u32,
 }
 impl Scheduler {
+    pub(crate) fn anchor(&mut self, leg:usize){ self.anchor=Some(leg); }
+
+    pub(crate) fn scores(&self, legs:[Leg;2])->[u64;2] {
+        legs.map(|p|p.cost(self.class,self.mode)*1000)
+    }
+
+    pub(crate) fn next_id(&self)->u64 { self.next }
+
     pub fn new(mode: Optimization, class: Traffic) -> Self {
         Self { mode, class, ..Self::default() }
     }
@@ -272,7 +281,7 @@ impl Scheduler {
         // distribute originals by inverse cost, carrying fractional packet debt.
         if !split || seeded || cost[0].max(cost[1]) > cost[0].min(cost[1])*4 {
             self.balance = 0;
-            return best;
+            return self.anchor.unwrap_or(best);
         }
         self.balance += ((1000 * cost[1]) / (cost[0]+cost[1])) as i32;
         if self.balance >= 500 {
