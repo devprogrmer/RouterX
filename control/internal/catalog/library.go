@@ -15,8 +15,11 @@ import (
 // revision and an empty Builds array. Reintroduction must advance that floor.
 type Library struct {
     Titles []Title
+    Markets []Market `json:",omitempty"`
     PreviousSHA256 string `json:",omitempty"`
 }
+
+type Market struct { ID, Name string }
 
 type Title struct {
     Game, Name string
@@ -32,6 +35,7 @@ type Build struct {
     Identity
     Role string
     Regions []string
+    ReviewSHA256 string
 }
 
 type Match struct {
@@ -50,23 +54,31 @@ func pin(s string) bool {
     return err==nil && [32]byte(b)!=[32]byte{}
 }
 
+func displayName(s string)bool{
+    return len(s)>0 && len(s)<=128 && strings.TrimSpace(s)==s && strings.IndexFunc(s,func(r rune)bool{return !unicode.IsPrint(r)})<0
+}
+
 func validLibrary(p Catalog) bool {
     l:=p.Library
     if l==nil{return true}
-    if len(l.Titles)==0 || len(l.Titles)>1024 || (l.PreviousSHA256!="" && !pin(l.PreviousSHA256)){return false}
+    if len(l.Titles)==0 || (l.PreviousSHA256!="" && !pin(l.PreviousSHA256)){return false}
+    markets:=map[string]bool{}
+    for _,m:=range l.Markets{
+        if !ident.MatchString(m.ID) || markets[m.ID] || !displayName(m.Name){return false}
+        markets[m.ID]=true
+    }
     type binding struct{ game,region,app string }
     apps:=map[string]bool{}
     games:=map[string]bool{}
     required:=map[binding]bool{}
     for _,t:=range l.Titles{
         if !ident.MatchString(t.Game) || games[t.Game] || t.Revision==0 || t.Revision>p.Version ||
-            t.Builds==nil || len(t.Builds)>128 || len(t.Name)==0 || len(t.Name)>128 || strings.TrimSpace(t.Name)!=t.Name ||
-            strings.IndexFunc(t.Name,func(r rune)bool{return !unicode.IsPrint(r)})>=0{return false}
+            t.Builds==nil || !displayName(t.Name){return false}
         games[t.Game]=true
         playable:=false
         for _,b:=range t.Builds{
             if !pin(b.Application) || apps[b.Application] || !pin(b.Publisher) || !buildVersion.MatchString(b.Version) ||
-                len(b.Regions)==0 || len(b.Regions)>64{return false}
+                len(b.Regions)==0 || !pin(b.ReviewSHA256){return false}
             apps[b.Application]=true
             switch b.Platform{
             case "windows":
@@ -77,7 +89,7 @@ func validLibrary(p Catalog) bool {
             }
             if b.Role!="game" && b.Role!="launcher" && b.Role!="helper"{return false}
             for i,region:=range b.Regions{
-                if !ident.MatchString(region) || (i>0 && region<=b.Regions[i-1]){return false}
+                if !ident.MatchString(region) || (len(markets)>0 && !markets[region]) || (i>0 && region<=b.Regions[i-1]){return false}
                 if b.Role=="game"{
                     required[binding{t.Game,region,b.Application}]=true
                     playable=true
@@ -104,6 +116,7 @@ func Successor(old Catalog,raw []byte,next Catalog)bool{
     sum:=Fingerprint(raw)
     if next.Version!=old.Version+1 || next.Library.PreviousSHA256!=hex.EncodeToString(sum[:]){return false}
     if old.Library==nil{return true}
+    if len(old.Library.Markets)>0 && len(next.Library.Markets)==0{return false}
     titles:=map[string]Title{}
     // The same artifact cannot silently change its signer, platform, title
     // or role. Region-only corrections are allowed at a higher revision.

@@ -27,6 +27,7 @@ type SignInput struct {
 	Expires int64
 	Rules []RuleInput
     Titles []Title `json:",omitempty"`
+    Markets []Market `json:",omitempty"`
 	PreviousSHA256 string `json:",omitempty"`
 }
 
@@ -48,7 +49,8 @@ func SignRequest(raw []byte, key ed25519.PrivateKey, previous []byte, now time.T
 	} else if input.PreviousSHA256!="" {return nil,Denied}
 
 	p:=Catalog{Version:input.Version,Expires:input.Expires,Rules:make([]Rule,0,len(input.Rules))}
-	if input.Titles!=nil {p.Library=&Library{Titles:input.Titles,PreviousSHA256:input.PreviousSHA256}}
+	if input.Titles==nil && input.Markets!=nil{return nil,Denied}
+    if input.Titles!=nil {p.Library=&Library{Titles:input.Titles,Markets:input.Markets,PreviousSHA256:input.PreviousSHA256}}
     if !Successor(prior,previous,p){return nil,Denied}
     for _,r:=range input.Rules{
 		app,e:=hex.DecodeString(r.Application)

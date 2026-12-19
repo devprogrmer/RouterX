@@ -25,8 +25,8 @@ func TestSignedLibrary(t *testing.T){
         return SignInput{Version:8,Expires:200,Rules:[]RuleInput{
             rule("arena","eu",game.Application),rule("arena","me",game.Application),rule("race","ap",mobile.Application),
         },Titles:[]Title{
-            {"arena","Arena",1,[]Build{{game,"game",[]string{"eu","me"}},{launcher,"launcher",[]string{"eu"}},{helper,"helper",[]string{"me"}}}},
-            {"race","مسابقه",3,[]Build{{mobile,"game",[]string{"ap"}}}},
+            {"arena","Arena",1,[]Build{{game,"game",[]string{"eu","me"},digest("review game")},{launcher,"launcher",[]string{"eu"},digest("review launcher")},{helper,"helper",[]string{"me"},digest("review helper")}}},
+            {"race","مسابقه",3,[]Build{{mobile,"game",[]string{"ap"},digest("review mobile")}}},
         }}
     }
     sign:=func(p SignInput,previous []byte)([]byte,error){
@@ -76,6 +76,7 @@ func TestSignedLibrary(t *testing.T){
     if _,e:=sign(next,raw);e==nil{t.Fatal("same bytes relabeled with another publisher")}
     next.Titles[0].Revision--
     update.Application=digest("new build")
+    update.ReviewSHA256=digest("review replacement")
     next.Rules[0].Application=update.Application
     next.Rules[1].Application=update.Application
     if _,e:=sign(next,raw);e==nil{t.Fatal("changed publisher without title revision")}

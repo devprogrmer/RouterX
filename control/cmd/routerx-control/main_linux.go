@@ -8,6 +8,11 @@ import (
 )
 
 func main() {
+    if len(os.Args)>1 && os.Args[1]=="library" {
+        if len(os.Args)!=5 {log.Fatal("usage: routerx-control library CATALOG PUBLIC_KEY REVISION")}
+        if err:=listLibrary(os.Args[2:],os.Stdout);err!=nil{log.Fatal("no current signed library")}
+        return
+    }
     if len(os.Args)>1 && os.Args[1]=="discover" {
         if len(os.Args)!=6 {log.Fatal("usage: routerx-control discover CATALOG PUBLIC_KEY REVISION REGION < VERIFIED_IDENTITY")}
         if err:=discover(os.Args[2:],os.Stdin,os.Stdout);err!=nil{log.Fatal("no approved build match")}
@@ -19,7 +24,7 @@ func main() {
         return
     }
     if len(os.Args)>1 && os.Args[1]=="catalog" {
-		if len(os.Args)!=6 { log.Fatal("usage: routerx-control catalog REQUEST PUBLIC_KEY NEW_CATALOG --initial|PREVIOUS_CATALOG < SIGNING_SEED") }
+		if len(os.Args)!=6 && len(os.Args)!=7 { log.Fatal("usage: routerx-control catalog REQUEST PUBLIC_KEY NEW_CATALOG --initial|PREVIOUS_CATALOG [REVIEW_DIR] < SIGNING_SEED") }
 		if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],"catalog");err!=nil{log.Fatal(err)}
 		return
 	}

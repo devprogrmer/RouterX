@@ -24,7 +24,12 @@ func signFile(input, pin, output string, history []string, command string) error
 	if e!=nil || st.Mode()&os.ModeCharDevice!=0{return fail}
 	raw,e:=readBounded(input,1<<20)
 	if e!=nil{return fail}
-	pub,e:=readBounded(pin,ed25519.PublicKeySize)
+	if games {
+        if len(history)<1 || len(history)>2{return fail}
+        if checkReviews(raw,history[1:],time.Now())!=nil{return fail}
+        history=history[:1]
+    }
+    pub,e:=readBounded(pin,ed25519.PublicKeySize)
 	if e!=nil||len(pub)!=ed25519.PublicKeySize{return fail}
 	seed,e:=io.ReadAll(io.LimitReader(os.Stdin,ed25519.SeedSize+1))
 	defer clear(seed)

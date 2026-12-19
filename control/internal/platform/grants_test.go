@@ -546,7 +546,8 @@ func TestNativeAdmission(t *testing.T){
  appHex:=hex.EncodeToString(application[:])
  publisher:=catalog.Fingerprint([]byte("fixture publisher"))
  previousHash:=catalog.Fingerprint(lastLegacy)
- build:=catalog.Build{Identity:catalog.Identity{Platform:"windows",Image:"match.exe",Version:"1.0",Publisher:hex.EncodeToString(publisher[:]),Application:appHex},Role:"game",Regions:[]string{"ci"}}
+ reviewPin:=catalog.Fingerprint([]byte("fixture evidence"))
+ build:=catalog.Build{ReviewSHA256:hex.EncodeToString(reviewPin[:]),Identity:catalog.Identity{Platform:"windows",Image:"match.exe",Version:"1.0",Publisher:hex.EncodeToString(publisher[:]),Application:appHex},Role:"game",Regions:[]string{"ci"}}
  input:=catalog.SignInput{Version:7,Expires:until,PreviousSHA256:hex.EncodeToString(previousHash[:]),
   Titles:[]catalog.Title{{Game:"match",Name:"Match",Revision:1,Builds:[]catalog.Build{build}}},
   Rules:[]catalog.RuleInput{{Game:"match",Region:"ci",Application:appHex,Category:"gameplay",Transport:"udp",Target:replacement.Target}}}

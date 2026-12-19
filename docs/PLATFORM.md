@@ -179,7 +179,7 @@ The authenticated player action `POST /v1/phone-setup` accepts the enrolled devi
 
 Keep the full catalog, root pin and review records on the trusted operator side.
 Use the existing offline catalog command with canonical compact JSON. Insert
-`Titles` after `Rules` and before `PreviousSHA256`. Each title carries `Game`,
+`Titles` after `Rules` and optional `Markets` before `PreviousSHA256`. Each title carries `Game`,
 `Name`, `Revision` and `Builds` in that order. Use the same game ID in the rules.
 Revision starts positive and cannot exceed the catalog version. Increment it on
 any title change. Keep retired IDs with an empty Builds array and remove their rules.
@@ -197,6 +197,7 @@ in order. Use UTF-8 and the canonical encoding of Go encoding/json.
 - Role is game, launcher or helper. Regions is a sorted unique list of region IDs.
   Each game build requires gameplay rules for every listed region. Launcher
   and helper entries are discovery only. Ambiguous shared artifact hashes fail.
+- ReviewSHA256 is the lowercase digest of the private build review file described below.
 
 Use the current signed file as the predecessor. Preview and publish through
 the existing admin workflow. After adoption every revision must retain the
@@ -222,3 +223,42 @@ The script checks Windows signature status and measures the file without launchi
 that Windows catalog signing takes precedence when both signatures exist. Review
 the selected certificate separately against the approved vendor. An arbitrary
 trusted executable does not become an approved game. Do not publish observations.
+
+### Registry workflow
+
+[Priority data](../control/registry/priorities.json) is an unsigned onboarding
+template. Version 1 intentionally expires at zero. Empty build lists grant no
+access. The ten named titles and five markets are priorities, not coverage claims.
+Add markets as ID and Name pairs. The data defines available IDs. When the
+directory is present every build region must be listed. Keep the directory
+on subsequent releases. No code change is needed for additional titles or
+markets within the existing catalog byte and rule budgets.
+
+1. Work privately from the current signed catalog. For a new authority only,
+   start from the template. Never replace a live library with the template.
+2. Obtain the exact build from a trusted vendor source. Verify the signature,
+   publisher identity, version, launcher and helper roles and allowed regional
+   endpoints separately. Check vendor compatibility and record evidence.
+   If a check is unavailable leave the build out. Treat a new publisher as
+   a fresh review. An unchanged artifact cannot be reassigned to another
+   publisher in a successor.
+3. Save a private compact JSON record in this exact field order.
+   `Game, Platform, Image, Version, Publisher, Application, Role, Regions,
+   VerifiedAt, ValidUntil, SourceVerified, PublisherVerified,
+   CompatibilityReviewed, EvidenceSHA256`. Use Unix seconds, three true
+   booleans and the SHA-256 digest of the retained evidence. Set ValidUntil
+   no earlier than catalog expiry. Hash the exact record bytes including
+   any trailing newline. Name it `<ReviewSHA256>.json` in the protected
+   review directory. Keep evidence and records out of Git and logs.
+4. Insert reviewed builds and their exact regional gameplay rules. Advance
+   affected title revisions and the catalog version, choose an expiry and
+   supply the previous signed file digest. With the signing seed on protected
+   standard input run `routerx-control catalog REQUEST PUBLIC_KEY NEW_CATALOG
+   PREVIOUS_CATALOG REVIEW_DIR`. For bootstrap use `--initial` in place of
+   PREVIOUS_CATALOG. The CLI requires a matching file for each build. It
+   checks the attestations and digest. Human review of the underlying evidence
+   remains required. Do not treat a digest or a valid signature as vendor approval.
+5. Inspect `routerx-control library CATALOG PUBLIC_KEY REVISION` before admin
+   preview and after publication. Only PlayableRegions denotes game coverage.
+   Empty lists are unavailable. The signed catalog stored in rx_catalog is
+   authoritative. The projection deliberately omits pins and targets.
