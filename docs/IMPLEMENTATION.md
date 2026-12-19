@@ -131,4 +131,4 @@ The hosted IPv4 fixture places a separate forwarding and source NAT gateway on e
 
 ### S03 · Loss of the egress
 
-The [mapping loss contract](PROTOCOL.md#matchshield-loss-of-the-game-mapping) limits simultaneous path recovery for protected gameplay. The deadline lives on the flow so polling another socket cannot restart the timer. The Windows adaptive bridge propagates a terminal error out of its pump and drops its local listener and gate. For a single mobility connection, observe QUIC closure and discard the stream or datagram flow. A fresh game session requires explicit admission.
+The [mapping loss contract](PROTOCOL.md) limits simultaneous path recovery for protected gameplay. The deadline lives on the flow so polling another socket cannot restart the timer. The Windows adaptive bridge propagates a terminal error out of its pump and drops its local listener and gate. For a single mobility connection, observe QUIC closure and discard the stream or datagram flow. A fresh game session requires explicit admission.

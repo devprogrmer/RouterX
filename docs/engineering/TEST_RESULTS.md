@@ -412,3 +412,5 @@ In tests/forwarding/egress_loss.rs both retired paths rejoined the same live rel
 This evidence covers shared Rust mobility and protected adaptive gameplay in hosted Linux IPv4 namespaces. It establishes no transparent egress migration, paired or legacy mapping guarantee, physical device behavior or ISP timing. No local build or test. Offline extraction retried with two pending SQL sources due to missing tree_sitter_sql. Inspected both migrations, src/lib.rs and the transport callers directly.
 
 Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.
+
+Register 50431489266 at a2a360f rejected the section anchor in the S03 protocol link. Linked directly to PROTOCOL.md without changing the contract check or the tested source.

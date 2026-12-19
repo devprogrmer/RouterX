@@ -9,3 +9,5 @@ The 12-second recovery window starts after observing zero admitted paths. The or
 Start S04 after reviewing the acceptance register and renewing the skill plan. Inventory current grant renewal, consent withdrawal and lease recovery by client and eligible flow. Test stale, revoked and overlapping assignments.
 
 Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Follow AGENTS.md for single-agent work and hosted-only tests.
+
+Register 50431489266 at a2a360f rejected the section anchor in the S03 protocol link. Linked directly to PROTOCOL.md without changing the contract check or the tested source. Check the latest register run before S04.
