@@ -107,10 +107,12 @@ async fn discovery(window: tauri::WebviewWindow) -> Discovery {
 }
 
 #[tauri::command]
-async fn boost(enable:bool,profile:u8)->bool{
+async fn boost(enable:bool,profile:u8,compare:Option<bool>)->bool{
  STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
+    if profile>5{return None}
+    let profile=if enable && compare==Some(true){profile+16}else{profile};
     let exe=std::env::current_exe().ok()?;
     control_client::request(exe.parent()?,enable,profile)?.then_some(())
  }).await.ok().flatten().is_some()
@@ -157,6 +159,25 @@ fn rejects_stale_format_and_duplicate_slots(){
     }
 }
 
+#[tauri::command]
+async fn comparison()->Option<[i64;5]>{
+    tauri::async_runtime::spawn_blocking(||{
+        if snapshot()!=Some(Discovery::Ready){return None}
+        let exe=std::env::current_exe().ok()?;
+        let file=std::fs::File::open(exe.parent()?.join("state/comparison")).ok()?;
+        if file.metadata().ok()?.modified().ok()?.elapsed().ok()?.as_secs()>=10{return None}
+        let mut raw=String::new();
+        file.take(81).read_to_string(&mut raw).ok()?;
+        if raw.len()>80 || !raw.ends_with('\n'){return None}
+        let values:[i64;5]=raw.split_whitespace().map(str::parse).collect::<Result<Vec<_>,_>>().ok()?.try_into().ok()?;
+        let [choice,d,r,a,p]=values;
+        if !(0..=2).contains(&choice) || !(1..=1_000_000).contains(&p)
+            || [d,r,a].iter().any(|v|*v!= -1 && !(1..=250_000).contains(v))
+            || (choice>0 && (d<0 || values[choice as usize+1]<0)){return None}
+        Some(values)
+    }).await.ok().flatten()
+}
+
 fn main() {
     if let Some(action)=std::env::args().nth(1)
         && matches!(action.as_str(),"--register-service"|"--pause-service"|"--remove-service"){
@@ -184,7 +205,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready,metrics])
+        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready,metrics,comparison])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }

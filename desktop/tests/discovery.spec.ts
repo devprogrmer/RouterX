@@ -123,6 +123,36 @@ test('session report separates recovery gaps, computes percentiles and clears lo
  await expect(content).toHaveCount(0)
 })
 
+test('direct comparison is optional and separate from relay RTT',async({page})=>{
+ await page.addInitScript(()=>{
+   let state='available'
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean,compare:boolean})=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return state
+     if(cmd==='metrics')return [[0,42300,2200,25]]
+     if(cmd==='comparison')return [0,20200,30200,-1,34000]
+     if(cmd==='boost' && args){
+       if(args.enable&&!args.compare)return false
+       state=args.enable?'ready':'available'
+       return true
+     }
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ await page.getByText('English').click()
+ const toggle=page.getByRole('checkbox',{name:/Compare with direct/})
+ await expect(toggle).not.toBeChecked()
+ await toggle.check()
+ await page.getByRole('button',{name:'Boost game'}).click()
+ await expect(page.getByText('Next match · Direct')).toBeVisible()
+ for(const label of ['Relay RTT','42.3 ms','Direct game RTT','20.2 ms','Routed game RTT','30.2 ms','Session response','34.0 ms'])
+   await expect(page.getByText(label,{exact:true}).first()).toBeVisible()
+ await page.getByRole('button',{name:'Disconnect'}).click()
+ await expect(page.getByText('Next match · Direct')).toHaveCount(0)
+ await expect(toggle).not.toBeChecked()
+})
+
 test('a metrics outage does not report a path failure and pinned observations expire',async({page})=>{
  await page.clock.install()
  await page.addInitScript(()=>{

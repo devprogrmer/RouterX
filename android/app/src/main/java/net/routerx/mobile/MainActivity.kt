@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
             var light by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("light",false)) }
             var slow by rememberSaveable { mutableStateOf(displayPrefs().getBoolean("slow",false)) }
             var details by rememberSaveable { mutableStateOf(false) }
+            var compare by remember { mutableStateOf(false) }
             var approval by remember { mutableStateOf<Pair<String,Boolean>?>(null) }
             val game = approval?.first
             val paired = approval?.second == true
@@ -90,7 +91,8 @@ class MainActivity : ComponentActivity() {
                 syncing=false
             }
             fun connect() {
-                startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START))
+                startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START).putExtra("compare",compare))
+                compare=false
             }
             val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
                 if (it.resultCode == Activity.RESULT_OK) connect()
@@ -192,6 +194,25 @@ class MainActivity : ComponentActivity() {
                             }
                             RouteCard(phase,game,fa)
                             Measurements(fa)
+                            if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
+                                TextButton(onClick={compare=!compare}) {
+                                    Text(if(compare) tr("لغو مقایسه با اتصال مستقیم","Cancel direct comparison")
+                                         else tr("مقایسه با اتصال مستقیم در صورت پشتیبانی","Compare with direct if supported"))
+                                }
+                            }
+                            if (running) Session.comparison?.let { values ->
+                                val choice=when(values[0]){
+                                    1L->tr("رله فعلی","Current relay")
+                                    2L->tr("رله دوم","Alternate relay")
+                                    else->tr("مستقیم","Direct")
+                                }
+                                fun ms(us:Long)=if(us<0) "—" else if(us<1000) "<1 ms" else "${us/1000} ms"
+                                Text(tr("پیشنهاد برای بازی بعدی","Next match")+" · "+choice)
+                                Text(tr("رفت‌وبرگشت مستقیم بازی","Direct game RTT")+" "+ms(values[1])+
+                                    " · "+tr("از طریق رله","Routed game RTT")+" "+ms(values[2]))
+                                if(values[3]>=0) Text(tr("رله دوم","Alternate RTT")+" "+ms(values[3]))
+                                Text(tr("پاسخ بازی","Session response")+" "+ms(values[4]))
+                            }
                             val unconfigured = !running && !syncing && game == null &&
                                 !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
                             if (unconfigured) Button(onClick={ pairing=true },

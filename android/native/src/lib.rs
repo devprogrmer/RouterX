@@ -297,6 +297,19 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     // saver mode the other slots use the bounded per-flow handshake below.
     let mut paths: Paths = [Some(conn), None, None, None];
     let saver = env.call_method(svc, "dataSaver", "()Z", &[])?.z()?;
+    let compare = !saver && env.call_method(svc, "compareGame", "()Z", &[])?.z()?;
+    let mut discovery = if compare {
+        let scope = ring::digest::digest(&ring::digest::SHA256, checked.as_bytes());
+        routerx_core::routing::probe::Plan::discover(
+            &dir,
+            scope.as_ref().try_into()?,
+            destinations[0].0,
+            relay,
+            fields[5],
+        )
+    } else {
+        None
+    };
     let warm = if saver { count } else { SLOTS };
     if warm > 1 {
         runtime.block_on(async {
@@ -338,6 +351,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut interval=Duration::from_secs(1);
         let mut previous:Option<[u64;4]>=None;
         let mut last_rebind=None;
+        let mut passive=routerx_core::routing::probe::Passive::default();
+        let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
         loop {
             tokio::select!{
                 _=tick.tick()=>{
@@ -366,6 +381,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                             if env.call_method(svc,"protect","(I)Z",&[JValue::Int(next.as_raw_fd())])?.z()?
                                && next.set_nonblocking(true).is_ok() && endpoint.rebind(next).is_ok() {
                                 env.call_method(svc,"rebound","()V",&[])?;
+                                discovery=None;
+                                survey=tokio::task::JoinSet::new();
                                 seen=false;
                                 previous=None;
                                 published=None;
@@ -426,6 +443,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     last_game[slot]=now;
                     if let Some(path)=&paths[slot]{
                         path.send_datagram(data.to_vec().into())?;
+                        if slot==0 && discovery.is_some(){passive.sent()}
                         sent[slot%count]+=1;
                     }else if new{
                         let relay=destinations[slot%count].1;
@@ -463,6 +481,12 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         if paths.iter().all(Option::is_none) && opening.is_empty(){return Err("relay unavailable".into())}
                     }
                 }
+                Some(result)=survey.join_next(),if !survey.is_empty()=>{
+                    if let Ok(values)=result{
+                        if lifetime.expired(expires) || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
+                        env.call_method(svc,"comparison","(JJJJJ)V",&values.map(JValue::Long))?;
+                    }
+                }
                 (slot,reply)=next_reply(&paths)=>{
                     if lifetime.expired(expires){return Ok(())}
                     let Some(bytes)=reply else {
@@ -474,7 +498,21 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     if bytes.len()>MAX_PACKET{continue}
                     if let Some(ip)=flows[slot].as_ref().and_then(|flow|flow.inbound(&bytes)){
                         match device.get_ref().write(&ip){
-                            Ok(n) if n==ip.len()=>{last_game[slot]=std::time::Instant::now();received[slot%count]+=1;if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}}
+                            Ok(n) if n==ip.len()=>{
+                                last_game[slot]=std::time::Instant::now();
+                                received[slot%count]+=1;
+                                if !seen{env.call_method(svc,"confirmed","()V",&[])?;seen=true;}
+                                if slot==0 && discovery.is_some(){
+                                    if let Some(turn)=passive.response(){
+                                        let bind=if destinations[0].0.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
+                                        if let (Some(plan),Ok(direct))=(discovery.take(),UdpSocket::bind(bind)){
+                                            if env.call_method(svc,"protect","(I)Z",&[JValue::Int(direct.as_raw_fd())])?.z()?{
+                                                survey.spawn(plan.compare(endpoint.clone(),direct,turn));
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             Err(e) if e.kind()==std::io::ErrorKind::WouldBlock=>continue,
                             _=>return Err("tun write".into())
                         }

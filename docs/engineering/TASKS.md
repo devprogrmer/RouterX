@@ -217,3 +217,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 
 - S04 in progress. Exercise Windows signed renewal, managed game workers and mobile release racing renewal. Require revision-specific Transport, Windows and Android evidence. 64 engineering tasks and 8 external gates remain.
 - S04 verified on main at cb293fd. Windows and Android retained live game flows across signed renewal. Releasing the active reservation ended delivery. Stale requests could not affect a fresh admission. 63 engineering tasks and 8 external gates remain. Transport 50487637825, Windows 50487637802 and Android 50487637812.
+
+- R01 in progress. Compare signed UDP echo candidates with the direct game address after consent and passive gameplay. Keep relay RTT independent. Verify the shared decision logic and both native clients with hosted Transport, Windows service, Desktop and Android. Require stale and inconclusive evidence to favor direct. CheckPlan passed for 46 of 455 entries. 63 engineering tasks and 8 external gates remain.

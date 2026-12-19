@@ -4,8 +4,8 @@
   "status": "in_progress",
   "active_task": "R01",
   "branch": "main",
-  "current": "S04 verified on main at cb293fd. Windows and Android retained live game flows across signed renewal. Releasing the active reservation ended delivery. Stale requests could not affect a fresh admission.",
-  "next_action": "R01 is next. Review the roadmap and renew the skill plan before connecting bounded discovery and matched probes to passive quality on both clients. Keep direct routing when gains are inconclusive.",
+  "current": "R01 in progress. Compare signed UDP echo candidates with the direct game address after consent and passive gameplay. Keep relay RTT independent.",
+  "next_action": "Verify the shared decision logic and both native clients with hosted Transport, Windows service, Desktop and Android. Require stale and inconclusive evidence to favor direct.",
   "last_test": "Transport 50487637825, Windows service 50487637802, Android 50487637812, Desktop 50487637766, benchmark 50487637756 and register 50487637765 passed. Source assurance 50487637831 failed under SEC-2 on desktop chrono, glib and proc-macro-error.",
   "blockers": [
     "SEC-2",

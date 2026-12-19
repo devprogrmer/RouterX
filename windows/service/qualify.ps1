@@ -77,7 +77,7 @@ try {
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw "Disconnect action rejected"}
         }
-        $action = if ($mode -eq "adaptive6") {"4"} else {"on"}
+        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
         if ($mode -eq 'disconnect') {

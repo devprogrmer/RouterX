@@ -1,5 +1,15 @@
 # Contracts under development
 
+## Optional UDP game comparison
+
+Only enable this for an approved game endpoint that supports a harmless 20-byte echo request. The player opts in for one boost. Low data mode suppresses probing. No measurement changes an active match, grants a forwarding destination or enables another app. Direct comparison reveals the direct source address to the game. Results stay on the device.
+
+The authority signs ASCII `routerx/echo/1` followed by a 32-byte SHA-256 digest of the installed Windows route body or Android profile body (excluding its signature), then optionally one UTF-8 numeric alternate relay socket address. Append the raw 64-byte Ed25519 signature as `probe.signed` in the same profile directory. The entire file is limited to 256 bytes. Only provision an alternate with the same game binding, certificate trust and TLS name. The primary comes from the authenticated route. Android compares the first gameplay destination only. TCP, adaptive multipath and games without this echo capability receive no synthetic packets.
+
+After three single-outstanding gameplay exchanges on the first flow, measure one batch on independent sockets. Passive response time includes game processing and is not QUIC RTT. Each of eight rounds sends ASCII `RXG1` and 16 random bytes per path to the same signed game directly and over authenticated relay connections. Require exact replies within 250 ms, pause 60 ms between rounds and allow 1.4 seconds for parallel relay setup. No retries. Probe traffic is excluded from gameplay counters and no game payloads are retained.
+
+The next-match recommendation defaults to direct. A relay needs all eight matched replies, at least seven paired wins and a cost advantage greater than both 3 ms and 10 percent of direct cost. Cost uses median, a quarter of the maximum excess over median and mean absolute consecutive variation. The current relay cost cannot fall below the passive median. The alternate is advisory only. Clients keep the separate relay RTT, discard the comparison on disconnect and expire the local comparison after ten seconds. These small samples cannot establish ISP-wide gains.
+
 ## Live renewal and withdrawal
 
 The managed relay compares verified deliveries under the same nonempty lease ETag. It preserves the worker only for a later deadline on a live UDP, TCP, TLS, redundant or adaptive assignment. Peer, mode, target, version and optional adaptive weight and policy revision must match. The worker verifies the signature independently. Authoritative withdrawal stops it. A failed pull grants no extra time. Internal transit and exit credentials and the separate native DTLS executable do not use this supervisor protocol.

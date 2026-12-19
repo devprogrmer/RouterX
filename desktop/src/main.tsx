@@ -90,6 +90,8 @@ function App(){
    }
  },[last])
  const [legs,read]=useState<number[][]>([])
+ const [compare,setCompare]=useState(false)
+ const [gameTimes,setGameTimes]=useState<number[]|null>(null)
  const [sending,send]=useState(false)
  const [busy,setBusy]=useState(false)
  const [history,remember]=useState<History>([])
@@ -105,10 +107,12 @@ function App(){
    })
    let next:Status='unknown'
    let snapshot:number[][]=[]
+   let game:number[]|null=null
    try{
      next=await Promise.race([invoke<Exclude<Status,'checking'>>('discovery'),limit])
      if(['dual','ready','single'].includes(next)){
        snapshot=(await Promise.race([invoke<number[][]|null>('metrics'),limit]).catch(()=>null))??[]
+       if(next==='ready')game=await Promise.race([invoke<number[]|null>('comparison'),limit]).catch(()=>null)
      }
    }catch{next='unknown'}finally{window.clearTimeout(timeout)}
    if(current!==request.current)return
@@ -116,6 +120,7 @@ function App(){
    expire(remaining(reading)<=0)
    setStatus(next)
    read(snapshot)
+   setGameTimes(game)
    if(next!=='unknown')remember(records=>observe(records,next,snapshot,reading.wall))
    setLast(reading)
    setBusy(false)
@@ -170,7 +175,8 @@ function App(){
    request.current++
    setBusy(false);send(true);failed(false)
    try{
-     if(!await invoke<boolean>('boost',{enable:!canStop,profile})){failed(true);await refresh();return}
+     if(!await invoke<boolean>('boost',{enable:!canStop,profile,compare})){failed(true);await refresh();return}
+     setCompare(false)
      if(!canStop)allowStop(true)
      await new Promise(resolve=>setTimeout(resolve,1300))
      await refresh()
@@ -199,6 +205,10 @@ function App(){
            {profiles.map((label,id)=><option key={id} value={id}>{label}</option>)}
          </select>
        </label>}
+       {actionable&&!canStop&&profile!==1&&<label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={compare} disabled={sending} onChange={event=>setCompare(event.target.checked)}/>
+        {fa?'مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)':'Compare with direct for this game if supported'}
+       </label>}
        <div className="routeActions">
          {(canStop||actionable)&&<button className="primary" disabled={sending||(busy&&!canStop)} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
          {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
@@ -214,6 +224,13 @@ function App(){
        [fa?'اتلاف بسته‌های QUIC':'QUIC loss',(loss/100).toFixed(2)+'%']].map(([label,number])=>
         <div key={label}><small>{label}</small><bdi dir="ltr">{number}</bdi></div>)}
     </div>)}
+   </section>}
+   {!stale&&status==='ready'&&gameTimes&&<section className="measure" aria-live="polite">
+    <div className="leg">
+     <strong>{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
+     {(fa?['اتصال مستقیم','از طریق رله','رله دوم','پاسخ بازی']:['Direct game RTT','Routed game RTT','Alternate RTT','Session response']).map((label,i)=>
+      i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':(gameTimes[i+1]/1000).toFixed(1)+' ms'}</bdi></div>)}
+    </div>
    </section>}
    <section className="readings grid grid-cols-3">
     <div><Radio/><p>{t.service}</p><strong>{running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed}</strong></div>

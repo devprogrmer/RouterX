@@ -86,7 +86,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let report = root.join("state").join("discovery");
     // A hard process exit bypasses Drop. Clear all volatile state before
     // SCM reports Running. Never restore a previously requested route.
-    for name in ["discovery","target","route","metrics","endpoint"] {
+    for name in ["discovery","target","route","metrics","endpoint","comparison"] {
         let path=root.join("state").join(name);
         for attempt in 0..=10 {
             match fs::remove_file(&path) {
@@ -108,6 +108,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut endpoint = None;
     let mut allowed=None;
     let mut profile=routerx_core::fec::Optimization::Automatic;
+    let mut compare=false;
     let mut channel:Option<channel::Channel>=None;
     let target=root.join("state/target");
     let route=root.join("state/route");
@@ -133,8 +134,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         if let Some(pipe)=channel.as_mut(){
             match pipe.poll(){
-                action @ (128 | 130..=134) if allowed.is_none()=>{
-                    let index=action.saturating_sub(129) as usize;
+                action @ (128 | 130..=134 | 144..=149) if allowed.is_none()=>{
+                    compare=action>=144;
+                    let index=if compare{action-144}else{action.saturating_sub(129)} as usize;
                     if let Some(selected)=routerx_core::fec::Optimization::ALL.get(index){
                         profile=*selected;
                         allowed=candidate;
@@ -144,7 +146,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 _=>{}
             }
         }else{allowed=None;}
-        bridge::Session::reconcile(&mut endpoint,root,&mut allowed,&power,profile);
+        bridge::Session::reconcile(&mut endpoint,root,&mut allowed,&power,(profile,compare));
         let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {

@@ -29,6 +29,7 @@ struct Route {
     preferred:Option<usize>,
     revision:[u8;32],
     listener: SocketAddr,
+    game:SocketAddr,
     remote: SocketAddr,
     backup: Option<SocketAddr>,
     tls_name: String,
@@ -196,6 +197,7 @@ fn load(root: &Path) -> Option<Route> {
         preferred:grant.preference(),
         revision,
         listener:SocketAddr::new(local,port),
+        game,
         remote,
         backup,
         tls_name,
@@ -250,7 +252,7 @@ fn on_release(
 }
 
 use routerx_core::fec::Optimization;
-async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,profile:Optimization) -> Result<()> {
+async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,(profile,compare):(Optimization,bool)) -> Result<()> {
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile).await}
     let client = dir.join("client");
     let udp=route.mode==Kind::Udp;
@@ -307,20 +309,29 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
     let mut peers=std::collections::HashMap::<SocketAddr,(u64,tokio::sync::mpsc::Sender<Vec<u8>>)>::new();
     let (out,mut replies)=tokio::sync::mpsc::channel::<(SocketAddr,u64,Vec<u8>)>(QUEUE*FLOW_LIMIT);
     let mut buf=[0u8;MAX_PACKET+1];
+    let mut passive=routerx_core::routing::probe::Passive::default();
+    let mut discovery=if compare && udp && profile!=Optimization::LowData{
+        routerx_core::routing::probe::Plan::discover(dir,route.revision,route.game,remote,&route.tls_name)
+            .zip(warm.as_ref().map(|(ep,_)|ep.clone()))
+    }else{None};
+    let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
+    let comparison=dir.join("state/comparison");
+    let mut published:Option<std::time::Instant>=None;
     fs::write(&report, "ready")?;
     loop {
         let (source,tcp,rx) = tokio::select! {
             item=async {socket.as_ref().unwrap().recv_from(&mut buf).await}, if udp => {
                 let (n,peer)=item?;
                 if !peer.ip().is_loopback() || n>MAX_PACKET {continue}
-                if let Some((_,tx))=peers.get(&peer){
-                    let _=tx.try_send(buf[..n].to_vec());
+                if let Some((id,tx))=peers.get(&peer){
+                    if tx.try_send(buf[..n].to_vec()).is_ok() && *id==1 && discovery.is_some(){passive.sent()}
                     continue
                 }
                 if flows.len()>=FLOW_LIMIT {continue}
                 let (tx,rx)=tokio::sync::mpsc::channel::<Vec<u8>>(QUEUE);
                 tx.try_send(buf[..n].to_vec())?;
                 serial=serial.checked_add(1).ok_or("flow limit")?;
+                if serial==1 && discovery.is_some(){passive.sent()}
                 peers.insert(peer,(serial,tx));
                 (peer,None,Some(rx))
             }
@@ -334,6 +345,20 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                 // Ignore delayed packets from any prior binding of this port.
                 if peers.get(&peer).is_some_and(|(active,_)|*active==id){
                     socket.as_ref().unwrap().send_to(&bytes,peer).await?;
+                    if id==1 && discovery.is_some()
+                        && let Some(turn)=passive.response()
+                        && let Some((plan,ep))=discovery.take()
+                        && let Ok(direct)=std::net::UdpSocket::bind(if route.game.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"})
+                    {
+                        survey.spawn(plan.compare(ep,direct,turn));
+                    }
+                }
+                continue
+            }
+            Some(result)=survey.join_next(),if !survey.is_empty()=>{
+                if let Ok([choice,direct,relay,other,turn])=result{
+                    let _=fs::write(&comparison,format!("{choice} {direct} {relay} {other} {turn}\n"));
+                    published=Some(std::time::Instant::now());
                 }
                 continue
             }
@@ -348,6 +373,10 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                 continue
             }
             _=timer.tick()=>{
+                if published.is_some_and(|t|t.elapsed()>=Duration::from_secs(10)){
+                    let _=fs::remove_file(&comparison);
+                    published=None;
+                }
                 let current=if let Some((_,conn))=&warm {
                     if conn.close_reason().is_some(){return Err("relay closed".into())}
                     routerx_core::continuity::reading(conn)
@@ -481,7 +510,7 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:Optimization) {
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool)) {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
@@ -526,7 +555,7 @@ impl Session {
         }
     }
 }
-fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:Optimization,expires:tokio::sync::watch::Receiver<u64>) {
+fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool),expires:tokio::sync::watch::Receiver<u64>) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -547,6 +576,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
         })
     }
     let _ = fs::remove_file(dir.join("state/metrics"));
+    let _ = fs::remove_file(dir.join("state/comparison"));
     let _ = fs::remove_file(dir.join("state/endpoint"));
 }
 impl Drop for Session {

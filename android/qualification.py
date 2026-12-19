@@ -1,5 +1,6 @@
 """Hosted emulator only. Generate fresh trust material outside the package."""
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import os
 import pathlib
 import re
@@ -22,6 +23,7 @@ transit = sys.argv[1:] == ['transit']
 exit_home = root / 'exit'
 servers = [server,root/'secondary'] if dual else [exit_home/'server' if transit else server]
 v6 = sys.argv[1:] == ['v6']
+compare = not (v6 or dual or personal or transit)
 target = '2001:db8:90::2' if v6 else '192.0.2.1'
 endpoint = f'[{target}]' if v6 else target
 prefix = '/128' if v6 else '/32'
@@ -170,8 +172,23 @@ def same_endpoint(active):
                 if phase==b'complete' and active:
                     # The excluded app's socket remains open while the
                     # authorized game establishes four relay mappings.
-                    start(probe,'.Probe')
-                    screen('Four flows at five echoes each',[probe])
+                    def baseline():
+                        tags=set()
+                        for _ in range(8):
+                            packet,source=direct.recvfrom(1024)
+                            if source==peer or len(packet)!=20 or not packet.startswith(b'RXG1') or packet in tags:
+                                raise RuntimeError('Invalid direct game comparison')
+                            tags.add(packet)
+                            # Deterministic direct-path impairment in this fixture only.
+                            time.sleep(.075)
+                            direct.sendto(packet,source)
+                        print('Eight matched direct game probes on the protected comparison socket',flush=True)
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        task=pool.submit(baseline) if compare else None
+                        start(probe,'.Probe')
+                        screen('Four flows at five echoes each',[probe])
+                        if task:
+                            task.result(timeout=10)
                 direct.sendto(phase,peer)
                 if direct.recvfrom(1024)!=(b'confirmed-'+phase,peer):
                     raise RuntimeError('Same-endpoint route isolation failed')
@@ -230,6 +247,10 @@ def provision():
         profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
         (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
         inputs+=['game.grant','mobile.signed']
+        if compare:
+            scope=hashlib.sha256(profile.encode()).digest()
+            (client/'probe.signed').write_bytes(sign('authority',b'routerx/echo/1'+scope))
+            inputs.append('probe.signed')
     for name in inputs:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
 
@@ -241,6 +262,8 @@ def verify():
     (captures/'available-fa.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('English',[app],True)
     screen(probe,[app])
+    if compare:
+        screen('Compare with direct if supported',[app],True)
     if v6:
         screen('Details',[app],True)
         screen('Data saver',[app],True)
@@ -269,6 +292,9 @@ def verify():
         start(probe,'.Probe')
         screen('Four flows at five echoes each',[probe])
     start(app,'.MainActivity')
+    if compare:
+        screen('Next match · Current relay',[app])
+        print('Measured relay recommendation on impaired direct path, separate from relay RTT',flush=True)
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
     screen('Relay RTT',[app])
@@ -382,6 +408,8 @@ def verify_idle_expiry():
     print('Mobile grant expired across Doze with TUN removal and four authenticated closes',flush=True)
 
 def wait_released(expected):
+    if compare:
+        expected+=1  # Dedicated authenticated echo connection, never a game slot.
     for _ in range(25):
         lines=[line for role in servers for line in (role/'relay-status').read_bytes().splitlines()]
         count=lines.count(b'authenticated UDP disconnect')

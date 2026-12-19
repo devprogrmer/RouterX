@@ -30,6 +30,7 @@ pub fn request(root:&Path,enable:bool,profile:u8)->Option<bool>{
         (false,_)=>129,
         (true,0)=>128,
         (true,1..=5)=>129+profile,
+        (true,16..=21)=>128+profile,
         _=>return None,
     };
     let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;

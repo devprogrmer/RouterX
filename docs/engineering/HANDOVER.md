@@ -11,3 +11,5 @@ CheckPlan and Verify passed for [33 selected skills](skill-evidence/S04-cb293fdc
 R01 is next. Review the roadmap and renew the skill plan before connecting bounded discovery and matched probes to passive quality on both clients. Keep direct routing when gains are inconclusive.
 
 Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Retry the offline refresh at recovery. Follow AGENTS.md for single-agent work and hosted-only tests.
+
+- R01 in progress. Compare signed UDP echo candidates with the direct game address after consent and passive gameplay. Keep relay RTT independent. Verify the shared decision logic and both native clients with hosted Transport, Windows service, Desktop and Android. Require stale and inconclusive evidence to favor direct. CheckPlan passed for 46 of 455 entries. 63 engineering tasks and 8 external gates remain.

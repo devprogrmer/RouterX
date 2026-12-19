@@ -69,6 +69,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         net::{TcpListener, TcpStream, UdpSocket},
         time::{Duration, sleep, timeout},
     };
+    let compare=mode=="udp";
     let lobby=mode.starts_with("lobby-");
     let mode=mode.strip_prefix("lobby-").unwrap_or(mode);
     let via=mode.starts_with("via-");
@@ -137,6 +138,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         Some(Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap())
     }else{None};
     let route_id=digest(&SHA256,&route);
+    if compare{
+        let mut permit=b"routerx/echo/1".to_vec();
+        permit.extend_from_slice(route_id.as_ref());
+        permit.extend_from_slice(signer.sign(&permit).as_ref());
+        fs::write(dir.join("probe.signed"),permit).unwrap();
+    }
     route.extend_from_slice(signer.sign(&route).as_ref());
     let renew=|primary:&Grant,secondary:Option<&Grant>|{
         let extend=|old:&Grant,text:String|{
@@ -434,6 +441,30 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     destination.send_to(&payload, peer).await.unwrap();
                     let n = source.recv(&mut buffer).await.unwrap();
                     assert_eq!(&buffer[..n], payload);
+                    if compare && i==2{
+                        let mut probes=std::collections::HashMap::new();
+                        for _ in 0..16{
+                            let (n,from)=destination.recv_from(&mut buffer).await.unwrap();
+                            assert_eq!(n,20);
+                            assert_eq!(&buffer[..4],b"RXG1");
+                            assert_ne!(from,peer);
+                            *probes.entry(from).or_insert(0)+=1;
+                            destination.send_to(&buffer[..n],from).await.unwrap();
+                        }
+                        assert_eq!(probes.len(),2);
+                        assert!(probes.values().all(|count|*count==8));
+                        let path=dir.join("state/comparison");
+                        let values=loop{
+                            if let Ok(raw)=fs::read_to_string(&path)
+                                && raw.ends_with('\n'){
+                                break raw.split_whitespace().map(|v|v.parse::<i64>().unwrap()).collect::<Vec<_>>()
+                            }
+                            sleep(Duration::from_millis(25)).await;
+                        };
+                        assert!(matches!(values.as_slice(),[0,d,r,-1,p] if *d>0 && *r>0 && *p>0));
+                        assert_eq!(attempts.load(Ordering::Relaxed),2);
+                        println!("Matched eight direct and eight routed game echoes with passive responses. Direct on loopback. Microseconds {values:?}");
+                    }
                 }
             } else {
                 let destination = TcpListener::bind(&game).await.unwrap();
@@ -506,6 +537,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 sleep(Duration::from_millis(100)).await
             }
             assert!(!metrics.exists());
+            if compare{
+                assert!(!dir.join("state/comparison").exists());
+                fs::remove_file(dir.join("probe.signed")).unwrap();
+            }
             if let Some(worker)=second{
                 worker.abort();
                 println!("Dual to single relay verified, 10/10 UDP echoes retained one origin mapping");

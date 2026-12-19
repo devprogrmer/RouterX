@@ -1,5 +1,7 @@
 # Verification ledger
 
+R01 candidate requires eight direct and eight relayed echoes on Windows and Android, separate passive response and relay readings, direct on an inconclusive loopback comparison and a relay recommendation under controlled direct impairment. No physical or commercial-game result claimed.
+
 S04 prior revision dc29c80 passed Transport 50485624109 and Android 50485624169. See the final cb293fd evidence below.
 
 No workflows existed on discovery. Local inspection is not product verification.
@@ -428,3 +430,5 @@ TestNativeAdmission exercises two simultaneous requests using one lease tag and 
 - Android job 155783073167 confirmed gameplay and voice workers crossed the original deadline, expiry across Doze removed the TUN, and withdrawal closed the tunnel and cleared telemetry. Both prior dc29c80 runs passed, Transport 50485624109 and Android 50485624169.
 - Transport 50487637825, Windows service 50487637802, Android 50487637812, Desktop 50487637766, benchmark 50487637756 and register 50487637765 passed. Source assurance 50487637831 failed under SEC-2 on desktop chrono, glib and proc-macro-error.
 - Coverage is limited to current signed Windows endpoints and Android UDP gameplay and voice. Windows uses an operator-supplied signed renewal. W03 in-app provisioning, D01 Android TCP, internal transit credentials, separate native DTLS operation, hardware and ISP validation are outside this evidence. Production release remains blocked.
+
+- R01 in progress. Compare signed UDP echo candidates with the direct game address after consent and passive gameplay. Keep relay RTT independent. Verify the shared decision logic and both native clients with hosted Transport, Windows service, Desktop and Android. Require stale and inconclusive evidence to favor direct. CheckPlan passed for 46 of 455 entries. 63 engineering tasks and 8 external gates remain.

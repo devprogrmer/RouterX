@@ -87,11 +87,13 @@ object Session {
     val refresh = AtomicBoolean(false)
     var phase by mutableStateOf(Phase.Idle)
     var traffic by mutableStateOf<Traffic?>(null)
+    var comparison by mutableStateOf<List<Long>?>(null)
 }
 
 class GameService : VpnService() {
     private val active = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
+    private var compare=false
     @Volatile private var approved = ""
     @Volatile private var reservation: String? = null
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
@@ -116,6 +118,8 @@ class GameService : VpnService() {
         }
         if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
         stopping.set(false)
+        compare=intent.getBooleanExtra("compare",false)
+        Session.comparison=null
         Session.refresh.set(false)
         if (!registered) {
             previous = connectivity.activeNetwork
@@ -148,6 +152,7 @@ class GameService : VpnService() {
             }.getOrDefault(-1)
             android.os.Handler(mainLooper).post {
                 if (!active.getAndSet(false)) return@post
+                Session.comparison=null
                 Session.traffic = null
                 Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
@@ -204,10 +209,21 @@ class GameService : VpnService() {
 
     // Read once per session by the native adapter, before TUN is opened.
     fun dataSaver() = displayPrefs().getBoolean("onDemand",false)
+    fun compareGame() = compare && active.get() && !stopping.get()
+
+    fun comparison(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long) {
+        if (!compareGame()) return
+        val result=listOf(choice,direct,relay,alternate,turn)
+        Session.comparison=result
+        android.os.Handler(mainLooper).postDelayed({
+            if (Session.comparison === result) Session.comparison=null
+        },10000L)
+    }
 
     fun needsRebind() = Session.refresh.getAndSet(false)
 
     fun rebound() {
+        Session.comparison=null
         if (active.get() && !stopping.get()) {
             Session.traffic = null
             Session.phase = Phase.Waiting
@@ -218,6 +234,7 @@ class GameService : VpnService() {
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
+        Session.comparison=null
         watch.shutdownNow()
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         Session.traffic = null
