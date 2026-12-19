@@ -26,6 +26,7 @@ pub enum Kind {
 pub struct Grant {
     pub(crate) kind: Kind,
     preferred: Option<usize>,
+    policy: Option<(u32,i64)>,
     pub(crate) game: SocketAddr,
     expires: AtomicU64,
     pub(crate) peer: [u8; 32],
@@ -79,8 +80,18 @@ impl Grant {
     // Only the managed worker reads new proofs. Re-verify them under the
     // original authority before touching the deadline shared by live flows.
     pub fn extend_udp(&self, blob: &[u8], authority: &[u8; 32], now: u64) -> bool {
+        self.kind==Kind::Udp && self.extend_game(blob,authority,now)
+    }
+
+    pub fn same_game_scope(&self,next:&Self)->bool {
+        matches!(self.kind,Kind::Udp|Kind::Tcp|Kind::Tls|Kind::Adaptive|Kind::Redundant)
+            && self.kind==next.kind && self.game==next.game && self.peer==next.peer
+            && self.policy==next.policy
+    }
+
+    pub fn extend_game(&self, blob: &[u8], authority: &[u8; 32], now: u64) -> bool {
         let Some(next) = Self::verify(blob, authority, now) else { return false };
-        if !self.accepts(Kind::Udp, next.game, &next.peer, now) || next.kind != Kind::Udp {
+        if !self.same_game_scope(&next) {
             return false;
         }
         let end = next.expires_at();
@@ -125,10 +136,12 @@ impl Grant {
         };
         let game: SocketAddr = f.next()?.parse().ok()?;
         let expires: u64 = f.next()?.parse().ok()?;
+        let mut policy=None;
         let preferred=if version=="routerx/game/2"{
             let weight=f.next()?.parse::<u32>().ok()?;
             let revision=f.next()?.parse::<i64>().ok()?;
             if kind!=Kind::Adaptive || !(20..=80).contains(&weight) || revision<=0{return None}
+            policy=Some((weight,revision));
             // A stable certificate cohort. This ordering is a starting hint only.
             let cohort=u32::from_be_bytes(peer[..4].try_into().ok()?)%100;
             Some(usize::from(cohort>=weight))
@@ -147,6 +160,7 @@ impl Grant {
             game,
             expires: AtomicU64::new(expires),
             preferred,
+            policy,
             peer: peer.try_into().ok()?,
         })
     }
@@ -166,6 +180,31 @@ impl Grant {
 mod tests {
     use super::*;
     use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    #[test]
+    fn renewal_preserves_mode_and_exact_adaptive_policy(){
+        let key=Ed25519KeyPair::from_seed_unchecked(&[9;32]).unwrap();
+        let authority=key.public_key().as_ref().try_into().unwrap();
+        let sign=|text:&str|{
+            let mut proof=vec![7;32];
+            proof.extend_from_slice(text.as_bytes());
+            proof.extend_from_slice(key.sign(&proof).as_ref());
+            proof
+        };
+        for mode in ["udp","tcp","tls","adaptive","redundant","dtls","exit-tcp","transit-udp"]{
+            let make=|end|sign(&format!("routerx/game/1 {mode} [::1]:99 {end}"));
+            let grant=Grant::verify(&make(200),&authority,100).unwrap();
+            let eligible=matches!(mode,"udp"|"tcp"|"tls"|"adaptive"|"redundant");
+            assert!(!grant.extend_game(&make(300),&authority,200));
+            assert_eq!(grant.extend_game(&make(300),&authority,199),eligible);
+            assert!(!grant.extend_game(&make(250),&authority,199));
+        }
+        let adaptive=Grant::verify(&sign("routerx/game/2 adaptive [::1]:99 200 65 9"),&authority,100).unwrap();
+        for suffix in ["66 9","65 10","65 8"]{
+            assert!(!adaptive.extend_game(&sign(&format!("routerx/game/2 adaptive [::1]:99 300 {suffix}")),&authority,150));
+        }
+        assert!(adaptive.extend_game(&sign("routerx/game/2 adaptive [::1]:99 300 65 9"),&authority,150));
+    }
 
     #[test]
     fn only_a_live_identical_udp_binding_can_be_extended() {

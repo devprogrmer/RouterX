@@ -438,8 +438,8 @@ func TestNativeAdmission(t *testing.T){
  expiryOf:=func(a *mobileAssignment)string{return string(bytes.Fields(a.profile[:len(a.profile)-64])[6])}
  expiry:=expiryOf(before)
  handler:=restarted.Handler()
- requestRenewal:=func(cert *x509.Certificate,ref string,values ...string)*httptest.ResponseRecorder{
-    req:=httptest.NewRequest("POST","https://platform.invalid/v1/mobile-profile",nil)
+ changeSeat:=func(method string,cert *x509.Certificate,ref string,values ...string)*httptest.ResponseRecorder{
+    req:=httptest.NewRequest(method,"https://platform.invalid/v1/mobile-profile",nil)
     req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
     req.Header.Set("X-RouterX","1")
     req.Header.Set("If-Match",ref)
@@ -456,7 +456,7 @@ func TestNativeAdmission(t *testing.T){
  }
  renew:=func(cert *x509.Certificate,ref string,want int,values ...string){
     t.Helper()
-    checkRenewal(requestRenewal(cert,ref,values...),want)
+    checkRenewal(changeSeat("POST",cert,ref,values...),want)
  }
  renew(leaf,activeTag,403)
  renew(leaf,activeTag,403,"0"+expiry)
@@ -483,7 +483,7 @@ func TestNativeAdmission(t *testing.T){
     finished.Go(func(){
         ready.Done()
         ready.Wait()
-        replies[i]=requestRenewal(leaf,activeTag,expiry)
+        replies[i]=changeSeat("POST",leaf,activeTag,expiry)
     })
  }
  finished.Wait()
@@ -501,11 +501,42 @@ func TestNativeAdmission(t *testing.T){
  checkPair(after.proofs[0],after.proofs[1])
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_seat_renewed'",subject).Scan(&count))
  if count!=1 {t.Fatal("renewal audit mismatch")}
+ endMobile(leaf,[]string{activeTag},"",204)
+ renew(leaf,activeTag,412,expiryOf(after))
+ checkPair(nil,nil)
+ mobileFetch(nil)
+
+ // Force a new, immediately renewable seat without sleeping for its last minute.
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=now()+interval '60 seconds' WHERE id=$1",subject);must(t,err)
+ short,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
+ mobileFetch(&short)
+ live:=readCurrent()
+ liveTag:=fmt.Sprintf("%q",hex.EncodeToString(live.reference))
+ if liveTag==activeTag{t.Fatal("released reference reused")}
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=now()+interval '1 hour' WHERE id=$1",subject);must(t,err)
+ // DELETE wins the final state regardless of account lock acquisition order.
+ ready.Add(2)
+ finished.Go(func(){ready.Done();ready.Wait();replies[0]=changeSeat("POST",leaf,liveTag,expiryOf(live))})
+ finished.Go(func(){ready.Done();ready.Wait();replies[1]=changeSeat("DELETE",leaf,liveTag)})
+ finished.Wait()
+ if replies[0].Code==204{checkRenewal(replies[0],204)}else{checkRenewal(replies[0],412)}
+ checkRenewal(replies[1],204)
+ checkPair(nil,nil)
+ mobileFetch(nil)
+ renew(leaf,liveTag,412,expiryOf(live))
+ recovered,e:=restarted.admit(ctx,session,leaf,q);must(t,e)
+ endMobile(leaf,[]string{liveTag},"",412)
+ renew(leaf,liveTag,412,expiryOf(live))
+ mobileFetch(&recovered)
+ checkPair(recovered.Grant,recovered.SecondGrant)
+ recoveredTag:=fmt.Sprintf("%q",hex.EncodeToString(digest(recovered.Lease.ID)))
+ recoveredExpiry:=expiryOf(readCurrent())
  must(t,permission(session,allow,id))
  previous:=start(leaf,"GET",200)
  must(t,s.publishCatalog(ctx,admin,sign(6,until,replacement),5))
  start(leaf,"GET",403)
  start(leaf,"POST",403,previous)
+ renew(leaf,recoveredTag,412,recoveredExpiry)
  renew(leaf,activeTag,412,expiryOf(after))
  checkPair(nil,nil)
  mobileFetch(nil)

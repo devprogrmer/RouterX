@@ -4,8 +4,8 @@
   "status": "in_progress",
   "active_task": "S04",
   "branch": "main",
-  "current": "S04 in progress. Mobile control-plane tests passed at dc29c80. No runtime changes. Windows and non-UDP continuity remain open.",
-  "next_action": "Reconcile outstanding runs for dc29c80. Renew the S04 skill plan for active withdrawal and recovery. Race current-tag DELETE against renewal and require no assignment after release, then exercise fresh admission and stale retry. Trace Windows route refresh and remaining eligible modes.",
+  "current": "S04 in progress. Test concurrent withdrawal and fresh mobile recovery. Extend signed Windows and managed relay deadlines without changing assignment scope. Verification pending.",
+  "next_action": "Check the S04 validation branch for hosted Transport, Windows service and Android results. Confirm renewal across original deadlines, withdrawal, overlap fencing and recovery before Verify and receipt export.",
   "last_test": "Transport 50485624109 job 155776926124 step 13 passed go test -race ./... with disposable PostgreSQL at dc29c802150f5ae99e3187ef38ab1eb37740ef33. Register 50485624262 passed. Source assurance 50485624184 failed on desktop chrono, glib and proc-macro-error under SEC-2. Full Transport and Android 50485624169 pending at this checkpoint.",
   "blockers": [
     "SEC-2",

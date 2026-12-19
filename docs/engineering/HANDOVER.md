@@ -1,5 +1,7 @@
 # Handover · main · S04
 
+S04 renewal implementation in progress. CheckPlan passed for 33 of 455 entries. Exercise current-tag withdrawal during renewal, fresh admission, signed relay lifetime updates and Windows consent continuity. No acceptance claim. 64 engineering tasks and 8 external gates remain.
+
 S03 verified at 5e36cf0 in Transport 50428835317. Both protected paths rejoined a surviving game mapping. A restarted relay with identical credentials and grant failed to join the old session. Only an explicit fresh flow resumed gameplay. 64 engineering tasks and 8 external gates remain.
 
 Job 155596956996 passed 32 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. The fixture observed both TCP and UDP closed by 41672 ms and terminal MatchShield loss at 48047 ms including detection. Ten changed mapping admissions were rejected. Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.

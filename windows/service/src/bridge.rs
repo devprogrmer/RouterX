@@ -12,6 +12,7 @@ use routerx_core::{
 use routerx_service::{Profile, now};
 use std::{
     fs,
+    io::Read,
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     path::{Path, PathBuf},
     thread,
@@ -37,6 +38,74 @@ struct Route {
     expires: u64,
     identity: Profile,
 }
+// A renewal is one atomic file. Its signature binds both replacement proofs
+// to the exact original route, including the image and fallback policy.
+fn renewed_until(root:&Path,key:&[u8;32],revision:&[u8;32],base:u64,primary:&Grant,alternate:Option<&Grant>)->Option<u64>{
+    let file=match fs::File::open(root.join("lease.signed")){
+        Ok(file)=>file,
+        Err(e) if e.kind()==std::io::ErrorKind::NotFound=>return Some(base),
+        Err(_)=>return None,
+    };
+    let mut raw=Vec::new();
+    file.take(1025).read_to_end(&mut raw).ok()?;
+    verify_lease(&raw,key,revision,base,primary,alternate,now())
+}
+
+fn verify_lease(raw:&[u8],key:&[u8;32],revision:&[u8;32],base:u64,primary:&Grant,alternate:Option<&Grant>,at:u64)->Option<u64>{
+    if raw.len()>1024{return None}
+    let (body,sig)=raw.split_at_checked(raw.len().checked_sub(64)?)?;
+    UnparsedPublicKey::new(&ED25519,key).verify(body,sig).ok()?;
+    let fields=body.strip_prefix(b"routerx/windows-lease/1")?.strip_prefix(revision.as_slice())?;
+    let (size,proofs)=fields.split_at_checked(2)?;
+    let (first,second)=proofs.split_at_checked(u16::from_be_bytes(size.try_into().ok()?) as usize)?;
+    let next=Grant::verify(first,key,at)?;
+    let end=next.expires_at();
+    if !primary.same_game_scope(&next) || end<=base{return None}
+    if let Some(old)=alternate{
+        let new=Grant::verify(second,key,at)?;
+        if !old.same_game_scope(&new) || new.expires_at()!=end{return None}
+    }else if !second.is_empty(){return None}
+    Some(end)
+}
+
+#[test]
+fn lease_requires_the_original_route_and_a_complete_live_pair(){
+    use ring::signature::{Ed25519KeyPair,KeyPair};
+    let signer=Ed25519KeyPair::from_seed_unchecked(&[4;32]).unwrap();
+    let key=signer.public_key().as_ref().try_into().unwrap();
+    let proof=|kind:&str,end:u64|{
+        let mut bytes=vec![7;32];
+        bytes.extend_from_slice(format!("routerx/game/1 {kind} [::1]:99 {end}").as_bytes());
+        bytes.extend_from_slice(signer.sign(&bytes).as_ref());
+        bytes
+    };
+    let primary=Grant::verify(&proof("tcp",200),&key,150).unwrap();
+    let fallback=Grant::verify(&proof("tls",200),&key,150).unwrap();
+    let lease=|revision:u8,first:Vec<u8>,second:Vec<u8>|{
+        let mut data=b"routerx/windows-lease/1".to_vec();
+        data.extend_from_slice(&[revision;32]);
+        data.extend_from_slice(&(first.len() as u16).to_be_bytes());
+        data.extend(first);
+        data.extend(second);
+        data.extend_from_slice(signer.sign(&data).as_ref());
+        data
+    };
+    let verify=|data:&[u8]|verify_lease(data,&key,&[3;32],200,&primary,Some(&fallback),210);
+    let mut valid=lease(3,proof("tcp",300),proof("tls",300));
+    assert_eq!(verify(&valid),Some(300));
+    assert!(verify_lease(&valid,&key,&[3;32],200,&primary,None,210).is_none());
+    for n in 0..valid.len(){assert!(verify(&valid[..n]).is_none())}
+    valid[0]^=1;
+    assert!(verify(&valid).is_none());
+    for bad in [
+        lease(4,proof("tcp",300),proof("tls",300)),
+        lease(3,proof("tcp",300),Vec::new()),
+        lease(3,proof("tcp",300),proof("tls",299)),
+        lease(3,proof("udp",300),proof("tls",300)),
+        lease(3,proof("tcp",210),proof("tls",210)),
+    ]{assert!(verify(&bad).is_none())}
+}
+
 fn load(root: &Path) -> Option<Route> {
     let identity = Profile::load(root)?;
     let raw = fs::read(root.join("route.signed")).ok()?;
@@ -74,6 +143,9 @@ fn load(root: &Path) -> Option<Route> {
     let tls_name = fields.next()?.to_owned();
     let game = fields.next()?.parse().ok()?;
     let expires: u64 = fields.next()?.parse().ok()?;
+    // Historical proofs only establish the original scope. A live deadline
+    // still requires current authorization below, including after restart.
+    let original=now().min(expires.checked_sub(1)?);
     // The operator binds both modes to one authenticated relay address and
     // game. Only TCP flows may opt into TLS after a bounded QUIC probe.
     let mut probe_floor=None;
@@ -91,7 +163,7 @@ fn load(root: &Path) -> Option<Route> {
         if pin.len()!=64 || !pin.bytes().all(|c|c.is_ascii_hexdigit()) || !pin.as_bytes().chunks_exact(2).zip(actual.as_ref()).all(|(hex,byte)|{
             std::str::from_utf8(hex).ok().and_then(|v|u8::from_str_radix(v,16).ok())==Some(*byte)
         }){return None}
-        Some((Duration::from_millis(budget),Grant::verify(&alternate,&key,now())?))
+        Some((Duration::from_millis(budget),Grant::verify(&alternate,&key,original)?))
     }else{None};
     let backup=match fields.next(){Some(s)=>Some(s.parse::<SocketAddr>().ok()?),None=>None};
     if backup.is_some_and(|b|b==remote || b.port()==0 || b.ip().is_unspecified() || b.ip().is_multicast()) || fields.next().is_some()
@@ -99,12 +171,11 @@ fn load(root: &Path) -> Option<Route> {
         || remote.port() == 0
         || remote.ip().is_unspecified()
         || remote.ip().is_multicast()
-        || expires <= now()
         || expires > identity.expires
     {
         return None;
     }
-    let grant = Grant::verify(&proof, &key, now())?;
+    let grant = Grant::verify(&proof, &key, original)?;
     let cert = fs::read(client.join("leaf.der")).ok()?;
     let peer = digest(&SHA256, &cert);
     let mode = grant.mode();
@@ -116,11 +187,14 @@ fn load(root: &Path) -> Option<Route> {
     if let Some((_,alternate))=&fallback
         && (mode!=Kind::Tcp || !alternate.accepts(Kind::Tls,game,peer.as_ref().try_into().ok()?,expires-1))
     {return None}
+    let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
+    let expires=renewed_until(root,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
+    if expires<=now() || expires>identity.expires{return None}
     Some(Route {
         probe_floor,
         fallback_after:fallback.map(|(budget,_)|budget),
         preferred:grant.preference(),
-        revision:digest(&SHA256,body).as_ref().try_into().ok()?,
+        revision,
         listener:SocketAddr::new(local,port),
         remote,
         backup,
@@ -402,41 +476,57 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
 pub struct Session {
     pid:u32,
     route: Route,
+    deadline:tokio::sync::watch::Sender<u64>,
     cancel: Option<oneshot::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:Optimization) {
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:Optimization) {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
         let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.revision==id));
-        if current.as_ref().is_some_and(|s| {
-            s.pid==pid && Some(&s.route) == policy.as_ref() && s.worker.as_ref().is_some_and(|w| !w.is_finished())
-        }) {
+        if let Some(s)=current.as_mut() {
+            // A missing/older lease, expired worker or changed identity cannot
+            // reuse queued consent. Require a new explicit connect.
+            if let Some(next)=policy.as_ref()
+                && s.pid==pid && s.route.revision==next.revision
+                && now()<s.route.expires && next.expires>=s.route.expires
+                && s.worker.as_ref().is_some_and(|w| !w.is_finished())
+            {
+                if next.expires>s.route.expires{
+                    s.route.expires=next.expires;
+                    s.deadline.send_replace(next.expires);
+                }
+                return;
+            }
+            *current=None;
+            *intent=None;
             return;
         }
         *current = None;
         let Some(route) = policy else { return };
         let dir = root.to_owned();
         let (cancel, stop) = oneshot::channel();
+        let (deadline,expires)=tokio::sync::watch::channel(route.expires);
         let Some(checked) = load(root).filter(|v| *v == route) else {
             return;
         };
         if let Ok(worker) = thread::Builder::new()
             .name("RouterX game endpoint".into())
-            .spawn(move || run(dir, checked, pid, stop, power,profile))
+            .spawn(move || run(dir, checked, pid, stop, power,profile,expires))
         {
             *current = Some(Self {
                 pid,
                 route,
+                deadline,
                 cancel: Some(cancel),
                 worker: Some(worker),
             });
         }
     }
 }
-fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:Optimization) {
+fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:Optimization,expires:tokio::sync::watch::Receiver<u64>) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -448,7 +538,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
             biased;
             _=stop=>{},
             _=power.changed()=>{},
-            _=routerx_core::grant::until_expiry(||route.expires)=>{},
+            _=routerx_core::grant::until_expiry(||*expires.borrow())=>{},
             _=pump(&dir,&route,pid,pending,profile)=>{}
             }
             // Listener and gate have dropped. Give all closing associations

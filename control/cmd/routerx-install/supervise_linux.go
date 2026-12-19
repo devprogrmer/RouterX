@@ -86,7 +86,7 @@ func supervise(bind,dir string) error {
 			// During a network outage the worker enforces its original expiry.
 			// Never start a new process from a retained or unverified grant.
 			if err!=nil || (tag==activeTag && bytes.Equal(active,proof)){continue}
-			if cmd!=nil && tag!="" && tag==activeTag && udpExtension(active,proof,time.Now().Unix()){
+			if cmd!=nil && tag!="" && tag==activeTag && gameExtension(active,proof,time.Now().Unix()){
 				if e=atomic(runtime+"/game.grant",proof,0600);e!=nil{return e}
 				active=proof
 				fmt.Println("relay grant extended")
@@ -95,7 +95,7 @@ func supervise(bind,dir string) error {
 			stop()
 			if e=atomic(runtime+"/game.grant",proof,0600);e!=nil{return e}
 			child:=exec.Command(path,bind,runtime)
-			child.Env=[]string{"PATH=/usr/bin:/bin","ROUTERX_MANAGED_UDP=1"}
+			child.Env=[]string{"PATH=/usr/bin:/bin","ROUTERX_MANAGED_GAME=1"}
 			child.Stdout=os.Stdout
 			child.Stderr=os.Stderr
 			child.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
@@ -114,18 +114,20 @@ func supervise(bind,dir string) error {
 }
 
 // Both proofs have passed delivery verification. Only the deadline and
-// signature may change without replacing the worker and its UDP sockets.
-func udpExtension(old,next []byte,now int64)bool{
-	parse:=func(blob []byte)([]byte,int64){
-		if len(blob)<=96{return nil,0}
-		body:=blob[:len(blob)-64]
-		fields:=bytes.Split(body[32:],[]byte(" "))
-		if len(fields)!=4 || string(fields[0])!="routerx/game/1" || string(fields[1])!="udp"{return nil,0}
-		expiry,e:=strconv.ParseInt(string(fields[3]),10,64)
-		if e!=nil{return nil,0}
-		return body[:len(body)-len(fields[3])],expiry
+// signature may change without replacing the worker and its live sockets.
+func gameExtension(old,next []byte,now int64)bool{
+	if len(old)<=96 || len(next)<=96 || !bytes.Equal(old[:32],next[:32]){return false}
+	a:=bytes.Split(old[32:len(old)-64],[]byte(" "))
+	b:=bytes.Split(next[32:len(next)-64],[]byte(" "))
+	if len(a)!=len(b) || (len(a)!=4 && len(a)!=6){return false}
+	switch string(a[1]){
+	case "udp","tcp","tls","adaptive","redundant":
+	default:return false
 	}
-	a,x:=parse(old)
-	b,y:=parse(next)
-	return x>now && y>x && bytes.Equal(a,b)
+	if len(a)==4 && string(a[0])!="routerx/game/1" ||
+		len(a)==6 && (string(a[0])!="routerx/game/2" || string(a[1])!="adaptive"){return false}
+	for i:=range a{if i!=3 && !bytes.Equal(a[i],b[i]){return false}}
+	x,e:=strconv.ParseInt(string(a[3]),10,64)
+	y,err:=strconv.ParseInt(string(b[3]),10,64)
+	return e==nil && err==nil && x>now && y>x
 }

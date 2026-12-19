@@ -144,7 +144,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 _=>{}
             }
         }else{allowed=None;}
-        bridge::Session::reconcile(&mut endpoint,root,allowed,&power,profile);
+        bridge::Session::reconcile(&mut endpoint,root,&mut allowed,&power,profile);
         let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
         if last != Some(found) {

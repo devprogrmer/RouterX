@@ -89,6 +89,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         _=>panic!("unsupported mode"),
     };
     let adaptive=mode=="adaptive";
+    let renewed_end=until;
+    let until=if lobby{now()+58}else if adaptive || measured{now()+16}else{until};
     let client = dir.join("client");
     let cert = fs::read(client.join("leaf.der")).unwrap();
     let base=ports::choose();
@@ -134,7 +136,29 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         route.extend_from_slice(format!(" {limits} {pin}").as_bytes());
         Some(Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap())
     }else{None};
+    let route_id=digest(&SHA256,&route);
     route.extend_from_slice(signer.sign(&route).as_ref());
+    let renew=|primary:&Grant,secondary:Option<&Grant>|{
+        let extend=|old:&Grant,text:String|{
+            let mut proof=digest(&SHA256,&cert).as_ref().to_vec();
+            proof.extend_from_slice(text.as_bytes());
+            proof.extend_from_slice(signer.sign(&proof).as_ref());
+            assert!(old.extend_game(&proof,signer.public_key().as_ref().try_into().unwrap(),now()));
+            proof
+        };
+        let first=extend(primary,request.replace(&format!(" {until}"),&format!(" {renewed_end}")));
+        let mut lease=b"routerx/windows-lease/1".to_vec();
+        lease.extend_from_slice(route_id.as_ref());
+        lease.extend_from_slice(&u16::try_from(first.len()).unwrap().to_be_bytes());
+        lease.extend_from_slice(&first);
+        if let Some(old)=secondary{
+            lease.extend_from_slice(&extend(old,format!("routerx/game/1 tls {game} {renewed_end}")));
+        }
+        lease.extend_from_slice(signer.sign(&lease).as_ref());
+        fs::write(dir.join("lease.tmp"),lease).unwrap();
+        fs::rename(dir.join("lease.tmp"),dir.join("lease.signed")).unwrap();
+        println!("Extended live {mode} lease from {until} to {renewed_end}");
+    };
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -145,8 +169,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 let target=TcpListener::bind(&game).await.unwrap();
                 let remote=relay.parse().unwrap();
                 let credentials=dir.join("server");
+                let alternate=std::sync::Arc::new(alternate);
+                let active=alternate.clone();
                 let tls=tokio::spawn(async move{
-                    routerx_core::stream::serve(remote,&credentials,std::sync::Arc::new(alternate)).await
+                    routerx_core::stream::serve(remote,&credentials,active).await
                 });
                 fs::write(dir.join("route.signed"), &route).unwrap();
                 let ready=dir.join("state/endpoint");
@@ -200,6 +226,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     }
                     retained.push((stream,origin));
                 }
+                if measured{
+                    renew(&grant,Some(&alternate));
+                    while now()<=until+1{sleep(Duration::from_millis(100)).await}
+                }
                 // Stop accepting new TLS traffic. Do not disturb the existing flow.
                 tls.abort();
                 let _=tls.await;
@@ -227,6 +257,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert!(timeout(Duration::from_millis(300),target.accept()).await.is_err());
                 fs::remove_file(client.join("fallback.grant")).unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await}
+                if measured{fs::remove_file(dir.join("lease.signed")).unwrap()}
                 assert!(!dir.join("state/metrics").exists());
                 fs::remove_file(dir.join("route.signed")).unwrap();
                 quic.abort();
@@ -243,6 +274,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let server =
                 tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
             let grant = std::sync::Arc::new(grant);
+            let live=grant.clone();
             let shared=tunnel::shared(&grant).await.unwrap();
             let primary=server.clone();
             let second=if adaptive{
@@ -303,7 +335,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let mut buffer = [0; 512];
             let mut mappings=[None;4];
             if parallel && mode=="udp" {
-                let destination=UdpSocket::bind(game).await.unwrap();
+                let destination=UdpSocket::bind(&game).await.unwrap();
                 // Try the private port before saturation too. A full table
                 // must not mask a missing image filter.
                 direct::udp(dir, &destination).await;
@@ -344,7 +376,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(attempts.load(Ordering::Relaxed),4);
                 println!("40 UDP echoes on four distinct stable mappings, excess source denied");
             } else if parallel {
-                let destination=TcpListener::bind(game).await.unwrap();
+                let destination=TcpListener::bind(&game).await.unwrap();
                 let mut sources=Vec::new();
                 let mut origins=Vec::new();
                 for id in 0..4u8{
@@ -375,16 +407,20 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 }
                 println!("Four isolated half-closed TCP streams, reversed responses, fifth stream denied");
             } else if mode == "udp" || adaptive {
-                let destination = UdpSocket::bind(game).await.unwrap();
+                let destination = UdpSocket::bind(&game).await.unwrap();
                 let source = UdpSocket::bind(if v6{"[::1]:0"}else{"127.0.0.1:0"}).await.unwrap();
                 source.connect(&local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
                     if i==5 && lobby {
+                        renew(&live,None);
                         sleep(Duration::from_secs(34)).await;
+                        assert!(now()>until);
                         assert_eq!(attempts.load(Ordering::Relaxed),1);
                     }
                     if i==5 && adaptive {
+                        renew(&live,None);
+                        while now()<=until+1{sleep(Duration::from_millis(100)).await}
                         primary.close(0u8.into(),b"hosted failover");
                         while fs::read(&ready).ok().as_deref()!=Some(b"single"){
                             sleep(Duration::from_millis(50)).await;
@@ -400,7 +436,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     assert_eq!(&buffer[..n], payload);
                 }
             } else {
-                let destination = TcpListener::bind(game).await.unwrap();
+                let destination = TcpListener::bind(&game).await.unwrap();
                 let mut source = TcpStream::connect(&local).await.unwrap();
                 if lobby {
                     let (mut origin,_) = destination.accept().await.unwrap();
@@ -413,7 +449,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     source.write_all(b"gaming").await.unwrap();
                     origin.read_exact(&mut data).await.unwrap();
                     assert_eq!(&data,b"gaming");
+                    renew(&live,None);
                     sleep(Duration::from_secs(34)).await;
+                    assert!(now()>until);
                     origin.write_all(b"resume").await.unwrap();
                     source.read_exact(&mut data).await.unwrap();
                     assert_eq!(&data,b"resume");
@@ -457,6 +495,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             // Removing only the endpoint grant must stop the worker with the image still active.
             if exit.is_some() {
                 transit::check_owners(mappings,true);
+            }
+            if lobby || adaptive{
+                fs::remove_file(dir.join("lease.signed")).unwrap();
+                while ready.exists(){sleep(Duration::from_millis(100)).await}
+                println!("Expired original route could not outlive lease withdrawal");
             }
             fs::remove_file(dir.join("route.signed")).unwrap();
             while ready.exists() {

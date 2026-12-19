@@ -1,5 +1,20 @@
 # Contracts under development
 
+## Live renewal and withdrawal
+
+The managed relay compares verified deliveries under the same nonempty lease ETag. It preserves the worker only for a later deadline on a live UDP, TCP, TLS, redundant or adaptive assignment. Peer, mode, target, version and optional adaptive weight and policy revision must match. The worker verifies the signature independently. Authoritative withdrawal stops it. A failed pull grants no extra time. Internal transit and exit credentials and the separate native DTLS executable do not use this supervisor protocol.
+
+On Windows the operator may atomically publish a bounded (1024 bytes maximum) `lease.signed` beside `route.signed`. Sign the following concatenation using the same Ed25519 authority and append the raw 64-byte signature.
+
+1. ASCII `routerx/windows-lease/1` with no terminator.
+2. SHA-256 of the original signed route body excluding its signature.
+3. Big-endian unsigned 16-bit primary proof size, then the complete signed replacement game proof.
+4. Only for a paired route, the complete replacement TLS proof with the same deadline.
+
+The original route, image, primary and any fallback proof remain installed. They establish the exact scope. A replacement must match that scope, advance the route deadline and expire no later than the image authorization. The running service rejects rollback, process change and extension after expiry. Remove the route to withdraw the assignment, including before its initial deadline. An explicit disconnect or power transition clears local consent. A fresh connect requires a currently valid signed assignment. Signing and distribution remain outside the desktop process.
+
+Android binds updates to the active reservation and prior signed deadline. A conditional release ends that reservation even if renewal committed first. A fresh admission has an independent reference. The service stops forwarding on OS revocation. Explicit reservation release is a separate account action.
+
 ## Game grant v1
 
 Issue only after device and entitlement authorization. The current lab injects fixture identities. The signed catalog uses compact Go struct JSON in declared field order, followed by a raw Ed25519 signature over ASCII routerx/catalog/1, one NUL byte, then JSON. One exact game, region, application digest, traffic category and transport must match. Allow gameplay, authentication, matchmaking and voice only. No wildcards or updates.
