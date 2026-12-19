@@ -25,6 +25,8 @@ mod ordering;
 mod modes;
 #[path = "forwarding/shield.rs"]
 mod shield;
+#[path = "forwarding/mobility.rs"]
+mod mobility;
 impl Drop for Relay {
     fn drop(&mut self) {
         if matches!(self.0.try_wait(),Ok(Some(_))) {return}
@@ -265,6 +267,7 @@ async fn binary_forwarding() -> Result<()> {
         .await??;
     }
     timeout(Duration::from_secs(28),nat_handoff(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(52),mobility::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(20), pressure::competing(Path::new(&dir))).await??;
     for pass in 1..=2 {
         println!("IPv6 path change trial {pass}");

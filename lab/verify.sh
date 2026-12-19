@@ -4,7 +4,8 @@ export ROUTERX_FIXTURE
 ROUTERX_FIXTURE=$(mktemp -d)
 nat_created=0
 second_created=0
-trap 'if [[ $second_created == 1 ]]; then sudo ip netns pids rxsecond | xargs -r sudo kill || true; sudo ip netns del rxsecond; fi; if [[ $nat_created == 1 ]]; then sudo ip netns del rxnat; fi; sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip netns del rxrelay; sudo ip link del rxhost 2>/dev/null || true' EXIT
+source lab/mobility.sh
+trap 'remove_mobile_gateways; if [[ $second_created == 1 ]]; then sudo ip netns pids rxsecond | xargs -r sudo kill || true; sudo ip netns del rxsecond; fi; if [[ $nat_created == 1 ]]; then sudo ip netns del rxnat; fi; sudo ip netns pids rxexit | xargs -r sudo kill || true; sudo ip netns del rxexit; sudo ip netns pids rxrelay | xargs -r sudo kill || true; sudo ip link del rxhost 2>/dev/null || true' EXIT
 bash lab/pki.sh "$ROUTERX_FIXTURE"
 sudo ip netns add rxrelay
 sudo ip link add rxhost type veth peer name rxedge netns rxrelay
@@ -66,7 +67,9 @@ sudo ip -n rxsecond addr add 10.146.0.1/30 dev backhaul
 sudo ip -n rxsecond link set backhaul up
 sudo ip -n rxexit addr add 10.146.0.2/30 dev other
 sudo ip -n rxexit link set other up
+create_mobile_gateways
 cargo test --locked --all-targets -- --nocapture
+remove_mobile_gateways
 
 for ns in rxrelay rxexit; do
   echo "Checking $ns WireGuard traffic"

@@ -6,6 +6,7 @@ pub mod routing;
 pub mod stream;
 pub mod tunnel;
 pub mod continuity;
+pub mod mobility;
 mod diversity;
 mod ingress;
 mod health;

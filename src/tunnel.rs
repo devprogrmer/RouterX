@@ -119,7 +119,11 @@ pub fn explicit_open(c: &Connection) -> Result<bool> {
 
 /// A changed relay must not silently downgrade an already negotiated flow.
 pub async fn connect_open(addr: SocketAddr, name: &str, dir: &Path) -> Result<(Endpoint, Connection)> {
-    dial(addr, name, dir, TCP_OPEN, Some(std::net::UdpSocket::bind(wildcard(addr))?)).await
+    connect_open_on(addr, name, dir, std::net::UdpSocket::bind(wildcard(addr))?).await
+}
+
+pub(crate) async fn connect_open_on(addr:SocketAddr,name:&str,dir:&Path,socket:std::net::UdpSocket)->Result<(Endpoint,Connection)> {
+    dial(addr, name, dir, TCP_OPEN, Some(socket)).await
 }
 
 pub async fn open_game_stream(c: &Connection) -> Result<(quinn::SendStream, quinn::RecvStream)> {
