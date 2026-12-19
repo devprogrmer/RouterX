@@ -414,3 +414,5 @@ This evidence covers shared Rust mobility and protected adaptive gameplay in hos
 Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.
 
 Register 50431489266 at a2a360f rejected the section anchor in the S03 protocol link. Linked directly to PROTOCOL.md without changing the contract check or the tested source.
+
+- S04 mobile renewal concurrency, revoked device and stale release fixture added. Hosted result pending. S03 register correction passed 50431640831 at 821c9c7. Check Transport on the S04 fixture revision, including TestNativeAdmission with PostgreSQL and the race detector. Continue active consent withdrawal, lease recovery and remaining client and flow coverage. 64 engineering tasks and 8 external gates remain.

@@ -15,6 +15,7 @@ import (
  "os"
  "os/exec"
  "path/filepath"
+ "sync"
  "testing"
  "time"
 
@@ -436,18 +437,26 @@ func TestNativeAdmission(t *testing.T){
  activeTag:=fmt.Sprintf("\"%x\"",before.reference)
  expiryOf:=func(a *mobileAssignment)string{return string(bytes.Fields(a.profile[:len(a.profile)-64])[6])}
  expiry:=expiryOf(before)
- renew:=func(cert *x509.Certificate,ref string,want int,values ...string){
-    t.Helper()
+ handler:=restarted.Handler()
+ requestRenewal:=func(cert *x509.Certificate,ref string,values ...string)*httptest.ResponseRecorder{
     req:=httptest.NewRequest("POST","https://platform.invalid/v1/mobile-profile",nil)
     req.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}
     req.Header.Set("X-RouterX","1")
     req.Header.Set("If-Match",ref)
     for _,v:=range values{req.Header.Add("X-RouterX-Expiry",v)}
     rec:=httptest.NewRecorder()
-    restarted.Handler().ServeHTTP(rec,req)
+    handler.ServeHTTP(rec,req)
+    return rec
+ }
+ checkRenewal:=func(rec *httptest.ResponseRecorder,want int){
+    t.Helper()
     if rec.Code!=want || rec.Body.Len()!=0 || rec.Header().Get("Cache-Control")!="no-store"{
-        t.Fatalf("renewal returned %d, want %d",rec.Code,want)
+        t.Fatalf("renewal returned %d, want %d with empty uncached response",rec.Code,want)
     }
+ }
+ renew:=func(cert *x509.Certificate,ref string,want int,values ...string){
+    t.Helper()
+    checkRenewal(requestRenewal(cert,ref,values...),want)
  }
  renew(leaf,activeTag,403)
  renew(leaf,activeTag,403,"0"+expiry)
@@ -458,13 +467,36 @@ func TestNativeAdmission(t *testing.T){
  renew(leaf,activeTag,412,"1")
  checkPair(before.proofs[0],before.proofs[1])
  _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=now()+interval '1 hour' WHERE id=$1",subject);must(t,err)
- renew(leaf,activeTag,204,expiry)
+ // An otherwise renewable lease must be unavailable during device revocation.
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",fingerprint[:]);must(t,err)
+ renew(leaf,activeTag,412,expiry)
+ checkPair(nil,nil)
+ mobileFetch(nil)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=false WHERE fingerprint=$1",fingerprint[:]);must(t,err)
+ checkPair(before.proofs[0],before.proofs[1])
+
+ // Two retries carrying the same signed deadline can advance only one generation.
+ var replies [2]*httptest.ResponseRecorder
+ var ready,finished sync.WaitGroup
+ ready.Add(len(replies))
+ for i:=range replies{
+    finished.Go(func(){
+        ready.Done()
+        ready.Wait()
+        replies[i]=requestRenewal(leaf,activeTag,expiry)
+    })
+ }
+ finished.Wait()
+ if replies[0].Code==http.StatusPreconditionFailed{replies[0],replies[1]=replies[1],replies[0]}
+ checkRenewal(replies[0],http.StatusNoContent)
+ checkRenewal(replies[1],http.StatusPreconditionFailed)
  renew(leaf,activeTag,412,expiry)
  after:=readCurrent()
  if !bytes.Equal(before.reference,after.reference) || expiryOf(after)<=expiry ||
      bytes.Equal(before.proofs[0],after.proofs[0]) || bytes.Equal(before.proofs[1],after.proofs[1]){
     t.Fatal("failed to advance both deadlines on the same lease")
  }
+ endMobile(leaf,[]string{tag},"",412)
  renew(leaf,activeTag,412,expiryOf(after))
  checkPair(after.proofs[0],after.proofs[1])
  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE subject=$1 AND kind='mobile_seat_renewed'",subject).Scan(&count))
