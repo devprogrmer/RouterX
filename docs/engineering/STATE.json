@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "S04",
   "branch": "main",
-  "current": "S04 mobile renewal concurrency, revoked device and stale release fixture added. Hosted result pending. S03 register correction passed 50431640831 at 821c9c7.",
-  "next_action": "Check Transport on the S04 fixture revision, including TestNativeAdmission with PostgreSQL and the race detector. Continue active consent withdrawal, lease recovery and remaining client and flow coverage.",
-  "last_test": "Job 155596956996 passed 32 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. The fixture observed both TCP and UDP closed by 41672 ms and terminal MatchShield loss at 48047 ms including detection. Ten changed mapping admissions were rejected. Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2. Register 50431489266 at a2a360f rejected the section anchor in the S03 protocol link. Linked directly to PROTOCOL.md without changing the contract check or the tested source.",
+  "current": "S04 in progress. Mobile control-plane tests passed at dc29c80. No runtime changes. Windows and non-UDP continuity remain open.",
+  "next_action": "Reconcile outstanding runs for dc29c80. Renew the S04 skill plan for active withdrawal and recovery. Race current-tag DELETE against renewal and require no assignment after release, then exercise fresh admission and stale retry. Trace Windows route refresh and remaining eligible modes.",
+  "last_test": "Transport 50485624109 job 155776926124 step 13 passed go test -race ./... with disposable PostgreSQL at dc29c802150f5ae99e3187ef38ab1eb37740ef33. Register 50485624262 passed. Source assurance 50485624184 failed on desktop chrono, glib and proc-macro-error under SEC-2. Full Transport and Android 50485624169 pending at this checkpoint.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

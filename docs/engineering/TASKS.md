@@ -215,4 +215,4 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - S03 in progress. Verify a bounded return to the original mapping and terminal loss after a relay restart. 65 engineering tasks and 8 external gates remain.
 - S03 verified at 5e36cf0 in Transport 50428835317. Both protected paths rejoined a surviving game mapping. A restarted relay with identical credentials and grant failed to join the old session. Only an explicit fresh flow resumed gameplay. 64 engineering tasks and 8 external gates remain.
 
-- S04 mobile renewal concurrency, revoked device and stale release fixture added. Hosted result pending. S03 register correction passed 50431640831 at 821c9c7. Check Transport on the S04 fixture revision, including TestNativeAdmission with PostgreSQL and the race detector. Continue active consent withdrawal, lease recovery and remaining client and flow coverage. 64 engineering tasks and 8 external gates remain.
+- S04 in progress. Mobile control-plane tests passed at dc29c80. No runtime changes. Windows and non-UDP continuity remain open. 64 engineering tasks and 8 external gates remain.

@@ -415,4 +415,8 @@ Windows service 50428835292, Android 50428835391, benchmark 50428835487 and regi
 
 Register 50431489266 at a2a360f rejected the section anchor in the S03 protocol link. Linked directly to PROTOCOL.md without changing the contract check or the tested source.
 
-- S04 mobile renewal concurrency, revoked device and stale release fixture added. Hosted result pending. S03 register correction passed 50431640831 at 821c9c7. Check Transport on the S04 fixture revision, including TestNativeAdmission with PostgreSQL and the race detector. Continue active consent withdrawal, lease recovery and remaining client and flow coverage. 64 engineering tasks and 8 external gates remain.
+- S04 in progress. Mobile control-plane tests passed at dc29c80. No runtime changes. Windows and non-UDP continuity remain open. 64 engineering tasks and 8 external gates remain.
+
+Transport 50485624109 job 155776926124 step 13 passed go test -race ./... with disposable PostgreSQL at dc29c802150f5ae99e3187ef38ab1eb37740ef33. Register 50485624262 passed. Source assurance 50485624184 failed on desktop chrono, glib and proc-macro-error under SEC-2. Full Transport and Android 50485624169 pending at this checkpoint.
+
+TestNativeAdmission exercises two simultaneous requests using one lease tag and deadline. It requires one 204, one 412, one renewal audit event and changed gameplay and voice proofs on the original reservation. Device revocation denies renewal and hides both proofs. An older reservation cannot release the renewed pair. This covers concurrent handler calls without forcing a particular database lock order.
