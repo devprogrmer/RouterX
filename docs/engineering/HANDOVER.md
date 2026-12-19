@@ -1,11 +1,11 @@
-# Handover · main · S03
+# Handover · main · S04
 
-65 engineering tasks and 8 external gates remain. S02 verified at e6cdd54 in Transport 50423906080. Shared Rust mobility preserved TCP and UDP game peers through an ingress outage, two NAT changes and explicit network transitions. TCP returned 720 of 720 records and UDP returned 715 of 720.
+S03 verified at 5e36cf0 in Transport 50428835317. Both protected paths rejoined a surviving game mapping. A restarted relay with identical credentials and grant failed to join the old session. Only an explicit fresh flow resumed gameplay. 64 engineering tasks and 8 external gates remain.
 
-Job 155580652828 passed 31 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Maximum TCP/UDP echo gaps were 311/301 ms. Windows service 50423905722 and benchmark 50423905752 passed. Android 50423906010 passed with a Gradle 8.11.1 advisory. Desktop 50423905997 hit a null value in installed-controls.ps1 on attempt one, then passed unchanged on retry in job 155584359266. SEC-2 remains open in 50423905856.
+Job 155596956996 passed 32 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. The fixture observed both TCP and UDP closed by 41672 ms and terminal MatchShield loss at 48047 ms including detection. Ten changed mapping admissions were rejected. Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.
 
-S03 started at ecca4d6. Acceptance register 50426302698 passed. CheckPlan passed for 38 of 448 entries. Shared Rust changes bound MatchShield recovery to 12 seconds after observing all legs down. The new binary fixture covers surviving and replaced egress sockets. Review the hosted Transport run and platform regressions before Verify and receipt export.
+The 12-second recovery window starts after observing zero admitted paths. The original socket and replay state survive only on the same live relay. This is shared Rust and Linux IPv4 fixture evidence. No physical ISP, device or transparent replacement claim. CheckPlan and Verify passed for 38 of 448 entries. See the receipt in PROGRESS.md.
 
-The IPv4 fixture used two independent forwarding gateways and a single authenticated relay. Access sockets must be approved and bound by the caller. Platform regression tests do not establish device or ISP handoff. No claim of surviving the loss of the egress. CheckPlan and Verify passed for 51 of 455 entries. See the sanitized receipt in PROGRESS.md.
+Start S04 after reviewing the acceptance register and renewing the skill plan. Inventory current grant renewal, consent withdrawal and lease recovery by client and eligible flow. Test stale, revoked and overlapping assignments.
 
-Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Continue single-agent, hosted-only testing per AGENTS.md.
+Preserve unrelated governance, skills and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both directly along with symbol-free src/lib.rs. Follow AGENTS.md for single-agent work and hosted-only tests.

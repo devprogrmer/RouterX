@@ -405,4 +405,10 @@ Connection tracking verified source translations 43000/43001 to 44000/44001 on e
 
 ### S03 · Full egress loss
 
-Hosted evidence pending for tests/forwarding/egress_loss.rs and the deadline boundary unit case. No local build or test. Offline extraction retried with two pending SQL sources due to missing tree_sitter_sql. Inspected both migrations, src/lib.rs and the transport callers directly.
+[Transport job 155596956996](https://github.com/devprogrmer/RouterX/actions/runs/50428835317/job/155596956996) passed at 5e36cf04a181a37c798540f77911b93bb2f0d6b4 on the first attempt. The 32 unit tests included the exact rejoin deadline and irreversible loss. Three pressure, two forwarding and two optimization tests passed along with strict Clippy. The S02 regression returned 720 of 720 TCP and 714 of 720 UDP echoes.
+
+In tests/forwarding/egress_loss.rs both retired paths rejoined the same live relay with the original game peer. The fixture then stopped three relay processes and restarted the adaptive relay on the same address with the same signed grant. Both single-flow QUIC connections had closed by 41,672 ms. MatchShield returned SessionLost at 48,047 ms after 10 rejected mapping admissions. Elapsed time starts before process teardown and includes failure detection. The 12-second window begins only when the client observes the last leg down. No TCP redial or unexpected UDP delivery was observed. The old session kept rejecting calls, and an explicitly created flow exchanged data successfully.
+
+This evidence covers shared Rust mobility and protected adaptive gameplay in hosted Linux IPv4 namespaces. It establishes no transparent egress migration, paired or legacy mapping guarantee, physical device behavior or ISP timing. No local build or test. Offline extraction retried with two pending SQL sources due to missing tree_sitter_sql. Inspected both migrations, src/lib.rs and the transport callers directly.
+
+Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.

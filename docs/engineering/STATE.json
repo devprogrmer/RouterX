@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M3A",
   "status": "in_progress",
-  "active_task": "S03",
+  "active_task": "S04",
   "branch": "main",
-  "current": "S03 implemented on the S02 baseline. Protected gameplay gets 12 seconds to rejoin its original mapping after observed loss of all legs. Terminal SessionLost requires a fresh flow. Hosted results pending.",
-  "next_action": "Check the Transport run for the S03 source revision and tests/forwarding/egress_loss.rs. Review platform regressions, Verify and export the receipt before updating the register.",
-  "last_test": "Job 155580652828 passed 31 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. Maximum TCP/UDP echo gaps were 311/301 ms. Windows service 50423905722 and benchmark 50423905752 passed. Android 50423906010 passed with a Gradle 8.11.1 advisory. Desktop 50423905997 hit a null value in installed-controls.ps1 on attempt one, then passed unchanged on retry in job 155584359266. SEC-2 remains open in 50423905856.",
+  "current": "S03 verified at 5e36cf0 in Transport 50428835317. Both protected paths rejoined a surviving game mapping. A restarted relay with identical credentials and grant failed to join the old session. Only an explicit fresh flow resumed gameplay.",
+  "next_action": "Start S04 after reviewing the acceptance register and renewing the skill plan. Inventory current grant renewal, consent withdrawal and lease recovery by client and eligible flow. Test stale, revoked and overlapping assignments.",
+  "last_test": "Job 155596956996 passed 32 unit, three pressure, two forwarding and two optimization tests plus strict Clippy. The fixture observed both TCP and UDP closed by 41672 ms and terminal MatchShield loss at 48047 ms including detection. Ten changed mapping admissions were rejected. Windows service 50428835292, Android 50428835391, benchmark 50428835487 and register 50428835414 passed. Desktop 50428835341 failed twice. Job 155596956836 hit a null in installed-controls.ps1. Retry 155601200300 restored the prior service but retained the candidate desktop during rollback cycle one. W06 remains open. Assurance 50428835319 failed on the existing desktop chrono, glib and proc-macro-error findings under SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-19",
-  "engineering_remaining": 65,
+  "engineering_remaining": 64,
   "external_remaining": 8
 }
