@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "R04",
   "branch": "main",
-  "current": "R03 verified. R04 next-slot forecasts and held-out weight comparison implemented.",
-  "next_action": "Check R04 Transport, Go race and PostgreSQL rollback outcomes. Verify and export the receipt if green.",
-  "last_test": "R03 Transport 50551383669 and register 50551629860 passed. SEC-2 persists in 50551383629.",
+  "current": "M3B complete. R03 and R04 accepted on hosted fixtures.",
+  "next_action": "Check acceptance register, then scope G01 for phase 9.",
+  "last_test": "R04 Transport 50552965998 and register 50552966040 passed. SEC-2 persists in 50552966026.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-20",
-  "engineering_remaining": 60,
+  "engineering_remaining": 59,
   "external_remaining": 8
 }
