@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 65 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 62 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -222,3 +222,6 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - R01 · 2026-12-20 · Recovered main 91b293b with pending shared probe, Windows fixture and control changes. CheckPlan passed for 49 of 448 after rediscovery. Trace the Android comparison timeout and requalify both clients. Preserve unrelated governance, skills and lab edits. 63 engineering tasks and 8 external gates remain.
 - R01 · 2026-12-20 · Shared sampling rejects late passive responses and stale batches. Android retains unused consent through setup and clears measurements on rebind. Windows exercises two relays and a signed profile without consent. Check gh run list on main for the R01 candidate. Verify exact echo counts, separate timings, disconnect and negative cases. 63 engineering tasks and 8 external gates remain.
 - R01 · 2026-12-20 · Desktop now expires comparisons using the remaining native lifetime even with auto-refresh off. A clock-driven test keeps relay RTT visible after the recommendation expires. CheckPlan passed for 53 of 448. Follow Android 50545638196, Transport 50545638181 and Windows 50545638198. Require the desktop expiry regression to pass before recording R01. 63 engineering tasks and 8 external gates remain.
+- R01 · 2026-12-20 · Main 0846340 adds the desktop expiry regression to b75d25f. Windows 50545638198 passed all 24 game probes and the opt-out case. Desktop Playwright passed in 50545922079. R01 remains unverified. Check gh run view for Android 50545638196, Transport 50545638181 and the full Desktop 50545922079 job. Inspect the signed and direct probe counts before Verify and receipt export. 63 engineering tasks and 8 external gates remain.
+- R01 verified on main for opt-in comparisons on signed UDP echo endpoints. Windows recommended direct on loopback. Android recommended the relay under controlled direct delay. Both retain separate game, passive and relay readings. 62 engineering tasks and 8 external gates remain. At b75d25f, Android 50545638196, Windows service 50545638198, Transport 50545638181, benchmark 50545638174 and register 50545638217 passed. Desktop 50545922079 and register 50545922070 passed on 0846340. Source assurance 50545922062 failed under SEC-2.
+- Next is R02 in M3B. Review R02 in REMAINING_WORK.md and run skill discovery for R02 before connecting measured route metrics to live choice, cooldown and outage handling.

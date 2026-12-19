@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
   "phase": "M3B",
-  "status": "in_progress",
+  "status": "verified",
   "active_task": "R01",
   "branch": "main",
-  "current": "Desktop now expires comparisons using the remaining native lifetime even with auto-refresh off. A clock-driven test keeps relay RTT visible after the recommendation expires. CheckPlan passed for 53 of 448.",
-  "next_action": "Follow Android 50545638196, Transport 50545638181 and Windows 50545638198. Require the desktop expiry regression to pass before recording R01.",
-  "last_test": "b75d25f passed register 50545638217 and benchmark 50545638174. Assurance 50545638180 still reports chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4 in desktop/src-tauri/Cargo.lock. No advisory exemptions.",
+  "current": "R01 verified on main for opt-in comparisons on signed UDP echo endpoints. Windows recommended direct on loopback. Android recommended the relay under controlled direct delay. Both retain separate game, passive and relay readings. 62 engineering tasks and 8 external gates remain.",
+  "next_action": "Next is R02 in M3B. Review R02 in REMAINING_WORK.md and run skill discovery for R02 before connecting measured route metrics to live choice, cooldown and outage handling.",
+  "last_test": "At b75d25f, Android 50545638196, Windows service 50545638198, Transport 50545638181, benchmark 50545638174 and register 50545638217 passed. Desktop 50545922079 and register 50545922070 passed on 0846340. Source assurance 50545922062 failed under SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
@@ -14,6 +14,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-20",
-  "engineering_remaining": 63,
+  "engineering_remaining": 62,
   "external_remaining": 8
 }
