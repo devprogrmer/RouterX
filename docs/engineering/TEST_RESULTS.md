@@ -402,3 +402,7 @@ Each direction used 720 numbered 96-byte records over 36 seconds with one six-se
 | Explicit move forward | 51 | 54 | 51 | 54 | 0 |
 
 Connection tracking verified source translations 43000/43001 to 44000/44001 on each gateway. Both original QUIC identities survived three access switches. Synthetic game peers remained 203.0.113.2:42058 for TCP and 203.0.113.2:49013 for UDP. The TCP listener accepted no replacement, all records arrived in order and the game sent a final response after FIN. UDP echoed every delivered record without duplication. This qualifies the shared transport in Linux IPv4 namespaces, with a surviving authenticated relay. Physical network changes and complete egress loss remain separate.
+
+### S03 · Full egress loss
+
+Hosted evidence pending for tests/forwarding/egress_loss.rs and the deadline boundary unit case. No local build or test. Offline extraction retried with two pending SQL sources due to missing tree_sitter_sql. Inspected both migrations, src/lib.rs and the transport callers directly.

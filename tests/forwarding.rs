@@ -27,6 +27,8 @@ mod modes;
 mod shield;
 #[path = "forwarding/mobility.rs"]
 mod mobility;
+#[path = "forwarding/egress_loss.rs"]
+mod egress_loss;
 impl Drop for Relay {
     fn drop(&mut self) {
         if matches!(self.0.try_wait(),Ok(Some(_))) {return}
@@ -280,6 +282,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(10), ordering::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(45), modes::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(40), shield::exercise(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(56), egress_loss::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(15), redundant(Path::new(&dir))).await??;
     timeout(Duration::from_secs(19),lifetime::restart_and_expire(Path::new(&dir))).await??;
     timeout(Duration::from_secs(48),lifetime::silent_peers(Path::new(&dir))).await??;

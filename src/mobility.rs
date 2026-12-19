@@ -116,7 +116,7 @@ impl Session {
 
     /// An explicit OS change bypasses the passive silence timer.
     pub fn network_changed(&self,slot:usize)->Result<()> {
-        if self.connection.close_reason().is_some(){return Err("session closed".into())}
+        if self.connection.close_reason().is_some(){return Err(crate::continuity::SessionLost.into())}
         self.paths.lock().map_err(|_|"path state unavailable")?.select(slot)
     }
 

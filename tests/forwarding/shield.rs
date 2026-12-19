@@ -1,7 +1,7 @@
 use super::*;
 use routerx_core::{continuity::Adaptive, fec::{Optimization,Traffic}};
 
-async fn echo(flow:&mut Adaptive, game:&UdpSocket, peer:&mut Option<SocketAddr>, id:u8)->Result<()> {
+pub(super) async fn echo(flow:&mut Adaptive, game:&UdpSocket, peer:&mut Option<SocketAddr>, id:u8)->Result<()> {
     let payload=[id;80];
     assert!(flow.send(&payload)?);
     let mut buf=[0;128];

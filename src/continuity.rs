@@ -15,6 +15,67 @@ pub use crate::shield::Protection;
 use crate::shield::Shield;
 use crate::feedback::Binding;
 
+/// The original game flow cannot be resumed. Discard its pending inputs.
+/// This says nothing about whether the relay or the access network failed.
+#[derive(Debug)]
+pub struct SessionLost;
+
+impl std::fmt::Display for SessionLost {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("game session lost")
+    }
+}
+
+impl std::error::Error for SessionLost {}
+
+// Give the existing workers time for a cold dial and a feedback exchange.
+// Only an admitted leg with the original mapping can end the outage.
+const REJOIN: Duration = Duration::from_secs(12);
+
+#[derive(Default)]
+enum Recovery {
+    #[default]
+    Starting,
+    Live,
+    Waiting(Instant),
+    Lost,
+}
+
+impl Recovery {
+    fn observe(&mut self, now: Instant, online: bool) -> std::result::Result<Option<Instant>, SessionLost> {
+        match *self {
+            Self::Lost => return Err(SessionLost),
+            Self::Waiting(due) if now >= due => {
+                *self = Self::Lost;
+                return Err(SessionLost);
+            }
+            _ if online => *self = Self::Live,
+            Self::Live => *self = Self::Waiting(now + REJOIN),
+            _ => {}
+        }
+        Ok(match *self {
+            Self::Waiting(due) => Some(due),
+            _ => None,
+        })
+    }
+}
+
+#[test]
+fn only_timely_readmission_resets_the_outage() {
+    let mut state = Recovery::default();
+    let now = Instant::now();
+    assert_eq!(state.observe(now, false).unwrap(), None);
+    state.observe(now, true).unwrap();
+    let due = now + REJOIN;
+    assert_eq!(state.observe(now, false).unwrap(), Some(due));
+    let before = due - Duration::from_millis(1);
+    assert_eq!(state.observe(before, false).unwrap(), Some(due));
+    assert_eq!(state.observe(before, true).unwrap(), None);
+    assert_eq!(state.observe(due, false).unwrap(), Some(due + REJOIN));
+    assert!(state.observe(due + REJOIN, true).is_err());
+    assert!(state.observe(due + REJOIN, false).is_err());
+}
+
 #[tokio::test]
 async fn retirement_filters_queued_data_before_replay_admission() -> Result<()> {
     let (tx, rx) = mpsc::channel(DATA_SLOTS + 4);
@@ -108,6 +169,7 @@ fn keepalive_adapts_per_leg_with_a_low_data_floor(){
 }
 
 pub struct Adaptive {
+ recovery:Recovery,
  shield:Option<Shield>,
  binding:Option<Arc<Binding>>,
  playout:Playout,
@@ -128,7 +190,7 @@ pub struct Adaptive {
 
 impl Adaptive {
  fn empty(rx:mpsc::Receiver<Event>,low_data:bool)->Self{
- Self{shield:None,binding:None,playout:Playout::default(),history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
+ Self{recovery:Recovery::default(),shield:None,binding:None,playout:Playout::default(),history:Default::default(),loads:Default::default(),pair:None,local:[None,None],epochs:Default::default(),paths:[None,None],diversity:Default::default(),initial:None,schedule:Scheduler::default(),decoder:Decoder::default(),rx,workers:JoinSet::new(),low_data}
  }
  pub fn start(addresses:[SocketAddr;2],name:&str,dir:&Path,low_data:bool)->Result<Self>{
  Self::classified(addresses,name,dir,low_data,Traffic::Gameplay)
@@ -239,13 +301,47 @@ impl Adaptive {
  if let Some(shield)=&mut self.shield {shield.invalidate(slot,Instant::now());}
  epoch.fetch_add(1,Ordering::Relaxed);
  if let Some(path)=self.paths.get_mut(slot).and_then(Option::take){path.close(0u8.into(),b"interface changed")}
+ // Record the start even if the caller stops polling while it changes networks.
+ let _ = self.rejoin_deadline();
  }
+ // Keep the deadline on the flow. A caller may cancel next_event each time
+ // its game socket becomes readable, including during a complete outage.
+ fn rejoin_deadline(&mut self) -> Result<Option<Instant>> {
+    if self.shield.is_none() { return Ok(None); }
+    if matches!(self.recovery, Recovery::Lost) { return Err(SessionLost.into()); }
+    let online = self.paths.iter().flatten().any(|c| c.close_reason().is_none());
+    match self.recovery.observe(Instant::now(), online) {
+        Ok(due) => Ok(due),
+        Err(lost) => {
+            self.workers.abort_all();
+            self.rx.close();
+            while self.rx.try_recv().is_ok() {}
+            self.playout = Playout::default();
+            self.paths = [None, None];
+            self.loads = [None, None];
+            if let Some(shield) = &mut self.shield {
+                shield.state.active = None;
+                shield.state.trial = None;
+            }
+            Err(lost.into())
+        }
+    }
+ }
+
+ /// Optimized gameplay returns a terminal SessionLost if no original
+ /// mapping rejoins within 12 seconds of observing the last leg close.
  pub async fn next_event(&mut self)->Result<Vec<Bytes>>{
+ let due = self.rejoin_deadline()?;
  let event=tokio::select! {
  biased;
- _=order::wait(self.playout.deadline())=>return Ok(self.playout.flush(Instant::now())),
+ _=order::wait(due)=>{self.rejoin_deadline()?; return Ok(Vec::new())},
+ _=order::wait(self.playout.deadline())=>{
+    self.rejoin_deadline()?;
+    return Ok(self.playout.flush(Instant::now()))
+ },
  event=self.rx.recv()=>event.ok_or("no workers")?,
  };
+ self.rejoin_deadline()?;
  match event{
  Event::Up(slot,epoch,local,c,load)=>{
  if epoch==self.epochs[slot].load(Ordering::Relaxed){
@@ -254,6 +350,7 @@ impl Adaptive {
  self.history[slot]=History::default();
  self.loads[slot]=Some(load);
  self.paths[slot]=Some(c);
+ self.rejoin_deadline()?;
  }else{c.close(0u8.into(),b"interface changed")}
  Ok(Vec::new())
  }
@@ -272,7 +369,7 @@ impl Adaptive {
 
  // Never queue a burst of old game inputs while offline.
  pub fn send(&mut self,payload:&[u8])->Result<bool>{
- if self.online()==0{return Ok(false)}
+ if self.rejoin_deadline()?.is_some() || self.online()==0{return Ok(false)}
  if let Some(pair)=&mut self.pair{
  let packet=crate::multipath::frame(pair.sequence,payload)?;
  pair.sequence=pair.sequence.checked_add(1).ok_or("sequence exhausted")?;
