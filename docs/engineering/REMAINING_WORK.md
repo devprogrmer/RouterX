@@ -16,7 +16,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
 | [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
-| [Routing and ISP intelligence](#r) | 8 · M3B | 2 | 1 | 0 | 3 |
+| [Routing and ISP intelligence](#r) | 8 · M3B | 1 | 1 | 0 | 2 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
 | [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **55** | **7** | **8** | **70** |
+| **Total** | | **54** | **7** | **8** | **69** |
 
-**Engineering requires 62 packages. Production requires those 62 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 61 packages. Production requires those 61 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -126,7 +126,7 @@ Directive §§11, 13 · 8 · M3B · M3B-01/03, M6-11 · L B K
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | R01 | V | Connect bounded candidate discovery and matched active game probes with passive session quality on both clients. Preserve separate relay RTT and return direct when gains are inconclusive. |
-| R02 | P | Feed measured tail latency, jitter, loss bursts, stability, diversity, resource cost, capacity, compatibility and game region into live route choice. Verify stale data, outages, cooldown and oscillation. |
+| R02 | V | Feed measured tail latency, jitter, loss bursts, stability, diversity, resource cost, capacity, compatibility and game region into live route choice. Verify stale data, outages, cooldown and oscillation. |
 | R03 | N | Deliver opt-in, privacy-preserving ISP cohorts and time-of-day recommendations for Iranian fixed, mobile and regional providers. Test opt-out, deletion, minimum sample safeguards and sparse cohorts. |
 | R04 | P | Extend pair history to held-out route predictions and degradation warnings. Compare adaptive weights against a deterministic baseline with known false alarms and rollback. |
 
@@ -453,3 +453,5 @@ S04 | 2026-12-19 | success | cb293fdc38bd5657e80d444dd93c54149ea905af | transpor
 R01 | 2026-12-19 | failure | 91b293bf8d97b5583658691e1bbf48f68bdb9907 | android | 50491024514 | android/qualification.py | The direct comparison timed out after 20 gameplay replies. Transport 50491024493 and benchmark 50491024533 rejected indexed writes.
 X01 | 2026-12-19 | failure | 0846340f5a7fd8fa62ea997391ab7b8b3ebcfebe | assurance | 50545922062 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 R01 | 2026-12-19 | success | b75d25fcb3f46704c33125654999ac3e3c2bf206 | android | 50545638196 | android/qualification.py | API 35 measured eight direct and eight relayed echoes, favored the relay with a 75 ms direct delay and kept session response separate from relay RTT. Windows 50545638198 favored direct across three paths and skipped probes without consent. Transport 50545638181 verified signed bounds and inconclusive fallback. Desktop 50545922079 at 0846340 verified independent expiry. Hosted UDP fixtures only.
+X01 | 2026-12-19 | failure | 38849896043eb775de21d985acdf06147de58210 | assurance | 50550296448 | .github/workflows/assurance.yml | Existing desktop chrono, glib and proc-macro-error remain open under SEC-2.
+R02 | 2026-12-19 | success | 38849896043eb775de21d985acdf06147de58210 | transport | 50550296402 | tests/forwarding/shield.rs | Job 155977674945 verified live ingress p95 and p99 with one acknowledged trial and one rollback under 45 ms impairment, stable game mapping, stale reports, oscillation, outage, cooldown and bounded send cost. Windows 50550296472 passed ten echoes through the signed eligible slot and zero excluded dials. Benchmark 50550296432 passed. No physical ISP claim.

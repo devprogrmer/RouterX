@@ -106,6 +106,25 @@ The live scheduler adds 30% of the p95 excess over the median, 20% of the p99 ex
 
 The signed Windows `routerx/windows-endpoint/5` adaptive envelope uses version 2 fields through the backup address, followed by three space-separated region labels for the game, primary coverage and backup coverage. Each label matches `[a-z0-9][a-z0-9._-]{0,62}`. Require at least one exact match. Only matching slots can start a worker, even during outage or when the signed weight favors another slot. Original slot numbers, adaptive protocol checks, grant, game and mapping remain pinned. Older envelopes retain their original scope.
 
+## Optional Iranian access cohorts
+
+The platform accepts JSON POSTs under `/v1/isp/` with the player session cookie, TLS, the usual same-origin controls and `X-RouterX: 1`. Limit bodies to 1024 bytes. The feature starts disabled. A client must obtain informed consent before measurement. It must discard unsent reports on withdrawal and use local measurements whenever advice is unavailable.
+
+| Operation | Body and effect |
+|---|---|
+| `enable` | `{"Consent":true}` creates a random participant key for this account. Repeating it preserves the original consent time. |
+| `disable` or `erase` | `{}` removes consent and all linked votes atomically. A new opt-in creates a new key. |
+| `advice` | Supply `Lease`, `Access` and `Provider`. Returns `Route` (local, primary or reserve), `Slot`, `Confidence` and a coarse `Participants` band. |
+| `sample` | Supply the advice fields and `Report` containing Unix seconds `End` and matched `Primary` and `Reserve` windows. |
+
+Advice and submission require the enrolled mTLS device and one active signed adaptive gameplay delivery with a catalog pair. Clients choose the coarse Iranian access class (fixed, mobile or regional) and a stable provider number 1–64 within that class from an agreed deployment directory. Never infer provider or location from IP. Unknown providers stay local. Directory assignment and physical calibration require separate field work. The platform derives the scope from the signed catalog and game rule, including revision, target, region, application and ordered pair. Republish after a pair change.
+
+Compare the same approved endpoint over both legs with equal `Count` of 20–100 observations, `MedianMS`, `P95MS`, mean adjacent `JitterMS` and `LossPermille`. Reject missing fields, loss at or above 300 per thousand, future, pre-consent or over-60-second-old reports and mismatched reporting slots. Cost is the integer average of median and p95 plus jitter and twice loss per thousand. A vote needs a gain over both 5 ms and 10% of the worse cost. Otherwise store a tie.
+
+Store only the random key, coarse provider and access class, policy scope digest, day, three-hour slot (fixed UTC+03:30) and one direction per account per slot per day. The consent table permits deletion, so the data remains pseudonymous. No raw metrics or device identifiers enter the vote table. Expire after 14 reporting days including today. A minute sweep removes up to 4096 expired rows per pass. The API limits new requests by source to 15 per minute in memory, except withdrawal and erasure. Shared access may hit this limit. Retry after 60 seconds.
+
+Use the latest vote per other participant within the same scope, provider, class and slot. Require at least ten, three distinct reporting days, three recent votes from today or yesterday and 75% agreement including ties in the denominator. Return only the 10+ band on consensus. Otherwise return local without a count. Self-reported quality and access are subject to selection bias. Consensus is descriptive and cannot grant a route, override live safety checks, change signed policy or establish measured carrier performance.
+
 ## Reliable stream fallback
 
 A tls grant permits only TCP application data. Require mutual TLS 1.3 with routerx/stream/1 ALPN, verified client leaf and unexpired assignment before dialing the game. Never translate UDP into a reliable stream. Changing protocol requires a new signed flow. Bound handshakes and origin connect to five seconds each, 64 concurrent sessions per listener and signed expiry.

@@ -123,3 +123,23 @@ CREATE TABLE IF NOT EXISTS rx_phone_requests (
  expires timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS rx_phone_request_expiry ON rx_phone_requests(expires);
+
+-- A separate revocable link permits erasure without account, device or
+-- network identifiers in the vote table. Never retain raw quality reports.
+CREATE TABLE IF NOT EXISTS rx_isp_consent (
+ account bigint PRIMARY KEY REFERENCES rx_accounts(id) ON DELETE CASCADE,
+ participant uuid UNIQUE NOT NULL DEFAULT gen_random_uuid(),
+ enabled_at timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS rx_isp_votes (
+ participant uuid NOT NULL REFERENCES rx_isp_consent(participant) ON DELETE CASCADE,
+ day_no bigint NOT NULL CHECK(day_no>0),
+ slot smallint NOT NULL CHECK(slot BETWEEN 0 AND 7),
+ access text NOT NULL CHECK(access IN ('fixed','mobile','regional')),
+ provider smallint NOT NULL CHECK(provider BETWEEN 1 AND 64),
+ scope bytea NOT NULL CHECK(octet_length(scope)=32),
+ vote smallint NOT NULL CHECK(vote BETWEEN -1 AND 1),
+ PRIMARY KEY(participant,day_no,slot)
+);
+CREATE INDEX IF NOT EXISTS rx_isp_lookup ON rx_isp_votes(scope,access,provider,slot,day_no);
+CREATE INDEX IF NOT EXISTS rx_isp_expiry ON rx_isp_votes(day_no);

@@ -451,3 +451,14 @@ R01 verified on main for opt-in comparisons on signed UDP echo endpoints. Window
 - Preserve unrelated local governance, skill pack and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Both migrations, src/lib.rs, android/origin.py and desktop/tests/discovery.spec.ts were inspected directly. Retry offline indexing on recovery.
 - R02 · Prior register 50547831741 passed at 3851402. R02 pending hosted validation. Existing SEC-2, SQL parser gaps and unrelated local governance and lab changes remain.
 - R02 · Hosted checks pending. Added 100-response window and eviction, wire cost cap, stale trial, forced outage and signed region exercises. Offline SQL parser unavailable, both migrations inspected directly.
+- R03 · R02 benchmark 50550296432 and register 50550296404 passed, Source assurance 50550296448 failed on the existing three desktop advisories. R03 not yet tested.
+
+## R02 · 2026-12-19 UTC
+
+R02 verified. Protected gameplay uses measured ingress tails, variability, transmit cost, capacity, loss and signed eligibility while preserving the original mapping. 61 engineering tasks and 8 external gates remain.
+
+- 3884989 passed Transport 50550296402 job 155977674945. The 45 ms impairment produced p95 51274 vs 412 us on the confirmed trial and 51087 vs 594 us before rollback. Both sent seven originals on the incumbent and one trial. Stale reports, cooldown, oscillation, expiry, outage, region and capacity tests passed. Windows 50550296472 job 155977675202 verified ten echoes on slot 1 with zero excluded primary attempts and ten on legacy failover. Benchmark 50550296432 and register 50550296404 passed. Source assurance 50550296448 failed under SEC-2.
+- CheckPlan and Verify passed for [40 selected skills](skill-evidence/R02-38849896043eb775de21d985acdf06147de58210-transport-50550296402-53ff5598ed0141294d7dd2aa.json) of 448. Single-agent review and standard GitHub-hosted tests only. No local builds, delegated audits, new dependencies or external uploads.
+- Ingress feedback timing is separate from game RTT. Region eligibility requires signed Windows v5 policy. Hosted fixtures do not qualify physical providers or a release.
+- R03 consent, scoped provider advice and erasure implemented for signed adaptive deliveries. CheckPlan passed for 31 of 448 skills. Hosted results pending.
+- Preserve unrelated local governance, untracked skills and lab/wireguard.sh. Offline Graphify lacks tree_sitter_sql. Inspected both migrations directly including the new cohort tables. Retry offline indexing on recovery.

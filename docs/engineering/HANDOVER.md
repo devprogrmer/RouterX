@@ -1,15 +1,15 @@
-# Handover · main · R01 verified
+# Handover · main · R02 verified
 
-R01 verified on main for opt-in comparisons on signed UDP echo endpoints. Windows recommended direct on loopback. Android recommended the relay under controlled direct delay. Both retain separate game, passive and relay readings. 62 engineering tasks and 8 external gates remain.
+R02 verified. Protected gameplay uses measured ingress tails, variability, transmit cost, capacity, loss and signed eligibility while preserving the original mapping. 61 engineering tasks and 8 external gates remain.
 
-At b75d25f, Android 50545638196, Windows service 50545638198, Transport 50545638181, benchmark 50545638174 and register 50545638217 passed. Desktop 50545922079 and register 50545922070 passed on 0846340. Source assurance 50545922062 failed under SEC-2.
+3884989 passed Transport 50550296402 job 155977674945. The 45 ms impairment produced p95 51274 vs 412 us on the confirmed trial and 51087 vs 594 us before rollback. Both sent seven originals on the incumbent and one trial. Stale reports, cooldown, oscillation, expiry, outage, region and capacity tests passed. Windows 50550296472 job 155977675202 verified ten echoes on slot 1 with zero excluded primary attempts and ten on legacy failover. Benchmark 50550296432 and register 50550296404 passed. Source assurance 50550296448 failed under SEC-2.
 
-CheckPlan and Verify passed for [53 selected skills](skill-evidence/R01-b75d25fcb3f46704c33125654999ac3e3c2bf206-android-50545638196-18d5a86c2c1d81fecbab0ffb.json) of 448. Single-agent source review and free hosted tests only. No skill scripts, delegated audits, new dependencies or local product tests.
+CheckPlan and Verify passed for [40 selected skills](skill-evidence/R02-38849896043eb775de21d985acdf06147de58210-transport-50550296402-53ff5598ed0141294d7dd2aa.json) of 448. Single-agent review and standard GitHub-hosted tests only. No local builds, delegated audits, new dependencies or external uploads.
 
-The signed echo capability is optional. Measurements are bounded, local and advisory for the next match. No automatic route change, general game RTT claim, real Iranian ISP result or production qualification follows from these fixtures.
+Ingress feedback timing is separate from game RTT. Region eligibility requires signed Windows v5 policy. Hosted fixtures do not qualify physical providers or a release.
 
-Next is R02 in M3B. Review R02 in REMAINING_WORK.md and run skill discovery for R02 before connecting measured route metrics to live choice, cooldown and outage handling.
+R03 consent, scoped provider advice and erasure implemented for signed adaptive deliveries. CheckPlan passed for 31 of 448 skills. Hosted results pending.
 
-Preserve unrelated local governance, skill pack and lab/wireguard.sh edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql. Both migrations, src/lib.rs, android/origin.py and desktop/tests/discovery.spec.ts were inspected directly. Retry offline indexing on recovery.
-- R02 · R02 in progress on main. CheckPlan passed for 40 of 448 skills. Add rolling authenticated feedback delays, measured traffic cost, stale path exclusion and signed region constraints to protected adaptive gameplay. Exercise live same-mapping choice and regional refusal, cancellation, stale reports, cooldown and oscillation on GitHub Actions. 62 engineering tasks and 8 external gates remain.
-- R02 · R02 live cost, signed Windows endpoint v5 and protected stale standby exclusions implemented. Existing game mapping proof and earlier envelopes retained. Check Transport trial timing, stale/outage/oscillation cases and Windows regional no-dial evidence before Verify and receipt. 62 engineering tasks and 8 external gates remain.
+Check R03 Transport, including Go race tests with PostgreSQL and verified-device HTTP, then Verify and export its receipt. Continue to R04.
+
+Preserve unrelated local governance, untracked skills and lab/wireguard.sh. Offline Graphify lacks tree_sitter_sql. Inspected both migrations directly including the new cohort tables. Retry offline indexing on recovery.

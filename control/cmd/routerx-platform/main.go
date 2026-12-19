@@ -176,7 +176,15 @@ func run() error {
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.VerifyClientCertIfGiven}}
 	done := make(chan error, 1)
 	go func() { done <- srv.ListenAndServeTLS("", "") }()
+    cleanup:=time.NewTicker(time.Minute)
+    defer cleanup.Stop()
+    for {
 	select {
+    case now:=<-cleanup.C:
+        sweep,finish:=context.WithTimeout(ctx,3*time.Second)
+        err:=s.PurgeISPVotes(sweep,now)
+        finish()
+        if err!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"ISP retention sweep failed")}
 	case <-ctx.Done():
 		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
 		defer end()
@@ -184,4 +192,5 @@ func run() error {
 	case err := <-done:
 		return err
 	}
+    }
 }
