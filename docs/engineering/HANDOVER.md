@@ -1,4 +1,14 @@
-# Handover · main · G02 Windows gameplay choices
+# Handover · G02 installed gameplay switch
+
+G02 partial at 3d55a01. Desktop 50643196724 job 156267834712 passed installed UDP switching with fresh consent and signed rollback rejection. Register 50643196706 passed. Windows 50642322491 passed at f1a6fba. Assurance 50642322443 failed SEC-2. 59 engineering tasks and 8 external gates remain.
+
+The first run failed after Refresh. The installed test now observes the selection reset before selecting again. Revision 9 closed with its original grant intact. The replacement relay stayed idle for two seconds and selection alone did not activate an endpoint. After Boost, revision 10 returned a distinct UDP reply. The scanner rejected revision 9 replay and revision 11 retired the build. Hosted loopback only.
+
+Review the evidence commit register. Continue G02 authentication, matchmaking and voice forwarding with signed catalog matching. Keep physical and commercial trials separate.
+
+CheckPlan and structural Verify passed for 49 of 455 skills. Added routerx-network-testing to the cumulative G02 plan. Applied Windows networking, game detection, Rust testing and concurrency to windows/service/examples/fixture.rs and desktop/installed-controls.ps1. Single agent, hosted tests only. No success receipt for partial evidence. Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Inspected both directly. Preserve local governance, skills and lab edits.
+
+## Previous Windows gameplay choices
 
 G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and service qualification. Register 50640069203 passed. Desktop 50640069202 passed installed qualification and timing. Source assurance 50640069439 failed on the three known SEC-2 advisories. 59 engineering tasks and 8 external gates remain.
 

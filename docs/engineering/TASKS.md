@@ -269,3 +269,5 @@ Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283
 G02 register 50638492078 rejected desktop as unrelated. Preserve ledger history and accept supplemental failure or partial results only for desktop/installed-controls.ps1. Keep all provenance, receipt, closure and runner checks. CheckPlan passed for 48 skills including ci-cd-and-automation and github-actions-templates. Register 50638875102 passed at 07105e0 including rejection cases and receipt enforcement. CheckPlan and structural Verify passed for 48 skills. G02 remains partial. 59 engineering tasks and 8 external gates remain.
 
 G02 · f42b535 · Qualify live installed gameplay switching between signed bundles with fresh consent, then authentication, matchmaking and voice forwarding. Keep physical and commercial trials separate.
+
+G02 partial at 3d55a01. Desktop 50643196724 job 156267834712 passed installed UDP switching with fresh consent and signed rollback rejection. Register 50643196706 passed. Windows 50642322491 passed at f1a6fba. Assurance 50642322443 failed SEC-2. 59 engineering tasks and 8 external gates remain.
