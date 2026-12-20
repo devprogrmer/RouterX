@@ -214,7 +214,10 @@ in the order above. Success returns game ID, name, role, title revision and
 regions. Failure returns no match data. This command trusts the observations
 from the verifier. It never checks a native process or attests a device.
 Do not use the output as authorization. The hosted fixtures are synthetic.
-Commercial title enrollment and native measurements remain outstanding.
+The [Windows measurement script](../windows/service/Measure-GameBuild.ps1)
+and [Android APK set checks](ANDROID.md#measuring-android-builds) have hosted
+fixture coverage. Commercial title enrollment still requires independent
+verification of each actual build and its publisher.
 
 For Windows staging, run [Measure-GameBuild.ps1](../windows/service/Measure-GameBuild.ps1)
 with PowerShell 7.4 or newer and an absolute local `-LiteralPath` in a protected,

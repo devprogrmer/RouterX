@@ -1,6 +1,10 @@
 # Handover · main · G01 Android build identity
 
-90f9221 passed Android 50579606304 and register 50579606269. Source assurance 50579606277 failed SEC-2. Operator measurement now checks the full set before and after bounded reads, including each open file. CheckPlan passed for 32 of 448 skills. Next run `gh run list --commit <source-sha>` and verify the new Python regressions and API 35 workflow. Ten priority titles await private build and publisher evidence. Preserve local governance, skill and lab edits. 59 engineering tasks and 8 external gates remain.
+66e0d68 passed Android 50626570658 job 156215723844 and register 50626570684. All five operator tests and nine native tests passed. API 35 confirmed standalone and exact split selection, live substitution shutdown, explicit reconnect, paid admission, renewal and withdrawal. Source assurance 50626570691 failed SEC-2. 59 engineering tasks and 8 external gates remain.
+
+The operator now checks all input paths before and after bounded reads and verifies each open file. Ten priority titles await private build and publisher evidence. Preserve local governance, skill and lab edits. Offline Graphify still omits 001.sql and 002.sql without tree_sitter_sql. Retry extraction and inspect SQL, manifests and symbol-free probes directly.
+
+Check `gh run list --commit (git rev-parse HEAD)` for the register after this evidence update. Keep G01 partial until reviewed commercial builds, regions and role identities are available. Follow the private review instructions in docs/PLATFORM.md. In the meantime, start G02 discovery and trace signed gameplay, authentication, matchmaking and voice selections through both clients using synthetic fixtures.
 
 ## Earlier G01 checkpoints
 
