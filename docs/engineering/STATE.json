@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 expanded to the owner priority list. No reviewed commercial title pins found in tracked sources, catalog, identity or release fixtures at 90fe9a2. Ten candidates and five markets are inert template data. Registry listing, private build review checks and synthetic expansion implemented.",
-  "next_action": "Check hosted registry expansion, private review negatives, publication and native Windows fixtures. No production authorization.",
-  "last_test": "Register 50555716647 passed after the link correction. WireGuard 50555440545 passed. Source assurance 50555716673 repeated SEC-2.",
+  "current": "G01 partial. Signed registry, private review checks, exact offline discovery and Windows measurement tested. Ten priority titles and five markets, zero approved commercial builds.",
+  "next_action": "Continue native installed-game inventory and verified catalog consumption with synthetic fixtures. Keep commercial entries disabled pending vendor evidence.",
+  "last_test": "cbd7da2 Transport 50556348875, Android 50556348782, WireGuard 50556348900 and register 50556348835 passed. c029f96 Windows 50555716607 and Desktop 50555716658 passed. SEC-2 persists in 50556348765.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
