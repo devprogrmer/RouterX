@@ -4,6 +4,8 @@
 
 M01 passed [two-ingress verification](https://github.com/devprogrmer/RouterX/actions/runs/50371281202/job/155398563795) on a hosted Linux runner. Physical ISP diversity remains an external gate.
 
+W06 remains partial. On 2026-12-20, [Desktop at 787b2c2](https://github.com/devprogrmer/RouterX/actions/runs/50672628190/job/156359948224) restored both predecessor images across three rollback cycles and passed upgrade, repair and installed controls. Signing and the remaining W06 criteria are still open.
+
 **Development active.** These acceptance packages retain the original milestone IDs. V means verified with an entry in the evidence ledger. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
 
 References below identify related ledger entries and runners for existing work. They do not certify any open row. Ranges refer to existing entries only. The roadmap phases show prerequisites in [ROADMAP.md](../../ROADMAP.md). Repeated requirements share these IDs.

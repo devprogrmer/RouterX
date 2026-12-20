@@ -125,6 +125,18 @@ void WINAPI runProbe(DWORD argc,LPWSTR* argv) {
     SetServiceStatus(handle,&status);
 }
 
+void sendReplies(SOCKET* listeners,UINT16 target,bool deny) {
+    for (int j : {1,3}) {
+        Peer peer(families[j],target);
+        SOCKET direct=socket(families[j],SOCK_DGRAM,0);
+        assert(direct!=INVALID_SOCKET);
+        assert(sendto(direct,"d",1,0,peer.address(),peer.size)==1);
+        closesocket(direct);
+        int result=sendto(listeners[j],"r",1,0,peer.address(),peer.size);
+        assert(result==1 || (deny && WSAGetLastError()==WSAEACCES));
+    }
+}
+
 bool otherLogon(SC_HANDLE service,UINT16 port,bool deny,SOCKET* listeners,UINT16 target) {
     std::wstring arg=std::to_wstring(port);
     std::wstring reply=std::to_wstring(target);
@@ -141,15 +153,7 @@ bool otherLogon(SC_HANDLE service,UINT16 port,bool deny,SOCKET* listeners,UINT16
             return sent && status.dwWin32ExitCode==ERROR_SUCCESS;
         }
         if (status.dwCurrentState==SERVICE_RUNNING && !sent) {
-            for (int j : {1,3}) {
-                Peer peer(families[j],target);
-                SOCKET direct=socket(families[j],SOCK_DGRAM,0);
-                assert(direct!=INVALID_SOCKET);
-                assert(sendto(direct,"d",1,0,peer.address(),peer.size)==1);
-                closesocket(direct);
-                int result=sendto(listeners[j],"r",1,0,peer.address(),peer.size);
-                assert(result==1 || (deny && WSAGetLastError()==WSAEACCES));
-            }
+            sendReplies(listeners,target,deny);
             sent=true;
         }
         Sleep(50);
@@ -178,6 +182,34 @@ void collect(SOCKET* listeners,bool expected) {
         }
     }
 }
+// Same token and binary contents, distinct WFP application path. Fresh
+// receivers never initiate a flow that could independently permit replies.
+void otherImage(const std::wstring& image,UINT16 port,SOCKET* listeners,UINT16 target,bool deny) {
+    GUID id{};
+    WCHAR token[40]{};
+    assert(SUCCEEDED(CoCreateGuid(&id)) && StringFromGUID2(id,token,ARRAYSIZE(token)));
+    std::wstring key=std::wstring(L"Local\\RouterX-")+token;
+    HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,key.c_str());
+    assert(ready && GetLastError()!=ERROR_ALREADY_EXISTS);
+    std::wstring command=L"fixture --peer "+std::to_wstring(port)+L" "+std::to_wstring(target)
+                         +(deny?L" deny ":L" allow ")+key;
+    STARTUPINFOW startup{};
+    startup.cb=sizeof(startup);
+    PROCESS_INFORMATION child{};
+    assert(CreateProcessW(image.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,nullptr,&startup,&child));
+    CloseHandle(child.hThread);
+    HANDLE waits[]={ready,child.hProcess};
+    assert(WaitForMultipleObjects(2,waits,FALSE,10000)==WAIT_OBJECT_0);
+    CloseHandle(ready);
+    sendReplies(listeners,target,deny);
+    assert(WaitForSingleObject(child.hProcess,10000)==WAIT_OBJECT_0);
+    DWORD code=1;
+    assert(GetExitCodeProcess(child.hProcess,&code) && !code);
+    CloseHandle(child.hProcess);
+    collect(listeners,!deny);
+    printf("Same logon competing image TCP/UDP and late replies v4/v6: %s\n",deny?"denied":"delivered");
+}
+
 HANDLE openGate(const WCHAR* path,UINT16 port,void*& channel) {
     DWORD pid=GetCurrentProcessId();
     channel=rx_channel_open(pid);
@@ -248,6 +280,25 @@ int wmain(int argc,WCHAR** argv) {
         SERVICE_TABLE_ENTRYW table[]={{fixture,runProbe},{nullptr,nullptr}};
         return StartServiceCtrlDispatcherW(table)?0:1;
     }
+    if (argc==6 && !wcscmp(argv[1],L"--peer")) {
+        int port=_wtoi(argv[2]),target=_wtoi(argv[3]);
+        assert(port>=1024 && port<=65535 && target>=1024 && target<=65535);
+        bool deny=!wcscmp(argv[4],L"deny");
+        HANDLE ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,argv[5]);
+        assert(ready && !probe(static_cast<UINT16>(port),deny));
+        SOCKET receivers[2]{};
+        for (int i=0;i<2;++i) {
+            Peer peer(families[2*i],static_cast<UINT16>(target));
+            receivers[i]=socket(families[2*i],SOCK_DGRAM,0);
+            assert(!bind(receivers[i],peer.address(),peer.size));
+        }
+        assert(SetEvent(ready));
+        CloseHandle(ready);
+        DWORD result=receiveReplies(receivers,deny);
+        for (auto s:receivers) closesocket(s);
+        WSACleanup();
+        return result?1:0;
+    }
     if (argc==4 && !wcscmp(argv[1],L"--owner")) {
         int port=_wtoi(argv[2]);
         assert(port>=1024 && port<=65535);
@@ -296,6 +347,9 @@ int wmain(int argc,WCHAR** argv) {
     collect(listeners,true);
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
+    std::wstring competitor=std::wstring(path)+L".peer.exe";
+    assert(CopyFileW(path,competitor.c_str(),TRUE));
+    otherImage(competitor,port,listeners,target,false);
     void* channel=nullptr;
     HANDLE engine=openGate(path,port,channel);
     // The approved logon can receive on the same ports before releasing
@@ -317,10 +371,12 @@ int wmain(int argc,WCHAR** argv) {
     bool denied=otherLogon(service,port,true,listeners,target);
     collect(listeners,false);
     assert(denied);
+    otherImage(competitor,port,listeners,target,true);
     assert(!probe(port,false));
     collect(listeners,true);
     rx_close(engine);
     rx_channel_close(channel);
+    otherImage(competitor,port,listeners,target,false);
     assert(otherLogon(service,port,false,listeners,target));
     collect(listeners,true);
     verifyOwnerExit(path,service,port,listeners,target);

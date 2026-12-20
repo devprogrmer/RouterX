@@ -209,3 +209,4 @@ G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and servi
 W01 c90e652 signed consent refusal qualified on both IP families. W02 transaction, timeout and UDP implementation awaiting hosted evidence. 57 engineering tasks and 8 external gates remain.
 
 - W02 · 3b9a92a driver 50670254729 and register 50670254734 passed. LocalService denied while active, consent pipe reopened and TCP, UDP and late replies delivered on IPv4 and IPv6 after process exit without explicit close. The parent kept the listening sockets alive throughout. Real signed interception and concurrent interactive logons remain pending.
+- W06 rollback fix at 787b2c2. Desktop 50672628190 job 156359948224 verified the previous desktop before each installer and restored both binaries in all three cycles. Upgrade, repair, refresh and reselection, forwarding, disconnect, uninstall and startup comparison passed. Register 50672628280 passed.

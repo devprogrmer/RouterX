@@ -95,3 +95,4 @@ W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery o
 
 - W06 · Desktop 50666140261 at 2e7dd3e job 156351604479 restored only the service in rollback cycle one. The installed desktop still matched the candidate. The job stopped before W02 controls. Keep the desktop and service digest checks.
 - W06 · Same revision job 156354692981 passed the first two rollback cycles, then restored the service but retained the candidate desktop on cycle three. Installed game reselection remains untested at this revision.
+- W06 rollback fix at 787b2c2. Desktop 50672628190 job 156359948224 verified the previous desktop before each installer and restored both binaries in all three cycles. Upgrade, repair, refresh and reselection, forwarding, disconnect, uninstall and startup comparison passed. Register 50672628280 passed. Full W06 signing and distribution gates remain open.

@@ -1,6 +1,6 @@
-# Handover · W06 rollback before W02 on main
+# Handover · W02 in progress on main
 
-W06 preserve and verify the prior desktop before NSIS rollback. Test rejection of a wrong prior digest and temporary copy cleanup. CheckPlan passed for 43 of 455 skills. 2e7dd3e Desktop 50666140261 retained the candidate on cycles one and three in separate jobs. W02 owner exit passed 50670254729 at 3b9a92a. Check three rollback cycles, upgrade, repair and installed reselection and forwarding before resuming W02.
+W02 test same-logon competing executable delivery before, during and after dynamic policy on both IP families. CheckPlan passed for 31 of 455 skills. W06 rollback fix at 787b2c2. Desktop 50672628190 job 156359948224 verified the previous desktop before each installer and restored both binaries in all three cycles. Upgrade, repair, refresh and reselection, forwarding, disconnect, uninstall and startup comparison passed. Register 50672628280 passed. Inspect hosted driver delivery, denial, restoration and owner exit. Signed kernel and simultaneous interactive logons remain pending.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 
