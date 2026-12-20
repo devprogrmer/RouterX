@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W02",
   "branch": "main",
-  "current": "W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery on all four sockets. Require TCP access denied, UDP access denied or one byte queued, and actual non-delivery for both. Added UDP receive authorization and late reply controls in each family.",
-  "next_action": "Verify positive controls, cross-user denial and restoration, signed service refusal and desktop. Keep real signed kernel and simultaneous interactive logons open.",
-  "last_test": "62f8253 Windows 50663607833 passed all 13 tests and installed dual-family TCP and UDP refusal. Benchmark and SEC-2 remain open.",
+  "current": "W02 Desktop 50664874723 failed with a null method after Refresh games. Retry stale UI Automation discovery before actions only.",
+  "next_action": "Check hosted Desktop for installed reselection and forwarding. Signed kernel and simultaneous interactive logons still pending.",
+  "last_test": "271dbf0 driver 50664874719 passed cross-user TCP/UDP denial and restoration. Windows 50664874754 passed 13 tests and signed IPv4/IPv6 TCP/UDP refusal. Source assurance 50664874788 failed on chrono, glib and proc-macro-error.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

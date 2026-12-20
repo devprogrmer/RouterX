@@ -14,29 +14,39 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
     for ($i=0; $i -lt 48; $i++) {
         $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$filter)
         foreach ($button in $buttons) {
-            if ($button.Current.Name.Trim() -eq $Label -and $button.Current.IsEnabled) {
-                if ($WaitOnly) {return}
-                if ($SelectGame) {
-                    # WebView2 exposes aria-pressed buttons through TogglePattern.
-                    $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-                    if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) {
-                        if ($AfterRefresh) {break}
-                        throw 'Game was already selected after refresh'
-                    }
-                    $toggle.Toggle()
-                    for ($attempt=0; $attempt -lt 20; $attempt++) {
-                        if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) {
-                            Write-Host 'Installed game selection changed from off to on'
-                            return
-                        }
-                        Start-Sleep -Milliseconds 100
-                    }
-                    throw 'Installed game selection was not acknowledged'
+            # Refresh can replace WebView2 buttons between enumeration and lookup.
+            # Retry reads only. Never replay a toggle or click.
+            try {
+                $name = $button.Current.Name
+                if (!$name -or $name.Trim() -ne $Label -or !$button.Current.IsEnabled) {continue}
+                if ($SelectGame -and !$WaitOnly) {
+                    $toggle = $null
+                    if (!$button.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle)) {break}
+                    $state = $toggle.Current.ToggleState
                 }
-                $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                Write-Host "Invoked installed desktop button $Label"
-                return
+            } catch [System.Windows.Automation.ElementNotAvailableException] {
+                continue
             }
+            if ($WaitOnly) {return}
+            if ($SelectGame) {
+                # WebView2 exposes aria-pressed buttons through TogglePattern.
+                if ($state -ne [System.Windows.Automation.ToggleState]::Off) {
+                    if ($AfterRefresh) {break}
+                    throw 'Game was already selected after refresh'
+                }
+                $toggle.Toggle()
+                for ($attempt=0; $attempt -lt 20; $attempt++) {
+                    if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) {
+                        Write-Host 'Installed game selection changed from off to on'
+                        return
+                    }
+                    Start-Sleep -Milliseconds 100
+                }
+                throw 'Installed game selection was not acknowledged'
+            }
+            $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Write-Host "Invoked installed desktop button $Label"
+            return
         }
         Start-Sleep -Milliseconds 250
     }

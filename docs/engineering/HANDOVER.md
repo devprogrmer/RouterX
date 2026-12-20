@@ -1,10 +1,8 @@
-# Handover · W02 in progress
+# Handover · W02 in progress on main
 
-W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery on all four sockets. Require TCP access denied, UDP access denied or one byte queued, and actual non-delivery for both. Added UDP receive authorization and late reply controls in each family.
+W02 Desktop 50664874723 failed with a null method after Refresh games. Retry stale UI Automation discovery before actions only. 271dbf0 driver 50664874719 passed cross-user TCP/UDP denial and restoration. Windows 50664874754 passed 13 tests and signed IPv4/IPv6 TCP/UDP refusal. Source assurance 50664874788 failed on chrono, glib and proc-macro-error. Check hosted Desktop for installed reselection and forwarding. Signed kernel and simultaneous interactive logons still pending.
 
-62f8253 Windows 50663607833 passed all 13 tests and installed dual-family TCP and UDP refusal. Benchmark and SEC-2 remain open.
-
-Verify positive controls, cross-user denial and restoration, signed service refusal and desktop. Keep real signed kernel and simultaneous interactive logons open. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 
