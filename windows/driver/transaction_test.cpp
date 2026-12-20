@@ -62,14 +62,19 @@ static void verifyExit(const WCHAR* path) {
     assert(CreateProcessW(path,command,nullptr,nullptr,FALSE,CREATE_SUSPENDED,
                           nullptr,nullptr,&startup,&child));
     void* channel=rx_channel_open(child.dwProcessId);
-    assert(ResumeThread(child.hThread)!=DWORD(-1));
     assert(channel);
+    HANDLE original=rx_channel_game(channel);
+    assert(original && GetProcessId(original)==child.dwProcessId);
+    assert(ResumeThread(child.hThread)!=DWORD(-1));
     assert(WaitForSingleObject(child.hProcess,10000)==WAIT_OBJECT_0);
     DWORD code=1;
     assert(GetExitCodeProcess(child.hProcess,&code) && code==0);
     BYTE revision[32]{};
     assert(rx_channel_poll(channel,path,child.dwProcessId,revision)==129);
+    assert(!rx_channel_game(channel));
     rx_channel_close(channel);
+    assert(WaitForSingleObject(original,0)==WAIT_OBJECT_0);
+    CloseHandle(original);
     CloseHandle(child.hThread);
     CloseHandle(child.hProcess);
 }
@@ -83,6 +88,10 @@ int main(int argc,char** argv){
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
     verifyExit(path);
+    assert(!rx_driver_file());
+    HANDLE unsignedFile=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    assert(unsignedFile!=INVALID_HANDLE_VALUE && !trustedImage(unsignedFile,path));
+    CloseHandle(unsignedFile);
     FWP_BYTE_BLOB* image=nullptr;
     assert(!FwpmGetAppIdFromFileName0(path,&image));
     FWP_BYTE_BLOB user{};
@@ -114,6 +123,7 @@ int main(int argc,char** argv){
             auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId);
             if(status){FwpmTransactionAbort0(engine);return (int)status;}
             assert(filterId!=0);
+            assert(!registeredCallout(engine,family==AF_INET6));
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);

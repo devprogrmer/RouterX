@@ -1,9 +1,9 @@
 name: Windows WFP driver
 on:
   push:
-    paths: ['windows/driver/**', '.github/workflows/driver.yml']
+    paths: ['windows/driver/**', 'windows/service/native/**', '.github/workflows/driver.yml']
   pull_request:
-    paths: ['windows/driver/**', '.github/workflows/driver.yml']
+    paths: ['windows/driver/**', 'windows/service/native/**', '.github/workflows/driver.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -12,7 +12,7 @@ unsafe extern "C" {
     fn rx_close(engine: *mut c_void);
 }
 pub struct Gate {
-    engine: *mut c_void,
+    pub(crate) engine: *mut c_void,
     _image: File,
 }
 impl Gate {

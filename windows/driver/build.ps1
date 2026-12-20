@@ -23,7 +23,7 @@ if ($LASTEXITCODE){throw 'Proxy record build failed'}
 ./proxy_test.exe
 if ($LASTEXITCODE){throw 'Proxy context acceptance failed'}
 Write-Host 'Rejected altered redirect contexts and ordinary TCP connection'
-cl.exe /nologo /EHsc /std:c++17 /W3 /WX transaction_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib
+cl.exe /nologo /EHsc /std:c++17 /W3 /WX transaction_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib wintrust.lib
 if ($LASTEXITCODE){throw 'Filter staging compilation failed'}
 ./transaction_test.exe
 if ($LASTEXITCODE){throw "WFP rejected staged transaction $LASTEXITCODE"}

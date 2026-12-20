@@ -19,8 +19,24 @@ pub async fn connect(
     name: &str,
     dir: &Path,
 ) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
+    let socket = if addr.is_ipv4() {
+        tokio::net::TcpSocket::new_v4()?
+    } else {
+        tokio::net::TcpSocket::new_v6()?
+    };
+    connect_on(socket, addr, name, dir).await
+}
+
+/// Take exclusive ownership of an unconnected per-flow socket. The caller
+/// can apply platform-specific redirect records before any relay traffic.
+pub async fn connect_on(
+    socket: tokio::net::TcpSocket,
+    addr: SocketAddr,
+    name: &str,
+    dir: &Path,
+) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
     let connector = TlsConnector::from(Arc::new(tunnel::client_tls(dir, ALPN)?));
-    let tcp = timeout(SETUP, TcpStream::connect(addr)).await??;
+    let tcp = timeout(SETUP, socket.connect(addr)).await??;
     tcp.set_nodelay(true)?;
     let stream = timeout(SETUP, connector.connect(name.to_owned().try_into()?, tcp)).await??;
     if stream.get_ref().1.alpn_protocol() != Some(ALPN) {

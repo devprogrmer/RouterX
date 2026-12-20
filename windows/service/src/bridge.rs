@@ -1,6 +1,8 @@
 //! Opt-in local endpoint for titles supporting a configured server address.
 //! No route table changes and no arbitrary remote destination on the socket.
 use crate::wfp::Gate;
+use std::os::windows::io::OwnedHandle;
+mod redirect;
 use routerx_core::fec::Traffic;
 use ring::{
     digest::{SHA256, digest},
@@ -28,6 +30,7 @@ use tokio::{
 
 #[derive(PartialEq, Eq)]
 struct Route {
+    driver:Option<[u8;32]>,
     scope:Option<([u8;32],String)>,
     traffic:Traffic,
     companions:Vec<Route>,
@@ -179,7 +182,7 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
     let version=fields.next()?;
     let local=match version {
         "routerx/windows-endpoint/1"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
-        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3" | "routerx/windows-endpoint/4" | "routerx/windows-endpoint/5"=>match fields.next()?{
+        "routerx/windows-endpoint/2" | "routerx/windows-endpoint/3" | "routerx/windows-endpoint/4" | "routerx/windows-endpoint/5" | "routerx/windows-redirect/1"=>match fields.next()?{
             "v4"=>IpAddr::V4(Ipv4Addr::LOCALHOST),
             "v6"=>IpAddr::V6(Ipv6Addr::LOCALHOST),
             _=>return None,
@@ -189,8 +192,15 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
     let port = fields.next()?.parse().ok()?;
     let remote: SocketAddr = fields.next()?.parse().ok()?;
     let tls_name = fields.next()?.to_owned();
-    let game = fields.next()?.parse().ok()?;
+    let game:SocketAddr = fields.next()?.parse().ok()?;
     let expires: u64 = fields.next()?.parse().ok()?;
+    let driver=if version=="routerx/windows-redirect/1" {
+        let pin=crate::inventory::pin(fields.next()?)?;
+        if pin==[0;32] || !redirect::eligible(local,game,remote) || required.is_none() {
+            return None;
+        }
+        Some(pin)
+    }else{None};
     // Historical proofs only establish the original scope. A live deadline
     // still requires current authorization below, including after restart.
     let original=now().min(expires.checked_sub(1)?);
@@ -231,7 +241,8 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
     let cert = fs::read(root.join("client/leaf.der")).ok()?;
     let peer = digest(&SHA256, &cert);
     let mode = grant.mode();
-    if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive) || (mode==Kind::Adaptive)!=backup.is_some()
+    if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive | Kind::Tls)
+        || (mode==Kind::Tls)!=driver.is_some() || (mode==Kind::Adaptive)!=backup.is_some()
         || !grant.accepts(mode, game, peer.as_ref().try_into().ok()?, expires - 1)
     {
         return None;
@@ -242,9 +253,14 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
     let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
     let expires=renewed_until(bundle,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
     if expires<=now() || expires>identity.expires{return None}
-    let binding=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some(),required)?;
+    // Redirect TCP requires both the TCP origin and dedicated TLS transport
+    // in the same signed region and role. A TLS grant cannot enter QUIC.
+    let catalog_mode=if mode==Kind::Tls {Kind::Tcp}else{mode};
+    let binding=crate::inventory::binding(root,&identity,revision,game,catalog_mode,
+        fallback.is_some() || mode==Kind::Tls,required)?;
     let (consent,selection)=binding.approval;
     Some(Route {
+        driver,
         scope:binding.scope,
         traffic,
         companions:Vec::new(),
@@ -316,13 +332,14 @@ fn on_release(
 use routerx_core::fec::Optimization;
 struct Group<'a> {
     primary:&'a Route,
+    process:&'a OwnedHandle,
     ready:tokio::sync::Barrier,
 }
 
 // Keep all non-Send WFP handles on the worker thread. Dropping this
 // future closes every listener, including on a sibling setup failure.
-async fn forward(dir:&Path,primary:&Route,pid:u32,pending:tokio::sync::watch::Receiver<()>,profile:(Optimization,bool))->Result<()>{
-    let group=Group{primary,ready:tokio::sync::Barrier::new(1+primary.companions.len())};
+async fn forward(dir:&Path,primary:&Route,(pid,process):(u32,OwnedHandle),pending:tokio::sync::watch::Receiver<()>,profile:(Optimization,bool))->Result<()>{
+    let group=Group{primary,process:&process,ready:tokio::sync::Barrier::new(1+primary.companions.len())};
     let companion=|index:usize| {
         let group=&group;
         let pending=pending.clone();
@@ -340,6 +357,9 @@ async fn forward(dir:&Path,primary:&Route,pid:u32,pending:tokio::sync::watch::Re
 }
 
 async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,(profile,compare):(Optimization,bool),group:&Group<'_>) -> Result<()> {
+    if let Some(pin)=route.driver {
+        return redirect::serve(dir,route,pid,pin,group).await
+    }
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile,group).await}
     let primary=route.traffic==Traffic::Gameplay;
     let client = dir.join("client");
@@ -599,7 +619,7 @@ pub struct Session {
     worker: Option<thread::JoinHandle<()>>,
 }
 impl Session {
-    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool)) {
+    pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool),channel:Option<&crate::channel::Channel>) {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
@@ -630,9 +650,13 @@ impl Session {
         let Some(checked) = load(root).filter(|v| *v == route) else {
             return;
         };
+        let Some(process)=channel.filter(|c|Some(c.target)==*intent).and_then(|c|c.game()) else {
+            *intent=None;
+            return;
+        };
         if let Ok(worker) = thread::Builder::new()
             .name("RouterX game endpoint".into())
-            .spawn(move || run(dir, checked, pid, stop, power,profile,expires))
+            .spawn(move || run(dir, checked, (pid,process), stop, power,profile,expires))
         {
             *current = Some(Self {
                 pid,
@@ -644,7 +668,7 @@ impl Session {
         }
     }
 }
-fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool),expires:tokio::sync::watch::Receiver<u64>) {
+fn run(dir: PathBuf, route: Route, game:(u32,OwnedHandle), stop: oneshot::Receiver<()>, mut power:tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool),expires:tokio::sync::watch::Receiver<u64>) {
     if let Ok(rt) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -657,7 +681,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||*expires.borrow())=>{},
-            _=forward(&dir,&route,pid,pending,profile)=>{}
+            _=forward(&dir,&route,game,pending,profile)=>{}
             }
             // Listener and gate have dropped. Give all closing associations
             // one shared deadline before the current-thread runtime exits.

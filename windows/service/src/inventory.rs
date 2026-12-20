@@ -26,7 +26,7 @@ struct Build<'a> {
 }
 type Images<'a> = HashMap<&'a str, HashMap<[u8; 32], Build<'a>>>;
 
-fn pin(value: &str) -> Option<[u8; 32]> {
+pub(crate) fn pin(value: &str) -> Option<[u8; 32]> {
     if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()) {
         return None;
     }
@@ -424,6 +424,39 @@ mod tests {
         assert_ne!(choose().unwrap().0,complete.0);
         install(17,&row("gameplay","udp",1000));
         assert!(choose().is_none(),"stale companion routes");
+        // A redirect always requires a separate signed mode, an exact
+        // catalog match and a dedicated TLS grant. Never reinterpret v1.
+        fs::remove_dir_all(root.join("choices/0")).unwrap();
+        let redirect=|target:&str,family:&str,driver:&str,kind:&str| {
+            let mut proof=digest(&SHA256,b"fixture").as_ref().to_vec();
+            proof.extend_from_slice(format!("routerx/game/1 {kind} 192.0.2.1:1003 {until}").as_bytes());
+            let proof=sign(proof);
+            let mut body=digest(&SHA256,&image).as_ref().to_vec();
+            body.extend_from_slice(digest(&SHA256,&proof).as_ref());
+            body.extend_from_slice(format!("routerx/windows-redirect/1 {family} 4500 192.0.2.2:443 relay.test {target} {until} {driver}").as_bytes());
+            fs::write(root.join("choices/1/client/game.grant"),proof).unwrap();
+            fs::write(root.join("choices/1/route.signed"),sign(body)).unwrap();
+            choose()
+        };
+        let pin="3".repeat(64);
+        let target="192.0.2.1:1003";
+        install(18,&row("gameplay","tcp",1003));
+        assert!(redirect(target,"v4",&pin,"tls").is_none());
+        install(19,&(row("gameplay","tcp",1003)+&row("gameplay","tls",1003)));
+        let bound=redirect(target,"v4",&pin,"tls").unwrap();
+        assert_ne!(bound.0,redirect(target,"v4",&"4".repeat(64),"tls").unwrap().0);
+        for bad in ["0".repeat(64),"3".repeat(63),"A".repeat(64),format!("{pin} 192.0.2.3:443")] {
+            assert!(redirect(target,"v4",&bad,"tls").is_none());
+        }
+        assert!(redirect(target,"v6",&pin,"tls").is_none());
+        assert!(redirect(target,"v4",&pin,"tcp").is_none());
+        assert!(redirect("192.0.2.1:1004","v4",&pin,"tls").is_none());
+        assert!(redirect(target,"v4",&pin,"tls").is_some());
+        let signed=root.join("choices/1/route.signed");
+        let mut changed=fs::read(&signed).unwrap();
+        changed[64]^=1;
+        fs::write(signed,changed).unwrap();
+        assert!(choose().is_none());
         fs::remove_dir_all(&root).unwrap();
     }
 

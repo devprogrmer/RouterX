@@ -1,9 +1,9 @@
 name: Windows service
 on:
   push:
-    paths: ['windows/service/**', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
+    paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
   pull_request:
-    paths: ['windows/service/**', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
+    paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
   workflow_dispatch:
 permissions:
   contents: read

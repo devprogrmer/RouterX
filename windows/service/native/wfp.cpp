@@ -133,3 +133,5 @@ extern "C" void rx_close(HANDLE engine) {
     FwpmEngineClose0(engine);
 }
 
+#include "redirect.hpp"
+

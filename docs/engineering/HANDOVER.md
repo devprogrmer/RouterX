@@ -1,10 +1,10 @@
 # Handover · W01 in progress
 
-W01 partial on main. Shared game logon SID for configured WFP and staged redirect filters, desktop logon check and original game handle for revocation. CheckPlan and structural Verify passed for 27 of 448 skills.
+W01 signed TCP redirect candidate on main. Require paired catalog TCP and TLS, driver digest and trust, SCM and BFE checks, original process handle and per-flow WFP records. CheckPlan passed for 45 of 448 skills.
 
-At c1e1ec2 driver 50659145649, Windows service 50659145904 and register 50659145650 passed. Source assurance 50659146081 failed SEC-2. Desktop 50659145657 passed, including three rollback cycles and readiness at 10065 ms. W06 remains intermittent.
+596c6ae register 50660443407 passed. Prior c1e1ec2 configured Windows, driver staging and desktop passed. SEC-2 and W06 remain open.
 
-Review the evidence commit register and rediscover W01 skills. W01 still needs explicit signed redirect authorization, verification of the installed driver and registered callout, and per-flow record validation before relay use. Preserve configured mode. Never attach redirect records to a shared QUIC endpoint. Signing, physical multi-logon testing and live driver qualification remain external. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Inspect gh run list --commit (git rev-parse HEAD), fix hosted failures and complete unsigned W01 checks before advancing W02. Keep signed activation and physical logon trials pending. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

@@ -1,7 +1,9 @@
 use std::{ffi::c_void,fs,os::windows::ffi::OsStrExt,path::Path,ptr::NonNull};
+use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
 unsafe extern "C"{
  fn rx_channel_open(game:u32)->*mut c_void;
+ fn rx_channel_game(ctx:*mut c_void)->*mut c_void;
  fn rx_channel_close(ctx:*mut c_void);
  fn rx_channel_poll(ctx:*mut c_void,client:*const u16,game:u32,revision:*const u8)->u32;
 }
@@ -23,6 +25,14 @@ impl Channel{
   if let Some(id)=game{data.extend_from_slice(&id);}
   fs::write(root.join("state/target"),data).ok()?;
   Some(channel)
+ }
+ pub fn game(&self)->Option<OwnedHandle>{
+  // SAFETY: the live channel returns a new, non-inheritable process handle
+  // or null. Only this wrapper owns the duplicate.
+  unsafe {
+   let handle=NonNull::new(rx_channel_game(self.handle.as_ptr()))?;
+   Some(OwnedHandle::from_raw_handle(handle.as_ptr()))
+  }
  }
  pub fn poll(&mut self)->u32{
   // SAFETY: handle is live and exclusively borrowed. No input pointers escape.

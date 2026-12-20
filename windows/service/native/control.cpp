@@ -76,6 +76,15 @@ extern "C" void* rx_channel_open(DWORD game) {
     return p;
 }
 
+extern "C" HANDLE rx_channel_game(void* ctx) {
+    auto p=static_cast<Pipe*>(ctx);
+    HANDLE copy=nullptr;
+    if (WaitForSingleObject(p->game,0)!=WAIT_TIMEOUT ||
+        !DuplicateHandle(GetCurrentProcess(),p->game,GetCurrentProcess(),&copy,
+                         0,FALSE,DUPLICATE_SAME_ACCESS)) return nullptr;
+    return copy;
+}
+
 extern "C" void rx_channel_close(void* ctx) {
     auto p=static_cast<Pipe*>(ctx);
     CloseHandle(p->handle);
