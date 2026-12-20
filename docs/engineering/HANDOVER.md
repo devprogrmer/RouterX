@@ -1,5 +1,7 @@
 # Handover · main · G02 catalog selection
 
+Native integration resumed at ddc3233. Register 50632619511 passed. CheckPlan covers 46 of 448 skills. Next qualify Windows protected catalog refresh and Android automatic choices on free hosted runners. 59 engineering tasks and 8 external gates remain.
+
 292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2. CheckPlan and structural Verify passed for 30 of 448 skills. Preserve local governance, skills and lab edits. 59 engineering tasks and 8 external gates remain.
 
 Run `gh run list --commit (git rev-parse HEAD)` to check the evidence commit. Rediscover G02 skills before extending client scope. See docs/PLATFORM.md for automatic selection at paid admission. Android mobile_start.go currently offers UDP gameplay with optional voice. Windows inventory.rs binds a separate local signed route. Neither client uses the new option. Next deliver fresh authenticated choices with revision binding and qualify all four categories, updates, rollback and obsolete signatures on each client. Offline Graphify still omits both SQL migrations without tree_sitter_sql. Inspect them directly and retry offline extraction.
@@ -29,3 +31,5 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 - G01 split APK active cache-only rechecks and same-process live replacement fixture added. 248d82c built APK and AAB, register 50577886821 passed and SEC-2 persisted in 50577886816. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
 
 - G01 954d40e Android 50578108970 failed during signing setup because the default debug keystore was absent. Updated disposable base, sibling and splits to share a fresh fixture key. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
+
+G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.

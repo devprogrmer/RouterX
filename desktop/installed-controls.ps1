@@ -112,11 +112,19 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         elseif ($case -eq 'withdrawal') {
             Set-Content "$dir\library.version" '10' -Encoding ascii
             [IO.File]::Replace("$dir\next.signed","$dir\library.signed","$dir\old.signed")
+            [IO.File]::Replace("$dir\next.routes","$dir\routes.signed","$dir\old.routes")
             $rows=@(& "$dir\routerx-service.exe" --desktop-games)
-            if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 10 ') {throw 'Revoked build remained selectable'}
+            if ($LASTEXITCODE -or $rows.Count -ne 2 -or $rows[0] -notmatch '^rx-games/1 10 ') {throw 'Endpoint update unexpectedly revoked the installed game'}
         }
         else {Invoke-DesktopButton 'Disconnect'}
         if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
+        if ($case -eq 'withdrawal') {
+            Set-Content "$dir\library.version" '11' -Encoding ascii
+            [IO.File]::Replace("$dir\retired.signed","$dir\library.signed","$dir\previous.signed")
+            [IO.File]::Replace("$dir\retired.routes","$dir\routes.signed","$dir\previous.routes")
+            $rows=@(& "$dir\routerx-service.exe" --desktop-games)
+            if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 11 ') {throw 'Revoked build remained selectable'}
+        }
         Get-Content "$env:RUNNER_TEMP\game.log"
         if ((Test-Path "$dir\state\endpoint") -or (Test-Path "$dir\route.signed")) {throw 'Game state survived withdrawal'}
         if ($case -eq 'disconnect') {Write-Host 'Installed desktop forwarded game traffic and disconnected'}

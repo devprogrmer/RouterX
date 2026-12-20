@@ -140,7 +140,84 @@ fn selection(stamp:&[u8;32],image:&[u8;32])->[u8;32]{
 // Service-side checks use only protected policy bytes. Never consult the
 // caller's registry or open a user-provided path under the service token.
 pub type Approval=([u8;32],Option<[u8;32]>);
-pub fn binding(root:&Path,profile:&Profile,route:[u8;32])->Option<Approval>{
+use routerx_core::grant::Kind;
+use std::net::SocketAddr;
+
+struct Routes {
+    stamp:[u8;32],
+    rows:String,
+}
+
+impl Routes {
+    fn accepts(&self,build:&Build<'_>,image:&[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<()> {
+        let protocol=match mode{Kind::Udp=>"udp",Kind::Tcp=>"tcp",Kind::Adaptive=>"adaptive",_=>return None};
+        let mut primary=None;
+        let mut alternatives=HashSet::new();
+        for row in self.rows.lines(){
+            let mut fields=row.split(' ');
+            let (title,region,app)=(fields.next()?,fields.next()?,pin(fields.next()?)?);
+            let (category,transport,target)=(fields.next()?,fields.next()?,fields.next()?.parse::<SocketAddr>().ok()?);
+            if fields.next().is_some() || !matches!(category,"gameplay"|"authentication"|"matchmaking"|"voice"){return None}
+            if &app!=image || title!=build.game || !build.regions.split(',').any(|r|r==region) || target!=game{continue}
+            let scope=(region,category);
+            if transport==protocol && primary.replace(scope).is_some(){return None}
+            if transport=="tls"{alternatives.insert(scope);}
+        }
+        let scope=primary?;
+        (!fallback || alternatives.contains(&scope)).then_some(())
+    }
+}
+
+// Persist the highest authenticated pair independently of the replaceable
+// version file. An empty projection is a withdrawal and advances this floor.
+fn routes(root:&Path,library:&Library)->Option<Routes>{
+    static UPDATE:std::sync::Mutex<()>=std::sync::Mutex::new(());
+    let _guard=UPDATE.lock().ok()?;
+    let (until,_)=library.images()?;
+    let raw=read(&root.join("routes.signed"),1<<20).ok()?;
+    let (body,sig)=raw.split_at(raw.len().checked_sub(64)?);
+    UnparsedPublicKey::new(&ED25519,&library.key).verify(body,sig).ok()?;
+    let (header,rows)=std::str::from_utf8(body).ok()?.split_once('\n')?;
+    let mut fields=header.split(' ');
+    if fields.next()? != "routerx/windows-routes/1" || fields.next()? != library.revision.to_string()
+        || fields.next()? != until.to_string() || pin(fields.next()?)? != library.stamp()
+        || fields.next().is_some() || (!rows.is_empty() && !rows.ends_with('\n')){return None}
+    let stamp:[u8;32]=digest(&SHA256,&raw).as_ref().try_into().ok()?;
+    let floor=root.join("catalog.floor");
+    let previous=if floor.try_exists().ok()?{
+        let record:[u8;40]=read(&floor,40).ok()?.try_into().ok()?;
+        let n=u64::from_be_bytes(record[..8].try_into().ok()?);
+        if n==0 || n>library.revision || (n==library.revision && record[8..]!=stamp){return None}
+        n
+    }else{0};
+    if previous<library.revision{
+        let stage=root.join("catalog.floor.tmp");
+        let mut file=File::create_new(&stage).ok()?;
+        file.write_all(&library.revision.to_be_bytes()).ok()?;
+        file.write_all(&stamp).ok()?;
+        file.sync_all().ok()?;
+        drop(file);
+        fs::rename(stage,floor).ok()?;
+    }
+    Some(Routes{stamp,rows:rows.to_owned()})
+}
+
+pub fn refresh(root:&Path){
+    if root.join("routes.signed").is_file() && let Ok(library)=Library::load(root){
+        let _=routes(root,&library);
+    }
+}
+
+pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<Approval>{
+    if root.join("routes.signed").try_exists().ok()? || root.join("catalog.floor").try_exists().ok()?{
+        let library=Library::load(root).ok()?;
+        let current=routes(root,&library)?;
+        let (_,images)=library.images()?;
+        let name=profile.path.file_name()?.to_str()?.to_ascii_lowercase();
+        let build=images.get(name.as_str())?.get(&profile.expected)?;
+        current.accepts(build,&profile.expected,game,mode,fallback)?;
+        return approved(&library,profile,selection(&route,&current.stamp));
+    }
     if ["library.pub","library.version","library.signed"].iter()
         .all(|name|matches!(root.join(name).try_exists(),Ok(false))){
         return Some((route,None));
@@ -196,6 +273,62 @@ pub fn run(desktop:bool)->Result<(),()> {
 mod tests {
     use super::*;
     use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    #[test]
+    fn protected_routes_refresh_withdraw_and_recover(){
+        use std::fmt::Write as _;
+        let root=std::env::temp_dir().join(format!("rx-catalog-{}-{}",std::process::id(),now()));
+        fs::create_dir(&root).unwrap();
+        let key=Ed25519KeyPair::from_seed_unchecked(&[7;32]).unwrap();
+        let until=now()+300;
+        let app="2".repeat(64);
+        let profile=Profile{path:PathBuf::from("arena.exe"),expected:[0x22;32],expires:until};
+        let install=|revision:u64,rows:&str|{
+            let mut raw=format!("routerx/windows-library/1 {revision} {until}\narena game arena.exe 1.0 {} {app} eu\n","1".repeat(64)).into_bytes();
+            raw.extend_from_slice(key.sign(&raw).as_ref());
+            let mut header=format!("routerx/windows-routes/1 {revision} {until} ");
+            for byte in digest(&SHA256,&raw).as_ref(){write!(header,"{byte:02x}").unwrap();}
+            let mut rules=format!("{header}\n{rows}").into_bytes();
+            rules.extend_from_slice(key.sign(&rules).as_ref());
+            fs::write(root.join("library.pub"),key.public_key().as_ref()).unwrap();
+            fs::write(root.join("library.version"),revision.to_string()).unwrap();
+            fs::write(root.join("library.signed"),raw).unwrap();
+            fs::write(root.join("routes.signed"),rules).unwrap();
+        };
+        let check=|port,mode,fallback|binding(&root,&profile,[4;32],SocketAddr::from(([192,0,2,1],port)),mode,fallback);
+        let row=|c:&str,p:&str,n:u16|format!("arena eu {app} {c} {p} 192.0.2.1:{n}\n");
+        let rows=row("gameplay","udp",1000)+&row("matchmaking","adaptive",1001)
+            +&row("voice","udp",1002)+&row("authentication","tcp",1003)+&row("authentication","tls",1003);
+        install(8,&rows);
+        let original=check(1000,Kind::Udp,false).unwrap();
+        assert!(check(1001,Kind::Adaptive,false).is_some());
+        assert!(check(1002,Kind::Udp,false).is_some());
+        assert!(check(1003,Kind::Tcp,true).is_some());
+        assert!(check(1000,Kind::Tcp,false).is_none());
+        assert!(check(1004,Kind::Udp,false).is_none());
+        let old=fs::read(root.join("routes.signed")).unwrap();
+        install(9,"");
+        fs::write(root.join("routes.signed"),&old).unwrap();
+        assert!(check(1000,Kind::Udp,false).is_none());
+        install(9,"");
+        refresh(&root);
+        install(8,&rows);
+        assert!(check(1000,Kind::Udp,false).is_none());
+        install(9,&rows);
+        assert!(check(1000,Kind::Udp,false).is_none());
+        install(10,&rows);
+        assert_ne!(original,check(1000,Kind::Udp,false).unwrap());
+        install(11,&(rows+&row("voice","udp",1000)));
+        assert!(check(1000,Kind::Udp,false).is_none());
+        let path=root.join("routes.signed");
+        let mut bad=fs::read(&path).unwrap();
+        *bad.last_mut().unwrap()^=1;
+        fs::write(&path,bad).unwrap();
+        assert!(check(1002,Kind::Udp,false).is_none());
+        fs::remove_file(path).unwrap();
+        assert!(check(1002,Kind::Udp,false).is_none());
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn consent_requires_the_exact_game_and_changes_with_the_projection(){

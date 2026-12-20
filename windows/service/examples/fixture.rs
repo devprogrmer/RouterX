@@ -130,6 +130,33 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let base=ports::choose();
     let host=if v6 {"[::1]"}else{"127.0.0.1"};
     let game=format!("{host}:{}",base+2);
+    if withdrawal {
+        use std::fmt::Write as _;
+        let hex=|bytes:&[u8]|{
+            let mut s=String::new();
+            for b in bytes {write!(s,"{b:02x}").unwrap();}
+            s
+        };
+        let app=hex(&hash(&dir.join("fixture.exe")).unwrap());
+        let signed=|s:String|{
+            let mut bytes=s.into_bytes();
+            bytes.extend_from_slice(signer.sign(&bytes).as_ref());
+            bytes
+        };
+        for (revision,name) in [(9,"library"),(10,"next"),(11,"retired")]{
+            let mut body=format!("routerx/windows-library/1 {revision} {until}\n");
+            if revision<11{writeln!(body,"fixture game fixture.exe 1.0 {} {app} eu,oce","1".repeat(64)).unwrap();}
+            let library=signed(body);
+            let stamp=hex(digest(&SHA256,&library).as_ref());
+            let target=if revision==9{game.clone()}else{format!("{host}:{}",base+1)};
+            let mut body=format!("routerx/windows-routes/1 {revision} {until} {stamp}\n");
+            if revision<11{writeln!(body,"fixture eu {app} gameplay udp {target}").unwrap();}
+            let rules=signed(body);
+            fs::write(dir.join(format!("{name}.signed")),library).unwrap();
+            fs::write(dir.join(match revision{9=>"routes.signed",10=>"next.routes",_=>"retired.routes"}),rules).unwrap();
+        }
+        fs::write(dir.join("library.pub"),signer.public_key().as_ref()).unwrap();
+    }
     let relay=format!("127.0.0.1:{}",base+3);
     let local=format!("{host}:{}",base+4);
     let backup=format!("{host}:{}",base+5);

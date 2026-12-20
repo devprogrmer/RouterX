@@ -199,7 +199,7 @@ fn load(root: &Path) -> Option<Route> {
     let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
     let expires=renewed_until(root,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
     if expires<=now() || expires>identity.expires{return None}
-    let (consent,selection)=crate::inventory::binding(root,&identity,revision)?;
+    let (consent,selection)=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some())?;
     Some(Route {
         consent,
         selection,

@@ -42,19 +42,21 @@ func mobilePermission(ctx context.Context, tx *sql.Tx, a account, id, session st
 type mobileChoice struct {
     Game, Region, Package, Signer, ID string
     Voice bool
+    Revision uint64
+    Secondary string
     selector catalog.Request
 }
 
 // Only offer selectors in both the current signed catalog and the operator's
 // assignments for this device. Never accept a network target from the phone.
-func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce []byte) ([]mobileChoice,error) {
+func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce []byte, automatic bool) ([]mobileChoice,error) {
     var revision uint64
     var raw []byte
     err:=tx.QueryRowContext(ctx,`SELECT revision,policy FROM rx_catalog
         WHERE authority=$1 AND expires>clock_timestamp() FOR SHARE`,[]byte(v.root)).Scan(&revision,&raw)
     if err!=nil || revision<v.revision { return nil,denied }
     policy,err:=catalog.Inspect(raw,v.root)
-    if err!=nil || policy.Version!=revision { return nil,denied }
+    if err!=nil || policy.Version!=revision || policy.Expires<=time.Now().Unix() { return nil,denied }
     active:=make(map[catalog.Request]bool)
     for _,r:=range policy.Rules {
         active[catalog.Request{Peer:peer,Application:r.Application,Game:r.Game,Region:r.Region,
@@ -65,22 +67,37 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
         if q.Peer!=peer || q.Category!="gameplay" || !active[q] { continue }
         identity,ok:=mobileIdentity(policy,q,route.Package)
         if !ok{continue}
-        voice:=q
-        voice.Category="voice"
-        extra,paired:=v.mobile.routes[voice]
-        if paired && (!active[voice] || extra.Package!=route.Package || extra.Name!=route.Name) { continue }
-        binding,err:=json.Marshal([]any{"routerx/mobile-start/1",nonce,v.root,revision,q,route,extra})
-        if err!=nil { return nil,err }
-        out=append(out,mobileChoice{Game:q.Game,Region:q.Region,Package:route.Package,
-            Signer:identity,ID:hex.EncodeToString(digest(string(binding))),
-            Voice:paired,selector:q})
+        // A two-destination profile can carry one companion. Never silently
+        // drop a configured companion or reinterpret one as voice on old phones.
+        configured:=false
+        for _,category:=range []string{"voice","authentication","matchmaking",""}{
+            var extra mobileRoute
+            if category!=""{
+                other:=q
+                other.Category=category
+                var ok bool
+                extra,ok=v.mobile.routes[other]
+                if !ok{continue}
+                configured=true
+                if !active[other] || (!automatic && category!="voice") ||
+                    extra.Package!=route.Package || extra.Name!=route.Name {continue}
+            }else if configured{continue}
+            fields:=[]any{"routerx/mobile-start/1",nonce,v.root,revision,q,route,extra}
+            if automatic{fields=append(fields,"auto/1",category)}
+            binding,err:=json.Marshal(fields)
+            if err!=nil { return nil,err }
+            out=append(out,mobileChoice{Game:q.Game,Region:q.Region,Package:route.Package,
+                Signer:identity,ID:hex.EncodeToString(digest(string(binding))),
+                Revision:revision,Secondary:category,Voice:category=="voice",selector:q})
+        }
     }
     sort.Slice(out,func(i,j int)bool{
         x,y:=out[i],out[j]
         if x.Game!=y.Game {return x.Game<y.Game}
         if x.Region!=y.Region {return x.Region<y.Region}
         if x.Package!=y.Package {return x.Package<y.Package}
-        return x.Signer<y.Signer
+        if x.Signer!=y.Signer{return x.Signer<y.Signer}
+        return x.Secondary<y.Secondary
     })
     return out,nil
 }
@@ -90,6 +107,9 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
     v:=s.issuer
     post:=r.Method==http.MethodPost
     offers:=r.Header.Values("X-RouterX-Profile")
+    selection:=r.Header.Values("X-RouterX-Selection")
+    automatic:=len(selection)==1 && selection[0]=="auto/1" && len(offers)==1
+    if len(selection)>0 && !automatic {w.WriteHeader(403);return}
     if len(offers)>1 || (len(offers)==1 && offers[0]!=transport.Profile("udp")){
         w.WriteHeader(403)
         return
@@ -127,7 +147,7 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
             WHERE m.device=$1 AND s.account=$2 AND d.account=$2 AND NOT d.revoked
             AND least(s.expires,m.expires)>clock_timestamp() FOR UPDATE OF m`,peer[:],a.ID).Scan(&nonce)
         if err!=nil {return denied}
-        choices,err:=v.choices(ctx,tx,peer,nonce)
+        choices,err:=v.choices(ctx,tx,peer,nonce,automatic)
         if err!=nil || len(choices)==0 {return denied}
         if !post {
             data,err=json.Marshal(choices)
@@ -137,7 +157,11 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
             if tags[0]!=strconv.Quote(c.ID) {continue}
             p:=request{Android:true,deviceStart:true,Capabilities:offers}
             if len(offers)>0{p.MinimumTransportVersion=transport.Version}
-            if c.Voice {p.SecondCategory="voice"}
+            p.SecondCategory=c.Secondary
+            if automatic {
+                p.Revision=int64(c.Revision)
+                c.selector.Transport="auto"
+            }
             if err=s.issueGame(ctx,tx,a,leaf,p,c.selector,&Admission{});err!=nil {return err}
             err=tx.QueryRowContext(ctx,`DELETE FROM rx_mobile_starts WHERE device=$1 AND nonce=$2
                 AND expires>clock_timestamp() RETURNING nonce`,peer[:],nonce).Scan(&nonce)

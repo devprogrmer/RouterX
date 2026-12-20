@@ -147,7 +147,7 @@ fn exchange(
         false => "mobile-profile",
     };
     let profile = if games {
-        format!("X-RouterX-Profile: {TRANSPORT}\r\n")
+        format!("X-RouterX-Profile: {TRANSPORT}\r\nX-RouterX-Selection: auto/1\r\n")
     } else {
         String::new()
     };

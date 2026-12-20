@@ -14,7 +14,7 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class GameChoice(val id: String, val game: String, val region: String, val pkg: String,
-                      val signer: String, val voice: Boolean)
+                      val signer: String, val secondary: String, val revision: Long)
 
 object Signed {
     private external fun games(path: String): String?
@@ -72,19 +72,36 @@ object Signed {
     fun choices(context: Context): List<GameChoice>? = runCatching {
         val rows = org.json.JSONArray(games(context.gameHome().absolutePath) ?: return null)
         require(rows.length() <= 1024)
+        if (rows.length() == 0) return emptyList()
+        val revision = rows.getJSONObject(0).getLong("Revision")
+        require(revision > 0)
         val seen = mutableMapOf<Pair<String,String>,Boolean>()
-        (0 until rows.length()).mapNotNull { i ->
+        val choices = (0 until rows.length()).mapNotNull { i ->
             val row = rows.getJSONObject(i)
+            require(row.getLong("Revision") == revision)
+            val secondary = row.getString("Secondary")
+            require(secondary in listOf("", "voice", "matchmaking", "authentication"))
+            require(row.getBoolean("Voice") == (secondary == "voice"))
             val pkg = row.getString("Package")
             val signer = row.getString("Signer")
             if (!seen.getOrPut(pkg to signer) { matches(context,pkg,signer) }) null
             else GameChoice(row.getString("ID"),row.getString("Game"),row.getString("Region"),
-                pkg,signer,row.getBoolean("Voice"))
+                pkg,signer,secondary,revision)
         }
+        val pin = File(context.gameHome(),"catalog.pub").readBytes()
+        require(pin.size == 32)
+        val key = pin.toHexString()
+        val prefs = context.getSharedPreferences("catalog-revisions", Context.MODE_PRIVATE)
+        synchronized(this) {
+            val floor = prefs.getLong(key,0L)
+            require(revision >= floor)
+            if (revision > floor) check(prefs.edit().putLong(key,revision).commit())
+        }
+        choices
     }.getOrNull()
 
     fun reserve(context: Context, choice: GameChoice): Boolean = runCatching {
-        matches(context,choice.pkg,choice.signer) && start(context.gameHome().absolutePath,choice.id)==1
+        choices(context)?.contains(choice) == true && start(context.gameHome().absolutePath,choice.id)==1
     }.getOrDefault(false)
 }
 

@@ -169,3 +169,27 @@ func WindowsLibrary(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,erro
     if len(out)>1<<20-ed25519.SignatureSize{return nil,Denied}
     return append(out,ed25519.Sign(key,out)...),nil
 }
+
+// WindowsRoutes is installed separately for the service. Bind its rows to the
+// exact signed discovery projection, including the build and region list.
+func WindowsRoutes(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,error){
+    library,err:=WindowsLibrary(raw,key,now)
+    if err!=nil{return nil,Denied}
+    p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
+    if err!=nil{return nil,Denied}
+    games:=make(map[string]bool)
+    for _,title:=range p.Library.Titles{
+        for _,b:=range title.Builds{
+            if b.Platform=="windows" && b.Role=="game"{games[b.Application]=true}
+        }
+    }
+    out:=fmt.Appendf(nil,"routerx/windows-routes/1 %d %d %x\n",p.Version,p.Expires,Fingerprint(library))
+    for _,r:=range p.Rules{
+        app:=hex.EncodeToString(r.Application[:])
+        if games[app]{
+            out=fmt.Appendf(out,"%s %s %s %s %s %s\n",r.Game,r.Region,app,r.Category,r.Transport,r.Target)
+        }
+    }
+    if len(out)>1<<20-ed25519.SignatureSize{return nil,Denied}
+    return append(out,ed25519.Sign(key,out)...),nil
+}

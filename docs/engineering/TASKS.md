@@ -258,3 +258,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - G01 partial · 66e0d68 passed Android 50626570658 and register 50626570684. All five operator measurement tests and the API 35 split replacement and recovery workflow passed. SEC-2 persists in 50626570691. Ten commercial titles await approved builds. 59 engineering tasks and 8 external gates remain.
 - G02 · CheckPlan passed for 30 of 448 skills. Added explicit auto admission for a unique signed profile at a pinned revision. Hosted selector, PostgreSQL, mTLS and mobile regression results pending. 59 engineering tasks and 8 external gates remain.
 - G02 partial · 292b247 passed shared admission tests in Transport 50630345056 and existing Android regressions in 50630345021. Client selection, refresh and rollback coverage pending. 59 engineering tasks and 8 external gates remain.
+
+G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.

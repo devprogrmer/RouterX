@@ -442,12 +442,13 @@ func TestNativeAdmission(t *testing.T){
         return e
     })
  }
- var offers []string
+ var selections,offers []string
  start:=func(cert *x509.Certificate,method string,want int,tags ...string)string{
     t.Helper()
     r:=httptest.NewRequest(method,"https://platform.invalid/v1/mobile-start",nil)
     if cert!=nil {r.TLS=&tls.ConnectionState{VerifiedChains:[][]*x509.Certificate{{cert}},PeerCertificates:[]*x509.Certificate{cert}}}
     r.Header.Set("X-RouterX","1")
+    for _,selection:=range selections{r.Header.Add("X-RouterX-Selection",selection)}
     for _,offer:=range offers{r.Header.Add("X-RouterX-Profile",offer)}
     for _,v:=range tags{r.Header.Add("If-Match",v)}
     rec:=httptest.NewRecorder()
@@ -500,6 +501,16 @@ func TestNativeAdmission(t *testing.T){
     start(leaf,"POST",403,current)
  }
  offers=[]string{"quic-datagram/1"}
+ for _,invalid:=range [][]string{{"auto/2"},{"auto/1","auto/1"},{""}}{
+    selections=invalid
+    start(leaf,"GET",403)
+ }
+ selections=[]string{"auto/1"}
+ automaticID:=start(leaf,"GET",200)
+ if automaticID==current{t.Fatal("automatic choice reused legacy binding")}
+ start(leaf,"POST",403,current)
+ selections=nil
+ start(leaf,"POST",403,automaticID)
  if start(leaf,"GET",200)!=current{t.Fatal("rejection consumed start")}
  start(leaf,"POST",204,current)
  start(leaf,"GET",403)

@@ -98,6 +98,12 @@ class MainActivity : ComponentActivity() {
                 if (it.resultCode == Activity.RESULT_OK) connect() else compare=false
             }
             fun tr(persian: String, english: String) = if (fa) persian else english
+            fun categories(option: GameChoice) = when(option.secondary) {
+                "voice" -> tr("بازی و گفت‌وگوی صوتی","Gameplay and voice")
+                "authentication" -> tr("بازی و احراز هویت","Gameplay and authentication")
+                "matchmaking" -> tr("بازی و حریف‌یابی","Gameplay and matchmaking")
+                else -> tr("بازی","Gameplay")
+            }
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 val colors=if(light) lightColorScheme(primary=Color(0xFF00606A),surface=Color(0xFFF3F7FC),
                     onSurface=Color(0xFF101A31),surfaceVariant=Color(0xFFDEEAF4),onSurfaceVariant=Color(0xFF3B4D61))
@@ -120,6 +126,7 @@ class MainActivity : ComponentActivity() {
                                             Column {
                                                 Text("${option.game} · ${option.region}")
                                                 Text(option.pkg,style=MaterialTheme.typography.bodySmall)
+                                                Text(categories(option),style=MaterialTheme.typography.bodySmall)
                                             }
                                         }
                                     }
@@ -135,7 +142,7 @@ class MainActivity : ComponentActivity() {
                             text={
                                 Column {
                                     Text(choice.pkg)
-                                    Text(if(choice.voice) tr("بازی و گفت‌وگوی صوتی","Gameplay and voice") else tr("بازی","Gameplay"))
+                                    Text(categories(choice))
                                     Text(tr("جایگاه تا دو دقیقه رزرو می‌شود. با اتصال بازی، رزرو تا زمان قطع اتصال تمدید می‌شود.",
                                         "Reserve a seat for up to two minutes? Boost game renews it until you disconnect."))
                                 }

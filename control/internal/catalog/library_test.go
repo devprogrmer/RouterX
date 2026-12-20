@@ -44,6 +44,10 @@ func TestSignedLibrary(t *testing.T){
         game.Publisher,game.Application,launcher.Publisher,launcher.Application,helper.Publisher,helper.Application)
     if len(export)!=len(expected)+64 || string(export[:len(expected)])!=expected || !ed25519.Verify(pub,[]byte(expected),export[len(expected):]){t.Fatal("wrong native projection")}
     if _,e=WindowsLibrary(raw,key,time.Unix(200,0));e==nil{t.Fatal("expired export")}
+    routes,e:=WindowsRoutes(raw,key,now)
+    body:=fmt.Sprintf("routerx/windows-routes/1 8 200 %x\narena eu %s gameplay udp 192.0.2.1:49100\narena me %s gameplay udp 192.0.2.1:49100\n",Fingerprint(export),game.Application,game.Application)
+    if e!=nil || len(routes)!=len(body)+64 || string(routes[:len(body)])!=body || !ed25519.Verify(pub,[]byte(body),routes[len(body):]){t.Fatal("wrong service projection")}
+    if _,e=WindowsRoutes(raw,key,time.Unix(200,0));e==nil{t.Fatal("expired service projection")}
     for _,tc:=range []struct{id Identity;region,role string}{
         {game,"eu","game"},{game,"me","game"},{mobile,"ap","game"},{launcher,"eu","launcher"},{helper,"me","helper"},
     }{

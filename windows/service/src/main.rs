@@ -135,6 +135,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let sleeping=*power.borrow();
         let found = if sleeping {None} else {detector.detected(root)};
         let approval=found.and_then(|pid|bridge::approval(root).map(|(id,game)|((pid,id),game)));
+        if approval.is_none() && !sleeping {inventory::refresh(root);}
         let candidate=approval.map(|(target,_)|target);
         if candidate!=allowed{allowed=None;}
         if channel.as_ref().map(|c|c.target)!=candidate{

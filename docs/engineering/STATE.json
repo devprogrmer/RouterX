@@ -4,8 +4,8 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 partial. Shared paid admission resolves a unique signed profile and destination at a pinned revision. Native delivery remains incomplete.",
-  "next_action": "Continue G02 with authenticated choice refresh for Android and Windows. Bind the choice to the catalog revision, support category-specific routes and test withdrawal, rollback and old signatures on both clients.",
+  "current": "G02 native candidate. Windows signed route matching and Android automatic companion choices await hosted qualification.",
+  "next_action": "Check revision-specific Transport, Android, Windows, installed desktop and register runs. Verify stale choices, withdrawal and rollback.",
   "last_test": "292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",

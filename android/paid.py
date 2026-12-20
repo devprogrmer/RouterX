@@ -49,6 +49,7 @@ class Platform:
         else:
             raise TimeoutError('Native Android platform did not start')
         self.request('admin-plan', dict(Plan='standard', Days=30, Toman=175000, Seats=1, Available=True), admin)
+        self.admin = admin
         player = dict(Name='mobile-player', Password=secrets.token_hex(32))
         self.request('register', player)
         session = self.request('login', player)
@@ -161,14 +162,15 @@ class Platform:
             path.write_text(json.dumps(data,separators=(',',':')))
         def fingerprint(name):
             return hashlib.sha256((self.root/name/'leaf.der').read_bytes()).hexdigest()
-        voice = self.root/'voice-relay'
-        voice.mkdir(mode=0o700)
-        self.run('openssl','req','-new','-newkey','ed25519','-nodes','-subj','/CN=voice-relay',
-                 '-keyout',voice/'key.pem','-out',voice/'leaf.csr')
-        self.run('openssl','x509','-req','-in',voice/'leaf.csr','-CA',self.root/'client.crt',
-                 '-CAkey',self.root/'client.key','-CAcreateserial','-days','1',
-                 '-extfile',self.root/'unrelated/ext','-out',voice/'leaf.pem')
-        self.run('openssl','x509','-in',voice/'leaf.pem','-outform','DER','-out',voice/'leaf.der')
+        for identity in ('voice-relay','authentication','matchmaking'):
+            voice = self.root/identity
+            voice.mkdir(mode=0o700)
+            self.run('openssl','req','-new','-newkey','ed25519','-nodes','-subj',f'/CN={identity}',
+                     '-keyout',voice/'key.pem','-out',voice/'leaf.csr')
+            self.run('openssl','x509','-req','-in',voice/'leaf.csr','-CA',self.root/'client.crt',
+                     '-CAkey',self.root/'client.key','-CAcreateserial','-days','1',
+                     '-extfile',self.root/'unrelated/ext','-out',voice/'leaf.pem')
+            self.run('openssl','x509','-in',voice/'leaf.pem','-outform','DER','-out',voice/'leaf.der')
         rules,bindings,mobile = [],[],[]
         for i,category in enumerate(('gameplay','voice'),start=1):
             rule = dict(self.selector, Category=category)
@@ -178,6 +180,10 @@ class Platform:
                                  Game='match',Region='ci',Category=category,Transport='udp'))
             mobile.append(dict(Relay=relay,Package='net.routerx.probe',Endpoint=f'10.123.191.2:{49100+i}',
                                Name='relay.routerx.test'))
+        for index,category in enumerate(('authentication','matchmaking'),start=3):
+            relay = fingerprint(category)
+            bindings.append(dict(bindings[1],Relay=relay,Category=category))
+            mobile.append(dict(mobile[1],Relay=relay,Endpoint=f'10.123.191.2:{49100+index}'))
         write(self.dir/'delivery.json',bindings)
         write(self.dir/'mobile.json',mobile)
         # Only the disposable hosted probe is enrolled. The sibling APK
@@ -197,8 +203,37 @@ class Platform:
         self.run('out/routerx-control','catalog',self.root/'input.json',self.dir/'catalog.pub',
                  self.dir/'catalog.signed','--initial',self.root,data=seed)
         (self.dir/'catalog.version').write_text('1')
+        self.previous = self.dir/'catalog.signed'
 
-    def request(self, action, body, session=None, identity='client'):
+    def publish(self, version, category):
+        document = json.loads((self.root/'input.json').read_bytes())
+        document['Version'] = version
+        document['Rules'][1]['Category'] = category
+        document['Rules'][1]['Target'] = f'192.0.2.{2 if category=="voice" else version+1}:49100'
+        document['PreviousSHA256'] = hashlib.sha256(self.previous.read_bytes()).hexdigest()
+        draft = self.root/'update.json'
+        draft.write_text(json.dumps(document,separators=(',',':')))
+        signed = self.root/f'catalog-{version}.signed'
+        seed = self.run('openssl','pkey','-in',self.root/'catalog.pem','-outform','DER')[-32:]
+        self.run('out/routerx-control','catalog',draft,self.dir/'catalog.pub',signed,
+                 self.previous,self.root,data=seed)
+        raw = signed.read_bytes()
+        self.request('admin-catalog',raw[:-1]+bytes([raw[-1]^1]),self.admin,revision=version-1,expected=403)
+        self.request('admin-catalog',raw,self.admin,revision=version-1,expected=204)
+        self.request('admin-catalog',self.previous.read_bytes(),self.admin,revision=version,expected=403)
+        self.previous = signed
+
+    def check_assignment(self, version):
+        proof = self.request('relay-grant',None,identity='unrelated')
+        if b'routerx/game/1 udp 192.0.2.1:49100 ' not in proof[32:-64]:
+            raise RuntimeError('Unexpected primary grant')
+        companion = self.request('relay-grant',None,identity={2:'authentication',3:'matchmaking'}[version])
+        if f'routerx/game/1 udp 192.0.2.{version+1}:49100 '.encode() not in companion[32:-64]:
+            raise RuntimeError('Unexpected companion grant')
+        self.request('logout',{},self.approval)
+        print(f'Confirmed paired Android admission at catalog {version}',flush=True)
+
+    def request(self, action, body, session=None, identity='client',revision=None,expected=200):
         name = 'relay.routerx.test'
         ctx = ssl.create_default_context(cafile=str(self.root/'server.crt'))
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
@@ -210,14 +245,19 @@ class Platform:
             if session:
                 headers['Cookie'] = session
             try:
-                if action=='relay-grant':
+                if action=='admin-catalog':
+                    headers.update({'Content-Type':'application/octet-stream','If-Match':f'"{revision}"'})
+                    conn.request('POST','/v1/admin-catalog',body,headers)
+                elif action=='relay-grant':
                     conn.request('GET','/v1/relay-grant')
                 else:
                     conn.request('POST','/v1/'+action,json.dumps(body),headers)
                 response = conn.getresponse()
                 data = response.read()
-                if response.status != 200:
+                if response.status != expected:
                     raise RuntimeError(f'{action} returned {response.status}')
+                if action=='admin-catalog':
+                    return
                 if action=='relay-grant':
                     return data
                 if action=='login':
