@@ -207,6 +207,16 @@ def same_endpoint(active):
         run('sudo','ip','addr','del',target+prefix,'dev','lo')
     print('Direct IPv4 exchange confirmed '+('during four authorized relay flows' if active else 'after game disconnect'),flush=True)
 
+def sign_probe(source, destination):
+    tool = pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'/'apksigner'
+    run(tool,'sign','--ks',root/'probe.p12','--ks-pass','env:RX_PROBE_PIN',
+        '--ks-key-alias','probe','--out',destination,source)
+    report = run(tool,'verify','--print-certs',destination).decode()
+    pins = re.findall(r'certificate SHA-256 digest: ([0-9a-f]{64})',report)
+    if len(pins)!=1:
+        raise RuntimeError('Expected exactly one probe signer')
+    return pins[0]
+
 def config_split(lang, signer):
     sdk = pathlib.Path(os.environ['ANDROID_HOME'])
     tools = sdk/'build-tools'/'35.0.0'
@@ -218,12 +228,8 @@ def config_split(lang, signer):
     </manifest>''')
     split = root/f'{lang}.apk'
     run(tools/'aapt2','link','-I',sdk/'platforms/android-35/android.jar',
-        '--manifest',manifest,'-o',split)
-    # Same ephemeral Android debug identity as the Gradle probe on this runner.
-    run(tools/'apksigner','sign','--ks',pathlib.Path.home()/'.android/debug.keystore',
-        '--ks-pass','pass:android','--ks-key-alias','androiddebugkey',split)
-    report = run(tools/'apksigner','verify','--print-certs',split).decode()
-    if f'certificate SHA-256 digest: {signer}' not in report:
+        '--manifest',manifest,'-o',root/'unsigned.apk')
+    if sign_probe(root/'unsigned.apk',split)!=signer:
         raise RuntimeError('Split signer differs from probe')
     return split
 
@@ -237,15 +243,37 @@ def install_set(splits, *, restart=True):
     if restart:
         start(app,'.MainActivity')
 
-base_apk = pathlib.Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
+def split_fixture(allowed, excluded):
+    # Never depend on Gradle's private signing directory. Only disposable
+    # probe copies use this key. Keep the excluded sibling on the same cert.
+    import secrets
+    os.environ['RX_PROBE_PIN'] = secrets.token_hex(24)
+    try:
+        run('keytool','-genkeypair','-keystore',root/'probe.p12','-storetype','PKCS12',
+            '-storepass:env','RX_PROBE_PIN','-alias','probe','-keyalg','RSA',
+            '-keysize','2048','-dname','CN=RouterX Hosted Probe','-validity','2')
+        signer = sign_probe(allowed,root/'base.apk')
+        if sign_probe(excluded,root/'other.apk')!=signer:
+            raise RuntimeError('Excluded probe must share the same signer')
+        return signer, [config_split(lang,signer) for lang in ('fr','en','de')]
+    finally:
+        del os.environ['RX_PROBE_PIN']
+        (root/'probe.p12').unlink(missing_ok=True)
 
 def provision():
+    global base_apk, splits
     run('bash','lab/pki.sh',root)
-    apk=str(base_apk)
+    base_apk=pathlib.Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
+    excluded=pathlib.Path(str(base_apk).replace('allowed','excluded'))
     tool = pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'/'apksigner'
-    info=run(tool,'verify','--print-certs',apk).decode()
-    signer=re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})',info).group(1)
-    for path in [apk,apk.replace('allowed','excluded'),'android/app/build/outputs/apk/debug/app-debug.apk']:
+    if dual:
+        signer, splits=split_fixture(base_apk,excluded)
+        base_apk, excluded=root/'base.apk',root/'other.apk'
+    else:
+        splits=[]
+        info=run(tool,'verify','--print-certs',base_apk).decode()
+        signer=re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})',info).group(1)
+    for path in [base_apk,excluded,'android/app/build/outputs/apk/debug/app-debug.apk']:
         adb('install','-r',path)
     global platform
     inputs=['leaf.der','trust.der','authority.pub','catalog.pub']
@@ -268,8 +296,6 @@ def provision():
     print('Issued a test certificate for a phone-generated Keystore public key',flush=True)
     if dual or personal:
         from paid import Platform
-        global splits
-        splits = [config_split(lang,signer) for lang in ('fr','en','de')] if dual else []
         platform=Platform(root,signer,public,application(base_apk,splits[:2]),personal)
         inputs=[] if personal else ['fixture.json']
     else:
