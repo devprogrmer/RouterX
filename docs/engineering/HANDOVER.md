@@ -1,6 +1,6 @@
 # Handover · W02 in progress on main
 
-W02 same-logon competing image passed before, during and after dynamic gate teardown. W06 rollback regression passed three cycles and installed controls at 787b2c2 in Desktop 50672628190. 84596df driver 50674115347 and register 50674115370 passed. TCP, UDP and late replies on IPv4 and IPv6 were delivered, denied and restored for a second executable path. LocalService isolation and owner exit recovery also passed. W02 remains partial. Qualify actual signed kernel redirection and concurrent interactive logons when available. SEC-2, signing, benchmark failures and physical trials remain open.
+W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills. 84596df WFP 50674115347 passed same-user competing image and cross-logon isolation and cleanup. Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 

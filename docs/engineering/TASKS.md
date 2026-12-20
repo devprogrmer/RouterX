@@ -296,3 +296,5 @@ W02 resume isolation coverage after W06 rollback qualification. Check same-logon
 W02 test same-logon competing executable delivery before, during and after dynamic policy on both IP families. CheckPlan passed for 31 of 455 skills. Inspect hosted driver delivery, denial, restoration and owner exit. Signed kernel and simultaneous interactive logons remain pending.
 
 W02 same-logon competing image passed before, during and after dynamic gate teardown. W06 rollback regression passed three cycles and installed controls at 787b2c2 in Desktop 50672628190. W02 remains partial. Qualify actual signed kernel redirection and concurrent interactive logons when available. SEC-2, signing, benchmark failures and physical trials remain open.
+
+W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills. Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.

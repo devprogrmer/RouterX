@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W02",
   "branch": "main",
-  "current": "W02 same-logon competing image passed before, during and after dynamic gate teardown. W06 rollback regression passed three cycles and installed controls at 787b2c2 in Desktop 50672628190.",
-  "next_action": "W02 remains partial. Qualify actual signed kernel redirection and concurrent interactive logons when available. SEC-2, signing, benchmark failures and physical trials remain open.",
-  "last_test": "84596df driver 50674115347 and register 50674115370 passed. TCP, UDP and late replies on IPv4 and IPv6 were delivered, denied and restored for a second executable path. LocalService isolation and owner exit recovery also passed.",
+  "current": "W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills.",
+  "next_action": "Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.",
+  "last_test": "84596df WFP 50674115347 passed same-user competing image and cross-logon isolation and cleanup.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

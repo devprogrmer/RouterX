@@ -139,6 +139,24 @@ impl Drop for Flow {
     fn drop(&mut self) { self.active.store(false, Ordering::Release); }
 }
 
+struct Reply {
+    peer: SocketAddr,
+    active: Arc<AtomicBool>,
+    bytes: Vec<u8>,
+}
+
+impl Reply {
+    fn deliver(self, socket: &UdpSocket) -> io::Result<()> {
+        if !self.active.load(Ordering::Acquire) { return Ok(()); }
+        match socket.try_send_to(&self.bytes,self.peer) {
+            Ok(_) => Ok(()),
+            // Readiness can be stale. Drop the datagram like a full queue.
+            Err(e) if e.kind()==io::ErrorKind::WouldBlock => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+}
+
 pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, route: &Route,
                           dir: &Path, live: impl Fn() -> bool) -> Result<()> {
     let mut packet = Box::new(Packet {
@@ -146,7 +164,8 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
     });
     let mut peers = HashMap::<u16, Flow>::new();
     let mut flows = JoinSet::new();
-    let (send, mut replies) = mpsc::channel::<(u16,Arc<AtomicBool>,Vec<u8>)>(super::super::QUEUE * FLOW_LIMIT);
+    let (send, mut replies) = mpsc::channel::<Reply>(super::super::QUEUE * FLOW_LIMIT);
+    let mut pending: Option<Reply> = None;
     let mut health = tokio::time::interval(Duration::from_millis(500));
     health.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
@@ -156,11 +175,12 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
             Some(result) = flows.join_next(), if !flows.is_empty() => {
                 peers.remove(&result?);
             }
-            Some((port,active,bytes)) = replies.recv() => {
-                if active.load(Ordering::Acquire) {
-                    listener.socket.send_to(&bytes, SocketAddr::new(route.listener.ip(),port)).await?;
-                }
+            // Keep health checks and flow expiry runnable during backpressure.
+            ready = listener.socket.writable(), if pending.is_some() => {
+                ready?;
+                if let Some(reply) = pending.take() { reply.deliver(&listener.socket)?; }
             }
+            Some(reply) = replies.recv(), if pending.is_none() => pending = Some(reply),
             received = listener.receive(filter,target,&mut packet) => {
                 if !received? { continue; }
                 let port = packet.port;
@@ -189,6 +209,7 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
                 let keys = dir.join("client");
                 let name = route.tls_name.clone();
                 let send = send.clone();
+                let peer = SocketAddr::new(route.listener.ip(),port);
                 flows.spawn(async move {
                     let forward = async {
                         let (_endpoint,conn) = redirect::connect(address,&name,&keys,relay).await?;
@@ -202,7 +223,7 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
                                 data = conn.read_datagram() => {
                                     let data = data?;
                                     if data.len() <= MAX_PACKET {
-                                        let _ = send.try_send((port,active.clone(),data.to_vec()));
+                                        let _ = send.try_send(Reply { peer, active:active.clone(), bytes:data.to_vec() });
                                     }
                                 }
                             }
@@ -221,6 +242,27 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn revoked_queued_reply_cannot_reach_a_reused_port() {
+        for addr in ["127.0.0.1:0","[::1]:0"] {
+            let socket = UdpSocket::bind(addr).await.unwrap();
+            let receiver = UdpSocket::bind(addr).await.unwrap();
+            let peer = receiver.local_addr().unwrap();
+            let (sender,_queue) = mpsc::channel(1);
+            let flow = Flow { records: Arc::from([1u8;8]), active: Arc::new(AtomicBool::new(true)), sender };
+            let stale = Reply { peer, active: flow.active.clone(), bytes: b"old".to_vec() };
+            drop(flow);
+            drop(receiver);
+            let receiver = UdpSocket::bind(peer).await.unwrap();
+            socket.writable().await.unwrap();
+            stale.deliver(&socket).unwrap();
+            Reply { peer, active: Arc::new(AtomicBool::new(true)), bytes: b"new".to_vec() }
+                .deliver(&socket).unwrap();
+            let mut buf = [0;16];
+            let n = tokio::time::timeout(Duration::from_secs(3),receiver.recv(&mut buf)).await.unwrap().unwrap();
+            assert_eq!(&buf[..n],b"new");
+        }
+    }
     #[tokio::test]
     async fn ordinary_udp_has_no_redirect_context() {
         for (addr,origin) in [("127.0.0.1:0","192.0.2.1:53"),("[::1]:0","[2001:db8::1]:53")] {

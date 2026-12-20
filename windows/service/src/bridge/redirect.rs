@@ -36,8 +36,15 @@ where
         loop {
             let n = reader.read(&mut buf).await?;
             if n == 0 { return writer.shutdown().await; }
-            writer.write_all(&buf[..n]).await?;
-            progress.send_replace(());
+            // A backpressured peer may consume a single buffer over many
+            // idle intervals. Only successful writes extend the deadline.
+            let mut pending = &buf[..n];
+            while !pending.is_empty() {
+                let written = writer.write(pending).await?;
+                if written == 0 { return Err(std::io::ErrorKind::WriteZero.into()); }
+                pending = &pending[written..];
+                progress.send_replace(());
+            }
         }
     }
     let (a_read, a_write) = tokio::io::split(a);
@@ -237,6 +244,20 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test(start_paused = true)]
+    async fn partial_writes_extend_idle_until_the_reader_stalls() {
+        let (mut client,a) = tokio::io::duplex(64);
+        let (mut origin,b) = tokio::io::duplex(1);
+        client.write_all(b"abcdef").await.unwrap();
+        let worker = tokio::spawn(bridge_tcp(a,b,Duration::from_secs(3)));
+        for expected in b"abc" {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            assert_eq!(origin.read_u8().await.unwrap(), *expected);
+        }
+        let err = tokio::time::timeout(Duration::from_secs(5),worker).await.unwrap().unwrap().unwrap_err();
+        assert_eq!(err.downcast_ref::<std::io::Error>().unwrap().kind(),std::io::ErrorKind::TimedOut);
+    }
 
     #[tokio::test]
     async fn idle_timeout_and_half_close_are_independent() {
