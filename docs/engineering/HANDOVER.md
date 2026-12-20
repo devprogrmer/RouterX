@@ -1,6 +1,8 @@
 # Handover · main · G02 catalog selection
 
-Started from f3302fa, register 50628981873 passed. CheckPlan passed for 30 of 448 skills. Qualify explicit automatic transport selection at paid admission before client integration. Preserve local governance, skills and lab edits. 59 engineering tasks and 8 external gates remain.
+292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2. CheckPlan and structural Verify passed for 30 of 448 skills. Preserve local governance, skills and lab edits. 59 engineering tasks and 8 external gates remain.
+
+Run `gh run list --commit (git rev-parse HEAD)` to check the evidence commit. Rediscover G02 skills before extending client scope. See docs/PLATFORM.md for automatic selection at paid admission. Android mobile_start.go currently offers UDP gameplay with optional voice. Windows inventory.rs binds a separate local signed route. Neither client uses the new option. Next deliver fresh authenticated choices with revision binding and qualify all four categories, updates, rollback and obsolete signatures on each client. Offline Graphify still omits both SQL migrations without tree_sitter_sql. Inspect them directly and retry offline extraction.
 
 ## G01 Android build identity
 

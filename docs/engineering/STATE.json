@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 shared admission. Match one signed transport and endpoint for a pinned catalog revision. G01 commercial evidence pending.",
-  "next_action": "Verify automatic selection and rejection cases in hosted Go and PostgreSQL. Native client integration remains pending.",
-  "last_test": "66e0d68 passed Android 50626570658 job 156215723844 and register 50626570684. Source assurance 50626570691 failed SEC-2.",
+  "current": "G02 partial. Shared paid admission resolves a unique signed profile and destination at a pinned revision. Native delivery remains incomplete.",
+  "next_action": "Continue G02 with authenticated choice refresh for Android and Windows. Bind the choice to the catalog revision, support category-specific routes and test withdrawal, rollback and old signatures on both clients.",
+  "last_test": "292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
