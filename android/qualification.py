@@ -388,8 +388,24 @@ def verify():
     if dual:
         screen('No game session is assigned to this device.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+    if compare:
+        verify_build_identity()
     if not dual and not v6 and not personal:
         verify_idle_expiry()
+
+def verify_build_identity():
+    original = (client/'mobile.signed').read_bytes()[:-64].decode().split(' ')
+    artifact = hashlib.sha256(pathlib.Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk').read_bytes()).hexdigest()
+    signer = original[2]
+    for version, cert, digest, valid in [('2',signer,artifact,False), ('1','0'*64,artifact,False),
+                                         ('1',signer,'0'*64,False), ('1',signer,artifact,True)]:
+        adb('shell','am','force-stop',app)
+        original[2] = f'{cert}:{version}:{digest}'
+        data = sign('catalog',' '.join(original).encode())
+        adb('shell','-T',f"run-as {app} sh -c 'cat > files/mobile.signed'",data=data)
+        start(app,'.MainActivity')
+        screen(probe if valid else 'No valid profile for an installed game.',[app])
+    print("Signed installed APK matched only the approved version, publisher and artifact",flush=True)
 
 def verify_idle_expiry():
     # Keep the original relay lease alive. Only the mobile proofs expire,

@@ -3,6 +3,7 @@ package catalog
 import (
     "crypto/ed25519"
     "encoding/hex"
+    "fmt"
     "reflect"
     "regexp"
     "slices"
@@ -149,4 +150,22 @@ func Discover(raw []byte,root ed25519.PublicKey,revision uint64,now time.Time,id
         }
     }
     return Match{},Denied
+}
+
+// WindowsLibrary is a discovery-only projection. Never distribute targets,
+// relay selectors or private review evidence to an installed-image scanner.
+func WindowsLibrary(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,error){
+    if len(key)!=ed25519.PrivateKeySize{return nil,Denied}
+    p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
+    if err!=nil || p.Library==nil || p.Expires<=now.Unix(){return nil,Denied}
+    out:=fmt.Appendf(nil,"routerx/windows-library/1 %d %d\n",p.Version,p.Expires)
+    for _,title:=range p.Library.Titles{
+        for _,b:=range title.Builds{
+            if b.Platform!="windows"{continue}
+            // All fields have restricted ASCII alphabets in validLibrary.
+            out=fmt.Appendf(out,"%s %s %s %s %s %s %s\n",title.Game,b.Role,b.Image,b.Version,b.Publisher,b.Application,strings.Join(b.Regions,","))
+        }
+    }
+    if len(out)>1<<20-ed25519.SignatureSize{return nil,Denied}
+    return append(out,ed25519.Sign(key,out)...),nil
 }

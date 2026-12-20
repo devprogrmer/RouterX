@@ -63,6 +63,8 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
     var out []mobileChoice
     for q,route:=range v.mobile.routes {
         if q.Peer!=peer || q.Category!="gameplay" || !active[q] { continue }
+        identity,ok:=mobileIdentity(policy,q,route.Package)
+        if !ok{continue}
         voice:=q
         voice.Category="voice"
         extra,paired:=v.mobile.routes[voice]
@@ -70,7 +72,7 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
         binding,err:=json.Marshal([]any{"routerx/mobile-start/1",nonce,v.root,revision,q,route,extra})
         if err!=nil { return nil,err }
         out=append(out,mobileChoice{Game:q.Game,Region:q.Region,Package:route.Package,
-            Signer:hex.EncodeToString(q.Application[:]),ID:hex.EncodeToString(digest(string(binding))),
+            Signer:identity,ID:hex.EncodeToString(digest(string(binding))),
             Voice:paired,selector:q})
     }
     sort.Slice(out,func(i,j int)bool{

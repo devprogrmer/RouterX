@@ -8,6 +8,11 @@ import (
 )
 
 func main() {
+    if len(os.Args)>1 && os.Args[1]=="windows-library" {
+        if len(os.Args)!=5 {log.Fatal("usage: routerx-control windows-library SIGNED_CATALOG PUBLIC_KEY NEW_LIBRARY < SIGNING_SEED")}
+        if err:=signFile(os.Args[2],os.Args[3],os.Args[4],nil,"windows-library");err!=nil{log.Fatal(err)}
+        return
+    }
     if len(os.Args)>1 && os.Args[1]=="library" {
         if len(os.Args)!=5 {log.Fatal("usage: routerx-control library CATALOG PUBLIC_KEY REVISION")}
         if err:=listLibrary(os.Args[2:],os.Stdout);err!=nil{log.Fatal("no current signed library")}

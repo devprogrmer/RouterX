@@ -25,7 +25,9 @@ class Platform:
         self.bin = Path('out/routerx-platform').resolve()
         self.merchant = secrets.token_hex(32)
         self.signer = signer
-        self.selector = dict(Game='match', Region='ci', Application=signer, Category='gameplay', Transport='udp')
+        apk = Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
+        self.artifact = hashlib.sha256(apk.read_bytes()).hexdigest()
+        self.selector = dict(Game='match', Region='ci', Application=self.artifact, Category='gameplay', Transport='udp')
         for leaf in ('leaf.pem', 'key.pem', 'trust.der'):
             shutil.copyfile(root/'server'/leaf, self.dir/leaf)
         db = 'rx_personal' if personal else 'rx_android'
@@ -173,16 +175,28 @@ class Platform:
             rule = dict(self.selector, Category=category)
             rules.append(dict(rule,Target=f'192.0.2.{i}:49100'))
             relay = fingerprint('unrelated' if i==1 else 'voice-relay')
-            bindings.append(dict(Relay=relay,Device=fingerprint('client'),Application=self.signer,
+            bindings.append(dict(Relay=relay,Device=fingerprint('client'),Application=self.artifact,
                                  Game='match',Region='ci',Category=category,Transport='udp'))
             mobile.append(dict(Relay=relay,Package='net.routerx.probe',Endpoint=f'10.123.191.2:{49100+i}',
                                Name='relay.routerx.test'))
         write(self.dir/'delivery.json',bindings)
         write(self.dir/'mobile.json',mobile)
-        write(self.root/'input.json',dict(Version=1,Expires=int(time.time())+3600,Rules=rules))
+        # Only the disposable hosted probe is enrolled. The sibling APK
+        # shares its signing certificate, but has another package and hash.
+        now = int(time.time())
+        build = dict(Platform='android', Image='net.routerx.probe', Version='1',
+                     Publisher=self.signer, Application=self.artifact, Role='game', Regions=['ci'])
+        review = dict(Game='match', **build, VerifiedAt=now, ValidUntil=now+7200,
+                      SourceVerified=True, PublisherVerified=True, CompatibilityReviewed=True,
+                      EvidenceSHA256=hashlib.sha256((self.signer+self.artifact).encode()).hexdigest())
+        record = json.dumps(review,separators=(',',':')).encode()
+        build['ReviewSHA256'] = hashlib.sha256(record).hexdigest()
+        (self.root/(build['ReviewSHA256']+'.json')).write_bytes(record)
+        title = dict(Game='match',Name='Hosted probe',Revision=1,Builds=[build])
+        write(self.root/'input.json',dict(Version=1,Expires=now+3600,Rules=rules,Titles=[title]))
         seed = self.run('openssl','pkey','-in',self.root/'catalog.pem','-outform','DER')[-32:]
         self.run('out/routerx-control','catalog',self.root/'input.json',self.dir/'catalog.pub',
-                 self.dir/'catalog.signed','--initial',data=seed)
+                 self.dir/'catalog.signed','--initial',self.root,data=seed)
         (self.dir/'catalog.version').write_text('1')
 
     def request(self, action, body, session=None, identity='client'):

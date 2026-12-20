@@ -123,7 +123,7 @@ func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Cert
   proofs[i]=signed
  }
  if p.Android{
-  profile,e:=v.mobileProfile(requests,proofs,now)
+  profile,e:=v.mobileProfile(requests,proofs,now,latest)
   if e!=nil{return e}
   if e=queueMobile(ctx,tx,v,requests,seat.ID,profile);e!=nil{return e}
   out.Mobile=profile

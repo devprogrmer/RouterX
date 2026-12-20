@@ -6,6 +6,7 @@ import (
     "encoding/json"
     "net/netip"
     "testing"
+    "fmt"
     "time"
 )
 
@@ -37,6 +38,12 @@ func TestSignedLibrary(t *testing.T){
     }
     raw,err:=sign(input(),nil)
     if err!=nil{t.Fatal(err)}
+    export,e:=WindowsLibrary(raw,key,now)
+    if e!=nil{t.Fatal(e)}
+    expected:=fmt.Sprintf("routerx/windows-library/1 8 200\narena game arena.exe 1.2 %s %s eu,me\narena launcher start.exe 3 %s %s eu\narena helper helper.exe 5 %s %s me\n",
+        game.Publisher,game.Application,launcher.Publisher,launcher.Application,helper.Publisher,helper.Application)
+    if len(export)!=len(expected)+64 || string(export[:len(expected)])!=expected || !ed25519.Verify(pub,[]byte(expected),export[len(expected):]){t.Fatal("wrong native projection")}
+    if _,e=WindowsLibrary(raw,key,time.Unix(200,0));e==nil{t.Fatal("expired export")}
     for _,tc:=range []struct{id Identity;region,role string}{
         {game,"eu","game"},{game,"me","game"},{mobile,"ap","game"},{launcher,"eu","launcher"},{helper,"me","helper"},
     }{

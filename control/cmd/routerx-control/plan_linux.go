@@ -43,7 +43,9 @@ func signFile(input, pin, output string, history []string, command string) error
 		if e!=nil || len(previous)==0{return fail}
 	}
 	var signed []byte
-	if command=="wire-set" {
+	if command=="windows-library" {
+        signed,e=catalog.WindowsLibrary(raw,key,time.Now())
+    } else if command=="wire-set" {
         if len(history)!=0{return fail}
         signed,e=fabric.SignWireSet(raw,key,time.Now())
     } else if games {

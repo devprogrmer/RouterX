@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 partial. Signed registry, private review checks, exact offline discovery and Windows measurement tested. Ten priority titles and five markets, zero approved commercial builds.",
-  "next_action": "Continue native installed-game inventory and verified catalog consumption with synthetic fixtures. Keep commercial entries disabled pending vendor evidence.",
-  "last_test": "cbd7da2 Transport 50556348875, Android 50556348782, WireGuard 50556348900 and register 50556348835 passed. c029f96 Windows 50555716607 and Desktop 50555716658 passed. SEC-2 persists in 50556348765.",
+  "current": "G01 Android installed APK and signed assignment binding plus Windows discovery export implemented.",
+  "next_action": "Check hosted Transport, Android emulator identity negatives and managed renewal. Implement Windows installed game consumer and hosted checks.",
+  "last_test": "No new hosted result yet. CheckPlan passed for 44 of 455 skills.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

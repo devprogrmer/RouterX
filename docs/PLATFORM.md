@@ -262,3 +262,15 @@ markets within the existing catalog byte and rule budgets.
    preview and after publication. Only PlayableRegions denotes game coverage.
    Empty lists are unavailable. The signed catalog stored in rx_catalog is
    authoritative. The projection deliberately omits pins and targets.
+
+### Windows discovery export
+
+On the offline signing host use `routerx-control windows-library SIGNED_CATALOG
+PUBLIC_KEY NEW_LIBRARY` with the corresponding signing seed on protected
+standard input. Only current signed libraries can be projected. The signed
+message consists of the ASCII line `routerx/windows-library/1 VERSION EXPIRES`
+and one line per Windows build with space-separated game ID, role, image,
+version, publisher pin, application pin and comma-separated regions. Every
+line ends with LF. The final 64 bytes are the Ed25519 signature over all lines.
+No destinations or private evidence are exported. Provision the expected
+revision and trust pin independently. This file cannot authorize routing.

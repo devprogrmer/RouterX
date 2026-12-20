@@ -69,3 +69,22 @@ Boost renews a managed seat while the game interface is open, including the lobb
 4. Approve a game in Devices, choose it on the phone and verify both directions. Revocation and new enrollment are required after clearing app storage or losing the Keystore alias.
 
 The emulator injects the public configuration through a debug-only file provider. The release variant reads Android managed settings. Test the actual policy delivery channel, device management permissions and key lifecycle on enrolled hardware before distribution. Existing file-key installations require re-enrollment.
+
+### Registry-backed installed games
+
+The mobile issuer resolves each gameplay selector against the current verified
+catalog, including title, region, Android package, artifact and game role. Choices
+use the authenticated device exchange. Their identity field is identical to
+the third token in the signed mobile assignment and is rechecked at admission,
+delivery and renewal. For a populated library it is
+`publisherSHA256:longVersionCode:apkSHA256`. Use a decimal Android long version
+code in the registry. Legacy policies without a library retain a single
+certificate digest. A missing build in a library never selects that fallback.
+
+PackageManager checks only eligible device assignments. The client checks the
+current sole signer, isolated UID, enabled state, version and bytes of the
+installed standalone APK. Split installs are unavailable until the catalog can
+represent all installed artifacts. A small in-memory digest cache uses package,
+UID, version, update time and source-file metadata. No installed inventory is
+sent to the platform. A choice alone cannot start forwarding. The existing
+signed profile and grant checks remain mandatory.

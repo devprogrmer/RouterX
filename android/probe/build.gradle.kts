@@ -8,6 +8,7 @@ android {
     ndkVersion = "27.3.13750724"
     defaultConfig {
         applicationId = "net.routerx.probe"
+        versionCode = 1
         minSdk = 29
         targetSdk = 35
     }

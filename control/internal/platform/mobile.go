@@ -66,10 +66,32 @@ func loadMobile(dir string, v *issuer) (*mobileIssuer,error) {
     return out,nil
 }
 
-func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now time.Time)([]byte,error){
+// Legacy catalogs select a certificate. A library selector instead names
+// artifact bytes. Never interpret a missing build as a legacy certificate.
+func mobileIdentity(policy catalog.Catalog,q catalog.Request,pkg string)(string,bool){
+    app:=hex.EncodeToString(q.Application[:])
+    if policy.Library==nil{return app,true}
+    for _,title:=range policy.Library.Titles{
+        if title.Game!=q.Game{continue}
+        for _,b:=range title.Builds{
+            if b.Application!=app || b.Platform!="android" || b.Image!=pkg || b.Role!="game"{continue}
+            for _,r:=range b.Regions{
+                if r==q.Region{return b.Publisher+":"+b.Version+":"+app,true}
+            }
+        }
+        break
+    }
+    return "",false
+}
+
+func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now time.Time,raw []byte)([]byte,error){
     if v.mobile==nil || len(requests)<1 || len(requests)>2 || len(requests)!=len(proofs){return nil,denied}
     primary:=requests[0]
     first:=v.mobile.routes[primary]
+    policy,err:=catalog.Inspect(raw,v.root)
+    if err!=nil || policy.Version<v.revision || policy.Expires<=now.Unix(){return nil,denied}
+    identity,ok:=mobileIdentity(policy,primary,first.Package)
+    if !ok{return nil,denied}
     var games,relays []string
     var firstGame,firstRelay netip.AddrPort
     var expiry string
@@ -93,7 +115,7 @@ func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now ti
         relays=append(relays,relay.String())
     }
     body:=[]byte(fmt.Sprintf("routerx/android/%d %s %s %s %s %s %s",len(requests),
-        first.Package,hex.EncodeToString(primary.Application[:]),strings.Join(games,","),
+        first.Package,identity,strings.Join(games,","),
         strings.Join(relays,","),first.Name,expiry))
     if len(body)>2048-ed25519.SignatureSize{return nil,denied}
     return append(body,ed25519.Sign(v.mobile.key,body)...),nil

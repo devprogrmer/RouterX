@@ -83,11 +83,11 @@ type mobileAssignment struct {
 func (v *issuer) assigned(ctx context.Context,db interface{
     QueryRowContext(context.Context,string,...any)*sql.Row
 },device [32]byte)(*mobileAssignment,error){
-    var signed,reference []byte
+    var signed,reference,rawPolicy []byte
     var relays,bindings,proofs [2][]byte
     // One database snapshot prevents mixing halves of different sessions.
     err:=db.QueryRowContext(ctx,`SELECT sha256(convert_to(l.id,'UTF8')),p.profile,p.first_relay,x.binding,x.proof,
-        p.second_relay,y.binding,y.proof FROM rx_mobile_profiles p
+        p.second_relay,y.binding,y.proof,c.policy FROM rx_mobile_profiles p
         JOIN rx_leases l ON l.id=p.lease AND l.device=p.device
         JOIN rx_devices d ON d.fingerprint=l.device AND d.account=l.account
         JOIN rx_accounts a ON a.id=l.account
@@ -98,7 +98,7 @@ func (v *issuer) assigned(ctx context.Context,db interface{
         WHERE p.device=$1 AND c.authority=$2 AND NOT d.revoked AND NOT a.blocked
         AND (p.second_relay IS NULL OR y.relay IS NOT NULL)
         AND least(c.expires,l.expires,a.active_until)>clock_timestamp()`,device[:],[]byte(v.root)).
-        Scan(&reference,&signed,&relays[0],&bindings[0],&proofs[0],&relays[1],&bindings[1],&proofs[1])
+        Scan(&reference,&signed,&relays[0],&bindings[0],&proofs[0],&relays[1],&bindings[1],&proofs[1],&rawPolicy)
     if err!=nil{return nil,err}
     var requests []catalog.Request
     for i,id:=range relays{
@@ -112,7 +112,7 @@ func (v *issuer) assigned(ctx context.Context,db interface{
         if e!=nil || selected!=[32]byte(id){return nil,denied}
         requests=append(requests,q)
     }
-    current,e:=v.mobileProfile(requests,proofs[:len(requests)],time.Now())
+    current,e:=v.mobileProfile(requests,proofs[:len(requests)],time.Now(),rawPolicy)
     if e!=nil || !bytes.Equal(current,signed){return nil,denied}
     return &mobileAssignment{signed,reference,proofs,requests},nil
 }
@@ -220,7 +220,7 @@ func (v *issuer) extendMobile(ctx context.Context,tx *sql.Tx,id int64,device,ref
         if e!=nil{return e}
         if n,e:=res.RowsAffected();e!=nil || n<1{return denied}
     }
-    profile,e:=v.mobileProfile(old.requests,proofs,now)
+    profile,e:=v.mobileProfile(old.requests,proofs,now,policy)
     if e!=nil{return denied}
     body:=profile[:len(profile)-64]
     sep:=bytes.LastIndexByte(body,' ')
