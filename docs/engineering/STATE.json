@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 Windows desktop selection and signed catalog withdrawal passed hosted fixtures. The ten priority titles still lack approved builds. No commercial enrollment or release.",
-  "next_action": "Check the latest acceptance register and rediscover G01 skills. Continue fixture work on signed Android split APK sets with per-artifact matching and withdrawal, preserving standalone support. Windows discovery currently uses App Paths. Verify commercial builds and publishers privately before adding any identities. See docs/WINDOWS.md, docs/PLATFORM.md and docs/ANDROID.md.",
-  "last_test": "37ddd44 passed Windows 50574985449 and register 50574985413. Desktop 50574985528 failed on the pressed button InvokePattern. Only installed-controls.ps1 changed at 65d0ffb. Desktop 50576086619 and register 50576086553 passed. Source assurance 50574985419 failed SEC-2.",
+  "current": "G01 partial. API 35 passed exact split and standalone identity, paid admission, live replacement and withdrawal. No commercial builds approved.",
+  "next_action": "Check the hosted Android operator measurement step and full API 35 suite after the APK set consistency change. Record the exact revision and run. Keep commercial titles blocked pending private review.",
+  "last_test": "90f9221 Android 50579606304 and acceptance register 50579606269 passed. Source assurance 50579606277 failed SEC-2.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

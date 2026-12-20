@@ -96,8 +96,12 @@ Review the signing certificate, package, version, compatibility and source of
 each APK independently. Keep the approved artifacts and review records private.
 Use Python 3.11 or newer on the offline review host to compute the Application
 field with `python3 android/apk_set.py base.apk config.en.apk config.arm64_v8a.apk`.
-Pass the base first and include exactly the installed splits. The tool measures
-bytes only. It cannot verify publisher identity or authorize an installation.
+Pass the base first and include exactly the installed splits. Use a private,
+read-only copy of the reviewed files. The tool checks all file identities,
+sizes and timestamps before and after measuring the set and checks each open
+file against its initial metadata. If a check fails, restore a consistent
+copy and repeat the entire review. These checks do not lock the files, verify
+publisher identity or authorize an installation.
 
 For a standalone build use SHA-256 of the APK unchanged. For a split build
 hash each complete APK including its signed manifest. Encode one ASCII line
