@@ -7,6 +7,59 @@
 #include <initializer_list>
 #include "stage.h"
 
+static void datagramProof(bool v6) {
+    DWORD pid=GetCurrentProcessId();
+    RedirectTarget t{};
+    t.version=v6?6:4;
+    t.protocol=IPPROTO_UDP;
+    t.port=49100;
+    t.listener=49326;
+    t.game=pid+4;
+    t.address[0]=v6?0x20:192;
+    t.address[v6?15:3]=1;
+    RX_REDIRECT_INFO info{RxPack(t.game,pid,t.listener),73,1,htons(t.port),
+        static_cast<BYTE>(v6?AF_INET6:AF_INET),IPPROTO_UDP,{}};
+    memcpy(info.address,t.address,sizeof(t.address));
+    alignas(WSACMSGHDR) char control[256]{};
+    WSAMSG msg{};
+    msg.Control={static_cast<ULONG>(WSA_CMSG_SPACE(sizeof(info))+WSA_CMSG_SPACE(8)),control};
+    auto context=WSA_CMSG_FIRSTHDR(&msg);
+    context->cmsg_level=v6?IPPROTO_IPV6:IPPROTO_IP;
+    context->cmsg_type=IP_WFP_REDIRECT_CONTEXT;
+    context->cmsg_len=WSA_CMSG_LEN(sizeof(info));
+    memcpy(WSA_CMSG_DATA(context),&info,sizeof(info));
+    auto records=WSA_CMSG_NXTHDR(&msg,context);
+    assert(records);
+    records->cmsg_level=context->cmsg_level;
+    records->cmsg_type=IP_WFP_REDIRECT_RECORDS;
+    records->cmsg_len=WSA_CMSG_LEN(8);
+    memset(WSA_CMSG_DATA(records),0x6a,8);
+    RxDatagram packet{};
+    assert(rxProof(msg,73,t,packet) && packet.used==8 && packet.records[7]==0x6a);
+    assert(!rxProof(msg,74,t,packet) && !packet.used);
+    for (size_t i=0;i<sizeof(info);++i) {
+        WSA_CMSG_DATA(context)[i]^=1;
+        assert(!rxProof(msg,73,t,packet));
+        WSA_CMSG_DATA(context)[i]^=1;
+    }
+    ULONG full=msg.Control.len;
+    for (ULONG n=0;n<full;++n) {
+        msg.Control.len=n;
+        assert(!rxProof(msg,73,t,packet));
+    }
+    msg.Control.len=full;
+    msg.dwFlags=MSG_CTRUNC;
+    assert(!rxProof(msg,73,t,packet));
+    msg.dwFlags=0;
+    records->cmsg_type=IP_WFP_REDIRECT_CONTEXT;
+    assert(!rxProof(msg,73,t,packet));
+    records->cmsg_type=IP_WFP_REDIRECT_RECORDS;
+    records->cmsg_len=WSA_CMSG_LEN(0);
+    assert(!rxProof(msg,73,t,packet));
+    records->cmsg_len=SIZE_MAX;
+    assert(!rxProof(msg,73,t,packet));
+}
+
 // Exercise the actual WFP match DACL with the same account, first with
 // its logon SID enabled and then with only that SID made deny-only.
 static bool permits(HANDLE token, PACL acl, PSID owner) {
@@ -88,6 +141,8 @@ int main(int argc,char** argv){
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
     verifyExit(path);
+    datagramProof(false);
+    datagramProof(true);
     assert(!rx_driver_file());
     HANDLE unsignedFile=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
     assert(unsignedFile!=INVALID_HANDLE_VALUE && !trustedImage(unsignedFile,path));
@@ -135,6 +190,40 @@ int main(int argc,char** argv){
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
+        }
+    }
+    // Both families share one transaction, with exactly one callout per
+    // family. Repeat with a rejected final listener to cover partial setup.
+    for (bool reject : {false,true}) {
+        assert(!FwpmTransactionBegin0(engine,0));
+        FWPM_SUBLAYER0 sub{};
+        wchar_t name[]=L"RouterX bundle validation";
+        sub.displayData.name=name;
+        assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
+        assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
+        RedirectTarget targets[4]{};
+        UINT64 ids[4]{};
+        for (int i=0;i<4;++i) {
+            auto& target=targets[i];
+            target.game=pid+4;
+            target.port=static_cast<UINT16>(49100+i);
+            target.listener=static_cast<UINT16>(49320+i);
+            target.protocol=i%2 ? IPPROTO_UDP : IPPROTO_TCP;
+            target.version=i<2?4:6;
+            target.address[0]=i<2?192:0x20;
+            target.address[i<2?3:15]=1;
+        }
+        if (reject) targets[3].listener=targets[0].listener;
+        assert(stageBatch(engine,sub.subLayerKey,image,&user,targets,4,ids)==!reject);
+        assert(ids[0] && ids[1] && ids[2] && (!!ids[3])==!reject);
+        assert(!FwpmTransactionAbort0(engine));
+        for (auto id:ids) if (id) {
+            FWPM_FILTER0* removed=nullptr;
+            assert(FwpmFilterGetById0(engine,id,&removed)==(DWORD)FWP_E_FILTER_NOT_FOUND);
+        }
+        for (const auto& key:RxKeys) {
+            FWPM_CALLOUT0* removed=nullptr;
+            assert(FwpmCalloutGetByKey0(engine,&key,&removed)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
         }
     }
     LocalFree(user.data);

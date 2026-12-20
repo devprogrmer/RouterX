@@ -83,7 +83,7 @@ fn main() {
     fs::write(dir.join("authority.pub"), key).unwrap();
     fs::write(dir.join("image.signed"), &body).unwrap();
     if let Some(mode) = env::args().nth(2) {
-        if matches!(mode.as_str(),"redirect"|"redirect6") {
+        if matches!(mode.as_str(),"redirect"|"redirect6"|"redirect-udp"|"redirect-udp6") {
             redirect::denied(dir,&mode,&signer,&body,until);
         }else{
             endpoint(dir, &mode, &signer, &body, until);

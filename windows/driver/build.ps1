@@ -29,3 +29,4 @@ if ($LASTEXITCODE){throw 'Filter staging compilation failed'}
 if ($LASTEXITCODE){throw "WFP rejected staged transaction $LASTEXITCODE"}
 Write-Host 'TCP and UDP redirect filters validated and rolled back for IPv4 and IPv6'
 Write-Host 'Game logon required by WFP DACL, deny-only logon refused and exited game consent revoked'
+Write-Host 'IPv4 and IPv6 synthetic UDP ancillary proofs checked, including all truncations and context mutations'

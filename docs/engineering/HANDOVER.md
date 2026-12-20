@@ -1,10 +1,10 @@
-# Handover · W01 in progress
+# Handover · W02 in progress
 
-W01 signed TCP redirect on main. Added driver path rechecks, locked image digest tests and SCM consent refusal fixtures for IPv4 and IPv6. CheckPlan passed for 45 of 448 skills.
+W01 c90e652 partial. W02 grouped filters, UDP records and per-peer QUIC sockets, TCP idle expiry and installed negative cases ready for hosted checks.
 
-At ea6331b driver 50661512540 and register 50661512576 passed. Assurance 50661512541 failed SEC-2. Benchmark 50661512535 first attempt exceeded two p50 limits.
+W01 c90e652 Windows 50662257601, driver 50662257556, desktop 50662257611 and register 50662257683 passed. SEC-2 persists.
 
-Inspect gh run list --commit (git rev-parse HEAD), fix hosted failures and complete unsigned W01 checks before advancing W02. Keep signed activation and physical logon trials pending. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Verify hosted build, Clippy, service and rollback results. Keep signed positive kernel and multi-logon acceptance open. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

@@ -206,3 +206,4 @@ G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and servi
 - W01 · At c1e1ec2 driver 50659145649, Windows service 50659145904 and register 50659145650 passed. Source assurance 50659146081 failed SEC-2. Configured admission and staged filters now use the game logon. 57 engineering tasks and 8 external gates remain.
 - W01 · Desktop 50659145657 passed installed consent after recovery and signed gameplay switch at c1e1ec2. Live driver qualification remains open.
 - W01 · At ea6331b driver 50661512540 and register 50661512576 passed. Assurance 50661512541 failed SEC-2. Benchmark 50661512535 first attempt exceeded two p50 limits. Configured and redirect modes have separate signed route versions. 57 engineering tasks and 8 external gates remain.
+W01 c90e652 signed consent refusal qualified on both IP families. W02 transaction, timeout and UDP implementation awaiting hosted evidence. 57 engineering tasks and 8 external gates remain.

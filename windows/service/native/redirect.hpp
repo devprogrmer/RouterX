@@ -49,34 +49,53 @@ extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const 
            currentDriver(file) && registeredCallout(engine,t->version==6);
 }
 
-// The configured loopback gate and the redirect share a dynamic session.
-// The listener is bound first. Missing driver registration always aborts.
-extern "C" UINT64 rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
-                              const RedirectTarget* t) {
-    SOCKADDR_STORAGE origin{};
-    if (t->protocol!=IPPROTO_TCP || !destination(*t,origin) ||
-        GetProcessId(process)!=t->game || WaitForSingleObject(process,0)!=WAIT_TIMEOUT) return 0;
+// Only reuse a callout created earlier in this same transaction. An
+// externally owned object with a matching key must still fail the batch.
+static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE_BLOB* user,
+                       const RedirectTarget* targets,DWORD count,UINT64* ids) {
+    bool created[2]{};
+    if (!count || count>4) return false;
+    for (DWORD i=0;i<count;++i) {
+        const auto& t=targets[i];
+        SOCKADDR_STORAGE origin{};
+        if (t.game!=targets[0].game || !destination(t,origin)) return false;
+        for (DWORD j=0;j<i;++j) if (targets[j].listener==t.listener) return false;
+        const int family=t.version==6?1:0;
+        if (RxStageRedirect(engine,sub,app,user,t.game,GetCurrentProcessId(),t.listener,
+                            origin,t.protocol,&ids[i],!created[family]) || !ids[i]) return false;
+        created[family]=true;
+    }
+    return true;
+}
+
+// All listeners are already bound. The primary dynamic gate owns every
+// redirect in the bundle, with one atomic commit for both IP families.
+extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
+                            const RedirectTarget* t,DWORD count,UINT64* ids) {
+    if (!count || count>4 || GetProcessId(process)!=t->game ||
+        WaitForSingleObject(process,0)!=WAIT_TIMEOUT) return false;
     FWP_BYTE_BLOB* app=nullptr;
-    if (FwpmGetAppIdFromFileName0(path,&app)) return 0;
+    if (FwpmGetAppIdFromFileName0(path,&app)) return false;
     FWP_BYTE_BLOB user{};
-    UINT64 id=0;
+    bool committed=false;
     FWPM_SUBLAYER0 sub{};
     WCHAR name[]=L"RouterX signed game origin";
     sub.displayData.name=name;
     sub.weight=0x4000;
     if (!gameUser(t->game,app,&user) && SUCCEEDED(CoCreateGuid(&sub.subLayerKey)) &&
         !FwpmTransactionBegin0(engine,0)) {
-        if (FwpmSubLayerAdd0(engine,&sub,nullptr) ||
-            RxStageRedirect(engine,sub.subLayerKey,app,&user,t->game,GetCurrentProcessId(),
-                            t->listener,origin,t->protocol,&id) ||
-            !id || !rx_redirect_live(engine,process,file,t) || FwpmTransactionCommit0(engine)) {
+        bool ok=!FwpmSubLayerAdd0(engine,&sub,nullptr) &&
+                stageBatch(engine,sub.subLayerKey,app,&user,t,count,ids);
+        for (DWORD i=0;ok && i<count;++i) ok=rx_redirect_live(engine,process,file,&t[i]);
+        committed=ok && !FwpmTransactionCommit0(engine);
+        if (!committed) {
             FwpmTransactionAbort0(engine);
-            id=0;
+            ZeroMemory(ids,count*sizeof(*ids));
         }
     }
     if (user.data) LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&app));
-    return id;
+    return committed;
 }
 
 extern "C" bool rx_transfer_tcp(SOCKET accepted,SOCKET outbound,UINT64 filter,
@@ -85,3 +104,5 @@ extern "C" bool rx_transfer_tcp(SOCKET accepted,SOCKET outbound,UINT64 filter,
     return t->protocol==IPPROTO_TCP && destination(*t,origin) &&
            RxTransferTcp(accepted,outbound,filter,t->game,t->listener,origin);
 }
+
+#include "datagram.hpp"

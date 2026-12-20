@@ -142,6 +142,31 @@ pub async fn connect_protected(
 ) -> Result<(Endpoint, Connection)> {
     dial(addr, name, dir, ALPN, Some(socket)).await
 }
+
+/// Windows redirect adapters must preserve the opaque WFP records on every
+/// outbound packet, including the first QUIC handshake and retransmissions.
+#[cfg(windows)]
+pub mod redirect {
+    use super::*;
+    pub use quinn::{AsyncUdpSocket, UdpPoller, udp::{RecvMeta, Transmit}};
+
+    pub async fn connect(
+        addr: SocketAddr,
+        name: &str,
+        dir: &Path,
+        socket: Arc<dyn AsyncUdpSocket>,
+    ) -> Result<(Endpoint, Connection)> {
+        let tls = client_tls(dir, ALPN)?;
+        let mut config = quinn::ClientConfig::new(Arc::new(QuicClientConfig::try_from(tls)?));
+        config.transport_config(transport_for(Some(Duration::from_secs(12))));
+        let mut endpoint = Endpoint::new_with_abstract_socket(
+            Default::default(), None, socket, Arc::new(quinn::TokioRuntime),
+        )?;
+        endpoint.set_default_client_config(config);
+        let conn = timeout(SETUP, endpoint.connect(addr, name)?).await??;
+        Ok((endpoint, conn))
+    }
+}
 pub async fn connect_adaptive(
     addr: SocketAddr,
     name: &str,

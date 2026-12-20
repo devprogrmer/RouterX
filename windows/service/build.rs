@@ -2,6 +2,7 @@ fn main() {
     println!("cargo:rerun-if-changed=native/logon.hpp");
     println!("cargo:rerun-if-changed=native/driver.hpp");
     println!("cargo:rerun-if-changed=native/redirect.hpp");
+    println!("cargo:rerun-if-changed=native/datagram.hpp");
     for header in ["keys.h", "policy.h", "proxy.h", "redirect_info.h", "stage.h"] {
         println!("cargo:rerun-if-changed=../driver/{header}");
     }

@@ -17,6 +17,45 @@ use std::{
     time::Duration,
 };
 use tokio::net::{TcpListener, TcpSocket, TcpStream};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
+mod udp;
+
+const IDLE: Duration = Duration::from_secs(120);
+
+// Bound inactivity in both directions together. A one-way stream remains
+// live and each half-close still reaches the remote peer independently.
+async fn bridge_tcp<A, B>(a: A, b: B, idle: Duration) -> Result<()>
+where
+    A: AsyncRead + AsyncWrite,
+    B: AsyncRead + AsyncWrite,
+{
+    use tokio::sync::watch;
+    async fn copy(mut reader: impl AsyncRead + Unpin, mut writer: impl AsyncWrite + Unpin,
+                  progress: &watch::Sender<()>) -> std::io::Result<()> {
+        let mut buf = [0; 8192];
+        loop {
+            let n = reader.read(&mut buf).await?;
+            if n == 0 { return writer.shutdown().await; }
+            writer.write_all(&buf[..n]).await?;
+            progress.send_replace(());
+        }
+    }
+    let (a_read, a_write) = tokio::io::split(a);
+    let (b_read, b_write) = tokio::io::split(b);
+    let (tx, mut rx) = watch::channel(());
+    let transfer = async {
+        tokio::try_join!(copy(a_read,b_write,&tx),copy(b_read,a_write,&tx))?;
+        Ok::<(),std::io::Error>(())
+    };
+    tokio::pin!(transfer);
+    loop {
+        tokio::select! {
+            result = &mut transfer => return Ok(result?),
+            result = rx.changed() => result?,
+            _ = tokio::time::sleep(idle) => return Err(std::io::Error::from(std::io::ErrorKind::TimedOut).into()),
+        }
+    }
+}
 
 #[repr(C)]
 struct Target {
@@ -32,7 +71,8 @@ const _: () = assert!(size_of::<Target>() == 28);
 
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
-    fn rx_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16, target: &Target) -> u64;
+    fn rx_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
+                   targets: *const Target, count: u32, ids: *mut u64) -> bool;
     fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
 }
@@ -97,27 +137,77 @@ fn pinned_file(mut image: File, pin: [u8; 32]) -> Result<File> {
     Ok(image)
 }
 
-pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], group: &Group<'_>) -> Result<()> {
-    let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
-    let admission = crate::wfp::Gate::open(dir, route.listener.port(), pid)?;
-    let listener = TcpListener::bind(route.listener).await?;
-    let gate = admission; // Drop dynamic filters before releasing the listener.
-    let mut path: Vec<u16> = route.identity.path.as_os_str().encode_wide().collect();
-    path.push(0);
-    let target = Target::new(pid, route.listener.port(), route.game);
-    let process = group.process.as_raw_handle();
-    if load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
-    // SAFETY: gate and process remain live on this worker. The path is NUL
-    // terminated, and BFE copies the filter data within the transaction.
-    let filter = unsafe { rx_redirect(gate.engine, process, image.as_raw_handle(), path.as_ptr(), &target) };
-    if filter == 0 { return Err("redirect admission denied".into()); }
-    // SAFETY: these are borrowed synchronous queries on the same live handles.
-    let live = || unsafe { rx_redirect_live(gate.engine, process, image.as_raw_handle(), &target) };
+enum Socket {
+    Tcp(TcpListener),
+    Udp(udp::Listener),
+}
+
+// Field order removes the dynamic filters before closing listeners and
+// releasing the driver file. Nothing is published until the entire set binds.
+pub(super) struct Batch {
+    gates: Vec<crate::wfp::Gate>,
+    sockets: Vec<Socket>,
+    image: File,
+    targets: Vec<Target>,
+    ids: [u64; 4],
+}
+
+impl Batch {
+    pub(super) async fn open(dir: &Path, primary: &Route, pid: u32,
+                             process: &super::OwnedHandle, pin: [u8;32]) -> Result<Self> {
+        let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
+        let mut batch = Self {
+            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(), ids:[0;4],
+        };
+        for route in std::iter::once(primary).chain(&primary.companions) {
+            if batch.targets.len() == batch.ids.len() || route.driver != Some(pin) {
+                return Err("invalid redirect bundle".into());
+            }
+            batch.gates.push(crate::wfp::Gate::open(dir, route.listener.port(), pid)?);
+            let mut target = Target::new(pid, route.listener.port(), route.game);
+            let socket = match route.mode {
+                routerx_core::grant::Kind::Udp => {
+                    target.protocol = 17;
+                    Socket::Udp(udp::Listener::bind(route.listener).await?)
+                }
+                routerx_core::grant::Kind::Tls => Socket::Tcp(TcpListener::bind(route.listener).await?),
+                _ => return Err("unsupported redirect protocol".into()),
+            };
+            batch.targets.push(target);
+            batch.sockets.push(socket);
+        }
+        let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
+        path.push(0);
+        if load(dir).as_ref() != Some(primary) { return Err("route changed".into()); }
+        // SAFETY: handles remain owned during the synchronous call. The path
+        // is NUL terminated, and count is bounded by both arrays (1..=4).
+        let committed = unsafe {
+            rx_redirect(batch.gates[0].engine, process.as_raw_handle(), batch.image.as_raw_handle(),
+                        path.as_ptr(),batch.targets.as_ptr(),batch.targets.len() as u32,batch.ids.as_mut_ptr())
+        };
+        if !committed { return Err("redirect admission denied".into()); }
+        Ok(batch)
+    }
+}
+
+pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Group<'_>) -> Result<()> {
+    let index = batch.targets.iter().position(|t| t.listener==route.listener.port())
+        .ok_or("missing redirect listener")?;
+    let target = &batch.targets[index];
+    let filter = batch.ids[index];
+    // SAFETY: all handles and the target remain owned by this worker.
+    let live = || unsafe {
+        rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),batch.image.as_raw_handle(),target)
+    };
     group.ready.wait().await;
     if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
     if route.traffic == super::Traffic::Gameplay {
         std::fs::write(dir.join("state/endpoint"), "ready")?;
     }
+    let listener = match &batch.sockets[index] {
+        Socket::Udp(socket) => return udp::serve(socket, target, filter, route, dir, live).await,
+        Socket::Tcp(listener) => listener,
+    };
     let mut flows = tokio::task::JoinSet::<Result<()>>::new();
     let mut health = tokio::time::interval(Duration::from_millis(500));
     health.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -127,7 +217,7 @@ pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], gr
             _ = health.tick() => if !live() { return Err("redirect revoked".into()); },
             Some(_) = flows.join_next(), if !flows.is_empty() => {},
             item = listener.accept() => {
-                let (mut client, peer) = item?;
+                let (client, peer) = item?;
                 if !peer.ip().is_loopback() || flows.len() >= FLOW_LIMIT { continue; }
                 let relay = route.remote;
                 let Ok(socket) = target.outbound(&client, filter, relay) else { continue };
@@ -136,9 +226,8 @@ pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], gr
                 let keys = dir.join("client");
                 flows.spawn(async move {
                     client.set_nodelay(true)?;
-                    let mut tls = stream::connect_on(socket, relay, &name, &keys).await?;
-                    tokio::io::copy_bidirectional(&mut client, &mut tls).await?;
-                    Ok(())
+                    let tls = stream::connect_on(socket, relay, &name, &keys).await?;
+                    bridge_tcp(client, tls, IDLE).await
                 });
             }
         }
@@ -148,6 +237,28 @@ pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], gr
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn idle_timeout_and_half_close_are_independent() {
+        let (mut client,a) = tokio::io::duplex(64);
+        let (mut origin,b) = tokio::io::duplex(64);
+        let worker = tokio::spawn(bridge_tcp(a,b,Duration::from_secs(3)));
+        client.write_all(b"game").await.unwrap();
+        client.shutdown().await.unwrap();
+        let mut request = Vec::new();
+        origin.read_to_end(&mut request).await.unwrap();
+        assert_eq!(request,b"game");
+        origin.write_all(b"reply").await.unwrap();
+        origin.shutdown().await.unwrap();
+        let mut reply = Vec::new();
+        client.read_to_end(&mut reply).await.unwrap();
+        assert_eq!(reply,b"reply");
+        worker.await.unwrap().unwrap();
+        let (_client,a) = tokio::io::duplex(64);
+        let (_origin,b) = tokio::io::duplex(64);
+        let error = bridge_tcp(a,b,Duration::from_millis(25)).await.unwrap_err();
+        assert_eq!(error.downcast_ref::<std::io::Error>().unwrap().kind(),std::io::ErrorKind::TimedOut);
+    }
 
     #[tokio::test]
     async fn ordinary_connections_have_no_redirect_proof() {

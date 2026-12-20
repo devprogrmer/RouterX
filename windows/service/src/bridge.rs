@@ -142,6 +142,7 @@ fn bundle_routes(root:&Path,dir:&Path)->Option<Route>{
         if !path.try_exists().ok()? {continue}
         let other=candidate(root,&path,Some(name),traffic)?;
         if other.scope!=primary.scope || other.selection!=primary.selection || other.identity!=primary.identity
+            || other.driver!=primary.driver
             || std::iter::once(&primary).chain(&primary.companions).any(|r|
                 r.listener.port()==other.listener.port() || r.game==other.game)
         {return None}
@@ -242,7 +243,9 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
     let peer = digest(&SHA256, &cert);
     let mode = grant.mode();
     if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive | Kind::Tls)
-        || (mode==Kind::Tls)!=driver.is_some() || (mode==Kind::Adaptive)!=backup.is_some()
+        || (mode==Kind::Tls && driver.is_none())
+        || (driver.is_some() && !(mode==Kind::Tls || (mode==Kind::Udp && remote.is_ipv4()==game.is_ipv4())))
+        || (mode==Kind::Adaptive)!=backup.is_some()
         || !grant.accepts(mode, game, peer.as_ref().try_into().ok()?, expires - 1)
     {
         return None;
@@ -333,13 +336,18 @@ use routerx_core::fec::Optimization;
 struct Group<'a> {
     primary:&'a Route,
     process:&'a OwnedHandle,
+    batch:Option<redirect::Batch>,
     ready:tokio::sync::Barrier,
 }
 
 // Keep all non-Send WFP handles on the worker thread. Dropping this
 // future closes every listener, including on a sibling setup failure.
 async fn forward(dir:&Path,primary:&Route,(pid,process):(u32,OwnedHandle),pending:tokio::sync::watch::Receiver<()>,profile:(Optimization,bool))->Result<()>{
-    let group=Group{primary,process:&process,ready:tokio::sync::Barrier::new(1+primary.companions.len())};
+    let batch=match primary.driver {
+        Some(pin)=>Some(redirect::Batch::open(dir,primary,pid,&process,pin).await?),
+        None=>None,
+    };
+    let group=Group{primary,process:&process,batch,ready:tokio::sync::Barrier::new(1+primary.companions.len())};
     let companion=|index:usize| {
         let group=&group;
         let pending=pending.clone();
@@ -357,8 +365,8 @@ async fn forward(dir:&Path,primary:&Route,(pid,process):(u32,OwnedHandle),pendin
 }
 
 async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,(profile,compare):(Optimization,bool),group:&Group<'_>) -> Result<()> {
-    if let Some(pin)=route.driver {
-        return redirect::serve(dir,route,pid,pin,group).await
+    if let Some(batch)=&group.batch {
+        return redirect::serve(dir,route,batch,group).await
     }
     if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile,group).await}
     let primary=route.traffic==Traffic::Gameplay;
