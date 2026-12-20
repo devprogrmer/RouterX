@@ -112,7 +112,18 @@ fn lease_requires_the_original_route_and_a_complete_live_pair(){
 }
 
 fn load(root: &Path) -> Option<Route> {
-    let raw = fs::read(root.join("route.signed")).ok()?;
+    let choices=root.join("choices");
+    if choices.try_exists().ok()? {
+        // Fixed operator priority. Never fall through to a legacy route when
+        // the catalog is missing, withdrawn or has no eligible choice.
+        return (0..4).find_map(|slot|candidate(root,&choices.join(slot.to_string()),true));
+    }
+    candidate(root,root,false)
+}
+
+fn candidate(root:&Path, bundle:&Path, automatic:bool)->Option<Route>{
+    use crate::inventory::read;
+    let raw = read(&bundle.join("route.signed"),1023).ok()?;
     let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
     if !(130..1024).contains(&raw.len()) {
         return None;
@@ -123,8 +134,8 @@ fn load(root: &Path) -> Option<Route> {
         .ok()?;
     let image = fs::read(root.join("image.signed")).ok()?;
     let identity = Profile::parse(&image,&key,now())?;
-    let client = root.join("client");
-    let proof = fs::read(client.join("game.grant")).ok()?;
+    let client = bundle.join("client");
+    let proof = read(&client.join("game.grant"),384).ok()?;
     if &body[..32] != digest(&SHA256, &image).as_ref()
         || &body[32..64] != digest(&SHA256, &proof).as_ref()
     {
@@ -163,7 +174,7 @@ fn load(root: &Path) -> Option<Route> {
             probe_floor=Some(Duration::from_millis(floor));
         }
         let pin=fields.next()?;
-        let alternate=fs::read(client.join("fallback.grant")).ok()?;
+        let alternate=read(&client.join("fallback.grant"),384).ok()?;
         let actual=digest(&SHA256,&alternate);
         if pin.len()!=64 || !pin.bytes().all(|c|c.is_ascii_hexdigit()) || !pin.as_bytes().chunks_exact(2).zip(actual.as_ref()).all(|(hex,byte)|{
             std::str::from_utf8(hex).ok().and_then(|v|u8::from_str_radix(v,16).ok())==Some(*byte)
@@ -185,7 +196,7 @@ fn load(root: &Path) -> Option<Route> {
         return None;
     }
     let grant = Grant::verify(&proof, &key, original)?;
-    let cert = fs::read(client.join("leaf.der")).ok()?;
+    let cert = fs::read(root.join("client/leaf.der")).ok()?;
     let peer = digest(&SHA256, &cert);
     let mode = grant.mode();
     if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive) || (mode==Kind::Adaptive)!=backup.is_some()
@@ -197,9 +208,9 @@ fn load(root: &Path) -> Option<Route> {
         && (mode!=Kind::Tcp || !alternate.accepts(Kind::Tls,game,peer.as_ref().try_into().ok()?,expires-1))
     {return None}
     let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
-    let expires=renewed_until(root,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
+    let expires=renewed_until(bundle,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
     if expires<=now() || expires>identity.expires{return None}
-    let (consent,selection)=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some())?;
+    let (consent,selection)=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some(),automatic)?;
     Some(Route {
         consent,
         selection,

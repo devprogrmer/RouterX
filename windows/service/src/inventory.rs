@@ -97,7 +97,7 @@ fn measure(path:&Path)->Option<[u8;32]>{
     hash(path).ok()
 }
 
-fn read(path:&Path, limit:u64)->Result<Vec<u8>,()> {
+pub(crate) fn read(path:&Path, limit:u64)->Result<Vec<u8>,()> {
     let mut data=Vec::new();
     File::open(path).map_err(|_|())?.take(limit+1).read_to_end(&mut data).map_err(|_|())?;
     if data.len() as u64>limit{return Err(());}
@@ -163,7 +163,7 @@ struct Routes {
 }
 
 impl Routes {
-    fn accepts(&self,build:&Build<'_>,image:&[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<()> {
+    fn category(&self,build:&Build<'_>,image:&[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<&str> {
         let protocol=match mode{Kind::Udp=>"udp",Kind::Tcp=>"tcp",Kind::Adaptive=>"adaptive",_=>return None};
         let mut primary=None;
         let mut alternatives=HashSet::new();
@@ -178,7 +178,7 @@ impl Routes {
             if transport=="tls"{alternatives.insert(scope);}
         }
         let scope=primary?;
-        (!fallback || alternatives.contains(&scope)).then_some(())
+        (!fallback || alternatives.contains(&scope)).then_some(scope.1)
     }
 }
 
@@ -218,14 +218,15 @@ pub fn refresh(root:&Path){
     }
 }
 
-pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<Approval>{
-    if root.join("routes.signed").try_exists().ok()? || root.join("catalog.floor").try_exists().ok()?{
+pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Kind,fallback:bool,automatic:bool)->Option<Approval>{
+    if automatic || root.join("routes.signed").try_exists().ok()? || root.join("catalog.floor").try_exists().ok()?{
         let library=Library::load(root).ok()?;
         let current=routes(root,&library)?;
         let (_,images)=library.images()?;
         let name=profile.path.file_name()?.to_str()?.to_ascii_lowercase();
         let build=images.get(name.as_str())?.get(&profile.expected)?;
-        current.accepts(build,&profile.expected,game,mode,fallback)?;
+        let category=current.category(build,&profile.expected,game,mode,fallback)?;
+        if automatic && category!="gameplay"{return None}
         return approved(&library,profile,selection(&route,&current.stamp));
     }
     if ["library.pub","library.version","library.signed"].iter()
@@ -305,7 +306,7 @@ mod tests {
             fs::write(root.join("library.signed"),raw).unwrap();
             fs::write(root.join("routes.signed"),rules).unwrap();
         };
-        let check=|port,mode,fallback|binding(&root,&profile,[4;32],SocketAddr::from(([192,0,2,1],port)),mode,fallback);
+        let check=|port,mode,fallback|binding(&root,&profile,[4;32],SocketAddr::from(([192,0,2,1],port)),mode,fallback,false);
         let row=|c:&str,p:&str,n:u16|format!("arena eu {app} {c} {p} 192.0.2.1:{n}\n");
         let rows=row("gameplay","udp",1000)+&row("matchmaking","adaptive",1001)
             +&row("voice","udp",1002)+&row("authentication","tcp",1003)+&row("authentication","tls",1003);
@@ -338,6 +339,58 @@ mod tests {
         assert!(check(1002,Kind::Udp,false).is_none());
         fs::remove_file(path).unwrap();
         assert!(check(1002,Kind::Udp,false).is_none());
+
+        // Exercise the same signed file loader used by discovery and connect.
+        let sign=|mut bytes:Vec<u8>|{
+            bytes.extend_from_slice(key.sign(&bytes).as_ref());
+            bytes
+        };
+        let mut image=routerx_service::DOMAIN.to_vec();
+        image.extend_from_slice(&until.to_be_bytes());
+        image.extend_from_slice(&profile.expected);
+        image.extend_from_slice(br"C:\Games\arena.exe");
+        let image=sign(image);
+        fs::write(root.join("image.signed"),&image).unwrap();
+        fs::write(root.join("authority.pub"),key.public_key().as_ref()).unwrap();
+        fs::create_dir(root.join("client")).unwrap();
+        fs::write(root.join("client/leaf.der"),b"fixture").unwrap();
+        for (slot,port,kind) in [(0,1000,"udp"),(1,1003,"tcp")] {
+            let dir=root.join(format!("choices/{slot}"));
+            fs::create_dir_all(dir.join("client")).unwrap();
+            let mut proof=digest(&SHA256,b"fixture").as_ref().to_vec();
+            proof.extend_from_slice(format!("routerx/game/1 {kind} 192.0.2.1:{port} {until}").as_bytes());
+            let proof=sign(proof);
+            let mut body=digest(&SHA256,&image).as_ref().to_vec();
+            body.extend_from_slice(digest(&SHA256,&proof).as_ref());
+            body.extend_from_slice(format!("routerx/windows-endpoint/1 4500 192.0.2.2:443 relay.test 192.0.2.1:{port} {until}").as_bytes());
+            fs::write(dir.join("client/game.grant"),proof).unwrap();
+            fs::write(dir.join("route.signed"),sign(body)).unwrap();
+        }
+        let choose=||crate::bridge::approval(&root);
+        assert!(choose().is_none());
+        let udp=row("gameplay","udp",1000);
+        let tcp=row("gameplay","tcp",1003);
+        install(12,&(udp.clone()+&tcp));
+        let first=choose().unwrap();
+        assert_eq!(choose(),Some(first));
+        let primary=root.join("choices/0/route.signed");
+        let saved=fs::read(&primary).unwrap();
+        fs::write(&primary,[0;1024]).unwrap();
+        assert_ne!(choose().unwrap(),first);
+        fs::write(primary,saved).unwrap();
+        assert_eq!(choose(),Some(first));
+        install(13,&(row("voice","udp",1000)+&tcp));
+        assert_ne!(choose().unwrap(),first);
+        let grant=root.join("choices/1/client/game.grant");
+        let valid=fs::read(&grant).unwrap();
+        fs::copy(root.join("choices/0/client/game.grant"),&grant).unwrap();
+        assert!(choose().is_none());
+        fs::write(grant,valid).unwrap();
+        assert!(choose().is_some());
+        install(12,&udp);
+        assert!(choose().is_none());
+        install(14,"");
+        assert!(choose().is_none());
         fs::remove_dir_all(&root).unwrap();
     }
 

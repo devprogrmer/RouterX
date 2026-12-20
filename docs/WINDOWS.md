@@ -157,9 +157,19 @@ them and set `library.version` to that revision. Keep the public key pinned.
 A partial update can interrupt a session. The service requires exactly one
 matching region and category for the approved game image, endpoint and
 transport. A TCP fallback also needs a TLS row for the same scope. The service
-supports one independently provisioned active route at a time. Neither export
-issues a grant or changes the local endpoint. Refresh the grant and endpoint
-when the destination changes, then select the game and confirm Boost again.
+supports one active route at a time. Without a protected `choices` directory,
+the original single-route layout applies.
+
+For automatic gameplay selection, provision up to four bundles in `choices/0`
+through `choices/3` under the protected service root. Each contains
+`route.signed`, `client/game.grant`, any required `client/fallback.grant`
+and its own optional `lease.signed`. The image, authority, client credentials
+and catalog remain at the service root. Keep the directory in place during
+updates and restrict writes to trusted provisioning. The first valid bundle
+in numeric order matching a current gameplay row wins. An empty directory
+or no eligible bundle disables Boost. Catalog updates can select another
+preauthorized destination or protocol. They cannot issue new grants.
+After a selection change, reselect the game and confirm Boost again.
 
 After the first authenticated pair, preserve the service-owned `catalog.floor`
 across updates and restarts. Grant the scanner read access to that record.

@@ -4,7 +4,7 @@ G02 partial. Android refreshes revision-bound gameplay and companion choices. Wi
 
 Android supports gameplay with one additional UDP category. The emulator checked both grants for authentication and matchmaking and live traffic for gameplay and voice. Windows service tests cover all four categories. The installed desktop checked UDP echo, endpoint withdrawal, signed rollback rejection and build retirement. Preserve catalog.floor during provisioning. See docs/PLATFORM.md and docs/WINDOWS.md.
 
-Extend Windows from checking an independently staged route to selecting and refreshing the endpoint and grants from eligible signed alternatives. Qualify per-category live forwarding beyond the synthetic gameplay and voice paths. Keep commercial title review and physical trials separate. W06 rollback was intermittent on 23876a6. No installer fix or release claim. Preserve local governance, skills and lab edits.
+Windows now has four opt-in signed gameplay slots. Hosted validation pending. Qualify installed switching and per-category live forwarding beyond synthetic gameplay and voice. Keep commercial title review and physical trials separate. W06 rollback was intermittent on 23876a6. No installer fix or release claim. Preserve local governance, skills and lab edits.
 
 Check the latest register on GitHub after the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 48 of 448 skills after register reconciliation. Graphify was refreshed offline. Missing tree_sitter_sql still excludes 001.sql and 002.sql. Inspect SQL directly and retry offline extraction.
 
