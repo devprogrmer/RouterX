@@ -45,6 +45,8 @@ func signFile(input, pin, output string, history []string, command string) error
 	var signed []byte
 	if command=="windows-library" {
         signed,e=catalog.WindowsLibrary(raw,key,time.Now())
+    } else if command=="windows-booking" {
+        signed,e=catalog.SignWindowsBooking(raw,key,time.Now())
     } else if command=="windows-routes" {
         signed,e=catalog.WindowsRoutes(raw,key,time.Now())
     } else if command=="wire-set" {

@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 remains partial. Hosted Windows CNG software enrollment passed at 72148ee. Device withdrawal stopped forwarding and prevented renewed consent after service restart. Windows 50690860777 and Desktop 50690860924 passed at 72148ee. Register 50690860788 and benchmark 50690860656 passed. Assurance 50690860856 failed SEC-2. W03 CheckPlan and structural Verify passed for 57 of 448 skills. Continue W03 with authenticated Windows booking, entitlement and assignment renewal and withdrawal. Inspect control/internal/platform/api.go and the signed Windows route contract before implementation. Interactive session transitions and hardware TPM remain unverified.
+W03 platform candidate adds signed Windows offers, authenticated account and seat checks, and transactionally renews relay proof and lease. The human action is Boost on a registered device. CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. SQL parser unavailable. Reviewed the additive booking table and existing lease and catalog schema directly. Hosted run pending. Check Transport on main, then integrate the Windows worker, bilingual app and installed qualification.
 
 Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 

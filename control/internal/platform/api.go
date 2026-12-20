@@ -68,6 +68,7 @@ func (s *Store) Handler() http.Handler {
  mux.HandleFunc("POST /v1/mobile-profile",s.renewMobile)
  mux.HandleFunc("DELETE /v1/mobile-profile",s.releaseMobile)
  mux.HandleFunc("GET /v1/relay-grant",s.deliverGrant)
+ mux.HandleFunc("POST /v1/windows-booking",s.windowsBooking)
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/admin-catalog",s.uploadCatalog)
  mux.HandleFunc("POST /v1/admin-catalog-preview",s.uploadCatalog)

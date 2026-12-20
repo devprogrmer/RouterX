@@ -1,0 +1,107 @@
+package platform
+
+import (
+ "bytes"
+ "crypto/ed25519"
+ "crypto/sha256"
+ "crypto/tls"
+ "crypto/x509"
+ "encoding/hex"
+ "encoding/json"
+ "fmt"
+ "io"
+ "net/http"
+ "net/http/httptest"
+ "net/netip"
+ "os"
+ "os/exec"
+ "path/filepath"
+ "testing"
+ "time"
+
+ "github.com/devprogrmer/RouterX/control/internal/catalog"
+)
+
+func TestWindowsBooking(t *testing.T) {
+ s:=database(t)
+ ctx:=t.Context()
+ secret:=token()
+ _,err:=s.register(ctx,"windows-player",secret,"",false)
+ must(t,err)
+ session,err:=s.login(ctx,"windows-player",secret)
+ must(t,err)
+ dir:=t.TempDir()
+ must(t,exec.Command("bash","../../../lab/pki.sh",dir).Run())
+ cert,err:=tls.LoadX509KeyPair(filepath.Join(dir,"client/leaf.pem"),filepath.Join(dir,"client/key.pem"));must(t,err)
+ raw,err:=os.ReadFile(filepath.Join(dir,"server/trust.der"));must(t,err)
+ ca,err:=x509.ParseCertificate(raw);must(t,err)
+ pool:=x509.NewCertPool();pool.AddCert(ca)
+ pub,key,err:=ed25519.GenerateKey(nil);must(t,err)
+ verify,issuer,err:=ed25519.GenerateKey(nil);must(t,err)
+ peer:=sha256.Sum256(cert.Certificate[0])
+ app:=sha256.Sum256([]byte("build"))
+ relay:=sha256.Sum256([]byte("relay"))
+ target:=netip.MustParseAddrPort("192.0.2.1:49100")
+ rule:=catalog.Rule{Game:"match",Region:"ci",Category:"gameplay",Transport:"udp",Application:app,Target:target}
+ until:=time.Now().Unix()+3600
+ policy,err:=json.Marshal(catalog.Catalog{Version:3,Expires:until,Rules:[]catalog.Rule{rule}});must(t,err)
+ policy=append(policy,ed25519.Sign(key,append([]byte(catalog.Domain),policy...))...)
+ delivery,err:=json.Marshal([]deliveryRule{{Relay:hex.EncodeToString(relay[:]),Device:hex.EncodeToString(peer[:]),
+ Application:hex.EncodeToString(app[:]),Game:"match",Region:"ci",Category:"gameplay",Transport:"udp"}});must(t,err)
+ for name,data:=range map[string][]byte{"catalog.signed":policy,"catalog.pub":pub,"issuer.seed":issuer.Seed(),"catalog.version":[]byte("3"),"delivery.json":delivery}{
+  must(t,os.WriteFile(filepath.Join(dir,name),data,0600))
+ }
+ must(t,s.ConfigureCatalog(dir))
+ srv:=httptest.NewUnstartedServer(s.Handler())
+ srv.TLS=&tls.Config{MinVersion:tls.VersionTLS13,ClientAuth:tls.RequireAndVerifyClientCert,ClientCAs:pool}
+ srv.StartTLS();defer srv.Close()
+ client:=srv.Client()
+ client.Transport.(*http.Transport).TLSClientConfig.Certificates=[]tls.Certificate{cert}
+ req,err:=http.NewRequest("POST",srv.URL+"/v1/device",bytes.NewBufferString("{}"));must(t,err)
+ req.Header.Set("X-RouterX","1");req.Header.Set("Content-Type","application/json")
+ req.AddCookie(&http.Cookie{Name:cookie,Value:session})
+ resp,err:=client.Do(req);must(t,err);resp.Body.Close()
+ if resp.StatusCode!=200{t.Fatal("device registration failed")}
+ offer,err:=catalog.SignWindowsBooking([]byte(fmt.Sprintf("routerx/windows-booking/1 %x %x %x 3 %d udp %s 32001 192.0.2.2:443 relay.test 192.0.2.3:443 platform.test",peer,app,relay,until,target)),key,time.Now())
+ must(t,err)
+ call:=func(op byte,last []byte,code int)[]byte{
+  t.Helper()
+  body:=make([]byte,69)
+  copy(body,"RXW1");body[4]=op
+  if last!=nil{copy(body[5:37],last[4:36]);sum:=sha256.Sum256(last[36:]);copy(body[37:],sum[:])}
+  r,e:=http.NewRequest("POST",srv.URL+"/v1/windows-booking",bytes.NewReader(append(body,offer...)));must(t,e)
+  r.Header.Set("X-RouterX","1");r.Header.Set("Content-Type","application/octet-stream")
+  res,e:=client.Do(r);must(t,e);defer res.Body.Close()
+  got,e:=io.ReadAll(res.Body);must(t,e)
+  if res.StatusCode!=code || res.Header.Get("Cache-Control")!="no-store"{t.Fatalf("operation %c returned %d, want %d",op,res.StatusCode,code)}
+  if code==200{
+   if len(got)<=36 || string(got[:4])!="RXW1" || !catalog.VerifyDelivery(got[36:],verify,peer,"udp",time.Now()){t.Fatal("missing verified assignment")}
+  }else if len(got)!=0{t.Fatal("unexpected response data")}
+  return got
+ }
+ call('B',nil,403)
+ set:=func(value string){
+  _,e:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+$1::interval WHERE handle='windows-player'",value);must(t,e)
+ }
+ set("10 minutes")
+ offer[0]^=1;call('B',nil,403);offer[0]^=1
+ first:=call('B',nil,200)
+ call('B',nil,403)
+ // A later proof must extend the same seat. No second billing record.
+ time.Sleep(1100*time.Millisecond)
+ second:=call('R',first,200)
+ if !bytes.Equal(first[4:36],second[4:36])||bytes.Equal(first,second){t.Fatal("renewal did not advance in place")}
+ call('R',first,403)
+ call('D',first,403)
+ var proof []byte
+ must(t,s.db.QueryRowContext(ctx,"SELECT proof FROM rx_grant_delivery WHERE relay=$1",relay[:]).Scan(&proof))
+ if !bytes.Equal(second[36:],proof){t.Fatal("relay and player grants differ")}
+ call('D',second,204)
+ third:=call('B',nil,200)
+ call('D',second,403)
+ set("-1 second")
+ call('R',third,403)
+ set("10 minutes")
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
+ call('R',third,403)
+}

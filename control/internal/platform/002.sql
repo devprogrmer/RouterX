@@ -96,6 +96,10 @@ CREATE TABLE IF NOT EXISTS rx_grant_delivery (
  proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 97 AND 384)
 );
 CREATE INDEX IF NOT EXISTS rx_delivery_lease ON rx_grant_delivery(lease);
+CREATE TABLE IF NOT EXISTS rx_windows_bookings (
+ lease text PRIMARY KEY REFERENCES rx_leases(id) ON DELETE CASCADE,
+ offer bytea NOT NULL CHECK(octet_length(offer)=32)
+);
 CREATE TABLE IF NOT EXISTS rx_mobile_profiles (
  device bytea PRIMARY KEY REFERENCES rx_devices(fingerprint),
  lease text UNIQUE NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,

@@ -638,3 +638,7 @@ W03 · Windows 50679186262 failed before revocation after redirect revision 23. 
 W03 · CheckPlan passed for 57 of 448 skills. Reproductions at a9401bb were Windows 50679186262 and Desktop 50679186218. SEC-2 and benchmark remain open.
 
 W03 · Windows 50690860777 and Desktop 50690860924 passed at 72148ee. Register 50690860788 and benchmark 50690860656 passed. Assurance 50690860856 failed SEC-2. W03 CheckPlan and structural Verify passed for 57 of 448 skills. Windows job 156417586534 passed 16 tests, Clippy, wrong pin, expiry, unrelated leaf and wrong issuer rejection, four missing-driver refusals and revocation of an active signed game across restart. Service artifact 17392253192. Desktop job 156417587023 passed four tests, three rollback cycles, recovery without consent restoration, helper exclusion, refresh and reselection, revision 10 consent and echo, rollback rejection and uninstall. NSIS artifact 17391939734. Offline readiness under three seconds on 6/6 warm and 4/4 fresh launches. Neither artifact is a signed release. The unchanged framing benchmark passed on the next revision, with economy and shared 64-byte p50 at the 711 ns ceiling and diverse at 931 ns against 951 ns. No performance fix claimed.
+
+W03 · CheckPlan passed for 81 of 448 skills. Baseline eedfe96 register 50692313877 passed. SEC-2 open.
+
+W03 · CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. SQL parser unavailable. Reviewed the additive booking table and existing lease and catalog schema directly. Hosted run pending.
