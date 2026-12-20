@@ -328,3 +328,22 @@ revision and trust pin independently. This file cannot authorize routing.
 ### Windows service route export
 
 On the same offline signing host run `routerx-control windows-routes SIGNED_CATALOG PUBLIC_KEY NEW_ROUTES` with the same protected signing seed on standard input. Supply the same signed input used for discovery. The header is `routerx/windows-routes/1 VERSION EXPIRES LIBRARY_SHA256`. Each subsequent line contains game ID, region, application SHA-256, category, transport and destination socket separated by spaces. The digest covers the entire signed discovery export. The service export uses the same LF framing, 64-byte signature and 1 MiB maximum. Keep it separate from the discovery command and restrict access to the service and administrators. See [Windows provisioning](WINDOWS.md).
+
+### Windows in-app booking
+
+Use this mode for one configured UDP or TCP gameplay endpoint. The desktop can reserve a seat for a registered device. The account must already have an active subscription. Booking does not take payment or register a device.
+
+1. Apply the platform migrations, including the booking table in `002.sql`. Configure managed relay delivery as above. Register the Windows client certificate using the authenticated player session and device mTLS at `POST /v1/device`. Match its DER fingerprint, application digest and the selected relay certificate in `delivery.json`.
+2. Install the matching Windows library and routes, current revision and signed image. Pin the catalog authority in `library.pub` and the separate grant issuer in `authority.pub`. The client trust store must verify the platform and relay certificates under their respective DNS names.
+3. On the offline catalog signing host prepare one ASCII line with single spaces between fields.
+
+```text
+routerx/windows-booking/1 PEER_SHA256 APPLICATION_SHA256 RELAY_SHA256 REVISION UNIX_EXPIRY udp GAME_IP:PORT LOCAL_PORT RELAY_IP:PORT RELAY_DNS PLATFORM_IP:PORT PLATFORM_DNS
+```
+
+Use lowercase hexadecimal SHA-256 digests, the installed catalog revision, an expiry in Unix seconds within one day and no later than the signed image expiry, and a loopback listener port from 1024 through 65535. Use `tcp` in place of `udp` for a TCP selector. Use canonical IP socket addresses with brackets around IPv6 addresses. The DNS names are lowercase certificate identities. The signed IPs determine where the worker connects.
+
+4. Run `routerx-control windows-booking INPUT PUBLIC_KEY NEW_PROJECTION` with the catalog signing seed supplied on protected standard input. Protect the output as device-specific inventory. Install it as `booking.signed` beside the service, writable only by trusted administrators and the service. Remove superseded offline routes when provisioning a booking-only installation. An invalid offer blocks routing while the file is present.
+5. In the installed app, select the approved build and choose **Book and boost** or **رزرو و اتصال**. The service uses the enrolled Windows key for mutual TLS at `POST /v1/windows-booking`. The renderer receives fixed status labels. The service opens the endpoint only after validating the returned signed assignment against the device and route.
+
+The lease lasts at most 90 seconds, capped by the subscription, certificate, catalog and offer. The service requests renewal halfway through the remaining interval or after 30 seconds, whichever comes first, with a one-second minimum. An identical proof retains the same deadline. A later valid proof can extend the same seat without replacing the listener. A denied or failed renewal stops forwarding. Disconnect closes the endpoint before requesting release. If release fails the server lease expires automatically. Restart requires fresh consent.

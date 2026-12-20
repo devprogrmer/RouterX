@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 keeps a capped final interval live only on exact proof and seat equality. A later subscription extension can advance that same lease. Added signed wrong-target, wrong-device, shortened and unchanged deadline cases. Transport 50693856582 passed on 5769ec3. The route and table inventory check passed at b38785c. Register 50694427578 twice encountered HTTP 502 on different historical jobs. SEC-2 remains open. Verify hosted PostgreSQL, installed UI continuity across expiry, service denial and register reconciliation. Keep physical TPM and interactive logon gates open.
+W03 checks the booking schema at platform readiness. TestWindowsBooking uses a separate relay identity to retrieve the matching grant and confirm withdrawal over mTLS. Windows 50694427591 and Desktop 50694427566 passed at b38785c. Checked denied renewal before expiry, installed consent, stable UDP mapping past expiry and release. Register 50695551840 passed at d1ebbb1 on unchanged historical evidence. SEC-2 open. Verify capped renewal and separate player and relay identities on hosted runners. Physical TPM, interactive Windows logon and deployment remain outside this qualification.
 
 Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 

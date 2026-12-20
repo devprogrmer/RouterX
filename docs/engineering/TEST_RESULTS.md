@@ -646,3 +646,5 @@ W03 · CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. S
 W03 · Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register 50693856509 failed contract checks. Added booking endpoint and table to IMPLEMENTATION.md. SEC-2 open.
 
 W03 · Transport 50693856582 passed on 5769ec3. The route and table inventory check passed at b38785c. Register 50694427578 twice encountered HTTP 502 on different historical jobs. SEC-2 remains open.
+
+W03 · Windows 50694427591 and Desktop 50694427566 passed at b38785c. Checked denied renewal before expiry, installed consent, stable UDP mapping past expiry and release. Register 50695551840 passed at d1ebbb1 on unchanged historical evidence. SEC-2 open.

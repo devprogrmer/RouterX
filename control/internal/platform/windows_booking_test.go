@@ -40,7 +40,8 @@ func TestWindowsBooking(t *testing.T) {
  verify,issuer,err:=ed25519.GenerateKey(nil);must(t,err)
  peer:=sha256.Sum256(cert.Certificate[0])
  app:=sha256.Sum256([]byte("build"))
- relay:=sha256.Sum256([]byte("relay"))
+ relayCert,err:=tls.LoadX509KeyPair(filepath.Join(dir,"unrelated/leaf.pem"),filepath.Join(dir,"unrelated/key.pem"));must(t,err)
+ relay:=sha256.Sum256(relayCert.Certificate[0])
  target:=netip.MustParseAddrPort("192.0.2.1:49100")
  rule:=catalog.Rule{Game:"match",Region:"ci",Category:"gameplay",Transport:"udp",Application:app,Target:target}
  until:=time.Now().Unix()+3600
@@ -57,6 +58,23 @@ func TestWindowsBooking(t *testing.T) {
  srv.StartTLS();defer srv.Close()
  client:=srv.Client()
  client.Transport.(*http.Transport).TLSClientConfig.Certificates=[]tls.Certificate{cert}
+ transport:=client.Transport.(*http.Transport).Clone()
+ transport.TLSClientConfig.Certificates=[]tls.Certificate{relayCert}
+ relayClient:=&http.Client{Transport:transport,Timeout:5*time.Second}
+ defer relayClient.CloseIdleConnections()
+ health,err:=client.Get(srv.URL+"/health");must(t,err);health.Body.Close()
+ if health.StatusCode!=204{t.Fatal("migrated booking schema not ready")}
+ fetch:=func(c *http.Client,assignment []byte){
+  t.Helper()
+  res,e:=c.Get(srv.URL+"/v1/relay-grant");must(t,e);defer res.Body.Close()
+  got,e:=io.ReadAll(res.Body);must(t,e)
+  if assignment==nil{
+   if res.StatusCode!=403 || len(got)!=0 || res.Header.Get("ETag")!=""{t.Fatal("unauthorized assignment exposed")}
+   return
+  }
+  if res.StatusCode!=200 || !bytes.Equal(got,assignment[36:]) ||
+   res.Header.Get("ETag")!=fmt.Sprintf(`"%x"`,assignment[4:36]){t.Fatal("relay proof or lease reference mismatch")}
+ }
  req,err:=http.NewRequest("POST",srv.URL+"/v1/device",bytes.NewBufferString("{}"));must(t,err)
  req.Header.Set("X-RouterX","1");req.Header.Set("Content-Type","application/json")
  req.AddCookie(&http.Cookie{Name:cookie,Value:session})
@@ -95,6 +113,8 @@ func TestWindowsBooking(t *testing.T) {
  }
  offer=good
  first:=call('B',nil,200)
+ fetch(client,nil)
+ fetch(relayClient,first)
  call('B',nil,403)
  if !bytes.Equal(first,call('R',first,200)){t.Fatal("capped renewal changed the assignment")}
  set("15 seconds")
@@ -108,12 +128,17 @@ func TestWindowsBooking(t *testing.T) {
  var proof []byte
  must(t,s.db.QueryRowContext(ctx,"SELECT proof FROM rx_grant_delivery WHERE relay=$1",relay[:]).Scan(&proof))
  if !bytes.Equal(second[36:],proof){t.Fatal("relay and player grants differ")}
+ fetch(relayClient,second)
  call('D',second,204)
+ fetch(relayClient,nil)
  third:=call('B',nil,200)
  call('D',second,403)
+ fetch(relayClient,third)
  set("-1 second")
  call('R',third,403)
+ fetch(relayClient,nil)
  set("10 minutes")
  _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
  call('R',third,403)
+ fetch(relayClient,nil)
 }
