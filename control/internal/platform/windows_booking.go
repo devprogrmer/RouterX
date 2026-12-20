@@ -83,9 +83,16 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
   }
   now:=time.Now()
   end:=min(now.Unix()+90,a.Until.Unix(),leaf.NotAfter.Unix(),catalogEnd.Unix(),b.Until)
-  if end<=now.Unix() || (!start && end<=seat.Until.Unix()){return denied}
+  if end<=now.Unix() || (!start && end<seat.Until.Unix()){return denied}
   proof,err:=catalog.IssueUntil(policy,v.root,v.signer,b.Revision,q,now,time.Unix(end,0))
   if err!=nil || !bytes.Equal(proof[32:len(proof)-64],[]byte(fmt.Sprintf("routerx/game/1 %s %s %d",b.Transport,b.Target,end))){return denied}
+  reply=append(append([]byte("RXW1"),ref[:]...),proof...)
+  // The final subscription interval may be shorter than a full grant.
+  // Acknowledge only the exact live assignment, without extending or billing it.
+  if !start && end==seat.Until.Unix(){
+   if !bytes.Equal(old,proof){return denied}
+   return nil
+  }
   kind:="windows_seat_booked"
   if start{
    if err=queueGrant(ctx,tx,v,q,seat.ID,int64(b.Revision),proof);err!=nil{return err}
@@ -100,7 +107,6 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
     AND least(expires,$2::timestamptz)>clock_timestamp()`,seat.ID,time.Unix(end,0))
   if err!=nil{return err}
   if n,e:=res.RowsAffected();e!=nil || n!=1{return denied}
-  reply=append(append([]byte("RXW1"),ref[:]...),proof...)
   return audit(ctx,tx,a.ID,a.ID,kind)
  })
  if errors.Is(err,denied)||errors.Is(err,sql.ErrNoRows){w.WriteHeader(403);return}

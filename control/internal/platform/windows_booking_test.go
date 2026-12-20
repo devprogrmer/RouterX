@@ -83,12 +83,24 @@ func TestWindowsBooking(t *testing.T) {
  set:=func(value string){
   _,e:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+$1::interval WHERE handle='windows-player'",value);must(t,e)
  }
- set("10 minutes")
+ set("45 seconds")
  offer[0]^=1;call('B',nil,403);offer[0]^=1
+ good:=offer
+ for _,changed:=range [][]byte{
+  bytes.Replace(good[:len(good)-64],[]byte(target.String()),[]byte("192.0.2.9:49100"),1),
+  bytes.Replace(good[:len(good)-64],[]byte(hex.EncodeToString(peer[:])),[]byte(hex.EncodeToString(app[:])),1),
+ }{
+  offer,err=catalog.SignWindowsBooking(changed,key,time.Now());must(t,err)
+  call('B',nil,403)
+ }
+ offer=good
  first:=call('B',nil,200)
  call('B',nil,403)
- // A later proof must extend the same seat. No second billing record.
- time.Sleep(1100*time.Millisecond)
+ if !bytes.Equal(first,call('R',first,200)){t.Fatal("capped renewal changed the assignment")}
+ set("15 seconds")
+ call('R',first,403)
+ // Extending the subscription can now advance the same seat.
+ set("10 minutes")
  second:=call('R',first,200)
  if !bytes.Equal(first[4:36],second[4:36])||bytes.Equal(first,second){t.Fatal("renewal did not advance in place")}
  call('R',first,403)

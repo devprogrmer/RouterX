@@ -131,6 +131,9 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 reply(renew,"403 Forbidden",None).await;
                 proof
             }else{
+                reply(renew,"200 OK",Some(&proof)).await;
+                let renew=service.receive(b'R',Some(&proof)).await;
+                assert_eq!(read("state/booking"),b"booked");
                 let next=issue(now()+60);
                 assert!(grant.extend_game(&next,key,now()));
                 reply(renew,"200 OK",Some(&next)).await;

@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 Windows candidate connects Book and boost to CNG mTLS and signed offers for configured UDP or TCP gameplay. The worker checks live grants, renews in memory and requests release after dropping forwarding. Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register 50693856509 failed contract checks. Added booking endpoint and table to IMPLEMENTATION.md. SEC-2 open. Check hosted installed UI, release and renewal across first grant expiry, denial before expiry and register reconciliation. No hardware TPM or physical logon testing.
+W03 keeps a capped final interval live only on exact proof and seat equality. A later subscription extension can advance that same lease. Added signed wrong-target, wrong-device, shortened and unchanged deadline cases. Transport 50693856582 passed on 5769ec3. The route and table inventory check passed at b38785c. Register 50694427578 twice encountered HTTP 502 on different historical jobs. SEC-2 remains open. Verify hosted PostgreSQL, installed UI continuity across expiry, service denial and register reconciliation. Keep physical TPM and interactive logon gates open.
 
 Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 

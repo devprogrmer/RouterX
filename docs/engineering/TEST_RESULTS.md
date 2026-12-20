@@ -644,3 +644,5 @@ W03 · CheckPlan passed for 81 of 448 skills. Baseline eedfe96 register 50692313
 W03 · CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. SQL parser unavailable. Reviewed the additive booking table and existing lease and catalog schema directly. Hosted run pending.
 
 W03 · Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register 50693856509 failed contract checks. Added booking endpoint and table to IMPLEMENTATION.md. SEC-2 open.
+
+W03 · Transport 50693856582 passed on 5769ec3. The route and table inventory check passed at b38785c. Register 50694427578 twice encountered HTTP 502 on different historical jobs. SEC-2 remains open.

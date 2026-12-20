@@ -120,10 +120,12 @@ impl Offer{
         let now=now();
         let grant=Grant::verify(&data[36..],&self.issuer,now).ok_or(Failure::Denied)?;
         let end=grant.expires_at();
+        let proof=hash(&data[36..]);
         if reference==[0;32] || !grant.accepts(route.mode,route.game,&self.peer,now) ||
             end>route.expires || end>now.saturating_add(95) ||
-            seat.is_some_and(|s|s.reference!=reference || s.end<=now || s.end>=end){return Err(Failure::Denied)}
-        Ok(Seat{reference,proof:hash(&data[36..]),end})
+            seat.is_some_and(|s|s.reference!=reference || s.end<=now || s.end>end ||
+                (s.end==end && s.proof!=proof)){return Err(Failure::Denied)}
+        Ok(Seat{reference,proof,end})
     }
 
     pub(super) async fn release(&self,dir:&Path,seat:Seat){
@@ -154,9 +156,12 @@ pub(super) async fn authorized<F:Future>(dir:&Path,route:&Route,seat:&mut Option
                 Ok(next)=>next,
                 Err(e)=>{fail(e);return}
             };
-            deadline.set(next.end);
-            *seat=Some(next);
-            report("renewed");
+            // An unchanged proof confirms the remaining interval only.
+            if next.end>deadline.get(){
+                deadline.set(next.end);
+                *seat=Some(next);
+                report("renewed");
+            }
         }
     };
     tokio::select!{

@@ -325,3 +325,5 @@ W03 · W03 in progress. Implement signed Windows seat booking, live platform ent
 W03 · W03 platform candidate adds signed Windows offers, authenticated account and seat checks, and transactionally renews relay proof and lease. The human action is Boost on a registered device. Check Transport on main, then integrate the Windows worker, bilingual app and installed qualification.
 
 W03 · W03 Windows candidate connects Book and boost to CNG mTLS and signed offers for configured UDP or TCP gameplay. The worker checks live grants, renews in memory and requests release after dropping forwarding. Check hosted installed UI, release and renewal across first grant expiry, denial before expiry and register reconciliation. No hardware TPM or physical logon testing.
+
+W03 · W03 keeps a capped final interval live only on exact proof and seat equality. A later subscription extension can advance that same lease. Added signed wrong-target, wrong-device, shortened and unchanged deadline cases. Verify hosted PostgreSQL, installed UI continuity across expiry, service denial and register reconciliation. Keep physical TPM and interactive logon gates open.
