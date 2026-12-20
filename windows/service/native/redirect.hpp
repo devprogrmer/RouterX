@@ -44,14 +44,14 @@ static bool registeredCallout(HANDLE engine,bool v6) {
     return ok;
 }
 
-extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,const RedirectTarget* t) {
+extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const RedirectTarget* t) {
     return GetProcessId(process)==t->game && WaitForSingleObject(process,0)==WAIT_TIMEOUT &&
-           DriverStatus().running() && registeredCallout(engine,t->version==6);
+           currentDriver(file) && registeredCallout(engine,t->version==6);
 }
 
 // The configured loopback gate and the redirect share a dynamic session.
 // The listener is bound first. Missing driver registration always aborts.
-extern "C" UINT64 rx_redirect(HANDLE engine,HANDLE process,const WCHAR* path,
+extern "C" UINT64 rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
                               const RedirectTarget* t) {
     SOCKADDR_STORAGE origin{};
     if (t->protocol!=IPPROTO_TCP || !destination(*t,origin) ||
@@ -69,7 +69,7 @@ extern "C" UINT64 rx_redirect(HANDLE engine,HANDLE process,const WCHAR* path,
         if (FwpmSubLayerAdd0(engine,&sub,nullptr) ||
             RxStageRedirect(engine,sub.subLayerKey,app,&user,t->game,GetCurrentProcessId(),
                             t->listener,origin,t->protocol,&id) ||
-            !id || !rx_redirect_live(engine,process,t) || FwpmTransactionCommit0(engine)) {
+            !id || !rx_redirect_live(engine,process,file,t) || FwpmTransactionCommit0(engine)) {
             FwpmTransactionAbort0(engine);
             id=0;
         }

@@ -42,19 +42,53 @@ Transparent per-title redirection needs a signed and qualified interception path
 
 ## Transparent redirect qualification boundary
 
-The separate WDK build compiles two ALE connect-redirect callouts. Hosted Windows validates application ID, logon SID, protocol, destination address and port in temporary WFP transactions. The policy also checks the game PID, proxy PID, local port, loopback and prior redirection. The transaction test aborts every change and checks that no callout object remains. No unsigned driver is installed or loaded. The shipping service still requires a configured endpoint.
+The separate WDK build compiles two ALE connect-redirect callouts. Hosted Windows validates application ID, logon SID, protocol, destination address and port in temporary WFP transactions. The policy also checks the game PID, proxy PID, local port, loopback and prior redirection. The transaction test aborts every change and checks that no callout object remains. No unsigned driver is installed or loaded. Configured mode remains the qualified path.
 
-Before live activation, bind every rule to a verified endpoint grant and active service instance. Integrate redirect record transfer on proxy sockets and handle filter replacement and driver removal under load. Qualify an approved driver package and signed update chain on authorized Windows machines. The workflow never disables Windows signature checks.
+Before field use, verify driver-originated records and filter replacement and driver removal under load. Qualify an approved driver package and signed update chain on authorized Windows machines. The workflow never disables Windows signature checks.
 
 ## Measured desktop data
 
 The service writes the latest aggregate connection statistics to protected state. The IPC parser accepts at most two paths, checks ranges and drops stale reports. RTT change is the absolute difference from the previous observation when new QUIC packets were sent. Packet loss is cumulative at the QUIC layer. These values do not measure end-to-end gameplay latency. The desktop visual test supplies fixed example data. The separate Windows service test verifies runtime values and cleanup.
 
+### Explicit redirect authorization
+
+Only signed catalog choice bundles may request interception. Existing
+`routerx/windows-endpoint/*` profiles retain configured listeners. The new
+route body starts with the same two binary SHA-256 digests of the signed
+image profile and game grant. Append this ASCII sequence with single spaces,
+then sign the complete body with the existing route authority.
+
+```text
+routerx/windows-redirect/1 <v4|v6> <local-port> <relay> <tls-name> <origin> <expiry> <driver-sha256>
+```
+
+The final field is the nonzero lowercase hex digest of the final signed
+routerx-wfp.sys. The listener family must match the game origin. For TCP
+require a TLS game grant and both TCP and TLS catalog entries for that
+origin, region and role. A changed pin changes the consent identifier.
+There is no backup field, implicit promotion or automatic downgrade.
+
+The service only queries a running RouterXWfp kernel service. It requires a
+matching Driver Store path, an embedded signature accepted by
+[WinVerifyTrust](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-winverifytrust)
+with cache-only revocation checking, and the digest of that same locked
+file. Catalog-only signing does not satisfy this contract. The OS remains
+responsible for kernel code integrity. This check is not an attestation of
+kernel memory. The release gate must independently validate the final
+package and loaded driver on supported physical systems.
+
+The worker holds the original consent process handle. It checks the
+registered callout and driver state before committing the dynamic filter
+and rechecks them while active. No relay probe precedes redirect proof.
+The TCP socket carries only its own records. A missing driver or failed
+setup withdraws the endpoint and requires fresh consent. A rejected
+connection never becomes a configured flow. No workflow loads a driver.
+
 ## Driver package boundary
 
 The driver targets Windows 10 version 2004 and newer x64. Windows CI validates the demand-start [primitive driver manifest](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/creating-a-primitive-driver) with InfVerif and runs [Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) for Windows 10 VB and Windows 11 GE. No driver binary or catalog enters the NSIS installer.
 
-The [WFP redirect context](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-bind-or-connect-redirection) carries the actual filter ID, process pair, listener, protocol and original peer. The TCP helper checks this 40-byte record against trusted expectations and transfers opaque records only to a separate outbound socket. The negative test changes each byte in turn and rejects an ordinary local TCP connection. No successful driver-originated connection has been tested. The helper is separate from the shipping service. Live activation requires trusted signing, a per-flow transport strategy and a validated UDP path. Never attach one game's redirect records to a shared QUIC endpoint.
+The [WFP redirect context](https://learn.microsoft.com/en-us/windows-hardware/drivers/network/using-bind-or-connect-redirection) carries the actual filter ID, process pair, listener, protocol and original peer. The TCP helper checks this 40-byte record against trusted expectations and transfers opaque records only to a separate outbound socket. The negative test changes each byte in turn and rejects an ordinary local TCP connection. No successful driver-originated connection has been tested. The service calls the helper before connecting a dedicated TLS socket. Live activation requires trusted signing and independent qualification. Never attach one game's redirect records to a shared QUIC endpoint.
 ## Service recovery
 
 The installer configures [SCM failure actions](https://docs.rs/windows-service/0.8.1/windows_service/service/struct.Service.html#method.update_failure_actions) during registration. Unexpected exits request a restart after three seconds and then fifteen seconds. Further failures stop automatic recovery. The failure count resets after an hour without failure. An intentional stop or uninstall does not request recovery.

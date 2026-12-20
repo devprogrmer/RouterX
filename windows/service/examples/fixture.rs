@@ -1,4 +1,6 @@
 mod ports;
+#[path = "ports/redirect.rs"]
+mod redirect;
 #[path = "ports/direct.rs"]
 mod direct;
 #[path = "ports/transit.rs"]
@@ -81,7 +83,11 @@ fn main() {
     fs::write(dir.join("authority.pub"), key).unwrap();
     fs::write(dir.join("image.signed"), &body).unwrap();
     if let Some(mode) = env::args().nth(2) {
-        endpoint(dir, &mode, &signer, &body, until);
+        if matches!(mode.as_str(),"redirect"|"redirect6") {
+            redirect::denied(dir,&mode,&signer,&body,until);
+        }else{
+            endpoint(dir, &mode, &signer, &body, until);
+        }
     }
     body[2] ^= 1;
     assert!(Profile::parse(&body, key, now()).is_none());

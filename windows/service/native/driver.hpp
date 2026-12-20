@@ -63,6 +63,21 @@ static bool trustedImage(HANDLE file, const WCHAR* path) {
     return result==ERROR_SUCCESS;
 }
 
+static bool sameDriverFile(HANDLE file,const std::wstring& path) {
+    WCHAR actual[1024]{};
+    DWORD length=GetFinalPathNameByHandleW(file,actual,ARRAYSIZE(actual),FILE_NAME_NORMALIZED);
+    return length>4 && length<ARRAYSIZE(actual) && _wcsicmp(actual+4,path.c_str())==0;
+}
+
+static bool currentDriver(HANDLE file) noexcept {
+    try {
+        std::wstring path;
+        return driverPath(DriverStatus(),path) && sameDriverFile(file,path);
+    } catch (...) {
+        return false;
+    }
+}
+
 // Transfer a single read-only handle, denying modification and deletion.
 // Rust hashes this exact open file against the signed route before staging.
 extern "C" HANDLE rx_driver_file() noexcept {
@@ -74,9 +89,7 @@ extern "C" HANDLE rx_driver_file() noexcept {
                                 FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
         if (file==INVALID_HANDLE_VALUE) return nullptr;
         BY_HANDLE_FILE_INFORMATION info{};
-        WCHAR actual[1024]{};
-        DWORD length=GetFinalPathNameByHandleW(file,actual,ARRAYSIZE(actual),FILE_NAME_NORMALIZED);
-        if (length>4 && length<ARRAYSIZE(actual) && _wcsicmp(actual+4,path.c_str())==0 &&
+        if (sameDriverFile(file,path) &&
             GetFileInformationByHandle(file,&info) &&
             !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
             !info.nFileSizeHigh && info.nFileSizeLow && info.nFileSizeLow<=16*1024*1024 &&

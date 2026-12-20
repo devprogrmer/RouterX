@@ -91,6 +91,7 @@ int main(int argc,char** argv){
     assert(!rx_driver_file());
     HANDLE unsignedFile=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
     assert(unsignedFile!=INVALID_HANDLE_VALUE && !trustedImage(unsignedFile,path));
+    assert(!currentDriver(unsignedFile));
     CloseHandle(unsignedFile);
     FWP_BYTE_BLOB* image=nullptr;
     assert(!FwpmGetAppIdFromFileName0(path,&image));
@@ -123,6 +124,13 @@ int main(int argc,char** argv){
             auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId);
             if(status){FwpmTransactionAbort0(engine);return (int)status;}
             assert(filterId!=0);
+            FWPM_FILTER0* scoped=nullptr;
+            assert(!FwpmFilterGetById0(engine,filterId,&scoped));
+            assert(scoped->rawContext==RxPack(pid,pid+1,49326));
+            assert(scoped->numFilterConditions==5);
+            assert(scoped->action.type==FWP_ACTION_CALLOUT_TERMINATING);
+            assert(IsEqualGUID(scoped->action.calloutKey,RxKeys[family==AF_INET6?1:0]));
+            FwpmFreeMemory0(reinterpret_cast<void**>(&scoped));
             assert(!registeredCallout(engine,family==AF_INET6));
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;

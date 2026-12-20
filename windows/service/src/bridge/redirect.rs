@@ -32,8 +32,8 @@ const _: () = assert!(size_of::<Target>() == 28);
 
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
-    fn rx_redirect(engine: *mut c_void, process: RawHandle, path: *const u16, target: &Target) -> u64;
-    fn rx_redirect_live(engine: *mut c_void, process: RawHandle, target: &Target) -> bool;
+    fn rx_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16, target: &Target) -> u64;
+    fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
 }
 
@@ -80,7 +80,11 @@ fn driver(pin: [u8; 32]) -> Result<File> {
     // read-only file handle. Keep it locked throughout the dynamic session.
     let handle = NonNull::new(unsafe { rx_driver_file() }).ok_or("driver unavailable")?;
     // SAFETY: this is the only owner of the valid handle returned above.
-    let mut image = unsafe { File::from_raw_handle(handle.as_ptr()) };
+    let image = unsafe { File::from_raw_handle(handle.as_ptr()) };
+    pinned_file(image, pin)
+}
+
+fn pinned_file(mut image: File, pin: [u8; 32]) -> Result<File> {
     image.rewind()?;
     let mut hash = Context::new(&SHA256);
     let mut buf = [0; 16384];
@@ -94,7 +98,7 @@ fn driver(pin: [u8; 32]) -> Result<File> {
 }
 
 pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], group: &Group<'_>) -> Result<()> {
-    let _image = tokio::task::spawn_blocking(move || driver(pin)).await??;
+    let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
     let admission = crate::wfp::Gate::open(dir, route.listener.port(), pid)?;
     let listener = TcpListener::bind(route.listener).await?;
     let gate = admission; // Drop dynamic filters before releasing the listener.
@@ -105,10 +109,10 @@ pub(super) async fn serve(dir: &Path, route: &Route, pid: u32, pin: [u8; 32], gr
     if load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
     // SAFETY: gate and process remain live on this worker. The path is NUL
     // terminated, and BFE copies the filter data within the transaction.
-    let filter = unsafe { rx_redirect(gate.engine, process, path.as_ptr(), &target) };
+    let filter = unsafe { rx_redirect(gate.engine, process, image.as_raw_handle(), path.as_ptr(), &target) };
     if filter == 0 { return Err("redirect admission denied".into()); }
     // SAFETY: these are borrowed synchronous queries on the same live handles.
-    let live = || unsafe { rx_redirect_live(gate.engine, process, &target) };
+    let live = || unsafe { rx_redirect_live(gate.engine, process, image.as_raw_handle(), &target) };
     group.ready.wait().await;
     if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
     if route.traffic == super::Traffic::Gameplay {
@@ -157,6 +161,17 @@ mod tests {
             let target = Target::new(std::process::id()+4, local.port(), game);
             assert!(target.outbound(&accepted, 73, local).is_err());
         }
+    }
+
+    #[test]
+    fn digest_covers_the_entire_open_image_even_after_a_prior_read() {
+        let path = std::env::current_exe().unwrap();
+        let mut pin = routerx_service::hash(&path).unwrap();
+        let mut image = File::open(path).unwrap();
+        image.read_exact(&mut [0;64]).unwrap();
+        let image = pinned_file(image, pin).unwrap();
+        pin[31] ^= 1;
+        assert!(pinned_file(image, pin).is_err());
     }
 
     #[test]

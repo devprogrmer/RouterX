@@ -278,3 +278,4 @@ G03 verified for configured Windows and managed Android. Transport 50649482833, 
 - W01 in progress. Qualify the exact game logon in native service and staged filters while retaining configured operation.
 - W01 partial at c1e1ec2. Windows service 50659145904 and driver 50659145649 cover logon binding and game exit. W01 still needs explicit signed redirect authorization, verification of the installed driver and registered callout, and per-flow record validation before relay use. Preserve configured mode. Never attach redirect records to a shared QUIC endpoint. Signing, physical multi-logon testing and live driver qualification remain external.
 - W01 · Continue signed policy, driver and per-flow record enforcement at 596c6ae. Live driver testing requires signing.
+- W01 · Check actual SCM refusal with the signed selection, valid grant and desktop consent. No installation or kernel activation. W02 follows for UDP and lifecycle checks.
