@@ -302,3 +302,5 @@ W02 count successful partial TCP writes as activity and keep health and expiry c
 W03 matching session changes must invalidate queued and active game consent. CheckPlan passed for 43 of 455 skills. Check Desktop 50675091843. W02 requires signed kernel redirection and concurrent interactive logons. Continue W03 hosted session lifecycle qualification.
 
 W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills. Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.
+
+W03 now invalidates game consent on matching Windows session notifications. Synthetic session changes and real named-pipe rotation tested. W02 awaits signed kernel interception and simultaneous interactive logons. Continue W03 device trust bootstrap and protected key storage against the approved enrollment contract. Track booking, entitlement, renewal, revocation and interactive session changes separately. Earlier benchmark failures remain open.

@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W03",
   "branch": "main",
-  "current": "W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills.",
-  "next_action": "Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.",
-  "last_test": "3067268 Windows 50675091881 passed all 15 tests, slow partial TCP writes and stalled timeout, reused UDP ports, and installed IPv4/IPv6 refusal without a driver. Register 50675091893 passed. Assurance 50675091871 failed SEC-2 on chrono, glib and proc-macro-error. Desktop 50675091843 passed.",
+  "current": "W03 now invalidates game consent on matching Windows session notifications. Synthetic session changes and real named-pipe rotation tested. W02 awaits signed kernel interception and simultaneous interactive logons.",
+  "next_action": "Continue W03 device trust bootstrap and protected key storage against the approved enrollment contract. Track booking, entitlement, renewal, revocation and interactive session changes separately. Earlier benchmark failures remain open.",
+  "last_test": "a6e73ff Windows 50676653769 passed all 16 tests and installed service qualification. Driver 50676653784 passed queued request disposal, stale revision refusal and fresh consent. Desktop 50676653846 passed all three rollback cycles, recovery and forwarding. Register 50676653744 passed. Assurance 50676653713 failed SEC-2 on chrono, glib and proc-macro-error.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
