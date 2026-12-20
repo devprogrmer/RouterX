@@ -7,7 +7,7 @@ $dir = Join-Path $env:ProgramFiles RouterX
 $client = Get-Process -Id $ClientId
 if ($client.Path -ne "$dir\routerx.exe" -or !$client.MainWindowHandle) { throw 'Unexpected desktop' }
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
-function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$WaitOnly) {
+function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$WaitOnly, [switch]$AfterRefresh) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
         [System.Windows.Automation.ControlType]::Button)
@@ -20,6 +20,7 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
                     # WebView2 exposes aria-pressed buttons through TogglePattern.
                     $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
                     if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) {
+                        if ($AfterRefresh) {break}
                         throw 'Game was already selected after refresh'
                     }
                     $toggle.Toggle()
@@ -103,9 +104,12 @@ foreach ($case in 'recover','disconnect','withdrawal') {
             if ($target.Length -ne 68 -or [BitConverter]::ToString($target,36).Replace('-','') -ne $rows[1].Split(' ')[-1]) {throw 'Discovery and service disagree on game ID'}
             # Wait until the renderer has seen the game revision. A late
             # metadata refresh correctly clears selection from the old scan.
-            Invoke-DesktopButton 'fixture 1.0 eu,oce' -WaitOnly
-            Invoke-DesktopButton 'Refresh games'
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            # Start from a known pressed state. UI Automation Invoke returns
+            # before React clears the choice and reloads the signed library.
+            Invoke-DesktopButton 'Boost game' -WaitOnly
+            Invoke-DesktopButton 'Refresh games'
+            Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame -AfterRefresh
         }
         Invoke-DesktopButton 'Boost game'
         for ($i=0; $i -lt 40; $i++) {
