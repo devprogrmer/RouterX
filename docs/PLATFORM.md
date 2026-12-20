@@ -94,7 +94,8 @@ Never retry by dropping the version floor.
 
 Existing explicit modes remain available. Android admissions still require
 UDP gameplay with an optional approved second UDP category. The managed
-phone chooser and Windows service do not yet request automatic selection.
+phone uses automatic selection on the enrolled connection. Windows checks
+the installed signed endpoint and grants against a separate service export.
 
 ## Reviewing a routing decision
 
@@ -160,6 +161,18 @@ A 204 response confirms the release. A stale reference receives 412. A denied re
 Run the native platform migration before starting this version. The player can POST allow-mobile-start or cancel-mobile-start under /v1 with the enrolled Device fingerprint. Approval is independent of route availability. Its lifetime is bounded by the issuing web session, the subscription and five minutes. Logging out of that session deletes unused approvals.
 
 GET /v1/mobile-start over device mutual TLS returns matching catalog choices as a length-delimited JSON array using application/octet-stream. Both methods require X-RouterX set to 1, no browser origin, no cookie, no body and no query. POST the same path with one quoted If-Match choice ID. The device never nominates a relay, target or signer. Success returns 204. Retrieve the signed assignment via /v1/mobile-profile. A denial returns 403. The account lock serializes consumption and the catalog lock preserves revision consistency through delivery. Failed issuance rolls back all writes. Filter installed games on the phone. The platform cannot attest to the actual installed package.
+
+For automatic booking send `X-RouterX-Selection: auto/1` and
+`X-RouterX-Profile: quic-datagram/1` on both calls. Revision identifies the
+signed catalog and Secondary names voice, authentication, matchmaking or
+the empty string for standalone gameplay. Each choice carries at most one
+companion. If a companion is configured, a missing compatible rule prevents
+a standalone offer. Legacy phones receive only standalone or voice choices.
+The phone remembers the highest offered revision per enrolled profile key.
+It refreshes the list and rechecks the installed package before reservation.
+A new revision, approval or selection mode invalidates the old choice ID.
+Publication does not extend an existing offline grant. Restore prior policy
+as a freshly signed successor with the current publication digest.
 
 ## Mobile renewal
 
@@ -294,3 +307,7 @@ version, publisher pin, application pin and comma-separated regions. Every
 line ends with LF. The final 64 bytes are the Ed25519 signature over all lines.
 No destinations or private evidence are exported. Provision the expected
 revision and trust pin independently. This file cannot authorize routing.
+
+### Windows service route export
+
+On the same offline signing host run `routerx-control windows-routes SIGNED_CATALOG PUBLIC_KEY NEW_ROUTES` with the same protected signing seed on standard input. Supply the same signed input used for discovery. The header is `routerx/windows-routes/1 VERSION EXPIRES LIBRARY_SHA256`. Each subsequent line contains game ID, region, application SHA-256, category, transport and destination socket separated by spaces. The digest covers the entire signed discovery export. The service export uses the same LF framing, 64-byte signature and 1 MiB maximum. Keep it separate from the discovery command and restrict access to the service and administrators. See [Windows provisioning](WINDOWS.md).

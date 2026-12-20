@@ -260,3 +260,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - G02 partial · 292b247 passed shared admission tests in Transport 50630345056 and existing Android regressions in 50630345021. Client selection, refresh and rollback coverage pending. 59 engineering tasks and 8 external gates remain.
 
 G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.
+
+G02 follow-up to 23876a6. Check the service floor from discovery before and after measurement. Qualify an installed signed rollback from 10 to 9 and recovery by withdrawal at 11. Register 50634051602 passed, SEC-2 persisted in 50634051612. 59 engineering tasks and 8 external gates remain.

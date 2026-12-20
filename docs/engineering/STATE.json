@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 native candidate. Windows signed route matching and Android automatic companion choices await hosted qualification.",
+  "current": "G02 native verification in progress at 23876a6. Desktop scanner also needs to enforce the persistent service floor.",
   "next_action": "Check revision-specific Transport, Android, Windows, installed desktop and register runs. Verify stale choices, withdrawal and rollback.",
-  "last_test": "292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2.",
+  "last_test": "23876a6 passed register 50634051602, WireGuard 50634051760, Windows 50634051630 and Transport 50634051572. Desktop 50634051629 failed W06 cycle 3 before G02. Assurance 50634051612 failed SEC-2. Android pending.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

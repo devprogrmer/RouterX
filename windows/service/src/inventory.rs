@@ -114,11 +114,25 @@ struct Library {
 impl Library {
     fn load(root:&Path)->Result<Self,()> {
         let version=read(&root.join("library.version"),32)?;
-        Ok(Self {
+        let library=Self {
             key:read(&root.join("library.pub"),32)?,
             revision:std::str::from_utf8(&version).map_err(|_|())?.trim().parse().map_err(|_|())?,
             raw:read(&root.join("library.signed"),1<<20)?,
-        })
+        };
+        library.floor(root,None)?;
+        Ok(library)
+    }
+
+    // Discovery checks only the public revision and projection fingerprint.
+    // The service also checks the route digest while holding the update lock.
+    fn floor(&self,root:&Path,routes:Option<&[u8;32]>)->Result<u64,()>{
+        let path=root.join("catalog.floor");
+        if !path.try_exists().map_err(|_|())?{return Ok(0)}
+        let record:[u8;72]=read(&path,72)?.try_into().map_err(|_|())?;
+        let n=u64::from_be_bytes(record[..8].try_into().map_err(|_|())?);
+        if n==0 || n>self.revision || (n==self.revision &&
+            (record[8..40]!=self.stamp() || routes.is_some_and(|stamp|record[40..]!=*stamp))){return Err(())}
+        Ok(n)
     }
 
     fn images(&self)->Option<(u64,Images<'_>)>{
@@ -184,16 +198,12 @@ fn routes(root:&Path,library:&Library)->Option<Routes>{
         || fields.next().is_some() || (!rows.is_empty() && !rows.ends_with('\n')){return None}
     let stamp:[u8;32]=digest(&SHA256,&raw).as_ref().try_into().ok()?;
     let floor=root.join("catalog.floor");
-    let previous=if floor.try_exists().ok()?{
-        let record:[u8;40]=read(&floor,40).ok()?.try_into().ok()?;
-        let n=u64::from_be_bytes(record[..8].try_into().ok()?);
-        if n==0 || n>library.revision || (n==library.revision && record[8..]!=stamp){return None}
-        n
-    }else{0};
+    let previous=library.floor(root,Some(&stamp)).ok()?;
     if previous<library.revision{
         let stage=root.join("catalog.floor.tmp");
         let mut file=File::create_new(&stage).ok()?;
         file.write_all(&library.revision.to_be_bytes()).ok()?;
+        file.write_all(&library.stamp()).ok()?;
         file.write_all(&stamp).ok()?;
         file.sync_all().ok()?;
         drop(file);
@@ -313,6 +323,7 @@ mod tests {
         install(9,"");
         refresh(&root);
         install(8,&rows);
+        assert!(Library::load(&root).is_err());
         assert!(check(1000,Kind::Udp,false).is_none());
         install(9,&rows);
         assert!(check(1000,Kind::Udp,false).is_none());

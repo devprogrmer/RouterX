@@ -33,3 +33,6 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 - G01 954d40e Android 50578108970 failed during signing setup because the default debug keystore was absent. Updated disposable base, sibling and splits to share a fresh fixture key. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
 
 G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.
+
+G02 follow-up to 23876a6. Check the service floor from discovery before and after measurement. Qualify an installed signed rollback from 10 to 9 and recovery by withdrawal at 11. Register 50634051602 passed, SEC-2 persisted in 50634051612. 59 engineering tasks and 8 external gates remain.
+23876a6 passed register 50634051602, WireGuard 50634051760, Windows 50634051630 and Transport 50634051572. Desktop 50634051629 failed W06 cycle 3 before G02. Assurance 50634051612 failed SEC-2. Android pending.

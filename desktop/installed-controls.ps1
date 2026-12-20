@@ -119,6 +119,19 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         else {Invoke-DesktopButton 'Disconnect'}
         if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
         if ($case -eq 'withdrawal') {
+            # Wait for the service to see the complete pair, even if a partial
+            # install already closed the worker. Replay both old signed files.
+            for ($i=0; $i -lt 30; $i++) {
+                if ((Test-Path "$dir\catalog.floor") -and [IO.File]::ReadAllBytes("$dir\catalog.floor")[7] -eq 10) {break}
+                Start-Sleep -Milliseconds 200
+            }
+            if ($i -eq 30) {throw 'Service did not persist revision 10'}
+            Copy-Item "$dir\old.signed" "$dir\library.signed" -Force
+            Copy-Item "$dir\old.routes" "$dir\routes.signed" -Force
+            Set-Content "$dir\library.version" '9' -Encoding ascii
+            $rows=@(& "$dir\routerx-service.exe" --desktop-games)
+            if ($LASTEXITCODE -ne 1 -or $rows.Count) {throw 'Replayed catalog became selectable'}
+            Write-Host 'Installed scanner rejected complete signed rollback from 10 to 9'
             Set-Content "$dir\library.version" '11' -Encoding ascii
             [IO.File]::Replace("$dir\retired.signed","$dir\library.signed","$dir\previous.signed")
             [IO.File]::Replace("$dir\retired.routes","$dir\routes.signed","$dir\previous.routes")

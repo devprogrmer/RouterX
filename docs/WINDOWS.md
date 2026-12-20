@@ -126,7 +126,7 @@ existing separate signed image, endpoint and service controls.
 When any of the three protected library files is present, the service requires
 a complete, current projection and an exact gameplay basename and image hash
 match. Use a newer signed projection without the build to revoke it. Keep the
-trust pin and expected revision provisioned. Removing all three files restores
+trust pin and expected revision provisioned. Before service route enrollment, removing all three files restores
 legacy profile mode and is **not** a revocation procedure. A change of mode or
 projection invalidates existing consent on service reconciliation.
 
@@ -142,8 +142,33 @@ Choices stay in memory and clear on refresh, expiry or a failed scan.
 Each build ID hashes the 32-byte SHA-256 digest of the entire signed projection
 followed by the 32-byte image digest. The service appends that ID to its local
 36-byte target record for a managed route. The consent identifier is SHA-256
-over the original route digest followed by the build ID. The desktop compares
+over the route digest followed by the build ID. With signed service routes,
+first hash the original route digest followed by the signed routes digest. The desktop compares
 the selection against the same target snapshot used for its pipe message.
 Disconnect never depends on a scan or selection. The service independently
 checks the library without accessing user registry entries. It rechecks active
 routes on the normal service loop, including after desktop closure.
+
+### Refresh and recovery for service routes
+
+Install the [service export](PLATFORM.md) as `routes.signed` in the protected
+service directory. Stage both signed files from the same catalog, replace
+them and set `library.version` to that revision. Keep the public key pinned.
+A partial update can interrupt a session. The service requires exactly one
+matching region and category for the approved game image, endpoint and
+transport. A TCP fallback also needs a TLS row for the same scope. The service
+supports one independently provisioned active route at a time. Neither export
+issues a grant or changes the local endpoint. Refresh the grant and endpoint
+when the destination changes, then select the game and confirm Boost again.
+
+After the first authenticated pair, preserve the service-owned `catalog.floor`
+across updates and restarts. Grant the scanner read access to that record.
+It contains the highest accepted revision and the two signed file digests.
+Discovery rejects older revisions and conflicting builds at the same revision.
+The service also rejects missing or conflicting route files. Even an empty
+pair advances the revision. Protect the record against replacement alongside
+the exports. These checks cannot detect a rollback of the entire trusted disk.
+Recover prior rules by signing and provisioning a higher revision. An interrupted
+floor write can leave `catalog.floor.tmp`. Keep the service stopped during
+operator recovery and reconcile with the trusted publication history before
+restaging the current pair. Never lower or discard the committed floor.
