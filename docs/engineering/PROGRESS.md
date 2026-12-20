@@ -215,3 +215,5 @@ W01 c90e652 signed consent refusal qualified on both IP families. W02 transactio
 - W03 · W03 now invalidates game consent on matching Windows session notifications. Synthetic session changes and real named-pipe rotation tested. W02 awaits signed kernel interception and simultaneous interactive logons. a6e73ff Windows 50676653769 passed all 16 tests and installed service qualification. Driver 50676653784 passed queued request disposal, stale revision refusal and fresh consent. Desktop 50676653846 passed all three rollback cycles, recovery and forwarding. Register 50676653744 passed. Assurance 50676653713 failed SEC-2 on chrono, glib and proc-macro-error.
 
 - W03 · 72148ee qualified local device revocation across restart with a live game and a valid signed route. Hosted software CNG only. Windows 50690860777 and Desktop 50690860924 passed. SEC-2 remains open. 57 engineering tasks and 8 external gates remain.
+
+- W03 · W03 hosted checks passed for capped renewal, later extension and relay delivery under separate mTLS identities. 57 engineering tasks and 8 external gates remain.

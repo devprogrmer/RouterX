@@ -648,3 +648,5 @@ W03 · Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register
 W03 · Transport 50693856582 passed on 5769ec3. The route and table inventory check passed at b38785c. Register 50694427578 twice encountered HTTP 502 on different historical jobs. SEC-2 remains open.
 
 W03 · Windows 50694427591 and Desktop 50694427566 passed at b38785c. Checked denied renewal before expiry, installed consent, stable UDP mapping past expiry and release. Register 50695551840 passed at d1ebbb1 on unchanged historical evidence. SEC-2 open.
+
+- W03 · At d1ebbb1, Windows 50695551934 confirmed denial before expiry. Desktop 50695551830 kept the original deadline on identical proof, extended the same seat, preserved UDP mapping past initial expiry and released on disconnect. At 0da95e5, Transport 50696037216 passed TestWindowsBooking with disposable PostgreSQL, player rejection at the relay endpoint, matching relay grants, stale request rejection and withdrawal on release and entitlement expiry. Register 50696037129 passed before this update. Source assurance 50696037222 failed SEC-2.

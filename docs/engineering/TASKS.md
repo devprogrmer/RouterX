@@ -329,3 +329,5 @@ W03 · W03 Windows candidate connects Book and boost to CNG mTLS and signed offe
 W03 · W03 keeps a capped final interval live only on exact proof and seat equality. A later subscription extension can advance that same lease. Added signed wrong-target, wrong-device, shortened and unchanged deadline cases. Verify hosted PostgreSQL, installed UI continuity across expiry, service denial and register reconciliation. Keep physical TPM and interactive logon gates open.
 
 W03 · W03 checks the booking schema at platform readiness. TestWindowsBooking uses a separate relay identity to retrieve the matching grant and confirm withdrawal over mTLS. Verify capped renewal and separate player and relay identities on hosted runners. Physical TPM, interactive Windows logon and deployment remain outside this qualification.
+
+- W03 · Check hosted Transport for TestWindowsBooking after adding successful renewal and relay retrieval immediately before device revocation. Physical TPM and interactive logon remain unqualified.

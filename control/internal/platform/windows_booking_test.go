@@ -138,7 +138,10 @@ func TestWindowsBooking(t *testing.T) {
  call('R',third,403)
  fetch(relayClient,nil)
  set("10 minutes")
+ // Prove both paths work again before changing only the device's status.
+ live:=call('R',third,200)
+ fetch(relayClient,live)
  _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
- call('R',third,403)
+ call('R',live,403)
  fetch(relayClient,nil)
 }

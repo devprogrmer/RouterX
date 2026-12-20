@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W03",
   "branch": "main",
-  "current": "W03 checks the booking schema at platform readiness. TestWindowsBooking uses a separate relay identity to retrieve the matching grant and confirm withdrawal over mTLS.",
-  "next_action": "Verify capped renewal and separate player and relay identities on hosted runners. Physical TPM, interactive Windows logon and deployment remain outside this qualification.",
-  "last_test": "Windows 50694427591 and Desktop 50694427566 passed at b38785c. Checked denied renewal before expiry, installed consent, stable UDP mapping past expiry and release. Register 50695551840 passed at d1ebbb1 on unchanged historical evidence. SEC-2 open.",
+  "current": "W03 hosted checks passed for capped renewal, later extension and relay delivery under separate mTLS identities.",
+  "next_action": "Check hosted Transport for TestWindowsBooking after adding successful renewal and relay retrieval immediately before device revocation. Physical TPM and interactive logon remain unqualified.",
+  "last_test": "At d1ebbb1, Windows 50695551934 confirmed denial before expiry. Desktop 50695551830 kept the original deadline on identical proof, extended the same seat, preserved UDP mapping past initial expiry and released on disconnect. At 0da95e5, Transport 50696037216 passed TestWindowsBooking with disposable PostgreSQL, player rejection at the relay endpoint, matching relay grants, stale request rejection and withdrawal on release and entitlement expiry. Register 50696037129 passed before this update. Source assurance 50696037222 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
