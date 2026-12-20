@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "G02",
+  "active_task": "G03",
   "branch": "main",
-  "current": "Android refreshes revision-bound gameplay and companion choices. Windows selects eligible signed gameplay bundles. Hosted Windows installation switched between two UDP bundles under the same game process.",
-  "next_action": "Review the evidence commit register. Continue G02 authentication, matchmaking and voice forwarding with signed catalog matching. Keep physical and commercial trials separate.",
-  "last_test": "G02 partial at 3d55a01. Desktop 50643196724 job 156267834712 passed installed UDP switching with fresh consent and signed rollback rejection. Register 50643196706 passed. Windows 50642322491 passed at f1a6fba. Assurance 50642322443 failed SEC-2.",
+  "current": "Signed catalog changes select gameplay, authentication, matchmaking and voice within supported client capabilities. Windows supports three concurrent companions. Android supports one UDP companion per gameplay session.",
+  "next_action": "G03 update and bulk traffic classification and direct handling for unrelated apps and unsupported destinations. Review roadmap and rediscover skills before starting.",
+  "last_test": "G02 verified. Windows 50645474364, Desktop 50645474338 and register 50645474330 passed at 9abcb28. Android 50645767472 and register 50645767550 passed at 4bdd069. Source assurance 50645474308 and 50645767359 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -15,6 +15,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-20",
-  "engineering_remaining": 59,
+  "engineering_remaining": 58,
   "external_remaining": 8
 }

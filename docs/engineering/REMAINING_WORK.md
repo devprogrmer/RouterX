@@ -17,7 +17,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
-| [Gaming-only policy](#g) | 9–10 · M2/M4 | 3 | 0 | 0 | 3 |
+| [Gaming-only policy](#g) | 9–10 · M2/M4 | 2 | 0 | 0 | 2 |
 | [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **53** | **6** | **8** | **67** |
+| **Total** | | **52** | **6** | **8** | **66** |
 
-**Engineering requires 59 packages. Production requires those 59 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 58 packages. Production requires those 58 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -139,7 +139,7 @@ Directive §§15–17, 19 · 9–10 · M2/M4 · M1A-03, M5-26/27, M4-16 · L W A
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | G01 | P | Build the supported international game library, signed discovery and release process. Validate per-title versions, regions, launcher and helper identities, publisher changes and false positives. |
-| G02 | P | Deliver fresh catalog selections to both clients with automatic endpoint and protocol matching for gameplay, authentication, matchmaking and voice. Test updates, rollback and obsolete signatures. |
+| G02 | V | Deliver fresh catalog selections to both clients with automatic endpoint and protocol matching for gameplay, authentication, matchmaking and voice. Test updates, rollback and obsolete signatures. |
 | G03 | P | Distinguish update and bulk-download flows from active game traffic. Prove direct handling for unrelated apps and unsupported destinations across DNS changes, IPv4, IPv6 and disconnect. Require controlled approval if custom requests ship. |
 
 <a id="w"></a>
@@ -485,3 +485,8 @@ X01 | 2026-12-20 | failure | f42b5355e707cbf5f8cbaceaadc58da69be58a39 | assuranc
 G02 | 2026-12-20 | failure | f1a6fba5ccb637f71b5dd03d69857e3e34f7372f | desktop | 50642322512 | desktop/installed-controls.ps1 | Job 156265068592 could not enable Boost after selection and refresh. Windows 50642322491 passed seven tests, Clippy and service qualification. Register 50642322411 passed.
 X01 | 2026-12-20 | failure | f1a6fba5ccb637f71b5dd03d69857e3e34f7372f | assurance | 50642322443 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 G02 | 2026-12-20 | partial | 3d55a01628d38b7fda003b49d28310441b7bf7b4 | desktop | 50643196724 | desktop/installed-controls.ps1 | Job 156267834712 passed installed UDP gameplay switching, fresh consent, revision 10 echo, revision 9 rollback rejection and revision 11 retirement. Register 50643196706 passed. Companion forwarding pending.
+G02 | 2026-12-20 | partial | 9abcb2881eeed8bcac74b983e9cddc6a74d5adc1 | windows | 50645474364 | windows/service/src/inventory.rs | Job 156274978469 passed seven tests, Clippy and service qualification. Covered changed companion consent, TCP authentication selection, wrong category, duplicate ports, swapped grants and stale routes. Register 50645474330 passed.
+G02 | 2026-12-20 | partial | 9abcb2881eeed8bcac74b983e9cddc6a74d5adc1 | desktop | 50645474338 | desktop/installed-controls.ps1 | Job 156274978463 passed signed revision 10 gameplay, authentication, matchmaking and voice UDP replies in one installed session, fresh consent, group shutdown after voice grant removal, rollback rejection and build retirement.
+X01 | 2026-12-20 | failure | 9abcb2881eeed8bcac74b983e9cddc6a74d5adc1 | assurance | 50645474308 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+X01 | 2026-12-20 | failure | 4bdd06907e3184d2de281518e34ec855addfc820 | assurance | 50645767359 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+G02 | 2026-12-20 | success | 4bdd06907e3184d2de281518e34ec855addfc820 | android | 50645767472 | android/qualification.py | Job 156275887161 passed signed gameplay plus authentication, matchmaking and voice in successive UDP pairs, stale reservation, altered catalog and replay rejection, renewal and withdrawal. Windows 50645474364 and Desktop 50645474338 passed concurrent companions, protocol matching, fresh consent and revocation. Transport 50630345056 and 50634051572 covered automatic selection and projection. Register 50645767550 passed.

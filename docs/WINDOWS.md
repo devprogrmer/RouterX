@@ -156,9 +156,8 @@ service directory. Stage both signed files from the same catalog, replace
 them and set `library.version` to that revision. Keep the public key pinned.
 A partial update can interrupt a session. The service requires exactly one
 matching region and category for the approved game image, endpoint and
-transport. A TCP fallback also needs a TLS row for the same scope. The service
-supports one active route at a time. Without a protected `choices` directory,
-the original single-route layout applies.
+transport. A TCP fallback also needs a TLS row for the same scope. Without a
+protected `choices` directory, the original single-route layout applies.
 
 For automatic gameplay selection, provision up to four bundles in `choices/0`
 through `choices/3` under the protected service root. Each contains
@@ -170,6 +169,30 @@ in numeric order matching a current gameplay row wins. An empty directory
 or no eligible bundle disables Boost. Catalog updates can select another
 preauthorized destination or protocol. They cannot issue new grants.
 After a selection change, reselect the game and confirm Boost again.
+
+### Authentication, matchmaking and voice
+
+Inside a gameplay slot, add one subdirectory per required companion.
+For example, `choices/1/voice` holds its own `route.signed` and
+`client/game.grant`. The same layout applies to `authentication` and
+`matchmaking`, including optional fallback grants and leases. Keep the
+shared client identity at the service root. Each subdirectory must match
+its signed category, the gameplay build, catalog revision and region.
+Use distinct destination sockets and distinct loopback ports. Configure
+the game to use the corresponding local ports.
+
+An absent subdirectory leaves that category out. A present but invalid
+companion disqualifies the whole slot. Stage complete bundles before
+making them selectable. The next eligible slot needs fresh consent if
+its signed routes differ. The service binds consent to the gameplay
+route and each included companion in authentication, matchmaking,
+voice order. A changed set invalidates the previous consent.
+
+Each listener gets its own Windows Filtering Platform rules. Boost
+reports readiness after all listeners bind. The earliest lease bounds
+the group. A withdrawn grant stops the group on revalidation. Renew
+each route before its deadline. Desktop metrics and optional direct
+comparison cover gameplay only.
 
 After the first authenticated pair, preserve the service-owned `catalog.floor`
 across updates and restarts. Grant the scanner read access to that record.

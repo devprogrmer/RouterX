@@ -1,4 +1,14 @@
-# Handover · G02 installed gameplay switch
+# Handover · G02 verified
+
+G02 verified. Windows 50645474364, Desktop 50645474338 and register 50645474330 passed at 9abcb28. Android 50645767472 and register 50645767550 passed at 4bdd069. Source assurance 50645474308 and 50645767359 failed SEC-2. 58 engineering tasks and 8 external gates remain.
+
+G02 covers the signed catalog and supported transports. Windows uses configured loopback listeners. Android selects one UDP companion per gameplay session. D01 and D02 retain TCP and larger destination sets. W02 retains transparent forwarding. Android reported a Gradle 8.11.1 advisory. SEC-2 remains open for chrono, glib and proc-macro-error. Preserve local governance, skills and lab edits.
+
+G03 update and bulk traffic classification and direct handling for unrelated apps and unsupported destinations. Review roadmap and rediscover skills before starting.
+
+CheckPlan and structural Verify passed for 54 of 455 skills. The G02 receipt records the selected names. This increment applies rust-async, rust-networking, routerx-quic-engineering, android-intent-security and linux-network-admin to bounded companion listeners, cancellation, protected relay sockets and fixed hosted probes. Tests shipped with the implementation on free hosted runners. No local product execution or physical trials. Offline Graphify still omits 001.sql and 002.sql without tree_sitter_sql. Inspected both migrations directly. Retry offline extraction on recovery.
+
+## Earlier G02 gameplay switch
 
 G02 partial at 3d55a01. Desktop 50643196724 job 156267834712 passed installed UDP switching with fresh consent and signed rollback rejection. Register 50643196706 passed. Windows 50642322491 passed at f1a6fba. Assurance 50642322443 failed SEC-2. 59 engineering tasks and 8 external gates remain.
 
