@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 hosted fixtures now keep the scenario separate from UDP, use signed catalog 24 for device revocation, require inactive consent across restart with a live game and wait for the desktop to exclude the helper. CheckPlan passed for 57 of 448 skills. Reproductions at a9401bb were Windows 50679186262 and Desktop 50679186218. SEC-2 and benchmark remain open. Inspect gh run list for the new main revision. Verify CNG software provider, rejection cases, live revocation and installed controls. TPM, interactive session changes and in-app provisioning remain open.
+W03 remains partial. Hosted Windows CNG software enrollment passed at 72148ee. Device withdrawal stopped forwarding and prevented renewed consent after service restart. Windows 50690860777 and Desktop 50690860924 passed at 72148ee. Register 50690860788 and benchmark 50690860656 passed. Assurance 50690860856 failed SEC-2. W03 CheckPlan and structural Verify passed for 57 of 448 skills. Continue W03 with authenticated Windows booking, entitlement and assignment renewal and withdrawal. Inspect control/internal/platform/api.go and the signed Windows route contract before implementation. Interactive session transitions and hardware TPM remain unverified.
 
 Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 
