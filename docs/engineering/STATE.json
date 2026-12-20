@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W03",
   "branch": "main",
-  "current": "W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal.",
-  "next_action": "Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.",
-  "last_test": "a6e73ff session and IPC qualification passed. SEC-2 open. W03 CheckPlan 57 of 455 skills.",
+  "current": "W03 hosted fixtures now keep the scenario separate from UDP, use signed catalog 24 for device revocation, require inactive consent across restart with a live game and wait for the desktop to exclude the helper.",
+  "next_action": "Inspect gh run list for the new main revision. Verify CNG software provider, rejection cases, live revocation and installed controls. TPM, interactive session changes and in-app provisioning remain open.",
+  "last_test": "CheckPlan passed for 57 of 448 skills. Reproductions at a9401bb were Windows 50679186262 and Desktop 50679186218. SEC-2 and benchmark remain open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

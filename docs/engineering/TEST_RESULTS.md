@@ -632,3 +632,7 @@ W03 CheckPlan and Verify passed structurally for 43 of 455 skills. Single-agent 
 W03 implement non-exportable CNG P-256 device key, operator-pinned enrollment and Windows mTLS. CheckPlan passed for 57 skills. a6e73ff session and IPC qualification passed. SEC-2 remains open. Verify hosted software KSP, enrollment rejection, authenticated service traffic and revocation. Hardware TPM and signed W02 tests remain external.
 
 W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal. a6e73ff session and IPC qualification passed. SEC-2 open. W03 CheckPlan 57 of 455 skills. Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.
+
+W03 · Windows 50679186262 failed before revocation after redirect revision 23. Desktop 50679186218 lost Boost after selection. Transport 50679186227, Android 50679186341, driver 50679186270 and register 50679186273 passed. SEC-2 and benchmark remain open. Benchmark 50679186301 exceeded economy, shared and diverse 64-byte p50 ceilings by 10, 1 and 1 ns. Assurance 50679186221 failed the advisory gate.
+
+W03 · CheckPlan passed for 57 of 448 skills. Reproductions at a9401bb were Windows 50679186262 and Desktop 50679186218. SEC-2 and benchmark remain open.

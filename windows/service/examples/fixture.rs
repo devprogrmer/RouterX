@@ -119,7 +119,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let automatic=measured || mode=="auto";
     let recover=mode=="recover";
     let withdrawal=mode=="withdrawal";
-    let disconnect=matches!(mode,"disconnect"|"device-revoke")||withdrawal;
+    let revoke=mode=="device-revoke";
+    let managed=withdrawal || revoke;
+    let disconnect=mode=="disconnect" || managed;
     let (mode,v6)=match mode {
         "disconnect"|"recover"|"withdrawal"|"device-revoke"=>("udp",false),
         "udp6"=>("udp",true),
@@ -139,7 +141,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let host=if v6 {"[::1]"}else{"127.0.0.1"};
     let game=format!("{host}:{}",base+2);
     let companions=[("authentication",base+6),("matchmaking",base+9),("voice",base+12)];
-    if withdrawal {
+    if managed {
         use std::fmt::Write as _;
         let hex=|bytes:&[u8]|{
             let mut s=String::new();
@@ -152,25 +154,32 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             bytes.extend_from_slice(signer.sign(&bytes).as_ref());
             bytes
         };
-        for (revision,name) in [(9,"library"),(10,"next"),(11,"retired")]{
+        // Redirect qualification leaves a protected catalog floor of 23.
+        // A later game must use a signed successor, never a legacy route.
+        let revisions:&[(u64,&str)]=if revoke {
+            &[(24,"library")]
+        } else {
+            &[(9,"library"),(10,"next"),(11,"retired")]
+        };
+        for &(revision,name) in revisions {
             let mut body=format!("routerx/windows-library/1 {revision} {until}\n");
-            if revision<11{writeln!(body,"fixture game fixture.exe 1.0 {} {app} eu,oce","1".repeat(64)).unwrap();}
+            if name!="retired"{writeln!(body,"fixture game fixture.exe 1.0 {} {app} eu,oce","1".repeat(64)).unwrap();}
             let library=signed(body);
             let stamp=hex(digest(&SHA256,&library).as_ref());
-            let target=if revision==9{game.clone()}else{format!("{host}:{}",base+1)};
+            let target=if name=="library"{game.clone()}else{format!("{host}:{}",base+1)};
             let mut body=format!("routerx/windows-routes/1 {revision} {until} {stamp}\n");
-            if revision<11{writeln!(body,"fixture eu {app} gameplay udp {target}").unwrap();}
-            if revision==10 {
+            if name!="retired"{writeln!(body,"fixture eu {app} gameplay udp {target}").unwrap();}
+            if name=="next" {
                 for (name,port) in companions {
                     writeln!(body,"fixture eu {app} {name} udp {host}:{port}").unwrap();
                 }
             }
             let rules=signed(body);
             fs::write(dir.join(format!("{name}.signed")),library).unwrap();
-            fs::write(dir.join(match revision{9=>"routes.signed",10=>"next.routes",_=>"retired.routes"}),rules).unwrap();
+            fs::write(dir.join(match name{"library"=>"routes.signed","next"=>"next.routes",_=>"retired.routes"}),rules).unwrap();
         }
         fs::write(dir.join("library.pub"),signer.public_key().as_ref()).unwrap();
-        fs::write(dir.join("library.version"),"9").unwrap();
+        fs::write(dir.join("library.version"),revisions[0].0.to_string()).unwrap();
     }
     let relay=format!("127.0.0.1:{}",base+3);
     let local=format!("{host}:{}",base+4);
@@ -392,13 +401,15 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     }
                 }
             });
-            let active=if withdrawal {dir.join("choices/0")}else{dir.to_owned()};
+            let active=if managed {dir.join("choices/0")}else{dir.to_owned()};
+            if managed {
+                fs::create_dir_all(active.join("client")).unwrap();
+                fs::write(active.join("client/game.grant"),&proof).unwrap();
+            }
             let mut responders=Vec::new();
             let successor=if withdrawal {
                 let next=dir.join("choices/1");
                 fs::create_dir_all(next.join("client")).unwrap();
-                fs::create_dir_all(active.join("client")).unwrap();
-                fs::write(active.join("client/game.grant"),&proof).unwrap();
                 let target=format!("{host}:{}",base+1);
                 let mut token=digest(&SHA256,&cert).as_ref().to_vec();
                 token.extend_from_slice(format!("routerx/game/1 udp {target} {until}").as_bytes());
@@ -651,11 +662,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(attempts.load(Ordering::Relaxed),1);
                 assert!(!dir.join("state/comparison").exists());
                 println!("Signed echo support without user opt-in opened no comparison connection");
-                let marker=match mode {
-                    "device-revoke"=>"state/device-echo",
-                    "withdrawal"=>"state/managed-echo",
-                    _=>"state/echoed",
-                };
+                let marker=if revoke {"state/device-echo"} else if withdrawal {"state/managed-echo"} else {"state/echoed"};
                 fs::write(dir.join(marker),b"1").unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await;}
                 assert!(active.join("route.signed").exists());
@@ -705,10 +712,19 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
                     task.abort();
                     println!("Signed gameplay switch waited for fresh consent and echoed via revision 10");
-                }else if mode=="device-revoke" {
+                }else if revoke {
                     assert!(dir.join("device.revoked").exists());
+                    while fs::read(dir.join("state/route")).ok().as_deref()!=Some(b"inactive"){
+                        sleep(Duration::from_millis(100)).await;
+                    }
                     assert!(!dir.join("state/target").exists());
-                    println!("Device revocation closed active worker with valid grant");
+                    fs::write(dir.join("state/device-closed"),b"1").unwrap();
+                    while !dir.join("state/device-restart-checked").exists(){
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    assert!(now()<until && active.join("route.signed").exists());
+                    assert_eq!(attempts.load(Ordering::Relaxed),1);
+                    println!("Device revocation closed active worker and survived restart with valid grant");
                 }else{
                     println!("Authenticated disconnect closed active worker with valid grant");
                 }

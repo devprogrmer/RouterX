@@ -131,7 +131,8 @@ try {
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
             Start-Sleep -Milliseconds 200
         }
-        if ($i -eq 50 -or (Test-Path "$dir\state\endpoint")) {throw "endpoint enabled without consent or missing grant"}
+        if ($i -eq 50) {throw "No approved route for $mode"}
+        if (Test-Path "$dir\state\endpoint") {throw "Endpoint enabled without consent for $mode"}
         if ($mode -eq 'udp'){
             Assert-LegacyIgnored 128 'available' $false
             & "$dir\other\routerx.exe" $dir reject
@@ -141,7 +142,7 @@ try {
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw "Disconnect action rejected"}
         }
-        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} else {"on"}
+        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($mode -eq 'device-revoke') {$mode} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
         if ($mode -eq 'device-revoke') {
@@ -151,6 +152,23 @@ try {
             }
             if ($i -eq 50) {throw 'Expected active device before revocation'}
             & "$PSScriptRoot\Device.ps1" -Lab -Revoke
+            for ($i=0; $i -lt 50; $i++){
+                if (Test-Path "$dir\state\device-closed") {break}
+                Start-Sleep -Milliseconds 200
+            }
+            if ($i -eq 50) {throw 'Device revocation did not withdraw consent and stop forwarding'}
+            Restart-Service $name
+            Wait-Discovery "detected $($flow.Id)"
+            for ($i=0; $i -lt 12; $i++) {
+                if ($flow.HasExited -or !(Test-Path "$dir\device.revoked") -or
+                    !(Test-Path "$dir\choices\0\route.signed") -or
+                    (Get-Content "$dir\state\route" -Raw) -ne 'inactive' -or
+                    (Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
+                    throw 'Revoked device state failed after restart'
+                }
+                Start-Sleep -Milliseconds 200
+            }
+            Set-Content "$dir\state\device-restart-checked" '1'
         }
         if ($mode -eq 'disconnect') {
             for ($i=0; $i -lt 50; $i++){

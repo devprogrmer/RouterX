@@ -308,3 +308,7 @@ W03 now invalidates game consent on matching Windows session notifications. Synt
 W03 implement non-exportable CNG P-256 device key, operator-pinned enrollment and Windows mTLS. CheckPlan passed for 57 skills. Verify hosted software KSP, enrollment rejection, authenticated service traffic and revocation. Hardware TPM and signed W02 tests remain external.
 
 W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal. Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.
+
+W03 · Recover the Windows CNG enrollment qualification at a9401bb. CheckPlan passed for 57 of 448 skills. Keep catalog enforcement and qualify signed revocation across restart with a live game. Check installed selection, refresh and withdrawal.
+
+W03 · W03 hosted fixtures now keep the scenario separate from UDP, use signed catalog 24 for device revocation, require inactive consent across restart with a live game and wait for the desktop to exclude the helper. Inspect gh run list for the new main revision. Verify CNG software provider, rejection cases, live revocation and installed controls. TPM, interactive session changes and in-app provisioning remain open.

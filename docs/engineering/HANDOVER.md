@@ -1,8 +1,8 @@
 # Handover · W03 in progress on main
 
-W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal. a6e73ff session and IPC qualification passed. SEC-2 open. W03 CheckPlan 57 of 455 skills. Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.
+W03 hosted fixtures now keep the scenario separate from UDP, use signed catalog 24 for device revocation, require inactive consent across restart with a live game and wait for the desktop to exclude the helper. CheckPlan passed for 57 of 448 skills. Reproductions at a9401bb were Windows 50679186262 and Desktop 50679186218. SEC-2 and benchmark remain open. Inspect gh run list for the new main revision. Verify CNG software provider, rejection cases, live revocation and installed controls. TPM, interactive session changes and in-app provisioning remain open.
 
-Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
+Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

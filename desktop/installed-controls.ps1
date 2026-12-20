@@ -96,6 +96,16 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         & "$dir\fixture.exe" $dir helper
         $rows=@(& "$dir\routerx-service.exe" --desktop-games)
         if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 8 ') {throw 'Helper became selectable'}
+        # A scan started for the helper can otherwise finish after revision 9
+        # is published. The following metadata refresh then clears selection.
+        $empty = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::NameProperty,'No approved builds found.')
+        for ($i=0; $i -lt 48; $i++) {
+            if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$empty)) {break}
+            Start-Sleep -Milliseconds 250
+        }
+        if ($i -eq 48) {throw 'Desktop did not show the empty helper catalog'}
+        Write-Host 'Installed desktop excluded the helper before game publication'
     }
     $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$case) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
     try {
