@@ -286,3 +286,5 @@ W02 62f8253 · Add hosted cross-user admission and teardown checks with the same
 W02 Desktop qualification pending. CheckPlan passed for installed WebView2 control recovery. Hosted tests only.
 
 W02 test now keeps both families listening during owner exit without explicit filter or pipe closure. CheckPlan passed for 31 of 455 skills. Check hosted driver owner exit delivery and Desktop retry. Signed driver and simultaneous interactive logons remain open.
+
+W02 user-mode owner exit coverage passed. Desktop 50666140261 at 2e7dd3e timed out, then W06 rollback retained the candidate desktop on cycle one in job 156351604479 and cycle three in job 156354692981. Neither retry reached installed controls. Resolve W06 rollback before rechecking installed reselection and forwarding. W02 requires signed kernel interception and simultaneous interactive logons. SEC-2 and earlier benchmark failures remain open.

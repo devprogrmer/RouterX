@@ -207,3 +207,5 @@ G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and servi
 - W01 · Desktop 50659145657 passed installed consent after recovery and signed gameplay switch at c1e1ec2. Live driver qualification remains open.
 - W01 · At ea6331b driver 50661512540 and register 50661512576 passed. Assurance 50661512541 failed SEC-2. Benchmark 50661512535 first attempt exceeded two p50 limits. Configured and redirect modes have separate signed route versions. 57 engineering tasks and 8 external gates remain.
 W01 c90e652 signed consent refusal qualified on both IP families. W02 transaction, timeout and UDP implementation awaiting hosted evidence. 57 engineering tasks and 8 external gates remain.
+
+- W02 · 3b9a92a driver 50670254729 and register 50670254734 passed. LocalService denied while active, consent pipe reopened and TCP, UDP and late replies delivered on IPv4 and IPv6 after process exit without explicit close. The parent kept the listening sockets alive throughout. Real signed interception and concurrent interactive logons remain pending.

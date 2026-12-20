@@ -92,3 +92,6 @@ No test evidence at initialization. Release blocked pending implementation and q
 - Benchmark · Repeat 156326436199 passed both at 641 ns with unchanged budgets. Retain the original outlier for variance analysis.
 W02 471cf14 driver 50664362585 failed after LocalService reached all four listeners before admission. During protected access its probe returned 5 before the named pipe check. Record per-socket errors and inspect actual delivery before asserting the probe result.
 W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery on all four sockets. Require TCP access denied, UDP access denied or one byte queued, and actual non-delivery for both. Added UDP receive authorization and late reply controls in each family.
+
+- W06 · Desktop 50666140261 at 2e7dd3e job 156351604479 restored only the service in rollback cycle one. The installed desktop still matched the candidate. The job stopped before W02 controls. Keep the desktop and service digest checks.
+- W06 · Same revision job 156354692981 passed the first two rollback cycles, then restored the service but retained the candidate desktop on cycle three. Installed game reselection remains untested at this revision.
