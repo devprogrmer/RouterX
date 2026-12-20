@@ -113,7 +113,11 @@ def reconcile(original, body, state, summaries, lookup=hosted):
         key, when, result, sha, suite, ref, test, detail = map(str.strip, line.strip("|").split("|"))
         check(key in rows and date.fromisoformat(when) <= date.today(), "unknown task or future date")
         check(re.fullmatch("[0-9a-f]{40}", sha) and len(detail) >= 20, "revision and scope required")
-        check(suite in suites_for(key).split(), f"unrelated suite {suite}")
+        # The installed catalog replay runs in Desktop. Keep this supplemental
+        # evidence separate from the suites allowed to close G02.
+        installed_catalog = (key == "G02" and suite == "desktop" and
+                             test == "desktop/installed-controls.ps1" and result in ("partial", "failure"))
+        check(suite in suites_for(key).split() or installed_catalog, f"unrelated suite {suite}")
         if suite == "owner":
             check(result in ("approved", "rejected") and re.fullmatch(r"review-[0-9a-f]{16}", ref)
                   and test == "RELEASE_GATES.md", "private review reference required")

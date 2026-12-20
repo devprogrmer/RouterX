@@ -37,6 +37,15 @@ class RegisterTests(unittest.TestCase):
             with self.subTest(attempt=attempt), self.assertRaises(ValueError):
                 self.validate(self.body + attempt)
 
+    def test_installed_catalog_evidence_is_supplemental(self):
+        sample = ("G02 | 2026-12-20 | partial | 097768287544ecc88d6cf52c154e6725a1efdddc | desktop | "
+                  "50636687847 | desktop/installed-controls.ps1 | Installed catalog replay check.")
+        for outcome in ("partial", "failure"):
+            self.validate(self.body + sample.replace("partial", outcome))
+        for old, new in [("G02", "G01"), ("installed-controls", "qualify"), ("partial", "success")]:
+            with self.subTest(new=new), self.assertRaisesRegex(ValueError, "unrelated suite desktop"):
+                self.validate(self.body + sample.replace(old, new))
+
     def test_benchmark_scope(self):
         sample = self.attempt.replace("checkpoint |", "transport |")
         self.validate(self.body + sample.replace("A02", "A03"))
