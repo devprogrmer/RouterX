@@ -40,6 +40,31 @@ public class Probe extends Activity {
         }).start();
     }
 
+    private void paired(TextView view, boolean authentication) {
+        new Thread(() -> {
+            String companion = authentication ? "authentication" : "matchmaking";
+            try {
+                for (String role : new String[]{"gameplay", companion}) {
+                    String host = role.equals("gameplay") ? "192.0.2.1" :
+                        (authentication ? "192.0.2.3" : "192.0.2.4");
+                    try (DatagramSocket socket = new DatagramSocket()) {
+                        socket.connect(InetAddress.getByName(host),49100);
+                        socket.setSoTimeout(5000);
+                        byte[] request = role.getBytes(StandardCharsets.US_ASCII);
+                        socket.send(new DatagramPacket(request,request.length));
+                        DatagramPacket reply = new DatagramPacket(new byte[64],64);
+                        socket.receive(reply);
+                        String text = new String(reply.getData(),0,reply.getLength(),StandardCharsets.US_ASCII);
+                        if (!text.equals(role+"-confirmed")) throw new IllegalStateException("wrong origin");
+                    }
+                }
+                runOnUiThread(() -> view.setText(companion+" pair confirmed"));
+            } catch (Exception e) {
+                runOnUiThread(() -> view.setText(companion+" pair failed"));
+            }
+        }).start();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         TextView view=new TextView(this);
@@ -47,6 +72,10 @@ public class Probe extends Activity {
         setContentView(view);
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         final boolean dual = getIntent().getBooleanExtra("dual",false);
+        if (dual && getIntent().getBooleanExtra("paired",false)) {
+            paired(view,getIntent().getBooleanExtra("authentication",false));
+            return;
+        }
         if (getIntent().getBooleanExtra("direct",false)) {
             if (!ipv6 && !dual) direct(view);
             return;

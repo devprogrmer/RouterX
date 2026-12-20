@@ -335,7 +335,8 @@ def verify():
         screen('Done',[app],True)
         print("Opening up to four game slots on demand",flush=True)
     screen('Boost game',[app],True)
-    screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
+    if not dual:  # Paired qualification already obtained VpnService consent.
+        screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
     files = adb('shell','run-as',app,'ls','files').splitlines()
     if 'device.spki' not in files or {'key.der','key.pem'}.intersection(files):
@@ -608,8 +609,45 @@ if personal:
     screen('No game session is assigned to this device.',[app])
     print('Personal phone picker, wrong code rejection, Keystore restart, booking, retirement and release verified',flush=True)
     sys.exit(0)
-if dual:
-    # Observe a real device-owned release before starting either relay.
+def verify_pair(version, user):
+    category={2:'authentication',3:'matchmaking'}[version]
+    platform.check_assignment(version)
+    workers=[]
+    for role,home in zip(('gameplay',category),servers):
+        workers.append(sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
+                                 sys.executable,'android/origin.py',home,role,'paired']))
+    for _ in range(50):
+        if all((home/'pair-ready').exists() for home in servers):
+            break
+        time.sleep(.1)
+    else:
+        raise RuntimeError('Companion relay setup failed')
+    screen('Boost game',[app],True)
+    if version==2:
+        screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
+    screen('Waiting for game traffic',[app])
+    adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','dual','true',
+        '--ez','paired','true','--ez','authentication',str(version==2).lower())
+    screen(category+' pair confirmed',[probe])
+    start(app,'.MainActivity')
+    screen('Traffic confirmed',[app])
+    screen('2 / 2',[app])
+    screen('Disconnect',[app],True)
+    wait_closed()
+    wait_released(4)
+    for home in servers:
+        (home/'pair-done').touch()
+    for worker in workers:
+        if worker.wait(timeout=12)!=0:
+            raise RuntimeError('Unexpected companion origin result')
+    for home in servers:
+        for marker in ('pair-ready','pair-done','relay-status'):
+            (home/marker).unlink()
+    adb('shell','am','force-stop',probe)
+    print(f'Gameplay and {category} replies confirmed, four relay slots released',flush=True)
+
+def verify_catalog(user):
+    # Observe device-owned release before switching the signed catalog.
     # A new admission on the same single-seat plan must succeed.
     start(app,'.MainActivity')
     screen('English',[app],True)
@@ -633,7 +671,7 @@ if dual:
         screen(label,[app])
         screen('Reserve seat',[app],True)
         screen(probe,[app])
-        platform.check_assignment(version)
+        verify_pair(version,user)
         screen('Release seat',[app],True)
         screen('Confirm release',[app],True)
         screen('No game session is assigned to this device.',[app])
@@ -643,7 +681,7 @@ if dual:
     screen('Choose game',[app],True)
     screen('match · ci',[app],True)
     screen('Gameplay and voice',[app])
-    print('Stale confirmation rejected, authentication and matchmaking booked, voice restored at revision 4',flush=True)
+    print('Stale confirmation rejected, authentication and matchmaking forwarded, voice restored at revision 4',flush=True)
     screen('Reserve seat',[app],True)
     screen(probe,[app])
     platform.collect()
@@ -703,9 +741,12 @@ try:
     # Only the authorized exit owns the game. Direct traffic stays in CI.
     run('sudo','ip','route','add','blackhole',target+prefix)
     if dual:
-        run('sudo','ip','-n','rxmobile','addr','add','192.0.2.2/32','dev','lo')
-        run('sudo','ip','route','add','blackhole','192.0.2.2/32')
+        for address in ('192.0.2.2/32','192.0.2.3/32','192.0.2.4/32'):
+            run('sudo','ip','-n','rxmobile','addr','add',address,'dev','lo')
+            run('sudo','ip','route','add','blackhole',address)
     user=run('id','-un').decode().strip()
+    if dual:
+        verify_catalog(user)
     if transit:
         with (server/'relay-status').open('xb') as log:
             entry=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
@@ -743,4 +784,5 @@ finally:
     stop_fixture('rxmobile')
     sp.run(['sudo','ip','route','del','blackhole',target+prefix],check=False)
     if dual:
-        sp.run(['sudo','ip','route','del','blackhole','192.0.2.2/32'],check=False)
+        for address in ('192.0.2.2/32','192.0.2.3/32','192.0.2.4/32'):
+            sp.run(['sudo','ip','route','del','blackhole',address],check=False)

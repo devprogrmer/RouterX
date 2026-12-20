@@ -5,6 +5,40 @@ import subprocess as sp
 import sys
 import time
 
+def verify_pair(home, role):
+    host,port={'gameplay':('192.0.2.1',49101),'authentication':('192.0.2.3',49103),
+               'matchmaking':('192.0.2.4',49104)}[role]
+    with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as origin, (home/'relay-status').open('xb') as log:
+        origin.bind((host,49100))
+        origin.settimeout(90)
+        relay=sp.Popen(['target/debug/routerx-relay',f'10.123.191.2:{port}',home],
+                       stderr=log,env=dict(os.environ,ROUTERX_MANAGED_UDP='1'))
+        try:
+            (home/'pair-ready').touch()
+            request,peer=origin.recvfrom(1024)
+            if request!=role.encode():
+                raise RuntimeError('Unexpected destination or category')
+            origin.sendto(request+b'-confirmed',peer)
+            origin.settimeout(.2)
+            deadline=time.monotonic()+60
+            while not (home/'pair-done').exists():
+                if relay.poll() is not None or time.monotonic()>deadline:
+                    raise RuntimeError('Paired relay did not finish normally')
+                try:
+                    origin.recvfrom(1024)
+                except socket.timeout:
+                    continue
+                raise RuntimeError('Unexpected extra game packet')
+            if (home/'relay-status').read_bytes().splitlines().count(b'authenticated UDP disconnect')!=2:
+                raise RuntimeError('Wrong number of released slots for '+role)
+        finally:
+            relay.terminate()
+            relay.wait(timeout=10)
+
+if sys.argv[3:]==['paired']:
+    verify_pair(Path(sys.argv[1]),sys.argv[2])
+    sys.exit(0)
+
 # Only reachable in the namespace of the real relay.
 target = sys.argv[2]
 dual=sys.argv[3:]==['dual']

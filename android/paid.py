@@ -230,6 +230,8 @@ class Platform:
         companion = self.request('relay-grant',None,identity={2:'authentication',3:'matchmaking'}[version])
         if f'routerx/game/1 udp 192.0.2.{version+1}:49100 '.encode() not in companion[32:-64]:
             raise RuntimeError('Unexpected companion grant')
+        (self.root/'server/game.grant').write_bytes(proof)
+        (self.root/'secondary/game.grant').write_bytes(companion)
         self.request('logout',{},self.approval)
         print(f'Confirmed paired Android admission at catalog {version}',flush=True)
 
