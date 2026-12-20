@@ -2,10 +2,10 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "G01",
+  "active_task": "G02",
   "branch": "main",
-  "current": "G01 partial. Operator APK set consistency and API 35 standalone, split and managed withdrawal fixtures passed. Ten commercial titles still have no approved builds.",
-  "next_action": "Review approved builds and publishers privately before G01 enrollment. While those inputs are unavailable, rediscover G02 skills and trace signed gameplay, authentication, matchmaking and voice selections from the catalog to both clients.",
+  "current": "G02 shared admission. Match one signed transport and endpoint for a pinned catalog revision. G01 commercial evidence pending.",
+  "next_action": "Verify automatic selection and rejection cases in hosted Go and PostgreSQL. Native client integration remains pending.",
   "last_test": "66e0d68 passed Android 50626570658 job 156215723844 and register 50626570684. Source assurance 50626570691 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",

@@ -20,7 +20,59 @@ import (
  "time"
 
  "github.com/devprogrmer/RouterX/control/internal/catalog"
+ "github.com/devprogrmer/RouterX/control/internal/transport"
 )
+
+func TestAutomaticTransport(t *testing.T) {
+ pub,key,err:=ed25519.GenerateKey(nil)
+ must(t,err)
+ now:=time.Unix(100,0)
+ app:=catalog.Fingerprint([]byte("build"))
+ var rules []catalog.Rule
+ for i,category:=range []string{"gameplay","authentication","matchmaking","voice"} {
+  rules=append(rules,catalog.Rule{Game:"match",Region:"ci",Category:category,Application:app,
+   Transport:[]string{"udp","tls","tcp","dtls"}[i],Target:netip.MustParseAddrPort(fmt.Sprintf("192.0.2.1:%d",49100+i))})
+ }
+ raw,err:=json.Marshal(catalog.Catalog{Version:8,Expires:200,Rules:rules})
+ must(t,err)
+ raw=append(raw,ed25519.Sign(key,append([]byte(catalog.Domain),raw...))...)
+ p:=request{Revision:8,MinimumTransportVersion:1,Capabilities:[]string{"quic-datagram/1","tls-stream/1","quic-stream/1","dtls13-datagram/1"}}
+ q:=catalog.Request{Game:"match",Region:"ci",Application:app,Peer:catalog.Fingerprint([]byte("device")),Transport:"auto"}
+ for _,rule:=range rules {
+  t.Run(rule.Category,func(t *testing.T){
+   scope:=q
+   scope.Category=rule.Category
+   mode:=automaticTransport(raw,pub,8,scope,p,now)
+   if mode!=rule.Transport {t.Fatalf("mode %q",mode)}
+   scope.Transport=mode
+   grant,e:=catalog.Issue(raw,pub,key,8,scope,now)
+   must(t,e)
+   if !catalog.VerifyDelivery(grant,pub,q.Peer,mode,now) ||
+    string(grant[32:len(grant)-64])!=fmt.Sprintf("routerx/game/1 %s %s 200",mode,rule.Target){
+    t.Fatal("wrong signed destination")
+   }
+  })
+ }
+ q.Category="gameplay"
+ reject:=func(data []byte,scope catalog.Request,input request,at time.Time){
+  t.Helper()
+  if automaticTransport(data,pub,8,scope,input,at)!="" {t.Fatal("unexpected automatic selection")}
+ }
+ reject(raw,q,p,time.Unix(200,0))
+ wrong:=q;wrong.Region="other";reject(raw,wrong,p,now)
+ wrong=q;wrong.Application[0]^=1;reject(raw,wrong,p,now)
+ wrong=q;wrong.Game="other";reject(raw,wrong,p,now)
+ wrong=q;wrong.Category="download";reject(raw,wrong,p,now)
+ bad:=p;bad.Revision=7;reject(raw,q,bad,now)
+ bad=p;bad.MinimumTransportVersion=0;reject(raw,q,bad,now)
+ bad=p;bad.MinimumTransportVersion=2;reject(raw,q,bad,now)
+ bad=p;bad.Capabilities=[]string{transport.Profile("udp"),transport.Profile("udp")};reject(raw,q,bad,now)
+ bad=p;bad.Capabilities=nil;reject(raw,q,bad,now)
+ bad=p;bad.Target=42;reject(raw,q,bad,now)
+ raw[len(raw)-1]^=1
+ reject(raw,q,p,now)
+}
+
 func TestNativeAdmission(t *testing.T){
  s:=database(t)
  ctx:=t.Context()
@@ -82,6 +134,11 @@ func TestNativeAdmission(t *testing.T){
  call("admission",wrong,403)
  q.Capabilities=[]string{"quic-datagram/1","future/2"}
  q.MinimumTransportVersion=1
+ ambiguous:=q
+ ambiguous.Transport="auto"
+ ambiguous.Revision=3
+ ambiguous.Capabilities=[]string{"quic-datagram/1","adaptive-datagram/1"}
+ call("admission",ambiguous,403)
  reply:=call("admission",q,200)
  if reply.Profile!="quic-datagram/1"{t.Fatal("negotiated profile missing")}
  q.Capabilities=nil
@@ -159,6 +216,18 @@ func TestNativeAdmission(t *testing.T){
  must(t,err)
  call("admission",q,403)
  q.Transport="udp"
+ automatic:=q
+ automatic.Transport="auto"
+ automatic.Revision=3
+ automatic.MinimumTransportVersion=1
+ automatic.Capabilities=[]string{"quic-datagram/1","adaptive-datagram/1"}
+ call("admission",automatic,403) // stale after publication
+ automatic.Revision=4
+ selected:=call("admission",automatic,200)
+ if selected.Profile!="quic-datagram/1" || selected.Revision!=4{t.Fatal("wrong automatic profile")}
+ assertPolicy(selected,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",selected.Lease.Until.Unix()))
+ _,err=s.db.ExecContext(ctx,"DELETE FROM rx_leases WHERE id=$1",selected.Lease.ID)
+ must(t,err)
  updated:=call("admission",q,200)
  if updated.Revision!=4{t.Fatal("new admission used old revision")}
  assertPolicy(updated,fmt.Sprintf("routerx/game/1 udp 192.0.2.2:49200 %d",updated.Lease.Until.Unix()))
@@ -209,6 +278,18 @@ func TestNativeAdmission(t *testing.T){
  invalid:=q;invalid.Android=false;refuse(invalid)
  invalid=q;invalid.SecondCategory="gameplay";refuse(invalid)
  invalid=q;invalid.SecondCategory="authentication";refuse(invalid)
+ mobileAuto:=q
+ mobileAuto.Transport="auto"
+ mobileAuto.MinimumTransportVersion=1
+ mobileAuto.Revision=5
+ mobileAuto.Capabilities=[]string{"quic-stream/1"}
+ refuse(mobileAuto)
+ mobileAuto.Capabilities=[]string{"quic-datagram/1"}
+ mobilePair,e:=restarted.admit(ctx,session,leaf,mobileAuto)
+ must(t,e)
+ if mobilePair.Profile!="quic-datagram/1" || len(mobilePair.Mobile)<=64 || len(mobilePair.SecondGrant)<=96{t.Fatal("automatic mobile pair missing")}
+ _,err=s.db.ExecContext(ctx,"DELETE FROM rx_leases WHERE id=$1",mobilePair.Lease.ID)
+ must(t,err)
  fleet:=startFleet(t,s)
  mainBinding.Fabric=&fabricRoute{Authority:hex.EncodeToString(fleet.root),Ingress:"entry"}
  writeJSON("delivery.json",[]deliveryRule{mainBinding,extraBinding})

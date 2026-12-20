@@ -1,4 +1,8 @@
-# Handover · main · G01 Android build identity
+# Handover · main · G02 catalog selection
+
+Started from f3302fa, register 50628981873 passed. CheckPlan passed for 30 of 448 skills. Qualify explicit automatic transport selection at paid admission before client integration. Preserve local governance, skills and lab edits. 59 engineering tasks and 8 external gates remain.
+
+## G01 Android build identity
 
 66e0d68 passed Android 50626570658 job 156215723844 and register 50626570684. All five operator tests and nine native tests passed. API 35 confirmed standalone and exact split selection, live substitution shutdown, explicit reconnect, paid admission, renewal and withdrawal. Source assurance 50626570691 failed SEC-2. 59 engineering tasks and 8 external gates remain.
 

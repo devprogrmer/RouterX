@@ -80,6 +80,22 @@ The order ID is 64 lowercase hexadecimal characters. Use a stable opaque receipt
 
 Each remaining purchase extends access for its recorded number of 24-hour days from the later of its settlement time and the previous expiry. The last valid purchase sets the seat count. Only the purchase ledger contributes access in this profile. A full reversal of a settled order recomputes access and expires the account's live leases. Issued offline grants can remain valid until expiry. Partial refunds, automatic reconciliation with a processor, currency conversion and receipt signing by the provider are unqualified.
 
+## Automatic transport selection at admission
+
+For `POST /v1/admission`, an authenticated device may request `Transport`
+as `auto` with the exact current catalog `Revision`, `MinimumTransportVersion`
+of 1 and a nonempty `Capabilities` list of [supported profiles](PROTOCOL.md).
+Supply the approved Game, Region, Application and Category. Omit Target.
+The platform requires exactly one compatible signed rule for that scope.
+It returns the concrete Profile, Revision and signed Grant. Offer order has
+no priority. A stale revision, zero matches or multiple matches denies
+admission. Refresh the selection from trusted catalog data after an update.
+Never retry by dropping the version floor.
+
+Existing explicit modes remain available. Android admissions still require
+UDP gameplay with an optional approved second UDP category. The managed
+phone chooser and Windows service do not yet request automatic selection.
+
 ## Reviewing a routing decision
 
 Run the idempotent database migration before using the updated admin overview. Route policy shows the previous and applied primary weights. Each new decision retains an affected path and a fixed review code in the same transaction. The recommendation comes from the largest adverse score component, with priority for configuration drift, severe loss and saturation. A difference below 25 points holds the split. When both paths hit exclusion thresholds the operator sees a warning even if the split stays fixed.
