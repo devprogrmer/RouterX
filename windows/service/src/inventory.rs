@@ -1,7 +1,7 @@
 //! One-shot discovery in the invoking user's context. Neither matches nor
 //! installation paths are persisted or used as live process authorization.
-use ring::signature::{ED25519, UnparsedPublicKey};
-use routerx_service::{hash, now};
+use ring::{digest::{SHA256, digest}, signature::{ED25519, UnparsedPublicKey}};
+use routerx_service::{Profile, hash, now};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     fs::{self, File},
@@ -104,29 +104,90 @@ fn read(path:&Path, limit:u64)->Result<Vec<u8>,()> {
     Ok(data)
 }
 
-pub fn run()->Result<(),()> {
+#[derive(PartialEq)]
+struct Library {
+    key: Vec<u8>,
+    revision: u64,
+    raw: Vec<u8>,
+}
+
+impl Library {
+    fn load(root:&Path)->Result<Self,()> {
+        let version=read(&root.join("library.version"),32)?;
+        Ok(Self {
+            key:read(&root.join("library.pub"),32)?,
+            revision:std::str::from_utf8(&version).map_err(|_|())?.trim().parse().map_err(|_|())?,
+            raw:read(&root.join("library.signed"),1<<20)?,
+        })
+    }
+
+    fn images(&self)->Option<(u64,Images<'_>)>{
+        parse(&self.raw,&self.key,self.revision,now())
+    }
+
+    fn stamp(&self)->[u8;32]{
+        digest(&SHA256,&self.raw).as_ref().try_into().expect("SHA256")
+    }
+}
+
+fn selection(stamp:&[u8;32],image:&[u8;32])->[u8;32]{
+    let mut data=[0;64];
+    data[..32].copy_from_slice(stamp);
+    data[32..].copy_from_slice(image);
+    digest(&SHA256,&data).as_ref().try_into().expect("SHA256")
+}
+
+// Service-side checks use only protected policy bytes. Never consult the
+// caller's registry or open a user-provided path under the service token.
+pub type Approval=([u8;32],Option<[u8;32]>);
+pub fn binding(root:&Path,profile:&Profile,route:[u8;32])->Option<Approval>{
+    if ["library.pub","library.version","library.signed"].iter()
+        .all(|name|matches!(root.join(name).try_exists(),Ok(false))){
+        return Some((route,None));
+    }
+    let library=Library::load(root).ok()?;
+    approved(&library,profile,route)
+}
+
+fn approved(library:&Library,profile:&Profile,route:[u8;32])->Option<Approval>{
+    let (_,images)=library.images()?;
+    let name=profile.path.file_name()?.to_str()?.to_ascii_lowercase();
+    let build=images.get(name.as_str())?.get(&profile.expected)?;
+    if build.role!="game"{return None}
+    let id=selection(&library.stamp(),&profile.expected);
+    Some((selection(&route,&id),Some(id)))
+}
+
+pub fn run(desktop:bool)->Result<(),()> {
     let exe=std::env::current_exe().map_err(|_|())?;
     let home=exe.parent().ok_or(())?;
     let dirs:Vec<PathBuf>=std::env::args_os().skip(2).map(PathBuf::from).collect();
     if dirs.len()>32 || dirs.iter().any(|d| !d.is_absolute()){return Err(());}
-    let snapshot=||->Result<_,()>{
-        Ok((read(&home.join("library.pub"),32)?,read(&home.join("library.version"),32)?,read(&home.join("library.signed"),1<<20)?))
-    };
-    let files=snapshot()?;
-    let revision=std::str::from_utf8(&files.1).map_err(|_|())?.trim().parse().map_err(|_|())?;
-    let (until,images)=parse(&files.2,&files.0,revision,now()).ok_or(())?;
+    if desktop && !dirs.is_empty(){return Err(())}
+    let files=Library::load(home)?;
+    let (until,images)=files.images().ok_or(())?;
+    let stamp=files.stamp();
     let mut results=BTreeSet::new();
     for (image,builds) in images {
         let candidates:BTreeSet<_>=(0..4).filter_map(|view|registered(image,view))
             .chain(dirs.iter().map(|dir|dir.join(image))).collect();
         for path in candidates {
-            if let Some(b)=measure(&path).and_then(|d|builds.get(&d)){
-                results.insert(format!("{} {} {} {}",b.game,b.role,b.version,b.regions));
+            if let Some((hash,b))=measure(&path).and_then(|d|builds.get_key_value(&d)){
+                if desktop {
+                    if b.role!="game"{continue}
+                    use std::fmt::Write as _;
+                    let mut id=String::with_capacity(64);
+                    for v in selection(&stamp,hash){write!(id,"{v:02x}").map_err(|_|())?;}
+                    results.insert(format!("{} {} {} {id}",b.game,b.version,b.regions));
+                }else{
+                    results.insert(format!("{} {} {} {}",b.game,b.role,b.version,b.regions));
+                }
             }
         }
     }
-    if now()>=until || snapshot()?!=files{return Err(());}
+    if now()>=until || Library::load(home)?!=files{return Err(());}
     let mut out=io::stdout().lock();
+    if desktop {writeln!(out,"rx-games/1 {} {until}",files.revision).map_err(|_|())?;}
     for row in results {writeln!(out,"{row}").map_err(|_|())?;}
     Ok(())
 }
@@ -135,6 +196,35 @@ pub fn run()->Result<(),()> {
 mod tests {
     use super::*;
     use ring::signature::{Ed25519KeyPair, KeyPair};
+
+    #[test]
+    fn consent_requires_the_exact_game_and_changes_with_the_projection(){
+        let signer=Ed25519KeyPair::from_seed_unchecked(&[7;32]).unwrap();
+        let sign=|revision,role:&str|{
+            let mut raw=format!("routerx/windows-library/1 {revision} {}\narena {role} arena.exe 1.0 {} {} eu\n",
+                now()+300,"1".repeat(64),"2".repeat(64)).into_bytes();
+            raw.extend_from_slice(signer.sign(&raw).as_ref());
+            Library{revision,raw,key:signer.public_key().as_ref().to_vec()}
+        };
+        let mut profile=Profile{path:PathBuf::from(r"C:\Games\Arena.exe"),expected:[0x22;32],expires:now()+120};
+        let library=sign(8,"game");
+        let route=[4;32];
+        let (consent,id)=approved(&library,&profile,route).unwrap();
+        assert_eq!(id,Some(selection(&library.stamp(),&profile.expected)));
+        assert_ne!(consent,route);
+        assert_ne!(approved(&library,&profile,[5;32]).unwrap().0,consent);
+        let updated=approved(&sign(9,"game"),&profile,route).unwrap();
+        assert_ne!(updated.0,consent);
+        assert_ne!(updated.1,id);
+        for role in ["launcher","helper"]{
+            assert!(approved(&sign(8,role),&profile,route).is_none());
+        }
+        profile.expected[0]^=1;
+        assert!(approved(&library,&profile,route).is_none());
+        profile.expected[0]^=1;
+        profile.path.set_file_name("other.exe");
+        assert!(approved(&library,&profile,route).is_none());
+    }
 
     #[test]
     fn only_complete_current_builds_can_be_discovered() {

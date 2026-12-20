@@ -19,9 +19,11 @@ const NAME: &str = "RouterXService";
 define_windows_service!(entry, service_main);
 
 fn main() -> windows_service::Result<()> {
-    if std::env::args_os().nth(1).is_some_and(|v| v == "--installed-games") {
+    let mode=std::env::args_os().nth(1);
+    let desktop=mode.as_deref()==Some(std::ffi::OsStr::new("--desktop-games"));
+    if desktop || mode.is_some_and(|v| v == "--installed-games") {
         // This is a separate, caller-token invocation. No SCM, IPC or WFP.
-        if inventory::run().is_err() {
+        if inventory::run(desktop).is_err() {
             eprintln!("Installed game inventory unavailable");
             std::process::exit(1);
         }
@@ -132,13 +134,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         let sleeping=*power.borrow();
         let found = if sleeping {None} else {detector.detected(root)};
-        let candidate=found.and_then(|pid|bridge::approval(root).map(|id|(pid,id)));
+        let approval=found.and_then(|pid|bridge::approval(root).map(|(id,game)|((pid,id),game)));
+        let candidate=approval.map(|(target,_)|target);
         if candidate!=allowed{allowed=None;}
         if channel.as_ref().map(|c|c.target)!=candidate{
             channel=None;
             let _=fs::remove_file(&target);
-            if let Some(binding)=candidate{
-                channel=channel::Channel::open(root,binding);
+            if let Some((binding,game))=approval{
+                channel=channel::Channel::open(root,binding,game);
             }
         }
         if let Some(pipe)=channel.as_mut(){

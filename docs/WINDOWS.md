@@ -28,7 +28,7 @@ The desktop displays one live QUIC observation. The adaptive two-path mode still
 
 A detected game and valid signed route are required before the service opens the first and only local pipe instance. Its [access list](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights) grants the game logon SID permission to exchange messages. Remote clients are rejected. The service checks the caller session and the path of its live process against the installed desktop under the protected installation directory. The desktop checks the server PID against the running service reported by SCM.
 
-The 37-byte request contains one action byte, a little-endian game PID and the SHA-256 digest of the signed route body. The caller cannot supply a network address, path, executable, alternate grant or arbitrary service command. An acknowledgement identifies the accepted action. The service closes the channel when detection or authorization changes. If a pipe name is already claimed, the service refuses to publish the route. The previous SCM boost and disconnect commands cannot authorize a session.
+The 37-byte request contains one action byte, a little-endian game PID and a 32-byte consent identifier. For legacy profiles this is the SHA-256 digest of the signed route body. For library installations it also binds the exact signed projection and selected build, as described below. The caller cannot supply a network address, path, executable, alternate grant or arbitrary service command. An acknowledgement identifies the accepted action. The service closes the channel when detection or authorization changes. If a pipe name is already claimed, the service refuses to publish the route. The previous SCM boost and disconnect commands cannot authorize a session.
 
 The hosted test exercises the actual service and the shared request code with a fixture under the approved desktop path. Verify the signed installed application, Fast User Switching, RDP, cross-user access denial and controller process exit under load on real Windows machines. The path check depends on the protected installation directory. It does not authenticate a publisher independently.
 
@@ -120,3 +120,30 @@ informational. Empty output with exit zero means no matches. Invalid trust,
 stale revision, expiry or a changed catalog during measurement returns a
 failure and no inventory. Live process authorization still requires the
 existing separate signed image, endpoint and service controls.
+
+### Desktop selection and withdrawal
+
+When any of the three protected library files is present, the service requires
+a complete, current projection and an exact gameplay basename and image hash
+match. Use a newer signed projection without the build to revoke it. Keep the
+trust pin and expected revision provisioned. Removing all three files restores
+legacy profile mode and is **not** a revocation procedure. A change of mode or
+projection invalidates existing consent on service reconciliation.
+
+The desktop calls the adjacent service executable with only `--desktop-games`
+under the interactive token. It checks App Paths on initial library detection,
+on a metadata change, when the user refreshes games and again before Boost.
+The desktop limits each scan to 12 seconds and 2 MiB of output. Select a build,
+launch the matching game, check the route and choose Boost. The regions shown
+describe the reviewed build. Only the signed endpoint determines the route.
+No arbitrary file picker, launcher invocation or inventory upload is involved.
+Choices stay in memory and clear on refresh, expiry or a failed scan.
+
+Each build ID hashes the 32-byte SHA-256 digest of the entire signed projection
+followed by the 32-byte image digest. The service appends that ID to its local
+36-byte target record for a managed route. The consent identifier is SHA-256
+over the original route digest followed by the build ID. The desktop compares
+the selection against the same target snapshot used for its pipe message.
+Disconnect never depends on a scan or selection. The service independently
+checks the library without accessing user registry entries. It rechecks active
+routes on the normal service loop, including after desktop closure.

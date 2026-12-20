@@ -25,7 +25,20 @@ fn failed(stage:&str)->Option<bool>{
     None
 }
 
-pub fn request(root:&Path,enable:bool,profile:u8)->Option<bool>{
+pub fn selected(snapshot:&[u8])->Option<Option<String>>{
+    match snapshot.len(){
+        36=>Some(None),
+        68=>{
+            use std::fmt::Write as _;
+            let mut id=String::with_capacity(64);
+            for byte in &snapshot[36..]{write!(id,"{byte:02x}").ok()?;}
+            Some(Some(id))
+        }
+        _=>None,
+    }
+}
+
+pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool>{
     let opcode=match (enable,profile) {
         (false,_)=>129,
         (true,0)=>128,
@@ -35,11 +48,13 @@ pub fn request(root:&Path,enable:bool,profile:u8)->Option<bool>{
     };
     let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
     let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
-    let snapshot=fs::read(root.join("state/target")).ok()?;
-    if snapshot.len()!=36{return None}
+    let mut snapshot=Vec::new();
+    fs::File::open(root.join("state/target")).ok()?.take(69).read_to_end(&mut snapshot).ok()?;
+    let expected=selected(&snapshot)?;
+    if enable && expected.as_deref()!=game{return None}
     let mut message=[0u8;37];
     message[0]=opcode;
-    message[1..].copy_from_slice(&snapshot);
+    message[1..].copy_from_slice(&snapshot[..36]);
     let until=Instant::now()+Duration::from_secs(6);
     let mut pipe=loop{
         if Instant::now()>=until{return None}

@@ -12,7 +12,7 @@ pub struct Channel{
  handle:NonNull<c_void>,
 }
 impl Channel{
- pub fn open(root:&Path,target:(u32,[u8;32]))->Option<Self>{
+ pub fn open(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>)->Option<Self>{
   let mut client:Vec<_>=root.join("routerx.exe").as_os_str().encode_wide().collect();
   client.push(0);
   // SAFETY: the OS validates the process ID. The handle has one owning wrapper.
@@ -20,6 +20,7 @@ impl Channel{
   let channel=Self{target,client,handle};
   let mut data=target.0.to_le_bytes().to_vec();
   data.extend_from_slice(&target.1);
+  if let Some(id)=game{data.extend_from_slice(&id);}
   fs::write(root.join("state/target"),data).ok()?;
   Some(channel)
  }

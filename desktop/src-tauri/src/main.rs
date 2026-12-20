@@ -2,6 +2,7 @@
 
 #[path="../../../windows/service/src/control_client.rs"]
 mod control_client;
+mod library;
 mod setup;
 use std::{io::Read, path::Path};
 use tauri::Manager;
@@ -97,24 +98,33 @@ fn startup_recovery_is_local_only(){
 }
 
 #[tauri::command]
-async fn discovery(window: tauri::WebviewWindow) -> Discovery {
+async fn discovery(window: tauri::WebviewWindow) -> library::Report {
     // Distinguish the first successful renderer IPC call from the native
     // window creation and the subsequent font and interface acknowledgement.
     if STARTING.swap(false, Ordering::AcqRel) {
         let _ = window.set_title("RouterX · Checking");
     }
-    tauri::async_runtime::spawn_blocking(snapshot).await.ok().flatten().unwrap_or(Discovery::Unknown)
+    tauri::async_runtime::spawn_blocking(|| library::report(snapshot().unwrap_or(Discovery::Unknown)))
+        .await.unwrap_or(library::Report::Plain(Discovery::Unknown))
 }
 
 #[tauri::command]
-async fn boost(enable:bool,profile:u8,compare:Option<bool>)->bool{
+async fn installed_games()->Option<library::Library>{
+    tauri::async_runtime::spawn_blocking(||library::scan(std::env::current_exe().ok()?.parent()?)).await.ok().flatten()
+}
+
+#[tauri::command]
+async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>)->bool{
  STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
     if profile>5{return None}
     let profile=if enable && compare==Some(true){profile+16}else{profile};
     let exe=std::env::current_exe().ok()?;
-    control_client::request(exe.parent()?,enable,profile)?.then_some(())
+    let root=exe.parent()?;
+    if enable && let Some(id)=game.as_deref()
+        && (id.len()!=64 || !library::scan(root)?.contains(id)){return None}
+    control_client::request(root,enable,profile,game.as_deref())?.then_some(())
  }).await.ok().flatten().is_some()
 }
 
@@ -207,7 +217,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![discovery,boost,interface_ready,metrics,comparison])
+        .invoke_handler(tauri::generate_handler![discovery,installed_games,boost,interface_ready,metrics,comparison])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }

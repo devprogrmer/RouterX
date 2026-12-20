@@ -29,6 +29,8 @@ use tokio::{
 struct Route {
     preferred:Option<usize>,
     revision:[u8;32],
+    consent:[u8;32],
+    selection:Option<[u8;32]>,
     listener: SocketAddr,
     game:SocketAddr,
     remote: SocketAddr,
@@ -110,7 +112,6 @@ fn lease_requires_the_original_route_and_a_complete_live_pair(){
 }
 
 fn load(root: &Path) -> Option<Route> {
-    let identity = Profile::load(root)?;
     let raw = fs::read(root.join("route.signed")).ok()?;
     let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
     if !(130..1024).contains(&raw.len()) {
@@ -121,6 +122,7 @@ fn load(root: &Path) -> Option<Route> {
         .verify(body, sig)
         .ok()?;
     let image = fs::read(root.join("image.signed")).ok()?;
+    let identity = Profile::parse(&image,&key,now())?;
     let client = root.join("client");
     let proof = fs::read(client.join("game.grant")).ok()?;
     if &body[..32] != digest(&SHA256, &image).as_ref()
@@ -197,7 +199,10 @@ fn load(root: &Path) -> Option<Route> {
     let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
     let expires=renewed_until(root,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
     if expires<=now() || expires>identity.expires{return None}
+    let (consent,selection)=crate::inventory::binding(root,&identity,revision)?;
     Some(Route {
+        consent,
+        selection,
         probe_floor,
         fallback_after:fallback.map(|(budget,_)|budget),
         preferred:grant.preference(),
@@ -214,7 +219,10 @@ fn load(root: &Path) -> Option<Route> {
     })
 }
 
-pub fn approval(root:&Path)->Option<[u8;32]> { Some(load(root)?.revision) }
+pub fn approval(root:&Path)->Option<crate::inventory::Approval> {
+    let route=load(root)?;
+    Some((route.consent,route.selection))
+}
 
 // Keep the connection identifier process-local. Only aggregate values reach
 // the desktop. A new connection resets the previous RTT observation.
@@ -521,12 +529,12 @@ impl Session {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
-        let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.revision==id));
+        let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.consent==id));
         if let Some(s)=current.as_mut() {
             // A missing/older lease, expired worker or changed identity cannot
             // reuse queued consent. Require a new explicit connect.
             if let Some(next)=policy.as_ref()
-                && s.pid==pid && s.route.revision==next.revision
+                && s.pid==pid && s.route.consent==next.consent
                 && now()<s.route.expires && next.expires>=s.route.expires
                 && s.worker.as_ref().is_some_and(|w| !w.is_finished())
             {

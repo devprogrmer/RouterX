@@ -106,6 +106,14 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .profile{display:grid;gap:6px;margin-block-start:14px;color:var(--muted);font-size:14px}
 .profile select{width:fit-content;max-width:100%;padding:10px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 .profile select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.gameLibrary{padding:16px 22px;margin-block-end:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.gameLibrary strong{margin:0}
+.gameLibrary p{font-size:14px;margin-block:6px;line-height:1.85}
+.choices{display:flex;flex-wrap:wrap;gap:10px;max-height:180px;overflow:auto;padding:6px}
+.choices button{flex-wrap:wrap;text-align:start;overflow-wrap:anywhere;max-width:100%;background:var(--bg)}
+.choices button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.choices bdi{min-width:0}
+.gameLibrary button:disabled,.routeActions button:disabled{opacity:.6;cursor:default}
 .routeActions .manual{min-height:46px}
 .routeActions button:disabled{opacity:.65;cursor:wait}
 .mapped .terrain{opacity:.26}

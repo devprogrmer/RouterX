@@ -48,6 +48,9 @@ try {
     $registrationKey.SetValue('', $installedImage)
     $auto = @(& $inventoryExe --installed-games)
     if ($LASTEXITCODE -or $auto.Count -ne 1 -or $auto[0] -cne $expectedInventory) {throw 'App Paths discovery failed'}
+    $games = @(& $inventoryExe --desktop-games)
+    if ($LASTEXITCODE -or $games.Count -ne 2 -or $games[0] -cnotmatch '^rx-games/1 8 [0-9]+$' -or
+        $games[1] -cnotmatch '^fixture [0-9.]+ eu,oce [0-9a-f]{64}$') {throw 'Desktop inventory contract failed'}
     $registrationKey.SetValue('', "$dir\rx-g01-probe.exe")
     $replaced = @(& $inventoryExe --installed-games)
     if ($LASTEXITCODE -or $replaced.Count) {throw 'Replaced registration retained'}
@@ -65,6 +68,10 @@ $changed[0] = $changed[0] -bxor 1
 $bad = @(& $inventoryExe --installed-games "$dir\other" 2>$null)
 if ($LASTEXITCODE -ne 1 -or $bad.Count) {throw 'Changed catalog accepted'}
 Write-Host 'Installed game discovery passed explicit and registered paths, replacement, stale and tamper checks'
+# Isolate the invalid projection from the following legacy (no library) tests.
+foreach ($file in 'library.signed','library.pub','library.version') {
+    Move-Item -LiteralPath (Join-Path $dir $file) -Destination "$dir\other"
+}
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
 & target/release/examples/isolation.exe $dir

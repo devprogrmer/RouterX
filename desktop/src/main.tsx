@@ -6,6 +6,7 @@ import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import SessionReports, {observe, type History} from './SessionReports'
 import PathMap from './PathMap'
+import GameLibrary, {useLibrary, type Catalog} from './GameLibrary'
 import './theme.css'
 
 const strings = {
@@ -68,6 +69,8 @@ function App(){
  const [light,setLight]=useState(localStorage.theme==='light')
  const [auto,setAuto]=useState(localStorage.auto!=='off')
  const [status,setStatus]=useState<Status>('checking')
+ const [catalog,setCatalog]=useState<Catalog>()
+ const library=useLibrary(catalog?.stamp)
  const [last,setLast]=useState<Reading>()
  const [comparison,setComparison]=useState<Comparison|null>(null)
  const gameTimes=comparison?.[0]
@@ -114,14 +117,18 @@ function App(){
    let next:Status='unknown'
    let snapshot:number[][]=[]
    let game:Comparison|null=null
+   let managed:Catalog|undefined
    try{
-     next=await Promise.race([invoke<Exclude<Status,'checking'>>('discovery'),limit])
+     const report=await Promise.race([invoke<Status|(Catalog & {status:Status})>('discovery'),limit])
+     if(typeof report==='string')next=report
+     else {managed=report;next=report.status}
      if(['dual','ready','single'].includes(next)){
        snapshot=(await Promise.race([invoke<number[][]|null>('metrics'),limit]).catch(()=>null))??[]
        if(next==='ready')game=await Promise.race([invoke<Comparison|null>('comparison'),limit]).catch(()=>null)
      }
    }catch{next='unknown'}finally{window.clearTimeout(timeout)}
    if(current!==request.current)return
+   if(next!=='unknown')setCatalog(managed)
    if(next!=='unknown')allowStop(activeStates.includes(next))
    expire(remaining(reading)<=0)
    setStatus(next)
@@ -169,6 +176,7 @@ function App(){
  const [error,failed]=useState(false)
  const engaged=activeStates.includes(status)
  const actionable=!stale&&status==='available'
+ const matches=!catalog || (!!library.choice && library.choice===catalog.active)
  const [profile,setProfile]=useState(0)
  const profiles=fa
    ? ['خودکار · ۳۵٪','مصرف کم · ۰٪','کمترین تأخیر · ۵٪','بیشترین پایداری · ۳۵٪','رقابتی · ۲۵٪','متعادل · ۱۵٪']
@@ -177,11 +185,18 @@ function App(){
    <RefreshCw size={17}/>{t.refresh}
  </button>
  async function toggle(){
+   if(!canStop&&(!matches || (catalog && (library.data?.expires??0)*1000<=Date.now())))return
    if(!canStop&&(!actionable||!last||remaining(last)<=0)){await refresh();return}
    request.current++
    setBusy(false);send(true);failed(false)
    try{
-     if(!await invoke<boolean>('boost',{enable:!canStop,profile,compare})){failed(true);await refresh();return}
+     const game=!canStop&&catalog?library.choice:null
+     if(!await invoke<boolean>('boost',{enable:!canStop,profile,compare,game})){
+       failed(true)
+       if(game)library.refresh()
+       await refresh()
+       return
+     }
      setCompare(false)
      if(!canStop)allowStop(true)
      await new Promise(resolve=>setTimeout(resolve,1300))
@@ -198,6 +213,7 @@ function App(){
      <h1 className="flex gap-3 items-center"><Activity size={21}/>{t.overview}</h1>
      <small>{t.build} <bdi>0.0.1-rc.1</bdi></small>
    </div>
+   {catalog&&!canStop&&<GameLibrary fa={fa} catalog={catalog} library={library} disabled={sending}/>}
    <section className={engaged&&!stale?(legs.length?'hero connected mapped':'hero connected'):'hero'}>
      <Terrain/>
      {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>} 
@@ -216,7 +232,7 @@ function App(){
         {fa?'مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)':'Compare with direct for this game if supported'}
        </label>}
        <div className="routeActions">
-         {(canStop||actionable)&&<button className="primary" disabled={sending||(busy&&!canStop)} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
+         {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
          {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
        </div>
        {error&&<p role="alert">{t.denied}</p>}

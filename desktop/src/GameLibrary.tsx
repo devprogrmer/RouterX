@@ -1,0 +1,75 @@
+import {useEffect, useState} from 'react'
+import {invoke} from '@tauri-apps/api/core'
+import {RefreshCw} from 'lucide-react'
+
+interface Game {game:string; version:string; regions:string; id:string}
+interface Library {expires:number; games:Game[]}
+interface Result {stamp:string; data:Library|null}
+export interface Catalog {stamp:string; active:string|null}
+
+export function useLibrary(stamp?:string){
+ const [result,setResult]=useState<Result>()
+ const [choice,choose]=useState('')
+ const [attempt,retry]=useState(0)
+ useEffect(()=>{
+   let cancelled=false
+   let timer:number|undefined
+   setResult(undefined)
+   choose('')
+   if(!stamp)return
+   const clear=()=>{if(!cancelled){setResult({stamp,data:null});choose('')}}
+   let end=0
+   function check(){
+     if(!end||cancelled)return
+     window.clearTimeout(timer)
+     const left=end-Date.now()
+     if(left<=0){clear();return}
+     timer=window.setTimeout(check,Math.min(left,3600000))
+   }
+   void invoke<Library|null>('installed_games').then(data=>{
+     if(cancelled)return
+     if(!data || data.expires*1000<=Date.now()){clear();return}
+     setResult({stamp,data})
+     end=data.expires*1000
+     check()
+   }).catch(clear)
+   window.addEventListener('focus',check)
+   document.addEventListener('visibilitychange',check)
+   return ()=>{
+     cancelled=true
+     window.clearTimeout(timer)
+     window.removeEventListener('focus',check)
+     document.removeEventListener('visibilitychange',check)
+   }
+ },[stamp,attempt])
+ const data=result && result.stamp===stamp ? result.data : undefined
+ return {data,choice:data?.games.some(g=>g.id===choice)?choice:'',choose,refresh:()=>retry(n=>n+1)}
+}
+
+interface Props {fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
+export default function GameLibrary({fa,catalog,library,disabled}:Props){
+ const {data,choice,choose,refresh}=library
+ const title=fa?'بازی‌های نصب‌شده':'Installed games'
+ const message=data===undefined?(fa?'در حال بررسی بازی‌ها…':'Checking installed games…')
+   :data===null?(fa?'فهرست بازی‌ها در دسترس نیست. دوباره بررسی کنید.':'Game library unavailable. Refresh to try again.')
+   :!data.games.length?(fa?'نسخهٔ تأییدشده‌ای پیدا نشد.':'No approved builds found.')
+   :!choice?(fa?'بازی را برای اتصال انتخاب کنید.':'Select a game to boost.')
+   :choice!==catalog.active?(fa?'نسخهٔ انتخاب‌شده را اجرا کنید و مسیر بازی را بررسی کنید.':'Launch the selected build and check its route.')
+   :(fa?'نسخهٔ انتخاب‌شده با مسیر بازی مطابقت دارد.':'The selected build matches the game route.')
+ return <section className="gameLibrary" aria-label={title}>
+   <div className="flex items-center justify-between gap-3">
+     <strong>{title}</strong>
+     <button disabled={disabled||data===undefined} onClick={refresh}>
+       <RefreshCw size={16}/>{fa?'به‌روزرسانی فهرست':'Refresh games'}
+     </button>
+   </div>
+   <p role="status">{message}</p>
+   {data && data.games.length>0 && <div className="choices">
+     {data.games.map(g=><button key={g.id} aria-label={[g.game,g.version,g.regions].join(' ')} aria-pressed={choice===g.id} disabled={disabled}
+       onClick={()=>choose(g.id)}>
+       <bdi dir="ltr">{g.game} · {g.version}</bdi>
+       <small><bdi dir="ltr">{g.regions.split(',').join(', ')}</bdi></small>
+     </button>)}
+   </div>}
+ </section>
+}

@@ -57,8 +57,21 @@ function Assert-RouteRecovery {
     Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
 }
 
-foreach ($case in 'recover','disconnect') {
+foreach ($case in 'recover','disconnect','withdrawal') {
     $marker=if ($case -eq 'recover') {'active-before-crash'} else {'echoed'}
+    if ($case -eq 'withdrawal') {
+        $marker='managed-echo'
+        $key='Software\Microsoft\Windows\CurrentVersion\App Paths\fixture.exe'
+        if (Test-Path "HKCU:\$key") {throw 'Fixture registration already exists'}
+        $registration=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($key)
+        $registration.SetValue('',"$dir\fixture.exe")
+        $registration.Dispose()
+        & "$dir\fixture.exe" $dir helper
+        $rows=@(& "$dir\routerx-service.exe" --desktop-games)
+        if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 9 ') {throw 'Helper became selectable'}
+        & "$dir\fixture.exe" $dir desktop
+        if ($LASTEXITCODE) {throw 'Desktop signing failed'}
+    }
     $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$case) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
     try {
         # Keep a process handle available for Windows PowerShell exit-code collection.
@@ -68,6 +81,10 @@ foreach ($case in 'recover','disconnect') {
             Start-Sleep -Milliseconds 200
         }
         if ($j -eq 30) {throw 'Game route missing'}
+        if ($case -eq 'withdrawal') {
+            Invoke-DesktopButton 'Refresh games'
+            Invoke-DesktopButton 'fixture 1.0 eu,oce'
+        }
         Invoke-DesktopButton 'Boost game'
         for ($i=0; $i -lt 40; $i++) {
             if (Test-Path "$dir\state\$marker") {break}
@@ -76,6 +93,12 @@ foreach ($case in 'recover','disconnect') {
         }
         if ($i -eq 40 -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
         if ($case -eq 'recover') {Assert-RouteRecovery}
+        elseif ($case -eq 'withdrawal') {
+            Set-Content "$dir\library.version" '10' -Encoding ascii
+            [IO.File]::Replace("$dir\next.signed","$dir\library.signed","$dir\old.signed")
+            $rows=@(& "$dir\routerx-service.exe" --desktop-games)
+            if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 10 ') {throw 'Revoked build remained selectable'}
+        }
         else {Invoke-DesktopButton 'Disconnect'}
         if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
         Get-Content "$env:RUNNER_TEMP\game.log"
@@ -87,6 +110,7 @@ foreach ($case in 'recover','disconnect') {
         }
         if ($j -eq 30) {throw 'Previous game still detected'}
     } finally {
+        if ($case -eq 'withdrawal') {Remove-Item -LiteralPath "HKCU:\$key"}
         if (!$game.HasExited) {Stop-Process -InputObject $game -Force}
         Get-Content "$env:RUNNER_TEMP\game.err"
     }

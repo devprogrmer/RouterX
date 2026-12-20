@@ -44,6 +44,25 @@ fn main() {
     let secret = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
     let signer = Ed25519KeyPair::from_pkcs8(secret.as_ref()).unwrap();
     let key = signer.public_key().as_ref();
+    if let Some(mode @ ("desktop"|"helper"))=env::args().nth(2).as_deref(){
+        let mut projection=format!("routerx/windows-library/1 9 {}\n",now()+300);
+        {
+            use std::fmt::Write as _;
+            let role=if mode=="helper"{"helper"}else{"game"};
+            write!(projection,"fixture {role} fixture.exe 1.0 {} ","1".repeat(64)).unwrap();
+            for v in hash(&path).unwrap(){write!(projection,"{v:02x}").unwrap();}
+            projection.push_str(" eu,oce\n");
+        }
+        let mut bytes=projection.into_bytes();
+        bytes.extend_from_slice(signer.sign(&bytes).as_ref());
+        fs::write(dir.join("library.pub"),key).unwrap();
+        fs::write(dir.join("library.version"),"9").unwrap();
+        fs::write(dir.join("library.signed"),bytes).unwrap();
+        let mut next=format!("routerx/windows-library/1 10 {}\n",now()+300).into_bytes();
+        next.extend_from_slice(signer.sign(&next).as_ref());
+        fs::write(dir.join("next.signed"),next).unwrap();
+        return;
+    }
     if env::args().nth(2).as_deref()==Some("inventory"){
         let observed=fs::read_to_string(dir.join("sample.obs")).unwrap();
         let fields:Vec<_>=observed.split_whitespace().collect();
@@ -91,9 +110,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let regional=mode=="regional";
     let automatic=measured || mode=="auto";
     let recover=mode=="recover";
-    let disconnect=mode=="disconnect";
+    let withdrawal=mode=="withdrawal";
+    let disconnect=mode=="disconnect"||withdrawal;
     let (mode,v6)=match mode {
-        "disconnect"|"recover"=>("udp",false),
+        "disconnect"|"recover"|"withdrawal"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
@@ -536,10 +556,15 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(attempts.load(Ordering::Relaxed),1);
                 assert!(!dir.join("state/comparison").exists());
                 println!("Signed echo support without user opt-in opened no comparison connection");
-                fs::write(dir.join("state/echoed"),b"1").unwrap();
+                fs::write(dir.join(if withdrawal{"state/managed-echo"}else{"state/echoed"}),b"1").unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await;}
                 assert!(dir.join("route.signed").exists());
-                println!("Authenticated disconnect closed active worker with valid grant");
+                if withdrawal {
+                    assert_eq!(fs::read_to_string(dir.join("library.version")).unwrap().trim(),"10");
+                    println!("Catalog withdrawal closed active worker with valid grant");
+                }else{
+                    println!("Authenticated disconnect closed active worker with valid grant");
+                }
             }
             // Removing only the endpoint grant must stop the worker with the image still active.
             if exit.is_some() {
