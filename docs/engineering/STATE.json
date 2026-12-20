@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows matches one protected signed route to the current catalog and preserves a revision floor across scans.",
-  "next_action": "Verify Windows gameplay choice priority, refresh and withdrawal on hosted Windows. Then qualify installed switching and live companion forwarding.",
-  "last_test": "23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884. Register 50638492078 rejected supplemental desktop rows. Register 50638875102 passed at 07105e0 with scoped supplemental evidence.",
+  "current": "G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows selects the first eligible signed gameplay bundle from four protected slots or uses the legacy layout when choices is absent.",
+  "next_action": "Qualify live installed gameplay switching between signed bundles with fresh consent, then authentication, matchmaking and voice forwarding. Keep physical and commercial trials separate.",
+  "last_test": "G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and service qualification. Register 50640069203 passed. Desktop 50640069202 passed installed qualification and timing. Source assurance 50640069439 failed on the three known SEC-2 advisories.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

@@ -1,12 +1,10 @@
-# Handover · main · G02 native catalog refresh
+# Handover · main · G02 Windows gameplay choices
 
-G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows matches one protected signed route to the current catalog and preserves a revision floor across scans. 23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884. 59 engineering tasks and 8 external gates remain.
+G02 partial at f42b535. Windows 50640069199 passed seven tests, Clippy and service qualification. Register 50640069203 passed. Desktop 50640069202 passed installed qualification and timing. Source assurance 50640069439 failed on the three known SEC-2 advisories. 59 engineering tasks and 8 external gates remain.
 
-Android supports gameplay with one additional UDP category. The emulator checked both grants for authentication and matchmaking and live traffic for gameplay and voice. Windows service tests cover all four categories. The installed desktop checked UDP echo, endpoint withdrawal, signed rollback rejection and build retirement. Preserve catalog.floor during provisioning. See docs/PLATFORM.md and docs/WINDOWS.md.
+G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows selects the first eligible signed gameplay bundle from four protected slots or uses the legacy layout when choices is absent. See docs/WINDOWS.md. Preserve catalog.floor and provision the protected choices directory continuously. A different signed route or catalog invalidates consent. Qualify live installed gameplay switching between signed bundles with fresh consent, then authentication, matchmaking and voice forwarding. Keep physical and commercial trials separate.
 
-Windows now has four opt-in signed gameplay slots. Hosted validation pending. Qualify installed switching and per-category live forwarding beyond synthetic gameplay and voice. Keep commercial title review and physical trials separate. W06 rollback was intermittent on 23876a6. No installer fix or release claim. Preserve local governance, skills and lab edits.
-
-Check the latest register on GitHub after the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 48 of 448 skills after register reconciliation. Graphify was refreshed offline. Missing tree_sitter_sql still excludes 001.sql and 002.sql. Inspect SQL directly and retry offline extraction.
+Review the register run for the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 48 of 455 skills. Preserve local governance, skills and lab edits. Retry offline Graphify. Missing tree_sitter_sql still excludes 001.sql and 002.sql, reviewed directly.
 
 ## G01 Android build identity
 
