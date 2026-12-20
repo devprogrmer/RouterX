@@ -1,10 +1,10 @@
 # Handover · W02 in progress
 
-W02 471cf14 driver 50664362585 failed after LocalService reached all four listeners before admission. During protected access its probe returned 5 before the named pipe check. Record per-socket errors and inspect actual delivery before asserting the probe result.
+W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery on all four sockets. Require TCP access denied, UDP access denied or one byte queued, and actual non-delivery for both. Added UDP receive authorization and late reply controls in each family.
 
 62f8253 Windows 50663607833 passed all 13 tests and installed dual-family TCP and UDP refusal. Benchmark and SEC-2 remain open.
 
-Verify driver rerun, investigate the precise OS result and preserve denial and cleanup checks. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Verify positive controls, cross-user denial and restoration, signed service refusal and desktop. Keep real signed kernel and simultaneous interactive logons open. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

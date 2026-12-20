@@ -49,6 +49,15 @@ extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const 
            currentDriver(file) && registeredCallout(engine,t->version==6);
 }
 
+// A local UDP source port can outlive its owner in a proxy's reply queue.
+// Check the receiving process and logon even when the new owner has never
+// contacted the proxy. The remote port of that inbound flow is the listener.
+static DWORD protectReplies(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,
+                            FWP_BYTE_BLOB* user,UINT16 listener,bool v6) {
+    return install(engine,v6?FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6:FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V4,
+                   sub,app,user,listener,IPPROTO_UDP,v6);
+}
+
 // Only reuse a callout created earlier in this same transaction. An
 // externally owned object with a matching key must still fail the batch.
 static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE_BLOB* user,
@@ -61,6 +70,8 @@ static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE
         if (t.game!=targets[0].game || !destination(t,origin)) return false;
         for (DWORD j=0;j<i;++j) if (targets[j].listener==t.listener) return false;
         const int family=t.version==6?1:0;
+        if (t.protocol==IPPROTO_UDP && protectReplies(engine,sub,app,user,t.listener,family!=0))
+            return false;
         if (RxStageRedirect(engine,sub,app,user,t.game,GetCurrentProcessId(),t.listener,
                             origin,t.protocol,&ids[i],!created[family]) || !ids[i]) return false;
         created[family]=true;

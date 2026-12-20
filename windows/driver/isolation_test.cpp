@@ -3,6 +3,7 @@
 #include "../service/native/wfp.cpp"
 #include "../service/native/control.cpp"
 #include <cassert>
+#include <initializer_list>
 #include <cstdio>
 
 namespace {
@@ -42,7 +43,10 @@ DWORD probe(UINT16 port,bool denied) {
             sendto(s,"g",1,0,peer.address(),peer.size);
         int error=result==SOCKET_ERROR?WSAGetLastError():0;
         closesocket(s);
-        if (denied ? error!=WSAEACCES : error!=0) {
+        // A successful UDP send can be discarded at authorization. Only
+        // the receiver can prove non-delivery. TCP must fail synchronously.
+        bool queued=types[i]==SOCK_DGRAM && result==1;
+        if (denied ? error!=WSAEACCES && !queued : error!=0) {
             printf("Unexpected loopback result for socket %d: %d\n",i,error);
             // Report the attempted socket even when SCM owns stdout.
             if (!first) first=(i+1)*100000+error;
@@ -51,27 +55,49 @@ DWORD probe(UINT16 port,bool denied) {
     return first;
 }
 
+// Check both a direct control datagram and a late proxy reply per family.
+// No outbound traffic from these fresh receivers can authorize a reply.
+DWORD receiveReplies(SOCKET* sockets,bool deny) {
+    for (int i=0;i<2;++i) {
+        bool direct=false,reply=false;
+        for (int n=0;n<3;++n) {
+            fd_set read{};
+            FD_SET(sockets[i],&read);
+            timeval wait{1,0};
+            int count=select(0,&read,nullptr,nullptr,&wait);
+            if (count==SOCKET_ERROR) return WSAGetLastError();
+            if (!count) break;
+            char byte[2]{};
+            if (recv(sockets[i],byte,sizeof(byte),0)!=1) return 500001;
+            if (*byte=='d' && !direct) direct=true;
+            else if (*byte=='r' && !reply) reply=true;
+            else return 500002;
+        }
+        if (!direct) return 510000+i;
+        if (reply==deny) return 520000+i;
+    }
+    return ERROR_SUCCESS;
+}
+
 void WINAPI control(DWORD) {}
 void WINAPI runProbe(DWORD argc,LPWSTR* argv) {
     auto handle=RegisterServiceCtrlHandlerW(fixture,control);
     if (!handle) return;
     SERVICE_STATUS status{};
     status.dwServiceType=SERVICE_WIN32_OWN_PROCESS;
-    status.dwCurrentState=SERVICE_RUNNING;
-    if (!SetServiceStatus(handle,&status)) return;
+    SOCKET receivers[2]{INVALID_SOCKET,INVALID_SOCKET};
     DWORD failure=ERROR_INVALID_PARAMETER;
     BYTE sid[SECURITY_MAX_SID_SIZE]{};
     DWORD length=sizeof(sid);
     BOOL local=FALSE;
-    if (argc==3 && CreateWellKnownSid(WinLocalServiceSid,nullptr,sid,&length) &&
+    if (argc==4 && CreateWellKnownSid(WinLocalServiceSid,nullptr,sid,&length) &&
         CheckTokenMembership(nullptr,sid,&local) && local) {
         const int port=_wtoi(argv[1]);
         const bool deny=!wcscmp(argv[2],L"deny");
         failure=ERROR_ACCESS_DENIED;
         if (port>=1024 && port<=65535)
             failure=probe(static_cast<UINT16>(port),deny);
-        if (!failure) {
-            if (deny) {
+        if (!failure && deny) {
                 HANDLE channel=CreateFileW(name,0x00100083,0,nullptr,OPEN_EXISTING,
                                            SECURITY_SQOS_PRESENT|SECURITY_IDENTIFICATION,nullptr);
                 if (channel!=INVALID_HANDLE_VALUE) {
@@ -80,19 +106,31 @@ void WINAPI runProbe(DWORD argc,LPWSTR* argv) {
                 } else if (GetLastError()!=ERROR_ACCESS_DENIED) {
                     failure=ERROR_INVALID_HANDLE;
                 }
-            }
+        }
+        const int target=_wtoi(argv[3]);
+        if (target<1024 || target>65535) failure=ERROR_INVALID_PARAMETER;
+        for (int i=0;i<2 && !failure;++i) {
+            Peer peer(families[2*i],static_cast<UINT16>(target));
+            receivers[i]=socket(families[2*i],SOCK_DGRAM,0);
+            if (bind(receivers[i],peer.address(),peer.size)) failure=WSAGetLastError();
         }
     }
+    status.dwCurrentState=SERVICE_RUNNING;
+    if (!SetServiceStatus(handle,&status)) return;
+    if (!failure) failure=receiveReplies(receivers,!wcscmp(argv[2],L"deny"));
+    for (auto s:receivers) if (s!=INVALID_SOCKET) closesocket(s);
     status.dwCurrentState=SERVICE_STOPPED;
     status.dwWin32ExitCode=failure?ERROR_SERVICE_SPECIFIC_ERROR:ERROR_SUCCESS;
     status.dwServiceSpecificExitCode=failure;
     SetServiceStatus(handle,&status);
 }
 
-bool otherLogon(SC_HANDLE service,UINT16 port,bool deny) {
+bool otherLogon(SC_HANDLE service,UINT16 port,bool deny,SOCKET* listeners,UINT16 target) {
     std::wstring arg=std::to_wstring(port);
-    LPCWSTR args[]={arg.c_str(),deny?L"deny":L"allow"};
-    assert(StartServiceW(service,2,args));
+    std::wstring reply=std::to_wstring(target);
+    LPCWSTR args[]={arg.c_str(),deny?L"deny":L"allow",reply.c_str()};
+    assert(StartServiceW(service,3,args));
+    bool sent=false;
     for (int i=0;i<300;++i) {
         SERVICE_STATUS status{};
         assert(QueryServiceStatus(service,&status));
@@ -100,7 +138,19 @@ bool otherLogon(SC_HANDLE service,UINT16 port,bool deny) {
             printf("LocalService %s test returned %lu, detail %lu (socket index plus one times 100000 + error)\n",
                    deny?"denial":"access",status.dwWin32ExitCode,status.dwServiceSpecificExitCode);
             fflush(stdout);
-            return status.dwWin32ExitCode==ERROR_SUCCESS;
+            return sent && status.dwWin32ExitCode==ERROR_SUCCESS;
+        }
+        if (status.dwCurrentState==SERVICE_RUNNING && !sent) {
+            for (int j : {1,3}) {
+                Peer peer(families[j],target);
+                SOCKET direct=socket(families[j],SOCK_DGRAM,0);
+                assert(direct!=INVALID_SOCKET);
+                assert(sendto(direct,"d",1,0,peer.address(),peer.size)==1);
+                closesocket(direct);
+                int result=sendto(listeners[j],"r",1,0,peer.address(),peer.size);
+                assert(result==1 || (deny && WSAGetLastError()==WSAEACCES));
+            }
+            sent=true;
         }
         Sleep(50);
     }
@@ -159,7 +209,14 @@ int wmain(int argc,WCHAR** argv) {
         }
         if (types[i]==SOCK_STREAM) assert(!listen(s,4));
     }
-    assert(otherLogon(service,port,false));
+    // Release a real client port for reuse by a different identity.
+    Peer client(AF_INET,0);
+    SOCKET prior=socket(AF_INET,SOCK_DGRAM,0);
+    assert(!bind(prior,client.address(),client.size));
+    assert(!getsockname(prior,client.address(),&client.size));
+    UINT16 target=ntohs(reinterpret_cast<SOCKADDR_IN&>(client.storage).sin_port);
+    closesocket(prior);
+    assert(otherLogon(service,port,false,listeners,target));
     collect(listeners,true);
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
@@ -168,16 +225,45 @@ int wmain(int argc,WCHAR** argv) {
     assert(channel);
     HANDLE engine{};
     assert(!rx_open(path,port,pid,&engine));
+    FWP_BYTE_BLOB* image=nullptr;
+    FWP_BYTE_BLOB user{};
+    assert(!FwpmGetAppIdFromFileName0(path,&image));
+    assert(!gameUser(pid,image,&user));
+    FWPM_SUBLAYER0 sub{};
+    WCHAR label[]=L"RouterX return path fixture";
+    sub.displayData.name=label;
+    assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
+    assert(!FwpmTransactionBegin0(engine,0));
+    assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
+    for (bool v6 : {false,true})
+        assert(!protectReplies(engine,sub.subLayerKey,image,&user,port,v6));
+    assert(!FwpmTransactionCommit0(engine));
+    LocalFree(user.data);
+    FwpmFreeMemory0(reinterpret_cast<void**>(&image));
+    // The approved logon can receive on the same ports before releasing
+    // them to LocalService. Authorization must follow the socket owner.
+    for (int j : {1,3}) {
+        Peer peer(families[j],target);
+        SOCKET approved=socket(families[j],SOCK_DGRAM,0);
+        assert(!bind(approved,peer.address(),peer.size));
+        DWORD wait=2000;
+        assert(!setsockopt(approved,SOL_SOCKET,SO_RCVTIMEO,
+                           reinterpret_cast<const char*>(&wait),sizeof(wait)));
+        assert(sendto(listeners[j],"r",1,0,peer.address(),peer.size)==1);
+        char byte[2]{};
+        assert(recv(approved,byte,sizeof(byte),0)==1 && byte[0]=='r');
+        closesocket(approved);
+    }
     assert(!probe(port,false));
     collect(listeners,true);
-    bool denied=otherLogon(service,port,true);
+    bool denied=otherLogon(service,port,true,listeners,target);
     collect(listeners,false);
     assert(denied);
     assert(!probe(port,false));
     collect(listeners,true);
     rx_close(engine);
     rx_channel_close(channel);
-    assert(otherLogon(service,port,false));
+    assert(otherLogon(service,port,false,listeners,target));
     collect(listeners,true);
     for (auto s:listeners) closesocket(s);
     CloseServiceHandle(service);
