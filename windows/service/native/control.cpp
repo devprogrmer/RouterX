@@ -5,6 +5,7 @@
 #include <sddl.h>
 #include <string>
 #include <cstring>
+#include "logon.hpp"
 
 namespace {
 struct Owned {
@@ -13,22 +14,27 @@ struct Owned {
 };
 struct Pipe {
     HANDLE handle;
+    HANDLE game;
+    GameLogon logon;
     DWORD session;
     ULONGLONG connected;
     bool answered;
 };
 constexpr wchar_t name[]=L"\\\\.\\pipe\\RouterX.Game.v1";
 
-bool sameClient(HANDLE pipe,DWORD session,const WCHAR* expected) {
+bool sameClient(Pipe* p,const WCHAR* expected) {
     ULONG pid=0, clientSession=0;
-    if(!GetNamedPipeClientProcessId(pipe,&pid) || pid<=4 ||
-       !GetNamedPipeClientSessionId(pipe,&clientSession) || clientSession!=session) return false;
+    if(!GetNamedPipeClientProcessId(p->handle,&pid) || pid<=4 ||
+       !GetNamedPipeClientSessionId(p->handle,&clientSession) || clientSession!=p->session) return false;
     Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,pid)};
     if(!process.value || WaitForSingleObject(process.value,0)!=WAIT_TIMEOUT) return false;
     WCHAR path[32768];
     DWORD length=ARRAYSIZE(path);
     if(!QueryFullProcessImageNameW(process.value,0,path,&length)) return false;
-    return CompareStringOrdinal(path,(int)length,expected,-1,TRUE)==CSTR_EQUAL;
+    GameLogon client{};
+    return CompareStringOrdinal(path,(int)length,expected,-1,TRUE)==CSTR_EQUAL &&
+           client.read(process.value) && EqualSid(client.sid,p->logon.sid) &&
+           WaitForSingleObject(process.value,0)==WAIT_TIMEOUT;
 }
 void reset(Pipe* p) {
     DisconnectNamedPipe(p->handle);
@@ -42,15 +48,10 @@ extern "C" void* rx_channel_open(DWORD game) {
     Owned process{OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE,FALSE,game)};
     if(!process.value || !ProcessIdToSessionId(game,&session) ||
        WaitForSingleObject(process.value,0)!=WAIT_TIMEOUT) return nullptr;
-    Owned token{nullptr};
-    if(!OpenProcessToken(process.value,TOKEN_QUERY,&token.value)) return nullptr;
-    alignas(TOKEN_GROUPS) BYTE groups[sizeof(TOKEN_GROUPS)+SECURITY_MAX_SID_SIZE+64]{};
-    DWORD used=0;
-    if(!GetTokenInformation(token.value,TokenLogonSid,groups,sizeof(groups),&used)) return nullptr;
-    auto logon=reinterpret_cast<TOKEN_GROUPS*>(groups);
-    if(logon->GroupCount!=1 || !IsValidSid(logon->Groups[0].Sid)) return nullptr;
+    GameLogon logon{};
+    if(!logon.read(process.value)) return nullptr;
     WCHAR* sid=nullptr;
-    if(!ConvertSidToStringSidW(logon->Groups[0].Sid,&sid)) return nullptr;
+    if(!ConvertSidToStringSidW(logon.sid,&sid)) return nullptr;
     // The game logon can read and write messages, but cannot create
     // another pipe instance. Only SYSTEM receives full access.
     std::wstring acl=L"D:P(A;;GA;;;SY)(A;;0x00100083;;;";
@@ -68,6 +69,9 @@ extern "C" void* rx_channel_open(DWORD game) {
     auto p=static_cast<Pipe*>(HeapAlloc(GetProcessHeap(),HEAP_ZERO_MEMORY,sizeof(Pipe)));
     if(!p) { CloseHandle(channel); return nullptr; }
     p->handle=channel;
+    p->logon=logon;
+    p->game=process.value;
+    process.value=nullptr;
     p->session=session;
     return p;
 }
@@ -75,6 +79,7 @@ extern "C" void* rx_channel_open(DWORD game) {
 extern "C" void rx_channel_close(void* ctx) {
     auto p=static_cast<Pipe*>(ctx);
     CloseHandle(p->handle);
+    CloseHandle(p->game);
     HeapFree(GetProcessHeap(),0,p);
 }
 
@@ -82,6 +87,8 @@ extern "C" void rx_channel_close(void* ctx) {
 // flush, and at most one fixed-size request per connected client.
 extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,const BYTE* revision) {
     auto p=static_cast<Pipe*>(ctx);
+    // An exited game revokes approval even if discovery still reports its PID.
+    if(GetProcessId(p->game)!=game || WaitForSingleObject(p->game,0)!=WAIT_TIMEOUT) return 129;
     if(!p->connected) {
         if(ConnectNamedPipe(p->handle,nullptr)) return 0;
         DWORD error=GetLastError();
@@ -101,7 +108,7 @@ extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,cons
        (message[0]==128 || message[0]==129 || (message[0]>=130 && message[0]<=134) ||
         (message[0]>=144 && message[0]<=149)) &&
        !memcmp(message+1,&game,4) && !memcmp(message+5,revision,32) &&
-       sameClient(p->handle,p->session,expected)) action=message[0];
+       sameClient(p,expected) && WaitForSingleObject(p->game,0)==WAIT_TIMEOUT) action=message[0];
     p->answered=true;
     if(!WriteFile(p->handle,&action,1,&used,nullptr) || used!=1){reset(p);return 0;}
     return action;

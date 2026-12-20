@@ -1,3 +1,11 @@
+# Handover · W01 in progress
+
+W01 partial on main. Shared game logon SID for configured WFP and staged redirect filters, desktop logon check and original game handle for revocation. CheckPlan passed for 27 of 448 skills.
+
+At d1882e7 acceptance register 50652281060 passed. W01 hosted results pending. W06 rollback and readiness failures and SEC-2 remain open.
+
+Inspect gh run list --commit (git rev-parse HEAD) for Windows service, driver, desktop, assurance and register. Keep W01 open for signed policy to driver integration, registration checks and per-flow record transfer. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+
 # Handover · G03 verified
 
 G03 verified for configured Windows and managed Android. Transport 50649482833, Android 50649482697 and register 50649482756 passed at c593232. Windows 50649620483 and register 50649620484 passed at 367a297. Desktop 50649620615 failed W06 twice. Source assurance 50649482803 and 50649620537 failed SEC-2. 57 engineering tasks and 8 external gates remain.

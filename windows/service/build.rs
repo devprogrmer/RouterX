@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=native/logon.hpp");
     println!("cargo:rerun-if-changed=native/wfp.cpp");
     println!("cargo:rerun-if-changed=native/control.cpp");
     cc::Build::new()

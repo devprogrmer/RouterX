@@ -7,39 +7,35 @@
 #include <initguid.h>
 #include <fwpmu.h>
 #include <aclapi.h>
+#include "logon.hpp"
 
 // Resolve the observed game process again at filter installation. Both the
-// WFP application ID and its primary user SID must match the sender.
+// WFP application ID and the specific logon must match the sender.
 static DWORD gameUser(DWORD pid, const FWP_BYTE_BLOB* expected, FWP_BYTE_BLOB* sd) {
-    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE, FALSE, pid);
     if (!process) return GetLastError();
     wchar_t image[32768];
     DWORD len = ARRAYSIZE(image);
     DWORD result = ERROR_ACCESS_DENIED;
     FWP_BYTE_BLOB* observed = nullptr;
-    HANDLE token = nullptr;
+    GameLogon logon{};
     if (QueryFullProcessImageNameW(process, 0, image, &len) &&
         FwpmGetAppIdFromFileName0(image, &observed) == ERROR_SUCCESS &&
         observed->size == expected->size &&
         memcmp(observed->data, expected->data, expected->size) == 0 &&
-        OpenProcessToken(process, TOKEN_QUERY, &token)) {
-        alignas(TOKEN_USER) BYTE storage[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE]{};
-        DWORD used = 0;
-        if (GetTokenInformation(token, TokenUser, storage, sizeof(storage), &used)) {
-            EXPLICIT_ACCESSW ace{};
-            ace.grfAccessMode = GRANT_ACCESS;
-            ace.grfAccessPermissions = FWP_ACTRL_MATCH_FILTER;
-            BuildTrusteeWithSidW(&ace.Trustee, reinterpret_cast<TOKEN_USER*>(storage)->User.Sid);
-            ULONG size = 0;
-            PSECURITY_DESCRIPTOR descriptor = nullptr;
-            result = BuildSecurityDescriptorW(nullptr, nullptr, 1, &ace, 0, nullptr,
-                                              nullptr, &size, &descriptor);
-            if (!result) {
-                sd->size = size;
-                sd->data = static_cast<BYTE*>(descriptor);
-            }
+        logon.read(process) && WaitForSingleObject(process,0)==WAIT_TIMEOUT) {
+        EXPLICIT_ACCESSW ace{};
+        ace.grfAccessMode = GRANT_ACCESS;
+        ace.grfAccessPermissions = FWP_ACTRL_MATCH_FILTER;
+        BuildTrusteeWithSidW(&ace.Trustee, logon.sid);
+        ULONG size = 0;
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        result = BuildSecurityDescriptorW(nullptr, nullptr, 1, &ace, 0, nullptr,
+                                          nullptr, &size, &descriptor);
+        if (!result) {
+            sd->size = size;
+            sd->data = static_cast<BYTE*>(descriptor);
         }
-        CloseHandle(token);
     }
     if (observed) FwpmFreeMemory0(reinterpret_cast<void**>(&observed));
     CloseHandle(process);

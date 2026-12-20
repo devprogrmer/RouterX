@@ -275,3 +275,4 @@ G02 partial at 3d55a01. Desktop 50643196724 job 156267834712 passed installed UD
 G02 verified. Windows 50645474364, Desktop 50645474338 and register 50645474330 passed at 9abcb28. Android 50645767472 and register 50645767550 passed at 4bdd069. Source assurance 50645474308 and 50645767359 failed SEC-2. 58 engineering tasks and 8 external gates remain.
 
 G03 verified for configured Windows and managed Android. Transport 50649482833, Android 50649482697 and register 50649482756 passed at c593232. Windows 50649620483 and register 50649620484 passed at 367a297. Desktop 50649620615 failed W06 twice. Source assurance 50649482803 and 50649620537 failed SEC-2. 57 engineering tasks and 8 external gates remain.
+- W01 in progress. Qualify the exact game logon in native service and staged filters while retaining configured operation.

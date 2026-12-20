@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W01",
   "branch": "main",
-  "current": "Signed catalogs reserve update and bulk hosts per build. Hosted origins verified direct transfers during gameplay and after disconnect, including the excluded app, IPv4 DNS changes on Android and both IP families on Windows.",
-  "next_action": "Review W01 service and signed driver integration within M2, preserving configured mode. Track W06 rollback and renderer readiness separately. Rediscover skills before starting.",
-  "last_test": "G03 verified for configured Windows and managed Android. Transport 50649482833, Android 50649482697 and register 50649482756 passed at c593232. Windows 50649620483 and register 50649620484 passed at 367a297. Desktop 50649620615 failed W06 twice. Source assurance 50649482803 and 50649620537 failed SEC-2.",
+  "current": "W01 partial on main. Shared game logon SID for configured WFP and staged redirect filters, desktop logon check and original game handle for revocation. CheckPlan passed for 27 of 448 skills.",
+  "next_action": "Inspect gh run list --commit (git rev-parse HEAD) for Windows service, driver, desktop, assurance and register. Keep W01 open for signed policy to driver integration, registration checks and per-flow record transfer.",
+  "last_test": "At d1882e7 acceptance register 50652281060 passed. W01 hosted results pending. W06 rollback and readiness failures and SEC-2 remain open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
