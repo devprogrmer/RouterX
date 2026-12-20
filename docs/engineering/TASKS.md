@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-[Live register](REMAINING_WORK.md) governs the remaining 61 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
+[Live register](REMAINING_WORK.md) governs the remaining 59 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.
 
@@ -243,3 +243,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 - G01 · G01 Android installed APK and signed assignment binding plus Windows discovery export implemented. No new hosted result yet. CheckPlan passed for 44 of 455 skills. Check hosted Transport, Android emulator identity negatives and managed renewal. Implement Windows installed game consumer and hosted checks. 59 engineering tasks and 8 external gates remain.
 - G01 · G01 Windows user-mode installed-game lookup for signed images, App Paths registration and explicit folders. CheckPlan passed for 45 of 455 skills including Rust FFI. 3feb22d register 50559209223 and Transport 50559209283 Go stage passed. Android 50559209186 running. Source assurance 50559209213 failed. Check Windows build, negative tests and registration fixture. Reconcile Android emulator and final Transport evidence. 59 engineering tasks and 8 external gates remain.
 - G01 · G01 native installed discovery and signed catalog consumption passed hosted fixtures. The ten priority games remain unapproved. No production identities added. 3feb22d Android 50559209186, Transport 50559209283, WireGuard 50559209289 and register 50559209223 passed. 6ee130c Windows 50559617330, Desktop 50559617283 and register 50559617241 passed. SEC-2 persists in 50559617322. Continue fixture-based catalog work without waiting for commercial metadata. Integrate Windows inventory with desktop selection and qualify refresh and revocation. Split APK sets still need a signed artifact-set contract. 59 engineering tasks and 8 external gates remain.
+
+- G01 Windows desktop selection and signed catalog withdrawal passed hosted fixtures. The ten priority titles still lack approved builds. No commercial enrollment or release. Check the latest acceptance register and rediscover G01 skills. Continue fixture work on signed Android split APK sets with per-artifact matching and withdrawal, preserving standalone support. Windows discovery currently uses App Paths. Verify commercial builds and publishers privately before adding any identities. See docs/WINDOWS.md, docs/PLATFORM.md and docs/ANDROID.md. 59 engineering tasks and 8 external gates remain.
