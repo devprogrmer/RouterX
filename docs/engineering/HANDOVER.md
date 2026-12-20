@@ -1,10 +1,10 @@
 # Handover · W02 in progress
 
-W02 62f8253 grouped transaction, bounded UDP peers and TCP idle handling pushed. Extended CheckPlan passed for the same 45 skills before adding cross-user qualification.
+W02 471cf14 driver 50664362585 failed after LocalService reached all four listeners before admission. During protected access its probe returned 5 before the named pipe check. Record per-socket errors and inspect actual delivery before asserting the probe result.
 
-62f8253 driver 50663607830 and register 50663607910 passed. Assurance 50663607899 failed SEC-2. Benchmark 50663607768 repeat pending.
+62f8253 Windows 50663607833 passed all 13 tests and installed dual-family TCP and UDP refusal. Benchmark and SEC-2 remain open.
 
-Check installed service and desktop results, then test actual loopback gate and pipe access by a separate disposable LocalService process on hosted Windows. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Verify driver rerun, investigate the precise OS result and preserve denial and cleanup checks. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

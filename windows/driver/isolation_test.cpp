@@ -31,11 +31,12 @@ struct Peer {
     SOCKADDR* address() { return reinterpret_cast<SOCKADDR*>(&storage); }
 };
 
-bool probe(UINT16 port,bool denied) {
+DWORD probe(UINT16 port,bool denied) {
+    DWORD first=0;
     for (int i=0;i<4;i++) {
         Peer peer(families[i],port);
         SOCKET s=socket(families[i],types[i],0);
-        if (s==INVALID_SOCKET) return false;
+        if (s==INVALID_SOCKET) return WSAGetLastError();
         int result=types[i]==SOCK_STREAM ?
             connect(s,peer.address(),peer.size) :
             sendto(s,"g",1,0,peer.address(),peer.size);
@@ -43,10 +44,11 @@ bool probe(UINT16 port,bool denied) {
         closesocket(s);
         if (denied ? error!=WSAEACCES : error!=0) {
             printf("Unexpected loopback result for socket %d: %d\n",i,error);
-            return false;
+            // Report the attempted socket even when SCM owns stdout.
+            if (!first) first=(i+1)*100000+error;
         }
     }
-    return true;
+    return first;
 }
 
 void WINAPI control(DWORD) {}
@@ -66,8 +68,9 @@ void WINAPI runProbe(DWORD argc,LPWSTR* argv) {
         const int port=_wtoi(argv[1]);
         const bool deny=!wcscmp(argv[2],L"deny");
         failure=ERROR_ACCESS_DENIED;
-        if (port>=1024 && port<=65535 && probe(static_cast<UINT16>(port),deny)) {
-            failure=ERROR_SUCCESS;
+        if (port>=1024 && port<=65535)
+            failure=probe(static_cast<UINT16>(port),deny);
+        if (!failure) {
             if (deny) {
                 HANDLE channel=CreateFileW(name,0x00100083,0,nullptr,OPEN_EXISTING,
                                            SECURITY_SQOS_PRESENT|SECURITY_IDENTIFICATION,nullptr);
@@ -81,11 +84,12 @@ void WINAPI runProbe(DWORD argc,LPWSTR* argv) {
         }
     }
     status.dwCurrentState=SERVICE_STOPPED;
-    status.dwWin32ExitCode=failure;
+    status.dwWin32ExitCode=failure?ERROR_SERVICE_SPECIFIC_ERROR:ERROR_SUCCESS;
+    status.dwServiceSpecificExitCode=failure;
     SetServiceStatus(handle,&status);
 }
 
-void otherLogon(SC_HANDLE service,UINT16 port,bool deny) {
+bool otherLogon(SC_HANDLE service,UINT16 port,bool deny) {
     std::wstring arg=std::to_wstring(port);
     LPCWSTR args[]={arg.c_str(),deny?L"deny":L"allow"};
     assert(StartServiceW(service,2,args));
@@ -93,14 +97,15 @@ void otherLogon(SC_HANDLE service,UINT16 port,bool deny) {
         SERVICE_STATUS status{};
         assert(QueryServiceStatus(service,&status));
         if (status.dwCurrentState==SERVICE_STOPPED) {
-            printf("LocalService %s test returned %lu\n",deny?"denial":"access",status.dwWin32ExitCode);
+            printf("LocalService %s test returned %lu, detail %lu (socket index plus one times 100000 + error)\n",
+                   deny?"denial":"access",status.dwWin32ExitCode,status.dwServiceSpecificExitCode);
             fflush(stdout);
-            assert(status.dwWin32ExitCode==ERROR_SUCCESS);
-            return;
+            return status.dwWin32ExitCode==ERROR_SUCCESS;
         }
         Sleep(50);
     }
     assert(false && "LocalService did not finish");
+    return false;
 }
 
 void collect(SOCKET* listeners,bool expected) {
@@ -109,6 +114,8 @@ void collect(SOCKET* listeners,bool expected) {
         FD_SET(listeners[i],&read);
         timeval timeout{expected?3L:0L,expected?0L:100000L};
         int count=select(0,&read,nullptr,nullptr,&timeout);
+        printf("socket %d expected %d delivered %d\n",i,expected,count);
+        fflush(stdout);
         assert(count==(expected?1:0));
         if (!expected) continue;
         if (types[i]==SOCK_STREAM) {
@@ -152,7 +159,7 @@ int wmain(int argc,WCHAR** argv) {
         }
         if (types[i]==SOCK_STREAM) assert(!listen(s,4));
     }
-    otherLogon(service,port,false);
+    assert(otherLogon(service,port,false));
     collect(listeners,true);
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
@@ -161,15 +168,16 @@ int wmain(int argc,WCHAR** argv) {
     assert(channel);
     HANDLE engine{};
     assert(!rx_open(path,port,pid,&engine));
-    assert(probe(port,false));
+    assert(!probe(port,false));
     collect(listeners,true);
-    otherLogon(service,port,true);
+    bool denied=otherLogon(service,port,true);
     collect(listeners,false);
-    assert(probe(port,false));
+    assert(denied);
+    assert(!probe(port,false));
     collect(listeners,true);
     rx_close(engine);
     rx_channel_close(channel);
-    otherLogon(service,port,false);
+    assert(otherLogon(service,port,false));
     collect(listeners,true);
     for (auto s:listeners) closesocket(s);
     CloseServiceHandle(service);

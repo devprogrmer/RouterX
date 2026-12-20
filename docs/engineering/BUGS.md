@@ -90,3 +90,4 @@ No test evidence at initialization. Release blocked pending implementation and q
 - W06 · Desktop 50659145657 at c1e1ec2 passed three rollback cycles, startup at 10065 ms and installed controls. No installer or renderer changes. The earlier intermittent failures remain open.
 - Benchmark · ea6331b job 156325148202 run 50661512535 exceeded the paired 64-byte p50 budget for economy (721 ns vs 711 ns limit) and shared (711 ns vs 710 ns limit). No change to framing or thresholds. Repeat once on the same SHA and retain both results.
 - Benchmark · Repeat 156326436199 passed both at 641 ns with unchanged budgets. Retain the original outlier for variance analysis.
+W02 471cf14 driver 50664362585 failed after LocalService reached all four listeners before admission. During protected access its probe returned 5 before the named pipe check. Record per-socket errors and inspect actual delivery before asserting the probe result.
