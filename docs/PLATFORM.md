@@ -115,14 +115,31 @@ The database preserves the current signed catalog across service restarts. A con
 
 Use the verified native routerx-control executable on the protected signing host. Provide the raw 32-byte Ed25519 catalog seed on a private input stream. Use a separate public key pin. Never transfer this signing seed to the deployment target, repository or operator browser.
 
-The request is compact canonical JSON with ordered fields Version, Expires, Rules and, for successors only, PreviousSHA256. Version is a positive integer and Expires is a future Unix timestamp in seconds. Each rule has Game, Region, Application, Category, Transport, Target and an optional Pair in that order. Application is the 64-character lowercase digest of the approved application identity. Target is an approved literal address with port. The only supported categories are gameplay, matchmaking, authentication and voice. Use udp, tcp, tls, redundant or adaptive. Only adaptive may include a policy pair. A signed empty array explicitly withdraws all rules for future admissions.
+The request is compact canonical JSON. Use Version, Expires and Rules, followed by optional Titles, Markets and Direct in that order. For successors, put PreviousSHA256 last. Version is a positive integer and Expires is a future Unix timestamp in seconds. Each rule has Game, Region, Application, Category, Transport, Target and an optional Pair in that order. Application is the 64-character lowercase digest of the approved application identity. Target is an approved literal address with port. The only relay categories are gameplay, matchmaking, authentication and voice. Use udp, tcp, tls, redundant or adaptive. Only adaptive may include a policy pair. A signed empty Rules array explicitly withdraws all rules for future admissions. Omit Direct when withdrawing all rules.
 
 ```sh
 routerx-control catalog "$INITIAL_REQUEST" "$CATALOG_PIN" "$INITIAL_OUTPUT" --initial < "$PROTECTED_CATALOG_SEED"
 routerx-control catalog "$NEXT_REQUEST" "$CATALOG_PIN" "$NEXT_OUTPUT" "$CURRENT_SIGNED" < "$PROTECTED_CATALOG_SEED"
 ```
 
-Only bootstrap uses --initial. For a successor supply the full previous signed file and its lowercase SHA-256 digest in PreviousSHA256. The signer checks the prior signature and advances exactly one revision, even if the previous catalog has expired. The signing request carries the history digest. The distributed binary remains compatible with the original catalog schema. A receiving platform checks its pinned authority and increasing revision independently. Stage each output at a fresh protected path and record the approved revision and digest outside the platform database.
+Only bootstrap uses --initial. For a successor supply the full previous signed file and its lowercase SHA-256 digest in PreviousSHA256. The signer checks the prior signature and advances exactly one revision, even if the previous catalog has expired. The signing request carries the history digest. A receiving platform checks its pinned authority and increasing revision independently. Stage each output at a fresh protected path and record the approved revision and digest outside the platform database.
+
+### Keeping downloads direct
+
+Record reviewed update servers and bulk content hosts in the optional `Direct` array. Use up to 4,096 entries with these fields in order.
+
+| Field | Value |
+|---|---|
+| Application | Lowercase digest of a build with a gameplay rule |
+| Category | `update` for update checks or `bulk` for download infrastructure |
+| Host | One literal IPv4 or IPv6 unicast address without a port, prefix or zone |
+
+Each build and host pair must be unique. Signing and admission reject overlap with any relay target for that build, even on another port, protocol or region. Direct entries never create grants or client routes. Review these exclusions offline with the build evidence. The admin preview counts relay rules only.
+
+List all reviewed addresses for a rotating download service and carry the list into each successor. DNS changes cannot expand the signed game routes. If a download service starts sharing a game address, withdraw the conflicting game rule and review the build before enabling it again. The policy cannot distinguish payloads multiplexed over the same approved socket.
+
+Deploy readers that support Direct before signing a catalog that uses it. Older strict readers reject the additional field. Omitting it preserves the previous encoding.
+
 ### Administrator review
 
 Review changes sends the signed file to the authenticated preview endpoint. It returns counts, expiry and revisions without targets or application digests. A changed target counts as one rule removed and one added. The preview does not grant access. Cancel discards the retained bytes. Publishing resubmits those same bytes with If-Match set to the quoted current revision shown during review. A concurrent change invalidates that review. The platform repeats signature and role checks in the update transaction.

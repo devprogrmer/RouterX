@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "G03",
+  "active_task": "W01",
   "branch": "main",
-  "current": "Signed catalog changes select gameplay, authentication, matchmaking and voice within supported client capabilities. Windows supports three concurrent companions. Android supports one UDP companion per gameplay session.",
-  "next_action": "G03 update and bulk traffic classification and direct handling for unrelated apps and unsupported destinations. Review roadmap and rediscover skills before starting.",
-  "last_test": "G02 verified. Windows 50645474364, Desktop 50645474338 and register 50645474330 passed at 9abcb28. Android 50645767472 and register 50645767550 passed at 4bdd069. Source assurance 50645474308 and 50645767359 failed SEC-2.",
+  "current": "Signed catalogs reserve update and bulk hosts per build. Hosted origins verified direct transfers during gameplay and after disconnect, including the excluded app, IPv4 DNS changes on Android and both IP families on Windows.",
+  "next_action": "Review W01 service and signed driver integration within M2, preserving configured mode. Track W06 rollback and renderer readiness separately. Rediscover skills before starting.",
+  "last_test": "G03 verified for configured Windows and managed Android. Transport 50649482833, Android 50649482697 and register 50649482756 passed at c593232. Windows 50649620483 and register 50649620484 passed at 367a297. Desktop 50649620615 failed W06 twice. Source assurance 50649482803 and 50649620537 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -15,6 +15,6 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-20",
-  "engineering_remaining": 58,
+  "engineering_remaining": 57,
   "external_remaining": 8
 }

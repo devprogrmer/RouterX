@@ -1,4 +1,16 @@
-# Handover · G02 verified
+# Handover · G03 verified
+
+G03 verified for configured Windows and managed Android. Transport 50649482833, Android 50649482697 and register 50649482756 passed at c593232. Windows 50649620483 and register 50649620484 passed at 367a297. Desktop 50649620615 failed W06 twice. Source assurance 50649482803 and 50649620537 failed SEC-2. 57 engineering tasks and 8 external gates remain.
+
+Existing catalogs may omit Direct. Upgrade strict readers before adding it. Review rotating hosts with each build. A shared approved socket cannot distinguish multiplexed payloads. Android still drops unsupported ports on a captured IP. Keep download hosts separate. No custom game request feature added. DNS rotation used a controlled IPv4 server, not a system resolver change. Physical ISP, production signing and transparent driver qualification remain separate. Android reported a Gradle 8.11.1 advisory.
+
+W06 · At 367a297 Desktop 50649620615 job 156287985764 restored the prior service but retained the candidate desktop during rollback cycle three. Unchanged retry 156292240283 passed all rollback cycles and upgrade, then stopped at the 20-second readiness deadline in loading with a responding native window and one WebView2 child. Neither attempt reached installed controls. Keep both digest checks and the startup deadline. No installer or desktop code changed.
+
+Review W01 service and signed driver integration within M2, preserving configured mode. Track W06 rollback and renderer readiness separately. Rediscover skills before starting.
+
+G03 CheckPlan and structural Verify passed for 44 of 455 skills. The sanitized receipt records the selected names. Applied game detection, Go validation, Windows networking, Rust concurrency, Android intent security and leak prevention to the catalog and hosted fixtures. The Android acceptance revision precedes the gate revision by only two Windows example files. Tests and implementation ran together on hosted runners without a separate red build. Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Inspected the migration sources directly. Preserve local governance, skills and lab edits.
+
+## Earlier G02 verification
 
 G02 verified. Windows 50645474364, Desktop 50645474338 and register 50645474330 passed at 9abcb28. Android 50645767472 and register 50645767550 passed at 4bdd069. Source assurance 50645474308 and 50645767359 failed SEC-2. 58 engineering tasks and 8 external gates remain.
 

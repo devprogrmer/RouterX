@@ -17,7 +17,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
-| [Gaming-only policy](#g) | 9–10 · M2/M4 | 2 | 0 | 0 | 2 |
+| [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
@@ -30,9 +30,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **52** | **6** | **8** | **66** |
+| **Total** | | **51** | **6** | **8** | **65** |
 
-**Engineering requires 58 packages. Production requires those 58 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 57 packages. Production requires those 57 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -140,7 +140,7 @@ Directive §§15–17, 19 · 9–10 · M2/M4 · M1A-03, M5-26/27, M4-16 · L W A
 |---|---|---|
 | G01 | P | Build the supported international game library, signed discovery and release process. Validate per-title versions, regions, launcher and helper identities, publisher changes and false positives. |
 | G02 | V | Deliver fresh catalog selections to both clients with automatic endpoint and protocol matching for gameplay, authentication, matchmaking and voice. Test updates, rollback and obsolete signatures. |
-| G03 | P | Distinguish update and bulk-download flows from active game traffic. Prove direct handling for unrelated apps and unsupported destinations across DNS changes, IPv4, IPv6 and disconnect. Require controlled approval if custom requests ship. |
+| G03 | V | Distinguish update and bulk-download flows from active game traffic. Prove direct handling for unrelated apps and unsupported destinations across DNS changes, IPv4, IPv6 and disconnect. Require controlled approval if custom requests ship. |
 
 <a id="w"></a>
 
@@ -490,3 +490,9 @@ G02 | 2026-12-20 | partial | 9abcb2881eeed8bcac74b983e9cddc6a74d5adc1 | desktop 
 X01 | 2026-12-20 | failure | 9abcb2881eeed8bcac74b983e9cddc6a74d5adc1 | assurance | 50645474308 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 X01 | 2026-12-20 | failure | 4bdd06907e3184d2de281518e34ec855addfc820 | assurance | 50645767359 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
 G02 | 2026-12-20 | success | 4bdd06907e3184d2de281518e34ec855addfc820 | android | 50645767472 | android/qualification.py | Job 156275887161 passed signed gameplay plus authentication, matchmaking and voice in successive UDP pairs, stale reservation, altered catalog and replay rejection, renewal and withdrawal. Windows 50645474364 and Desktop 50645474338 passed concurrent companions, protocol matching, fresh consent and revocation. Transport 50630345056 and 50634051572 covered automatic selection and projection. Register 50645767550 passed.
+X01 | 2026-12-20 | failure | c59323210700a20df567d0c702b0f06c16d9ef32 | assurance | 50649482803 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+X01 | 2026-12-20 | failure | 367a297c1a4bd9a82a32e6639c63998fe6be60d5 | assurance | 50649620537 | .github/workflows/assurance.yml | Desktop chrono, glib and proc-macro-error remain open under SEC-2.
+G03 | 2026-12-20 | partial | 367a297c1a4bd9a82a32e6639c63998fe6be60d5 | windows | 50649620483 | windows/service/examples/ports/direct.rs | Job 156287985308 passed direct UDP updates and 64 KiB TCP transfer peer equality for both game and excluded image over IPv4 and IPv6 loopback during four active flows and after withdrawal. Each family returned 40 gameplay echoes. Register 50649620484 passed.
+W06 | 2026-12-20 | failure | 367a297c1a4bd9a82a32e6639c63998fe6be60d5 | desktop | 50649620615 | desktop/qualify.ps1 | Job 156287985764 retained the candidate desktop in rollback cycle three. Retry 156292240283 passed rollback but missed the loading deadline before installed controls.
+G03 | 2026-12-20 | partial | c59323210700a20df567d0c702b0f06c16d9ef32 | transport | 50649482833 | control/internal/catalog/sign_test.go | Job 156287560467 passed catalog race tests including signed update and bulk host exclusions, grant denial, duplicate hosts and cross-region target conflicts.
+G03 | 2026-12-20 | success | c59323210700a20df567d0c702b0f06c16d9ef32 | android | 50649482697 | android/qualification.py | Job 156287559852 verified direct UDP updates and two 64 KiB downloads across rotating IPv4 DNS answers from the excluded app, active game and disconnected game. Transport 50649482833 validated signed exclusions. Windows 50649620483 verified direct socket peers over IPv4 and IPv6 during play and after teardown. No custom requests added.

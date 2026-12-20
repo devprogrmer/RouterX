@@ -8,6 +8,10 @@ The hosted package job installs the same NSIS binary that is uploaded for engine
 
 The service job tests the installed client path against a second executable with the same filename, a stale route revision and legacy controls 128 and 129. The last two must leave actual permission and listener state unchanged. SCM delivery status by itself cannot establish authorization. Both jobs use a single runner logon. Separate limited accounts and concurrent interactive sessions require additional coverage.
 
+## Direct updates and downloads
+
+In configured mode only the approved game's local listener carries game traffic. Keep update checks and bulk transfers on their ordinary destination sockets. Review [direct hosts](PLATFORM.md#keeping-downloads-direct) before provisioning. The hosted service fixture compares each client's source socket with the origin's observed peer for both the approved and excluded image, during four live UDP flows and again after teardown. It uses IPv4 and IPv6 loopback. Transparent driver operation requires separate qualification.
+
 ## From discovery to forwarding
 
 1. SCM starts RouterXService. Every scan checks an Ed25519 image hint against the provisioned authority. The signed body contains the domain routerx/windows-image/1 with trailing NUL, big-endian expiry, SHA-256 digest and UTF-8 absolute image path. The service caches a verified process by image policy, PID and creation time.
