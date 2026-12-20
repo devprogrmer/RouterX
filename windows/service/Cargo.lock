@@ -407,6 +407,7 @@ dependencies = [
  "rustls",
  "sysinfo",
  "tokio",
+ "tokio-rustls",
  "windows-service",
 ]
 

@@ -3,6 +3,7 @@
 use crate::wfp::Gate;
 use std::os::windows::io::OwnedHandle;
 mod redirect;
+mod booking;
 use routerx_core::fec::Traffic;
 use ring::{
     digest::{SHA256, digest},
@@ -30,6 +31,7 @@ use tokio::{
 
 #[derive(PartialEq, Eq)]
 struct Route {
+    booking:Option<booking::Offer>,
     driver:Option<[u8;32]>,
     scope:Option<([u8;32],String)>,
     traffic:Traffic,
@@ -120,6 +122,9 @@ fn lease_requires_the_original_route_and_a_complete_live_pair(){
 
 fn load(root: &Path) -> Option<Route> {
     let cert=crate::device::active(root)?;
+    if root.join("booking.signed").try_exists().ok()? {
+        return booking::candidate(root,cert);
+    }
     signed_route(root,cert)
 }
 
@@ -267,6 +272,7 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic,cer
         fallback.is_some() || mode==Kind::Tls,required)?;
     let (consent,selection)=binding.approval;
     Some(Route {
+        booking:None,
         driver,
         scope:binding.scope,
         traffic,
@@ -694,12 +700,19 @@ fn run(dir: PathBuf, route: Route, game:(u32,OwnedHandle), stop: oneshot::Receiv
         rt.block_on(async {
             if *power.borrow() || now()>=route.expires {return}
             let (drained,pending)=tokio::sync::watch::channel(());
+            let mut seat=None;
             tokio::select! {
             biased;
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||*expires.borrow())=>{},
-            _=forward(&dir,&route,game,pending,profile)=>{}
+            _=booking::authorized(&dir,&route,&mut seat,forward(&dir,&route,game,pending,profile))=>{}
+            }
+            // Drop listeners before waiting on a bounded best-effort release.
+            if let (Some(offer),Some(seat))=(&route.booking,seat){
+                let _=fs::remove_file(dir.join("state/endpoint"));
+                let _=fs::remove_file(dir.join("state/metrics"));
+                offer.release(&dir,seat).await;
             }
             // Listener and gate have dropped. Give all closing associations
             // one shared deadline before the current-thread runtime exits.

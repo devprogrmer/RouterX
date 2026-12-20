@@ -1,5 +1,36 @@
 import {test, expect} from '@playwright/test'
 
+test('a seat needs explicit game consent and denied access never reconnects automatically',async({page})=>{
+ await page.setViewportSize({width:750,height:580})
+ await page.addInitScript(()=>{
+   const active='b'.repeat(64)
+   let count=0
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args?:{enable:boolean; game:string})=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return {status:'available',stamp:'24',active,booking:count?'denied':'offer'}
+     if(cmd==='installed_games')return {expires:Math.floor(Date.now()/1000)+90,games:[{game:'arena',version:'1.0',regions:'eu',id:active}]}
+     if(cmd==='boost' && args?.enable && args.game===active){
+       document.documentElement.dataset.bookings=String(++count)
+       return true
+     }
+     throw Error('unexpected command')
+   }}})
+ })
+ await page.goto('/')
+ await expect(page.getByRole('button',{name:'رزرو و اتصال'})).toBeDisabled()
+ await page.getByRole('button',{name:'arena 1.0 eu'}).click()
+ await expect(page.locator('html')).not.toHaveAttribute('data-bookings',/.+/)
+ await expect(page.getByRole('button',{name:'رزرو و اتصال'})).toBeEnabled()
+ expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBe(true)
+ await page.screenshot({path:'screenshots/booking-fa.png',fullPage:true})
+ await page.getByText('English',{exact:true}).click()
+ await page.getByRole('button',{name:'Book and boost'}).click()
+ await expect(page.getByText(/Access denied/)).toBeVisible()
+ await expect(page.locator('html')).toHaveAttribute('data-bookings','1')
+ await expect(page.getByRole('button',{name:'Disconnect'})).toHaveCount(0)
+ await page.screenshot({path:'screenshots/booking-denied-en.png',fullPage:true})
+})
+
 test('only the current signed build can be boosted, refresh and withdrawal clear selection',async({page})=>{
  await page.clock.install()
  await page.setViewportSize({width:750,height:580})

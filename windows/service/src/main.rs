@@ -154,7 +154,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let report = root.join("state").join("discovery");
     // A hard process exit bypasses Drop. Clear all volatile state before
     // SCM reports Running. Never restore a previously requested route.
-    for name in ["discovery","target","route","metrics","endpoint","comparison"] {
+    for name in ["discovery","target","route","metrics","endpoint","comparison","booking"] {
         let path=root.join("state").join(name);
         for attempt in 0..=10 {
             match fs::remove_file(&path) {
@@ -201,6 +201,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             session.store(UNBOUND, Ordering::Release);
             channel=None;
             let _=fs::remove_file(&target);
+            let _=fs::remove_file(root.join("state/booking"));
             if let Some((binding,game))=approval{
                 channel=channel::Channel::open(root,binding,game);
                 if let Some(pipe) = &channel {
@@ -246,6 +247,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     drop(channel);
     let _=fs::remove_file(target);
     drop(endpoint);
+    let _=fs::remove_file(root.join("state/booking"));
     let _=fs::remove_file(route);
     let _ = fs::remove_file(report);
     status(ServiceState::Stopped, ServiceControlAccept::empty())?;

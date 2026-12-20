@@ -14,9 +14,9 @@ fn main(){
    std::fs::write(&file,stale).unwrap();
  }
  let profile=mode.parse::<u8>().unwrap_or_default();
- let game=if matches!(mode.as_str(),"redirect"|"device-revoke") {Some(control_client::selected(&original).unwrap().unwrap())}else{None};
+ let game=if matches!(mode.as_str(),"redirect"|"managed") {Some(control_client::selected(&original).unwrap().unwrap())}else{None};
  let result=control_client::request(&root,mode!="off",profile,game.as_deref());
  if mode=="stale"{std::fs::write(&file,original).unwrap()}
- assert_eq!(result,Some(matches!(mode.as_str(),"on"|"off"|"redirect"|"device-revoke") || (1..=5).contains(&profile) || (16..=21).contains(&profile)));
+ assert_eq!(result,Some(matches!(mode.as_str(),"on"|"off"|"redirect"|"managed") || (1..=5).contains(&profile) || (16..=21).contains(&profile)));
  println!("verified desktop request {mode}");
 }

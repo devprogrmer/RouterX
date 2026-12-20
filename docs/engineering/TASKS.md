@@ -323,3 +323,5 @@ W03 skill evidence at 72148ee · CheckPlan and structural Verify passed for 57 o
 W03 · W03 in progress. Implement signed Windows seat booking, live platform entitlement, in-memory grant renewal and bounded release through Boost. Verify PostgreSQL and mTLS decisions, service grant boundaries, installed consent and localized desktop states on GitHub Actions.
 
 W03 · W03 platform candidate adds signed Windows offers, authenticated account and seat checks, and transactionally renews relay proof and lease. The human action is Boost on a registered device. Check Transport on main, then integrate the Windows worker, bilingual app and installed qualification.
+
+W03 · W03 Windows candidate connects Book and boost to CNG mTLS and signed offers for configured UDP or TCP gameplay. The worker checks live grants, renews in memory and requests release after dropping forwarding. Check hosted installed UI, release and renewal across first grant expiry, denial before expiry and register reconciliation. No hardware TPM or physical logon testing.

@@ -6,7 +6,7 @@ import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
 import SessionReports, {observe, type History} from './SessionReports'
 import PathMap from './PathMap'
-import GameLibrary, {useLibrary, type Catalog} from './GameLibrary'
+import GameLibrary, {BookingStatus, useLibrary, type Catalog} from './GameLibrary'
 import './theme.css'
 
 const strings = {
@@ -191,7 +191,7 @@ function App(){
    setBusy(false);send(true);failed(false)
    try{
      const game=!canStop&&catalog?library.choice:null
-     if(!await invoke<boolean>('boost',{enable:!canStop,profile,compare,game})){
+     if(!await invoke<boolean>('boost',{enable:!canStop,profile:catalog?.booking?0:profile,compare:!catalog?.booking&&compare,game})){
        failed(true)
        if(game)library.refresh()
        await refresh()
@@ -221,18 +221,19 @@ function App(){
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
        <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):t[status]}</h2>
        <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):t.hints[status]}</p></div>
-       {actionable&&!canStop&&<label className="profile">
+       {catalog?.booking&&!stale&&status!=='unknown'&&<BookingStatus catalog={catalog} fa={fa}/>}
+       {actionable&&!canStop&&!catalog?.booking&&<label className="profile">
          {fa?'حالت چندمسیری و سقف ترافیک اضافی برای بازیابی بسته‌ها':'Multipath mode and maximum extra repair traffic'}
          <select value={profile} disabled={sending} onChange={event=>setProfile(Number(event.target.value))}>
            {profiles.map((label,id)=><option key={id} value={id}>{label}</option>)}
          </select>
        </label>}
-       {actionable&&!canStop&&profile!==1&&<label className="flex items-center gap-2 text-sm">
+       {actionable&&!canStop&&!catalog?.booking&&profile!==1&&<label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={compare} disabled={sending} onChange={event=>setCompare(event.target.checked)}/>
         {fa?'مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)':'Compare with direct for this game if supported'}
        </label>}
        <div className="routeActions">
-         {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:t.start}</button>}
+         {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:catalog?.booking?(fa?'رزرو و اتصال':'Book and boost'):t.start}</button>}
          {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
        </div>
        {error&&<p role="alert">{t.denied}</p>}

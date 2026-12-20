@@ -17,7 +17,7 @@ use std::{
 #[serde(untagged)]
 pub enum Report {
     Plain(Discovery),
-    Managed { status: Discovery, stamp: String, active: Option<String> },
+    Managed { status: Discovery, stamp: String, active: Option<String>, booking: Option<&'static str> },
 }
 
 // Metadata is a cheap refresh hint only. Admission never trusts it.
@@ -38,7 +38,23 @@ pub fn report(status: Discovery) -> Report {
         File::open(root.join("state/target")).ok()?.take(69).read_to_end(&mut bytes).ok()?;
         control_client::selected(&bytes)?
     })();
-    Report::Managed {status,stamp,active}
+    // Expose only fixed UI states, never the signed offer or lease reference.
+    let booking = if active.is_some() && root.join("booking.signed").is_file() {
+        let mut value=String::new();
+        if let Ok(file)=File::open(root.join("state/booking")) {
+            let _=file.take(32).read_to_string(&mut value);
+        }
+        Some(match (&status,value.as_str()) {
+            (Discovery::Available,"denied")=>"denied",
+            (Discovery::Available,"expired")=>"expired",
+            (Discovery::Available,"unavailable")=>"unavailable",
+            (Discovery::Available,_)=>"offer",
+            (_,"renewed")=>"renewed",
+            (_,"booked")=>"booked",
+            _=>"checking",
+        })
+    }else{None};
+    Report::Managed {status,stamp,active,booking}
 }
 
 #[derive(Serialize)]

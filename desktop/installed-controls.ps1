@@ -84,15 +84,17 @@ function Assert-RouteRecovery {
     Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
 }
 
-foreach ($case in 'recover','disconnect','withdrawal') {
+foreach ($case in 'recover','disconnect','withdrawal','booking') {
     $marker=if ($case -eq 'recover') {'active-before-crash'} else {'echoed'}
-    if ($case -eq 'withdrawal') {
-        $marker='managed-echo'
+    if ($case -in 'withdrawal','booking') {
+        $marker=if ($case -eq 'booking') {'booked-echo'} else {'managed-echo'}
         $key='Software\Microsoft\Windows\CurrentVersion\App Paths\fixture.exe'
         if (Test-Path "HKCU:\$key") {throw 'Fixture registration already exists'}
         $registration=[Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($key)
         $registration.SetValue('',"$dir\fixture.exe")
         $registration.Dispose()
+    }
+    if ($case -eq 'withdrawal') {
         & "$dir\fixture.exe" $dir helper
         $rows=@(& "$dir\routerx-service.exe" --desktop-games)
         if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 8 ') {throw 'Helper became selectable'}
@@ -130,13 +132,27 @@ foreach ($case in 'recover','disconnect','withdrawal') {
             Invoke-DesktopButton 'Refresh games'
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame -AfterRefresh
         }
-        Invoke-DesktopButton 'Boost game'
-        for ($i=0; $i -lt 40; $i++) {
+        if ($case -eq 'booking') {
+            # Wait for the booking snapshot before touching the replacement build.
+            $book = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::NameProperty,'Book and boost')
+            for ($i=0; $i -lt 48; $i++) {
+                if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$book)) {break}
+                Start-Sleep -Milliseconds 250
+            }
+            if ($i -eq 48 -or (Test-Path "$dir\state\endpoint")) {throw 'Expected a booking offer before consent'}
+            Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            Invoke-DesktopButton 'Book and boost'
+        } else {
+            Invoke-DesktopButton 'Boost game'
+        }
+        $limit=if ($case -eq 'booking') {80} else {40}
+        for ($i=0; $i -lt $limit; $i++) {
             if (Test-Path "$dir\state\$marker") {break}
             if ($game.HasExited) {throw 'Game stopped before echo'}
             Start-Sleep -Milliseconds 250
         }
-        if ($i -eq 40 -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
+        if ($i -eq $limit -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
         if ($case -eq 'recover') {Assert-RouteRecovery}
         elseif ($case -eq 'withdrawal') {
             Set-Content "$dir\library.version" '10' -Encoding ascii
@@ -189,7 +205,7 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         }
         if ($j -eq 30) {throw 'Previous game still detected'}
     } finally {
-        if ($case -eq 'withdrawal') {Remove-Item -LiteralPath "HKCU:\$key"}
+        if ($case -in 'withdrawal','booking') {Remove-Item -LiteralPath "HKCU:\$key"}
         if (!$game.HasExited) {Stop-Process -InputObject $game -Force}
         Get-Content "$env:RUNNER_TEMP\game.err"
     }

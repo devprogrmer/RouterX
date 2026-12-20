@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W03",
   "branch": "main",
-  "current": "W03 platform candidate adds signed Windows offers, authenticated account and seat checks, and transactionally renews relay proof and lease. The human action is Boost on a registered device.",
-  "next_action": "Check Transport on main, then integrate the Windows worker, bilingual app and installed qualification.",
-  "last_test": "CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. SQL parser unavailable. Reviewed the additive booking table and existing lease and catalog schema directly. Hosted run pending.",
+  "current": "W03 Windows candidate connects Book and boost to CNG mTLS and signed offers for configured UDP or TCP gameplay. The worker checks live grants, renews in memory and requests release after dropping forwarding.",
+  "next_action": "Check hosted installed UI, release and renewal across first grant expiry, denial before expiry and register reconciliation. No hardware TPM or physical logon testing.",
+  "last_test": "Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register 50693856509 failed contract checks. Added booking endpoint and table to IMPLEMENTATION.md. SEC-2 open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

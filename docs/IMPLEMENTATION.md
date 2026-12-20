@@ -42,6 +42,7 @@ GET /v1/mobile-profile
 POST /v1/mobile-profile
 DELETE /v1/mobile-profile
 GET /v1/relay-grant
+POST /v1/windows-booking
 POST /v1/link-report
 POST /v1/admin-catalog
 POST /v1/admin-catalog-preview
@@ -62,7 +63,7 @@ The action set is register recover login lease device admission logout me submit
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
 | Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_fabric_heads rx_fabric_reservations |
-| Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_grant_delivery rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
+| Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_grant_delivery rx_windows_bookings rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
 
 The [ISP API](PROTOCOL.md) supports enable, disable, erase, sample and advice. Disable and erase withdraw consent and delete votes together. Reading advice and submitting a matched window require an enrolled device with a live signed gameplay delivery. Advice never grants a route.
 

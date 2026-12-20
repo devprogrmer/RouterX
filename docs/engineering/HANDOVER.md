@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 platform candidate adds signed Windows offers, authenticated account and seat checks, and transactionally renews relay proof and lease. The human action is Boost on a registered device. CheckPlan 81 of 448. New TestWindowsBooking covers mTLS and PostgreSQL. SQL parser unavailable. Reviewed the additive booking table and existing lease and catalog schema directly. Hosted run pending. Check Transport on main, then integrate the Windows worker, bilingual app and installed qualification.
+W03 Windows candidate connects Book and boost to CNG mTLS and signed offers for configured UDP or TCP gameplay. The worker checks live grants, renews in memory and requests release after dropping forwarding. Platform 5769ec3 Transport 50693856582 progressed past Go tests. Register 50693856509 failed contract checks. Added booking endpoint and table to IMPLEMENTATION.md. SEC-2 open. Check hosted installed UI, release and renewal across first grant expiry, denial before expiry and register reconciliation. No hardware TPM or physical logon testing.
 
 Preserve local governance, skills, Windows operator documentation and lab edits. Offline Graphify lacks tree_sitter_sql for 001.sql and 002.sql after retry. Inspect migrations directly until parser support is approved. 57 engineering tasks and 8 external gates remain.
 
