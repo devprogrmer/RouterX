@@ -10,7 +10,8 @@ pub fn is_probe(port: u16) -> bool {
 
 pub fn choose() -> u16 {
     for base in BLOCKS {
-        let sockets: std::io::Result<Vec<_>> = (base..base+6)
+        // Six gameplay ports followed by three companion triples.
+        let sockets: std::io::Result<Vec<_>> = (base..base+15)
             .map(|port| {
                 Ok((
                     TcpListener::bind(("127.0.0.1",port))?,

@@ -1,6 +1,7 @@
 //! Opt-in local endpoint for titles supporting a configured server address.
 //! No route table changes and no arbitrary remote destination on the socket.
 use crate::wfp::Gate;
+use routerx_core::fec::Traffic;
 use ring::{
     digest::{SHA256, digest},
     signature::{ED25519, UnparsedPublicKey},
@@ -27,6 +28,9 @@ use tokio::{
 
 #[derive(PartialEq, Eq)]
 struct Route {
+    scope:Option<([u8;32],String)>,
+    traffic:Traffic,
+    companions:Vec<Route>,
     preferred:Option<usize>,
     revision:[u8;32],
     consent:[u8;32],
@@ -116,12 +120,40 @@ fn load(root: &Path) -> Option<Route> {
     if choices.try_exists().ok()? {
         // Fixed operator priority. Never fall through to a legacy route when
         // the catalog is missing, withdrawn or has no eligible choice.
-        return (0..4).find_map(|slot|candidate(root,&choices.join(slot.to_string()),true));
+        return (0..4).find_map(|slot|bundle_routes(root,&choices.join(slot.to_string())));
     }
-    candidate(root,root,false)
+    candidate(root,root,None,Traffic::Gameplay)
 }
 
-fn candidate(root:&Path, bundle:&Path, automatic:bool)->Option<Route>{
+fn bundle_routes(root:&Path,dir:&Path)->Option<Route>{
+    let mut primary=candidate(root,dir,Some("gameplay"),Traffic::Gameplay)?;
+    let mut consent=ring::digest::Context::new(&SHA256);
+    consent.update(b"routerx/windows-group/1");
+    consent.update(&primary.consent);
+    for (name,traffic) in [
+        ("authentication",Traffic::Authentication),
+        ("matchmaking",Traffic::Matchmaking),
+        ("voice",Traffic::Voice),
+    ] {
+        let path=dir.join(name);
+        if !path.try_exists().ok()? {continue}
+        let other=candidate(root,&path,Some(name),traffic)?;
+        if other.scope!=primary.scope || other.selection!=primary.selection || other.identity!=primary.identity
+            || std::iter::once(&primary).chain(&primary.companions).any(|r|
+                r.listener.port()==other.listener.port() || r.game==other.game)
+        {return None}
+        consent.update(name.as_bytes());
+        consent.update(&other.consent);
+        primary.expires=primary.expires.min(other.expires);
+        primary.companions.push(other);
+    }
+    if !primary.companions.is_empty(){
+        primary.consent=consent.finish().as_ref().try_into().ok()?;
+    }
+    Some(primary)
+}
+
+fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->Option<Route>{
     use crate::inventory::read;
     let raw = read(&bundle.join("route.signed"),1023).ok()?;
     let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
@@ -210,8 +242,12 @@ fn candidate(root:&Path, bundle:&Path, automatic:bool)->Option<Route>{
     let revision=digest(&SHA256,body).as_ref().try_into().ok()?;
     let expires=renewed_until(bundle,&key,&revision,expires,&grant,fallback.as_ref().map(|(_,g)|g))?;
     if expires<=now() || expires>identity.expires{return None}
-    let (consent,selection)=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some(),automatic)?;
+    let binding=crate::inventory::binding(root,&identity,revision,game,mode,fallback.is_some(),required)?;
+    let (consent,selection)=binding.approval;
     Some(Route {
+        scope:binding.scope,
+        traffic,
+        companions:Vec::new(),
         consent,
         selection,
         probe_floor,
@@ -278,8 +314,34 @@ fn on_release(
 }
 
 use routerx_core::fec::Optimization;
-async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,(profile,compare):(Optimization,bool)) -> Result<()> {
-    if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile).await}
+struct Group<'a> {
+    primary:&'a Route,
+    ready:tokio::sync::Barrier,
+}
+
+// Keep all non-Send WFP handles on the worker thread. Dropping this
+// future closes every listener, including on a sibling setup failure.
+async fn forward(dir:&Path,primary:&Route,pid:u32,pending:tokio::sync::watch::Receiver<()>,profile:(Optimization,bool))->Result<()>{
+    let group=Group{primary,ready:tokio::sync::Barrier::new(1+primary.companions.len())};
+    let companion=|index:usize| {
+        let group=&group;
+        let pending=pending.clone();
+        async move {
+            if let Some(route)=primary.companions.get(index){
+                pump(dir,route,pid,pending,(profile.0,false),group).await?;
+                return Err("companion stopped".into());
+            }
+            Ok::<(),Box<dyn std::error::Error + Send + Sync>>(())
+        }
+    };
+    tokio::try_join!(pump(dir,primary,pid,pending.clone(),profile,&group),
+        companion(0),companion(1),companion(2))?;
+    Ok(())
+}
+
+async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Receiver<()>,(profile,compare):(Optimization,bool),group:&Group<'_>) -> Result<()> {
+    if let Some(backup)=route.backup{return adaptive(dir,route,backup,pid,profile,group).await}
+    let primary=route.traffic==Traffic::Gameplay;
     let client = dir.join("client");
     let udp=route.mode==Kind::Udp;
     // Keep the QUIC association alive across lobby pauses. The relay consumes
@@ -313,14 +375,10 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
         })
     });
     let _gate = Gate::open(dir, route.listener.port(),pid)?;
-    if load(dir).as_ref() != Some(route) {
-        return Err("profile changed".into());
-    }
     let mut monitor=Monitor::default();
     let mut timer=tokio::time::interval(Duration::from_secs(2));
     timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     timer.tick().await;
-    monitor.publish(dir,[initial,None]);
     let addr = route.listener;
     let report = dir.join("state/endpoint");
     // All tasks are scoped to this gate, signed policy and user approval.
@@ -343,7 +401,12 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
     let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
     let comparison=dir.join("state/comparison");
     let mut published:Option<std::time::Instant>=None;
-    fs::write(&report, "ready")?;
+    group.ready.wait().await;
+    if load(dir).as_ref()!=Some(group.primary){return Err("profile changed".into())}
+    if primary {
+        monitor.publish(dir,[initial,None]);
+        fs::write(&report, "ready")?;
+    }
     loop {
         let (source,tcp,rx) = tokio::select! {
             item=async {socket.as_ref().unwrap().recv_from(&mut buf).await}, if udp => {
@@ -407,7 +470,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                     if conn.close_reason().is_some(){return Err("relay closed".into())}
                     routerx_core::continuity::reading(conn)
                 }else{readings.values().find_map(|value| *value)};
-                monitor.publish(dir,[current,None]);
+                if primary {monitor.publish(dir,[current,None]);}
                 continue
             }
         };
@@ -594,7 +657,7 @@ fn run(dir: PathBuf, route: Route, pid:u32, stop: oneshot::Receiver<()>, mut pow
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||*expires.borrow())=>{},
-            _=pump(&dir,&route,pid,pending,profile)=>{}
+            _=forward(&dir,&route,pid,pending,profile)=>{}
             }
             // Listener and gate have dropped. Give all closing associations
             // one shared deadline before the current-thread runtime exits.
@@ -615,14 +678,16 @@ impl Drop for Session {
         }
     }
 }
-async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optimization)->Result<()>{
+async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optimization,group:&Group<'_>)->Result<()>{
  use routerx_core::{continuity::Adaptive,fec::LIMIT};
- let mut client=Adaptive::regional([route.remote,backup],&route.tls_name,&dir.join("client"),routerx_core::fec::Traffic::Gameplay,profile,route.regions)?;
+ let primary=route.traffic==Traffic::Gameplay;
+ let mut client=Adaptive::regional([route.remote,backup],&route.tls_name,&dir.join("client"),route.traffic,profile,route.regions)?;
  client.initial_preference(route.preferred);
  while client.online()==0{client.next_event().await?;}
  let _gate=Gate::open(dir,route.listener.port(),pid)?;
- if load(dir).as_ref()!=Some(route){return Err("profile changed".into())}
  let socket=UdpSocket::bind(route.listener).await?;
+ group.ready.wait().await;
+ if load(dir).as_ref()!=Some(group.primary){return Err("profile changed".into())}
  let report=dir.join("state/endpoint");
  let mut status=None;
  let mut monitor=Monitor::default();
@@ -632,7 +697,7 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optim
  let mut source=None;
  loop{
  let online=client.online();
- if status!=Some(online){
+ if primary && status!=Some(online){
  fs::write(&report,["recovering","single","dual"][online])?;
  status=Some(online);
  }
@@ -643,7 +708,7 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optim
  source=Some(peer);
  client.send(&buf[..n])?;
  }
- _=timer.tick()=>monitor.publish(dir,client.readings()),
+ _=timer.tick(), if primary=>monitor.publish(dir,client.readings()),
  replies=client.next_event()=>{
  let data=replies?;
  if let Some(peer)=source{for payload in data{socket.send_to(&payload,peer).await?;}}

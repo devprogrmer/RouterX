@@ -154,6 +154,12 @@ fn selection(stamp:&[u8;32],image:&[u8;32])->[u8;32]{
 // Service-side checks use only protected policy bytes. Never consult the
 // caller's registry or open a user-provided path under the service token.
 pub type Approval=([u8;32],Option<[u8;32]>);
+
+#[derive(PartialEq,Eq)]
+pub struct Binding {
+    pub approval: Approval,
+    pub scope: Option<([u8;32],String)>,
+}
 use routerx_core::grant::Kind;
 use std::net::SocketAddr;
 
@@ -163,7 +169,7 @@ struct Routes {
 }
 
 impl Routes {
-    fn category(&self,build:&Build<'_>,image:&[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<&str> {
+    fn category(&self,build:&Build<'_>,image:&[u8;32],game:SocketAddr,mode:Kind,fallback:bool)->Option<(&str,&str)> {
         let protocol=match mode{Kind::Udp=>"udp",Kind::Tcp=>"tcp",Kind::Adaptive=>"adaptive",_=>return None};
         let mut primary=None;
         let mut alternatives=HashSet::new();
@@ -178,7 +184,7 @@ impl Routes {
             if transport=="tls"{alternatives.insert(scope);}
         }
         let scope=primary?;
-        (!fallback || alternatives.contains(&scope)).then_some(scope.1)
+        (!fallback || alternatives.contains(&scope)).then_some(scope)
     }
 }
 
@@ -218,23 +224,24 @@ pub fn refresh(root:&Path){
     }
 }
 
-pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Kind,fallback:bool,automatic:bool)->Option<Approval>{
-    if automatic || root.join("routes.signed").try_exists().ok()? || root.join("catalog.floor").try_exists().ok()?{
+pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Kind,fallback:bool,required:Option<&str>)->Option<Binding>{
+    if required.is_some() || root.join("routes.signed").try_exists().ok()? || root.join("catalog.floor").try_exists().ok()?{
         let library=Library::load(root).ok()?;
         let current=routes(root,&library)?;
         let (_,images)=library.images()?;
         let name=profile.path.file_name()?.to_str()?.to_ascii_lowercase();
         let build=images.get(name.as_str())?.get(&profile.expected)?;
-        let category=current.category(build,&profile.expected,game,mode,fallback)?;
-        if automatic && category!="gameplay"{return None}
-        return approved(&library,profile,selection(&route,&current.stamp));
+        let (region,category)=current.category(build,&profile.expected,game,mode,fallback)?;
+        if required.is_some_and(|expected|category!=expected){return None}
+        let approval=approved(&library,profile,selection(&route,&current.stamp))?;
+        return Some(Binding{approval,scope:Some((current.stamp,region.to_owned()))});
     }
     if ["library.pub","library.version","library.signed"].iter()
         .all(|name|matches!(root.join(name).try_exists(),Ok(false))){
-        return Some((route,None));
+        return Some(Binding{approval:(route,None),scope:None});
     }
     let library=Library::load(root).ok()?;
-    approved(&library,profile,route)
+    Some(Binding{approval:approved(&library,profile,route)?,scope:None})
 }
 
 fn approved(library:&Library,profile:&Profile,route:[u8;32])->Option<Approval>{
@@ -306,7 +313,7 @@ mod tests {
             fs::write(root.join("library.signed"),raw).unwrap();
             fs::write(root.join("routes.signed"),rules).unwrap();
         };
-        let check=|port,mode,fallback|binding(&root,&profile,[4;32],SocketAddr::from(([192,0,2,1],port)),mode,fallback,false);
+        let check=|port,mode,fallback|binding(&root,&profile,[4;32],SocketAddr::from(([192,0,2,1],port)),mode,fallback,None).map(|b|b.approval);
         let row=|c:&str,p:&str,n:u16|format!("arena eu {app} {c} {p} 192.0.2.1:{n}\n");
         let rows=row("gameplay","udp",1000)+&row("matchmaking","adaptive",1001)
             +&row("voice","udp",1002)+&row("authentication","tcp",1003)+&row("authentication","tls",1003);
@@ -354,7 +361,7 @@ mod tests {
         fs::write(root.join("authority.pub"),key.public_key().as_ref()).unwrap();
         fs::create_dir(root.join("client")).unwrap();
         fs::write(root.join("client/leaf.der"),b"fixture").unwrap();
-        for (slot,port,kind) in [(0,1000,"udp"),(1,1003,"tcp")] {
+        let provision=|slot:&str,port:u16,kind:&str,listener:u16| {
             let dir=root.join(format!("choices/{slot}"));
             fs::create_dir_all(dir.join("client")).unwrap();
             let mut proof=digest(&SHA256,b"fixture").as_ref().to_vec();
@@ -362,10 +369,12 @@ mod tests {
             let proof=sign(proof);
             let mut body=digest(&SHA256,&image).as_ref().to_vec();
             body.extend_from_slice(digest(&SHA256,&proof).as_ref());
-            body.extend_from_slice(format!("routerx/windows-endpoint/1 4500 192.0.2.2:443 relay.test 192.0.2.1:{port} {until}").as_bytes());
+            body.extend_from_slice(format!("routerx/windows-endpoint/1 {listener} 192.0.2.2:443 relay.test 192.0.2.1:{port} {until}").as_bytes());
             fs::write(dir.join("client/game.grant"),proof).unwrap();
             fs::write(dir.join("route.signed"),sign(body)).unwrap();
-        }
+        };
+        provision("0",1000,"udp",4500);
+        provision("1",1003,"tcp",4500);
         let choose=||crate::bridge::approval(&root);
         assert!(choose().is_none());
         let udp=row("gameplay","udp",1000);
@@ -391,6 +400,30 @@ mod tests {
         assert!(choose().is_none());
         install(14,"");
         assert!(choose().is_none());
+        let rows=udp+&row("authentication","tcp",1003)+&row("matchmaking","udp",1001)+&row("voice","udp",1002);
+        install(15,&rows);
+        let alone=choose().unwrap();
+        provision("0/authentication",1003,"tcp",4501);
+        let paired=choose().unwrap();
+        assert_ne!(alone.0,paired.0);
+        assert_eq!(alone.1,paired.1);
+        provision("0/matchmaking",1002,"udp",4502);
+        assert!(choose().is_none(),"voice cannot fill matchmaking");
+        provision("0/matchmaking",1001,"udp",4501);
+        assert!(choose().is_none(),"shared listener port");
+        provision("0/matchmaking",1001,"udp",4502);
+        provision("0/voice",1002,"udp",4503);
+        let complete=choose().unwrap();
+        assert_ne!(paired.0,complete.0);
+        provision("0/voice",1002,"udp",4504);
+        assert_ne!(choose().unwrap().0,complete.0);
+        fs::copy(root.join("choices/0/client/game.grant"),root.join("choices/0/voice/client/game.grant")).unwrap();
+        assert!(choose().is_none(),"swapped companion grant");
+        provision("0/voice",1002,"udp",4503);
+        install(16,&rows);
+        assert_ne!(choose().unwrap().0,complete.0);
+        install(17,&row("gameplay","udp",1000));
+        assert!(choose().is_none(),"stale companion routes");
         fs::remove_dir_all(&root).unwrap();
     }
 

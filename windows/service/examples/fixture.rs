@@ -126,6 +126,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let base=ports::choose();
     let host=if v6 {"[::1]"}else{"127.0.0.1"};
     let game=format!("{host}:{}",base+2);
+    let companions=[("authentication",base+6),("matchmaking",base+9),("voice",base+12)];
     if withdrawal {
         use std::fmt::Write as _;
         let hex=|bytes:&[u8]|{
@@ -147,6 +148,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let target=if revision==9{game.clone()}else{format!("{host}:{}",base+1)};
             let mut body=format!("routerx/windows-routes/1 {revision} {until} {stamp}\n");
             if revision<11{writeln!(body,"fixture eu {app} gameplay udp {target}").unwrap();}
+            if revision==10 {
+                for (name,port) in companions {
+                    writeln!(body,"fixture eu {app} {name} udp {host}:{port}").unwrap();
+                }
+            }
             let rules=signed(body);
             fs::write(dir.join(format!("{name}.signed")),library).unwrap();
             fs::write(dir.join(match revision{9=>"routes.signed",10=>"next.routes",_=>"retired.routes"}),rules).unwrap();
@@ -375,6 +381,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 }
             });
             let active=if withdrawal {dir.join("choices/0")}else{dir.to_owned()};
+            let mut responders=Vec::new();
             let successor=if withdrawal {
                 let next=dir.join("choices/1");
                 fs::create_dir_all(next.join("client")).unwrap();
@@ -390,6 +397,33 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 body.extend_from_slice(format!("{header} {listener} {backup} relay.routerx.test {target} {until}").as_bytes());
                 body.extend_from_slice(signer.sign(&body).as_ref());
                 fs::write(next.join("client/game.grant"),token).unwrap();
+                for (name,port) in companions {
+                    let bundle=next.join(name);
+                    fs::create_dir_all(bundle.join("client")).unwrap();
+                    let target=format!("{host}:{port}");
+                    let remote=format!("{host}:{}",port+1);
+                    let mut token=digest(&SHA256,&cert).as_ref().to_vec();
+                    token.extend_from_slice(format!("routerx/game/1 udp {target} {until}").as_bytes());
+                    token.extend_from_slice(signer.sign(&token).as_ref());
+                    let policy=Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap();
+                    let mut route=digest(&SHA256,image).as_ref().to_vec();
+                    route.extend_from_slice(digest(&SHA256,&token).as_ref());
+                    route.extend_from_slice(format!("{header} {} {remote} relay.routerx.test {target} {until}",port+2).as_bytes());
+                    route.extend_from_slice(signer.sign(&route).as_ref());
+                    fs::write(bundle.join("client/game.grant"),token).unwrap();
+                    fs::write(bundle.join("route.signed"),route).unwrap();
+                    let server=tunnel::server(remote.parse().unwrap(),&dir.join("server"),&policy).unwrap();
+                    let shared=tunnel::shared(&policy).await.unwrap();
+                    let origin=UdpSocket::bind(target).await.unwrap();
+                    let root=dir.to_owned();
+                    responders.push((origin,tokio::spawn(async move {
+                        let incoming=server.accept().await.unwrap();
+                        assert!(root.join("state/switch-request").exists(),"early companion dial");
+                        let result=tunnel::serve(incoming,Arc::new(policy),shared,root.join("unused")).await;
+                        server.wait_idle().await;
+                        result
+                    })));
+                }
                 fs::write(next.join("route.signed"),body).unwrap();
                 let relay=tunnel::server(backup.parse().unwrap(),&dir.join("server"),&policy).unwrap();
                 let shared=tunnel::shared(&policy).await.unwrap();
@@ -628,8 +662,26 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     let n=source.recv(&mut buffer).await.unwrap();
                     assert_eq!(&buffer[..n],b"replacement");
                     assert_eq!(attempts.load(Ordering::Relaxed),1);
-                    fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
+                    for ((name,port),(origin,worker)) in companions.into_iter().zip(&responders) {
+                        assert!(!worker.is_finished());
+                        let socket=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                        socket.connect(("127.0.0.1",port+2)).await.unwrap();
+                        socket.send(name.as_bytes()).await.unwrap();
+                        let (n,peer)=origin.recv_from(&mut buffer).await.unwrap();
+                        assert_eq!(&buffer[..n],name.as_bytes());
+                        let reply=format!("{name}-confirmed");
+                        origin.send_to(reply.as_bytes(),peer).await.unwrap();
+                        let n=socket.recv(&mut buffer).await.unwrap();
+                        assert_eq!(&buffer[..n],reply.as_bytes());
+                        println!("Signed {name} forwarding confirmed");
+                    }
+                    // Withdraw just one required grant with all signed routes intact.
+                    fs::remove_file(dir.join("choices/1/voice/client/game.grant")).unwrap();
                     while ready.exists(){sleep(Duration::from_millis(100)).await;}
+                    for (_,port) in companions {
+                        let _released=UdpSocket::bind(("127.0.0.1",port+2)).await.unwrap();
+                    }
+                    fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
                     task.abort();
                     println!("Signed gameplay switch waited for fresh consent and echoed via revision 10");
                 }else{
