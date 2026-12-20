@@ -483,6 +483,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     }
                     if round==0{
                         direct::udp(dir, &destination).await;
+                        if !via {
+                            direct::downloads(dir,destination.local_addr().unwrap(),true).await;
+                            assert!(ready.exists());
+                        }
                         sockets[4].send(b"excess").await.unwrap();
                         assert!(timeout(Duration::from_millis(400),destination.recv_from(&mut buffer)).await.is_err());
                     }
@@ -702,6 +706,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 sleep(Duration::from_millis(100)).await
             }
             assert!(!metrics.exists());
+            if parallel && !via && mode=="udp" {
+                direct::downloads(dir,game.parse().unwrap(),false).await;
+                assert!(!ready.exists());
+            }
             if compare || disconnect{
                 assert!(!dir.join("state/comparison").exists());
                 fs::remove_file(dir.join("probe.signed")).unwrap();
