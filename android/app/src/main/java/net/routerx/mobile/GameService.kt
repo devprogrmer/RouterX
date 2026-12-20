@@ -45,16 +45,16 @@ object Signed {
         return runCatching { refresh(context.gameHome().absolutePath, activeTag) }.getOrDefault(-1)
     }
 
-    fun installed(context: Context): String? = runCatching {
+    fun installed(context: Context, cachedOnly: Boolean = false): String? = runCatching {
         if (!Enrollment.available()) return null
         val text = profile(context.gameHome().absolutePath) ?: return null
         val parts = text.split(' ')
-        text.takeIf { parts.size == 7 && matches(context, parts[1], parts[2]) }
+        text.takeIf { parts.size == 7 && matches(context, parts[1], parts[2], cachedOnly) }
     }.getOrNull()
 
     // PackageManager controls the installed path. Recheck the UID, live
     // signer and update metadata on every use, including session renewal.
-    private fun matches(context: Context, name: String, signer: String): Boolean = runCatching {
+    private fun matches(context: Context, name: String, signer: String, cachedOnly: Boolean = false): Boolean = runCatching {
         if (name == context.packageName) return false
         val pm = context.packageManager
         val pkg = pm.getPackageInfo(name, PackageManager.GET_SIGNING_CERTIFICATES)
@@ -66,7 +66,7 @@ object Signed {
         if (hash != pins[0]) return false
         if (pins.size == 1) return true
         if (pins.size != 3 || pins[1] != pkg.longVersionCode.toString() || pins[2].length != 64) return false
-        ApkSet.matches(pkg, pins[2]) { pm.getPackageInfo(name, 0) }
+        ApkSet.matches(pkg, pins[2], cachedOnly) { pm.getPackageInfo(name, 0) }
     }.getOrDefault(false)
 
     fun choices(context: Context): List<GameChoice>? = runCatching {
@@ -169,7 +169,7 @@ class GameService : VpnService() {
 
     // JNI calls this after socket protection and QUIC authentication.
     fun openTun(): Int = runCatching {
-        if (stopping.get() || !active.get() || approved != Signed.installed(this) || prepare(this) != null) return -1
+        if (stopping.get() || !active.get() || approved != Signed.installed(this, cachedOnly = true) || prepare(this) != null) return -1
         val fields = approved.split(' ')
         val hosts = fields[3].split(',').map { it.substringBeforeLast(':').removeSurrounding("[","]") }.distinct()
         val builder = Builder().setSession("RouterX").setBlocking(false)
@@ -196,7 +196,7 @@ class GameService : VpnService() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now >= lastCheck + 2000L) {
             lastCheck = now
-            val current = Signed.installed(this) ?: return false
+            val current = Signed.installed(this, cachedOnly = true) ?: return false
             if (reservation != Signed.reference()) return false
             if (approved != current) {
                 if (reservation == null || current.substringBeforeLast(' ') != approved.substringBeforeLast(' ')) return false

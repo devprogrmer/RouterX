@@ -11,7 +11,7 @@ dual=sys.argv[3:]==['dual']
 transit=sys.argv[3:]==['transit']
 second=target=='192.0.2.2'
 slots=range(2,4) if second else range(2 if dual else 4)
-required=5 if dual else 9
+required=7 if dual else 9  # Two extra closes per destination on split replacement.
 compare=not (dual or transit) and target=='192.0.2.1'
 if compare:
     required+=1

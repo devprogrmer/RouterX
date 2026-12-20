@@ -108,3 +108,6 @@ SHA-256 of these lines. Duplicate digests are invalid. Allow at most 128 splits
 and 16 GiB total. Filenames and device paths do not enter the signed selector.
 Publish each supported combination with matching regional rules. Dynamic
 delivery of another split changes the identity at the next package check.
+Tunnel setup and ongoing JNI checks require the previously measured snapshot.
+A cache miss stops admission or forwarding. Recheck the installed build and
+choose Boost again after restoring an approved set.

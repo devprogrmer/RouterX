@@ -227,13 +227,15 @@ def config_split(lang, signer):
         raise RuntimeError('Split signer differs from probe')
     return split
 
-def install_set(splits):
-    adb('shell','am','force-stop',app)
+def install_set(splits, *, restart=True):
+    if restart:
+        adb('shell','am','force-stop',app)
     adb('install-multiple','-r',base_apk,*splits)
     paths = adb('shell','pm','path',probe).splitlines()
     if len(paths)!=1+len(splits) or not all(p.startswith('package:') for p in paths):
         raise RuntimeError('Unexpected installed split count')
-    start(app,'.MainActivity')
+    if restart:
+        start(app,'.MainActivity')
 
 base_apk = pathlib.Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
 
@@ -313,6 +315,25 @@ def verify():
     if 'device.spki' not in files or {'key.der','key.pem'}.intersection(files):
         raise RuntimeError('Keystore handoff incomplete')
     print('Confirmed authenticated QUIC without a private key file',flush=True)
+    if dual:
+        # Keep the assignment, app process, base, publisher and version intact.
+        # Swap one split and require the running client to release both paths.
+        pid = adb('shell','pidof',app)
+        if not pid or local not in adb('shell','ip',family,'addr','show'):
+            raise RuntimeError('No live managed client before split replacement')
+        install_set(splits[1:], restart=False)
+        wait_closed()
+        wait_released(4)
+        screen('No valid profile for an installed game.',[app])
+        screen('Release seat',[app])
+        install_set(splits[:2], restart=False)
+        screen('Check again',[app],True)
+        screen(probe,[app])
+        if adb('shell','pidof',app)!=pid or local in adb('shell','ip',family,'addr','show'):
+            raise RuntimeError('Client restarted or resumed without consent')
+        screen('Boost game',[app],True)
+        screen('Waiting for game traffic',[app])
+        print('Live split replacement closed four slots. Exact set restored in same client, explicit reconnect passed',flush=True)
     # The relay idle timeout is 30 s. No application packet should be
     # synthesized to keep the protected QUIC connections available.
     time.sleep(35)
@@ -386,7 +407,7 @@ def verify():
     screen('English',[app],True)
     screen('Disconnect',[app],True)
     wait_closed()
-    wait_released(4)
+    wait_released(8 if dual else 4)
     if not v6 and not dual and not personal:
         same_endpoint(False)
         start(app,'.MainActivity')
@@ -401,7 +422,7 @@ def verify():
     screen('Done',[app],True)
     screen('Disconnect',[app],True)
     wait_closed()
-    wait_released(6 if dual else 5)
+    wait_released(10 if dual else 5)
     print("Data saver reserved one authenticated connection per destination without game traffic",flush=True)
     screen('Boost game',[app],True)
     screen('Waiting for game traffic',[app])
@@ -416,7 +437,7 @@ def verify():
     else:
         adb('shell','run-as',app,'mv','files/mobile.signed','files/withdrawn')
     wait_closed()
-    wait_released(10 if dual else 9)
+    wait_released(14 if dual else 9)
     screen('No valid profile for an installed game.',[app])
     if dual:
         screen('No game session is assigned to this device.',[app])

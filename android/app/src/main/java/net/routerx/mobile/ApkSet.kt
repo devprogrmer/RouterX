@@ -63,9 +63,12 @@ internal object ApkSet {
         return MessageDigest.getInstance("SHA-256").digest(body.toByteArray()).toHexString()
     }
 
-    fun matches(pkg: PackageInfo, expected: String, current: () -> PackageInfo): Boolean {
+    fun matches(pkg: PackageInfo, expected: String, cachedOnly: Boolean, current: () -> PackageInfo): Boolean {
         val before = snapshot(pkg) ?: return false
         val pin = measured.get(before) ?: run {
+            // JNI admission and periodic checks must never hash a replacement
+            // install on the forwarding thread. A fresh start can measure it.
+            if (cachedOnly) return false
             val buffer = ByteArray(65536)
             val hashes = before.parts.map { measure(it, buffer) ?: return false }
             identity(hashes.first(), hashes.drop(1)) ?: return false
