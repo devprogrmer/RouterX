@@ -1,6 +1,6 @@
-# Handover · W02 in progress on main
+# Handover · W06 rollback before W02 on main
 
-W02 user-mode owner exit coverage passed. Desktop 50666140261 at 2e7dd3e timed out, then W06 rollback retained the candidate desktop on cycle one in job 156351604479 and cycle three in job 156354692981. Neither retry reached installed controls. 3b9a92a driver 50670254729 and register 50670254734 passed. LocalService denied while active, consent pipe reopened and TCP, UDP and late replies delivered on IPv4 and IPv6 after process exit without explicit close. Resolve W06 rollback before rechecking installed reselection and forwarding. W02 requires signed kernel interception and simultaneous interactive logons. SEC-2 and earlier benchmark failures remain open.
+W06 preserve and verify the prior desktop before NSIS rollback. Test rejection of a wrong prior digest and temporary copy cleanup. CheckPlan passed for 43 of 455 skills. 2e7dd3e Desktop 50666140261 retained the candidate on cycles one and three in separate jobs. W02 owner exit passed 50670254729 at 3b9a92a. Check three rollback cycles, upgrade, repair and installed reselection and forwarding before resuming W02.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 

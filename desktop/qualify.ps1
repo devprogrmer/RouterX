@@ -49,6 +49,14 @@ try {
 } catch {
     if ($_.Exception.Message -ne 'Installer digest mismatch') {throw}
 }
+$badPrior=$old.Clone()
+$badPrior.AppHash='0'*64
+try {
+    ./upgrade.ps1 -Current $badPrior -Candidate $new
+    throw 'Untrusted rollback image accepted'
+} catch {
+    if ($_.Exception.Message -ne 'Installed image digest mismatch (desktop)') {throw}
+}
 $attempt=0
 foreach ($component in 'desktop','desktop','service') {
     $attempt++
@@ -65,10 +73,12 @@ foreach ($component in 'desktop','desktop','service') {
         Write-Host "Rollback cycle $attempt desktop=$image serviceRestored=$($actualService -eq $old.ServiceHash)"
         if ($_.Exception.Message -ne "Upgrade failed (Installed image digest mismatch ($component)). Prior installation restored") {throw}
         if ($image -ne 'prior' -or $actualService -ne $old.ServiceHash) {throw 'Failed to restore both prior images'}
+        if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.tmp') {throw 'Rollback copy survived recovery'}
     }
 }
 Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
 ./upgrade.ps1 -Current $old -Candidate $new
+if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.tmp') {throw 'Rollback copy survived upgrade'}
 if ((Get-Content "$dir\preserve-ci" -Raw).Trim() -ne 'preserved') {throw 'Protected configuration lost during upgrade'}
 $exe=Join-Path $dir 'routerx.exe'
 

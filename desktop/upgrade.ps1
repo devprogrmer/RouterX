@@ -8,12 +8,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $env:ProgramW6432 RouterX
 $servicePath = Join-Path $root 'routerx-service.exe'
+$desktopPath = Join-Path $root 'routerx.exe'
 
 function Assert-RouterXInstallation([hashtable]$Release) {
+    if ([IO.File]::GetAttributes($desktopPath) -band [IO.FileAttributes]::ReparsePoint) {throw 'Unexpected desktop link'}
     $service = Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
     if (!$service -or $service.PathName.Trim('"') -ne $servicePath) {throw 'Unexpected service configuration'}
     if ($service.State -ne 'Running') {throw "Unexpected service state ($($service.State))"}
-    $appHash=(Get-FileHash -ErrorAction Stop -LiteralPath "$root\routerx.exe" -Algorithm SHA256).Hash
+    $appHash=(Get-FileHash -ErrorAction Stop -LiteralPath $desktopPath -Algorithm SHA256).Hash
     $serviceHash=(Get-FileHash -ErrorAction Stop -LiteralPath $servicePath -Algorithm SHA256).Hash
     $wrong=@(
         if ($appHash -ne $Release.AppHash) {'desktop'}
@@ -46,6 +48,7 @@ function Invoke-RouterXInstaller([hashtable]$Release) {
 
 $handles = [Collections.Generic.List[IO.FileStream]]::new()
 $lock = $null
+$saved = $null
 try {
     if (![Environment]::Is64BitProcess -or $Current.Version -eq $Candidate.Version) {throw 'Distinct releases and a 64-bit host required'}
     if ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Unexpected install root'}
@@ -69,11 +72,33 @@ try {
     }
     if (Get-Process -Name routerx -ErrorAction SilentlyContinue) {throw 'Close RouterX before maintenance'}
     Assert-RouterXInstallation $Current
+    # Both NSIS hooks execute the installed desktop. Preserve its trusted
+    # bytes in the protected installation directory before replacing it.
+    $copy = Join-Path $root ("rx-rollback-" + [guid]::NewGuid().ToString('N') + ".tmp")
+    [IO.File]::Copy($desktopPath,$copy,$false)
+    $saved = $copy
+    if ((Get-FileHash -LiteralPath $saved).Hash -ne $Current.AppHash) {throw 'Rollback copy digest mismatch'}
     try {
         Invoke-RouterXInstaller $Candidate
     } catch {
         $reason = $_.Exception.Message
-        try {Invoke-RouterXInstaller $Current}
+        try {
+            # A silent downgrade can leave the newer desktop in place even
+            # when it restores the service. Restore before PREINSTALL runs.
+            if ((Get-FileHash -LiteralPath $saved).Hash -ne $Current.AppHash) {throw 'Rollback copy changed'}
+            if ([IO.File]::Exists($desktopPath)) {
+                if ([IO.File]::GetAttributes($desktopPath) -band [IO.FileAttributes]::ReparsePoint) {
+                    throw 'Unexpected desktop link'
+                }
+                [IO.File]::Replace($saved,$desktopPath,[System.Management.Automation.Language.NullString]::Value)
+            } else {
+                [IO.File]::Move($saved,$desktopPath)
+            }
+            $saved = $null
+            if ((Get-FileHash -LiteralPath $desktopPath).Hash -ne $Current.AppHash) {throw 'Rollback desktop digest mismatch'}
+            Write-Host 'Verified prior desktop before rollback installer'
+            Invoke-RouterXInstaller $Current
+        }
         catch {
             $rollbackReason = $_.Exception.Message
             throw "Upgrade failed ($reason) and prior installation could not be verified after rollback ($rollbackReason)"
@@ -83,5 +108,9 @@ try {
     Write-Host 'RouterX upgrade verified'
 } finally {
     foreach ($handle in $handles) {$handle.Dispose()}
-    if ($null -ne $lock) {$lock.Dispose()}
+    try {
+        if ($saved) {[IO.File]::Delete($saved)}
+    } finally {
+        if ($null -ne $lock) {$lock.Dispose()}
+    }
 }
