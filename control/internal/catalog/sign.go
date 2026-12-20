@@ -28,6 +28,7 @@ type SignInput struct {
 	Rules []RuleInput
     Titles []Title `json:",omitempty"`
     Markets []Market `json:",omitempty"`
+	Direct []DirectHost `json:",omitempty"`
 	PreviousSHA256 string `json:",omitempty"`
 }
 
@@ -49,6 +50,7 @@ func SignRequest(raw []byte, key ed25519.PrivateKey, previous []byte, now time.T
 	} else if input.PreviousSHA256!="" {return nil,Denied}
 
 	p:=Catalog{Version:input.Version,Expires:input.Expires,Rules:make([]Rule,0,len(input.Rules))}
+	p.Direct=input.Direct
 	if input.Titles==nil && input.Markets!=nil{return nil,Denied}
     if input.Titles!=nil {p.Library=&Library{Titles:input.Titles,Markets:input.Markets,PreviousSHA256:input.PreviousSHA256}}
     if !Successor(prior,previous,p){return nil,Denied}

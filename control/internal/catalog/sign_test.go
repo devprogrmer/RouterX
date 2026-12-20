@@ -11,6 +11,73 @@ import (
 	"time"
 )
 
+func TestDirectHostsNeverBecomeRelayTargets(t *testing.T) {
+	pub, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Unix(100, 0)
+	app := Fingerprint([]byte("game"))
+	id := hex.EncodeToString(app[:])
+	rule := RuleInput{Game: "arena", Region: "eu", Application: id, Category: "gameplay",
+		Transport: "udp", Target: netip.MustParseAddrPort("192.0.2.1:49100")}
+	input := SignInput{Version: 1, Expires: 600, Rules: []RuleInput{rule}}
+	sign := func(entries ...DirectHost) ([]byte, error) {
+		t.Helper()
+		input.Direct = entries
+		raw, err := json.Marshal(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return SignRequest(raw, key, nil, now)
+	}
+	update := DirectHost{id, "update", netip.MustParseAddr("192.0.2.5")}
+	bulk := DirectHost{id, "bulk", netip.MustParseAddr("2001:db8::6")}
+	signed, err := sign(update, bulk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policy, err := Inspect(signed, pub)
+	if err != nil || len(policy.Direct) != 2 || policy.Direct[0] != update || policy.Direct[1] != bulk {
+		t.Fatal("lost direct policy")
+	}
+	req := Request{Game: "arena", Region: "eu", Application: app, Peer: Fingerprint([]byte("player")), Transport: "udp"}
+	for _, category := range []string{"update", "bulk", "downloads", "gameplay"} {
+		req.Category = category
+		_, err := Issue(signed, pub, key, 1, req, now)
+		if (err == nil) != (category == "gameplay") {
+			t.Fatalf("unexpected admission for %s", category)
+		}
+	}
+	for _, bad := range []DirectHost{
+		update, {id, "bulk", update.Host}, {id, "voice", bulk.Host},
+		{strings.Repeat("a", 64), "bulk", bulk.Host}, {id, "bulk", rule.Target.Addr()},
+		{id, "update", netip.MustParseAddr("::ffff:192.0.2.1")}, {id, "bulk", netip.IPv6Loopback()},
+	} {
+		if _, err := sign(update, bad); err == nil {
+			t.Fatalf("accepted conflicting or invalid host %v", bad)
+		}
+	}
+	// A second region and different port cannot override a host exclusion.
+	extra := rule
+	extra.Region, extra.Category, extra.Transport = "us", "voice", "tcp"
+	extra.Target = netip.AddrPortFrom(bulk.Host, 443)
+	input.Rules = append(input.Rules, extra)
+	if _, err := sign(update, bulk); err == nil {
+		t.Fatal("cross-region overlap")
+	}
+	// Enforce the same boundary at the reader, even for a signed document.
+	policy.Rules[0].Target = extra.Target
+	raw, err := json.Marshal(policy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig := ed25519.Sign(key, append([]byte(Domain), raw...))
+	if _, err := Inspect(append(raw, sig...), pub); err == nil {
+		t.Fatal("reader accepted a signed overlap")
+	}
+}
+
 func TestOfflineCatalogSigning(t *testing.T) {
 	pub,key,err:=ed25519.GenerateKey(nil)
 	if err!=nil{t.Fatal(err)}

@@ -198,7 +198,9 @@ class Platform:
         build['ReviewSHA256'] = hashlib.sha256(record).hexdigest()
         (self.root/(build['ReviewSHA256']+'.json')).write_bytes(record)
         title = dict(Game='match',Name='Hosted probe',Revision=1,Builds=[build])
-        write(self.root/'input.json',dict(Version=1,Expires=now+3600,Rules=rules,Titles=[title]))
+        direct=[dict(Application=self.artifact,Category=category,Host=f'192.0.2.{suffix}')
+                for category,suffix in [('update',5),('bulk',6),('bulk',7)]]
+        write(self.root/'input.json',dict(Version=1,Expires=now+3600,Rules=rules,Titles=[title],Direct=direct))
         seed = self.run('openssl','pkey','-in',self.root/'catalog.pem','-outform','DER')[-32:]
         self.run('out/routerx-control','catalog',self.root/'input.json',self.dir/'catalog.pub',
                  self.dir/'catalog.signed','--initial',self.root,data=seed)

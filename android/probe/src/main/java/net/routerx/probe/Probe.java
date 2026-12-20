@@ -40,6 +40,51 @@ public class Probe extends Activity {
         }).start();
     }
 
+    // Fixed hosted origins only. Even a forged reply cannot choose a target.
+    private void downloads() throws java.io.IOException {
+        try (DatagramSocket socket = new DatagramSocket()) {
+            socket.setSoTimeout(5000);
+            socket.connect(InetAddress.getByName("192.0.2.5"),49100);
+            byte[] request=("update-"+getPackageName()).getBytes(StandardCharsets.US_ASCII);
+            socket.send(new DatagramPacket(request,request.length));
+            DatagramPacket reply=new DatagramPacket(new byte[64],64);
+            socket.receive(reply);
+            if (!"update-direct".equals(new String(reply.getData(),0,reply.getLength(),StandardCharsets.US_ASCII))) {
+                throw new java.io.IOException("wrong update path");
+            }
+        }
+        // Two uncached A lookups for assets.routerx.test in the isolated lab.
+        try (DatagramSocket dns = new DatagramSocket()) {
+            dns.setSoTimeout(5000);
+            dns.connect(InetAddress.getByName("192.0.2.53"),49053);
+            for (int last : new int[]{6,7}) {
+                byte[] query={42,(byte)last,1,0,0,1,0,0,0,0,0,0,6,'a','s','s','e','t','s',
+                    7,'r','o','u','t','e','r','x',4,'t','e','s','t',0,0,1,0,1};
+                dns.send(new DatagramPacket(query,query.length));
+                byte[] answer=new byte[query.length+17];
+                DatagramPacket response=new DatagramPacket(answer,answer.length);
+                dns.receive(response);
+                byte[] record={(byte)192,12,0,1,0,1,0,0,0,0,0,4,(byte)192,0,2,(byte)last};
+                query[2]=(byte)0x85;
+                query[7]=1;
+                if (response.getLength()!=query.length+record.length ||
+                    !Arrays.equals(query,Arrays.copyOf(answer,query.length)) ||
+                    !Arrays.equals(record,Arrays.copyOfRange(answer,query.length,response.getLength()))) {
+                    throw new java.io.IOException("unexpected DNS answer");
+                }
+                InetAddress host=InetAddress.getByAddress(Arrays.copyOfRange(answer,response.getLength()-4,response.getLength()));
+                try (Socket tcp=new Socket()) {
+                    tcp.connect(new InetSocketAddress(host,49100),5000);
+                    tcp.setSoTimeout(5000);
+                    tcp.getOutputStream().write(last);
+                    byte[] data=new byte[65536];
+                    new java.io.DataInputStream(tcp.getInputStream()).readFully(data);
+                    for (byte value : data) if (value!=last) throw new java.io.IOException("wrong bulk path");
+                }
+            }
+        }
+    }
+
     private void paired(TextView view, boolean authentication) {
         new Thread(() -> {
             String companion = authentication ? "authentication" : "matchmaking";
@@ -58,6 +103,7 @@ public class Probe extends Activity {
                         if (!text.equals(role+"-confirmed")) throw new IllegalStateException("wrong origin");
                     }
                 }
+                if (authentication) downloads();
                 runOnUiThread(() -> view.setText(companion+" pair confirmed"));
             } catch (Exception e) {
                 runOnUiThread(() -> view.setText(companion+" pair failed"));
@@ -72,6 +118,17 @@ public class Probe extends Activity {
         setContentView(view);
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         final boolean dual = getIntent().getBooleanExtra("dual",false);
+        if (dual && getIntent().getBooleanExtra("downloads",false)) {
+            new Thread(() -> {
+                try {
+                    downloads();
+                    runOnUiThread(() -> view.setText("Downloads direct"));
+                } catch (Exception e) {
+                    runOnUiThread(() -> view.setText("Download check failed"));
+                }
+            }).start();
+            return;
+        }
         if (dual && getIntent().getBooleanExtra("paired",false)) {
             paired(view,getIntent().getBooleanExtra("authentication",false));
             return;

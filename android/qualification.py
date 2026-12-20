@@ -1,6 +1,7 @@
 """Hosted emulator only. Generate fresh trust material outside the package."""
 import hashlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 import os
 import pathlib
 import re
@@ -609,6 +610,52 @@ if personal:
     screen('No game session is assigned to this device.',[app])
     print('Personal phone picker, wrong code rejection, Keystore restart, booking, retirement and release verified',flush=True)
     sys.exit(0)
+def check_downloads(package, phase, launch):
+    # Only the emulator's ordinary network can reach these host sockets.
+    # Relay origins run in rxmobile without a default route.
+    with ExitStack() as stack:
+        def listen(suffix, kind, port):
+            address=f'192.0.2.{suffix}'
+            run('sudo','ip','addr','add',address+'/32','dev','lo')
+            stack.callback(run,'sudo','ip','addr','del',address+'/32','dev','lo')
+            sock=stack.enter_context(socket.socket(socket.AF_INET,kind))
+            sock.settimeout(12)
+            if kind==socket.SOCK_STREAM:
+                sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+            sock.bind((address,port))
+            if kind==socket.SOCK_STREAM:
+                sock.listen(1)
+            return sock
+        update=listen(5,socket.SOCK_DGRAM,49100)
+        dns=listen(53,socket.SOCK_DGRAM,49053)
+        assets={i:listen(i,socket.SOCK_STREAM,49100) for i in (6,7)}
+        launch()
+        request,peer=update.recvfrom(128)
+        if request!=('update-'+package).encode('ascii'):
+            raise RuntimeError('Unexpected update source')
+        update.sendto(b'update-direct',peer)
+        for last,listener in assets.items():
+            query,client_addr=dns.recvfrom(128)
+            expected=bytes([42,last,1,0,0,1,0,0,0,0,0,0])+b'\x06assets\x07routerx\x04test\0\0\1\0\1'
+            if query!=expected:
+                raise RuntimeError('Unexpected asset lookup')
+            record=bytes([192,12,0,1,0,1,0,0,0,0,0,4,192,0,2,last])
+            dns.sendto(query[:2]+bytes([0x85,0,0,1,0,1,0,0,0,0])+query[12:]+record,client_addr)
+            conn,_=listener.accept()
+            with conn:
+                conn.settimeout(5)
+                if conn.recv(1)!=bytes([last]):
+                    raise RuntimeError('Stale download destination')
+                conn.sendall(bytes([last])*65536)
+        screen('authentication pair confirmed' if phase=='paired' else 'Downloads direct',[package])
+        print(f'{phase} {package} direct update and two 64 KiB downloads across DNS rotation',flush=True)
+
+def standalone_downloads(package,phase):
+    adb('shell','am','force-stop',package)
+    check_downloads(package,phase,lambda: adb('shell','am','start','-W','-n',package+'/'+probe+'.Probe',
+                                            '--ez','dual','true','--ez','downloads','true'))
+    adb('shell','am','force-stop',package)
+
 def verify_pair(version, user):
     category={2:'authentication',3:'matchmaking'}[version]
     platform.check_assignment(version)
@@ -626,9 +673,15 @@ def verify_pair(version, user):
     if version==2:
         screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
-    adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','dual','true',
-        '--ez','paired','true','--ez','authentication',str(version==2).lower())
-    screen(category+' pair confirmed',[probe])
+    def launch_pair():
+        adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','dual','true',
+            '--ez','paired','true','--ez','authentication',str(version==2).lower())
+    if version==2:
+        standalone_downloads(probe+'.other','excluded')
+        check_downloads(probe,'paired',launch_pair)
+    else:
+        launch_pair()
+        screen(category+' pair confirmed',[probe])
     start(app,'.MainActivity')
     screen('Traffic confirmed',[app])
     screen('2 / 2',[app])
@@ -644,6 +697,10 @@ def verify_pair(version, user):
         for marker in ('pair-ready','pair-done','relay-status'):
             (home/marker).unlink()
     adb('shell','am','force-stop',probe)
+    if version==2:
+        standalone_downloads(probe,'disconnected')
+        start(app,'.MainActivity')
+        screen('Inactive',[app])
     print(f'Gameplay and {category} replies confirmed, four relay slots released',flush=True)
 
 def verify_catalog(user):

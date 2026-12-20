@@ -30,11 +30,20 @@ type Rule struct {
 	Target      netip.AddrPort
  Pair string `json:",omitempty"`
 }
+// DirectHost records reviewed download infrastructure for one game build.
+// Host granularity matches Android's /32 and /128 capture boundary.
+type DirectHost struct {
+	Application string
+	Category    string
+	Host        netip.Addr
+}
+
 type Catalog struct {
 	Version uint64
 	Expires int64
 	Rules   []Rule
     Library *Library `json:",omitempty"`
+	Direct []DirectHost `json:",omitempty"`
 }
 type Request struct {
 	Game, Region, Category, Transport string
@@ -123,6 +132,39 @@ func decode(data []byte) (Catalog,error) {
 		if !valid(r)||seen[q]{return Catalog{},Denied}
 		seen[q]=true
 	}
-	if !validLibrary(p){return Catalog{},Denied}
+	if !validLibrary(p) || !validDirect(p){return Catalog{},Denied}
     return p,nil
+}
+
+func validDirect(p Catalog) bool {
+	if len(p.Direct) == 0 {
+		return true
+	}
+	if len(p.Direct) > 4096 {
+		return false
+	}
+	// Reserve each address across every region, transport and port of
+	// this build. Never project these entries into grants or client routes.
+	type endpoint struct {
+		app  string
+		host netip.Addr
+	}
+	playable := make(map[string]bool)
+	occupied := make(map[endpoint]bool)
+	for _, r := range p.Rules {
+		app := fmt.Sprintf("%x", r.Application)
+		if r.Category == "gameplay" {
+			playable[app] = true
+		}
+		occupied[endpoint{app, r.Target.Addr()}] = true
+	}
+	for _, d := range p.Direct {
+		k := endpoint{d.Application, d.Host}
+		if !playable[d.Application] || (d.Category != "update" && d.Category != "bulk") ||
+			!d.Host.IsGlobalUnicast() || d.Host.Is4In6() || d.Host.Zone() != "" || occupied[k] {
+			return false
+		}
+		occupied[k] = true
+	}
+	return true
 }
