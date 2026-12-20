@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W02",
   "branch": "main",
-  "current": "W02 Desktop 50664874723 failed with a null method after Refresh games. Retry stale UI Automation discovery before actions only.",
-  "next_action": "Check hosted Desktop for installed reselection and forwarding. Signed kernel and simultaneous interactive logons still pending.",
-  "last_test": "271dbf0 driver 50664874719 passed cross-user TCP/UDP denial and restoration. Windows 50664874754 passed 13 tests and signed IPv4/IPv6 TCP/UDP refusal. Source assurance 50664874788 failed on chrono, glib and proc-macro-error.",
+  "current": "W02 test now keeps both families listening during owner exit without explicit filter or pipe closure. CheckPlan passed for 31 of 455 skills.",
+  "next_action": "Check hosted driver owner exit delivery and Desktop retry. Signed driver and simultaneous interactive logons remain open.",
+  "last_test": "2e7dd3e register 50666140219 passed. Desktop 50666140261 job 156339605767 exceeded 30 minutes at qualification without a retrievable job log. Retry 156351604479 pending.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

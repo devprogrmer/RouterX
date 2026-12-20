@@ -284,3 +284,5 @@ W02 candidate includes per-peer UDP record propagation, grouped WFP transaction 
 W02 62f8253 · Add hosted cross-user admission and teardown checks with the same executable under a second identity. Keep interactive sessions separate.
 
 W02 Desktop qualification pending. CheckPlan passed for installed WebView2 control recovery. Hosted tests only.
+
+W02 test now keeps both families listening during owner exit without explicit filter or pipe closure. CheckPlan passed for 31 of 455 skills. Check hosted driver owner exit delivery and Desktop retry. Signed driver and simultaneous interactive logons remain open.

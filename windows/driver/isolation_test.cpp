@@ -178,6 +178,67 @@ void collect(SOCKET* listeners,bool expected) {
         }
     }
 }
+HANDLE openGate(const WCHAR* path,UINT16 port,void*& channel) {
+    DWORD pid=GetCurrentProcessId();
+    channel=rx_channel_open(pid);
+    assert(channel);
+    HANDLE engine{};
+    assert(!rx_open(path,port,pid,&engine));
+    FWP_BYTE_BLOB* image=nullptr;
+    FWP_BYTE_BLOB user{};
+    assert(!FwpmGetAppIdFromFileName0(path,&image));
+    assert(!gameUser(pid,image,&user));
+    FWPM_SUBLAYER0 sub{};
+    WCHAR label[]=L"RouterX return path fixture";
+    sub.displayData.name=label;
+    assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
+    assert(!FwpmTransactionBegin0(engine,0));
+    assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
+    for (bool v6 : {false,true})
+        assert(!protectReplies(engine,sub.subLayerKey,image,&user,port,v6));
+    assert(!FwpmTransactionCommit0(engine));
+    LocalFree(user.data);
+    FwpmFreeMemory0(reinterpret_cast<void**>(&image));
+    return engine;
+}
+
+// Keep the listeners in the parent so an exit cannot look like a blocked
+// delivery merely because the receiving socket vanished.
+void verifyOwnerExit(const WCHAR* path,SC_HANDLE service,UINT16 port,SOCKET* listeners,UINT16 target) {
+    GUID id{};
+    WCHAR token[40]{};
+    assert(SUCCEEDED(CoCreateGuid(&id)) && StringFromGUID2(id,token,ARRAYSIZE(token)));
+    std::wstring key=std::wstring(L"Local\\RouterX-")+token;
+    HANDLE ready=CreateEventW(nullptr,TRUE,FALSE,key.c_str());
+    assert(ready && GetLastError()!=ERROR_ALREADY_EXISTS);
+    HANDLE finish=CreateEventW(nullptr,TRUE,FALSE,(key+L"-finish").c_str());
+    assert(finish && GetLastError()!=ERROR_ALREADY_EXISTS);
+    std::wstring command=L"fixture --owner "+std::to_wstring(port)+L" "+key;
+    STARTUPINFOW startup{};
+    startup.cb=sizeof(startup);
+    PROCESS_INFORMATION child{};
+    assert(CreateProcessW(path,command.data(),nullptr,nullptr,FALSE,0,nullptr,nullptr,&startup,&child));
+    CloseHandle(child.hThread);
+    HANDLE waits[]={ready,child.hProcess};
+    assert(WaitForMultipleObjects(2,waits,FALSE,10000)==WAIT_OBJECT_0);
+    assert(!probe(port,false));
+    collect(listeners,true);
+    assert(otherLogon(service,port,true,listeners,target));
+    collect(listeners,false);
+    assert(SetEvent(finish));
+    assert(WaitForSingleObject(child.hProcess,10000)==WAIT_OBJECT_0);
+    DWORD code=1;
+    assert(GetExitCodeProcess(child.hProcess,&code) && !code);
+    CloseHandle(child.hProcess);
+    CloseHandle(ready);
+    CloseHandle(finish);
+    void* replacement=rx_channel_open(GetCurrentProcessId());
+    assert(replacement);
+    rx_channel_close(replacement);
+    assert(otherLogon(service,port,false,listeners,target));
+    collect(listeners,true);
+    puts("Owner exit without explicit close restored consent pipe, TCP/UDP and late replies on both families");
+}
 }
 
 int wmain(int argc,WCHAR** argv) {
@@ -186,6 +247,21 @@ int wmain(int argc,WCHAR** argv) {
     if (argc==2 && !wcscmp(argv[1],L"--fixture")) {
         SERVICE_TABLE_ENTRYW table[]={{fixture,runProbe},{nullptr,nullptr}};
         return StartServiceCtrlDispatcherW(table)?0:1;
+    }
+    if (argc==4 && !wcscmp(argv[1],L"--owner")) {
+        int port=_wtoi(argv[2]);
+        assert(port>=1024 && port<=65535);
+        std::wstring key=argv[3];
+        HANDLE ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,key.c_str());
+        HANDLE finish=OpenEventW(SYNCHRONIZE,FALSE,(key+L"-finish").c_str());
+        assert(ready && finish);
+        WCHAR path[32768]{};
+        assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
+        void* channel=nullptr;
+        assert(openGate(path,static_cast<UINT16>(port),channel));
+        assert(SetEvent(ready));
+        // Deliberately leave both session and pipe open for OS cleanup.
+        return WaitForSingleObject(finish,45000)==WAIT_OBJECT_0 ? 0 : 1;
     }
     assert(argc==1);
     SC_HANDLE manager=OpenSCManagerW(nullptr,nullptr,SC_MANAGER_CONNECT);
@@ -220,26 +296,8 @@ int wmain(int argc,WCHAR** argv) {
     collect(listeners,true);
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
-    DWORD pid=GetCurrentProcessId();
-    void* channel=rx_channel_open(pid);
-    assert(channel);
-    HANDLE engine{};
-    assert(!rx_open(path,port,pid,&engine));
-    FWP_BYTE_BLOB* image=nullptr;
-    FWP_BYTE_BLOB user{};
-    assert(!FwpmGetAppIdFromFileName0(path,&image));
-    assert(!gameUser(pid,image,&user));
-    FWPM_SUBLAYER0 sub{};
-    WCHAR label[]=L"RouterX return path fixture";
-    sub.displayData.name=label;
-    assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
-    assert(!FwpmTransactionBegin0(engine,0));
-    assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
-    for (bool v6 : {false,true})
-        assert(!protectReplies(engine,sub.subLayerKey,image,&user,port,v6));
-    assert(!FwpmTransactionCommit0(engine));
-    LocalFree(user.data);
-    FwpmFreeMemory0(reinterpret_cast<void**>(&image));
+    void* channel=nullptr;
+    HANDLE engine=openGate(path,port,channel);
     // The approved logon can receive on the same ports before releasing
     // them to LocalService. Authorization must follow the socket owner.
     for (int j : {1,3}) {
@@ -265,6 +323,7 @@ int wmain(int argc,WCHAR** argv) {
     rx_channel_close(channel);
     assert(otherLogon(service,port,false,listeners,target));
     collect(listeners,true);
+    verifyOwnerExit(path,service,port,listeners,target);
     for (auto s:listeners) closesocket(s);
     CloseServiceHandle(service);
     CloseServiceHandle(manager);

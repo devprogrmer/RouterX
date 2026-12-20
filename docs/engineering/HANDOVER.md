@@ -1,6 +1,6 @@
 # Handover · W02 in progress on main
 
-W02 Desktop 50664874723 failed with a null method after Refresh games. Retry stale UI Automation discovery before actions only. 271dbf0 driver 50664874719 passed cross-user TCP/UDP denial and restoration. Windows 50664874754 passed 13 tests and signed IPv4/IPv6 TCP/UDP refusal. Source assurance 50664874788 failed on chrono, glib and proc-macro-error. Check hosted Desktop for installed reselection and forwarding. Signed kernel and simultaneous interactive logons still pending.
+W02 test now keeps both families listening during owner exit without explicit filter or pipe closure. CheckPlan passed for 31 of 455 skills. 2e7dd3e register 50666140219 passed. Desktop 50666140261 job 156339605767 exceeded 30 minutes at qualification without a retrievable job log. Retry 156351604479 pending. Check hosted driver owner exit delivery and Desktop retry. Signed driver and simultaneous interactive logons remain open.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 
