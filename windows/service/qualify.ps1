@@ -28,6 +28,43 @@ try {
 }
 if (-not $rejected) { throw 'Unsigned game accepted' }
 Write-Host 'Signed image measured and unsigned fixture rejected'
+$inventoryExe = Join-Path $dir 'routerx-service.exe'
+$installedImage = Join-Path $dir 'other\rx-g01-probe.exe'
+Copy-Item -LiteralPath $sample -Destination $installedImage
+Copy-Item -LiteralPath "$dir\fixture.exe" -Destination "$dir\rx-g01-probe.exe"
+"$($identity.Version) $($identity.Publisher) $($identity.Application)" |
+    Set-Content -LiteralPath "$dir\sample.obs" -Encoding ascii
+& "$dir\fixture.exe" $dir inventory
+if ($LASTEXITCODE) {throw 'inventory signing failed'}
+$unrelated = @(& $inventoryExe --installed-games $dir)
+if ($LASTEXITCODE -or $unrelated.Count) {throw 'Unrelated same-name executable matched'}
+$expectedInventory = "fixture game $($identity.Version) eu,oce"
+$found = @(& $inventoryExe --installed-games "$dir\other")
+if ($LASTEXITCODE -or $found.Count -ne 1 -or $found[0] -cne $expectedInventory) {throw 'Installed game not detected'}
+$registration = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\rx-g01-probe.exe'
+if (Test-Path -LiteralPath $registration) { throw 'Fixture registration already exists' }
+$registrationKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($registration.Substring(6))
+try {
+    $registrationKey.SetValue('', $installedImage)
+    $auto = @(& $inventoryExe --installed-games)
+    if ($LASTEXITCODE -or $auto.Count -ne 1 -or $auto[0] -cne $expectedInventory) {throw 'App Paths discovery failed'}
+    $registrationKey.SetValue('', "$dir\rx-g01-probe.exe")
+    $replaced = @(& $inventoryExe --installed-games)
+    if ($LASTEXITCODE -or $replaced.Count) {throw 'Replaced registration retained'}
+} finally {
+    $registrationKey.Dispose()
+    Remove-Item -LiteralPath $registration -ErrorAction Stop
+}
+Set-Content -LiteralPath "$dir\library.version" -Value '9' -Encoding ascii
+$stale = @(& $inventoryExe --installed-games "$dir\other" 2>$null)
+if ($LASTEXITCODE -ne 1 -or $stale.Count) {throw 'Stale catalog accepted'}
+Set-Content -LiteralPath "$dir\library.version" -Value '8' -Encoding ascii
+$changed = [IO.File]::ReadAllBytes("$dir\library.signed")
+$changed[0] = $changed[0] -bxor 1
+[IO.File]::WriteAllBytes("$dir\library.signed",$changed)
+$bad = @(& $inventoryExe --installed-games "$dir\other" 2>$null)
+if ($LASTEXITCODE -ne 1 -or $bad.Count) {throw 'Changed catalog accepted'}
+Write-Host 'Installed game discovery passed explicit and registered paths, replacement, stale and tamper checks'
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
 & target/release/examples/isolation.exe $dir

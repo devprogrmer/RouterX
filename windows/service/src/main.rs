@@ -1,4 +1,5 @@
 mod channel;
+mod inventory;
 mod bridge;
 mod selection;
 mod wfp;
@@ -18,6 +19,14 @@ const NAME: &str = "RouterXService";
 define_windows_service!(entry, service_main);
 
 fn main() -> windows_service::Result<()> {
+    if std::env::args_os().nth(1).is_some_and(|v| v == "--installed-games") {
+        // This is a separate, caller-token invocation. No SCM, IPC or WFP.
+        if inventory::run().is_err() {
+            eprintln!("Installed game inventory unavailable");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     service_dispatcher::start(NAME, entry)
 }
 

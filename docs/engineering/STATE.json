@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 Android installed APK and signed assignment binding plus Windows discovery export implemented.",
-  "next_action": "Check hosted Transport, Android emulator identity negatives and managed renewal. Implement Windows installed game consumer and hosted checks.",
-  "last_test": "No new hosted result yet. CheckPlan passed for 44 of 455 skills.",
+  "current": "G01 Windows user-mode installed-game lookup for signed images, App Paths registration and explicit folders. CheckPlan passed for 45 of 455 skills including Rust FFI.",
+  "next_action": "Check Windows build, negative tests and registration fixture. Reconcile Android emulator and final Transport evidence.",
+  "last_test": "3feb22d register 50559209223 and Transport 50559209283 Go stage passed. Android 50559209186 running. Source assurance 50559209213 failed.",
   "blockers": [
     "SEC-2",
     "Windows production signing",

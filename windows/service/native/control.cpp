@@ -106,3 +106,22 @@ extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,cons
     if(!WriteFile(p->handle,&action,1,&used,nullptr) || used!=1){reset(p);return 0;}
     return action;
 }
+
+// Read-only user-mode inventory. No ShellExecute, command parsing, registry
+// enumeration or fallback to PATH. Caller provides a bounded writable buffer.
+extern "C" DWORD rx_app_path(const WCHAR* key, DWORD view, WCHAR* output, DWORD capacity) {
+    if (!key || !output || view >= 4 || capacity < 2 || capacity > 32768) return 0;
+    const HKEY hive = view < 2 ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
+    DWORD size = capacity * sizeof(WCHAR);
+    const DWORD flags = RRF_RT_REG_SZ | RRF_NOEXPAND |
+        (view % 2 == 0 ? RRF_SUBKEY_WOW6464KEY : RRF_SUBKEY_WOW6432KEY);
+    if (RegGetValueW(hive,key,nullptr,flags,nullptr,output,&size) != ERROR_SUCCESS ||
+        size % sizeof(WCHAR) != 0 || size < 2*sizeof(WCHAR) || size > capacity*sizeof(WCHAR)) return 0;
+    const DWORD count = size / sizeof(WCHAR) - 1;
+    return output[count] == L'\0' ? count : 0;
+}
+
+extern "C" DWORD rx_fixed_drive(WCHAR letter) {
+    const WCHAR root[] = {letter,L':',L'\\',0};
+    return GetDriveTypeW(root) == DRIVE_FIXED;
+}

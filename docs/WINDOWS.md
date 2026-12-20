@@ -94,3 +94,29 @@ A missing measurement leaves an empty chart position. A missing measurement alon
 
 With automatic checks enabled, a visible desktop window requests status every five seconds when idle. A check waits up to four seconds for discovery and metrics together. The client hides live relay values after fifteen seconds without a current check and requires a fresh status before enabling Boost. A status timeout never counts as a confirmed disconnection. Disconnect remains available after losing the last active status. With automatic checks disabled use Check again to update readings. Reports keep their original timestamps in window memory.
 - The relay path explorer uses current service observations. Select Path A or B with a mouse or keyboard. Missing telemetry leaves that path without a reading. The drawing covers the PC and relay only. Selection changes the view and never requests a route change.
+
+### Installed-game inventory
+
+Use `routerx-service.exe --installed-games [INSTALL_DIRECTORY ...]` as the
+interactive user. This one-shot mode exits before service dispatch. It never
+launches a game, starts a tunnel, requests elevation or registers a WFP filter.
+Provision the [Windows discovery export](PLATFORM.md) as `library.signed`
+beside the executable in a protected installation. Independently provision
+the trusted 32-byte catalog public key as `library.pub` and the current decimal
+revision as `library.version`. Keep these separate from live image approval.
+
+Only executable basenames in the verified, unexpired export are looked up.
+The reader checks literal default values in the per-user and machine
+[App Paths](https://learn.microsoft.com/en-us/windows/win32/shell/app-registration)
+registry views and exact children of up to 32 explicit absolute directories.
+It skips remote, linked, inaccessible and nonmatching files. There is no
+recursive search. The full image hash identifies the exact reviewed artifact,
+including its embedded version and signature. Authenticode and publisher
+review occur at enrollment. This command does not check certificate revocation.
+
+Each output line gives the game ID, role, reviewed build version and regions.
+Paths, hashes and nonmatches stay local. Launcher and helper rows are
+informational. Empty output with exit zero means no matches. Invalid trust,
+stale revision, expiry or a changed catalog during measurement returns a
+failure and no inventory. Live process authorization still requires the
+existing separate signed image, endpoint and service controls.

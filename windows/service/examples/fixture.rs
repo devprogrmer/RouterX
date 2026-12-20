@@ -44,6 +44,17 @@ fn main() {
     let secret = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
     let signer = Ed25519KeyPair::from_pkcs8(secret.as_ref()).unwrap();
     let key = signer.public_key().as_ref();
+    if env::args().nth(2).as_deref()==Some("inventory"){
+        let observed=fs::read_to_string(dir.join("sample.obs")).unwrap();
+        let fields:Vec<_>=observed.split_whitespace().collect();
+        assert_eq!(fields.len(),3);
+        let mut projection=format!("routerx/windows-library/1 8 {}\nfixture game rx-g01-probe.exe {} {} {} eu,oce\n",now()+300,fields[0],fields[1],fields[2]).into_bytes();
+        projection.extend_from_slice(signer.sign(&projection).as_ref());
+        fs::write(dir.join("library.pub"),key).unwrap();
+        fs::write(dir.join("library.version"),"8").unwrap();
+        fs::write(dir.join("library.signed"),projection).unwrap();
+        return;
+    }
     let mut body = DOMAIN.to_vec();
     let until = now() + 180;
     body.extend_from_slice(&until.to_be_bytes());
