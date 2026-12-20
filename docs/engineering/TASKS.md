@@ -304,3 +304,7 @@ W03 matching session changes must invalidate queued and active game consent. Che
 W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills. Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.
 
 W03 now invalidates game consent on matching Windows session notifications. Synthetic session changes and real named-pipe rotation tested. W02 awaits signed kernel interception and simultaneous interactive logons. Continue W03 device trust bootstrap and protected key storage against the approved enrollment contract. Track booking, entitlement, renewal, revocation and interactive session changes separately. Earlier benchmark failures remain open.
+
+W03 implement non-exportable CNG P-256 device key, operator-pinned enrollment and Windows mTLS. CheckPlan passed for 57 skills. Verify hosted software KSP, enrollment rejection, authenticated service traffic and revocation. Hardware TPM and signed W02 tests remain external.
+
+W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal. Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.

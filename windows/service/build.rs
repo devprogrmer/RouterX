@@ -1,4 +1,7 @@
 fn main() {
+    println!("cargo:rerun-if-changed=native/device.cpp");
+    println!("cargo:rustc-link-lib=ncrypt");
+    println!("cargo:rustc-link-lib=crypt32");
     println!("cargo:rerun-if-changed=native/logon.hpp");
     println!("cargo:rerun-if-changed=native/driver.hpp");
     println!("cargo:rerun-if-changed=native/redirect.hpp");
@@ -13,6 +16,7 @@ fn main() {
         .flag_if_supported("/EHsc")
         .file("native/wfp.cpp")
         .file("native/control.cpp")
+        .file("native/device.cpp")
         .compile("rxwfp");
     println!("cargo:rustc-link-lib=fwpuclnt");
     println!("cargo:rustc-link-lib=ole32");

@@ -1,6 +1,6 @@
 # Handover · W03 in progress on main
 
-W03 now invalidates game consent on matching Windows session notifications. Synthetic session changes and real named-pipe rotation tested. W02 awaits signed kernel interception and simultaneous interactive logons. a6e73ff Windows 50676653769 passed all 16 tests and installed service qualification. Driver 50676653784 passed queued request disposal, stale revision refusal and fresh consent. Desktop 50676653846 passed all three rollback cycles, recovery and forwarding. Register 50676653744 passed. Assurance 50676653713 failed SEC-2 on chrono, glib and proc-macro-error. Continue W03 device trust bootstrap and protected key storage against the approved enrollment contract. Track booking, entitlement, renewal, revocation and interactive session changes separately. Earlier benchmark failures remain open.
+W03 CNG P-256 enrollment with a pinned public profile and certificate proof now feeds Windows TLS and QUIC. The service denies unenrolled routes and watches device withdrawal. a6e73ff session and IPC qualification passed. SEC-2 open. W03 CheckPlan 57 of 455 skills. Check hosted service and Desktop software provider, rejection cases, live revocation and shared core regression. TPM and signed W02 tests require external evidence.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 

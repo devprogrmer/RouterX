@@ -54,8 +54,7 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
 }
 
 Invoke-DesktopButton 'English'
-Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\client","$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
-Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
+Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
 function Assert-RouteRecovery {
     $record=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
     if ($record.State -ne 'Running' -or $record.ProcessId -le 4) {throw 'RouterX is offline'}

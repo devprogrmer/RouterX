@@ -32,7 +32,7 @@ pub fn denied(root: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], un
     let mut routes = format!("routerx/windows-routes/1 {revision} {until} {stamp}\nfixture eu {app} gameplay {kind} {origin}\n");
     if !udp { routes.push_str(&format!("fixture eu {app} gameplay tcp {origin}\n")); }
     let rules = signed(routes.into_bytes());
-    let mut blob = digest(&SHA256, &fs::read(root.join("client/leaf.der")).unwrap()).as_ref().to_vec();
+    let mut blob = digest(&SHA256, &fs::read(root.join("device/leaf.der")).unwrap()).as_ref().to_vec();
     blob.extend_from_slice(format!("routerx/game/1 {kind} {origin} {until}").as_bytes());
     let proof = signed(blob);
     let mut body = digest(&SHA256, image).as_ref().to_vec();

@@ -9,6 +9,7 @@ routerx-core = {path="../.."}
 tokio = {version="1.48",features=["rt","net","macros","time","io-util","sync"]}
 windows-service = "=0.8.1"
 ring = "0.17"
+rustls = {version="0.23",default-features=false,features=["aws_lc_rs","std"]}
 sysinfo = { version = "=0.37.2", default-features = false, features = ["system"] }
 [build-dependencies]
 cc = "1"

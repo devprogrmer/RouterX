@@ -1,4 +1,5 @@
 mod channel;
+mod device;
 mod inventory;
 mod bridge;
 mod selection;
@@ -21,6 +22,12 @@ define_windows_service!(entry, service_main);
 
 fn main() -> windows_service::Result<()> {
     let mode=std::env::args_os().nth(1);
+    if mode.as_deref()==Some(std::ffi::OsStr::new("--verify-device")) {
+        let ok=std::env::current_exe().ok().is_some_and(|exe|
+            exe.parent().is_some_and(device::verify_pending));
+        if !ok { std::process::exit(1); }
+        return Ok(());
+    }
     let desktop=mode.as_deref()==Some(std::ffi::OsStr::new("--desktop-games"));
     if desktop || mode.is_some_and(|v| v == "--installed-games") {
         // This is a separate, caller-token invocation. No SCM, IPC or WFP.
@@ -108,6 +115,9 @@ fn session_changes_revoke_only_the_bound_logon_and_preserve_sleep() {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
+    if routerx_core::tunnel::install_windows_identity(device::tls).is_err() {
+        return Err("device identity initialization failed".into());
+    }
     let (sender, stop) = mpsc::sync_channel(1);
     let (power_events,mut power)=tokio::sync::watch::channel(false);
     let session = Arc::new(AtomicU32::new(UNBOUND));

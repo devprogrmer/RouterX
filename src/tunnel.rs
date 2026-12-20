@@ -475,7 +475,25 @@ pub(crate) fn server_tls(dir: &Path, alpn: &[u8]) -> Result<rustls::ServerConfig
     tls.alpn_protocols = vec![alpn.to_vec()];
     Ok(tls)
 }
+// The Windows service installs its OS-backed identity before starting SCM.
+// A provider error must never fall back to a file-based private key.
+#[cfg(windows)]
+type WindowsIdentity = fn(&Path) -> Result<rustls::ClientConfig>;
+#[cfg(windows)]
+static WINDOWS_IDENTITY: std::sync::OnceLock<WindowsIdentity> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+pub fn install_windows_identity(provider: WindowsIdentity) -> Result<()> {
+    WINDOWS_IDENTITY.set(provider).map_err(|_| "device identity already configured".into())
+}
+
 pub(crate) fn client_tls(dir: &Path, alpn: &[u8]) -> Result<rustls::ClientConfig> {
+    #[cfg(windows)]
+    if let Some(provider) = WINDOWS_IDENTITY.get() {
+        let mut tls = provider(dir)?;
+        tls.alpn_protocols = vec![alpn.to_vec()];
+        return Ok(tls);
+    }
     let Identity { roots, cert, key } = identity(dir)?;
     let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
         rustls::crypto::aws_lc_rs::default_provider(),

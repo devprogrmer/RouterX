@@ -121,10 +121,11 @@ try {
     Wait-Discovery "detected $($game.Id)"
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
-    Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\client","$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
+    & "$PSScriptRoot\qualify-device.ps1" -Lab
+    Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","regional","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6"){
+    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","regional","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","device-revoke"){
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
@@ -143,6 +144,14 @@ try {
         $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
+        if ($mode -eq 'device-revoke') {
+            for ($i=0; $i -lt 50; $i++){
+                if (Test-Path "$dir\state\device-echo") {break}
+                Start-Sleep -Milliseconds 200
+            }
+            if ($i -eq 50) {throw 'Expected active device before revocation'}
+            & "$PSScriptRoot\Device.ps1" -Lab -Revoke
+        }
         if ($mode -eq 'disconnect') {
             for ($i=0; $i -lt 50; $i++){
                 if (Test-Path "$dir\state\echoed"){break}

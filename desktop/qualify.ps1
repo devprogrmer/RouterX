@@ -115,6 +115,10 @@ for ($i=0; $i -lt 32; $i++) {
 if ($i -eq 32 -or (Test-Path "$dir\state\metrics") -or (Test-Path "$dir\state\endpoint") -or
     (Test-Path "$dir\state\target")) {throw 'Unexpected consent or stale reports after repair'}
 Write-Host 'Intentional stop, malformed state refusal, missing state repair and NSIS image restoration verified'
+Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
+& "$dir\fixture.exe" $dir
+if ($LASTEXITCODE) {throw 'Device authority fixture failed'}
+& ../windows/service/qualify-device.ps1
 Restart-Service RouterXService
 for ($i=0; $i -lt 50; $i++){
     if ((Get-Content "$dir\state\discovery" -Raw -ErrorAction SilentlyContinue) -eq "idle") {break}

@@ -43,8 +43,14 @@ fn main() {
     }
     let dir = Path::new(&arg);
     let path = dir.join("fixture.exe");
-    let secret = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
-    let signer = Ed25519KeyPair::from_pkcs8(secret.as_ref()).unwrap();
+    // Keep a single disposable issuer across profile changes in this job.
+    let issuer=std::path::PathBuf::from(env::var_os("RUNNER_TEMP").unwrap()).join("rx-fixture-issuer.pk8");
+    if !issuer.exists() {
+        use std::io::Write;
+        let secret=Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
+        fs::File::create_new(&issuer).unwrap().write_all(secret.as_ref()).unwrap();
+    }
+    let signer = Ed25519KeyPair::from_pkcs8(&fs::read(issuer).unwrap()).unwrap();
     let key = signer.public_key().as_ref();
     if env::args().nth(2).as_deref()==Some("helper"){
         let mut projection=format!("routerx/windows-library/1 8 {}\n",now()+300);
@@ -113,9 +119,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let automatic=measured || mode=="auto";
     let recover=mode=="recover";
     let withdrawal=mode=="withdrawal";
-    let disconnect=mode=="disconnect"||withdrawal;
+    let disconnect=matches!(mode,"disconnect"|"device-revoke")||withdrawal;
     let (mode,v6)=match mode {
-        "disconnect"|"recover"|"withdrawal"=>("udp",false),
+        "disconnect"|"recover"|"withdrawal"|"device-revoke"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
@@ -128,7 +134,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let dual=adaptive && !regional;
     let until=if lobby{now()+58}else if dual || measured{now()+16}else{until};
     let client = dir.join("client");
-    let cert = fs::read(client.join("leaf.der")).unwrap();
+    let cert = fs::read(dir.join("device/leaf.der")).unwrap();
     let base=ports::choose();
     let host=if v6 {"[::1]"}else{"127.0.0.1"};
     let game=format!("{host}:{}",base+2);
@@ -645,7 +651,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert_eq!(attempts.load(Ordering::Relaxed),1);
                 assert!(!dir.join("state/comparison").exists());
                 println!("Signed echo support without user opt-in opened no comparison connection");
-                fs::write(dir.join(if withdrawal{"state/managed-echo"}else{"state/echoed"}),b"1").unwrap();
+                let marker=match mode {
+                    "device-revoke"=>"state/device-echo",
+                    "withdrawal"=>"state/managed-echo",
+                    _=>"state/echoed",
+                };
+                fs::write(dir.join(marker),b"1").unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await;}
                 assert!(active.join("route.signed").exists());
                 if let Some((relay,policy,state,target))=successor {
@@ -694,6 +705,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
                     task.abort();
                     println!("Signed gameplay switch waited for fresh consent and echoed via revision 10");
+                }else if mode=="device-revoke" {
+                    assert!(dir.join("device.revoked").exists());
+                    assert!(!dir.join("state/target").exists());
+                    println!("Device revocation closed active worker with valid grant");
                 }else{
                     println!("Authenticated disconnect closed active worker with valid grant");
                 }

@@ -375,12 +375,14 @@ mod tests {
         };
         provision("0",1000,"udp",4500);
         provision("1",1003,"tcp",4500);
-        let choose=||crate::bridge::approval(&root);
+        let choose=||crate::bridge::signed_approval(&root,b"fixture");
         assert!(choose().is_none());
         let udp=row("gameplay","udp",1000);
         let tcp=row("gameplay","tcp",1003);
         install(12,&(udp.clone()+&tcp));
         let first=choose().unwrap();
+        assert!(crate::bridge::signed_approval(&root,b"other").is_none());
+        assert!(crate::bridge::approval(&root).is_none(),"a plaintext leaf is not enrollment");
         assert_eq!(choose(),Some(first));
         let primary=root.join("choices/0/route.signed");
         let saved=fs::read(&primary).unwrap();

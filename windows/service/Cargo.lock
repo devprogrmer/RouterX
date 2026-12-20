@@ -404,6 +404,7 @@ dependencies = [
  "cc",
  "ring",
  "routerx-core",
+ "rustls",
  "sysinfo",
  "tokio",
  "windows-service",

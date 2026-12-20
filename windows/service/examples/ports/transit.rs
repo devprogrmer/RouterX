@@ -44,7 +44,7 @@ pub(super) fn check_owners(mappings:[Option<std::net::SocketAddr>;4],live:bool) 
 }
 
 pub(super) fn start(dir:&Path,game:&str,end:u64)->(Grant,Exit) {
-    let player=fs::read(dir.join("client/leaf.der")).unwrap();
+    let player=fs::read(dir.join("device/leaf.der")).unwrap();
     let hop=fs::read(dir.join("hop/leaf.der")).unwrap();
     assert_ne!(player,hop);
     let policy=Arc::new(issue(&hop,"exit-udp",game,end));

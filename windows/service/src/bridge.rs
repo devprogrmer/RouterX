@@ -119,17 +119,22 @@ fn lease_requires_the_original_route_and_a_complete_live_pair(){
 }
 
 fn load(root: &Path) -> Option<Route> {
+    let cert=crate::device::active(root)?;
+    signed_route(root,cert)
+}
+
+fn signed_route(root:&Path, cert:&[u8])->Option<Route> {
     let choices=root.join("choices");
     if choices.try_exists().ok()? {
         // Fixed operator priority. Never fall through to a legacy route when
         // the catalog is missing, withdrawn or has no eligible choice.
-        return (0..4).find_map(|slot|bundle_routes(root,&choices.join(slot.to_string())));
+        return (0..4).find_map(|slot|bundle_routes(root,&choices.join(slot.to_string()),cert));
     }
-    candidate(root,root,None,Traffic::Gameplay)
+    candidate(root,root,None,Traffic::Gameplay,cert)
 }
 
-fn bundle_routes(root:&Path,dir:&Path)->Option<Route>{
-    let mut primary=candidate(root,dir,Some("gameplay"),Traffic::Gameplay)?;
+fn bundle_routes(root:&Path,dir:&Path,cert:&[u8])->Option<Route>{
+    let mut primary=candidate(root,dir,Some("gameplay"),Traffic::Gameplay,cert)?;
     let mut consent=ring::digest::Context::new(&SHA256);
     consent.update(b"routerx/windows-group/1");
     consent.update(&primary.consent);
@@ -140,7 +145,7 @@ fn bundle_routes(root:&Path,dir:&Path)->Option<Route>{
     ] {
         let path=dir.join(name);
         if !path.try_exists().ok()? {continue}
-        let other=candidate(root,&path,Some(name),traffic)?;
+        let other=candidate(root,&path,Some(name),traffic,cert)?;
         if other.scope!=primary.scope || other.selection!=primary.selection || other.identity!=primary.identity
             || other.driver!=primary.driver
             || std::iter::once(&primary).chain(&primary.companions).any(|r|
@@ -157,7 +162,7 @@ fn bundle_routes(root:&Path,dir:&Path)->Option<Route>{
     Some(primary)
 }
 
-fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->Option<Route>{
+fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic,cert:&[u8])->Option<Route>{
     use crate::inventory::read;
     let raw = read(&bundle.join("route.signed"),1023).ok()?;
     let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
@@ -239,8 +244,7 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
         return None;
     }
     let grant = Grant::verify(&proof, &key, original)?;
-    let cert = fs::read(root.join("client/leaf.der")).ok()?;
-    let peer = digest(&SHA256, &cert);
+    let peer = digest(&SHA256, cert);
     let mode = grant.mode();
     if !matches!(mode, Kind::Udp | Kind::Tcp | Kind::Adaptive | Kind::Tls)
         || (mode==Kind::Tls && driver.is_none())
@@ -287,6 +291,12 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic)->O
 
 pub fn approval(root:&Path)->Option<crate::inventory::Approval> {
     let route=load(root)?;
+    Some((route.consent,route.selection))
+}
+
+#[cfg(test)]
+pub(crate) fn signed_approval(root:&Path,cert:&[u8])->Option<crate::inventory::Approval> {
+    let route=signed_route(root,cert)?;
     Some((route.consent,route.selection))
 }
 
