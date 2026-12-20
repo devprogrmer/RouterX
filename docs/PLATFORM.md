@@ -191,7 +191,8 @@ in order. Use UTF-8 and the canonical encoding of Go encoding/json.
 - Platform is windows or android. Image is a lower-case executable basename or
   the exact case-sensitive Android package. Version is an exact build token.
 - Publisher is the SHA-256 digest of the independently verified signing leaf
-  certificate DER. Application is the SHA-256 digest of the reviewed artifact.
+  certificate DER. Application is the SHA-256 digest of the reviewed artifact
+  or the [exact Android APK set](ANDROID.md#measuring-android-builds).
   Both pins are lowercase hex. Review signer changes against vendor evidence
   before signing a replacement. A matching filename alone proves nothing.
 - Role is game, launcher or helper. Regions is a sorted unique list of region IDs.

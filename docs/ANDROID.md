@@ -77,14 +77,34 @@ catalog, including title, region, Android package, artifact and game role. Choic
 use the authenticated device exchange. Their identity field is identical to
 the third token in the signed mobile assignment and is rechecked at admission,
 delivery and renewal. For a populated library it is
-`publisherSHA256:longVersionCode:apkSHA256`. Use a decimal Android long version
+`publisherSHA256:longVersionCode:applicationSHA256`. Use a decimal Android long version
 code in the registry. Legacy policies without a library retain a single
 certificate digest. A missing build in a library never selects that fallback.
 
 PackageManager checks only eligible device assignments. The client checks the
 current sole signer, isolated UID, enabled state, version and bytes of the
-installed standalone APK. Split installs are unavailable until the catalog can
-represent all installed artifacts. A small in-memory digest cache uses package,
-UID, version, update time and source-file metadata. No installed inventory is
+base APK and every installed split. A small in-memory digest cache uses package,
+UID, version, update time and every source path, size and modification time.
+Before accepting a measurement the client checks the package snapshot again.
+Missing, changed or additional splits require a separately approved set. No installed inventory is
 sent to the platform. A choice alone cannot start forwarding. The existing
 signed profile and grant checks remain mandatory.
+
+### Measuring Android builds
+
+Review the signing certificate, package, version, compatibility and source of
+each APK independently. Keep the approved artifacts and review records private.
+Use Python 3.11 or newer on the offline review host to compute the Application
+field with `python3 android/apk_set.py base.apk config.en.apk config.arm64_v8a.apk`.
+Pass the base first and include exactly the installed splits. The tool measures
+bytes only. It cannot verify publisher identity or authorize an installation.
+
+For a standalone build use SHA-256 of the APK unchanged. For a split build
+hash each complete APK including its signed manifest. Encode one ASCII line
+per field, terminated with LF including the last line. Start with
+`routerx/android-apks/1`, then the base digest, then the split digests sorted
+lexicographically. Use lowercase SHA-256 hex throughout. Application is the
+SHA-256 of these lines. Duplicate digests are invalid. Allow at most 128 splits
+and 16 GiB total. Filenames and device paths do not enter the signed selector.
+Publish each supported combination with matching regional rules. Dynamic
+delivery of another split changes the identity at the next package check.

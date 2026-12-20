@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 class Platform:
-    def __init__(self, root, signer, public, personal=False):
+    def __init__(self, root, signer, public, artifact, personal=False):
         if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted' or os.environ.get('GITHUB_ACTIONS') != 'true':
             raise RuntimeError('Hosted emulator required')
         os.umask(0o077)
@@ -25,8 +25,7 @@ class Platform:
         self.bin = Path('out/routerx-platform').resolve()
         self.merchant = secrets.token_hex(32)
         self.signer = signer
-        apk = Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
-        self.artifact = hashlib.sha256(apk.read_bytes()).hexdigest()
+        self.artifact = artifact
         self.selector = dict(Game='match', Region='ci', Application=self.artifact, Category='gameplay', Transport='udp')
         for leaf in ('leaf.pem', 'key.pem', 'trust.der'):
             shutil.copyfile(root/'server'/leaf, self.dir/leaf)

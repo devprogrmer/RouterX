@@ -54,37 +54,6 @@ object Signed {
 
     // PackageManager controls the installed path. Recheck the UID, live
     // signer and update metadata on every use, including session renewal.
-    private data class InstalledBuild(val name: String, val uid: Int, val version: Long,
-        val update: Long, val path: String, val length: Long, val modified: Long)
-    private val measured = object : android.util.LruCache<InstalledBuild,String>(16) {}
-
-    private fun artifact(pkg: android.content.pm.PackageInfo): String? {
-        val info = pkg.applicationInfo ?: return null
-        // A digest of the base APK alone cannot identify a split install.
-        if (!info.splitSourceDirs.isNullOrEmpty()) return null
-        val file = File(info.sourceDir)
-        val stamp = InstalledBuild(pkg.packageName, info.uid, pkg.longVersionCode,
-            pkg.lastUpdateTime, file.path, file.length(), file.lastModified())
-        if (!file.isFile || stamp.length <= 0) return null
-        measured.get(stamp)?.let { return it }
-        val digest = MessageDigest.getInstance("SHA-256")
-        val block = ByteArray(65536)
-        file.inputStream().use { input ->
-            var remaining = stamp.length
-            while (remaining > 0) {
-                val n = input.read(block, 0, minOf(block.size.toLong(), remaining).toInt())
-                if (n <= 0) return null
-                digest.update(block, 0, n)
-                remaining -= n.toLong()
-            }
-            if (input.read() != -1) return null
-        }
-        if (stamp.length != file.length() || stamp.modified != file.lastModified()) return null
-        val result = digest.digest().joinToString("") { "%02x".format(it) }
-        measured.put(stamp, result)
-        return result
-    }
-
     private fun matches(context: Context, name: String, signer: String): Boolean = runCatching {
         if (name == context.packageName) return false
         val pm = context.packageManager
@@ -97,10 +66,7 @@ object Signed {
         if (hash != pins[0]) return false
         if (pins.size == 1) return true
         if (pins.size != 3 || pins[1] != pkg.longVersionCode.toString() || pins[2].length != 64) return false
-        if (artifact(pkg) != pins[2]) return false
-        val current = pm.getPackageInfo(name, 0)
-        current.lastUpdateTime == pkg.lastUpdateTime && current.longVersionCode == pkg.longVersionCode &&
-            current.applicationInfo?.sourceDir == info.sourceDir && current.applicationInfo?.uid == info.uid
+        ApkSet.matches(pkg, pins[2]) { pm.getPackageInfo(name, 0) }
     }.getOrDefault(false)
 
     fun choices(context: Context): List<GameChoice>? = runCatching {

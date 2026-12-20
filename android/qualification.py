@@ -11,6 +11,7 @@ import tempfile
 import sys
 import time
 import xml.etree.ElementTree as ET
+from apk_set import application
 
 app = 'net.routerx.mobile'
 probe = 'net.routerx.probe'
@@ -206,9 +207,39 @@ def same_endpoint(active):
         run('sudo','ip','addr','del',target+prefix,'dev','lo')
     print('Direct IPv4 exchange confirmed '+('during four authorized relay flows' if active else 'after game disconnect'),flush=True)
 
+def config_split(lang, signer):
+    sdk = pathlib.Path(os.environ['ANDROID_HOME'])
+    tools = sdk/'build-tools'/'35.0.0'
+    manifest = root/'AndroidManifest.xml'
+    manifest.write_text(f'''<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+        package="{probe}" split="config.{lang}" android:versionCode="1">
+        <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+        <application android:hasCode="false"/>
+    </manifest>''')
+    split = root/f'{lang}.apk'
+    run(tools/'aapt2','link','-I',sdk/'platforms/android-35/android.jar',
+        '--manifest',manifest,'-o',split)
+    # Same ephemeral Android debug identity as the Gradle probe on this runner.
+    run(tools/'apksigner','sign','--ks',pathlib.Path.home()/'.android/debug.keystore',
+        '--ks-pass','pass:android','--ks-key-alias','androiddebugkey',split)
+    report = run(tools/'apksigner','verify','--print-certs',split).decode()
+    if f'certificate SHA-256 digest: {signer}' not in report:
+        raise RuntimeError('Split signer differs from probe')
+    return split
+
+def install_set(splits):
+    adb('shell','am','force-stop',app)
+    adb('install-multiple','-r',base_apk,*splits)
+    paths = adb('shell','pm','path',probe).splitlines()
+    if len(paths)!=1+len(splits) or not all(p.startswith('package:') for p in paths):
+        raise RuntimeError('Unexpected installed split count')
+    start(app,'.MainActivity')
+
+base_apk = pathlib.Path('android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk')
+
 def provision():
     run('bash','lab/pki.sh',root)
-    apk='android/probe/build/outputs/apk/allowed/debug/probe-allowed-debug.apk'
+    apk=str(base_apk)
     tool = pathlib.Path(os.environ['ANDROID_HOME'])/'build-tools'/'35.0.0'/'apksigner'
     info=run(tool,'verify','--print-certs',apk).decode()
     signer=re.search(r'certificate SHA-256 digest: ([0-9a-f]{64})',info).group(1)
@@ -235,7 +266,9 @@ def provision():
     print('Issued a test certificate for a phone-generated Keystore public key',flush=True)
     if dual or personal:
         from paid import Platform
-        platform=Platform(root,signer,public,personal)
+        global splits
+        splits = [config_split(lang,signer) for lang in ('fr','en','de')] if dual else []
+        platform=Platform(root,signer,public,application(base_apk,splits[:2]),personal)
         inputs=[] if personal else ['fixture.json']
     else:
         expiry=int(time.time())+270
@@ -533,8 +566,15 @@ if dual:
     # A new admission on the same single-seat plan must succeed.
     start(app,'.MainActivity')
     screen('English',[app],True)
+    empty='Approve this phone under Devices, then tap Check again.'
+    screen(empty,[app])
+    for wrong in [splits[:1],splits[1:],splits]:
+        install_set(wrong)
+        screen(empty,[app])
+    install_set([splits[1],splits[0]])
     screen('Choose game',[app],True)
     screen('match · ci',[app],True)
+    print('Split APK selection rejected base-only, missing, substituted and extra splits, accepted exact reordered pair',flush=True)
     screen('Reserve seat',[app],True)
     screen(probe,[app])
     platform.collect()
