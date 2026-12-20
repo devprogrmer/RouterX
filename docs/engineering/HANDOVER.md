@@ -6,7 +6,7 @@ Android supports gameplay with one additional UDP category. The emulator checked
 
 Extend Windows from checking an independently staged route to selecting and refreshing the endpoint and grants from eligible signed alternatives. Qualify per-category live forwarding beyond the synthetic gameplay and voice paths. Keep commercial title review and physical trials separate. W06 rollback was intermittent on 23876a6. No installer fix or release claim. Preserve local governance, skills and lab edits.
 
-Check the latest register on GitHub after the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 46 of 448 skills. Graphify was refreshed offline. Missing tree_sitter_sql still excludes 001.sql and 002.sql. Inspect SQL directly and retry offline extraction.
+Check the latest register on GitHub after the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 48 of 448 skills after register reconciliation. Graphify was refreshed offline. Missing tree_sitter_sql still excludes 001.sql and 002.sql. Inspect SQL directly and retry offline extraction.
 
 ## G01 Android build identity
 
@@ -34,4 +34,4 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 
 - G01 954d40e Android 50578108970 failed during signing setup because the default debug keystore was absent. Updated disposable base, sibling and splits to share a fresh fixture key. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
 
-G02 register 50638492078 rejected desktop as unrelated. Preserve ledger history and accept supplemental failure or partial results only for desktop/installed-controls.ps1. Keep all provenance, receipt, closure and runner checks. CheckPlan passed for 48 skills including ci-cd-and-automation and github-actions-templates. Hosted rejection and recovery tests pending. 59 engineering tasks and 8 external gates remain.
+G02 register 50638492078 rejected desktop as unrelated. Preserve ledger history and accept supplemental failure or partial results only for desktop/installed-controls.ps1. Keep all provenance, receipt, closure and runner checks. CheckPlan passed for 48 skills including ci-cd-and-automation and github-actions-templates. Register 50638875102 passed at 07105e0 including rejection cases and receipt enforcement. CheckPlan and structural Verify passed for 48 skills. G02 remains partial. 59 engineering tasks and 8 external gates remain.

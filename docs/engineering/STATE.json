@@ -6,7 +6,7 @@
   "branch": "main",
   "current": "G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows matches one protected signed route to the current catalog and preserves a revision floor across scans.",
   "next_action": "Extend Windows from checking an independently staged route to selecting and refreshing the endpoint and grants from eligible signed alternatives. Qualify per-category live forwarding beyond the synthetic gameplay and voice paths.",
-  "last_test": "23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884. Register 50638492078 rejected supplemental desktop rows. Recheck after scoped mapping.",
+  "last_test": "23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884. Register 50638492078 rejected supplemental desktop rows. Register 50638875102 passed at 07105e0 with scoped supplemental evidence.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
