@@ -230,7 +230,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         .build()
         .unwrap();
     rt.block_on(async {
-        timeout(Duration::from_secs(if lobby{105}else{30}), async {
+        timeout(Duration::from_secs(if lobby{105}else if withdrawal{60}else{30}), async {
             if let Some(alternate)=alternate{
                 let target=TcpListener::bind(&game).await.unwrap();
                 let remote=relay.parse().unwrap();
@@ -374,7 +374,28 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     }
                 }
             });
-            fs::write(dir.join("route.signed"), &route).unwrap();
+            let active=if withdrawal {dir.join("choices/0")}else{dir.to_owned()};
+            let successor=if withdrawal {
+                let next=dir.join("choices/1");
+                fs::create_dir_all(next.join("client")).unwrap();
+                fs::create_dir_all(active.join("client")).unwrap();
+                fs::write(active.join("client/game.grant"),&proof).unwrap();
+                let target=format!("{host}:{}",base+1);
+                let mut token=digest(&SHA256,&cert).as_ref().to_vec();
+                token.extend_from_slice(format!("routerx/game/1 udp {target} {until}").as_bytes());
+                token.extend_from_slice(signer.sign(&token).as_ref());
+                let policy=Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap();
+                let mut body=digest(&SHA256,image).as_ref().to_vec();
+                body.extend_from_slice(digest(&SHA256,&token).as_ref());
+                body.extend_from_slice(format!("{header} {listener} {backup} relay.routerx.test {target} {until}").as_bytes());
+                body.extend_from_slice(signer.sign(&body).as_ref());
+                fs::write(next.join("client/game.grant"),token).unwrap();
+                fs::write(next.join("route.signed"),body).unwrap();
+                let relay=tunnel::server(backup.parse().unwrap(),&dir.join("server"),&policy).unwrap();
+                let shared=tunnel::shared(&policy).await.unwrap();
+                Some((relay,Arc::new(policy),shared,target))
+            }else{None};
+            fs::write(active.join("route.signed"), &route).unwrap();
             let ready = dir.join("state/endpoint");
             let status:&[u8]=if regional{b"single"}else if dual{b"dual"}else{b"ready"};
             while fs::read(&ready).ok().as_deref() != Some(status) {
@@ -582,10 +603,35 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 println!("Signed echo support without user opt-in opened no comparison connection");
                 fs::write(dir.join(if withdrawal{"state/managed-echo"}else{"state/echoed"}),b"1").unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await;}
-                assert!(dir.join("route.signed").exists());
-                if withdrawal {
+                assert!(active.join("route.signed").exists());
+                if let Some((relay,policy,state,target))=successor {
                     assert_eq!(fs::read_to_string(dir.join("library.version")).unwrap().trim(),"10");
-                    println!("Catalog withdrawal closed active worker with valid grant");
+                    while fs::read(dir.join("state/route")).ok().as_deref()!=Some(b"available"){
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    assert!(timeout(Duration::from_secs(2),relay.accept()).await.is_err(),"replacement dialed without consent");
+                    assert!(!ready.exists());
+                    let destination=UdpSocket::bind(target).await.unwrap();
+                    fs::write(dir.join("state/switch-idle"),b"1").unwrap();
+                    let incoming=relay.accept().await.unwrap();
+                    assert!(dir.join("state/switch-request").exists(),"selection alone dialed replacement");
+                    let task=tokio::spawn(tunnel::serve(incoming,policy,state,dir.join("unused")));
+                    while fs::read(&ready).ok().as_deref()!=Some(status){
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    let source=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                    source.connect(&local).await.unwrap();
+                    source.send(b"revision-10").await.unwrap();
+                    let (n,peer)=destination.recv_from(&mut buffer).await.unwrap();
+                    assert_eq!(&buffer[..n],b"revision-10");
+                    destination.send_to(b"replacement",peer).await.unwrap();
+                    let n=source.recv(&mut buffer).await.unwrap();
+                    assert_eq!(&buffer[..n],b"replacement");
+                    assert_eq!(attempts.load(Ordering::Relaxed),1);
+                    fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
+                    while ready.exists(){sleep(Duration::from_millis(100)).await;}
+                    task.abort();
+                    println!("Signed gameplay switch waited for fresh consent and echoed via revision 10");
                 }else{
                     println!("Authenticated disconnect closed active worker with valid grant");
                 }
@@ -599,7 +645,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 while ready.exists(){sleep(Duration::from_millis(100)).await}
                 println!("Expired original route could not outlive lease withdrawal");
             }
-            fs::remove_file(dir.join("route.signed")).unwrap();
+            fs::remove_file(active.join("route.signed")).unwrap();
             while ready.exists() {
                 sleep(Duration::from_millis(100)).await
             }

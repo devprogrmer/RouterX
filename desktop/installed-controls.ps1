@@ -121,6 +121,19 @@ foreach ($case in 'recover','disconnect','withdrawal') {
             [IO.File]::Replace("$dir\next.routes","$dir\routes.signed","$dir\old.routes")
             $rows=@(& "$dir\routerx-service.exe" --desktop-games)
             if ($LASTEXITCODE -or $rows.Count -ne 2 -or $rows[0] -notmatch '^rx-games/1 10 ') {throw 'Endpoint update unexpectedly revoked the installed game'}
+            for ($i=0; $i -lt 50; $i++) {
+                if ($game.HasExited) {throw 'Fixture stopped during catalog change'}
+                if (Test-Path "$dir\state\switch-idle") {break}
+                Start-Sleep -Milliseconds 200
+            }
+            if ($i -eq 50 -or (Test-Path "$dir\state\endpoint")) {throw 'Replacement did not wait for consent'}
+            $nextTarget=[IO.File]::ReadAllBytes("$dir\state\target")
+            if ($nextTarget.Length -ne 68 -or [BitConverter]::ToString($nextTarget,36).Replace('-','') -ne $rows[1].Split(' ')[-1]) {throw 'Replacement game ID mismatch'}
+            Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            Invoke-DesktopButton 'Boost game' -WaitOnly
+            if (Test-Path "$dir\state\endpoint") {throw 'Selection alone activated the replacement'}
+            Set-Content "$dir\state\switch-request" '1' -Encoding ascii
+            Invoke-DesktopButton 'Boost game'
         }
         else {Invoke-DesktopButton 'Disconnect'}
         if (!$game.WaitForExit(12000) -or $game.ExitCode -ne 0) {throw 'Active endpoint did not disconnect'}
