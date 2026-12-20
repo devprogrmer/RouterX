@@ -7,7 +7,7 @@ $dir = Join-Path $env:ProgramFiles RouterX
 $client = Get-Process -Id $ClientId
 if ($client.Path -ne "$dir\routerx.exe" -or !$client.MainWindowHandle) { throw 'Unexpected desktop' }
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
-function Invoke-DesktopButton([string]$Label) {
+function Invoke-DesktopButton([string]$Label, [switch]$SelectGame) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
         [System.Windows.Automation.ControlType]::Button)
@@ -15,6 +15,22 @@ function Invoke-DesktopButton([string]$Label) {
         $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$filter)
         foreach ($button in $buttons) {
             if ($button.Current.Name.Trim() -eq $Label -and $button.Current.IsEnabled) {
+                if ($SelectGame) {
+                    # WebView2 exposes aria-pressed buttons through TogglePattern.
+                    $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+                    if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) {
+                        throw 'Game was already selected after refresh'
+                    }
+                    $toggle.Toggle()
+                    for ($attempt=0; $attempt -lt 20; $attempt++) {
+                        if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) {
+                            Write-Host 'Installed game selection changed from off to on'
+                            return
+                        }
+                        Start-Sleep -Milliseconds 100
+                    }
+                    throw 'Installed game selection was not acknowledged'
+                }
                 $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
                 Write-Host "Invoked installed desktop button $Label"
                 return
@@ -83,7 +99,7 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         if ($j -eq 30) {throw 'Game route missing'}
         if ($case -eq 'withdrawal') {
             Invoke-DesktopButton 'Refresh games'
-            Invoke-DesktopButton 'fixture 1.0 eu,oce'
+            Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
         }
         Invoke-DesktopButton 'Boost game'
         for ($i=0; $i -lt 40; $i++) {
