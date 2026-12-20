@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G01",
   "branch": "main",
-  "current": "G01 Windows user-mode installed-game lookup for signed images, App Paths registration and explicit folders. CheckPlan passed for 45 of 455 skills including Rust FFI.",
-  "next_action": "Check Windows build, negative tests and registration fixture. Reconcile Android emulator and final Transport evidence.",
-  "last_test": "3feb22d register 50559209223 and Transport 50559209283 Go stage passed. Android 50559209186 running. Source assurance 50559209213 failed.",
+  "current": "G01 native installed discovery and signed catalog consumption passed hosted fixtures. The ten priority games remain unapproved. No production identities added.",
+  "next_action": "Continue fixture-based catalog work without waiting for commercial metadata. Integrate Windows inventory with desktop selection and qualify refresh and revocation. Split APK sets still need a signed artifact-set contract.",
+  "last_test": "3feb22d Android 50559209186, Transport 50559209283, WireGuard 50559209289 and register 50559209223 passed. 6ee130c Windows 50559617330, Desktop 50559617283 and register 50559617241 passed. SEC-2 persists in 50559617322.",
   "blockers": [
     "SEC-2",
     "Windows production signing",
