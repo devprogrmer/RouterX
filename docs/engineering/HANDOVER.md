@@ -1,10 +1,12 @@
-# Handover · main · G02 catalog selection
+# Handover · main · G02 native catalog refresh
 
-Native integration resumed at ddc3233. Register 50632619511 passed. CheckPlan covers 46 of 448 skills. Next qualify Windows protected catalog refresh and Android automatic choices on free hosted runners. 59 engineering tasks and 8 external gates remain.
+G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows matches one protected signed route to the current catalog and preserves a revision floor across scans. 23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884. 59 engineering tasks and 8 external gates remain.
 
-292b247 passed Transport 50630345056, Android 50630345021 and register 50630345040. Source assurance 50630345042 failed SEC-2. CheckPlan and structural Verify passed for 30 of 448 skills. Preserve local governance, skills and lab edits. 59 engineering tasks and 8 external gates remain.
+Android supports gameplay with one additional UDP category. The emulator checked both grants for authentication and matchmaking and live traffic for gameplay and voice. Windows service tests cover all four categories. The installed desktop checked UDP echo, endpoint withdrawal, signed rollback rejection and build retirement. Preserve catalog.floor during provisioning. See docs/PLATFORM.md and docs/WINDOWS.md.
 
-Run `gh run list --commit (git rev-parse HEAD)` to check the evidence commit. Rediscover G02 skills before extending client scope. See docs/PLATFORM.md for automatic selection at paid admission. Android mobile_start.go currently offers UDP gameplay with optional voice. Windows inventory.rs binds a separate local signed route. Neither client uses the new option. Next deliver fresh authenticated choices with revision binding and qualify all four categories, updates, rollback and obsolete signatures on each client. Offline Graphify still omits both SQL migrations without tree_sitter_sql. Inspect them directly and retry offline extraction.
+Extend Windows from checking an independently staged route to selecting and refreshing the endpoint and grants from eligible signed alternatives. Qualify per-category live forwarding beyond the synthetic gameplay and voice paths. Keep commercial title review and physical trials separate. W06 rollback was intermittent on 23876a6. No installer fix or release claim. Preserve local governance, skills and lab edits.
+
+Check the latest register on GitHub after the evidence commit. Rediscover before extending scope. CheckPlan and structural Verify passed for 46 of 448 skills. Graphify was refreshed offline. Missing tree_sitter_sql still excludes 001.sql and 002.sql. Inspect SQL directly and retry offline extraction.
 
 ## G01 Android build identity
 
@@ -31,10 +33,3 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 - G01 split APK active cache-only rechecks and same-process live replacement fixture added. 248d82c built APK and AAB, register 50577886821 passed and SEC-2 persisted in 50577886816. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
 
 - G01 954d40e Android 50578108970 failed during signing setup because the default debug keystore was absent. Updated disposable base, sibling and splits to share a fresh fixture key. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
-
-G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.
-
-G02 follow-up to 23876a6. Check the service floor from discovery before and after measurement. Qualify an installed signed rollback from 10 to 9 and recovery by withdrawal at 11. Register 50634051602 passed, SEC-2 persisted in 50634051612. 59 engineering tasks and 8 external gates remain.
-23876a6 passed register 50634051602, WireGuard 50634051760, Windows 50634051630 and Transport 50634051572. Desktop 50634051629 failed W06 cycle 3 before G02. Assurance 50634051612 failed SEC-2. Android pending.
-
-Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283899 passed at 128c3c0. Desktop 50635283735 passed three installer rollbacks but Boost was unavailable after selection. SEC-2 persisted in 50635283775. G02 installed replay qualification. Publish one game projection per revision and compare service and scanner IDs before Boost. 59 engineering tasks and 8 external gates remain.

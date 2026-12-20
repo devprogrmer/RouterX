@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 installed replay qualification. Publish one game projection per revision and compare service and scanner IDs before Boost.",
-  "next_action": "Check revision-specific Transport, Android, Windows, installed desktop and register runs. Verify stale choices, withdrawal and rollback.",
-  "last_test": "Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283899 passed at 128c3c0. Desktop 50635283735 passed three installer rollbacks but Boost was unavailable after selection. SEC-2 persisted in 50635283775.",
+  "current": "G02 partial. Android refreshes revision-bound gameplay and companion choices. Windows matches one protected signed route to the current catalog and preserves a revision floor across scans.",
+  "next_action": "Extend Windows from checking an independently staged route to selecting and refreshing the endpoint and grants from eligible signed alternatives. Qualify per-category live forwarding beyond the synthetic gameplay and voice paths.",
+  "last_test": "23876a6 passed Transport 50634051572 and Android 50634051750. 0977682 passed Windows 50636687904, Desktop 50636687847 and register 50636687882. SEC-2 persisted in 50636687884.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
