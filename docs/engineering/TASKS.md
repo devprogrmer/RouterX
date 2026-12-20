@@ -262,3 +262,5 @@ Each verified row applies only to its named acceptance case. The roadmap and req
 G02 native candidate after ddc3233. Hosted tests pending for Android stale booking, paired grants and successor recovery, Windows service revision floor and installed desktop withdrawal. CheckPlan passed for 46 skills. 59 engineering tasks and 8 external gates remain.
 
 G02 follow-up to 23876a6. Check the service floor from discovery before and after measurement. Qualify an installed signed rollback from 10 to 9 and recovery by withdrawal at 11. Register 50634051602 passed, SEC-2 persisted in 50634051612. 59 engineering tasks and 8 external gates remain.
+
+Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283899 passed at 128c3c0. Desktop 50635283735 passed three installer rollbacks but Boost was unavailable after selection. SEC-2 persisted in 50635283775. G02 installed replay qualification. Publish one game projection per revision and compare service and scanner IDs before Boost. 59 engineering tasks and 8 external gates remain.

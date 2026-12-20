@@ -36,3 +36,5 @@ G02 native candidate after ddc3233. Hosted tests pending for Android stale booki
 
 G02 follow-up to 23876a6. Check the service floor from discovery before and after measurement. Qualify an installed signed rollback from 10 to 9 and recovery by withdrawal at 11. Register 50634051602 passed, SEC-2 persisted in 50634051612. 59 engineering tasks and 8 external gates remain.
 23876a6 passed register 50634051602, WireGuard 50634051760, Windows 50634051630 and Transport 50634051572. Desktop 50634051629 failed W06 cycle 3 before G02. Assurance 50634051612 failed SEC-2. Android pending.
+
+Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283899 passed at 128c3c0. Desktop 50635283735 passed three installer rollbacks but Boost was unavailable after selection. SEC-2 persisted in 50635283775. G02 installed replay qualification. Publish one game projection per revision and compare service and scanner IDs before Boost. 59 engineering tasks and 8 external gates remain.

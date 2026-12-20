@@ -7,7 +7,7 @@ $dir = Join-Path $env:ProgramFiles RouterX
 $client = Get-Process -Id $ClientId
 if ($client.Path -ne "$dir\routerx.exe" -or !$client.MainWindowHandle) { throw 'Unexpected desktop' }
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
-function Invoke-DesktopButton([string]$Label, [switch]$SelectGame) {
+function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$WaitOnly) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
         [System.Windows.Automation.ControlType]::Button)
@@ -15,6 +15,7 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame) {
         $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$filter)
         foreach ($button in $buttons) {
             if ($button.Current.Name.Trim() -eq $Label -and $button.Current.IsEnabled) {
+                if ($WaitOnly) {return}
                 if ($SelectGame) {
                     # WebView2 exposes aria-pressed buttons through TogglePattern.
                     $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
@@ -84,9 +85,7 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         $registration.Dispose()
         & "$dir\fixture.exe" $dir helper
         $rows=@(& "$dir\routerx-service.exe" --desktop-games)
-        if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 9 ') {throw 'Helper became selectable'}
-        & "$dir\fixture.exe" $dir desktop
-        if ($LASTEXITCODE) {throw 'Desktop signing failed'}
+        if ($LASTEXITCODE -or $rows.Count -ne 1 -or $rows[0] -notmatch '^rx-games/1 8 ') {throw 'Helper became selectable'}
     }
     $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$case) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
     try {
@@ -98,6 +97,13 @@ foreach ($case in 'recover','disconnect','withdrawal') {
         }
         if ($j -eq 30) {throw 'Game route missing'}
         if ($case -eq 'withdrawal') {
+            $rows=@(& "$dir\routerx-service.exe" --desktop-games)
+            if ($LASTEXITCODE -or $rows.Count -ne 2 -or $rows[0] -notmatch '^rx-games/1 9 ') {throw 'Desktop signing failed'}
+            $target=[IO.File]::ReadAllBytes("$dir\state\target")
+            if ($target.Length -ne 68 -or [BitConverter]::ToString($target,36).Replace('-','') -ne $rows[1].Split(' ')[-1]) {throw 'Discovery and service disagree on game ID'}
+            # Wait until the renderer has seen the game revision. A late
+            # metadata refresh correctly clears selection from the old scan.
+            Invoke-DesktopButton 'fixture 1.0 eu,oce' -WaitOnly
             Invoke-DesktopButton 'Refresh games'
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
         }

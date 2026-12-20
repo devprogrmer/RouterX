@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "G02",
   "branch": "main",
-  "current": "G02 native verification in progress at 23876a6. Desktop scanner also needs to enforce the persistent service floor.",
+  "current": "G02 installed replay qualification. Publish one game projection per revision and compare service and scanner IDs before Boost.",
   "next_action": "Check revision-specific Transport, Android, Windows, installed desktop and register runs. Verify stale choices, withdrawal and rollback.",
-  "last_test": "23876a6 passed register 50634051602, WireGuard 50634051760, Windows 50634051630 and Transport 50634051572. Desktop 50634051629 failed W06 cycle 3 before G02. Assurance 50634051612 failed SEC-2. Android pending.",
+  "last_test": "Android 50634051750 passed at 23876a6. Windows 50635283778 and register 50635283899 passed at 128c3c0. Desktop 50635283735 passed three installer rollbacks but Boost was unavailable after selection. SEC-2 persisted in 50635283775.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

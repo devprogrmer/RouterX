@@ -44,23 +44,19 @@ fn main() {
     let secret = Ed25519KeyPair::generate_pkcs8(&SystemRandom::new()).unwrap();
     let signer = Ed25519KeyPair::from_pkcs8(secret.as_ref()).unwrap();
     let key = signer.public_key().as_ref();
-    if let Some(mode @ ("desktop"|"helper"))=env::args().nth(2).as_deref(){
-        let mut projection=format!("routerx/windows-library/1 9 {}\n",now()+300);
+    if env::args().nth(2).as_deref()==Some("helper"){
+        let mut projection=format!("routerx/windows-library/1 8 {}\n",now()+300);
         {
             use std::fmt::Write as _;
-            let role=if mode=="helper"{"helper"}else{"game"};
-            write!(projection,"fixture {role} fixture.exe 1.0 {} ","1".repeat(64)).unwrap();
+            write!(projection,"fixture helper fixture.exe 1.0 {} ","1".repeat(64)).unwrap();
             for v in hash(&path).unwrap(){write!(projection,"{v:02x}").unwrap();}
             projection.push_str(" eu,oce\n");
         }
         let mut bytes=projection.into_bytes();
         bytes.extend_from_slice(signer.sign(&bytes).as_ref());
         fs::write(dir.join("library.pub"),key).unwrap();
-        fs::write(dir.join("library.version"),"9").unwrap();
+        fs::write(dir.join("library.version"),"8").unwrap();
         fs::write(dir.join("library.signed"),bytes).unwrap();
-        let mut next=format!("routerx/windows-library/1 10 {}\n",now()+300).into_bytes();
-        next.extend_from_slice(signer.sign(&next).as_ref());
-        fs::write(dir.join("next.signed"),next).unwrap();
         return;
     }
     if env::args().nth(2).as_deref()==Some("inventory"){
@@ -156,6 +152,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             fs::write(dir.join(match revision{9=>"routes.signed",10=>"next.routes",_=>"retired.routes"}),rules).unwrap();
         }
         fs::write(dir.join("library.pub"),signer.public_key().as_ref()).unwrap();
+        fs::write(dir.join("library.version"),"9").unwrap();
     }
     let relay=format!("127.0.0.1:{}",base+3);
     let local=format!("{host}:{}",base+4);
