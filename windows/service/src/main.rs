@@ -5,6 +5,7 @@ mod selection;
 mod wfp;
 use routerx_service::Discovery;
 use std::{ffi::OsString, fs, sync::mpsc, time::Duration};
+use std::sync::{Arc, atomic::{AtomicU32, Ordering}};
 use windows_service::{
     define_windows_service,
     service::{
@@ -66,9 +67,51 @@ fn sleep_and_wake_invalidate_every_old_receiver() {
     assert!(!*fresh.borrow());
 }
 
+// Between pipes, conservatively invalidate any in-flight discovery. Never
+// query processes or wait for the service loop from the SCM callback.
+const UNBOUND: u32 = u32::MAX;
+
+fn notify_session(state: &tokio::sync::watch::Sender<bool>, bound: &AtomicU32, changed: u32) {
+    let active = bound.load(Ordering::Acquire);
+    if active == UNBOUND || active == changed {
+        // A new watch generation cancels the worker and discards queued
+        // consent, without accidentally waking a suspended machine.
+        state.send_modify(|_| {});
+    }
+}
+
+#[test]
+fn session_changes_revoke_only_the_bound_logon_and_preserve_sleep() {
+    let (events, mut service) = tokio::sync::watch::channel(false);
+    let worker = service.clone();
+    let bound = AtomicU32::new(7);
+    notify_session(&events, &bound, 8);
+    assert!(!service.has_changed().unwrap() && !worker.has_changed().unwrap());
+    // A rapid lock/unlock must not restore the previous consent.
+    notify_session(&events, &bound, 7);
+    notify_session(&events, &bound, 7);
+    assert!(service.has_changed().unwrap());
+    assert!(!*service.borrow_and_update());
+    assert!(worker.has_changed().unwrap());
+    let fresh = service.clone();
+    assert!(!fresh.has_changed().unwrap());
+    bound.store(8, Ordering::Release);
+    notify_session(&events, &bound, 7);
+    assert!(!fresh.has_changed().unwrap());
+    notify_session(&events, &bound, 8);
+    assert!(fresh.has_changed().unwrap());
+    notify_power(&events, PowerEventParam::Suspend);
+    assert!(*service.borrow_and_update());
+    bound.store(UNBOUND, Ordering::Release);
+    notify_session(&events, &bound, 9);
+    assert!(service.has_changed().unwrap() && *service.borrow());
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let (sender, stop) = mpsc::sync_channel(1);
     let (power_events,mut power)=tokio::sync::watch::channel(false);
+    let session = Arc::new(AtomicU32::new(UNBOUND));
+    let bound = session.clone();
     let handler = service_control_handler::register(NAME, move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
             let _ = sender.try_send(());
@@ -76,6 +119,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         ServiceControl::PowerEvent(event) => {
             notify_power(&power_events,event);
+            ServiceControlHandlerResult::NoError
+        }
+        ServiceControl::SessionChange(event) => {
+            notify_session(&power_events, &bound, event.notification.session_id);
             ServiceControlHandlerResult::NoError
         }
         ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
@@ -113,7 +160,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut detector = Discovery::default();
     status(
         ServiceState::Running,
-        ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN | ServiceControlAccept::POWER_EVENT,
+        ServiceControlAccept::STOP | ServiceControlAccept::SHUTDOWN | ServiceControlAccept::POWER_EVENT
+            | ServiceControlAccept::SESSION_CHANGE,
     )?;
     let mut last = None;
     let mut endpoint = None;
@@ -126,6 +174,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut last_route="";
     loop {
         if power.has_changed()? {
+            session.store(UNBOUND, Ordering::Release);
             drop(power.borrow_and_update());
             allowed=None;
             channel=None;
@@ -139,11 +188,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         let candidate=approval.map(|(target,_)|target);
         if candidate!=allowed{allowed=None;}
         if channel.as_ref().map(|c|c.target)!=candidate{
+            session.store(UNBOUND, Ordering::Release);
             channel=None;
             let _=fs::remove_file(&target);
             if let Some((binding,game))=approval{
                 channel=channel::Channel::open(root,binding,game);
+                if let Some(pipe) = &channel {
+                    session.store(pipe.session_id(), Ordering::Release);
+                }
             }
+        }
+        if power.has_changed()? {
+            if !matches!(stop.try_recv(), Err(mpsc::TryRecvError::Empty)) { break; }
+            continue;
         }
         if let Some(pipe)=channel.as_mut(){
             match pipe.poll(){

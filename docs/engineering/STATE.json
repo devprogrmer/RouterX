@@ -2,11 +2,11 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "W02",
+  "active_task": "W03",
   "branch": "main",
-  "current": "W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills.",
-  "next_action": "Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.",
-  "last_test": "84596df WFP 50674115347 passed same-user competing image and cross-logon isolation and cleanup.",
+  "current": "W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills.",
+  "next_action": "Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.",
+  "last_test": "3067268 Windows 50675091881 passed all 15 tests, slow partial TCP writes and stalled timeout, reused UDP ports, and installed IPv4/IPv6 refusal without a driver. Register 50675091893 passed. Assurance 50675091871 failed SEC-2 on chrono, glib and proc-macro-error. Desktop 50675091843 passed.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -14,7 +14,7 @@
     "Payment provider sandbox",
     "Physical device and Iranian ISP trials"
   ],
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-21",
   "engineering_remaining": 57,
   "external_remaining": 8
 }

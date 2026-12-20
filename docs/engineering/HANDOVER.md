@@ -1,6 +1,6 @@
-# Handover · W02 in progress on main
+# Handover · W03 in progress on main
 
-W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills. 84596df WFP 50674115347 passed same-user competing image and cross-logon isolation and cleanup. Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.
+W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills. 3067268 Windows 50675091881 passed all 15 tests, slow partial TCP writes and stalled timeout, reused UDP ports, and installed IPv4/IPv6 refusal without a driver. Register 50675091893 passed. Assurance 50675091871 failed SEC-2 on chrono, glib and proc-macro-error. Desktop 50675091843 passed. Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.
 
 Preserve local governance, skills and lab edits. Graphify lacks tree_sitter_sql for both platform migrations. Use direct inspection. 57 engineering tasks and 8 external gates remain.
 

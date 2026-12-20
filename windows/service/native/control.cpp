@@ -76,6 +76,10 @@ extern "C" void* rx_channel_open(DWORD game) {
     return p;
 }
 
+extern "C" DWORD rx_channel_session(const void* ctx) {
+    return static_cast<const Pipe*>(ctx)->session;
+}
+
 extern "C" HANDLE rx_channel_game(void* ctx) {
     auto p=static_cast<Pipe*>(ctx);
     HANDLE copy=nullptr;

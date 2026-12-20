@@ -3,6 +3,7 @@ use std::os::windows::io::{FromRawHandle, OwnedHandle};
 
 unsafe extern "C"{
  fn rx_channel_open(game:u32)->*mut c_void;
+ fn rx_channel_session(ctx:*const c_void)->u32;
  fn rx_channel_game(ctx:*mut c_void)->*mut c_void;
  fn rx_channel_close(ctx:*mut c_void);
  fn rx_channel_poll(ctx:*mut c_void,client:*const u16,game:u32,revision:*const u8)->u32;
@@ -25,6 +26,10 @@ impl Channel{
   if let Some(id)=game{data.extend_from_slice(&id);}
   fs::write(root.join("state/target"),data).ok()?;
   Some(channel)
+ }
+ pub fn session_id(&self)->u32{
+  // SAFETY: this live pipe owns the immutable session captured at open.
+  unsafe { rx_channel_session(self.handle.as_ptr()) }
  }
  pub fn game(&self)->Option<OwnedHandle>{
   // SAFETY: the live channel returns a new, non-inheritable process handle

@@ -29,6 +29,7 @@ if ($LASTEXITCODE){throw 'Filter staging compilation failed'}
 if ($LASTEXITCODE){throw "WFP rejected staged transaction $LASTEXITCODE"}
 Write-Host 'TCP and UDP redirect filters validated and rolled back for IPv4 and IPv6'
 Write-Host 'Game logon required by WFP DACL, deny-only logon refused and exited game consent revoked'
+Write-Host 'Consent pipe matched game session, discarded queued action, rejected old revision and accepted fresh consent'
 Write-Host 'IPv4 and IPv6 synthetic UDP ancillary proofs checked, including all truncations and context mutations'
 cl.exe /nologo /EHsc /std:c++17 /W3 /WX isolation_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib wintrust.lib
 if ($LASTEXITCODE){throw 'Cross-logon fixture compilation failed'}

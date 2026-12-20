@@ -105,6 +105,40 @@ static void verifyLogon(const FWP_BYTE_BLOB& descriptor) {
     CloseHandle(token);
 }
 
+// Queue a real request before invalidation. The next pipe must start empty
+// and reject a request for the previous revision even from the same client.
+static void verifyConsentRotation(const WCHAR* path) {
+    DWORD pid=GetCurrentProcessId();
+    BYTE request[37]{128};
+    memcpy(request+1,&pid,sizeof(pid));
+    BYTE revision[32]{1};
+    for (int step=0;step<3;++step) {
+        void* channel=rx_channel_open(pid);
+        assert(channel);
+        assert(!rx_channel_poll(channel,path,pid,revision));
+        HANDLE client=CreateFileW(name,0x00100083,0,nullptr,OPEN_EXISTING,
+                                  SECURITY_SQOS_PRESENT|SECURITY_IDENTIFICATION,nullptr);
+        assert(client!=INVALID_HANDLE_VALUE);
+        request[5]=step==1?0:1;
+        DWORD used=0;
+        assert(WriteFile(client,request,sizeof(request),&used,nullptr) && used==sizeof(request));
+        if (step) {
+            DWORD expected=step==1?0:128;
+            DWORD action=0,available=0;
+            for (int retry=0;retry<100 && !available;++retry) {
+                action=rx_channel_poll(channel,path,pid,revision);
+                assert(PeekNamedPipe(client,nullptr,0,nullptr,&available,nullptr));
+                if (!available) Sleep(10);
+            }
+            BYTE reply=255;
+            assert(available==1 && ReadFile(client,&reply,1,&used,nullptr) && used==1);
+            assert(reply==expected && action==expected);
+        }
+        rx_channel_close(channel);
+        CloseHandle(client);
+    }
+}
+
 // Use the same executable in a short-lived child. No desktop request
 // should be needed to revoke consent after the original process exits.
 static void verifyExit(const WCHAR* path) {
@@ -116,6 +150,9 @@ static void verifyExit(const WCHAR* path) {
                           nullptr,nullptr,&startup,&child));
     void* channel=rx_channel_open(child.dwProcessId);
     assert(channel);
+    DWORD session=0;
+    assert(ProcessIdToSessionId(child.dwProcessId,&session));
+    assert(rx_channel_session(channel)==session);
     HANDLE original=rx_channel_game(channel);
     assert(original && GetProcessId(original)==child.dwProcessId);
     assert(ResumeThread(child.hThread)!=DWORD(-1));
@@ -141,6 +178,7 @@ int main(int argc,char** argv){
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
     verifyExit(path);
+    verifyConsentRotation(path);
     datagramProof(false);
     datagramProof(true);
     assert(!rx_driver_file());

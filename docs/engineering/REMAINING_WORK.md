@@ -8,6 +8,8 @@ W06 remains partial. On 2026-12-20, [Desktop at 787b2c2](https://github.com/devp
 
 W02 remains partial. On 2026-12-20, [Windows WFP at 84596df](https://github.com/devprogrmer/RouterX/actions/runs/50674115347/job/156364629775) verified same-logon image isolation, LocalService denial and restoration after owner exit for IPv4 and IPv6. Signed kernel interception and simultaneous interactive logons remain open.
 
+On 2026-12-21, [Windows service at 3067268](https://github.com/devprogrmer/RouterX/actions/runs/50675091881) passed 15 tests including stalled TCP after partial writes, revoked replies on reused UDP ports and both families refusing interception without the driver. [Desktop qualification](https://github.com/devprogrmer/RouterX/actions/runs/50675091843) also passed.
+
 **Development active.** These acceptance packages retain the original milestone IDs. V means verified with an entry in the evidence ledger. Each numbered row is counted once. P means a partial implementation or outstanding qualification. N means no implementation was located for the specific missing deliverable. E means an external validation or approval. Nested checks within a row are its acceptance criteria. Closing a row requires the stated outcomes, applicable tests and a dated revision with evidence.
 
 References below identify related ledger entries and runners for existing work. They do not certify any open row. Ranges refer to existing entries only. The roadmap phases show prerequisites in [ROADMAP.md](../../ROADMAP.md). Repeated requirements share these IDs.

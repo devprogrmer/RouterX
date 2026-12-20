@@ -298,3 +298,7 @@ W02 test same-logon competing executable delivery before, during and after dynam
 W02 same-logon competing image passed before, during and after dynamic gate teardown. W06 rollback regression passed three cycles and installed controls at 787b2c2 in Desktop 50672628190. W02 remains partial. Qualify actual signed kernel redirection and concurrent interactive logons when available. SEC-2, signing, benchmark failures and physical trials remain open.
 
 W02 count successful partial TCP writes as activity and keep health and expiry checks runnable during UDP backpressure. CheckPlan passed for 45 skills. Check hosted service partial progress, stalled timeout, reused UDP port and installed refusal before W03.
+
+W03 matching session changes must invalidate queued and active game consent. CheckPlan passed for 43 of 455 skills. Check Desktop 50675091843. W02 requires signed kernel redirection and concurrent interactive logons. Continue W03 hosted session lifecycle qualification.
+
+W03 invalidate pending and active consent on matching Windows session changes. Test session filtering, suspend preservation, fresh pipe and revision rotation. CheckPlan passed for 43 skills. Check hosted service, driver, register and Desktop. Keep physical interactive logons and signed W02 interception separate.
