@@ -281,3 +281,4 @@ G03 verified for configured Windows and managed Android. Transport 50649482833, 
 - W01 · Check actual SCM refusal with the signed selection, valid grant and desktop consent. No installation or kernel activation. W02 follows for UDP and lifecycle checks.
 - W02 · Active. Signed per-flow UDP record handling, bounded forwarding and transactional teardown. Live driver evidence remains external.
 W02 candidate includes per-peer UDP record propagation, grouped WFP transaction and TCP idle limits. No positive driver or multi-user claim.
+W02 62f8253 · Add hosted cross-user admission and teardown checks with the same executable under a second identity. Keep interactive sessions separate.

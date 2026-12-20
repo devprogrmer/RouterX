@@ -1,10 +1,10 @@
 # Handover · W02 in progress
 
-W01 c90e652 partial. W02 grouped filters, UDP records and per-peer QUIC sockets, TCP idle expiry and installed negative cases ready for hosted checks.
+W02 62f8253 grouped transaction, bounded UDP peers and TCP idle handling pushed. Extended CheckPlan passed for the same 45 skills before adding cross-user qualification.
 
-W01 c90e652 Windows 50662257601, driver 50662257556, desktop 50662257611 and register 50662257683 passed. SEC-2 persists.
+62f8253 driver 50663607830 and register 50663607910 passed. Assurance 50663607899 failed SEC-2. Benchmark 50663607768 repeat pending.
 
-Verify hosted build, Clippy, service and rollback results. Keep signed positive kernel and multi-logon acceptance open. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
+Check installed service and desktop results, then test actual loopback gate and pipe access by a separate disposable LocalService process on hosted Windows. Preserve existing local governance, skills and lab edits. Offline Graphify still omits both platform SQL migrations without tree_sitter_sql. Reviewed SQL directly. Retry offline extraction on recovery. 57 engineering tasks and 8 external gates remain.
 
 # Handover · G03 verified
 

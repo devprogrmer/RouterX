@@ -30,3 +30,16 @@ if ($LASTEXITCODE){throw "WFP rejected staged transaction $LASTEXITCODE"}
 Write-Host 'TCP and UDP redirect filters validated and rolled back for IPv4 and IPv6'
 Write-Host 'Game logon required by WFP DACL, deny-only logon refused and exited game consent revoked'
 Write-Host 'IPv4 and IPv6 synthetic UDP ancillary proofs checked, including all truncations and context mutations'
+cl.exe /nologo /EHsc /std:c++17 /W3 /WX isolation_test.cpp fwpuclnt.lib advapi32.lib ole32.lib ws2_32.lib wintrust.lib
+if ($LASTEXITCODE){throw 'Cross-logon fixture compilation failed'}
+$fixture='RouterXAdmissionFixture'
+$binary='"' + (Resolve-Path .\isolation_test.exe).Path + '" --fixture'
+sc.exe create $fixture binPath= $binary start= demand obj= 'NT AUTHORITY\LocalService'
+if ($LASTEXITCODE){throw 'Could not create disposable user-mode fixture'}
+try {
+    ./isolation_test.exe
+    if ($LASTEXITCODE){throw "Cross-logon isolation failed $LASTEXITCODE"}
+} finally {
+    Remove-Service -Name $fixture -ErrorAction Stop
+}
+Write-Host 'Same executable under LocalService denied control pipe and TCP/UDP v4/v6. Approved logon delivered. Access restored after dynamic gate teardown.'

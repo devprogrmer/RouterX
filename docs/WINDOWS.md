@@ -84,6 +84,25 @@ The TCP socket carries only its own records. A missing driver or failed
 setup withdraws the endpoint and requires fresh consent. A rejected
 connection never becomes a configured flow. No workflow loads a driver.
 
+UDP requires a UDP grant and a matching catalog entry. Relay and game
+must use the same address family. All routes in the choice must use the
+same signed driver digest and distinct listener ports. The service binds
+each listener before committing the redirect filters in one transaction.
+Closing the owning dynamic session removes the filters as a group.
+
+Each listener allows four active flows. For UDP, WSARecvMsg must supply
+both the expected redirect context and bounded opaque records. A peer
+cannot change records mid-flow. Its dedicated QUIC socket supplies the
+records with each WSASendMsg to the signed relay, including handshake
+traffic. Retiring the flow invalidates queued replies. TCP preserves
+half-close in each direction. Both transports expire after 120 seconds
+without application traffic, subject to earlier revocation or expiry.
+
+Hosted tests cover synthetic ancillary data, actual rejection of ordinary
+sockets and signed requests without a driver. A second Windows identity
+exercises the user-mode admission gate. These checks cannot qualify a
+kernel-originated flow or two simultaneous interactive desktop sessions.
+
 ## Driver package boundary
 
 The driver targets Windows 10 version 2004 and newer x64. Windows CI validates the demand-start [primitive driver manifest](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/creating-a-primitive-driver) with InfVerif and runs [Inf2Cat](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat) for Windows 10 VB and Windows 11 GE. No driver binary or catalog enters the NSIS installer.

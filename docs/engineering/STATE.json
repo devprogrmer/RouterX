@@ -4,9 +4,9 @@
   "status": "in_progress",
   "active_task": "W02",
   "branch": "main",
-  "current": "W01 c90e652 partial. W02 grouped filters, UDP records and per-peer QUIC sockets, TCP idle expiry and installed negative cases ready for hosted checks.",
-  "next_action": "Verify hosted build, Clippy, service and rollback results. Keep signed positive kernel and multi-logon acceptance open.",
-  "last_test": "W01 c90e652 Windows 50662257601, driver 50662257556, desktop 50662257611 and register 50662257683 passed. SEC-2 persists.",
+  "current": "W02 62f8253 grouped transaction, bounded UDP peers and TCP idle handling pushed. Extended CheckPlan passed for the same 45 skills before adding cross-user qualification.",
+  "next_action": "Check installed service and desktop results, then test actual loopback gate and pipe access by a separate disposable LocalService process on hosted Windows.",
+  "last_test": "62f8253 driver 50663607830 and register 50663607910 passed. Assurance 50663607899 failed SEC-2. Benchmark 50663607768 repeat pending.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
