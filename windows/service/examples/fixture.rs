@@ -125,9 +125,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let booked=matches!(mode,"booking"|"booking-denied");
     let denied=mode=="booking-denied";
     let managed=withdrawal || revoke || booked;
-    let disconnect=mode=="disconnect" || managed;
+    let rotate=mode=="key-change";
+    let disconnect=mode=="disconnect" || managed || rotate;
     let (mode,v6)=match mode {
-        "disconnect"|"recover"|"withdrawal"|"device-revoke"|"booking"|"booking-denied"=>("udp",false),
+        "key-change"|"disconnect"|"recover"|"withdrawal"|"device-revoke"|"booking"|"booking-denied"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
@@ -722,6 +723,15 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     fs::remove_file(dir.join("choices/1/route.signed")).unwrap();
                     task.abort();
                     println!("Signed gameplay switch waited for fresh consent and echoed via revision 10");
+                }else if rotate {
+                    while !dir.join("state/key-restart-checked").exists() {
+                        assert!(now()<until && !ready.exists());
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    assert!(now()<until && active.join("route.signed").exists());
+                    assert_ne!(fs::read(dir.join("device/leaf.der")).unwrap(),cert);
+                    assert_eq!(attempts.load(Ordering::Relaxed),1);
+                    println!("Replacement identity could not reuse the original grant");
                 }else if revoke {
                     assert!(dir.join("device.revoked").exists());
                     while fs::read(dir.join("state/route")).ok().as_deref()!=Some(b"inactive"){

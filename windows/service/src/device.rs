@@ -12,6 +12,7 @@ use rustls::{
 use std::{fs,os::windows::fs::MetadataExt,path::{Path,PathBuf},sync::{Arc,OnceLock}};
 
 unsafe extern "C" {
+    fn rx_device_matches(software:u32, point:*const u8)->u32;
     fn rx_device_sign(software:u32, digest:*const u8, output:*mut u8)->u32;
 }
 
@@ -132,6 +133,10 @@ pub fn active(root:&Path)->Option<&'static [u8]> {
     { return None; }
     if let Some(device)=DEVICE.get() {
         if device.profile!=profile {return None;}
+        let point=device.profile.public.as_ref().last_chunk::<65>()?;
+        // SAFETY: the adapter reads the 65-byte uncompressed P-256 point
+        // synchronously and never retains the pointer.
+        if unsafe { rx_device_matches(profile.software.into(),point.as_ptr()) }!=1 {return None;}
         device.verifier.verify_client_cert(&profile.leaf,&[],UnixTime::now()).ok()?;
     } else {
         DEVICE.set(Device::open(profile).ok()?).ok()?;

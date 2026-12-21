@@ -177,7 +177,7 @@ try {
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
     foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
-        $mode = if ($scenario -in 'profile-change','key-change') {'disconnect'} else {$scenario}
+        $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
         if ($scenario -eq 'key-change') {
             Move-Item "$dir\state\echoed" "$dir\other\disconnect-echo"
         }
@@ -226,7 +226,7 @@ try {
             }
             Set-Content "$dir\state\device-restart-checked" '1'
         }
-        if ($mode -eq 'disconnect') {
+        if ($mode -in 'disconnect','key-change') {
             for ($i=0; $i -lt 50; $i++){
                 if (Test-Path "$dir\state\echoed"){break}
                 Start-Sleep -Milliseconds 200
@@ -269,10 +269,6 @@ try {
                 if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
             }
         }
-        $deadline = if ($mode -like "lobby-*") {110000} else {35000}
-        if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}
-        Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
-        if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         if ($scenario -eq 'key-change') {
             Stop-Service $name
             Move-Item "$dir\device.pending" "$dir\other\old-pending"
@@ -280,7 +276,21 @@ try {
             Move-Item "$pki\device.csr" "$pki\old.csr"
             & "$PSScriptRoot\qualify-device.ps1" -Lab
             Start-Service $name
+            Wait-Discovery "detected $($flow.Id)"
+            for ($i=0; $i -lt 12; $i++) {
+                if ($flow.HasExited -or !(Test-Path "$dir\route.signed") -or
+                    (Get-Content "$dir\state\route" -Raw) -ne 'inactive' -or
+                    (Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
+                    throw 'Old grant was not isolated after key replacement'
+                }
+                Start-Sleep -Milliseconds 200
+            }
+            Set-Content "$dir\state\key-restart-checked" '1'
         }
+        $deadline = if ($mode -like "lobby-*") {110000} else {35000}
+        if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}
+        Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
+        if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"
     }
     Restart-Service $name

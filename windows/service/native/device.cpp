@@ -6,11 +6,20 @@
 #include <ncrypt.h>
 #include <wincrypt.h>
 #include <algorithm>
+#include <cstring>
 
 namespace {
 struct Key {
     NCRYPT_PROV_HANDLE provider{};
     NCRYPT_KEY_HANDLE key{};
+    bool open(DWORD software) {
+        return software<=1 &&
+            !NCryptOpenStorageProvider(&provider,software?MS_KEY_STORAGE_PROVIDER:MS_PLATFORM_CRYPTO_PROVIDER,0) &&
+            !NCryptOpenKey(provider,&key,L"RouterX.Device.v1",0,NCRYPT_MACHINE_KEY_FLAG|NCRYPT_SILENT_FLAG) &&
+            property(NCRYPT_EXPORT_POLICY_PROPERTY,0) &&
+            property(NCRYPT_LENGTH_PROPERTY,256) &&
+            property(NCRYPT_KEY_USAGE_PROPERTY,NCRYPT_ALLOW_SIGNING_FLAG);
+    }
     ~Key() {
         if (key) NCryptFreeObject(key);
         if (provider) NCryptFreeObject(provider);
@@ -23,14 +32,22 @@ struct Key {
 };
 }
 
+// Reopen on every authorization poll so a cached handle cannot mask rotation.
+extern "C" DWORD rx_device_matches(DWORD software,const BYTE* point) {
+    Key device;
+    struct { BCRYPT_ECCKEY_BLOB header; BYTE coordinates[64]; } blob{};
+    static_assert(sizeof(blob)==72);
+    DWORD used=0;
+    return point && point[0]==4 && device.open(software) &&
+        !NCryptExportKey(device.key,0,BCRYPT_ECCPUBLIC_BLOB,nullptr,
+            reinterpret_cast<PBYTE>(&blob),sizeof(blob),&used,NCRYPT_SILENT_FLAG) &&
+        used==sizeof(blob) && blob.header.dwMagic==BCRYPT_ECDSA_PUBLIC_P256_MAGIC &&
+        blob.header.cbKey==32 && !std::memcmp(blob.coordinates,point+1,64);
+}
+
 extern "C" DWORD rx_device_sign(DWORD software,const BYTE* digest,BYTE* output) {
     Key device;
-    if (software>1 || !digest || !output ||
-        NCryptOpenStorageProvider(&device.provider,software?MS_KEY_STORAGE_PROVIDER:MS_PLATFORM_CRYPTO_PROVIDER,0) ||
-        NCryptOpenKey(device.provider,&device.key,L"RouterX.Device.v1",0,NCRYPT_MACHINE_KEY_FLAG|NCRYPT_SILENT_FLAG) ||
-        !device.property(NCRYPT_EXPORT_POLICY_PROPERTY,0) ||
-        !device.property(NCRYPT_LENGTH_PROPERTY,256) ||
-        !device.property(NCRYPT_KEY_USAGE_PROPERTY,NCRYPT_ALLOW_SIGNING_FLAG)) return 0;
+    if (!digest || !output || !device.open(software)) return 0;
     BYTE signature[64]{};
     DWORD used=0;
     if (NCryptSignHash(device.key,nullptr,const_cast<PBYTE>(digest),32,signature,sizeof(signature),
