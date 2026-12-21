@@ -113,7 +113,15 @@ func TestWindowsBooking(t *testing.T) {
   call('B',nil,403)
  }
  offer=good
+ liveSeats:=func(want int){
+  t.Helper()
+  var got int
+  must(t,s.db.QueryRowContext(ctx,`SELECT count(*) FROM rx_leases
+   WHERE device=$1 AND expires>clock_timestamp()`,peer[:]).Scan(&got))
+  if got!=want{t.Fatalf("got %d live device seats, want %d",got,want)}
+ }
  first:=call('B',nil,200)
+ liveSeats(1)
  fetch(client,nil)
  fetch(relayClient,first)
  call('B',nil,403)
@@ -126,13 +134,19 @@ func TestWindowsBooking(t *testing.T) {
  if !bytes.Equal(first[4:36],second[4:36])||bytes.Equal(first,second){t.Fatal("renewal did not advance in place")}
  call('R',first,403)
  call('D',first,403)
+ liveSeats(1)
  var proof []byte
  must(t,s.db.QueryRowContext(ctx,"SELECT proof FROM rx_grant_delivery WHERE relay=$1",relay[:]).Scan(&proof))
  if !bytes.Equal(second[36:],proof){t.Fatal("relay and player grants differ")}
  fetch(relayClient,second)
  call('D',second,204)
+ liveSeats(0)
+ call('R',second,403)
+ call('D',second,403)
+ liveSeats(0)
  fetch(relayClient,nil)
  third:=call('B',nil,200)
+ liveSeats(1)
  call('D',second,403)
  fetch(relayClient,third)
  set("-1 second")

@@ -156,7 +156,7 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 fs::write(dir.join("state/seat-closed"),b"1").unwrap();
                 let fresh=service.receive(b'B',None).await;
                 assert!(!ready.exists());
-                let next=issue(now()+60);
+                let next=issue(now()+12);
                 let policy=Arc::new(Grant::verify(&next,key,now()).unwrap());
                 let shared=tunnel::shared(&policy).await.unwrap();
                 let hop=dir.join("unused");
@@ -166,12 +166,29 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 reply(fresh,"200 OK",Some((8,&next))).await;
                 while !ready.exists(){sleep(Duration::from_millis(50)).await;}
                 echo(3).await;
-                fs::write(dir.join("state/fresh-echo"),b"1").unwrap();
-                let release=service.receive(b'D',Some((8,&next))).await;
-                assert!(!ready.exists());
+                // Commit a renewal but hold its response until disconnect has
+                // closed the actual listener. Only the new proof can release it.
+                let pending=service.receive(b'R',Some((8,&next))).await;
+                let late=issue(now()+60);
+                assert!(ready.exists());
+                fs::write(dir.join("state/renewal-held"),b"1").unwrap();
+                while ready.exists(){sleep(Duration::from_millis(20)).await;}
+                drop(UdpSocket::bind(local).await.unwrap());
+                assert!(!dir.join("state/metrics").exists());
+                reply(pending,"200 OK",Some((8,&late))).await;
+                let release=service.receive(b'D',Some((8,&late))).await;
                 reply(release,"204 No Content",None).await;
+                // Keep the offer and game live across multiple service polls.
+                for _ in 0..25 {
+                    assert!(!ready.exists() && !dir.join("state/metrics").exists());
+                    assert_ne!(read("state/booking"),b"renewed");
+                    assert!(timeout(Duration::from_millis(100),service.listener.accept()).await.is_err(),
+                        "unexpected booking traffic after disconnect");
+                }
+                assert_eq!(read("state/route"),b"available");
+                drop(UdpSocket::bind(local).await.unwrap());
                 second.abort();
-                println!("Denied renewal closed the active Windows route before grant expiry. Fresh booking echoed and released");
+                println!("Fresh booking echoed. Late renewal released once without reopening the endpoint or booking another seat");
             }else{
                 reply(release,"204 No Content",None).await;
                 println!("Booked and renewed one Windows seat, preserved UDP mapping past expiry and released on disconnect");

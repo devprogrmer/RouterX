@@ -214,11 +214,11 @@ try {
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
         if ($mode -eq 'booking-denied') {
-            foreach ($marker in 'seat-closed','fresh-echo') {
+            foreach ($marker in 'seat-closed','renewal-held') {
                 for ($i=0; $i -lt 80; $i++) {
                     if ($flow.HasExited) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "Exited before $marker"}
                     if ((Test-Path "$dir\state\$marker") -and
-                        ($marker -eq 'fresh-echo' -or (Get-Content "$dir\state\route" -Raw) -eq 'available')) {break}
+                        ($marker -eq 'renewal-held' -or (Get-Content "$dir\state\route" -Raw) -eq 'available')) {break}
                     Start-Sleep -Milliseconds 200
                 }
                 if ($i -eq 80) {throw "Timeout waiting for $marker"}
