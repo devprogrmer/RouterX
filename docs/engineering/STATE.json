@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W03 partial at df74d49. Synthetic session change during renewal isolated fresh consent and rejected stale managed approval and disconnect. 90 engineering tasks and 8 external gates remain.",
-  "next_action": "Test commands already queued on the retiring pipe during renewal. Actual interactive logon and physical TPM pending. Preserve five local edits and skill pack.",
+  "current": "W03 partial at a07d8cc. Queued approval and disconnect discarded on retiring pipe. Fresh consent isolated during synthetic session replacement. 90 engineering tasks and 8 external gates remain.",
+  "next_action": "Check same-game recovery with a reissued grant and fresh consent after device key replacement. Actual interactive logon and physical TPM pending. Preserve five local edits and skill pack.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "df74d49 Windows 50780273840 passed 18 unit tests and separately launched the SCM session test. Register 50780273870 passed. Verify 30/455. SEC-2 failed 50780274030. Graphify SQL parser unavailable.",
+  "last_test": "a07d8cc Windows 50783773280 passed 18 unit tests plus separate SCM queued-on and queued-off cases. Driver 50783773093 and register 50783773134 passed. Verify 30/455. SEC-2 failed 50783773092. Graphify SQL parser unavailable.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
