@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-21 · W03 partial. [Windows e9c10fe](https://github.com/devprogrmer/RouterX/actions/runs/50766491594/job/156658383434) rejected delayed approval and disconnect after same-game profile recovery. Fresh commands worked. CheckPlan and Verify passed (23/455). 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Physical TPM, interactive logon and SEC-2 remain open. Next withdraw only the active grant with a valid device, check installed teardown and replay denial, then book again.
+
 2026-12-21 · W03 partial. [Windows 634d014](https://github.com/devprogrmer/RouterX/actions/runs/50762947872/job/156646599770) withdrew live consent on software CNG key replacement and rejected the previous grant after re-enrollment. 90 engineering tasks (73 active, 17 future) and 8 external gates remain. Next exercise delayed IPC approval and disconnect during rebinding. Physical TPM, interactive session changes and SEC-2 remain open.
 
 See [versioned acceptance](#versioned-acceptance--p02) for combined counts. The following table and headline cover only the original 99 IDs. [P02 at e21256f](https://github.com/devprogrmer/RouterX/actions/runs/50703007722/job/156455995064) passed hosted rollback and reconciliation in tools/test_work_migration.py and tools/work_register.py. No product acceptance implied.

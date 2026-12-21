@@ -1,5 +1,17 @@
 # Verification ledger
 
+## W03 delayed desktop commands
+
+[Desktop e9c10fe](https://github.com/devprogrmer/RouterX/actions/runs/50766491832/job/156658384034) passed installed compatibility checks with the unchanged desktop client.
+
+[Windows b09bf47](https://github.com/devprogrmer/RouterX/actions/runs/50765813627/job/156656118695) passed 17 unit tests and withdrew the target during certificate replacement. After restoration the approved desktop executable received Some(true) for the previous target. The test stopped before delayed disconnect.
+
+2026-12-21 · W03 partial. [Windows e9c10fe](https://github.com/devprogrmer/RouterX/actions/runs/50766491594/job/156658383434) rejected delayed approval and disconnect after same-game profile recovery. Fresh commands worked. CheckPlan and Verify passed (23/455). 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Physical TPM, interactive logon and SEC-2 remain open.
+
+The approved client read its saved target from a separate fixture directory. The SCM and named pipe checks still used the running service. The new pipe issued a fresh 32-byte identifier while retaining the signed binding internally. The old approval returned false before an endpoint opened. After fresh approval and echo, the old disconnect returned false and the endpoint stayed active through two polls. Fresh disconnect closed it. Build and Clippy passed. [Register](https://github.com/devprogrmer/RouterX/actions/runs/50766491620) passed. [Source assurance](https://github.com/devprogrmer/RouterX/actions/runs/50766491827) failed on chrono, glib and proc-macro-error.
+
+The 22 skills listed under software key replacement below also applied here, plus routerx-architecture for the unchanged desktop wire layout. Rust testing and security covered negative replies and per-pipe randomness. The existing synchronous FFI borrows the identifier only during polling. No local builds, Miri, driver changes or physical tests. W03 remains partial and has no success receipt.
+
 ## W03 software key replacement
 
 [Regression e9cec0b](https://github.com/devprogrmer/RouterX/actions/runs/50761637029) failed withdrawal after a successful echo. [ded76bd](https://github.com/devprogrmer/RouterX/actions/runs/50762303856) withdrew consent but the enrollment helper tried to recreate the client directory. At 634d014 the hosted helper retained the original grant and checked its hash. The same service PID lost target, metrics and endpoint with the profile untouched. After restart the same running fixture retained an unexpired route without a new connection. A later fresh UDP scenario passed. Build, 17 unit tests and Clippy passed. Native code reopens the named key and compares public coordinates without signing on each poll. Physical provider overhead remains unmeasured.

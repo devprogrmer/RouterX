@@ -8,9 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W03 partial. Software CNG key replacement verified. 90 engineering tasks and 8 external gates remain. SEC-2 open.",
-  "next_action": "Exercise delayed approval and disconnect during IPC rebinding with the game running. Preserve local changes.",
-  "last_test": "Windows 634d014 run 50762947872 job 156646599770 passed live withdrawal, old grant isolation, fresh UDP and 17 tests. W03 Verify passed.",
+  "current": "W03 partial. Delayed approval and disconnect rejected on profile restoration. 90 engineering tasks and 8 external gates remain. SEC-2 open.",
+  "next_action": "Next withdraw only the active grant with a valid device, check installed teardown and replay denial, then book again. Preserve five local edits and skill pack.",
+  "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
+  "last_test": "Windows e9c10fe run 50766491594 job 156658383434 passed delayed-on, delayed-off, fresh controls and 17 tests. Register 50766491620 passed. Verify passed (23/455). Source assurance 50766491827 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

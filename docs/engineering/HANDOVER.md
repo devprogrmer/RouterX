@@ -1,5 +1,9 @@
 # Handover · W03 in progress on main
 
+2026-12-21 · W03 partial. [Windows e9c10fe](https://github.com/devprogrmer/RouterX/actions/runs/50766491594/job/156658383434) rejected delayed approval and disconnect after same-game profile recovery. Fresh commands worked. CheckPlan and Verify passed (23/455). 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Physical TPM, interactive logon and SEC-2 remain open.
+
+Next withdraw only the active grant with a valid device, check installed teardown and replay denial, then book again. Start with `powershell -NoProfile -File tools/skill-governance.ps1 -Mode Discover -TaskId W03` and the P01 controls in TEST_RESULTS.md. Preserve five owner edits and the skill pack. The offline graph still excludes both platform SQL files after retry. Check those files directly for grant changes.
+
 J02 register 50760179949 passed at 8945abb. Preserve the five local edits and skill pack. Offline Graphify refreshed. Missing tree_sitter_sql still excludes control/internal/platform/001.sql and 002.sql after retry. Inspect SQL directly until an approved parser is available.
 
 2026-12-21 · W03 partial. [Windows 634d014](https://github.com/devprogrmer/RouterX/actions/runs/50762947872/job/156646599770) withdrew live consent on software CNG key replacement and rejected the previous grant after re-enrollment. 90 engineering tasks (73 active, 17 future) and 8 external gates remain. Next exercise delayed IPC approval and disconnect during rebinding. Physical TPM, interactive session changes and SEC-2 remain open.
