@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-21 · W05 engineering verified at 1031538. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50823124344/job/156850586676) exercised native tray commands through synthetic notifications, persisted opt-in across relaunch, opted out and kept the same automatic service. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50823434196/job/156851687686) discarded queued commands on session retirement and required fresh consent. W04 passed live shutdown, crash, cold service start, simulated suspend and resume, repair and removal. Actual reboot remains open. Physical logon and sleep remain E02. 88 engineering tasks and 8 external gates. 71 active, 17 future.
+
 2026-12-21 · [Desktop 7dc38b1](https://github.com/devprogrmer/RouterX/actions/runs/50818448550/job/156834445946) passed. Uninstall deleted the exact startup command and preserved a different command after reinstall. Routes, DNS and adapters matched the baseline. W04 and W05 remain partial. 89 engineering tasks and 8 external gates. 72 active, 17 future.
 
 2026-12-21 · W04 and W05 partial. [Desktop 6e3ca95](https://github.com/devprogrmer/RouterX/actions/runs/50804687299/job/156787327377) cleared stale reports on cold SCM start, rotated consent for the same running game and kept desktop startup off while the service remained automatic. Windows reboot and interactive sign-in remain open. 89 engineering tasks and 8 external gates. 72 active, 17 future.
@@ -48,7 +50,7 @@ References below identify related ledger entries and runners for existing work. 
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
-| [Windows](#w) | 9 · M2 | 5 | 0 | 0 | 5 |
+| [Windows](#w) | 9 · M2 | 4 | 0 | 0 | 4 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
@@ -60,9 +62,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **51** | **5** | **8** | **64** |
+| **Total** | | **50** | **5** | **8** | **63** |
 
-**Engineering requires 56 packages. Production requires those 56 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 55 packages. Production requires those 55 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -184,7 +186,7 @@ Directive §§7, 15–16 · 9 · M2 · M2-01…25, M2-UI · W D J
 | W02 | P | Complete transparent TCP and UDP for both families with concurrent users, process exits, timeouts and transactional teardown. Prove positive and negative isolation without injection or signing bypass. |
 | W03 | V | Deliver device trust bootstrap, protected key storage and in-app booking, entitlement, assignment renewal and revocation. Verify authenticated IPC under rotation and session changes. |
 | W04 | P | Complete interface, DNS, sleep, resume and crash restoration. Verify no stale filters, routes, workers or state after shutdown, reboot, repair and uninstall. |
-| W05 | P | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
+| W05 | V | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
 | W06 | P | Build signed installer, driver and application update workflows with downgrade protection, rollback and repair. Reconcile ROADMAP MSI acceptance with NSIS, test actual predecessor upgrades and document Wintun and WireGuardNT suitability. |
 
 <a id="d"></a>
@@ -395,7 +397,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-89 engineering tasks and 8 external gates. 72 active, 17 future.
+88 engineering tasks and 8 external gates. 71 active, 17 future.
 
 ## Acceptance evidence
 
@@ -596,3 +598,7 @@ W04 | 2026-12-21 | partial | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | windows 
 W04 | 2026-12-21 | partial | 6e3ca953fa80f59705b289161f67695b6e34aeca | desktop | 50804687299 | desktop/installed-controls.ps1 | Cold start cleared stale state and changed the target hash with the same game running. Reboot pending.
 W05 | 2026-12-21 | partial | 6e3ca953fa80f59705b289161f67695b6e34aeca | desktop | 50804687299 | desktop/qualify.ps1 | Default startup remained absent after desktop exit and the automatic service stayed running. Interactive tray and session evidence pending.
 W05 | 2026-12-21 | partial | 7dc38b12402fe6209d365ef9be0e556967ccd4bc | desktop | 50818448550 | desktop/qualify.ps1 | Two installed cycles removed only the owned startup value. The runner seeded registry fixtures without clicking the tray.
+W04 | 2026-12-21 | partial | 10315382f1d95c6bdca362d3e568002b08ad8304 | desktop | 50823124344 | desktop/installed-controls.ps1 | Live shutdown reclaimed service process, reports and WFP state. Network snapshots matched after repair and uninstall. Actual reboot pending.
+W04 | 2026-12-21 | partial | 10315382f1d95c6bdca362d3e568002b08ad8304 | windows | 50823434196 | windows/service/qualify.ps1 | Synthetic suspend released the UDP listener. Five new echoes required fresh approval after resume.
+W05 | 2026-12-21 | success | 10315382f1d95c6bdca362d3e568002b08ad8304 | desktop | 50823124344 | desktop/installed-tray.ps1 | Native popup commands and left click via simulated notifications passed on both launches. Startup check persisted independently of SCM. Companion Windows 50823434196 verified consent.
+W05 | 2026-12-21 | success | 10315382f1d95c6bdca362d3e568002b08ad8304 | windows | 50823434196 | windows/service/qualify.ps1 | Synthetic session change retired queued on and off commands. Fresh approval survived unrelated session notification. Companion Desktop 50823124344 tested the installed tray. Real logon remains E02.
