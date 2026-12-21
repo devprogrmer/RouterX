@@ -22,7 +22,7 @@ struct Platform {
     offer:Vec<u8>,
 }
 impl Platform {
-    async fn receive(&self,op:u8,proof:Option<&[u8]>)->TlsStream<TcpStream>{
+    async fn receive(&self,op:u8,proof:Option<(u8,&[u8])>)->TlsStream<TcpStream>{
         let mut conn=self.tls.accept(self.listener.accept().await.unwrap().0).await.unwrap();
         assert_eq!(conn.get_ref().1.peer_certificates().unwrap()[0].as_ref(),self.leaf.as_slice());
         let mut head=Vec::new();
@@ -38,8 +38,8 @@ impl Platform {
         conn.read_exact(&mut raw).await.unwrap();
         assert_eq!(&raw[..4],b"RXW1");
         assert_eq!(raw[4],op);
-        if let Some(old)=proof{
-            assert_eq!(raw[5..37],[7;32]);
+        if let Some((reference,old))=proof{
+            assert_eq!(raw[5..37],[reference;32]);
             assert_eq!(&raw[37..69],digest(&SHA256,old).as_ref());
         }else{assert_eq!(raw[5..69],[0;64])}
         assert!(raw[69..]==self.offer);
@@ -47,11 +47,11 @@ impl Platform {
     }
 }
 
-async fn reply(mut conn:TlsStream<TcpStream>,status:&str,proof:Option<&[u8]>){
+async fn reply(mut conn:TlsStream<TcpStream>,status:&str,proof:Option<(u8,&[u8])>){
     let mut body=Vec::new();
-    if let Some(proof)=proof{
+    if let Some((reference,proof))=proof{
         body.extend_from_slice(b"RXW1");
-        body.extend_from_slice(&[7;32]);
+        body.extend_from_slice(&[reference;32]);
         body.extend_from_slice(proof);
     }
     let head=format!("HTTP/1.1 {status}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n",body.len());
@@ -98,6 +98,7 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
             let key:&[u8;32]=signer.public_key().as_ref().try_into().unwrap();
             let grant=Arc::new(Grant::verify(&proof,key,now()).unwrap());
             let relay=tunnel::server(remote,&dir.join("server"),&grant).unwrap();
+            let replacement=relay.clone();
             let shared=tunnel::shared(&grant).await.unwrap();
             let policy=grant.clone();
             let hop=dir.join("unused");
@@ -110,7 +111,7 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
             let origin=UdpSocket::bind(game).await.unwrap();
             let source=UdpSocket::bind(("127.0.0.1",0)).await.unwrap();
             source.connect(local).await.unwrap();
-            reply(first,"200 OK",Some(&proof)).await;
+            reply(first,"200 OK",Some((7,&proof))).await;
             while !ready.exists(){sleep(Duration::from_millis(50)).await;}
             let echo=|id:u8|{
                 let (origin,source)=(&origin,&source);
@@ -126,31 +127,53 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 }
             };
             let mapping=echo(1).await;
-            let renew=service.receive(b'R',Some(&proof)).await;
+            let renew=service.receive(b'R',Some((7,&proof))).await;
             let current=if deny{
                 reply(renew,"403 Forbidden",None).await;
                 proof
             }else{
-                reply(renew,"200 OK",Some(&proof)).await;
-                let renew=service.receive(b'R',Some(&proof)).await;
+                reply(renew,"200 OK",Some((7,&proof))).await;
+                let renew=service.receive(b'R',Some((7,&proof))).await;
                 assert_eq!(read("state/booking"),b"booked");
                 let next=issue(now()+60);
                 assert!(grant.extend_game(&next,key,now()));
-                reply(renew,"200 OK",Some(&next)).await;
+                reply(renew,"200 OK",Some((7,&next))).await;
                 while now()<=initial{sleep(Duration::from_millis(100)).await;}
                 assert_eq!(echo(2).await,mapping);
                 assert_eq!(read("state/booking"),b"renewed");
                 fs::write(dir.join("state/booked-echo"),b"1").unwrap();
                 next
             };
-            let release=service.receive(b'D',Some(&current)).await;
+            let release=service.receive(b'D',Some((7,&current))).await;
             assert!(!ready.exists());
-            reply(release,"204 No Content",None).await;
             if deny{
+                reply(release,"403 Forbidden",None).await;
                 assert_eq!(read("state/booking"),b"denied");
+                assert!(!dir.join("state/metrics").exists());
+                drop(UdpSocket::bind(local).await.unwrap());
                 assert!(now()<initial);
-                println!("Denied renewal closed the active Windows route before grant expiry");
+                worker.abort();
+                fs::write(dir.join("state/seat-closed"),b"1").unwrap();
+                let fresh=service.receive(b'B',None).await;
+                assert!(!ready.exists());
+                let next=issue(now()+60);
+                let policy=Arc::new(Grant::verify(&next,key,now()).unwrap());
+                let shared=tunnel::shared(&policy).await.unwrap();
+                let hop=dir.join("unused");
+                let second=tokio::spawn(async move{
+                    tunnel::serve(replacement.accept().await.unwrap(),policy,shared,hop).await
+                });
+                reply(fresh,"200 OK",Some((8,&next))).await;
+                while !ready.exists(){sleep(Duration::from_millis(50)).await;}
+                echo(3).await;
+                fs::write(dir.join("state/fresh-echo"),b"1").unwrap();
+                let release=service.receive(b'D',Some((8,&next))).await;
+                assert!(!ready.exists());
+                reply(release,"204 No Content",None).await;
+                second.abort();
+                println!("Denied renewal closed the active Windows route before grant expiry. Fresh booking echoed and released");
             }else{
+                reply(release,"204 No Content",None).await;
                 println!("Booked and renewed one Windows seat, preserved UDP mapping past expiry and released on disconnect");
             }
             fs::remove_file(path).unwrap();

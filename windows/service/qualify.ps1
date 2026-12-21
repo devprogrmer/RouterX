@@ -213,6 +213,28 @@ try {
         $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($mode -in 'device-revoke','booking-denied') {'managed'} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
+        if ($mode -eq 'booking-denied') {
+            foreach ($marker in 'seat-closed','fresh-echo') {
+                for ($i=0; $i -lt 80; $i++) {
+                    if ($flow.HasExited) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "Exited before $marker"}
+                    if ((Test-Path "$dir\state\$marker") -and
+                        ($marker -eq 'fresh-echo' -or (Get-Content "$dir\state\route" -Raw) -eq 'available')) {break}
+                    Start-Sleep -Milliseconds 200
+                }
+                if ($i -eq 80) {throw "Timeout waiting for $marker"}
+                if ($marker -eq 'seat-closed') {
+                    for ($i=0; $i -lt 8; $i++) {
+                        if ((Test-Path "$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_}) -or
+                            (Get-Content "$dir\state\booking" -Raw) -ne 'denied') {throw 'Withdrawn seat resumed without consent'}
+                        Start-Sleep -Milliseconds 200
+                    }
+                    & "$dir\routerx.exe" $dir managed
+                } else {
+                    & "$dir\routerx.exe" $dir off
+                }
+                if ($LASTEXITCODE) {throw "Consent command failed after $marker"}
+            }
+        }
         if ($mode -eq 'device-revoke') {
             for ($i=0; $i -lt 50; $i++){
                 if (Test-Path "$dir\state\device-echo") {break}

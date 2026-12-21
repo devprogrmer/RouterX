@@ -6,6 +6,7 @@ import (
  "crypto/sha256"
  "crypto/tls"
  "crypto/x509"
+ "database/sql"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -138,10 +139,28 @@ func TestWindowsBooking(t *testing.T) {
  call('R',third,403)
  fetch(relayClient,nil)
  set("10 minutes")
- // Prove both paths work again before changing only the device's status.
  live:=call('R',third,200)
  fetch(relayClient,live)
- _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
+ // End just this reservation while the device and subscription remain valid.
+ withdraw:=func()error{
+  return s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+   return endPlay(ctx,tx,a,request{Target:a.ID,Reservation:hex.EncodeToString(live[4:36])},false)
+  })
+ }
+ must(t,withdraw())
+ fetch(relayClient,nil)
  call('R',live,403)
+ call('D',live,403)
+ fresh:=call('B',nil,200)
+ if bytes.Equal(fresh[4:36],live[4:36]){t.Fatal("withdrawn reservation reused")}
+ fetch(relayClient,fresh)
+ if err:=withdraw();err!=denied{t.Fatalf("replayed withdrawal returned %v",err)}
+ call('R',live,403)
+ call('D',live,403)
+ fetch(relayClient,fresh)
+ fresh=call('R',fresh,200)
+ fetch(relayClient,fresh)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
+ call('R',fresh,403)
  fetch(relayClient,nil)
 }
