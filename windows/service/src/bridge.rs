@@ -700,19 +700,19 @@ fn run(dir: PathBuf, route: Route, game:(u32,OwnedHandle), stop: oneshot::Receiv
         rt.block_on(async {
             if *power.borrow() || now()>=route.expires {return}
             let (drained,pending)=tokio::sync::watch::channel(());
-            let mut seat=None;
+            let mut booking=booking::Booking::default();
             tokio::select! {
             biased;
             _=stop=>{},
             _=power.changed()=>{},
             _=routerx_core::grant::until_expiry(||*expires.borrow())=>{},
-            _=booking::authorized(&dir,&route,&mut seat,forward(&dir,&route,game,pending,profile))=>{}
+            _=booking::authorized(&dir,&route,&mut booking,forward(&dir,&route,game,pending,profile))=>{}
             }
             // Drop listeners before waiting on a bounded best-effort release.
-            if let (Some(offer),Some(seat))=(&route.booking,seat){
+            if let Some(offer)=&route.booking{
                 let _=fs::remove_file(dir.join("state/endpoint"));
                 let _=fs::remove_file(dir.join("state/metrics"));
-                offer.release(&dir,seat).await;
+                offer.release(&dir,&route,booking).await;
             }
             // Listener and gate have dropped. Give all closing associations
             // one shared deadline before the current-thread runtime exits.

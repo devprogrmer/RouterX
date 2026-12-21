@@ -61,10 +61,26 @@ pub(super) fn candidate(root:&Path,cert:&[u8])->Option<Route>{
         mode,fallback_after:None,probe_floor:None,expires,identity})
 }
 
-pub(super) struct Seat {
+struct Seat {
     reference:[u8;32],
     proof:[u8;32],
     end:u64,
+}
+
+// Only the read half of an already flushed request survives cancellation.
+// Keeping the future also preserves any partially received response bytes.
+type Reply = std::pin::Pin<Box<dyn Future<Output=Option<Vec<u8>>>>>;
+
+#[derive(Default)]
+pub(super) struct Booking {
+    seat:Option<Seat>,
+    pending:Option<Reply>,
+}
+
+impl Booking {
+    async fn late_reply(&mut self)->Option<Vec<u8>>{
+        timeout(Duration::from_millis(500),self.pending.take()?).await.ok().flatten()
+    }
 }
 
 #[derive(Clone,Copy)]
@@ -91,7 +107,7 @@ fn response(raw:&[u8])->Result<&[u8],Failure>{
 }
 
 impl Offer{
-    async fn exchange(&self,dir:&Path,op:u8,seat:Option<&Seat>)->Option<Vec<u8>>{
+    async fn send(&self,dir:&Path,op:u8,seat:Option<&Seat>)->Option<Reply>{
         let tls=device::tls(&dir.join("client")).ok()?;
         let socket=TcpStream::connect(self.platform).await.ok()?;
         let mut stream=TlsConnector::from(Arc::new(tls)).connect(self.name.clone().try_into().ok()?,socket).await.ok()?;
@@ -107,15 +123,26 @@ impl Offer{
         stream.write_all(head.as_bytes()).await.ok()?;
         stream.write_all(&body).await.ok()?;
         stream.flush().await.ok()?;
-        let mut raw=Vec::new();
-        stream.take(4097).read_to_end(&mut raw).await.ok()?;
-        (raw.len()<=4096).then_some(raw)
+        Some(Box::pin(async move {
+            let mut raw=Vec::new();
+            stream.take(4097).read_to_end(&mut raw).await.ok()?;
+            (raw.len()<=4096).then_some(raw)
+        }))
     }
 
-    async fn request(&self,dir:&Path,route:&Route,seat:Option<&Seat>)->Result<Seat,Failure>{
-        let op=if seat.is_some(){b'R'}else{b'B'};
-        let raw=timeout(Duration::from_secs(5),self.exchange(dir,op,seat)).await.ok().flatten().ok_or(Failure::Unavailable)?;
-        let data=response(&raw)?;
+    async fn request(&self,dir:&Path,route:&Route,booking:&mut Booking)->Result<Seat,Failure>{
+        let op=if booking.seat.is_some(){b'R'}else{b'B'};
+        let result=timeout(Duration::from_secs(5),async {
+            let reply=self.send(dir,op,booking.seat.as_ref()).await?;
+            booking.pending.insert(reply).await
+        }).await;
+        booking.pending=None;
+        let raw=result.ok().flatten().ok_or(Failure::Unavailable)?;
+        self.validate(&raw,route,booking.seat.as_ref())
+    }
+
+    fn validate(&self,raw:&[u8],route:&Route,seat:Option<&Seat>)->Result<Seat,Failure>{
+        let data=response(raw)?;
         let reference:[u8;32]=data[4..36].try_into().map_err(|_|Failure::Unavailable)?;
         let now=now();
         let grant=Grant::verify(&data[36..],&self.issuer,now).ok_or(Failure::Denied)?;
@@ -128,38 +155,49 @@ impl Offer{
         Ok(Seat{reference,proof,end})
     }
 
-    pub(super) async fn release(&self,dir:&Path,seat:Seat){
-        // Failure cannot restore access. The platform lease also self-expires.
-        let _=timeout(Duration::from_secs(1),self.exchange(dir,b'D',Some(&seat))).await;
+    pub(super) async fn release(&self,dir:&Path,route:&Route,mut booking:Booking){
+        // The platform may have advanced the proof before disconnect. Never
+        // poll the forwarding or renewal loops again. Reserve time for D even
+        // when the response stalls, within the original one-second budget.
+        let _=timeout(Duration::from_secs(1),async {
+            if let Some(raw)=booking.late_reply().await
+                && let Ok(latest)=self.validate(&raw,route,booking.seat.as_ref()){
+                booking.seat=Some(latest);
+            }
+            if let Some(seat)=booking.seat.as_ref()
+                && let Some(reply)=self.send(dir,b'D',Some(seat)).await{
+                let _=reply.await;
+            }
+        }).await;
     }
 }
 
-pub(super) async fn authorized<F:Future>(dir:&Path,route:&Route,seat:&mut Option<Seat>,forward:F){
+pub(super) async fn authorized<F:Future>(dir:&Path,route:&Route,booking:&mut Booking,forward:F){
     let Some(offer)=&route.booking else{forward.await;return};
     let state=dir.join("state/booking");
     let report=|value:&str|{let _=fs::write(&state,value);};
     let fail=|e|report(match e{Failure::Denied=>"denied",Failure::Unavailable=>"unavailable"});
     report("checking");
-    let first=match offer.request(dir,route,None).await{
+    let first=match offer.request(dir,route,booking).await{
         Ok(first)=>first,
         Err(e)=>{fail(e);return}
     };
     let deadline=Cell::new(first.end);
-    *seat=Some(first);
+    booking.seat=Some(first);
     if super::load(dir).as_ref()!=Some(route){report("denied");return}
     report("booked");
     let renew=async{
         loop{
             let left=deadline.get().saturating_sub(now());
             sleep(Duration::from_secs((left/2).clamp(1,30))).await;
-            let next=match offer.request(dir,route,seat.as_ref()).await{
+            let next=match offer.request(dir,route,booking).await{
                 Ok(next)=>next,
                 Err(e)=>{fail(e);return}
             };
             // An unchanged proof confirms the remaining interval only.
             if next.end>deadline.get(){
                 deadline.set(next.end);
-                *seat=Some(next);
+                booking.seat=Some(next);
                 report("renewed");
             }
         }
@@ -170,6 +208,19 @@ pub(super) async fn authorized<F:Future>(dir:&Path,route:&Route,seat:&mut Option
         _=renew=>{},
         _=forward=>report("unavailable"),
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn stalled_reply_is_consumed_once_and_leaves_time_to_release(){
+    let mut booking=Booking{
+        seat:Some(Seat{reference:[7;32],proof:[1;32],end:100}),
+        pending:Some(Box::pin(std::future::pending())),
+    };
+    let start=tokio::time::Instant::now();
+    assert!(booking.late_reply().await.is_none());
+    assert!(booking.pending.is_none());
+    assert_eq!(booking.seat.unwrap().proof,[1;32]);
+    assert_eq!(start.elapsed(),Duration::from_millis(500));
 }
 
 #[test]
