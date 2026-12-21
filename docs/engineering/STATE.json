@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "2026-12-21 · W06 WIN5 partial on main c333702. Desktop 50862444843 job 156987577421 and register 50862444875 passed. Simulated same-version MSI registrations in both machine views blocked NSIS upgrade and recovery without changing image hashes, service PID or backup state. Recovery, rollback, upgrade and repair passed after cleanup. No actual MSI tested. CheckPlan passed. No W06 success or receipt. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
-  "next_action": "Review MSI product identity and actual migration under P02 before qualifying a new installer. Hold E01 and distribution. Preserve unrelated local changes.",
+  "current": "2026-12-21 · W06 WIN5 partial on main d99ce9c. Desktop 50868340486 job 157008301553 and register 50868340429 passed. Real x64 MSI migration after NSIS removal, overlap refusal, injected rollback, major upgrade, downgrade denial, repair, removal and NSIS return passed. Synthetic versions and product codes. No distribution or production trust. Applied routerx-release-engineering, routerx-release-regression, routerx-session-recovery, routerx-checkpoint, routerx-graphify, routerx-skill-enforcement and tauri-build. CheckPlan passed, no W06 success receipt. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
+  "next_action": "Test interruption between NSIS removal and first MSI commit with a fresh recovery process. Keep signing, real device continuity and production service policy open. Preserve local edits.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "c333702 Desktop 50862444843 and register 50862444875 passed all four conflict cases and subsequent NSIS lifecycle.",
+  "last_test": "d99ce9c Desktop 50868340486 and register 50868340429 passed. MSI AbortMigration returned 1603 and prior service and both images were verified.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
