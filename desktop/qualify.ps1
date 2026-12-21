@@ -205,7 +205,47 @@ try {
 } finally {
     if (!$client.HasExited) {Stop-Process -InputObject $client}
 }
+# WIN4 simulates the product boot boundary. Do not reboot the hosted VM.
+# The earlier cold-start case keeps the live game and desktop. Here neither
+# survives, and the service must start unassisted before the new UI opens.
+$oldWorker=Get-Process -Id $registered.ProcessId
+$null=$oldWorker.Handle
+if ($oldWorker.Path -ne "$dir\routerx-service.exe") {throw 'Unexpected service before simulated reboot'}
+Stop-Service RouterXService
+if (!$oldWorker.WaitForExit(5000) -or (Get-Process -Name routerx,routerx-service -ErrorAction SilentlyContinue)) {
+    throw 'RouterX process survived simulated shutdown'
+}
+Assert-GameFilters $false
+Assert-InstallationNetworkState $networkBeforeInstall 'simulated shutdown'
+$volatile='target','metrics','endpoint','comparison','booking'
+foreach ($item in $volatile + @('route','discovery')) {
+    $path=Join-Path "$dir\state" $item
+    if (Test-Path -LiteralPath $path) {throw "Stale $item at shutdown"}
+    Set-Content -LiteralPath $path -Value 'stale-before-boot' -Encoding ascii -NoNewline
+}
+Start-Service RouterXService
+function Assert-FreshBoot([string]$Stage) {
+    $workers=@(Get-Process -Name routerx-service -ErrorAction Stop)
+    $scm=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+    if ($workers.Count -ne 1 -or $workers[0].Id -ne $scm.ProcessId -or
+        $scm.State -ne 'Running' -or $scm.StartMode -ne 'Auto') {throw "Invalid service at $Stage"}
+    foreach ($item in $volatile) {
+        if (Test-Path "$dir\state\$item") {throw "Unexpected $item at $Stage"}
+    }
+    if ((Get-Content "$dir\state\discovery" -Raw) -cne 'idle' -or
+        (Get-Content "$dir\state\route" -Raw) -cne 'inactive') {throw "Stale discovery at $Stage"}
+    Assert-GameFilters $false
+    Assert-InstallationNetworkState $networkBeforeInstall $Stage
+}
+for ($i=0; $i -lt 40; $i++) {
+    if ((Get-Content "$dir\state\discovery" -Raw -ErrorAction SilentlyContinue) -ceq 'idle' -and
+        (Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -ceq 'inactive') {break}
+    Start-Sleep -Milliseconds 200
+}
+if ($i -eq 40) {throw 'Missing clean boot status'}
+Assert-FreshBoot 'simulated reboot before desktop launch'
 & "$PSScriptRoot/installed-tray.ps1"
+Assert-FreshBoot 'simulated reboot after desktop relaunch'
 Assert-DesktopStartupDefault
 function Test-StartupRemoval([string]$Command, [bool]$Owned) {
     Assert-DesktopStartupDefault

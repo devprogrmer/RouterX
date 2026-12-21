@@ -196,6 +196,9 @@ try {
         $sessionCase = $mode -in 'booking-session','booking-queued-on','booking-queued-off'
         $queued = $mode -like 'booking-queued-*'
         if ($scenario -eq 'power') {
+            . "$PSScriptRoot/../../desktop/network-state.ps1"
+            $beforePower=Get-InstallationNetworkState
+            Assert-GameFilters $false
             $build = cargo test --locked --release --bin routerx-service --no-run --message-format=json
             if ($LASTEXITCODE) {throw 'Session test binary unavailable'}
             $tests = @($build | ForEach-Object {ConvertFrom-Json $_} | Where-Object {
@@ -261,6 +264,8 @@ try {
                 (Get-Content "$dir\state\route" -Raw) -ne 'available' -or (Test-Path "$dir\state\endpoint")) {
                 throw 'Resume restarted the service or restored consent'
             }
+            Assert-GameFilters $false
+            Assert-InstallationNetworkState $beforePower 'resume before fresh approval'
             & "$dir\routerx.exe" $dir on
             if ($LASTEXITCODE) {throw 'Fresh approval after resume failed'}
         }
@@ -458,6 +463,8 @@ try {
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"
         if ($mode -eq 'power') {
+            Assert-GameFilters $false
+            Assert-InstallationNetworkState $beforePower 'resumed game exit'
             Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
         }
         if ($sessionCase) {
