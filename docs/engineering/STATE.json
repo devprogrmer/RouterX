@@ -8,8 +8,8 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "J01 verified on 61fcd4d. W03 partial. Next J02 review of enforcement limits.",
-  "next_action": "Review main protection without settings changes. Exercise required, missing and failed checks using disposable fixtures.",
+  "current": "J02 P04 review advisory added. Main unprotected at 1ba77df. No repository setting changed.",
+  "next_action": "Check hosted missing and failed review fixtures. Owner decision required before changing branch protection.",
   "last_test": "J01 61fcd4d work-register 50704950303 job 156462222175 passed plan lifecycle, recovery, receipt rejection and live reconciliation. Verify and receipt export passed. W03 partial. SEC-2 open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",

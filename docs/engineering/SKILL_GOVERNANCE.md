@@ -63,3 +63,11 @@ Exclusion kinds: `not-relevant`, `redundant`, `blocked`. The latter two require 
 ## Checked plan binding
 
 After updating from an earlier gate, run Discover again for the current task. Each discovery creates a private generation identifier. CheckPlan stores a private digest of that generation, task, scope, catalog, provider review, skill choices, screening, restrictions, exclusions and unavailable skills. Verify requires the matching digest. Repeat CheckPlan after rediscovery or planning changes. Use the same PowerShell version for both steps. Applied actions, acceptance evidence and verified revision may be filled after testing. No checkpoint requires a passing plan. This control detects a mismatch at verification time. It cannot establish when editing began or attest the reviewer's actions.
+
+## Review and branch protection (J02)
+
+On 21 December 2026 the read-only branch and effective-rules responses for main at 1ba77df showed no protection and no required checks. No pull request was associated with that commit. GitHub reported the register job as trace from github-actions on 61fcd4d. A direct push can reach main before CI finishes.
+
+For owner review, consider a main ruleset requiring pull requests, independent approval on the current revision, dismissal of stale reviews, and the unique trace check from GitHub Actions. Restrict bypass, force pushes and branch deletion. Test the rule against an approved disposable branch before rollout. Reconcile this with the existing direct-push authorization first. Do not blanket-require path-filtered jobs that may never start. Give each applicable suite a stable, always-reported outcome before requiring it. No rule, token permission or merge policy was changed.
+
+The register emits a notice when no PR context exists. On a PR the read-only query checks base, head, draft, review decision and check rollup. A missing, ambiguous, failed, pending or skipped check prevents a clean snapshot. This includes trace while it runs. The existing job token may not expose review data. Report unknown when unavailable. The notice cannot block pushes, identify every review on a merge commit, authenticate a workflow by display name or prove skill use. Confirm the final revision, trusted check source and approvals in GitHub before any owner-authorized promotion.

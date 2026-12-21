@@ -164,6 +164,11 @@ def reconcile(original, body, state, summaries, lookup=hosted):
 
 def main():
     check(os.getenv("RUNNER_ENVIRONMENT") == "github-hosted", "hosted runners only")
+    from review_status import report
+    notice = report(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")))
+    print(f"::notice::Advisory only, {notice}")
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+        print(f"**Review advisory** — {notice}. This job cannot authorize a merge.\n", file=out)
     original = git("show", f"{BASE}:{REGISTER}")
     def read(name):
         return (ROOT / name).read_text(encoding="utf-8")
