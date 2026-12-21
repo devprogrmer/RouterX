@@ -1,5 +1,7 @@
 # Handover · W03 in progress on main
 
+P01 · See [control matrix](TEST_RESULTS.md#p01-w03-control-matrix). Main 4ac6cc5 matches upstream. Preserve the existing five modified paths and untracked skill pack listed in the local checkpoint. Next run Discover for P02. The fixed 99-ID register cannot represent deferrals. Keep 57 engineering tasks and 8 external gates until migration passes. No W03 acceptance.
+
 PLAN-AUTO · Include FAB2 and the [transport inventory and one-click flow](../../tasks/tunnel-preflight.md) in P02. Preserve W03. No implementation or field result claimed.
 
 PLAN-T04 · [Server-pair tests](../../tasks/tunnel-preflight.md) added to P02 reconciliation for 0.0.1. No adapter or probe executed. Keep W03 active. 57 engineering tasks and 8 external gates remain.
@@ -77,3 +79,5 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 - G01 954d40e Android 50578108970 failed during signing setup because the default debug keystore was absent. Updated disposable base, sibling and splits to share a fresh fixture key. Qualify split and standalone APK identity, paid admission and withdrawal on hosted Android. Preserve existing local edits. 59 engineering tasks and 8 external gates remain.
 
 G02 register 50638492078 rejected desktop as unrelated. Preserve ledger history and accept supplemental failure or partial results only for desktop/installed-controls.ps1. Keep all provenance, receipt, closure and runner checks. CheckPlan passed for 48 skills including ci-cd-and-automation and github-actions-templates. Register 50638875102 passed at 07105e0 including rejection cases and receipt enforcement. CheckPlan and structural Verify passed for 48 skills. G02 remains partial. 59 engineering tasks and 8 external gates remain.
+
+P01 Graphify retry still lacks tree_sitter_sql for control/internal/platform/001.sql and 002.sql. Checked rx_devices and rx_windows_bookings directly with Git. Retry when an approved parser is available. No installation.

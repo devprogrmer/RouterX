@@ -333,3 +333,5 @@ W03 · W03 keeps a capped final interval live only on exact proof and seat equal
 W03 · W03 checks the booking schema at platform readiness. TestWindowsBooking uses a separate relay identity to retrieve the matching grant and confirm withdrawal over mTLS. Verify capped renewal and separate player and relay identities on hosted runners. Physical TPM, interactive Windows logon and deployment remain outside this qualification.
 
 - W03 · Review remaining W03 IPC coverage for session changes and key rotation against the hosted fixtures. Physical TPM and interactive logon remain unqualified.
+
+P01 · W03 control review at 4ac6cc5 recorded in TEST_RESULTS. Next P02 must preserve historical criteria, receipts and counts during migration. X01 owns SEC-2 separately.
