@@ -1,19 +1,21 @@
 # Disposable WIN5 migration using the exact two NSIS payloads. Never publish the MSIs.
 param([string]$Prior,[hashtable]$Baseline,[hashtable]$Candidate,[hashtable]$Network,
-      [Parameter(Mandatory)][hashtable]$Identity)
+      [Parameter(Mandatory)][hashtable]$Identity,[switch]$Revocation)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     !$IsWindows -or ![Environment]::Is64BitProcess) {throw 'Hosted Windows x64 only'}
 . "$PSScriptRoot/msi-lab/service-recovery.ps1"
 $root=Join-Path $env:ProgramFiles RouterX
-$lab=(New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rx-msi").FullName
+$lab=Join-Path $env:RUNNER_TEMP 'rx-msi'
+if (!$Revocation) {New-Item -ItemType Directory -Path $lab | Out-Null}
 $bin=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'WiX Toolset v3.14\bin'
 $previous='{C3B68788-5122-4D2E-AB27-509B4396EE66}'
 $next='{A08EE58B-61D1-4218-8DAE-0FF60564A404}'
+$successor='{B621C2CE-75D0-46C4-8AFE-520ADE319459}'
 $inventory='HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'
 
-function New-LabPackage($Name,$Version,$Code,$Release) {
-    $payload=Join-Path $Prior $Name
+function New-LabPackage($Name,$Version,$Code,$Release,$Source=$Name) {
+    $payload=Join-Path $Prior $Source
     if ((Get-FileHash "$payload\routerx.exe").Hash -ne $Release.AppHash -or
         (Get-FileHash "$payload\routerx-service.exe").Hash -ne $Release.ServiceHash) {
         throw 'Changed NSIS payload'
@@ -46,8 +48,8 @@ function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
     Write-Host "WIN5 MSI $Stage returned $($process.ExitCode) as expected"
 }
 
-function Assert-MigrationState($Stage,$Code,$Version,$Release) {
-    foreach ($id in $previous,$next) {
+function Assert-MigrationState($Stage,$Code,$Version,$Release,[switch]$Revoked) {
+    foreach ($id in $previous,$next,$successor) {
         if ((Test-Path -LiteralPath "$inventory\$id") -ne ($id -eq $Code)) {
             throw "Unexpected MSI ownership at $Stage"
         }
@@ -62,7 +64,7 @@ function Assert-MigrationState($Stage,$Code,$Version,$Release) {
         }
     }
     if ((Get-Content -LiteralPath "$root\preserve-ci" -Raw).Trim() -cne 'preserved') {throw "Lost configuration at $Stage"}
-    Assert-MigrationIdentity $root $Identity $Stage
+    Assert-MigrationIdentity $root $Identity $Stage -Revoked:$Revoked
     if ($Release) {
         Assert-DriverFreeInstall $Stage $Release
         $service=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
@@ -117,6 +119,14 @@ function Test-InterruptedHandoff {
     } finally {[IO.File]::Delete($pending)}
     Assert-MigrationState 'handoff replay refused' $null $null $Baseline
     Write-Host "WIN5 fresh process restored NSIS in $($timer.ElapsedMilliseconds) ms. Damaged record, changed installer, missing record and replay refused."
+}
+
+if ($Revocation) {
+    # The old NSIS payload predates device authorization. Roll back to the
+    # device-aware MSI, using the same binaries under a higher lab version.
+    New-LabPackage successor '0.0.3' $successor $Candidate candidate
+    & "$PSScriptRoot/msi-lab/revocation.ps1"
+    return
 }
 
 New-LabPackage old '0.0.1' $previous $Baseline

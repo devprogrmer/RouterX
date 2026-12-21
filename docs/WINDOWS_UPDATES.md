@@ -33,6 +33,12 @@ The [hosted identity test](../desktop/msi-lab/device-continuity.ps1) enrolls one
 
 The repaired MSI service must offer the synthetic game route without starting an endpoint. Withholding the public relay trust file must withdraw that offer. Restoring it must require fresh consent. The test retires the fixture grant before returning to NSIS. Installed controls reuse the original enrollment. This covers same-machine retention on a disposable runner. Hardware-backed keys, real customer data and permanent device deprovisioning remain separate.
 
+#### Local device revocation
+
+The [final hosted test](../desktop/msi-lab/revocation.ps1) first confirms a live consent offer for a signed synthetic game. It then runs `Device.ps1 -Revoke` and keeps that same game running through missing-file repair, an interrupted major upgrade and rollback, and a service restart. Both MSI versions use the current service because the historical predecessor predates device authorization.
+
+The test requires the original profile and key to remain present, the local marker to remain intact, and the service to detect the game without offering a route. It also checks that a new certificate request is denied. The marker remains after MSI removal. This test does not revoke a device on the platform or establish remote enforcement.
+
 #### Service recovery
 
 Windows Installer owns service installation, startup, stop and removal. On install and repair the lab MSI runs the same checked `--register-service` helper used by NSIS after the service starts. The helper applies the crash policy to the existing service and rejects an unexpected service image path.

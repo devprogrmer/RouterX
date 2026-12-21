@@ -26,14 +26,20 @@ function Get-MigrationIdentity([string]$Root) {
     } finally {$key.Dispose()}
 }
 
-function Assert-MigrationIdentity([string]$Root,[hashtable]$Identity,[string]$Stage) {
+function Assert-MigrationIdentity([string]$Root,[hashtable]$Identity,[string]$Stage,[switch]$Revoked) {
     foreach ($path in $Root,"$Root\device","$Root\client") {
         $attributes=[IO.File]::GetAttributes($path)
         if (($attributes -band [IO.FileAttributes]::ReparsePoint) -or
             !($attributes -band [IO.FileAttributes]::Directory)) {throw "Invalid device directory at $Stage"}
     }
+    $marker="$Root\device.revoked"
+    if ($Revoked) {
+        $item=Get-Item -LiteralPath $marker -Force -ErrorAction Stop
+        if ($item.PSIsContainer -or $item.Length -ne 0 -or
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {throw "Invalid revocation marker at $Stage"}
+    } elseif (Test-Path -LiteralPath $marker) {throw "Unexpected revocation at $Stage"}
     if (@(Get-ChildItem -LiteralPath "$Root\device" -Force).Count -ne 7 -or
-        (Test-Path -LiteralPath "$Root\device.pending") -or (Test-Path -LiteralPath "$Root\device.revoked") -or
+        (Test-Path -LiteralPath "$Root\device.pending") -or
         (Test-Path -LiteralPath "$Root\client\key.der") -or (Test-Path -LiteralPath "$Root\client\key.pem")) {
         throw "Unexpected enrollment state at $Stage"
     }
@@ -51,6 +57,8 @@ function Assert-MigrationIdentity([string]$Root,[hashtable]$Identity,[string]$St
             $key.KeySize -ne 256 -or $key.AlgorithmGroup -ne [CngAlgorithmGroup]::ECDsa) {
             throw "Machine key or signing policy changed at $Stage"
         }
+        # Check retention without requesting a signature from a revoked device.
+        if ($Revoked) {return}
         $signer=[ECDsaCng]::new($key)
         $leaf=[X509Certificate2]::new($Identity.Leaf)
         $verifier=[ECDsaCertificateExtensions]::GetECDsaPublicKey($leaf)

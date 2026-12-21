@@ -326,6 +326,8 @@ Assert-DriverFreeHost 'final uninstall'
 Assert-GameFilters $false
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service survived second uninstall'}
 Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
+# Last installed test. Revocation is irreversible for this disposable profile.
+& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Candidate $new -Network $networkBeforeInstall -Identity $identity -Revocation
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}
