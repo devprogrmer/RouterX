@@ -1,4 +1,6 @@
-# Handover · W03 in progress on main
+# Handover · W04 in progress on main
+
+2026-12-21 · W03 engineering verified at a26bb6e. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50794245592/job/156751927039) rejected stale approval and disconnect across key replacement. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50794245363/job/156751927265) booked, renewed and released the seat. W04 partial. Synthetic suspend released the UDP listener and resume required fresh consent. 89 engineering tasks and 8 external gates. 72 active, 17 future. Next check W04 network state after shutdown and repair. Physical TPM, interactive logon and real sleep remain E02. SEC-2 remains X01.
 
 2026-12-21 · W03 partial at fd3ed21. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50787688301/job/156729816627) rejected the old grant after software CNG key replacement. The same game echoed UDP under a reissued grant after fresh consent and disconnected. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next check delayed approval and disconnect from before key replacement against the reissued route. Physical TPM, interactive logon and SEC-2 remain open.
 

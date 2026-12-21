@@ -2,16 +2,16 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "W03",
+  "active_task": "W04",
   "delivery_plan": "tasks/START_HERE.md",
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W03 partial at fd3ed21. Same-game UDP recovery after software CNG replacement and fresh consent passed. 90 engineering tasks and 8 external gates remain.",
-  "next_action": "Next check delayed approval and disconnect from before key replacement against the reissued route. Physical TPM, interactive logon and SEC-2 remain open. Preserve five owner edits and skill pack.",
+  "current": "W03 engineering verified at a26bb6e. W04 synthetic suspend and resume passed. 89 engineering tasks and 8 external gates remain.",
+  "next_action": "Next check W04 network state after shutdown and repair. Physical TPM, interactive logon and real sleep remain E02. SEC-2 remains X01. Preserve five owner edits and skill pack.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "fd3ed21 Windows 50787688301 passed. Desktop 50787688243 failed readiness then passed unchanged. Register 50787688389 passed. SEC-2 failed 50787688174. Verify 30/448. Graphify SQL parser unavailable.",
+  "last_test": "a26bb6e Windows 50794245592, Desktop 50794245363 and register 50794245458 passed. SEC-2 failed 50794245399. Verify 30/448 for W03 and W04. Graphify SQL parser unavailable.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -20,9 +20,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-21",
-  "engineering_remaining": 90,
+  "engineering_remaining": 89,
   "external_remaining": 8,
-  "active_engineering": 73,
+  "active_engineering": 72,
   "future_engineering": 17,
   "register_version": 2
 }

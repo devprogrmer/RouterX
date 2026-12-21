@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+2026-12-21 · W03 engineering verified at a26bb6e. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50794245592/job/156751927039) rejected stale approval and disconnect across key replacement. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50794245363/job/156751927265) booked, renewed and released the seat. W04 partial. Synthetic suspend released the UDP listener and resume required fresh consent. 89 engineering tasks and 8 external gates. 72 active, 17 future.
+
 2026-12-21 · W03 partial at fd3ed21. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50787688301/job/156729816627) rejected the old grant after software CNG key replacement. The same game echoed UDP under a reissued grant after fresh consent and disconnected. 90 engineering tasks remain (73 active, 17 future) and 8 external gates.
 
 2026-12-21 · W03 partial at a07d8cc. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50783773280/job/156716532198) confirmed unread approval and disconnect on the retiring pipe in separate renewal runs. Each closed without acknowledgment. Fresh consent, UDP echoes and release passed. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next check same-game recovery with a reissued grant and fresh consent after device key replacement. Interactive logon, physical TPM and SEC-2 remain open.

@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-21 · W03 engineering verified at a26bb6e. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50794245592/job/156751927039) rejected stale approval and disconnect across key replacement. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50794245363/job/156751927265) booked, renewed and released the seat. W04 partial. Synthetic suspend released the UDP listener and resume required fresh consent. 89 engineering tasks and 8 external gates. 72 active, 17 future.
+
 2026-12-21 · W03 partial at fd3ed21. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50787688301/job/156729816627) rejected the old grant after software CNG key replacement. The same game echoed UDP under a reissued grant after fresh consent and disconnected. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next check delayed approval and disconnect from before key replacement against the reissued route. Physical TPM, interactive logon and SEC-2 remain open.
 
 2026-12-21 · W03 partial at a07d8cc. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50783773280/job/156716532198) confirmed unread approval and disconnect on the retiring pipe in separate renewal runs. Each closed without acknowledgment. Fresh consent, UDP echoes and release passed. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next check same-game recovery with a reissued grant and fresh consent after device key replacement. Interactive logon, physical TPM and SEC-2 remain open.
@@ -42,7 +44,7 @@ References below identify related ledger entries and runners for existing work. 
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
-| [Windows](#w) | 9 · M2 | 5 | 1 | 0 | 6 |
+| [Windows](#w) | 9 · M2 | 4 | 1 | 0 | 5 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
@@ -54,9 +56,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **51** | **6** | **8** | **65** |
+| **Total** | | **50** | **6** | **8** | **64** |
 
-**Engineering requires 57 packages. Production requires those 57 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 56 packages. Production requires those 56 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -176,7 +178,7 @@ Directive §§7, 15–16 · 9 · M2 · M2-01…25, M2-UI · W D J
 |---|---|---|
 | W01 | P | M2-25. Connect the signed redirect policy to the privileged service and verified driver. Bind approval to image, PID, logon and origin and validate redirection records before relay use. Retain configured mode. |
 | W02 | P | Complete transparent TCP and UDP for both families with concurrent users, process exits, timeouts and transactional teardown. Prove positive and negative isolation without injection or signing bypass. |
-| W03 | P | Deliver device trust bootstrap, protected key storage and in-app booking, entitlement, assignment renewal and revocation. Verify authenticated IPC under rotation and session changes. |
+| W03 | V | Deliver device trust bootstrap, protected key storage and in-app booking, entitlement, assignment renewal and revocation. Verify authenticated IPC under rotation and session changes. |
 | W04 | P | Complete interface, DNS, sleep, resume and crash restoration. Verify no stale filters, routes, workers or state after shutdown, reboot, repair and uninstall. |
 | W05 | N | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
 | W06 | P | Build signed installer, driver and application update workflows with downgrade protection, rollback and repair. Reconcile ROADMAP MSI acceptance with NSIS, test actual predecessor upgrades and document Wintun and WireGuardNT suitability. |
@@ -389,7 +391,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-90 engineering tasks and 8 external gates. 73 active, 17 future.
+89 engineering tasks and 8 external gates. 72 active, 17 future.
 
 ## Acceptance evidence
 
@@ -584,3 +586,6 @@ W03 | 2026-12-21 | partial | 0d335872b5af16563279a254aba9d35c91cbb89a | windows 
 J01 | 2026-12-21 | failure | 2cc0d1ee8417d76eb5b5b239e2d9176fd3d972fd | work-register | 50704808956 | tools/test_work_governance.py | Empty selection correctly rejected. The assertion failed across wrapped PowerShell output.
 J01 | 2026-12-21 | success | 61fcd4dff29ad7b11ce2f9d83350aef0d334c0ac | work-register | 50704950303 | tools/test_work_governance.py | Job 156462222175 passed plan binding, discovery renewal, missing evidence rejection, recovery snapshots and receipt regressions.
 J02 | 2026-12-21 | success | a8d579a7dc6bf4e425bd61ff18f5ee6f0b5eea2c | work-register | 50705669460 | tools/test_work_review.py | Job 156464493970 passed review and missing, failed, pending and ambiguous check fixtures. The push reported no PR context. Branch protection remains an owner decision.
+W03 | 2026-12-21 | success | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | desktop | 50794245363 | desktop/installed-controls.ps1 | Installed booking renewed one seat through expiry without losing UDP mapping and released it on disconnect.
+W03 | 2026-12-21 | success | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | windows | 50794245592 | windows/service/qualify.ps1 | Software CNG enrollment, replacement, stale IPC rejection, revocation, late renewal and synthetic session isolation passed. Physical logon and TPM remain E02.
+W04 | 2026-12-21 | partial | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | windows | 50794245592 | windows/service/qualify.ps1 | Synthetic sleep reclaimed the UDP port. Same game resumed only after fresh consent and echoed five packets. Network restoration remains open.
