@@ -21,6 +21,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type PairDelivery int32
+
+const (
+	PairDelivery_PAIR_DELIVERY_UNSPECIFIED PairDelivery = 0
+	PairDelivery_PAIR_DELIVERY_DATAGRAM    PairDelivery = 1
+	PairDelivery_PAIR_DELIVERY_STREAM      PairDelivery = 2
+)
+
+// Enum value maps for PairDelivery.
+var (
+	PairDelivery_name = map[int32]string{
+		0: "PAIR_DELIVERY_UNSPECIFIED",
+		1: "PAIR_DELIVERY_DATAGRAM",
+		2: "PAIR_DELIVERY_STREAM",
+	}
+	PairDelivery_value = map[string]int32{
+		"PAIR_DELIVERY_UNSPECIFIED": 0,
+		"PAIR_DELIVERY_DATAGRAM":    1,
+		"PAIR_DELIVERY_STREAM":      2,
+	}
+)
+
+func (x PairDelivery) Enum() *PairDelivery {
+	p := new(PairDelivery)
+	*p = x
+	return p
+}
+
+func (x PairDelivery) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PairDelivery) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_routerx_v1_fabric_proto_enumTypes[0].Descriptor()
+}
+
+func (PairDelivery) Type() protoreflect.EnumType {
+	return &file_api_routerx_v1_fabric_proto_enumTypes[0]
+}
+
+func (x PairDelivery) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PairDelivery.Descriptor instead.
+func (PairDelivery) EnumDescriptor() ([]byte, []int) {
+	return file_api_routerx_v1_fabric_proto_rawDescGZIP(), []int{0}
+}
+
 type NodeReport struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	NodeId            string                 `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
@@ -28,8 +77,10 @@ type NodeReport struct {
 	AppliedSha256     []byte                 `protobuf:"bytes,3,opt,name=applied_sha256,json=appliedSha256,proto3" json:"applied_sha256,omitempty"`
 	Capabilities      []string               `protobuf:"bytes,4,rep,name=capabilities,proto3" json:"capabilities,omitempty"`
 	HealthyPeers      []string               `protobuf:"bytes,5,rep,name=healthy_peers,json=healthyPeers,proto3" json:"healthy_peers,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Optional inventory only. Absence means no known pair support.
+	PairCapabilities []*PairCapability `protobuf:"bytes,6,rep,name=pair_capabilities,json=pairCapabilities,proto3" json:"pair_capabilities,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *NodeReport) Reset() {
@@ -97,6 +148,159 @@ func (x *NodeReport) GetHealthyPeers() []string {
 	return nil
 }
 
+func (x *NodeReport) GetPairCapabilities() []*PairCapability {
+	if x != nil {
+		return x.PairCapabilities
+	}
+	return nil
+}
+
+type PairCapability struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Exact transport/version token, independent of the client game profile.
+	Profile       string       `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	AddressFamily uint32       `protobuf:"varint,2,opt,name=address_family,json=addressFamily,proto3" json:"address_family,omitempty"` // 4 or 6
+	Delivery      PairDelivery `protobuf:"varint,3,opt,name=delivery,proto3,enum=routerx.v1.PairDelivery" json:"delivery,omitempty"`
+	CanInitiate   bool         `protobuf:"varint,4,opt,name=can_initiate,json=canInitiate,proto3" json:"can_initiate,omitempty"`
+	CanRespond    bool         `protobuf:"varint,5,opt,name=can_respond,json=canRespond,proto3" json:"can_respond,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PairCapability) Reset() {
+	*x = PairCapability{}
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PairCapability) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PairCapability) ProtoMessage() {}
+
+func (x *PairCapability) ProtoReflect() protoreflect.Message {
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PairCapability.ProtoReflect.Descriptor instead.
+func (*PairCapability) Descriptor() ([]byte, []int) {
+	return file_api_routerx_v1_fabric_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *PairCapability) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *PairCapability) GetAddressFamily() uint32 {
+	if x != nil {
+		return x.AddressFamily
+	}
+	return 0
+}
+
+func (x *PairCapability) GetDelivery() PairDelivery {
+	if x != nil {
+		return x.Delivery
+	}
+	return PairDelivery_PAIR_DELIVERY_UNSPECIFIED
+}
+
+func (x *PairCapability) GetCanInitiate() bool {
+	if x != nil {
+		return x.CanInitiate
+	}
+	return false
+}
+
+func (x *PairCapability) GetCanRespond() bool {
+	if x != nil {
+		return x.CanRespond
+	}
+	return false
+}
+
+// Operator policy input. A match grants neither a lease nor activation.
+type PairWorkload struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Profile        string                 `protobuf:"bytes,1,opt,name=profile,proto3" json:"profile,omitempty"`
+	MinimumVersion uint32                 `protobuf:"varint,2,opt,name=minimum_version,json=minimumVersion,proto3" json:"minimum_version,omitempty"`
+	AddressFamily  uint32                 `protobuf:"varint,3,opt,name=address_family,json=addressFamily,proto3" json:"address_family,omitempty"`
+	Delivery       PairDelivery           `protobuf:"varint,4,opt,name=delivery,proto3,enum=routerx.v1.PairDelivery" json:"delivery,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *PairWorkload) Reset() {
+	*x = PairWorkload{}
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PairWorkload) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PairWorkload) ProtoMessage() {}
+
+func (x *PairWorkload) ProtoReflect() protoreflect.Message {
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PairWorkload.ProtoReflect.Descriptor instead.
+func (*PairWorkload) Descriptor() ([]byte, []int) {
+	return file_api_routerx_v1_fabric_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *PairWorkload) GetProfile() string {
+	if x != nil {
+		return x.Profile
+	}
+	return ""
+}
+
+func (x *PairWorkload) GetMinimumVersion() uint32 {
+	if x != nil {
+		return x.MinimumVersion
+	}
+	return 0
+}
+
+func (x *PairWorkload) GetAddressFamily() uint32 {
+	if x != nil {
+		return x.AddressFamily
+	}
+	return 0
+}
+
+func (x *PairWorkload) GetDelivery() PairDelivery {
+	if x != nil {
+		return x.Delivery
+	}
+	return PairDelivery_PAIR_DELIVERY_UNSPECIFIED
+}
+
 type Assignment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Signed payload includes its generation and expiry. Never trust an outer hint.
@@ -108,7 +312,7 @@ type Assignment struct {
 
 func (x *Assignment) Reset() {
 	*x = Assignment{}
-	mi := &file_api_routerx_v1_fabric_proto_msgTypes[1]
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -120,7 +324,7 @@ func (x *Assignment) String() string {
 func (*Assignment) ProtoMessage() {}
 
 func (x *Assignment) ProtoReflect() protoreflect.Message {
-	mi := &file_api_routerx_v1_fabric_proto_msgTypes[1]
+	mi := &file_api_routerx_v1_fabric_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -133,7 +337,7 @@ func (x *Assignment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Assignment.ProtoReflect.Descriptor instead.
 func (*Assignment) Descriptor() ([]byte, []int) {
-	return file_api_routerx_v1_fabric_proto_rawDescGZIP(), []int{1}
+	return file_api_routerx_v1_fabric_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Assignment) GetSignedSnapshot() []byte {
@@ -155,18 +359,35 @@ var File_api_routerx_v1_fabric_proto protoreflect.FileDescriptor
 const file_api_routerx_v1_fabric_proto_rawDesc = "" +
 	"\n" +
 	"\x1bapi/routerx/v1/fabric.proto\x12\n" +
-	"routerx.v1\"\xc4\x01\n" +
+	"routerx.v1\"\x8d\x02\n" +
 	"\n" +
 	"NodeReport\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12-\n" +
 	"\x12applied_generation\x18\x02 \x01(\x04R\x11appliedGeneration\x12%\n" +
 	"\x0eapplied_sha256\x18\x03 \x01(\fR\rappliedSha256\x12\"\n" +
 	"\fcapabilities\x18\x04 \x03(\tR\fcapabilities\x12#\n" +
-	"\rhealthy_peers\x18\x05 \x03(\tR\fhealthyPeers\"e\n" +
+	"\rhealthy_peers\x18\x05 \x03(\tR\fhealthyPeers\x12G\n" +
+	"\x11pair_capabilities\x18\x06 \x03(\v2\x1a.routerx.v1.PairCapabilityR\x10pairCapabilities\"\xcb\x01\n" +
+	"\x0ePairCapability\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12%\n" +
+	"\x0eaddress_family\x18\x02 \x01(\rR\raddressFamily\x124\n" +
+	"\bdelivery\x18\x03 \x01(\x0e2\x18.routerx.v1.PairDeliveryR\bdelivery\x12!\n" +
+	"\fcan_initiate\x18\x04 \x01(\bR\vcanInitiate\x12\x1f\n" +
+	"\vcan_respond\x18\x05 \x01(\bR\n" +
+	"canRespond\"\xae\x01\n" +
+	"\fPairWorkload\x12\x18\n" +
+	"\aprofile\x18\x01 \x01(\tR\aprofile\x12'\n" +
+	"\x0fminimum_version\x18\x02 \x01(\rR\x0eminimumVersion\x12%\n" +
+	"\x0eaddress_family\x18\x03 \x01(\rR\raddressFamily\x124\n" +
+	"\bdelivery\x18\x04 \x01(\x0e2\x18.routerx.v1.PairDeliveryR\bdelivery\"e\n" +
 	"\n" +
 	"Assignment\x12'\n" +
 	"\x0fsigned_snapshot\x18\x01 \x01(\fR\x0esignedSnapshot\x12.\n" +
-	"\x13retry_after_seconds\x18\x02 \x01(\rR\x11retryAfterSeconds2@\n" +
+	"\x13retry_after_seconds\x18\x02 \x01(\rR\x11retryAfterSeconds*c\n" +
+	"\fPairDelivery\x12\x1d\n" +
+	"\x19PAIR_DELIVERY_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16PAIR_DELIVERY_DATAGRAM\x10\x01\x12\x18\n" +
+	"\x14PAIR_DELIVERY_STREAM\x10\x022@\n" +
 	"\x06Fabric\x126\n" +
 	"\x04Sync\x12\x16.routerx.v1.NodeReport\x1a\x16.routerx.v1.AssignmentBAZ?github.com/devprogrmer/RouterX/control/api/routerx/v1;routerxv1b\x06proto3"
 
@@ -182,19 +403,26 @@ func file_api_routerx_v1_fabric_proto_rawDescGZIP() []byte {
 	return file_api_routerx_v1_fabric_proto_rawDescData
 }
 
-var file_api_routerx_v1_fabric_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_api_routerx_v1_fabric_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_api_routerx_v1_fabric_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_api_routerx_v1_fabric_proto_goTypes = []any{
-	(*NodeReport)(nil), // 0: routerx.v1.NodeReport
-	(*Assignment)(nil), // 1: routerx.v1.Assignment
+	(PairDelivery)(0),      // 0: routerx.v1.PairDelivery
+	(*NodeReport)(nil),     // 1: routerx.v1.NodeReport
+	(*PairCapability)(nil), // 2: routerx.v1.PairCapability
+	(*PairWorkload)(nil),   // 3: routerx.v1.PairWorkload
+	(*Assignment)(nil),     // 4: routerx.v1.Assignment
 }
 var file_api_routerx_v1_fabric_proto_depIdxs = []int32{
-	0, // 0: routerx.v1.Fabric.Sync:input_type -> routerx.v1.NodeReport
-	1, // 1: routerx.v1.Fabric.Sync:output_type -> routerx.v1.Assignment
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: routerx.v1.NodeReport.pair_capabilities:type_name -> routerx.v1.PairCapability
+	0, // 1: routerx.v1.PairCapability.delivery:type_name -> routerx.v1.PairDelivery
+	0, // 2: routerx.v1.PairWorkload.delivery:type_name -> routerx.v1.PairDelivery
+	1, // 3: routerx.v1.Fabric.Sync:input_type -> routerx.v1.NodeReport
+	4, // 4: routerx.v1.Fabric.Sync:output_type -> routerx.v1.Assignment
+	4, // [4:5] is the sub-list for method output_type
+	3, // [3:4] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_api_routerx_v1_fabric_proto_init() }
@@ -207,13 +435,14 @@ func file_api_routerx_v1_fabric_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_routerx_v1_fabric_proto_rawDesc), len(file_api_routerx_v1_fabric_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   2,
+			NumEnums:      1,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_api_routerx_v1_fabric_proto_goTypes,
 		DependencyIndexes: file_api_routerx_v1_fabric_proto_depIdxs,
+		EnumInfos:         file_api_routerx_v1_fabric_proto_enumTypes,
 		MessageInfos:      file_api_routerx_v1_fabric_proto_msgTypes,
 	}.Build()
 	File_api_routerx_v1_fabric_proto = out.File

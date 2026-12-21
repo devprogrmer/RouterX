@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+	"github.com/devprogrmer/RouterX/control/internal/transport"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -69,6 +70,20 @@ func TestTLSDistribution(t *testing.T) {
 	}
 	sync := func(who, node string) (fabric.Plan, error) {
 		return Pull(context.Background(), filepath.Join(dir, who), state, node, listener.Addr().String(), "relay.routerx.test", nil)
+	}
+	rows := transport.WireInventory()
+	_, err = pull(context.Background(), clientDir, state, "entry", listener.Addr().String(), "relay.routerx.test", nil,
+		[]string{transport.Plan, transport.Wire}, rows[0], rows[0])
+	if status.Code(err) != codes.FailedPrecondition {
+		t.Fatal("duplicate pair inventory", err)
+	}
+	legacy := t.TempDir()
+	if err := os.Chmod(legacy, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pull(context.Background(), clientDir, legacy, "entry", listener.Addr().String(), "relay.routerx.test", nil,
+		[]string{transport.Plan, transport.Wire}); err != nil {
+		t.Fatal("legacy report refused", err)
 	}
 	for _, offer := range [][]string{nil,{"plan/2"},{"plan/1","plan/1"},{"plan/1","wireguard/0"}} {
     _,err=pull(context.Background(),clientDir,state,"entry",listener.Addr().String(),"relay.routerx.test",nil,offer)

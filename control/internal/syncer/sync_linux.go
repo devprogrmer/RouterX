@@ -107,7 +107,10 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
  if transport.FabricSet(r.GetCapabilities(),len(plan.Wire)>0,plan.WireIPv6,plan.ManagedSet)!=transport.Compatible {
   return nil,status.Error(codes.FailedPrecondition,"incompatible transport profile")
  }
- return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
+	if inventory := transport.CheckInventory(r.GetPairCapabilities()); inventory != transport.Compatible && inventory != transport.Missing {
+		return nil, status.Error(codes.FailedPrecondition, "invalid pair inventory")
+	}
+	return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
 }
 
 type Controller struct {
@@ -153,10 +156,11 @@ func Server(dir string) (*Controller, error) {
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {
-	return pull(ctx,dir,state,node,address,serverName,links,[]string{transport.Plan,transport.Wire,transport.WireIPv6,transport.ManagedSet})
+	return pull(ctx, dir, state, node, address, serverName, links,
+		[]string{transport.Plan, transport.Wire, transport.WireIPv6, transport.ManagedSet}, transport.WireInventory()...)
 }
 
-func pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link, capabilities []string) (fabric.Plan, error) {
+func pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link, capabilities []string, inventory ...*pb.PairCapability) (fabric.Plan, error) {
  id, err := loadState(dir,state)
 	if err != nil {
 		return fabric.Plan{}, err
@@ -172,7 +176,8 @@ func pull(ctx context.Context, dir, state, node, address, serverName string, lin
 	defer conn.Close()
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	result, err := pb.NewFabricClient(conn).Sync(ctx, &pb.NodeReport{NodeId: node,Capabilities:capabilities}, grpc.MaxCallRecvMsgSize((1<<20)+64))
+	report := &pb.NodeReport{NodeId: node, Capabilities: capabilities, PairCapabilities: inventory}
+	result, err := pb.NewFabricClient(conn).Sync(ctx, report, grpc.MaxCallRecvMsgSize((1<<20)+64))
 	if err != nil {
 		return fabric.Plan{}, err
 	}

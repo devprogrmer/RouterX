@@ -101,22 +101,8 @@ func require(profile string, offered []string, minimum uint16) Result {
     }
     seen := make(map[string]bool, len(offered))
     for _, item := range offered {
-        if len(item) > 48 || seen[item] {
+        if !validProfileToken(item) || seen[item] {
             return Malformed
-        }
-        name, revision, ok := strings.Cut(item, "/")
-        if !ok || name == "" || len(revision) == 0 || len(revision) > 4 || revision[0] == '0' {
-            return Malformed
-        }
-        for _, c := range name {
-            if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
-                return Malformed
-            }
-        }
-        for _, c := range revision {
-            if c < '0' || c > '9' {
-                return Malformed
-            }
         }
         seen[item] = true
     }
@@ -124,6 +110,27 @@ func require(profile string, offered []string, minimum uint16) Result {
         return Unsupported
     }
     return Compatible
+}
+
+func validProfileToken(item string) bool {
+    if len(item) > 48 {
+        return false
+    }
+    name, revision, ok := strings.Cut(item, "/")
+    if !ok || name == "" || len(revision) == 0 || len(revision) > 4 || revision[0] == '0' {
+        return false
+    }
+    for _, c := range name {
+        if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+            return false
+        }
+    }
+    for _, c := range revision {
+        if c < '0' || c > '9' {
+            return false
+        }
+    }
+    return true
 }
 
 // Counts compatibility decisions only. A match still needs a valid signed
