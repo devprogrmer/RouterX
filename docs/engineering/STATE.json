@@ -8,9 +8,9 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "P02 version 2 migration candidate. W03 live IPC controls pending.",
-  "next_action": "Check hosted migration and rollback before resuming W03.",
-  "last_test": "P02 8875a05 register 50702128905 job 156453204006 passed queue coverage, historical criteria, receipt mutation and full hosted reconciliation. Verify passed for this slice only. See TEST_RESULTS.md for W03 and SEC-2.",
+  "current": "W03 hosted certificate replacement fixture in qualify.ps1, same software key. Pending Windows result.",
+  "next_action": "Inspect live and idle withdrawal, fresh consent and authenticated echo. Real key rotation and logons still open.",
+  "last_test": "P02 e21256f work-register 50703007722 job 156455995064 passed round trip, rejection tests, receipts and full reconciliation. Verify 17/455. SEC-2 still open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

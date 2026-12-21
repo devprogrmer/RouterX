@@ -85,6 +85,44 @@ function Wait-Discovery([string]$Expected) {
     }
     throw "Expected $Expected, observed $actual"
 }
+function Assert-ProfileWithdrawal([bool]$Live) {
+    $leaf = "$dir\device\leaf.der"
+    $saved = "$dir\other\original.der"
+    $replacement = "$dir\other\replacement.der"
+    $servicePid = (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+    if (!$servicePid -or $flow.HasExited -or !(Test-Path "$dir\state\target") -or
+        (Test-Path "$dir\state\endpoint") -ne $Live -or !(Test-Path "$dir\route.signed")) {
+        throw 'Missing profile change positive control'
+    }
+    Copy-Item -LiteralPath "$dir\device.pending\leaf.der" -Destination $replacement
+    # Replace atomically. An empty or partially written certificate would
+    # exercise parse failure instead of the identity change.
+    [IO.File]::Replace($replacement,$leaf,$saved)
+    try {
+        for ($i=0; $i -lt 50; $i++) {
+            if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'inactive' -and
+                !(Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {break}
+            Start-Sleep -Milliseconds 200
+        }
+        if ($i -eq 50 -or (!$Live -and ($flow.HasExited -or !(Test-Path "$dir\route.signed")))) {
+            throw 'Profile change failed to withdraw the route'
+        }
+        if ((Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $servicePid) {
+            throw 'Service restarted during profile change'
+        }
+    } finally {
+        [IO.File]::Replace($saved,$leaf,[NullString]::Value)
+    }
+    if (!$Live) {
+        for ($i=0; $i -lt 50; $i++) {
+            if ((Get-Content "$dir\state\route" -Raw) -eq 'available') {break}
+            Start-Sleep -Milliseconds 200
+        }
+        if ($i -eq 50 -or $flow.HasExited -or !(Test-Path "$dir\state\target") -or
+            (Test-Path "$dir\state\endpoint")) {throw 'Expected fresh consent after profile restoration'}
+    }
+    Write-Host "Verified certificate replacement withdrawal, live=$Live"
+}
 function Assert-LegacyIgnored([int]$Code,[string]$Expected,[bool]$Active) {
     # SCM can report delivery even if the handler doesn't implement the code.
     # Check actual authorization and listener state across two service polls.
@@ -122,10 +160,20 @@ try {
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
     & "$PSScriptRoot\qualify-device.ps1" -Lab
+    $pki = "$env:RUNNER_TEMP\rx-windows"
+    Copy-Item -Recurse -LiteralPath "$dir\device" -Destination "$dir\device.pending"
+    $nextLeaf = "$dir\device.pending\leaf.der"
+    & openssl x509 -req -inform DER -in "$pki\device.csr" -CA "$pki\client.crt" -CAkey "$pki\client.key" -CAcreateserial -days 1 -extfile "$pki\client\ext" -outform DER -out $nextLeaf
+    if ($LASTEXITCODE -or (Get-FileHash $nextLeaf).Hash -eq (Get-FileHash "$dir\device\leaf.der").Hash) {
+        throw 'Expected a distinct certificate for the enrolled key'
+    }
+    & "$dir\routerx-service.exe" --verify-device
+    if ($LASTEXITCODE) {throw 'Replacement profile did not pass enrollment verification'}
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($mode in "udp","tcp","udp6","tcp6","adaptive6","regional","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
+    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
+        $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
@@ -133,6 +181,7 @@ try {
         }
         if ($i -eq 50) {throw "No approved route for $mode"}
         if (Test-Path "$dir\state\endpoint") {throw "Endpoint enabled without consent for $mode"}
+        if ($scenario -eq 'disconnect') { Assert-ProfileWithdrawal $false }
         if ($mode -eq 'udp'){
             Assert-LegacyIgnored 128 'available' $false
             & "$dir\other\routerx.exe" $dir reject
@@ -176,9 +225,14 @@ try {
                 Start-Sleep -Milliseconds 200
             }
             if ($i -eq 50) {throw 'Expected active flow before disconnect'}
-            Assert-LegacyIgnored 129 'requested' $true
-            & "$dir\routerx.exe" $dir off
-            if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
+            if ($scenario -eq 'profile-change') {
+                Assert-ProfileWithdrawal $true
+                Move-Item -LiteralPath "$dir\state\echoed" -Destination "$dir\other\profile-echo"
+            } else {
+                Assert-LegacyIgnored 129 'requested' $true
+                & "$dir\routerx.exe" $dir off
+                if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
+            }
         }
         $deadline = if ($mode -like "lobby-*") {110000} else {35000}
         if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}

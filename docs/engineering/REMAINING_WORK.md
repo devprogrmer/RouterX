@@ -1,6 +1,6 @@
 # RouterX 0.0.1 remaining work
 
-See [versioned acceptance](#versioned-acceptance--p02) for combined counts. The following table and headline cover only the original 99 IDs.
+See [versioned acceptance](#versioned-acceptance--p02) for combined counts. The following table and headline cover only the original 99 IDs. [P02 at e21256f](https://github.com/devprogrmer/RouterX/actions/runs/50703007722/job/156455995064) passed hosted rollback and reconciliation in tools/test_work_migration.py and tools/work_register.py. No product acceptance implied.
 
 [Assessment and evidence](ASSESSMENT.md) · [Directive register](DIRECTIVE_MATRIX.md) · [Historical tasks](TASKS.md)
 
