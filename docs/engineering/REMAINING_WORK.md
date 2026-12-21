@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-21 · J03 verified at e039493. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50829510392/job/156872787143) checked all nine NSIS entries, installed hashes, the automatic user-mode service, modules, driver registrations and driver store through clean install, rollback, upgrade, repair and removal. W06, signing and the future driver remain separate. 87 engineering tasks and 8 external gates. 70 active, 17 future.
+
 2026-12-21 · W05 engineering verified at 1031538. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50823124344/job/156850586676) exercised native tray commands through synthetic notifications, persisted opt-in across relaunch, opted out and kept the same automatic service. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50823434196/job/156851687686) discarded queued commands on session retirement and required fresh consent. W04 passed live shutdown, crash, cold service start, simulated suspend and resume, repair and removal. Actual reboot remains open. Physical logon and sleep remain E02. 88 engineering tasks and 8 external gates. 71 active, 17 future.
 
 2026-12-21 · [Desktop 7dc38b1](https://github.com/devprogrmer/RouterX/actions/runs/50818448550/job/156834445946) passed. Uninstall deleted the exact startup command and preserved a different command after reinstall. Routes, DNS and adapters matched the baseline. W04 and W05 remain partial. 89 engineering tasks and 8 external gates. 72 active, 17 future.
@@ -363,7 +365,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 |---|---|---|---|---|---|
 | J01 | V | 0.0.1 | P03 | A02 | work-register |
 | J02 | V | 0.0.1 | P04 | V06 | work-register |
-| J03 | N | 0.0.1 | WIN3 | W06 | desktop |
+| J03 | V | 0.0.1 | WIN3 | W06 | desktop |
 | J04 | N | 0.0.1 | PAIR1 | F02 | transport |
 | J05 | N | 0.0.1 | PAIR2 | F06 | transport |
 | J06 | N | 0.0.1 | PAIR3 | T01 | transport,wireguard |
@@ -397,7 +399,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-88 engineering tasks and 8 external gates. 71 active, 17 future.
+87 engineering tasks and 8 external gates. 70 active, 17 future.
 
 ## Acceptance evidence
 
@@ -602,3 +604,5 @@ W04 | 2026-12-21 | partial | 10315382f1d95c6bdca362d3e568002b08ad8304 | desktop 
 W04 | 2026-12-21 | partial | 10315382f1d95c6bdca362d3e568002b08ad8304 | windows | 50823434196 | windows/service/qualify.ps1 | Synthetic suspend released the UDP listener. Five new echoes required fresh approval after resume.
 W05 | 2026-12-21 | success | 10315382f1d95c6bdca362d3e568002b08ad8304 | desktop | 50823124344 | desktop/installed-tray.ps1 | Native popup commands and left click via simulated notifications passed on both launches. Startup check persisted independently of SCM. Companion Windows 50823434196 verified consent.
 W05 | 2026-12-21 | success | 10315382f1d95c6bdca362d3e568002b08ad8304 | windows | 50823434196 | windows/service/qualify.ps1 | Synthetic session change retired queued on and off commands. Fresh approval survived unrelated session notification. Companion Desktop 50823124344 tested the installed tray. Real logon remains E02.
+J03 | 2026-12-21 | failure | e58ad0af6aebb87d46df660680868e06611fa92a | desktop | 50827695162 | desktop/installed-controls.ps1 | After active stop SCM reported Running before discovery publication. The suite stopped before final removal.
+J03 | 2026-12-21 | success | e0394932b765d94d475c8c59cda727125f050d46 | desktop | 50829510392 | desktop/driver-free.ps1 | Job 156872787143 confirmed the driver-free archive, installed images, service, modules, driver inventory and removal across clean install, rollback, upgrade and repair.

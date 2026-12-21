@@ -2,16 +2,16 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "J03",
+  "active_task": "W04",
   "delivery_plan": "tasks/START_HERE.md",
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W05 verified at 1031538. W04 partial pending reboot. 88 engineering tasks and 8 external gates. 71 active, 17 future.",
-  "next_action": "J03 WIN3 driver-free installed profile. Preserve local edits. Real sign-in and sleep stay E02.",
+  "current": "J03 verified at e039493. 87 engineering tasks and 8 external gates. 70 active, 17 future.",
+  "next_action": "Complete WIN4 simulated reboot across service and desktop. Preserve local edits and physical E02.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "1031538 Desktop 50823124344 and Windows 50823434196 passed. W04 and W05 Verify passed. SEC-2 remains open.",
+  "last_test": "e039493 Desktop 50829510392 and Register 50829510521 passed after discovery timing repair.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -20,9 +20,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-21",
-  "engineering_remaining": 88,
+  "engineering_remaining": 87,
   "external_remaining": 8,
-  "active_engineering": 71,
+  "active_engineering": 70,
   "future_engineering": 17,
   "register_version": 2
 }
