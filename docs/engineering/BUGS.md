@@ -1,5 +1,7 @@
 # Defects
 
+- W03 · Disconnect cancelled a committed renewal reply at [0c82659](https://github.com/devprogrmer/RouterX/actions/runs/50775461265), risking a reserved seat until expiry. [726c6cf](https://github.com/devprogrmer/RouterX/actions/runs/50775994312) released with the late proof. Cleanup remains bounded for lost replies.
+
 No test evidence at initialization. Release blocked pending implementation and qualification. Record reproducer, severity, fix and recheck here.
 - CP-1 Windows PowerShell File.Replace failed on second checkpoint with null backup. Used NullString.Value and observed two consecutive metadata saves succeed.
 - NET-1 deprecated implicit TLS builders blocked CI at 509e544. Explicit provider and protocol selected, pending rerun.
