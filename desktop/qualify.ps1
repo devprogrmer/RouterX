@@ -14,6 +14,11 @@ Assert-DesktopStartupDefault
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
 . "$PSScriptRoot/network-state.ps1"
+. "$PSScriptRoot/driver-free.ps1"
+foreach ($sample in 'routerx-wfp.sys','renamed.inf','driver.cat','Wintun.dll','WireGuard.dll') {
+    if (!(Test-DriverArtifact $sample)) {throw 'Driver exclusion control failed'}
+}
+Assert-DriverFreeHost 'baseline'
 $networkBeforeInstall=Get-InstallationNetworkState
 Assert-GameFilters $false
 $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
@@ -48,6 +53,15 @@ $new=@{
 }
 if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}
 if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
+Assert-DriverFreeBundle $new.Installer
+$setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+if ($setup.ExitCode) {throw 'Clean candidate install failed'}
+Assert-DriverFreeInstall 'clean install' $new
+$remove=Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+if ($remove.ExitCode -or (Get-Service RouterXService -ErrorAction SilentlyContinue) -or
+    (Test-Path "$dir\routerx.exe") -or (Test-Path "$dir\routerx-service.exe")) {throw 'Clean removal failed'}
+Assert-DriverFreeHost 'clean removal'
+Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
@@ -87,7 +101,9 @@ foreach ($component in 'desktop','desktop','service') {
     }
 }
 Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
+Assert-DriverFreeInstall 'predecessor rollback' $old
 ./upgrade.ps1 -Current $old -Candidate $new
+Assert-DriverFreeInstall 'upgrade' $new
 if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.tmp') {throw 'Rollback copy survived upgrade'}
 if ((Get-Content "$dir\preserve-ci" -Raw).Trim() -ne 'preserved') {throw 'Protected configuration lost during upgrade'}
 $exe=Join-Path $dir 'routerx.exe'
@@ -127,6 +143,7 @@ if ($i -eq 32 -or (Test-Path "$dir\state\metrics") -or (Test-Path "$dir\state\en
     (Test-Path "$dir\state\target")) {throw 'Unexpected consent or stale reports after repair'}
 Write-Host 'Intentional stop, malformed state refusal, missing state repair and NSIS image restoration verified'
 Assert-InstallationNetworkState $networkBeforeInstall 'installer repair'
+Assert-DriverFreeInstall 'repair' $new
 Assert-GameFilters $false
 Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
 & "$dir\fixture.exe" $dir
@@ -168,6 +185,10 @@ try {
     }
     $client.Refresh()
     Write-Host 'React and native IPC ready'
+    if ($client.Path -ne $exe -or !$client.Modules.Count -or
+        ($client.Modules | Where-Object { Test-DriverArtifact $_.ModuleName })) {
+        throw 'Unexpected desktop image or driver module'
+    }
     powershell.exe -NoProfile -File ./installed-controls.ps1 -ClientId $client.Id
     if ($LASTEXITCODE) {throw 'Installed control flow failed'}
     Assert-InstallationNetworkState $networkBeforeInstall 'game disconnect and service recovery'
@@ -224,6 +245,7 @@ if ($setup.ExitCode -or (Get-FileHash $exe).Hash -ne $new.AppHash) {throw 'Reins
 Test-StartupRemoval ('"' + $exe + '" --foreign') $false
 Assert-DesktopStartupDefault
 Assert-InstallationNetworkState $networkBeforeInstall 'second uninstall'
+Assert-DriverFreeHost 'final uninstall'
 Assert-GameFilters $false
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service survived second uninstall'}
 Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
