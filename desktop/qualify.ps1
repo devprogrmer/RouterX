@@ -6,6 +6,9 @@ $installer=$candidates[0]
 $dir=Join-Path $env:ProgramFiles RouterX
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
+. "$PSScriptRoot/network-state.ps1"
+$networkBeforeInstall=Get-InstallationNetworkState
+Assert-GameFilters $false
 $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
 function Get-BundledDesktopHash([string]$Bundle,[string]$Folder,[string]$ServiceHash) {
     # Inspect the final NSIS payload independently of the installed files.
@@ -90,6 +93,7 @@ $service.Dispose()
 Stop-Service RouterXService
 Start-Sleep -Seconds 4
 if ((Get-Service RouterXService).Status -ne 'Stopped') {throw 'Intentional stop triggered recovery'}
+Assert-InstallationNetworkState $networkBeforeInstall 'intentional stop'
 # Keep the original directory intact. Registration must reject a non-directory,
 # and then recreate genuinely missing state even when SCM already knows us.
 Rename-Item -LiteralPath "$dir\state" -NewName 'original-state'
@@ -115,6 +119,8 @@ for ($i=0; $i -lt 32; $i++) {
 if ($i -eq 32 -or (Test-Path "$dir\state\metrics") -or (Test-Path "$dir\state\endpoint") -or
     (Test-Path "$dir\state\target")) {throw 'Unexpected consent or stale reports after repair'}
 Write-Host 'Intentional stop, malformed state refusal, missing state repair and NSIS image restoration verified'
+Assert-InstallationNetworkState $networkBeforeInstall 'installer repair'
+Assert-GameFilters $false
 Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
 & "$dir\fixture.exe" $dir
 if ($LASTEXITCODE) {throw 'Device authority fixture failed'}
@@ -173,6 +179,9 @@ for ($i=0; $i -lt 40; $i++){
 }
 if ($i -eq 40 -or (Test-Path "$dir\routerx-service.exe") -or (Test-Path "$dir\state\discovery")) {throw "Incomplete service removal"}
 Write-Host "Service registration, binary integrity, restart and removal verified"
+Assert-InstallationNetworkState $networkBeforeInstall 'uninstall'
+Assert-GameFilters $false
+if (Get-Process -Name routerx,routerx-service -ErrorAction SilentlyContinue) {throw 'RouterX process survived uninstall'}
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}

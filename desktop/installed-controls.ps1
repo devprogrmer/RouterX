@@ -55,6 +55,7 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
 
 Invoke-DesktopButton 'English'
 Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
+. "$PSScriptRoot/network-state.ps1"
 function Assert-RouteRecovery {
     $record=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
     if ($record.State -ne 'Running' -or $record.ProcessId -le 4) {throw 'RouterX is offline'}
@@ -62,6 +63,7 @@ function Assert-RouteRecovery {
     $null=$process.Handle
     if ($process.Path -ne "$dir\routerx-service.exe") {throw 'Refuse to interrupt another service'}
     if (!(Test-Path "$dir\state\metrics")) {throw 'Missing live telemetry before interruption'}
+    Assert-GameFilters $true
     # Terminate only the newly installed fixture service on this disposable VM.
     $process.Kill()
     if (!$process.WaitForExit(5000)) {throw 'Service did not exit'}
@@ -80,6 +82,7 @@ function Assert-RouteRecovery {
         }
         Start-Sleep -Milliseconds 200
     }
+    Assert-GameFilters $false
     Set-Content "$dir\state\recovery-checked" '1'
     Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
 }

@@ -40,3 +40,32 @@ jobs:
             echo "Windows dependencies for $dep"
             cargo tree --locked --target x86_64-pc-windows-msvc -i "$dep"
           done
+  desktop-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Resolve compatible desktop updates and trace remaining advisory paths
+        working-directory: desktop/src-tauri
+        run: |
+          set -euo pipefail
+          cargo update -p tauri -p tauri-build -p serde_with
+          python3 - <<'PY'
+          import tomllib
+          with open("Cargo.lock", "rb") as lock:
+              packages = tomllib.load(lock)["package"]
+          for name in ("glib", "chrono", "proc-macro-error"):
+              versions = [p["version"] for p in packages if p["name"] == name]
+              parents = [p["name"] for p in packages
+                         if any(d.split()[0] == name for d in p.get("dependencies", []))]
+              print(name, versions, "required by", sorted(parents))
+          PY
+          git diff --stat -- Cargo.lock
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-lock-candidate
+          path: desktop/src-tauri/Cargo.lock
+          if-no-files-found: error
+          retention-days: 1
