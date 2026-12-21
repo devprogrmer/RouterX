@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+[PLAN-001 execution queue](../../tasks/todo.md) supplements this register. Planning references require P02 reconciliation before counting new or deferred acceptance work. [Agent start and mandatory task reports](../../tasks/START_HERE.md).
+
 [Live register](REMAINING_WORK.md) governs the remaining 57 engineering tasks and 8 external gates. Earlier rows below retain their historical scope. Each closure is recorded in the live ledger.
 
 Each verified row applies only to its named acceptance case. The roadmap and requirements retain the rest of each milestone.

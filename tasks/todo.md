@@ -1,0 +1,101 @@
+# RouterX · execution checklist
+
+Read [plan](plan.md) and [agent instructions](START_HERE.md). All boxes start open for reconciliation, including existing partial or verified capabilities. Link existing evidence before adding work. A check requires the associated acceptance record and any applicable field result. Each group inherits its dependencies and relevant hosted suites. Split independent clauses into small child tasks before coding, one behavior and regression per change. Checkpoint after each meaningful change and review the integrated flow every two or three slices.
+
+## 0.0.1 · recover and govern
+
+Start with AGENTS, docs/engineering, tools and .github/workflows. Use work-register, assurance and affected product workflows.
+
+- [ ] P01 · Recover current HEAD and W03. Compare live IPC tests for session change, stale consent, key rotation, revoked grant and renewal against installed behavior. Record missing positive and negative controls. Preserve other edits and inspect SEC-2 separately.
+- [ ] P02 · Map this list to the numbered ledger per [accounting rules](plan.md). Review every W01/W02/W06, E01/E02, Z01–03 and M2/M7 reference. Test that migration rejects false completion, invalid totals and altered historical receipts. Report deferred and active obligations separately.
+- [ ] P03 · Enforce skill reporting across recovery, scope changes and task transitions. Cover absent, empty, changed, duplicate, stale and incomplete plans and receipts. CheckPlan precedes edits, Verify precedes verified closure. Test rejection of missing evidence on hosted CI and preserve recovery snapshots even on failure.
+- [ ] P04 · Review how to require checks on protected branches and flag unreviewed changes without exposing private catalogs. Record actual enforcement limits. Exercise missing and failed checks on disposable fixtures. Escalate settings requiring owner authority. Do not equate structural checks with faithful use.
+
+## Inter-node links · after P02, before new link activation
+
+- [ ] FAB1 · Execute [PAIR1–PAIR8](tunnel-preflight.md) in order. Deliver server-pair testing, independent transport adapters, operator results, guarded activation and qualified fallback. Keep client T04 separate and verify both. No automatic acceptance from existing fabric tests.
+
+- [ ] FAB2 · [AUTO1–AUTO7](tunnel-preflight.md#end-to-end-acceptance) connect T04 and FAB1 to one-click Auto on Windows and Android. Reconcile coverage at P02, then qualify the complete player journey and operator diagnostics before promotion.
+
+## Windows · P01–P02, M2, T04/G01
+
+Targets windows/service, desktop/src and control/internal/platform. Hosted Windows, Desktop, Transport, assurance and package inventory.
+
+- [ ] WIN1 · Produce the configured-mode support matrix in [plan](plan.md). Prove an authorized game can connect, another user, process, stale build or shared destination cannot borrow access, and consent withdrawal stops forwarding.
+- [ ] WIN2 · Compare configured-only, signed Wintun and WireGuardNT. Document license, trust chain, supported OS, adapter ownership, interface changes, route/DNS effects and rollback. For each eligible candidate prove dual-stack TCP/UDP isolation with simultaneous unrelated flows and shared IPs. Reject any ambiguous path. Record an ADR before integration.
+- [ ] WIN3 · Build the chosen release profile without the custom driver. Inspect clean, upgrade and repair manifests, services and loaded modules. Assert no RouterX driver install or registration. Preserve signed-driver checks for future profile. Never load a driver outside approved testing.
+- [ ] WIN4 · W03–05. Complete protected enrollment, grant expiry, reconnect, tray and startup preferences. Simulate sleep, interface loss, crash, reboot and uninstall. Compare routes, DNS, filters, processes and adapters before and after. Require E02 for physical sessions and anti-cheat.
+- [ ] WIN5 · W06/E01. Exercise Store eligibility and service packaging decision, installer migration, tamper rejection, interrupted upgrade, predecessor restoration and update key rotation. Verify app and installer trust separately. Hold Windows distribution if no eligible path passes.
+
+## Android · M4, G01, shared transport
+
+Targets android/app, Rust core and JNI. Hosted Android and Transport plus E03.
+
+- [ ] AND1 · D01–02. Restrict VpnService to approved package and build identities. Prove concurrent TCP/UDP, IPv4/IPv6, companion rules, unrelated traffic exclusion and safe behavior after package replacement.
+- [ ] AND2 · D03–04. Exercise enrollment, renewal, lost keys, consent revocation, Doze, process death, Wi-Fi to cellular changes, reboot and recovery. No traffic or battery drain from abandoned workers.
+- [ ] AND3 · D05. Qualify release APK and bundle, same-publisher upgrades, wrong-key rejection and secret separation. Record physical OEM, battery, data and radio evidence independently.
+
+## Commerce and control · M5C then M5AI
+
+Targets control, api, web, native account flows. Hosted Transport with disposable databases, portal and native journeys. E06 for actual provider access.
+
+- [ ] PAY1 · B01–02. Register, recover, revoke devices and reconcile seats with concurrent renewal and expiry. Test stale sessions and wrong-user access across devices.
+- [ ] PAY2 · B03–04. Offer monthly, quarterly, six-month and annual terms with clear Toman totals and controlled provider unit conversion. Test duplicate, delayed, reversed and out-of-order callbacks. Reconcile one charge to one entitlement, refund and audit trail.
+- [ ] PAY3 · Trial, coupons and referrals. Enforce eligibility, one credit per eligible event, caps and reversal. Keep baseline routing quality independent of price. No invented prices or live charges.
+- [ ] PAY4 · B05. Support ticket, consented redacted diagnostics, response, notifications and compensation for confirmed outage windows. Replay a duplicate incident and confirm no duplicate credit.
+- [ ] AI0 · I01–04. Qualify existing controller requirements before later extensions. Reject stale, identifying and contradictory inputs. Test offline deterministic operation, provider timeouts, unauthorized targets, bounded actions, approval, cooldown and rollback. No AI in forwarding.
+
+## Design and client experience · M6D after M2/M4
+
+Targets desktop/src, Android Compose and shared design documentation. Hosted Desktop/Android screenshots, accessibility checks, profiles and E02/E03. Reuse contracts and rebuild weak layouts deliberately.
+
+- [ ] UX1 · U01/U06. Establish original mark, licensed bilingual type and artwork, palette, spacing, hierarchy, icons, components, light/dark and motion tokens. Review actual FA RTL and EN mock screens at compact and wide sizes before scaling the design.
+- [ ] UX2 · U02. Windows launch, onboarding, sign-in and dashboard. Prioritize selected game, region, support status and one connect/disconnect action. Test first use, returning user, no games, unavailable service and offline mode.
+- [ ] UX3 · Game discovery, library, per-game details, automatic recognition, region choice and saved profile. Separate updates and downloads from gameplay. Show why a build is unsupported. Test changed build and withdrawn consent.
+- [ ] UX4 · U03. Android one-handed selection, consent, quick settings tile, status notification, battery/data controls and reconnect. Verify revoked access, large fonts, small screens and rotation.
+- [ ] UX5 · U04. Before-play check compares direct and eligible routes. Show latency, jitter, loss, source, age, confidence, recommended region and concise reason. Test ties, missing data and direct wins. Never label relay RTT as game ping.
+- [ ] UX6 · Route view, live warning, session summary, 7/30-day history, per-title usage, suspected issue, service status and one-click support. Reconcile totals with fixtures. Show gaps and deny cross-account access. Use optional lightweight 3D only if measured budgets pass.
+- [ ] UX7 · U05. Subscription, device list, notifications, tickets, settings, personalization, advanced controls and updates. Resume interrupted purchases safely. Test session loss and expired seats.
+- [ ] UX8 · U07–08. Capture loading, empty, error, degraded, permission, recovery and success states. Check keyboard, touch, screen readers, contrast, RTL, reduced motion and low-power modes. Profile startup and suspend decorative rendering during play, background and minimization.
+
+## Commercial site and operations · M6W after M5C/M5AI
+
+Targets web/src, web/portal.spec.ts, control and release metadata. Require hosted browser coverage on mobile and desktop, both locales. Keep public routes usable without a session.
+
+- [ ] WEB1 · H05. Home, features, technology and supported game search with per-title compatibility, versions, region limits and clear download action. Verify deep links, mobile navigation, missing titles and honest unavailable states.
+- [ ] WEB2 · Pricing, download, account dashboard, purchase, recovery and support journeys. Bind downloads to approved manifests. Check stale links, failed payments, retry, wrong platform and unsigned artifact denial.
+- [ ] WEB3 · Network status, server regions and performance methodology. Aggregate public data without exposing fleet addresses. Test partial outage, stale readings, small samples and empty results.
+- [ ] WEB4 · FAQ, blog, support, contact, privacy, terms, refunds, partners and referrals. Check accessible bilingual navigation, consent and forms. Obtain owner review for policy, pricing and public claims.
+- [ ] WEB5 · SEO, AEO, GEO, AIO and SXO. Provide concise factual answers, localized canonical URLs, hreflang, sitemap, robots, structured data matching visible content and internal links. Keep private routes authenticated and out of indexing. Measure Core Web Vitals with lab and field data distinguished.
+- [ ] WEB6 · H01–04. Operator roles for accounts, billing, tickets, referrals, catalog, topology, capacity, incidents, AI and releases. Test wrong-role denial, action preview, audit, staged halt, rollback and separation of publication rights.
+
+## Qualification · all applicable release dependencies
+
+Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, infrastructure, assurance, benchmark and platform workflows against the exact candidate.
+
+- [ ] QA1 · L01–05/O01–03. Rehearse bootstrap, migration, telemetry retention/deletion, correlated alerts, drain, failover, backup restore and uninstall. Validate disposable infrastructure first. E04 covers real fleet and disaster recovery.
+- [ ] QA2 · X01–05. Resolve SEC-2 without suppression. Review service privileges, IPC/JNI, admin MFA, account deletion, audit and abuse limits. Test bounded resource use under overload, recovery, key revocation, independent updates, provenance, licenses and SBOM. E07 covers independent review.
+- [ ] QA3 · V01–06. Apply [measurement contract](plan.md) to seeded impairment, path loss, long sessions, fuzzing, protocol interop and low-end clients. Compare previous release and direct path. Block regressions outside predeclared budgets.
+- [ ] QA4 · Z01–03. Prepare exact artifact set, support matrix, installation and recovery guides, sizing, known limitations and rollback drill. Review E01 signing, E02 Windows, E03 Android, E04 fleet, E05 Iranian ISPs, E06 payments, E07 independent review and E08 owner release. Attach evidence separately. Never auto-publish.
+
+## Extensions · each version inherits preceding compatible contracts and release gates
+
+For each item retain the baseline feature, re-discover skills and qualify deltas on relevant platform, Transport, benchmark, portal and assurance workflows. Use real cohorts only after consent and applicable external authorization.
+
+- [ ] FIX1 · 0.0.2. Triage field issues by game/build/platform. Reproduce in a disposable fixture, fix, confirm regression and upgrade results and update support matrix.
+- [ ] ISP1 · 0.1.0. Extend routing and consent records with coarse area, ISP, regional operator, fixed, fiber, TD-LTE, Wi-Fi and mobile classes. Cover MCI, Irancell, Rightel, TCI, Shatel, Asiatech, Pars Online, HiWEB, Mobinnet and regional providers as evidence permits. Test opt-out, deletion and unknown networks.
+- [ ] ISP2 · Build route history, time-of-day trends, international path and region recommendations, carrier incident alerts and aggregate heatmaps. Suppress sparse cohorts. Compare matched direct and routed sessions by title, region and time. Report coverage gaps.
+- [ ] NET1 · 0.2.0. Extend pre-check with micro-stall and burst detection, adaptive jitter control and transparent 0–100 scoring. Replay traces with identical mean RTT but different stalls. Explain score components and withhold scores for insufficient samples.
+- [ ] NET2 · Forecast congestion and path degradation, warm alternatives and choose protocol dynamically. Compare held-out traces for false alarms, unnecessary switches and tail latency. Apply hysteresis and switch back on harm.
+- [ ] NET3 · Tune MTU, adaptive recovery, FEC and failover under black holes, reordering and bursts. Demonstrate bounded redundancy, stable egress and deduplication. No promise of zero interruption.
+- [ ] MODE1 · 0.3.0. Auto default, Competitive, MatchShield/Stability, Low Latency, Unstable Internet, Mobile Saver, Battery Saver, Dual Internet and Advanced. Document objective and limits for each. Test persistence, unsupported modes and return to defaults.
+- [ ] MODE2 · Opt-in dual access, Wi-Fi plus mobile, emergency backup, selective duplication and adaptive split. Enforce metered byte and cost budgets, including retransmissions. Test cap exhaustion, shared bottlenecks and handover on independent radios.
+- [ ] AI1 · 0.4.0. Shadow recommendations for outages, anomalies, capacity, provider quality, new or underused nodes, costs and release regressions. Compare against deterministic policy, log confidence and test failure isolation. No autonomous purchases or deletion.
+- [ ] AI2 · Persian support assistant, diagnostic summaries and personalized settings. Test redaction, misleading inputs, unsupported diagnoses, consent and human escalation. Retain offline support without paid APIs.
+- [ ] TEAM1 · 0.5.0. Squad invite, expiry, revocation, optional readiness sharing, common region and independent routes. Test a member leaving, consent withdrawal, incompatible games and mixed carrier groups.
+- [ ] TEAM2 · Hourly, family and team seats, gifts, loyalty and esports reports. Test ownership, concurrent redemption, expiry, disputes, refunds and privacy boundaries.
+- [ ] TEAM3 · Gaming cafés, resellers and streamer partnerships. Test tenant isolation, attribution abuse, device turnover, settlement reconciliation and revocation without contacting real partners.
+- [ ] STABLE1 · 1.0.0. Review measured reliability, costs, unresolved compatibility, signing and custom-driver value. Require new owner decision and qualification before changing trust profile. Rehearse incident response and rollback.
+- [ ] PORT1 · 2.0.0. Qualify OpenWrt first, then PS5 and Xbox through supported router configurations. Prove unrelated devices and non-game traffic stay outside. Reject platforms lacking reliable isolation.
+- [ ] PORT2 · Evaluate iOS, macOS, Linux and Steam Deck separately. For each require platform permissions, distribution, recovery, resource and real-title evidence before advertising support.
+- [ ] PORT3 · Enterprise and gaming café administration, partner API and SDK. Test scoped credentials, tenant quotas, version compatibility, revocation, audit and sample integration.

@@ -1,5 +1,11 @@
 # Verification ledger
 
+PLAN-AUTO · Documentation only. Discover 455, CheckPlan 19. PLAN-T04 selections retained for the same evidence boundaries. Added routerx-gaming-ux for Auto state and consent coverage and git-workflow-and-versioning for scoped publication. No transport enabled or verified by this change.
+
+PLAN-T04 · Documentation only at d2d0ced. Same private catalog fingerprint as PLAN-001. CheckPlan passed for 17 of 455. routerx-tunnel-fabric, routerx-protocol-engine and routerx-protocol-interoperability informed peer, lease and version boundaries. routerx-smart-routing, routerx-network-testing and routerx-benchmark-integrity informed decision and test criteria. planning-and-task-breakdown, documentation-and-adrs and routerx-architecture separated client and fabric scopes. routerx-autonomous-workflow, routerx-release-engineering, routerx-progress-tracking, routerx-project-memory, routerx-checkpoint, routerx-graphify, routerx-skill-security and routerx-skill-enforcement preserved approval, evidence and recovery boundaries. No new hosted or field evidence. SQL parser gap persists.
+
+PLAN-001 · Documentation only against d2d0ced. Discover 455 files, CheckPlan passed for 15. planning-and-task-breakdown and documentation-and-adrs shaped sequencing and decisions. routerx-architecture, routerx-windows-networking, routerx-windows-driver-security and routerx-release-engineering informed release boundaries. routerx-premium-design and routerx-gaming-ux informed client journeys. routerx-skill-enforcement, routerx-skill-security and routerx-autonomous-workflow informed reporting and single-agent limits. routerx-project-memory, routerx-progress-tracking, routerx-graphify and routerx-checkpoint informed recovery and evidence. Offline index lacks tree_sitter_sql for 001.sql and 002.sql. Inspect both migrations directly pending authorized parser support. No implementation, new hosted test, engineering acceptance or receipt claimed.
+
 R01 candidate requires eight direct and eight relayed echoes on Windows and Android, separate passive response and relay readings, direct on an inconclusive loopback comparison and a relay recommendation under controlled direct impairment. No physical or commercial-game result claimed.
 
 S04 prior revision dc29c80 passed Transport 50485624109 and Android 50485624169. See the final cb293fd evidence below.

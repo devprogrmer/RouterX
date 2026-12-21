@@ -1,5 +1,9 @@
 # Execution and requirement traceability
 
+0.0.1 · [Automatic transport selection](tasks/tunnel-preflight.md) joins client T04, server-pair qualification, M6D and M6W. Account for FAB1/FAB2 through P02 before claiming delivery.
+
+Start with [agent handoff](tasks/START_HERE.md), [release decisions](tasks/plan.md) and [ordered checklist](tasks/todo.md). The 0.0.1 owner amendment in MASTER_PLAN governs M2/M7. Keep original IDs and phase prerequisites. Resolve P02 before interpreting driver-dependent criteria for this profile.
+
 Use the section numbers in [the product requirements](docs/REQUIREMENTS.md). The engineering directive overrides the old local CI suggestion. M numbers remain stable identifiers, ordered below by owner phase. Every row is pending until linked to a SHA, runner, result and relevant field evidence in the ledger. Subtasks inherit the release gates.
 
 |Phase · ID · sections|Depends on|Deliverable and major risk|Required evidence|Skills (routerx prefix implicit)|
