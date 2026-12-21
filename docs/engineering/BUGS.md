@@ -1,5 +1,7 @@
 # Defects
 
+- W06 · At 66691f5 [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157172258073) remained at Loading for 20 seconds with one WebView2 child and a responsive window. The revocation test had not started. The [unchanged retry](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157179178146) passed. The intermittent startup failure remains open.
+
 - W06 · fd3ed21 Desktop 50787688243 job 156729828885 remained at Loading for the 20-second deadline with one WebView2 child and a responsive native window. Unchanged retry 156737232799 passed. Intermittent startup remains unresolved.
 
 - W03 · Disconnect cancelled a committed renewal reply at [0c82659](https://github.com/devprogrmer/RouterX/actions/runs/50775461265), risking a reserved seat until expiry. [726c6cf](https://github.com/devprogrmer/RouterX/actions/runs/50775994312) released with the late proof. Cleanup remains bounded for lost replies.
