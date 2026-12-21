@@ -65,46 +65,74 @@ Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
-$bad=$new.Clone()
-$bad.InstallerHash='0'*64
+. "$PSScriptRoot/qualify-update.ps1"
+$updateSigner=[Security.Cryptography.RSA]::Create(3072)
+$recoverySigner=[Security.Cryptography.RSA]::Create(3072)
 try {
-    ./upgrade.ps1 -Current $old -Candidate $bad
-    throw 'Untrusted installer accepted'
-} catch {
-    if ($_.Exception.Message -ne 'Installer digest mismatch') {throw}
-}
-$badPrior=$old.Clone()
-$badPrior.AppHash='0'*64
-try {
-    ./upgrade.ps1 -Current $badPrior -Candidate $new
-    throw 'Untrusted rollback image accepted'
-} catch {
-    if ($_.Exception.Message -ne 'Installed image digest mismatch (desktop)') {throw}
-}
-$attempt=0
-foreach ($component in 'desktop','desktop','service') {
-    $attempt++
-    $bad=$new.Clone()
-    if ($component -eq 'desktop') {$bad.AppHash='0'*64} else {$bad.ServiceHash='0'*64}
-    Write-Host "Checking rollback cycle $attempt for $component"
-    try {
-        ./upgrade.ps1 -Current $old -Candidate $bad
-        throw 'Mismatched installed image accepted'
-    } catch {
-        $actualApp=(Get-FileHash -LiteralPath "$dir\routerx.exe").Hash
-        $actualService=(Get-FileHash -LiteralPath "$dir\routerx-service.exe").Hash
-        $image=if ($actualApp -eq $old.AppHash) {'prior'} elseif ($actualApp -eq $new.AppHash) {'candidate'} else {'unknown'}
-        Write-Host "Rollback cycle $attempt desktop=$image serviceRestored=$($actualService -eq $old.ServiceHash)"
-        if ($_.Exception.Message -ne "Upgrade failed (Installed image digest mismatch ($component)). Prior installation restored") {throw}
-        if ($image -ne 'prior' -or $actualService -ne $old.ServiceHash) {throw 'Failed to restore both prior images'}
-        if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.tmp') {throw 'Rollback copy survived recovery'}
+    $policy=@{
+        update=[Convert]::ToBase64String($updateSigner.ExportParameters($false).Modulus)
+        recovery=[Convert]::ToBase64String($recoverySigner.ExportParameters($false).Modulus)
+        Channel='hosted-lab'
+        Floor='1'
     }
+    foreach ($record in $old,$new) {
+        $record.Channel=$policy.Channel
+        $record.Platform='windows-x64'
+        $record.Expires=[DateTimeOffset]::UtcNow.AddHours(1).ToUnixTimeSeconds().ToString()
+    }
+    $old.Sequence='1'
+    $new.Sequence='2'
+    Set-LabSignature $old recovery $recoverySigner
+    Set-LabSignature $new update $updateSigner
+    Test-UpdatePolicy
+    $bad=$new.Clone()
+    $bad.InstallerHash='0'*64
+    Set-LabSignature $bad update $updateSigner
+    try {
+        ./upgrade.ps1 -Current $old -Candidate $bad -Trust $policy
+        throw 'Untrusted installer accepted'
+    } catch {
+        if ($_.Exception.Message -ne 'Installer digest mismatch') {throw}
+    }
+    $badPrior=$old.Clone()
+    $badPrior.AppHash='0'*64
+    Set-LabSignature $badPrior recovery $recoverySigner
+    try {
+        ./upgrade.ps1 -Current $badPrior -Candidate $new -Trust $policy
+        throw 'Untrusted rollback image accepted'
+    } catch {
+        if ($_.Exception.Message -ne 'Installed image digest mismatch (desktop)') {throw}
+    }
+    Test-InterruptedUpgrade
+    $attempt=0
+    foreach ($component in 'desktop','desktop','service') {
+        $attempt++
+        $bad=$new.Clone()
+        if ($component -eq 'desktop') {$bad.AppHash='0'*64} else {$bad.ServiceHash='0'*64}
+        Set-LabSignature $bad update $updateSigner
+        Write-Host "Checking rollback cycle $attempt for $component"
+        try {
+            ./upgrade.ps1 -Current $old -Candidate $bad -Trust $policy
+            throw 'Mismatched installed image accepted'
+        } catch {
+            $actualApp=(Get-FileHash -LiteralPath "$dir\routerx.exe").Hash
+            $actualService=(Get-FileHash -LiteralPath "$dir\routerx-service.exe").Hash
+            $image=if ($actualApp -eq $old.AppHash) {'prior'} elseif ($actualApp -eq $new.AppHash) {'candidate'} else {'unknown'}
+            Write-Host "Rollback cycle $attempt desktop=$image serviceRestored=$($actualService -eq $old.ServiceHash)"
+            if ($_.Exception.Message -ne "Upgrade failed (Installed image digest mismatch ($component)). Prior installation restored") {throw}
+            if ($image -ne 'prior' -or $actualService -ne $old.ServiceHash) {throw 'Failed to restore both prior images'}
+            if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*') {throw 'Rollback copy survived recovery'}
+        }
+    }
+    Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
+    Assert-DriverFreeInstall 'predecessor rollback' $old
+    ./upgrade.ps1 -Current $old -Candidate $new -Trust $policy
+} finally {
+    $updateSigner.Dispose()
+    $recoverySigner.Dispose()
 }
-Write-Host 'Rejected bad installer pin and recovered prior version after a post-install digest failure'
-Assert-DriverFreeInstall 'predecessor rollback' $old
-./upgrade.ps1 -Current $old -Candidate $new
 Assert-DriverFreeInstall 'upgrade' $new
-if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.tmp') {throw 'Rollback copy survived upgrade'}
+if (Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*') {throw 'Rollback copy survived upgrade'}
 if ((Get-Content "$dir\preserve-ci" -Raw).Trim() -ne 'preserved') {throw 'Protected configuration lost during upgrade'}
 $exe=Join-Path $dir 'routerx.exe'
 

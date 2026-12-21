@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- WIN5 · Retain the driver-free NSIS operator channel. Require a 64-bit PowerShell 7 host and independent policy pins for signed recovery and update records. Record format v1 binds role, channel, OS, architecture, sequence, expiry, version and all three digests. Only a newer candidate may start maintenance. Keep the protected predecessor backup until verified completion and limit interrupted recovery to the pinned transaction. Existing unsigned record callers must migrate. Validate Windows publisher trust separately. No updater IPC, trust-store modifications, paid signing or distribution. Store service approval and MSI lifecycle parity remain open. See [Windows update policy](../WINDOWS_UPDATES.md).
+
 - PLAN-001 · 2026-12-21. The owner excludes commercial signing purchases and custom Windows driver distribution from 0.0.1. Preserve the existing redirect work for later review. Prioritize a verified configured game endpoint, assess signed third-party adapters and Store eligibility independently. Fewer supported titles or a held Windows channel are possible. No weakening of process isolation or publisher trust. See [decision table](../../tasks/plan.md).
 
 1. **Remote-only verification.** The workstation has storage constraints. Use ordinary free hosted runners for all toolchains. Keep Git and offline Graphify local. Longer feedback is acceptable. Track jobs by SHA.
