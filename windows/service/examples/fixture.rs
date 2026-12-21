@@ -126,10 +126,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let booked=matches!(mode,"booking"|"booking-denied"|"booking-session"|"booking-queued-on"|"booking-queued-off");
     let managed=withdrawal || revoke || booked;
     let rotate=mode=="key-change";
+    let power_cycle=mode=="power";
     let disconnect=mode=="disconnect" || managed || rotate;
     let (mode,v6)=match mode {
         _ if booked=>("udp",false),
-        "key-change"|"disconnect"|"recover"|"withdrawal"|"device-revoke"=>("udp",false),
+        "power"|"key-change"|"disconnect"|"recover"|"withdrawal"|"device-revoke"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
@@ -578,6 +579,35 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 source.connect(&local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
+                    if power_cycle && i==5 {
+                        let state=dir.join("state");
+                        let target=state.join("target");
+                        let previous=fs::read(&target).unwrap();
+                        fs::write(state.join("power-suspend"),b"1").unwrap();
+                        while fs::read(state.join("discovery")).ok().as_deref()!=Some(b"idle"){
+                            sleep(Duration::from_millis(100)).await;
+                        }
+                        assert!(state.join("power-suspend.observed").exists());
+                        assert_eq!(fs::read(state.join("route")).unwrap(),b"inactive");
+                        assert!(!target.exists() && !ready.exists() && !metrics.exists());
+                        // Prove the worker actually surrendered the listener.
+                        drop(UdpSocket::bind(&local).await.unwrap());
+                        fs::write(state.join("power-resume"),b"1").unwrap();
+                        while fs::read(state.join("route")).ok().as_deref()!=Some(b"available"){
+                            sleep(Duration::from_millis(100)).await;
+                        }
+                        assert!(state.join("power-resume.observed").exists());
+                        assert_ne!(fs::read(&target).unwrap(),previous);
+                        sleep(Duration::from_millis(1200)).await;
+                        assert!(!ready.exists() && !metrics.exists());
+                        assert_eq!(attempts.load(Ordering::Relaxed),1);
+                        fs::write(state.join("power-idle"),b"1").unwrap();
+                        while fs::read(&ready).ok().as_deref()!=Some(status){
+                            sleep(Duration::from_millis(100)).await;
+                        }
+                        assert_eq!(attempts.load(Ordering::Relaxed),2);
+                        mapping=None;
+                    }
                     if i==5 && lobby {
                         renew(&live,None);
                         sleep(Duration::from_secs(34)).await;
@@ -666,6 +696,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             }
             if lobby {
                 println!("Quiet {mode} lobby and mid-game pause retained the connection without retries");
+            }
+            if power_cycle {
+                println!("Synthetic suspend reclaimed UDP listener, resume waited for consent and echoed five fresh packets");
             }
             if recover{
                 fs::write(dir.join("state/active-before-crash"),b"1").unwrap();
@@ -771,6 +804,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     }
                     let source=UdpSocket::bind("127.0.0.1:0").await.unwrap();
                     source.connect(&local).await.unwrap();
+                    fs::write(dir.join("state/key-active"),b"1").unwrap();
+                    while !dir.join("state/key-replay-checked").exists(){
+                        assert!(ready.exists());
+                        sleep(Duration::from_millis(100)).await;
+                    }
                     source.send(b"new-device").await.unwrap();
                     let (n,peer)=destination.recv_from(&mut buffer).await.unwrap();
                     assert_eq!(&buffer[..n],b"new-device");

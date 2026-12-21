@@ -191,11 +191,11 @@ try {
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","booking-session","booking-queued-on","booking-queued-off","device-revoke"){
+    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","power","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","booking-session","booking-queued-on","booking-queued-off","device-revoke"){
         $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
         $sessionCase = $mode -in 'booking-session','booking-queued-on','booking-queued-off'
         $queued = $mode -like 'booking-queued-*'
-        if ($scenario -eq 'booking-session') {
+        if ($scenario -eq 'power') {
             $build = cargo test --locked --release --bin routerx-service --no-run --message-format=json
             if ($LASTEXITCODE) {throw 'Session test binary unavailable'}
             $tests = @($build | ForEach-Object {ConvertFrom-Json $_} | Where-Object {
@@ -203,6 +203,8 @@ try {
             })
             if ($tests.Count -ne 1) {throw 'Expected one service test executable'}
             Copy-Item -LiteralPath $tests[0].executable -Destination "$dir\session-test.exe"
+        }
+        if ($scenario -in 'power','booking-session') {
             Set-QualificationService ('"' + $dir + '\session-test.exe" --ignored --exact hosted_session_service --nocapture')
         }
         if ($scenario -eq 'key-change') {
@@ -251,6 +253,17 @@ try {
         $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($sessionCase -or $mode -in 'device-revoke','booking-denied') {'managed'} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
+        if ($mode -eq 'power') {
+            $servicePid=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+            Wait-BookingMarker 'power-idle'
+            Wait-Discovery "detected $($flow.Id)"
+            if (!$servicePid -or (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $servicePid -or
+                (Get-Content "$dir\state\route" -Raw) -ne 'available' -or (Test-Path "$dir\state\endpoint")) {
+                throw 'Resume restarted the service or restored consent'
+            }
+            & "$dir\routerx.exe" $dir on
+            if ($LASTEXITCODE) {throw 'Fresh approval after resume failed'}
+        }
         if ($sessionCase) {
             if ($queued) {
                 Wait-BookingMarker 'queue-ready'
@@ -355,6 +368,9 @@ try {
                 if (!$before -or $flow.HasExited -or !(Test-Path "$dir\state\endpoint") -or
                     !(Test-Path "$dir\state\target")) {throw 'Expected live consent before key change'}
                 $oldTarget=(Get-FileHash "$dir\state\target").Hash
+                $priorKey=New-Item -ItemType Directory -Path "$dir\other\prior-key"
+                New-Item -ItemType Directory -Path "$priorKey\state" | Out-Null
+                Copy-Item "$dir\state\target" "$priorKey\state\target"
                 $old=[Security.Cryptography.CngKey]::Open($keyName,$provider,$machine)
                 try {
                     $options=[Security.Cryptography.CngKeyCreationParameters]::new()
@@ -418,9 +434,19 @@ try {
                 (Test-Path "$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
                 throw 'Reissued grant must wait for fresh consent'
             }
+            & "$dir\routerx.exe" $priorKey.FullName delayed-on
+            if ($LASTEXITCODE -or $flow.HasExited -or (Test-Path "$dir\state\endpoint")) {
+                throw 'Pre-rotation approval affected the reissued route'
+            }
             Set-Content "$dir\state\key-request" '1'
             & "$dir\routerx.exe" $dir on
             if ($LASTEXITCODE) {throw 'Fresh approval after key replacement failed'}
+            Wait-BookingMarker 'key-active'
+            & "$dir\routerx.exe" $priorKey.FullName delayed-off
+            if ($LASTEXITCODE -or $flow.HasExited -or !(Test-Path "$dir\state\endpoint")) {
+                throw 'Pre-rotation disconnect affected fresh consent'
+            }
+            Set-Content "$dir\state\key-replay-checked" '1'
             Wait-BookingMarker 'key-echo'
             Set-Content "$dir\state\key-disconnect" '1'
             & "$dir\routerx.exe" $dir off
@@ -431,6 +457,9 @@ try {
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"
+        if ($mode -eq 'power') {
+            Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
+        }
         if ($sessionCase) {
             # Archive this run's markers so the next session cannot inherit evidence.
             $markers=@('session-held.observed','session-released','fresh-consent','other-logon.observed','stale-rejected','fresh-confirmed')

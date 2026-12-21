@@ -212,6 +212,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let route=root.join("state/route");
     let mut last_route="";
     loop {
+        // Resume must also be deliverable while discovery and IPC are absent.
+        #[cfg(test)]
+        for (marker,event) in [("power-suspend",PowerEventParam::Suspend),
+                               ("power-resume",PowerEventParam::ResumeAutomatic)] {
+            let path=root.join("state").join(marker);
+            if path.exists(){
+                notify_power(&lab_events,event);
+                fs::rename(&path,path.with_extension("observed"))?;
+            }
+        }
         #[cfg(test)]
         if let Some(pipe)=channel.as_ref(){
             for (marker,id) in [("session-held",pipe.session_id()),("other-logon",pipe.session_id()^1)]{
