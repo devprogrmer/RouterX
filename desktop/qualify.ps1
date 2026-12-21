@@ -66,6 +66,7 @@ Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
+& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall
 . "$PSScriptRoot/qualify-update.ps1"
 $updateSigner=[Security.Cryptography.RSA]::Create(3072)
 $recoverySigner=[Security.Cryptography.RSA]::Create(3072)

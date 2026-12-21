@@ -21,6 +21,12 @@ The service remains responsible for admission. The webview receives no installer
 
 The Store experiment checks what the SDK can package. It does not migrate the service. The installer helper expects Program Files under RouterX and a writable sibling state directory. An MSIX conversion must separate protected mutable state from immutable package files, preserve service ACLs and device identity, and test upgrade, removal and rollback through package management. Do not run NSIS maintenance against an MSIX install or treat a change to the service account as a packaging-only edit.
 
+### Hosted MSI migration
+
+The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable Windows runner. It builds two x64 packages from the extracted NSIS images with synthetic versions 0.0.1 and 0.0.2 and lab-only product codes. The packages share an upgrade code. Windows Installer owns the service and both images. No MSI is uploaded.
+
+The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, crash recovery across formats, service failure actions and migration of real profiles require separate qualification.
+
 ### Adapter decision
 
 Keep the configured endpoint in 0.0.1. [Wintun](https://www.wintun.net/) provides a layer-three interface for user-mode packet handling. [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) supplies a kernel WireGuard implementation and its own peer and interface lifecycle. Neither identifies the process that owns traffic to a shared destination. Neither is a replacement for the installed user-mode WFP admission checks.

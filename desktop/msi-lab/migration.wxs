@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Disposable WIN5 fixture only. Product and component IDs are lab identities. -->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="$(var.ProductId)" Name="RouterX" Language="1033" Version="$(var.LabVersion)"
+           Manufacturer="RouterX Packaging Lab" UpgradeCode="D2D9E81C-E721-4F32-87A6-66BE7DD8F096">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
+    <MediaTemplate EmbedCab="yes"/>
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="WIN5 downgrade denied"/>
+    <Property Id="NSIS32" Secure="yes">
+      <RegistrySearch Id="FindNSIS32" Root="HKLM" Win64="no" Type="raw"
+        Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\RouterX" Name="DisplayVersion"/>
+    </Property>
+    <Property Id="NSIS64" Secure="yes">
+      <RegistrySearch Id="FindNSIS64" Root="HKLM" Win64="yes" Type="raw"
+        Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\RouterX" Name="DisplayVersion"/>
+    </Property>
+    <Condition Message="WIN5 NSIS registration present">Installed OR NOT (NSIS32 OR NSIS64)</Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="RouterX">
+          <Component Id="Desktop" Guid="55739B85-F79D-4A37-98FD-67E5566FB02D" Win64="yes">
+            <File Id="DesktopExe" Source="$(var.Payload)\routerx.exe" KeyPath="yes"/>
+          </Component>
+          <Component Id="Worker" Guid="23A531B6-D2E9-4E0A-921C-A4C6E761AD68" Win64="yes">
+            <File Id="WorkerExe" Source="$(var.Payload)\routerx-service.exe" KeyPath="yes"/>
+            <ServiceInstall Id="InstallWorker" Name="RouterXService" DisplayName="RouterX Game Network"
+              Type="ownProcess" Start="auto" ErrorControl="normal" Vital="yes"/>
+            <ServiceControl Id="ControlWorker" Name="RouterXService" Start="install"
+              Stop="both" Remove="uninstall" Wait="yes"/>
+          </Component>
+          <Directory Id="STATEFOLDER" Name="state">
+            <Component Id="Reports" Guid="E1F2551C-116A-4C92-9EA3-74D6D8E304AB" Win64="yes">
+              <CreateFolder/>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Client" Title="RouterX" Level="1">
+      <ComponentRef Id="Desktop"/>
+      <ComponentRef Id="Worker"/>
+      <ComponentRef Id="Reports"/>
+    </Feature>
+    <!-- Type 19 fails inside the transaction after the predecessor is removed. -->
+    <CustomAction Id="AbortMigration" Error="WIN5 injected migration failure"/>
+    <InstallExecuteSequence>
+      <Custom Action="AbortMigration" After="RemoveExistingProducts">WIN5_ABORT AND WIX_UPGRADE_DETECTED</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>
