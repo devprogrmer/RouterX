@@ -1,5 +1,6 @@
 use std::{ffi::c_void,fs,os::windows::ffi::OsStrExt,path::Path,ptr::NonNull};
 use std::os::windows::io::{FromRawHandle, OwnedHandle};
+use ring::rand::{SecureRandom,SystemRandom};
 
 unsafe extern "C"{
  fn rx_channel_open(game:u32)->*mut c_void;
@@ -11,6 +12,9 @@ unsafe extern "C"{
 
 pub struct Channel{
  pub target:(u32,[u8;32]),
+ // The same signed route can return after withdrawal. Only desktop
+ // snapshots taken during this pipe's lifetime may control it.
+ instance:[u8;32],
  client:Vec<u16>,
  handle:NonNull<c_void>,
 }
@@ -18,11 +22,13 @@ impl Channel{
  pub fn open(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>)->Option<Self>{
   let mut client:Vec<_>=root.join("routerx.exe").as_os_str().encode_wide().collect();
   client.push(0);
+  let mut instance=[0u8;32];
+  SystemRandom::new().fill(&mut instance).ok()?;
   // SAFETY: the OS validates the process ID. The handle has one owning wrapper.
   let handle=NonNull::new(unsafe{rx_channel_open(target.0)})?;
-  let channel=Self{target,client,handle};
+  let channel=Self{target,instance,client,handle};
   let mut data=target.0.to_le_bytes().to_vec();
-  data.extend_from_slice(&target.1);
+  data.extend_from_slice(&channel.instance);
   if let Some(id)=game{data.extend_from_slice(&id);}
   fs::write(root.join("state/target"),data).ok()?;
   Some(channel)
@@ -41,7 +47,7 @@ impl Channel{
  }
  pub fn poll(&mut self)->u32{
   // SAFETY: handle is live and exclusively borrowed. No input pointers escape.
-  unsafe{rx_channel_poll(self.handle.as_ptr(),self.client.as_ptr(),self.target.0,self.target.1.as_ptr())}
+  unsafe{rx_channel_poll(self.handle.as_ptr(),self.client.as_ptr(),self.target.0,self.instance.as_ptr())}
  }
 }
 impl Drop for Channel{
