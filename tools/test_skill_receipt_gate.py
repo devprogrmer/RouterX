@@ -65,6 +65,15 @@ class SkillReceiptGateTests(unittest.TestCase):
         self.put(self.receipt_path, self.receipt)
         self.assertEqual(self.gate(self.old + self.row), 1)
 
+    def test_empty_incomplete_and_duplicate_receipts(self):
+        for data in ({}, dict(self.receipt, selected=[]),
+                     dict(self.receipt, selected=self.receipt['selected'] * 2,
+                          selected_count=2, excluded_count=1),
+                     dict(self.receipt, revision='0' * 40)):
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                self.put(self.receipt_path, data)
+                self.gate(self.old + self.row)
+
     def test_existing_receipt_cannot_be_replaced_with_valid_metadata(self):
         self.put(self.receipt_path, dict(self.receipt, plan_sha256='1' * 64))
         self.changed_receipts = self.receipt_path

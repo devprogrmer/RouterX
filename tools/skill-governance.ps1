@@ -16,6 +16,7 @@ $store = Join-Path $gitDir 'routerx-skill-governance'
 $taskDir = Join-Path $store $TaskId
 $catalogFile = Join-Path $taskDir 'catalog.json'
 $planFile = Join-Path $taskDir 'plan.json'
+$reviewFile = Join-Path $taskDir 'checked-plan.json'
 function Hash-Text([string]$Value) {
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return ([BitConverter]::ToString($sha.ComputeHash($utf8.GetBytes($Value)))).Replace('-','').ToLowerInvariant() }
@@ -91,7 +92,7 @@ foreach ($e in $entries) {
 $fingerprint = Hash-Text (($entries | ForEach-Object { "$($_.id)`t$($_.sha256)" }) -join "`n")
 if ($Mode -eq 'Discover') {
     New-Item -ItemType Directory -Path $taskDir -Force | Out-Null
-    Save-Json $catalogFile ([ordered]@{task_id=$TaskId; fingerprint=$fingerprint; entries=$entries})
+    Save-Json $catalogFile ([ordered]@{task_id=$TaskId; fingerprint=$fingerprint; entries=$entries; discovery=[Guid]::NewGuid().ToString('N')})
     if (!(Test-Path -LiteralPath $planFile)) {
         Save-Json $planFile ([ordered]@{
             task_id=$TaskId; scope=''; catalog_fingerprint=$fingerprint; provider_catalog_review='';
@@ -105,6 +106,9 @@ if ($Mode -eq 'Discover') {
     return
 }
 if (!(Test-Path -LiteralPath $planFile -PathType Leaf)) { throw 'Run Discover first.' }
+$catalog = Get-Content -LiteralPath $catalogFile -Raw | ConvertFrom-Json
+if ($catalog.task_id -cne $TaskId -or $catalog.fingerprint -cne $fingerprint -or
+    $catalog.discovery -cnotmatch '^[a-f0-9]{32}$') { throw 'Task/catalog mismatch. Run Discover first.' }
 $p = Get-Content -LiteralPath $planFile -Raw | ConvertFrom-Json
 if ($p.task_id -cne $TaskId -or $p.catalog_fingerprint -cne $fingerprint) { throw 'Task/catalog mismatch. Rediscover and review changed skills before continuing.' }
 Need-Text $p.scope 'scope'
@@ -168,9 +172,29 @@ foreach ($u in $p.unavailable) {
 }
 $unclassified = @($entries | Where-Object { !$covered.ContainsKey($_.id) })
 if ($unclassified.Count) { throw "Unclassified skills: $($unclassified.Count). Review the catalog, including overlap and scope." }
+# Bind the review to planning inputs only. Applied actions and the tested
+# revision are intentionally populated after the implementation commit.
+$review = [ordered]@{
+    task = $TaskId
+    discovery = $catalog.discovery
+    fingerprint = $fingerprint
+    scope = $p.scope
+    provider = $p.provider_catalog_review
+    selected = @($p.selected | Select-Object id,read_sha256,why,screening,references_reviewed,disposition,restrictions,resolution)
+    exclusions = $p.excluded_groups
+    unavailable = $p.unavailable
+}
+$digest = Hash-Text (ConvertTo-Json -InputObject $review -Depth 20 -Compress)
 if ($Mode -eq 'Verify') {
     Need-Text $p.acceptance_evidence 'revision-specific acceptance evidence and hosted results or justified pending gates'
     if ($p.verified_revision -cne $head) { throw 'verified_revision must equal current HEAD; reconcile acceptance evidence after commits.' }
+    if (!(Test-Path -LiteralPath $reviewFile -PathType Leaf) -or
+        (Get-Content -Raw -LiteralPath $reviewFile | ConvertFrom-Json).digest -cne $digest) {
+        throw 'CheckPlan required for this discovery and plan.'
+    }
     Write-Host "SKILL EVIDENCE GATE PASS (structural checks only): $TaskId; selected=$selectedCount; catalog=$($entries.Count)"
     Write-Host 'This does not certify implementation, hosted results, safety or truthful model behavior.'
-} else { Write-Host "SKILL PLAN PASS (structural checks only): $TaskId; selected=$selectedCount; catalog=$($entries.Count)" }
+} else {
+    Save-Json $reviewFile ([ordered]@{digest=$digest; revision=$head})
+    Write-Host "SKILL PLAN PASS (structural checks only): $TaskId; selected=$selectedCount; catalog=$($entries.Count)"
+}
