@@ -217,3 +217,5 @@ W01 c90e652 signed consent refusal qualified on both IP families. W02 transactio
 - W03 · 72148ee qualified local device revocation across restart with a live game and a valid signed route. Hosted software CNG only. Windows 50690860777 and Desktop 50690860924 passed. SEC-2 remains open. 57 engineering tasks and 8 external gates remain.
 
 - W03 · W03 hosted checks passed for capped renewal, later extension and relay delivery under separate mTLS identities. 57 engineering tasks and 8 external gates remain.
+
+- W03 · At 610cca4, Transport 50697362254 passed the platform race suite with restored entitlement, successful renewal and matching relay retrieval immediately before device revocation. The latest proof then failed renewal and the relay received no grant. Register 50697362291 passed. Source assurance 50697362319 failed the dependency advisory gate (SEC-2).
