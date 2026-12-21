@@ -82,7 +82,41 @@ function Test-UpdatePolicy {
     Write-Host 'Installer, desktop and service individually denied production publisher trust'
 }
 
+function Test-InstallerConflict([switch]$Recover) {
+    $expected=if ($Recover) {$new} else {$old}
+    $serviceBefore=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+    foreach ($view in 'Registry32','Registry64') {
+        $machine=[Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine',$view)
+        $path='SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\'+[guid]::NewGuid().ToString('B')
+        try {
+            if ($machine.OpenSubKey($path)) {throw 'Unexpected existing fixture'}
+            $fixture=$machine.CreateSubKey($path)
+            try {
+                $fixture.SetValue('DisplayName','RouterX')
+                $fixture.SetValue('WindowsInstaller',1,[Microsoft.Win32.RegistryValueKind]::DWord)
+                $fixture.SetValue('DisplayVersion',$expected.Version)
+                Assert-UpdateDenied {
+                    ./upgrade.ps1 -Current $old -Candidate $new -Trust $policy -Recover:$Recover
+                } 'Conflicting RouterX installer registration'
+            } finally {
+                $fixture.Dispose()
+                $machine.DeleteSubKey($path)
+            }
+        } finally {$machine.Dispose()}
+        $copies=@(Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.exe')
+        if ($copies.Count -ne [int]$Recover.IsPresent -or
+            ($Recover -and (Get-FileHash -LiteralPath $copies[0].FullName).Hash -ne $old.AppHash) -or
+            (Get-FileHash "$dir\routerx.exe").Hash -ne $expected.AppHash -or
+            (Get-FileHash "$dir\routerx-service.exe").Hash -ne $expected.ServiceHash -or
+            !$serviceBefore -or (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $serviceBefore) {
+            throw 'Conflicting registration changed installation or recovery state'
+        }
+        Write-Host "WIN5 $view conflict blocked before mutation (recovery=$Recover)"
+    }
+}
+
 function Test-InterruptedUpgrade {
+    Test-InstallerConflict
     # Only public records and verification keys cross the child process boundary.
     $inputFile=Join-Path $env:RUNNER_TEMP 'rx-upgrade-public.json'
     @{Current=$old;Candidate=$new;Trust=$policy} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $inputFile
@@ -91,6 +125,7 @@ function Test-InterruptedUpgrade {
         if ($LASTEXITCODE -ne 73) {throw 'Interrupted updater did not reach the post-install boundary'}
     } finally {Remove-Item -LiteralPath $inputFile}
     Assert-DriverFreeInstall 'interrupted candidate' $new
+    Test-InstallerConflict -Recover
     Assert-UpdateDenied {./upgrade.ps1 -Current $old -Candidate $new -Trust $policy} 'Recover the pending upgrade first'
     $backup=@(Get-ChildItem -LiteralPath $dir -Filter 'rx-rollback-*.exe')
     if ($backup.Count -ne 1) {throw 'Expected one durable rollback copy'}

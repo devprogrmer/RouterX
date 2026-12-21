@@ -50,6 +50,10 @@ Distribute the verification policy independently through protected administratio
 
 ## Maintenance and interruption
 
+Before upgrade or restoration, the NSIS updater checks both machine uninstall registry views. It requires a single RouterX entry under the RouterX key. A second entry named RouterX, including a [Windows Installer product-code entry](https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key), blocks maintenance even at the same version. Recovery accepts only the predecessor or candidate version. If setup removed the registration or left conflicting entries, keep the rollback copy and have the operator establish package ownership before proceeding. Do not delete registry entries to force a retry.
+
+This check covers machine registrations with the current product name. It cannot identify hidden or renamed MSI products, per-user installs or Store packages. It does not authorize an MSI migration. The hosted fixture adds temporary uninstall entries alongside a real NSIS installation without installing an MSI.
+
 ```powershell
 ./desktop/upgrade.ps1 -Current $InstalledRelease -Candidate $ApprovedRelease -Trust $Policy
 ```
