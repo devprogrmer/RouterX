@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "2026-12-21 · W06 partial on main 9f4b72d. Desktop 50858995216 job 156975505041 and register 50858995269 passed. Unsigned MSIX pack and unpack preserved both images and service declarations. Signed host control rejected per-role bad pins, digests and missing paths. Rotation, downgrade denial and interrupted predecessor restoration passed. No Store installation, production trust or MSI migration. CheckPlan passed, no acceptance Verify or receipt. Local governance, Windows notes and lab edits preserved. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
-  "next_action": "Review W06 MSI and NSIS migration criteria under P02. Keep E01 and driver distribution on hold. Track intermittent startup independently.",
+  "current": "2026-12-21 · W06 WIN5 partial on main c333702. Desktop 50862444843 job 156987577421 and register 50862444875 passed. Simulated same-version MSI registrations in both machine views blocked NSIS upgrade and recovery without changing image hashes, service PID or backup state. Recovery, rollback, upgrade and repair passed after cleanup. No actual MSI tested. CheckPlan passed. No W06 success or receipt. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
+  "next_action": "Review MSI product identity and actual migration under P02 before qualifying a new installer. Hold E01 and distribution. Preserve unrelated local changes.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "9f4b72d Desktop 50858995216 and register 50858995269 passed. Prior f1a444d needed one retry.",
+  "last_test": "c333702 Desktop 50862444843 and register 50862444875 passed all four conflict cases and subsequent NSIS lifecycle.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
