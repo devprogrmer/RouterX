@@ -27,6 +27,12 @@ The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable
 
 The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, crash recovery across formats, service failure actions and migration of real profiles require separate qualification.
 
+#### Service recovery
+
+Windows Installer owns service installation, startup, stop and removal. On install and repair the lab MSI runs the same checked `--register-service` helper used by NSIS after the service starts. The helper applies the crash policy to the existing service and rejects an unexpected service image path.
+
+The [hosted service test](../desktop/msi-lab/service-recovery.ps1) reads the Service Control Manager settings for both formats, including after MSI rollback and repair. It checks crash-only recovery, a one-hour reset, restarts after 3 and 15 seconds, and no further action. On the repaired MSI it also exercises a clean stop, two restarts and a third crash followed by 18 seconds of observation and a manual start. The reset interval is checked as configuration only.
+
 #### Interrupted handoff
 
 The [hosted recovery fixture](../desktop/msi-lab/handoff.ps1) saves a copy of the predecessor installer and flushes a pending record before removal. The child exits immediately after the NSIS uninstaller succeeds, before launching the first MSI. A fresh PowerShell process restores the predecessor using hashes supplied separately by the test harness. It checks the configuration marker, package ownership, installed images and running service before consuming the record. The harness then retries the complete migration.

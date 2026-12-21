@@ -3,6 +3,7 @@ param([string]$Prior,[hashtable]$Baseline,[hashtable]$Candidate,[hashtable]$Netw
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     !$IsWindows -or ![Environment]::Is64BitProcess) {throw 'Hosted Windows x64 only'}
+. "$PSScriptRoot/msi-lab/service-recovery.ps1"
 $root=Join-Path $env:ProgramFiles RouterX
 $lab=(New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rx-msi").FullName
 $bin=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'WiX Toolset v3.14\bin'
@@ -64,6 +65,7 @@ function Assert-MigrationState($Stage,$Code,$Version,$Release) {
         Assert-DriverFreeInstall $Stage $Release
         $service=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
         if ($service.StartName -ne 'LocalSystem') {throw "Unexpected service account at $Stage"}
+        Assert-ServiceRecoveryPolicy $Stage
     } elseif ((Get-Service RouterXService -ErrorAction SilentlyContinue) -or
         (Test-Path "$root\routerx.exe") -or (Test-Path "$root\routerx-service.exe")) {
         throw "Unremoved installation at $Stage"
@@ -136,6 +138,8 @@ Assert-MigrationState 'MSI downgrade refused' $next '0.0.2' $Candidate
 Move-Item -LiteralPath "$root\routerx.exe" -Destination "$lab\missing.exe"
 Invoke-LabMsi repair candidate /fa
 Assert-MigrationState 'MSI repair' $next '0.0.2' $Candidate
+Test-MsiServiceRecovery $Candidate
+Assert-MigrationState 'MSI recovery complete' $next '0.0.2' $Candidate
 Invoke-LabMsi remove candidate /x
 Assert-MigrationState 'MSI removed' $null $null $null
 if ((Get-FileHash -LiteralPath $Baseline.Installer).Hash -ne $Baseline.InstallerHash) {throw 'NSIS predecessor changed'}

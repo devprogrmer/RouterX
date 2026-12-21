@@ -41,9 +41,14 @@
       <ComponentRef Id="Worker"/>
       <ComponentRef Id="Reports"/>
     </Feature>
+    <!-- MSI owns service lifetime. Use the same checked SCM policy as NSIS
+         once the installed service exists, including during a repair. -->
+    <CustomAction Id="ConfigureRecovery" FileKey="DesktopExe" ExeCommand="--register-service"
+                  Execute="deferred" Impersonate="no" Return="check"/>
     <!-- Type 19 fails inside the transaction after the predecessor is removed. -->
     <CustomAction Id="AbortMigration" Error="WIN5 injected migration failure"/>
     <InstallExecuteSequence>
+      <Custom Action="ConfigureRecovery" After="StartServices">$Worker=3</Custom>
       <Custom Action="AbortMigration" After="RemoveExistingProducts">WIN5_ABORT AND WIX_UPGRADE_DETECTED</Custom>
     </InstallExecuteSequence>
   </Product>
