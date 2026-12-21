@@ -1,5 +1,6 @@
 # Disposable WIN5 migration using the exact two NSIS payloads. Never publish the MSIs.
-param([string]$Prior,[hashtable]$Baseline,[hashtable]$Candidate,[hashtable]$Network)
+param([string]$Prior,[hashtable]$Baseline,[hashtable]$Candidate,[hashtable]$Network,
+      [Parameter(Mandatory)][hashtable]$Identity)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     !$IsWindows -or ![Environment]::Is64BitProcess) {throw 'Hosted Windows x64 only'}
@@ -61,6 +62,7 @@ function Assert-MigrationState($Stage,$Code,$Version,$Release) {
         }
     }
     if ((Get-Content -LiteralPath "$root\preserve-ci" -Raw).Trim() -cne 'preserved') {throw "Lost configuration at $Stage"}
+    Assert-MigrationIdentity $root $Identity $Stage
     if ($Release) {
         Assert-DriverFreeInstall $Stage $Release
         $service=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
@@ -140,6 +142,7 @@ Invoke-LabMsi repair candidate /fa
 Assert-MigrationState 'MSI repair' $next '0.0.2' $Candidate
 Test-MsiServiceRecovery $Candidate
 Assert-MigrationState 'MSI recovery complete' $next '0.0.2' $Candidate
+Test-MigratedDeviceRoute $root $Identity
 Invoke-LabMsi remove candidate /x
 Assert-MigrationState 'MSI removed' $null $null $null
 if ((Get-FileHash -LiteralPath $Baseline.Installer).Hash -ne $Baseline.InstallerHash) {throw 'NSIS predecessor changed'}

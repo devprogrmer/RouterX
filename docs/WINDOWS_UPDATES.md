@@ -27,6 +27,12 @@ The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable
 
 The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, power loss across formats and migration of real profiles require separate qualification.
 
+#### Synthetic device continuity
+
+The [hosted identity test](../desktop/msi-lab/device-continuity.ps1) enrolls one disposable software CNG key on the current NSIS build. The pinned predecessor predates enrollment and only carries the files forward. The test checks the seven profile files, authority pin, machine key identity and signing-only, non-exportable policy across the handoff, rollback, upgrade, repair, service recovery and removal. It reopens the key and verifies a fresh signature against the original certificate. The runner keeps the baseline in memory and uploads no profile or key material.
+
+The repaired MSI service must offer the synthetic game route without starting an endpoint. Withholding the public relay trust file must withdraw that offer. Restoring it must require fresh consent. The test retires the fixture grant before returning to NSIS. Installed controls reuse the original enrollment. This covers same-machine retention on a disposable runner. Hardware-backed keys, real customer data and permanent device deprovisioning remain separate.
+
 #### Service recovery
 
 Windows Installer owns service installation, startup, stop and removal. On install and repair the lab MSI runs the same checked `--register-service` helper used by NSIS after the service starts. The helper applies the crash policy to the existing service and rejects an unexpected service image path.

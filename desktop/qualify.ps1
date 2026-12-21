@@ -58,15 +58,25 @@ Assert-DriverFreeBundle $new.Installer
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Clean candidate install failed'}
 Assert-DriverFreeInstall 'clean install' $new
+# Enroll exactly once on a device-aware NSIS build. The pinned predecessor
+# predates CNG support and must preserve the profile without interpreting it.
+. "$PSScriptRoot/msi-lab/device-continuity.ps1"
+Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
+& "$dir\fixture.exe" $dir
+if ($LASTEXITCODE) {throw 'Device authority fixture failed'}
+& ../windows/service/qualify-device.ps1
+$identity=Get-MigrationIdentity $dir
+Assert-MigrationIdentity $dir $identity 'NSIS enrollment'
 $remove=Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($remove.ExitCode -or (Get-Service RouterXService -ErrorAction SilentlyContinue) -or
     (Test-Path "$dir\routerx.exe") -or (Test-Path "$dir\routerx-service.exe")) {throw 'Clean removal failed'}
 Assert-DriverFreeHost 'clean removal'
+Assert-MigrationIdentity $dir $identity 'NSIS clean removal'
 Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
-& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall
+& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall -Identity $identity
 . "$PSScriptRoot/qualify-update.ps1"
 $updateSigner=[Security.Cryptography.RSA]::Create(3072)
 $recoverySigner=[Security.Cryptography.RSA]::Create(3072)
@@ -175,10 +185,7 @@ Write-Host 'Intentional stop, malformed state refusal, missing state repair and 
 Assert-InstallationNetworkState $networkBeforeInstall 'installer repair'
 Assert-DriverFreeInstall 'repair' $new
 Assert-GameFilters $false
-Copy-Item ../windows/service/target/release/examples/fixture.exe $dir
-& "$dir\fixture.exe" $dir
-if ($LASTEXITCODE) {throw 'Device authority fixture failed'}
-& ../windows/service/qualify-device.ps1
+Assert-MigrationIdentity $dir $identity 'NSIS repair before installed controls'
 Restart-Service RouterXService
 for ($i=0; $i -lt 50; $i++){
     if ((Get-Content "$dir\state\discovery" -Raw -ErrorAction SilentlyContinue) -eq "idle") {break}
