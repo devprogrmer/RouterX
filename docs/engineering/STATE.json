@@ -8,8 +8,8 @@
   "fabric_planning": "PLAN-T04 pending P02. See tasks/tunnel-preflight.md for FAB1 and PAIR1-PAIR8. W03 remains active.",
   "planning_followup": "PLAN-001 documented at d2d0ced. Recover W03, reconcile P01-P02. No commercial signing purchase or custom driver distribution in 0.0.1. No acceptance delta.",
   "branch": "main",
-  "current": "P01 reviewed W03 on 4ac6cc5. Session notifications are synthetic. Profile pinning lacks a live key replacement control.",
-  "next_action": "P02 map the queue and qualify versioned accounting before changing ledger scope. W03 needs live session and replacement-key controls.",
+  "current": "P01 evidence review passed at aedc7dd. W03 live IPC controls remain open. P02 crosswalk proposed in tasks/acceptance-map.md.",
+  "next_action": "Qualify P02 versioned accounting and rollback before any changes to the immutable 99-ID register. Keep W03 active.",
   "last_test": "At 610cca4, Transport 50697362254 passed the platform race suite with restored entitlement, successful renewal and matching relay retrieval immediately before device revocation. The latest proof then failed renewal and the relay received no grant. Register 50697362291 passed. Source assurance 50697362319 failed the dependency advisory gate (SEC-2). At d1ebbb1, Windows 50695551934 confirmed denial before expiry. Desktop 50695551830 kept the original deadline on identical proof, extended the same seat, preserved UDP mapping past initial expiry and released on disconnect. At 0da95e5, Transport 50696037216 passed TestWindowsBooking with disposable PostgreSQL, player rejection at the relay endpoint, matching relay grants, stale request rejection and withdrawal on release and entitlement expiry. Register 50696037129 passed before this update. Source assurance 50696037222 failed SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",

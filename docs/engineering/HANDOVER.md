@@ -81,3 +81,6 @@ Offline Graphify still lacks tree_sitter_sql for 001.sql and 002.sql. Anonymous 
 G02 register 50638492078 rejected desktop as unrelated. Preserve ledger history and accept supplemental failure or partial results only for desktop/installed-controls.ps1. Keep all provenance, receipt, closure and runner checks. CheckPlan passed for 48 skills including ci-cd-and-automation and github-actions-templates. Register 50638875102 passed at 07105e0 including rejection cases and receipt enforcement. CheckPlan and structural Verify passed for 48 skills. G02 remains partial. 59 engineering tasks and 8 external gates remain.
 
 P01 Graphify retry still lacks tree_sitter_sql for control/internal/platform/001.sql and 002.sql. Checked rx_devices and rx_windows_bookings directly with Git. Retry when an approved parser is available. No installation.
+
+P01 · [Register 50701513075](https://github.com/devprogrmer/RouterX/actions/runs/50701513075) passed at aedc7dd. Verify passed for the evidence review (11 of 455). No new W03 success or receipt.
+P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 later planning references. Added tools/test_work_planning.py for hosted queue, ordering and historical scope checks. No change to 57 engineering tasks and 8 external gates. Versioned migration and rollback remain open.

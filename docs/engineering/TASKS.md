@@ -335,3 +335,6 @@ W03 · W03 checks the booking schema at platform readiness. TestWindowsBooking u
 - W03 · Review remaining W03 IPC coverage for session changes and key rotation against the hosted fixtures. Physical TPM and interactive logon remain unqualified.
 
 P01 · W03 control review at 4ac6cc5 recorded in TEST_RESULTS. Next P02 must preserve historical criteria, receipts and counts during migration. X01 owns SEC-2 separately.
+
+P01 · [Register 50701513075](https://github.com/devprogrmer/RouterX/actions/runs/50701513075) passed at aedc7dd. Verify passed for the evidence review (11 of 455). No new W03 success or receipt.
+P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 later planning references. Added tools/test_work_planning.py for hosted queue, ordering and historical scope checks. No change to 57 engineering tasks and 8 external gates. Versioned migration and rollback remain open.

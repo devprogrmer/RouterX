@@ -672,3 +672,6 @@ Inspected main 4ac6cc5. [Register](https://github.com/devprogrmer/RouterX/action
 | Renewal | d1ebbb1 Windows 50695551934 closes on denied renewal before expiry. Desktop 50695551830 retains the cap on identical proof, extends the same seat and preserves UDP mapping before release. | Deliver a late successful renewal after disconnect or session replacement. Check no endpoint resurrection or extra seat. |
 
 X01 separately tracks [Source assurance](https://github.com/devprogrmer/RouterX/actions/runs/50697362319) at 610cca4. The dependency advisory step failed for chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4 in desktop/src-tauri/Cargo.lock. Require a compatible lock update and a green unsuppressed rerun.
+
+P01 · [Register 50701513075](https://github.com/devprogrmer/RouterX/actions/runs/50701513075) passed at aedc7dd. Verify passed for the evidence review (11 of 455). No new W03 success or receipt.
+P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 later planning references. Added tools/test_work_planning.py for hosted queue, ordering and historical scope checks. No change to 57 engineering tasks and 8 external gates. Versioned migration and rollback remain open.
