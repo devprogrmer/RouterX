@@ -31,6 +31,8 @@ The test rejects overlap, removes the NSIS predecessor, installs the first MSI a
 
 Windows Installer owns service installation, startup, stop and removal. On install and repair the lab MSI runs the same checked `--register-service` helper used by NSIS after the service starts. The helper applies the crash policy to the existing service and rejects an unexpected service image path.
 
+The outgoing MSI schedules a rollback action before stopping the service during a major upgrade. Rollback runs in reverse order, so the predecessor helper reapplies its policy after Windows restores the files and service. Restoring the service alone lost the policy in [the initial rollback test](https://github.com/devprogrmer/RouterX/actions/runs/50903711821/job/157130464671).
+
 The [hosted service test](../desktop/msi-lab/service-recovery.ps1) reads the Service Control Manager settings for both formats, including after MSI rollback and repair. It checks crash-only recovery, a one-hour reset, restarts after 3 and 15 seconds, and no further action. On the repaired MSI it also exercises a clean stop, two restarts and a third crash followed by 18 seconds of observation and a manual start. The reset interval is checked as configuration only.
 
 #### Interrupted handoff

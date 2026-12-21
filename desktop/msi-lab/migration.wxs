@@ -45,9 +45,14 @@
          once the installed service exists, including during a repair. -->
     <CustomAction Id="ConfigureRecovery" FileKey="DesktopExe" ExeCommand="--register-service"
                   Execute="deferred" Impersonate="no" Return="check"/>
+    <!-- Rollback runs in reverse order. Schedule this in the outgoing MSI
+         before StopServices so its files and SCM entry are restored first. -->
+    <CustomAction Id="RestoreRecovery" FileKey="DesktopExe" ExeCommand="--register-service"
+                  Execute="rollback" Impersonate="no" Return="check"/>
     <!-- Type 19 fails inside the transaction after the predecessor is removed. -->
     <CustomAction Id="AbortMigration" Error="WIN5 injected migration failure"/>
     <InstallExecuteSequence>
+      <Custom Action="RestoreRecovery" Before="StopServices">UPGRADINGPRODUCTCODE AND $Worker=2</Custom>
       <Custom Action="ConfigureRecovery" After="StartServices">$Worker=3</Custom>
       <Custom Action="AbortMigration" After="RemoveExistingProducts">WIN5_ABORT AND WIX_UPGRADE_DETECTED</Custom>
     </InstallExecuteSequence>

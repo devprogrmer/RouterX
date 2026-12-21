@@ -30,7 +30,7 @@ public static class RouterXRecoveryPolicy {
             var policy = Marshal.PtrToStructure<FailureActions>(data);
             if (policy.ResetSeconds != 3600 || policy.Count != 3 || policy.Actions == IntPtr.Zero ||
                 !String.IsNullOrEmpty(policy.Command) || !String.IsNullOrEmpty(policy.RebootMessage))
-                throw new InvalidOperationException("Unexpected service recovery policy");
+                throw new InvalidOperationException($"Unexpected service recovery policy (reset={policy.ResetSeconds}, actions={policy.Count})");
             // SC_ACTION is a pair of 32-bit fields (type, delay in ms).
             int[] expected = { 1, 3000, 1, 15000, 0, 0 };
             for (int i = 0; i < expected.Length; ++i)
