@@ -1,5 +1,9 @@
 # Handover · W03 in progress on main
 
+J02 register 50760179949 passed at 8945abb. Preserve the five local edits and skill pack. Offline Graphify refreshed. Missing tree_sitter_sql still excludes control/internal/platform/001.sql and 002.sql after retry. Inspect SQL directly until an approved parser is available.
+
+2026-12-21 · W03 partial. [Windows 634d014](https://github.com/devprogrmer/RouterX/actions/runs/50762947872/job/156646599770) withdrew live consent on software CNG key replacement and rejected the previous grant after re-enrollment. 90 engineering tasks (73 active, 17 future) and 8 external gates remain. Next exercise delayed IPC approval and disconnect during rebinding. Physical TPM, interactive session changes and SEC-2 remain open.
+
 J02 (P04) · 90 engineering tasks and 8 external gates. 73 active, 17 future. [Review advisory verified at a8d579a](TEST_RESULTS.md#j02-review-advisory). Check the register run for the receipt commit. Leave main settings unchanged pending owner approval. Resume with `powershell -NoProfile -File tools/skill-governance.ps1 -Mode Discover -TaskId W03` and the [P01 controls](TEST_RESULTS.md#p01-w03-control-matrix). Separate a changed CNG key from the existing same-key profile test. Preserve the five local paths and skill pack in the checkpoint. SEC-2 remains open.
 
 J01 (P03) · 91 engineering tasks and 8 external gates. 74 active, 17 future. [61fcd4d](https://github.com/devprogrmer/RouterX/actions/runs/50704950303/job/156462222175) passed missing, empty, changed, repeated, incomplete and stale plan controls, recovery snapshots and receipt rejection. CheckPlan and Verify passed (12/455). Sanitized J01 receipt exported for tools/test_work_governance.py. This gate cannot prove when edits began. Next J02 read-only protection review. W03 and SEC-2 remain open.

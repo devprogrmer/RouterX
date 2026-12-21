@@ -8,9 +8,9 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "J02 (P04) verified for advisory reporting. Main unprotected at a8d579a. Owner approval required to change enforcement. W03 partial and SEC-2 open.",
-  "next_action": "Check the J02 register update, then resume W03 using the P01 matrix. Inspect key replacement with unchanged profile during active consent.",
-  "last_test": "J02 a8d579a work-register 50705669460 job 156464493970 passed three review cases and emitted the push advisory. Verify and receipt export passed.",
+  "current": "W03 partial. Software CNG key replacement verified. 90 engineering tasks and 8 external gates remain. SEC-2 open.",
+  "next_action": "Exercise delayed approval and disconnect during IPC rebinding with the game running. Preserve local changes.",
+  "last_test": "Windows 634d014 run 50762947872 job 156646599770 passed live withdrawal, old grant isolation, fresh UDP and 17 tests. W03 Verify passed.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

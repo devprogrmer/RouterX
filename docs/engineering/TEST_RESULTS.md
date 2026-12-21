@@ -1,5 +1,13 @@
 # Verification ledger
 
+## W03 software key replacement
+
+[Regression e9cec0b](https://github.com/devprogrmer/RouterX/actions/runs/50761637029) failed withdrawal after a successful echo. [ded76bd](https://github.com/devprogrmer/RouterX/actions/runs/50762303856) withdrew consent but the enrollment helper tried to recreate the client directory. At 634d014 the hosted helper retained the original grant and checked its hash. The same service PID lost target, metrics and endpoint with the profile untouched. After restart the same running fixture retained an unexpired route without a new connection. A later fresh UDP scenario passed. Build, 17 unit tests and Clippy passed. Native code reopens the named key and compares public coordinates without signing on each poll. Physical provider overhead remains unmeasured.
+
+CheckPlan and Verify passed for 22 of 448 skills. Single agent, hosted tests only, no installations. Selected routerx-autonomous-workflow, routerx-checkpoint, routerx-context-optimization, routerx-graphify, routerx-network-leak-prevention, routerx-network-testing, routerx-progress-tracking, routerx-project-memory, routerx-release-regression, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-windows-networking, routerx-release-engineering, routerx-windows-driver-security, documentation-and-adrs, git-workflow-and-versioning, mtls-configuration, rust-security, rust-testing, rust-unsafe, test-driven-development.
+
+2026-12-21 · W03 partial. [Windows 634d014](https://github.com/devprogrmer/RouterX/actions/runs/50762947872/job/156646599770) withdrew live consent on software CNG key replacement and rejected the previous grant after re-enrollment. 90 engineering tasks (73 active, 17 future) and 8 external gates remain. Next exercise delayed IPC approval and disconnect during rebinding. Physical TPM, interactive session changes and SEC-2 remain open.
+
 ## J02 review advisory
 
 2026-12-21 · [Acceptance register job 156464493970](https://github.com/devprogrmer/RouterX/actions/runs/50705669460/job/156464493970) at `a8d579a7dc6bf4e425bd61ff18f5ee6f0b5eea2c` passed 26 register tests and 8 receipt tests. All three tests in `tools/test_work_review.py` passed. Fixtures covered current approval, stale head, wrong base, draft, absent review, missing, failed, skipped, pending, duplicate and wrong-workflow checks, and unavailable metadata without private diagnostics. The real push printed “Advisory only, review unconfirmed (no PR context)”.
