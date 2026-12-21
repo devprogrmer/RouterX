@@ -4,6 +4,7 @@
 mod control_client;
 mod library;
 mod setup;
+mod tray;
 use std::{io::Read, path::Path};
 use tauri::Manager;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -197,6 +198,7 @@ fn main() {
     }
     tauri::Builder::default()
         .setup(|app|{
+            tray::install(app)?;
             let window=app.get_webview_window("main").ok_or("missing main window")?;
             if STARTING.load(Ordering::Acquire) {
                 window.set_title("RouterX · Starting")?;

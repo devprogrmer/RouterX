@@ -64,6 +64,11 @@ function Assert-RouteRecovery {
     if ($process.Path -ne "$dir\routerx-service.exe") {throw 'Refuse to interrupt another service'}
     if (!(Test-Path "$dir\state\metrics")) {throw 'Missing live telemetry before interruption'}
     Assert-GameFilters $true
+    $reports=@{}
+    foreach ($entry in 'discovery','target','route','endpoint','metrics') {
+        $reports[$entry]=[IO.File]::ReadAllBytes("$dir\state\$entry")
+        if (!$reports[$entry].Length) {throw "Missing live $entry snapshot"}
+    }
     # Terminate only the newly installed fixture service on this disposable VM.
     $process.Kill()
     if (!$process.WaitForExit(5000)) {throw 'Service did not exit'}
@@ -83,6 +88,31 @@ function Assert-RouteRecovery {
         Start-Sleep -Milliseconds 200
     }
     Assert-GameFilters $false
+    # Model a cold service start with stale disk state. Do not reboot the runner.
+    $recovered=(Get-FileHash "$dir\state\target").Hash
+    Stop-Service RouterXService
+    foreach ($entry in $reports.Keys) {
+        if (Test-Path "$dir\state\$entry") {throw "Service stop left $entry behind"}
+        [IO.File]::WriteAllBytes("$dir\state\$entry",$reports[$entry])
+    }
+    $stale=(Get-FileHash "$dir\state\target").Hash
+    if ($stale -eq $recovered) {throw 'Crash recovery reused a consent pipe'}
+    Set-Content "$dir\state\comparison" '0 1 2 3'
+    Set-Content "$dir\state\booking" 'stale'
+    Start-Service RouterXService
+    for ($j=0; $j -lt 40; $j++) {
+        if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'available' -and
+            (Get-Content "$dir\state\discovery" -Raw -ErrorAction SilentlyContinue) -eq "detected $($game.Id)") {break}
+        Start-Sleep -Milliseconds 200
+    }
+    if ($j -eq 40 -or $game.HasExited -or (Get-FileHash "$dir\state\target").Hash -in @($stale,$recovered)) {
+        throw 'Cold start did not discover the same game with a fresh consent channel'
+    }
+    foreach ($entry in 'metrics','endpoint','booking','comparison') {
+        if (Test-Path "$dir\state\$entry") {throw "Cold start retained $entry"}
+    }
+    Assert-GameFilters $false
+    Write-Host 'Cold SCM start cleared stale reports and rotated consent for the same running game'
     Set-Content "$dir\state\recovery-checked" '1'
     Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
 }

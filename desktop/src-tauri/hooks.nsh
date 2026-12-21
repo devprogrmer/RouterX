@@ -43,5 +43,11 @@
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
+  ; Only remove the invoking user's exact RouterX command on a full uninstall.
+  ${If} $UpdateMode <> 1
+    ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "RouterX Desktop"
+    StrCmp $0 '"$INSTDIR\routerx.exe"' 0 +2
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "RouterX Desktop"
+  ${EndIf}
   RMDir "$INSTDIR\state"
 !macroend

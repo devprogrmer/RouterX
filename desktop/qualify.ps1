@@ -4,6 +4,13 @@ $candidates=@(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)
 if ($candidates.Count -ne 1) {throw 'Expected exactly one candidate installer'}
 $installer=$candidates[0]
 $dir=Join-Path $env:ProgramFiles RouterX
+function Assert-DesktopStartupDefault {
+    $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    if ((Test-Path $run) -and ((Get-Item $run).GetValueNames() -contains 'RouterX Desktop')) {
+        throw 'Unexpected desktop startup registration without user opt-in'
+    }
+}
+Assert-DesktopStartupDefault
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw "Preexisting service"}
 if (Test-Path $dir) {throw 'Unexpected existing installation'}
 . "$PSScriptRoot/network-state.ps1"
@@ -163,10 +170,17 @@ try {
     Write-Host 'React and native IPC ready'
     powershell.exe -NoProfile -File ./installed-controls.ps1 -ClientId $client.Id
     if ($LASTEXITCODE) {throw 'Installed control flow failed'}
+    Assert-InstallationNetworkState $networkBeforeInstall 'game disconnect and service recovery'
     if (!$client.CloseMainWindow()) {throw 'Window rejected WM_CLOSE'}
     if (!$client.WaitForExit(15000)) {throw 'Process survived WM_CLOSE'}
     if ($client.ExitCode -ne 0) {throw 'Nonzero desktop exit code'}
     Write-Host 'Desktop closed cleanly'
+    Assert-DesktopStartupDefault
+    $registered=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+    if ($registered.StartMode -ne 'Auto' -or $registered.State -ne 'Running') {
+        throw 'Desktop exit changed the service startup policy or stopped the service'
+    }
+    Write-Host 'Desktop startup stayed opt-in while the independent service remained automatic'
 } finally {
     if (!$client.HasExited) {Stop-Process -InputObject $client}
 }
