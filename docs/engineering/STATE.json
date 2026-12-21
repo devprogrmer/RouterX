@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W03 partial at 726c6cf. Late renewal after disconnect released once without endpoint revival or extra booking. 90 engineering tasks and 8 external gates remain.",
-  "next_action": "Check session replacement during renewal and isolation of fresh consent. Preserve five local edits and skill pack.",
+  "current": "W03 partial at df74d49. Synthetic session change during renewal isolated fresh consent and rejected stale managed approval and disconnect. 90 engineering tasks and 8 external gates remain.",
+  "next_action": "Test commands already queued on the retiring pipe during renewal. Actual interactive logon and physical TPM pending. Preserve five local edits and skill pack.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "726c6cf Windows 50775994312 passed 18 tests and installed race. Transport 50775994265 platform seat counts passed. Baseline 50775461265 aborted. Register 50775994291 passed. Verify 34/455. SEC-2 failed 50775994422. SQL files inspected directly due to missing Graphify parser.",
+  "last_test": "df74d49 Windows 50780273840 passed 18 unit tests and separately launched the SCM session test. Register 50780273870 passed. Verify 30/455. SEC-2 failed 50780274030. Graphify SQL parser unavailable.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
