@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 import work_register as work
+import release_scope as scope
 
 
 class PlanningTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class PlanningTests(unittest.TestCase):
 
     def test_planning_cannot_replace_historical_criteria(self):
         original = work.git("show", f"{work.BASE}:{work.REGISTER}")
-        current = work.REGISTER.read_text(encoding="utf-8").split(work.LEDGER)[0]
+        current = work.REGISTER.read_text(encoding="utf-8").split(scope.TITLE)[0]
         before = work.criteria(original)
         rows = work.criteria(current)
         for key in ("W01", "W02", "W06", "E01", "E02", "Z01", "Z02", "Z03", "T04", "W03"):

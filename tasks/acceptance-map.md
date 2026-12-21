@@ -1,6 +1,6 @@
 # P02 planning crosswalk
 
-The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map is a proposal for migration, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 54 references comprise 37 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. The current 99 IDs comprise 34 verified, 57 open engineering packages and 8 external gates. An extension of a verified package needs independent evidence under a new ID.
+The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 54 references comprise 37 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. The current 99 IDs comprise 34 verified, 57 open engineering packages and 8 external gates. An extension of a verified package needs independent evidence under a new ID.
 
 ## PLAN-001 · 0.0.1
 
@@ -67,5 +67,5 @@ These deferred planning references inherit the [queue controls](todo.md) and pri
 
 ## Migration boundary
 
-The current validator freezes original IDs and descriptions. Preserve that comparison and the receipt activation revision. Add separately versioned children with one owner each, unique IDs, parent and dependency checks and independent evidence. Count open parents once, report child counts separately and require reconciliation of active, future and mixed parents. A mixed parent remains open. Test mutation of historical rows and receipts, disappearing children, cycles, duplicate references, unsupported deferral, inconsistent state and promotion without all applicable evidence. Retain the old reader until hosted migration and rollback fixtures pass.
+The legacy validator freezes original IDs and descriptions. Preserve that comparison and the receipt activation revision. Add separately versioned children with one owner each, unique IDs, parent and dependency checks and independent evidence. Count open parents once, report child counts separately and require reconciliation of active, future and mixed parents. A mixed parent remains open. Test mutation of historical rows and receipts, disappearing children, cycles, duplicate references, unsupported deferral, inconsistent state and promotion without all applicable evidence. Retain the old reader until hosted migration and rollback fixtures pass.
 

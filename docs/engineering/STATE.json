@@ -4,13 +4,13 @@
   "status": "in_progress",
   "active_task": "W03",
   "delivery_plan": "tasks/START_HERE.md",
-  "auto_planning": "PLAN-AUTO pending P02. Cover FAB2 and AUTO1-AUTO7 across clients and inter-node links. No acceptance delta.",
-  "fabric_planning": "PLAN-T04 pending P02. See tasks/tunnel-preflight.md for FAB1 and PAIR1-PAIR8. W03 remains active.",
-  "planning_followup": "PLAN-001 documented at d2d0ced. Recover W03, reconcile P01-P02. No commercial signing purchase or custom driver distribution in 0.0.1. No acceptance delta.",
+  "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
+  "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
+  "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "P02 proposed queue map and hosted receipt history guard. W03 live IPC controls and migration remain open.",
-  "next_action": "Qualify P02 versioned accounting and rollback before any changes to the immutable 99-ID register. Keep W03 active.",
-  "last_test": "At 610cca4, Transport 50697362254 passed the platform race suite with restored entitlement, successful renewal and matching relay retrieval immediately before device revocation. The latest proof then failed renewal and the relay received no grant. Register 50697362291 passed. Source assurance 50697362319 failed the dependency advisory gate (SEC-2). At d1ebbb1, Windows 50695551934 confirmed denial before expiry. Desktop 50695551830 kept the original deadline on identical proof, extended the same seat, preserved UDP mapping past initial expiry and released on disconnect. At 0da95e5, Transport 50696037216 passed TestWindowsBooking with disposable PostgreSQL, player rejection at the relay endpoint, matching relay grants, stale request rejection and withdrawal on release and entitlement expiry. Register 50696037129 passed before this update. Source assurance 50696037222 failed SEC-2.",
+  "current": "P02 version 2 migration candidate. W03 live IPC controls pending.",
+  "next_action": "Check hosted migration and rollback before resuming W03.",
+  "last_test": "P02 8875a05 register 50702128905 job 156453204006 passed queue coverage, historical criteria, receipt mutation and full hosted reconciliation. Verify passed for this slice only. See TEST_RESULTS.md for W03 and SEC-2.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -19,6 +19,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-21",
-  "engineering_remaining": 57,
-  "external_remaining": 8
+  "engineering_remaining": 92,
+  "external_remaining": 8,
+  "active_engineering": 75,
+  "future_engineering": 17,
+  "register_version": 2
 }

@@ -6,6 +6,7 @@ import subprocess
 from collections import Counter
 from datetime import date
 from pathlib import Path
+import release_scope as scope
 
 ROOT = Path("docs/engineering")
 REGISTER = ROOT / "REMAINING_WORK.md"
@@ -27,6 +28,8 @@ SUITES = {
 
 
 def suites_for(key):
+    if key in scope.ITEMS:
+        return scope.ITEMS[key][2].replace(",", " ")
     # Infrastructure performance and platform compatibility have distinct acceptance jobs.
     return {
         "T03": "transport wireguard",
@@ -101,17 +104,26 @@ def hosted(run, sha, suite, outcome):
 
 def reconcile(original, body, state, summaries, lookup=hosted):
     current, ledger = body.split(LEDGER)
+    legacy, marker, _ = current.partition(scope.TITLE)
+    current = legacy
     before, rows = criteria(original), criteria(current)
     check(len(before) == 99 and rows.keys() == before.keys(), "missing or extra ID")
     for key, row in rows.items():
         check(row[:2] == before[key][:2], f"scope changed for {key}")
-    remaining = totals(current, rows, state, summaries)
+    if marker:
+        base_count = sum(row[-1] in ("N", "P") for row in rows.values())
+        totals(current, rows, state | {"engineering_remaining": base_count}, [])
+    else:
+        check("register_version" not in state, "missing release scope")
+        remaining = totals(current, rows, state, summaries)
     accepted = {}
+    evidence = {}
     for line in ledger.strip().splitlines():
         if not line.strip():
             continue
         key, when, result, sha, suite, ref, test, detail = map(str.strip, line.strip("|").split("|"))
-        check(key in rows and date.fromisoformat(when) <= date.today(), "unknown task or future date")
+        child = marker and key in scope.ITEMS
+        check((key in rows or child) and date.fromisoformat(when) <= date.today(), "unknown task or future date")
         check(re.fullmatch("[0-9a-f]{40}", sha) and len(detail) >= 20, "revision and scope required")
         # The installed catalog replay runs in Desktop. Keep this supplemental
         # evidence separate from the suites allowed to close G02.
@@ -128,9 +140,25 @@ def reconcile(original, body, state, summaries, lookup=hosted):
                   ".." not in test and git("ls-tree", "--name-only", sha, "--", test) == test,
                   "test missing at revision")
             lookup(ref, sha, suite, "success" if result == "partial" else result)
-        accepted[key] = result in ("success", "approved")
+        if child:
+            if result == "success":
+                evidence.setdefault(key, {})[suite] = sha
+            else:
+                evidence.pop(key, None)
+        else:
+            accepted[key] = result in ("success", "approved")
     for key, row in rows.items():
         check((row[-1] == "V") == accepted.get(key, False), f"status and last evidence disagree for {key}")
+    if marker:
+        done = set(evidence)
+        scope.validate_evidence(done, evidence)
+        block, expected, summary = scope.render(rows, done)
+        check(body.split(LEDGER)[0] == legacy + block, "release rows or totals")
+        check(all(state.get(k) == v for k, v in expected.items()), "release state")
+        check(all(summary in text for text in summaries), "release summaries")
+        if "J18" in done:
+            check(rows["T04"][-1] == "V", "Auto requires client qualification")
+        return expected["engineering_remaining"], expected["external_remaining"]
     return remaining
 
 
@@ -141,6 +169,7 @@ def main():
         return (ROOT / name).read_text(encoding="utf-8")
 
     body = read(REGISTER.name)
+    check(scope.TITLE in body.split(LEDGER)[0], "versioned register required")
     eng, ext = reconcile(original, body, json.loads(read("STATE.json")),
                          [read("HANDOVER.md"), read("TASKS.md")])
     previous = os.environ.get("PRIOR") or "HEAD^1"
@@ -155,8 +184,10 @@ def main():
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
         print(f"**{eng} engineering tasks and {ext} external gates open**\n", file=out)
         print("| ID | State | Acceptance | Relevant suites |\n|---|---|---|---|", file=out)
-        for key, (_, desc, status) in criteria(body.split(LEDGER)[0]).items():
+        legacy, release = body.split(LEDGER)[0].split(scope.TITLE)
+        for key, (_, desc, status) in criteria(legacy).items():
             print(f"| {key} | {status} | {desc} | {suites_for(key)} |", file=out)
+        print("\n" + scope.TITLE + release, file=out)
 
 
 if __name__ == "__main__":

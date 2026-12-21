@@ -1,4 +1,7 @@
 # Progress
+
+P02 · 92 engineering tasks and 8 external gates. 75 active, 17 future. The earlier 57 are the original subtotal. Hosted migration and rollback pending. No new success. W03 retains the live consent, rotation and grant controls in TEST_RESULTS.
+
 - M0 discovery. Empty remote, main unborn, Actions enabled. Found 168 general SKILL.md entries, 20 project skills and Graphify launcher outside PATH. No local toolchain provisioning.
 - M0 specification, traceability and ADRs recorded. M1A signed endpoint and peer binding under remote verification.
 - M1A initial grant checks passed. Added relay, QUIC connector, bounded UDP and half-close aware TCP path. Not yet packet tested.
@@ -228,3 +231,7 @@ P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 la
 P02 · Discover 455, CheckPlan 15 then 17 after scope expansion. Reused the P01 recovery, skill screening, graph, Windows and checkpoint practices above. routerx-architecture separated owners, routerx-tunnel-fabric fenced pair activation, routerx-smart-routing separated client eligibility and direct fallback, routerx-release-engineering preserved trust and future driver obligations. python-testing-patterns and test-driven-development guided isolated regression cases before migration. Used existing hosted unittest, no local tests, plugins or delegation. Verify pending.
 
 P02 · At 979571f [50701944281](https://github.com/devprogrmer/RouterX/actions/runs/50701944281) passed both unittest steps. Repeated Discover and CheckPlan (17 of 455) for the receipt guard. Added tests for valid-looking replacement and deletion, then excluded additions from the prior-to-HEAD diff in tools/skill_receipt_gate.py. Await hosted confirmation. Migration remains open. No baseline edit.
+
+P02 · [979571f](https://github.com/devprogrmer/RouterX/actions/runs/50701944281) and [8875a05](https://github.com/devprogrmer/RouterX/actions/runs/50702128905/job/156453204006) passed full register reconciliation. Verify passed at 8875a05 (17/455) for mapping and receipt protection only. No engineering success or receipt added. Next expand P02 via Discover and CheckPlan for versioned parent/child accounting, rejection and rollback fixtures. Preserve W03, the original 57 engineering tasks and 8 external gates. 17 future planning references have no verified package total.
+
+P02 migration · Discover 455, unchanged catalog. CheckPlan 17. Reapplied the recovery, skill screening, graph, memory, release and Windows skills recorded above. Architecture kept original scopes separate. Fabric and smart routing supplied ordered dependencies. Python testing patterns and test-driven development supplied round-trip and rejection fixtures before the migration implementation. Hosted unittest only, no delegation. SQL parser gap unchanged.

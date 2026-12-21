@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+See [versioned acceptance](#versioned-acceptance--p02) for combined counts. The following table and headline cover only the original 99 IDs.
+
 [Assessment and evidence](ASSESSMENT.md) · [Directive register](DIRECTIVE_MATRIX.md) · [Historical tasks](TASKS.md)
 
 M01 passed [two-ingress verification](https://github.com/devprogrmer/RouterX/actions/runs/50371281202/job/155398563795) on a hosted Linux runner. Physical ISP diversity remains an external gate.
@@ -328,6 +330,52 @@ The directive and milestone references above each table apply to each ID in it. 
 Append one pipe-delimited line per attempt below. Include ID, UTC date, outcome, full tested main SHA, workflow stem, run ID, test path at that revision and a precise public-safe description. Use partial for scoped green checks, failure for failed runs and success only after reviewing all criteria and relevant test results together. Cite any companion runs in the description. Keep prior failures when retrying. Reopen a regressed row. Mark V only with full acceptance. Update the component, totals, headline, STATE.json, TASKS.md, HANDOVER.md, progress and test history in the same change. The workflow checks consistency and run identity. Reviewers must still read the evidence and confirm coverage.
 
 For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. CI checks reference format only. A reference alone never authorizes publication.
+
+## Versioned acceptance · P02
+
+The original table is a subtotal. Count each additional ID once. D means deferred and open. N means open. V requires all named hosted suites at one revision and a receipt per success. Owners identify dependencies, never inherited success. See the [map](../../tasks/acceptance-map.md), [queue](../../tasks/todo.md) and [pair and Auto controls](../../tasks/tunnel-preflight.md).
+
+W01, W02 and W06 retain configured isolation, teardown and package trust. E01 and E02 retain app signing and physical checks. Only custom driver integration, transparent interception dependent on that driver, driver packaging, signing and hardware checks are future clauses of these five mixed rows. They cannot close in this profile.
+
+| Child | State | Version | Requirement | Owner | Suites |
+|---|---|---|---|---|---|
+| J01 | N | 0.0.1 | P03 | A02 | work-register |
+| J02 | N | 0.0.1 | P04 | V06 | work-register |
+| J03 | N | 0.0.1 | WIN3 | W06 | desktop |
+| J04 | N | 0.0.1 | PAIR1 | F02 | transport |
+| J05 | N | 0.0.1 | PAIR2 | F06 | transport |
+| J06 | N | 0.0.1 | PAIR3 | T01 | transport,wireguard |
+| J07 | N | 0.0.1 | PAIR4 | R01 | transport |
+| J08 | N | 0.0.1 | PAIR5 | H02 | transport |
+| J09 | N | 0.0.1 | PAIR6 | F03 | transport |
+| J10 | N | 0.0.1 | PAIR7 | F05 | transport |
+| J11 | N | 0.0.1 | PAIR8 | V01 | transport,wireguard |
+| J12 | N | 0.0.1 | AUTO1 | W03 | windows,android |
+| J13 | N | 0.0.1 | AUTO2 | F02 | transport |
+| J14 | N | 0.0.1 | AUTO3 | T04 | transport |
+| J15 | N | 0.0.1 | AUTO4 | B02 | windows,android,transport |
+| J16 | N | 0.0.1 | AUTO5 | M02 | transport |
+| J17 | N | 0.0.1 | AUTO6 | U04 | desktop,android,transport |
+| J18 | N | 0.0.1 | AUTO7 | V06 | windows,desktop,android,transport |
+| J19 | D | 0.0.2 | FIX1 | V04 | inventory |
+| J20 | D | 0.1.0 | ISP1 | R03 | transport |
+| J21 | D | 0.1.0 | ISP2 | R04 | transport |
+| J22 | D | 0.2.0 | NET1 | U04 | transport |
+| J23 | D | 0.2.0 | NET2 | R01 | transport |
+| J24 | D | 0.2.0 | NET3 | C04 | transport |
+| J25 | D | 0.3.0 | MODE1 | U02 | desktop,android |
+| J26 | D | 0.3.0 | MODE2 | M01 | transport,android |
+| J27 | D | 0.4.0 | AI1 | I01 | transport |
+| J28 | D | 0.4.0 | AI2 | B05 | transport |
+| J29 | D | 0.5.0 | TEAM1 | G01 | transport |
+| J30 | D | 0.5.0 | TEAM2 | B02 | transport |
+| J31 | D | 0.5.0 | TEAM3 | H01 | transport |
+| J32 | D | 1.0.0 | STABLE1 | Z03 | inventory |
+| J33 | D | 2.0.0 | PORT1 | G01 | transport |
+| J34 | D | 2.0.0 | PORT2 | X02 | transport |
+| J35 | D | 2.0.0 | PORT3 | H01 | transport |
+
+92 engineering tasks and 8 external gates. 75 active, 17 future.
 
 ## Acceptance evidence
 

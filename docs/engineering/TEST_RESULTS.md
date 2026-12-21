@@ -1,5 +1,8 @@
 # Verification ledger
 
+P02 · 92 engineering tasks and 8 external gates. 75 active, 17 future. The earlier 57 are the original subtotal. Hosted migration and rollback pending. No new success. W03 retains the live consent, rotation and grant controls in TEST_RESULTS.
+
+
 PLAN-AUTO · Documentation only. Discover 455, CheckPlan 19. PLAN-T04 selections retained for the same evidence boundaries. Added routerx-gaming-ux for Auto state and consent coverage and git-workflow-and-versioning for scoped publication. No transport enabled or verified by this change.
 
 PLAN-T04 · Documentation only at d2d0ced. Same private catalog fingerprint as PLAN-001. CheckPlan passed for 17 of 455. routerx-tunnel-fabric, routerx-protocol-engine and routerx-protocol-interoperability informed peer, lease and version boundaries. routerx-smart-routing, routerx-network-testing and routerx-benchmark-integrity informed decision and test criteria. planning-and-task-breakdown, documentation-and-adrs and routerx-architecture separated client and fabric scopes. routerx-autonomous-workflow, routerx-release-engineering, routerx-progress-tracking, routerx-project-memory, routerx-checkpoint, routerx-graphify, routerx-skill-security and routerx-skill-enforcement preserved approval, evidence and recovery boundaries. No new hosted or field evidence. SQL parser gap persists.
@@ -677,3 +680,5 @@ P01 · [Register 50701513075](https://github.com/devprogrmer/RouterX/actions/run
 P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 later planning references. Added tools/test_work_planning.py for hosted queue, ordering and historical scope checks. No change to 57 engineering tasks and 8 external gates. Versioned migration and rollback remain open.
 
 P02 · At 979571f [50701944281](https://github.com/devprogrmer/RouterX/actions/runs/50701944281) passed both unittest steps. Repeated Discover and CheckPlan (17 of 455) for the receipt guard. Added tests for valid-looking replacement and deletion, then excluded additions from the prior-to-HEAD diff in tools/skill_receipt_gate.py. Await hosted confirmation. Migration remains open. No baseline edit.
+
+P02 · [979571f](https://github.com/devprogrmer/RouterX/actions/runs/50701944281) and [8875a05](https://github.com/devprogrmer/RouterX/actions/runs/50702128905/job/156453204006) passed full register reconciliation. Verify passed at 8875a05 (17/455) for mapping and receipt protection only. No engineering success or receipt added. Next expand P02 via Discover and CheckPlan for versioned parent/child accounting, rejection and rollback fixtures. Preserve W03, the original 57 engineering tasks and 8 external gates. 17 future planning references have no verified package total.
