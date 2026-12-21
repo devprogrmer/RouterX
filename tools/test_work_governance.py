@@ -64,7 +64,7 @@ class GovernanceTests(unittest.TestCase):
             save(selected=[item, item])
             run("CheckPlan", "classified twice")
             save(selected=[])
-            run("CheckPlan", "justified selection")
+            run("CheckPlan", "No applicable skills selected")
             save()
             run("CheckPlan")
             run("Verify", "No applied instruction")

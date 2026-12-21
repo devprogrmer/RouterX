@@ -98,3 +98,4 @@ W03 · [Windows 0d33587](https://github.com/devprogrmer/RouterX/actions/runs/507
 
 W03 · Desktop 50703579728 passed on 0d33587. SEC-2 remains open.
 J01 (P03) · Added private checked-plan binding and disposable hosted lifecycle tests. Fresh discovery or changed scope requires CheckPlan again. Receipt mutations include empty selections, repeated identities and stale revisions. Hosted result pending. 92 engineering tasks and 8 external gates. 75 active, 17 future.
+J01 · J01 2cc0d1e register 50704808956 failed matching wrapped error text after correct empty-selection rejection. Retry using the first diagnostic sentence.
