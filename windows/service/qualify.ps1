@@ -354,6 +354,7 @@ try {
                 $before=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
                 if (!$before -or $flow.HasExited -or !(Test-Path "$dir\state\endpoint") -or
                     !(Test-Path "$dir\state\target")) {throw 'Expected live consent before key change'}
+                $oldTarget=(Get-FileHash "$dir\state\target").Hash
                 $old=[Security.Cryptography.CngKey]::Open($keyName,$provider,$machine)
                 try {
                     $options=[Security.Cryptography.CngKeyCreationParameters]::new()
@@ -411,8 +412,10 @@ try {
             Wait-BookingMarker 'key-idle'
             Wait-Discovery "detected $($flow.Id)"
             if ((Get-FileHash "$dir\client\game.grant").Hash -eq $oldGrant -or
+                !(Test-Path "$dir\state\target") -or
+                (Get-FileHash "$dir\state\target").Hash -eq $oldTarget -or
                 (Get-Content "$dir\state\route" -Raw) -ne 'available' -or
-                (Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
+                (Test-Path "$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
                 throw 'Reissued grant must wait for fresh consent'
             }
             Set-Content "$dir\state\key-request" '1'
