@@ -340,7 +340,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | Child | State | Version | Requirement | Owner | Suites |
 |---|---|---|---|---|---|
 | J01 | V | 0.0.1 | P03 | A02 | work-register |
-| J02 | N | 0.0.1 | P04 | V06 | work-register |
+| J02 | V | 0.0.1 | P04 | V06 | work-register |
 | J03 | N | 0.0.1 | WIN3 | W06 | desktop |
 | J04 | N | 0.0.1 | PAIR1 | F02 | transport |
 | J05 | N | 0.0.1 | PAIR2 | F06 | transport |
@@ -375,7 +375,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-91 engineering tasks and 8 external gates. 74 active, 17 future.
+90 engineering tasks and 8 external gates. 73 active, 17 future.
 
 ## Acceptance evidence
 
@@ -569,3 +569,4 @@ W03 | 2026-12-20 | partial | d1ebbb1715a94e3be06d9bc6ff6b39683e266f8c | desktop 
 W03 | 2026-12-21 | partial | 0d335872b5af16563279a254aba9d35c91cbb89a | windows | 50703579731 | windows/service/qualify.ps1 | Job 156457827600 passed active and idle same-key certificate replacement, withdrawal and restored consent. No key rotation or TPM evidence.
 J01 | 2026-12-21 | failure | 2cc0d1ee8417d76eb5b5b239e2d9176fd3d972fd | work-register | 50704808956 | tools/test_work_governance.py | Empty selection correctly rejected. The assertion failed across wrapped PowerShell output.
 J01 | 2026-12-21 | success | 61fcd4dff29ad7b11ce2f9d83350aef0d334c0ac | work-register | 50704950303 | tools/test_work_governance.py | Job 156462222175 passed plan binding, discovery renewal, missing evidence rejection, recovery snapshots and receipt regressions.
+J02 | 2026-12-21 | success | a8d579a7dc6bf4e425bd61ff18f5ee6f0b5eea2c | work-register | 50705669460 | tools/test_work_review.py | Job 156464493970 passed review and missing, failed, pending and ambiguous check fixtures. The push reported no PR context. Branch protection remains an owner decision.

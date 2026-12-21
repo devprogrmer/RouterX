@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+J02 (P04) · 90 engineering tasks and 8 external gates. 73 active, 17 future. [Advisory fixtures and push notice verified](TEST_RESULTS.md#j02-review-advisory). V06 remains partial. Only the owner can authorize a change to main protection.
+
 J01 (P03) · 91 engineering tasks and 8 external gates. 74 active, 17 future. [61fcd4d](https://github.com/devprogrmer/RouterX/actions/runs/50704950303/job/156462222175) passed missing, empty, changed, repeated, incomplete and stale plan controls, recovery snapshots and receipt rejection. CheckPlan and Verify passed (12/455). Sanitized J01 receipt exported for tools/test_work_governance.py. This gate cannot prove when edits began. Next J02 read-only protection review. W03 and SEC-2 remain open.
 
 

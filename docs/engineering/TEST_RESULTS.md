@@ -1,5 +1,15 @@
 # Verification ledger
 
+## J02 review advisory
+
+2026-12-21 · [Acceptance register job 156464493970](https://github.com/devprogrmer/RouterX/actions/runs/50705669460/job/156464493970) at `a8d579a7dc6bf4e425bd61ff18f5ee6f0b5eea2c` passed 26 register tests and 8 receipt tests. All three tests in `tools/test_work_review.py` passed. Fixtures covered current approval, stale head, wrong base, draft, absent review, missing, failed, skipped, pending, duplicate and wrong-workflow checks, and unavailable metadata without private diagnostics. The real push printed “Advisory only, review unconfirmed (no PR context)”.
+
+Read-only GitHub queries at that SHA returned no associated PR, required contexts or effective rules on main. The PR cases used fixtures. No live merge denial was exercised. The [proposed rules](SKILL_GOVERNANCE.md#review-and-branch-protection-j02) require owner approval. V06 and SEC-2 remain open.
+
+Recovery retained the original 13 skills described in [Progress](PROGRESS.md). Seven duplicate system entries were absent on rediscovery. Discover, CheckPlan, Verify and sanitized export passed with 16 of 448 selected. Additional guidance from routerx-release-engineering bound the job to its SHA, documentation-and-adrs preserved the advisory limits and git-workflow-and-versioning isolated the receipt and records from local edits. No local tests, settings changes, installations or delegated work. Offline Graphify resolved the review functions and tests. The SQL parser remains unavailable for 001.sql and 002.sql after retry. Both migrations were inspected directly and are outside the changed paths.
+
+## J01 plan recovery
+
 J01 (P03) · 91 engineering tasks and 8 external gates. 74 active, 17 future. [61fcd4d](https://github.com/devprogrmer/RouterX/actions/runs/50704950303/job/156462222175) passed missing, empty, changed, repeated, incomplete and stale plan controls, recovery snapshots and receipt rejection. CheckPlan and Verify passed (12/455). Sanitized J01 receipt exported for tools/test_work_governance.py. This gate cannot prove when edits began. Next J02 read-only protection review. W03 and SEC-2 remain open.
 
 

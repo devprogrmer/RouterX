@@ -9,7 +9,7 @@ Start with AGENTS, docs/engineering, tools and .github/workflows. Use work-regis
 - [ ] P01 · Recover current HEAD and W03. Compare live IPC tests for session change, stale consent, key rotation, revoked grant and renewal against installed behavior. Record missing positive and negative controls. Preserve other edits and inspect SEC-2 separately.
 - [ ] P02 · Map this list to the numbered ledger per [accounting rules](plan.md). Review every W01/W02/W06, E01/E02, Z01–03 and M2/M7 reference. Test that migration rejects false completion, invalid totals and altered historical receipts. Report deferred and active obligations separately.
 - [x] P03 · Enforce skill reporting across recovery, scope changes and task transitions. Cover absent, empty, changed, duplicate, stale and incomplete plans and receipts. CheckPlan precedes edits, Verify precedes verified closure. Test rejection of missing evidence on hosted CI and preserve recovery snapshots even on failure.
-- [ ] P04 · Review how to require checks on protected branches and flag unreviewed changes without exposing private catalogs. Record actual enforcement limits. Exercise missing and failed checks on disposable fixtures. Escalate settings requiring owner authority. Do not equate structural checks with faithful use.
+- [x] P04 · Review how to require checks on protected branches and flag unreviewed changes without exposing private catalogs. Record actual enforcement limits. Exercise missing and failed checks on disposable fixtures. Escalate settings requiring owner authority. Do not equate structural checks with faithful use. [J02 evidence](../docs/engineering/TEST_RESULTS.md#j02-review-advisory)
 
 ## Inter-node links · after P02, before new link activation
 

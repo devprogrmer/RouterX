@@ -2,15 +2,15 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "J02",
+  "active_task": "W03",
   "delivery_plan": "tasks/START_HERE.md",
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "J02 P04 review advisory added. Main unprotected at 1ba77df. No repository setting changed.",
-  "next_action": "Check hosted missing and failed review fixtures. Owner decision required before changing branch protection.",
-  "last_test": "J01 61fcd4d work-register 50704950303 job 156462222175 passed plan lifecycle, recovery, receipt rejection and live reconciliation. Verify and receipt export passed. W03 partial. SEC-2 open.",
+  "current": "J02 (P04) verified for advisory reporting. Main unprotected at a8d579a. Owner approval required to change enforcement. W03 partial and SEC-2 open.",
+  "next_action": "Check the J02 register update, then resume W03 using the P01 matrix. Inspect key replacement with unchanged profile during active consent.",
+  "last_test": "J02 a8d579a work-register 50705669460 job 156464493970 passed three review cases and emitted the push advisory. Verify and receipt export passed.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -19,9 +19,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-21",
-  "engineering_remaining": 91,
+  "engineering_remaining": 90,
   "external_remaining": 8,
-  "active_engineering": 74,
+  "active_engineering": 73,
   "future_engineering": 17,
   "register_version": 2
 }
