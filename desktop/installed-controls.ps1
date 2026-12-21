@@ -256,11 +256,16 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
         Get-Content "$env:RUNNER_TEMP\game.log"
         if ((Test-Path "$dir\state\endpoint") -or (Test-Path "$dir\route.signed")) {throw 'Game state survived withdrawal'}
         if ($case -eq 'disconnect') {Write-Host 'Installed desktop forwarded game traffic and disconnected'}
+        $discovery="$dir\state\discovery"
         for ($j=0; $j -lt 30; $j++){
-            if ((Get-Content "$dir\state\discovery" -Raw) -eq 'idle') {break}
+            # SCM reports Running before the first discovery scan. Only the
+            # shutdown case deliberately removed the previous report.
+            if ($case -ne 'shutdown' -or (Test-Path -LiteralPath $discovery -PathType Leaf)) {
+                if ((Get-Content -LiteralPath $discovery -Raw) -eq 'idle') {break}
+            }
             Start-Sleep -Milliseconds 200
         }
-        if ($j -eq 30) {throw 'Previous game still detected'}
+        if ($j -eq 30) {throw "Service did not report idle after $case"}
     } finally {
         if ($case -in 'withdrawal','booking') {Remove-Item -LiteralPath "HKCU:\$key"}
         if (!$game.HasExited) {Stop-Process -InputObject $game -Force}
