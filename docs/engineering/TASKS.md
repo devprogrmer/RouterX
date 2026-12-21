@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+2026-12-21 · W03 partial at c6e63aa. [Transport](https://github.com/devprogrmer/RouterX/actions/runs/50772012476/job/156676782323) exercised grant withdrawal and stale requests with a valid device. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50772012579/job/156676781969) closed the listener before expiry and echoed under fresh consent. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next deliver a late renewal after disconnect and check for a reopened endpoint or extra seat. Physical TPM, interactive logon and SEC-2 remain open.
+
 2026-12-21 · W03 partial. [Windows e9c10fe](https://github.com/devprogrmer/RouterX/actions/runs/50766491594/job/156658383434) rejected delayed approval and disconnect after same-game profile recovery. Fresh commands worked. CheckPlan and Verify passed (23/455). 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Physical TPM, interactive logon and SEC-2 remain open. Next withdraw only the active grant with a valid device, check installed teardown and replay denial, then book again.
 
 2026-12-21 · W03 partial. [Windows 634d014](https://github.com/devprogrmer/RouterX/actions/runs/50762947872/job/156646599770) withdrew live consent on software CNG key replacement and rejected the previous grant after re-enrollment. 90 engineering tasks (73 active, 17 future) and 8 external gates remain. Next exercise delayed IPC approval and disconnect during rebinding. Physical TPM, interactive session changes and SEC-2 remain open.

@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "W03 partial. Delayed approval and disconnect rejected on profile restoration. 90 engineering tasks and 8 external gates remain. SEC-2 open.",
-  "next_action": "Next withdraw only the active grant with a valid device, check installed teardown and replay denial, then book again. Preserve five local edits and skill pack.",
+  "current": "W03 partial at c6e63aa. Active grant withdrawal, stale replay rejection and fresh booking covered in separate hosted fixtures. 90 engineering tasks and 8 external gates remain.",
+  "next_action": "Deliver late successful renewal after disconnect. Check no endpoint resurrection or extra seat. Preserve five local edits and skill pack.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "Windows e9c10fe run 50766491594 job 156658383434 passed delayed-on, delayed-off, fresh controls and 17 tests. Register 50766491620 passed. Verify passed (23/455). Source assurance 50766491827 failed SEC-2.",
+  "last_test": "c6e63aa Windows 50772012579 and Transport platform tests 50772012476 passed. Register 50772012527 passed. Verify 28/455. SEC-2 failed 50772012445. Graphify lacks SQL parser for 001.sql and 002.sql, inspected directly.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
