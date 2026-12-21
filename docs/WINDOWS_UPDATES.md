@@ -9,3 +9,51 @@ Use elevated x64 PowerShell 7.2 or later, close the desktop and games, and keep 
 The operator supplies Current and Candidate hashtables and an independently authenticated Trust hashtable. Migrate old digest-only records before running maintenance. The protected policy chooses the channel, minimum permitted sequence, verification keys and approved Windows publishers. Never accept a policy from an installer or its download location.
 
 The service remains responsible for admission. The webview receives no installer, shell or signing capabilities. A failed upgrade remains a failure even when restoration succeeds. Stop rollout if restoration cannot be verified.
+
+## Distribution decision
+
+| Channel | Evidence and decision |
+|---|---|
+| NSIS | Current Tauri target. Its per-machine hooks install, pause and remove the automatic service. Retain the tested operator path. Untrusted engineering builds stay on disposable runners. |
+| MSI | [Tauri supports a separate WiX target](https://v2.tauri.app/distribute/windows-installer/). The roadmap MSI criterion is open. The NSIS hooks do not become WiX service actions. Before migration, qualify the upgrade identity, service lifecycle, existing NSIS detection, retained configuration and rollback to each supported prior installation. Do not install both formats side by side. |
+| Store EXE or MSI | [Microsoft requires publisher signing](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options) for these installers. The existing unsigned NSIS bundle cannot use this path. No certificate purchase is authorized. |
+| Store MSIX | Store signing follows certification. The lab uses a synthetic identity and packages the real x64 files without installing them. [Packaged services](https://learn.microsoft.com/en-us/windows/msix/packaging-tool/convert-an-installer-with-services) need Windows 10 version 2004 or later and administrator installation. The LocalSystem service needs both [restricted service capabilities](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/app-capability-declarations) in addition to desktop full trust. Microsoft says approval is uncommon. No approval, reserved Store identity or package runtime evidence exists. |
+
+The Store experiment checks what the SDK can package. It does not migrate the service. The installer helper expects Program Files under RouterX and a writable sibling state directory. An MSIX conversion must separate protected mutable state from immutable package files, preserve service ACLs and device identity, and test upgrade, removal and rollback through package management. Do not run NSIS maintenance against an MSIX install or treat a change to the service account as a packaging-only edit.
+
+### Adapter decision
+
+Keep the configured endpoint in 0.0.1. [Wintun](https://www.wintun.net/) provides a layer-three interface for user-mode packet handling. [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) supplies a kernel WireGuard implementation and its own peer and interface lifecycle. Neither identifies the process that owns traffic to a shared destination. Neither is a replacement for the installed user-mode WFP admission checks.
+
+For any later proposal use the official signed binary distribution, inspect the license shipped with the exact archive, verify publisher, architecture and Windows build compatibility, and obtain approval before adding a driver. Both projects distinguish prebuilt redistribution terms from source licensing. The service would have to track adapter ownership, competing installations, routes, DNS, MTU and teardown across interface changes. Require signed lifecycle tests and evidence that unrelated applications remain direct. No live adapter trial or license clearance is claimed.
+
+## Signed record format
+
+Each record uses string fields. The signature input is ASCII with a single pipe between fields and no trailing newline.
+
+```text
+routerx-release-v1|role|Channel|Platform|Version|Sequence|Expires|InstallerHash|AppHash|ServiceHash
+```
+
+Use role `recovery` for the exact installed version and `update` for the candidate. Use `windows-x64`, canonical SemVer without build metadata, positive decimal sequence numbers, UTC Unix expiry seconds and three 64-character hexadecimal SHA-256 digests. The file paths `Installer`, `App` and `Service` are local inputs. The latter two must be the exact final bundled images. Moving files does not change the signed bytes. Re-signing or otherwise changing a binary requires new metadata.
+
+The independent policy selects `Channel` (`preview` or `stable`), `Floor` (the minimum permitted predecessor sequence as a string), and separate `update` and `recovery` public keys. Each public value is a canonical Base64 unsigned big-endian RSA modulus of at least 3072 bits with exponent 65537. The signature is Base64 RSA-PSS with SHA-256. The publisher certificate pins `InstallerPublisher`, `AppPublisher` and `ServicePublisher` are SHA-256 fingerprints. Each released image needs a valid Windows Authenticode signature and its matching pin. Both versions must satisfy the active publisher policy. Hold publisher migrations until separately qualified.
+
+Use [sign-release.ps1](../desktop/sign-release.ps1) on the protected signing host with an approved RSA handle. It returns only the detached signature. Keep private material outside this repository and CI. Signing an update record cannot replace Windows code signing. The lab channel uses disposable in-memory keys and is restricted to the hosted test harness.
+
+```powershell
+$InstalledRelease.Signature = ./desktop/sign-release.ps1 -Record $InstalledRelease -Role recovery -Signer $RecoveryHandle -Trust $Policy
+$ApprovedRelease.Signature = ./desktop/sign-release.ps1 -Record $ApprovedRelease -Role update -Signer $UpdateHandle -Trust $Policy
+```
+
+Distribute the verification policy independently through protected administration. To rotate, prepare the next authority off-host, verify its identity through the approved channel, replace the affected public key and reissue pending records. For emergency revocation halt rollout and remove the compromised authority before issuing replacements. When an installed release becomes the new safe baseline advance the managed floor. The updater does not deliver policy, persist a global sequence counter or protect against a rollback of the whole trusted machine. Never lower the floor to force recovery.
+
+## Maintenance and interruption
+
+```powershell
+./desktop/upgrade.ps1 -Current $InstalledRelease -Candidate $ApprovedRelease -Trust $Policy
+```
+
+Wait for maintenance to finish. If the updater terminated unexpectedly, first establish that the installer has exited, the desktop and games are closed, and the service is stopped or idle. Retain the exact authenticated package pair. In a fresh elevated host run the same command with `-Recover`. Both roles must still be authorized. The script accepts only a matching pending backup in the protected install directory. It verifies the saved desktop before executing any predecessor helper, runs the pinned prior installer and checks both images, registered version, service and idle reports. Successful verification consumes the backup.
+
+If a package expired or its authority was revoked, request fresh authorization for the same known-safe pair. Missing, ambiguous or corrupt backups, disk failure, an in-flight installer, and an unverified restoration require operator intervention. Do not delete the pending marker to resume rollout. The hosted interruption is a process exit after the candidate installer completes, not a power-loss test.

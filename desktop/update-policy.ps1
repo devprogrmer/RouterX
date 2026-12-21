@@ -15,6 +15,9 @@ function Assert-ReleaseSignature([hashtable]$Release,[string]$Role,[hashtable]$P
     try {
         $parameters=[Security.Cryptography.RSAParameters]::new()
         $parameters.Modulus=[Convert]::FromBase64String($Policy[$Role])
+        if ($parameters.Modulus[0] -eq 0 -or [Convert]::ToBase64String($parameters.Modulus) -cne $Policy[$Role]) {
+            throw 'Invalid authority encoding'
+        }
         $parameters.Exponent=[byte[]](1,0,1)
         $key.ImportParameters($parameters)
         if ($key.KeySize -lt 3072 -or !$key.VerifyData([Text.Encoding]::ASCII.GetBytes($message),
@@ -30,7 +33,8 @@ function Assert-ReleaseSignature([hashtable]$Release,[string]$Role,[hashtable]$P
 }
 
 function Assert-ReleasePair([hashtable]$Prior,[hashtable]$Next,[hashtable]$Policy) {
-    if ($Policy.Channel -cnotin 'stable','preview','hosted-lab' -or
+    if (!$IsWindows -or $Policy.Channel -isnot [string] -or $Policy.Channel -cnotin 'stable','preview','hosted-lab' -or
+        $Policy.Floor -isnot [string] -or $Policy.update -isnot [string] -or $Policy.recovery -isnot [string] -or
         $Policy.Floor -cnotmatch '\A[1-9][0-9]{0,17}\z' -or
         $Policy.update -ceq $Policy.recovery -or
         [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') {throw 'Invalid update policy'}
@@ -39,6 +43,23 @@ function Assert-ReleasePair([hashtable]$Prior,[hashtable]$Next,[hashtable]$Polic
     if ([long]$Prior.Sequence -lt [long]$Policy.Floor -or [long]$Next.Sequence -le [long]$Prior.Sequence -or
         [semver]$Next.Version -le [semver]$Prior.Version) {throw 'Release downgrade or replay'}
     if ($Policy.Channel -ceq 'stable' -and $Next.Version.Contains('-')) {throw 'Prerelease on stable channel'}
+}
+
+function Assert-ReleasePublishers([hashtable]$Record,[hashtable]$Policy) {
+    # Require copies of the final bundled images, including bundler changes.
+    # The installer is also verified under a read lock immediately before use.
+    foreach ($kind in 'Installer','App','Service') {
+        $path=$Record[$kind]
+        if ($path -isnot [string] -or $path -notmatch '\A[A-Za-z]:\\' -or
+            ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint)) {throw 'Missing local publisher evidence'}
+        $handle=[IO.File]::Open($path,'Open','Read','Read')
+        try {
+            if ((Get-FileHash -InputStream $handle -Algorithm SHA256).Hash -ne $Record[$kind+'Hash']) {
+                throw 'Publisher evidence digest mismatch'
+            }
+            Assert-RouterXPublisher $path $Policy[$kind+'Publisher']
+        } finally {$handle.Dispose()}
+    }
 }
 
 function Assert-RouterXPublisher([string]$File,[string]$Pin) {

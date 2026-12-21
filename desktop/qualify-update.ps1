@@ -15,6 +15,35 @@ function Assert-UpdateDenied([scriptblock]$Operation,[string]$Reason) {
 }
 function Test-UpdatePolicy {
     Assert-ReleasePair $old $new $policy
+    # Positive control for the Windows trust API. This host program never
+    # becomes an approved RouterX release or a persistent publisher pin.
+    $shell=Join-Path $PSHOME 'pwsh.exe'
+    $certificate=(Get-AuthenticodeSignature -LiteralPath $shell).SignerCertificate
+    if (!$certificate) {throw 'Signed host control missing'}
+    $pin=$certificate.GetCertHashString([Security.Cryptography.HashAlgorithmName]::SHA256)
+    Assert-RouterXPublisher $shell $pin
+    Assert-UpdateDenied {Assert-RouterXPublisher $shell ('0'*64)} 'Publisher trust rejected'
+    $control=@{}
+    $pins=@{}
+    $digest=(Get-FileHash -LiteralPath $shell -Algorithm SHA256).Hash
+    foreach ($kind in 'Installer','App','Service') {
+        $control[$kind]=$shell
+        $control[$kind+'Hash']=$digest
+        $pins[$kind+'Publisher']=$pin
+    }
+    Assert-ReleasePublishers $control $pins
+    foreach ($kind in 'Installer','App','Service') {
+        $wrong=$pins.Clone()
+        $wrong[$kind+'Publisher']='0'*64
+        Assert-UpdateDenied {Assert-ReleasePublishers $control $wrong} 'Publisher trust rejected'
+        $mismatch=$control.Clone()
+        $mismatch[$kind+'Hash']='0'*64
+        Assert-UpdateDenied {Assert-ReleasePublishers $mismatch $pins} 'Publisher evidence digest mismatch'
+        $missing=$control.Clone()
+        $missing.Remove($kind)
+        Assert-UpdateDenied {Assert-ReleasePublishers $missing $pins} 'Missing local publisher evidence'
+    }
+    Write-Host 'WIN5 signed host control passed. Wrong pin, changed digest and missing path rejected for each role.'
     $retired=[Security.Cryptography.RSA]::Create(3072)
     try {
         $previous=$policy.Clone()

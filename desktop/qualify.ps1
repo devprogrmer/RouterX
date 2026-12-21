@@ -54,6 +54,7 @@ $new=@{
 if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}
 if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
 Assert-DriverFreeBundle $new.Installer
+& "$PSScriptRoot/qualify-store.ps1" -Payload "$prior\candidate"
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Clean candidate install failed'}
 Assert-DriverFreeInstall 'clean install' $new
@@ -82,8 +83,8 @@ try {
     }
     $old.Sequence='1'
     $new.Sequence='2'
-    Set-LabSignature $old recovery $recoverySigner
-    Set-LabSignature $new update $updateSigner
+    $old.Signature=./sign-release.ps1 -Record $old -Role recovery -Signer $recoverySigner -Trust $policy
+    $new.Signature=./sign-release.ps1 -Record $new -Role update -Signer $updateSigner -Trust $policy
     Test-UpdatePolicy
     $bad=$new.Clone()
     $bad.InstallerHash='0'*64

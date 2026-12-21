@@ -105,7 +105,7 @@ try {
         if ((Get-FileHash -InputStream $handle -Algorithm SHA256).Hash -ne $release.InstallerHash) {
             throw 'Installer digest mismatch'
         }
-        if (!$lab) {Assert-RouterXPublisher $file.FullName $Trust.InstallerPublisher}
+        if (!$lab) {Assert-ReleasePublishers $release $Trust}
     }
     if (Get-Process -Name routerx -ErrorAction SilentlyContinue) {throw 'Close RouterX before maintenance'}
     # Only an interrupted transaction for this pair can authorize recovery.
