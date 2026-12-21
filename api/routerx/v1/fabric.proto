@@ -12,7 +12,33 @@ message NodeReport {
   bytes applied_sha256 = 3;
   repeated string capabilities = 4;
   repeated string healthy_peers = 5;
+  // Optional inventory only. Absence means no known pair support.
+  repeated PairCapability pair_capabilities = 6;
 }
+
+enum PairDelivery {
+  PAIR_DELIVERY_UNSPECIFIED = 0;
+  PAIR_DELIVERY_DATAGRAM = 1;
+  PAIR_DELIVERY_STREAM = 2;
+}
+
+message PairCapability {
+  // Exact transport/version token, independent of the client game profile.
+  string profile = 1;
+  uint32 address_family = 2; // 4 or 6
+  PairDelivery delivery = 3;
+  bool can_initiate = 4;
+  bool can_respond = 5;
+}
+
+// Operator policy input. A match grants neither a lease nor activation.
+message PairWorkload {
+  string profile = 1;
+  uint32 minimum_version = 2;
+  uint32 address_family = 3;
+  PairDelivery delivery = 4;
+}
+
 message Assignment {
   // Signed payload includes its generation and expiry. Never trust an outer hint.
   bytes signed_snapshot = 1;

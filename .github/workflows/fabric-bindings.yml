@@ -1,0 +1,38 @@
+name: Fabric bindings
+on:
+  push:
+    paths: ['api/routerx/v1/fabric.proto', '.github/workflows/fabric-bindings.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Generate Go bindings from the fabric contract
+        working-directory: control
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends protobuf-compiler
+          test "$(protoc --version)" = "libprotoc 3.21.12"
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.1
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          protoc -I .. --go_out=. --go_opt=paths=source_relative \
+            --go-grpc_out=. --go-grpc_opt=paths=source_relative ../api/routerx/v1/fabric.proto
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: fabric-bindings
+          path: |
+            control/api/routerx/v1/fabric.pb.go
+            control/api/routerx/v1/fabric_grpc.pb.go
+          if-no-files-found: error
+          retention-days: 1
