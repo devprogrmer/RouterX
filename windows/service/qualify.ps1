@@ -271,10 +271,12 @@ try {
         }
         if ($scenario -eq 'key-change') {
             Stop-Service $name
+            $oldGrant=(Get-FileHash "$dir\client\game.grant").Hash
             Move-Item "$dir\device.pending" "$dir\other\old-pending"
             Move-Item "$dir\device" "$dir\other\old-device"
             Move-Item "$pki\device.csr" "$pki\old.csr"
-            & "$PSScriptRoot\qualify-device.ps1" -Lab
+            & "$PSScriptRoot\qualify-device.ps1" -Lab -Reenroll
+            if ((Get-FileHash "$dir\client\game.grant").Hash -ne $oldGrant) {throw 'Grant changed during enrollment'}
             Start-Service $name
             Wait-Discovery "detected $($flow.Id)"
             for ($i=0; $i -lt 12; $i++) {

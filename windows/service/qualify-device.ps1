@@ -1,5 +1,5 @@
 # Hosted fixture only. Issue against the disposable client CA in RUNNER_TEMP.
-param([switch]$Lab)
+param([switch]$Lab,[switch]$Reenroll)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
 $dir=Join-Path $env:ProgramW6432 $(if ($Lab) {'RouterX-Lab'} else {'RouterX'})
@@ -41,6 +41,12 @@ foreach ($case in 'pin','expired','wrong-key','wrong-issuer','valid') {
         if ($case -eq 'valid' -or $_.Exception.Message -ne $expected -or (Test-Path "$dir\device")) {throw}
     }
 }
-New-Item -ItemType Directory -Path "$dir\client" | Out-Null
+if ($Reenroll) {
+    if (!$Lab -or !(Test-Path "$dir\client\game.grant" -PathType Leaf)) {
+        throw 'Expected existing lab grant during re-enrollment'
+    }
+} else {
+    New-Item -ItemType Directory -Path "$dir\client" | Out-Null
+}
 if (Test-Path "$dir\client\key.der","$dir\client\key.pem" | Where-Object {$_}) {throw 'Plaintext client key found'}
 Write-Host 'CNG software fixture enrolled. Rejected wrong pin, expiry, unrelated leaf and wrong issuer.'
