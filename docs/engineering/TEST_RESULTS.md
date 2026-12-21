@@ -675,3 +675,5 @@ X01 separately tracks [Source assurance](https://github.com/devprogrmer/RouterX/
 
 P01 · [Register 50701513075](https://github.com/devprogrmer/RouterX/actions/runs/50701513075) passed at aedc7dd. Verify passed for the evidence review (11 of 455). No new W03 success or receipt.
 P02 · [Proposed map](../../tasks/acceptance-map.md) covers 37 current and 17 later planning references. Added tools/test_work_planning.py for hosted queue, ordering and historical scope checks. No change to 57 engineering tasks and 8 external gates. Versioned migration and rollback remain open.
+
+P02 · At 979571f [50701944281](https://github.com/devprogrmer/RouterX/actions/runs/50701944281) passed both unittest steps. Repeated Discover and CheckPlan (17 of 455) for the receipt guard. Added tests for valid-looking replacement and deletion, then excluded additions from the prior-to-HEAD diff in tools/skill_receipt_gate.py. Await hosted confirmation. Migration remains open. No baseline edit.

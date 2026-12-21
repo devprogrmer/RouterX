@@ -37,6 +37,9 @@ class SkillReceiptGateTests(unittest.TestCase):
         path.write_text(json.dumps(data), encoding='utf-8')
 
     def git(self, *args):
+        if args == ('diff', '--no-renames', '--name-only', '--diff-filter=a',
+                    'prior', 'HEAD', '--', RECEIPT_DIR):
+            return getattr(self, 'changed_receipts', '')
         if args[:2] == ('merge-base', '--is-ancestor'):
             return ''
         if args[:2] == ('ls-tree', '--name-only'):
@@ -61,6 +64,17 @@ class SkillReceiptGateTests(unittest.TestCase):
     def test_valid_receipt(self):
         self.put(self.receipt_path, self.receipt)
         self.assertEqual(self.gate(self.old + self.row), 1)
+
+    def test_existing_receipt_cannot_be_replaced_with_valid_metadata(self):
+        self.put(self.receipt_path, dict(self.receipt, plan_sha256='1' * 64))
+        self.changed_receipts = self.receipt_path
+        with self.assertRaisesRegex(ValueError, 'receipt history changed'):
+            self.gate(self.old + self.row)
+
+    def test_removed_receipt_rejected_even_without_new_success(self):
+        self.changed_receipts = self.receipt_path
+        with self.assertRaisesRegex(ValueError, 'receipt history changed'):
+            self.gate(self.old)
 
     def test_bad_identity_and_counts_rejected(self):
         for field, value in [('run_id', '43'), ('excluded_count', 1), ('selected_count', 0)]:

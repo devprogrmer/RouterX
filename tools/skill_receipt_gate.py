@@ -78,7 +78,12 @@ def validate_receipt(data, task, revision, suite, run, test, git):
 
 
 def require_skill_receipts(body, previous, git, register, marker, root=Path('.')):
-    """Check every post-activation success, not just the previous commit's delta."""
+    """Check every post-activation success and preserve prior receipt files."""
+    # Exclude additions only. With rename detection off, moving a receipt
+    # still exposes the deletion even if its replacement validates.
+    changed = git('diff', '--no-renames', '--name-only', '--diff-filter=a',
+                  previous, 'HEAD', '--', RECEIPT_DIR)
+    need(not changed, 'receipt history changed')
     root = Path(root)
     baseline_path = root / BASELINE_PATH
     need(baseline_path.is_file() and not baseline_path.is_symlink(), 'baseline file missing')
