@@ -184,8 +184,28 @@ try {
 } finally {
     if (!$client.HasExited) {Stop-Process -InputObject $client}
 }
-$uninstall=Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
-if ($uninstall.ExitCode -or (Test-Path $exe)) {throw 'Uninstall failed'}
+function Test-StartupRemoval([string]$Command, [bool]$Owned) {
+    Assert-DesktopStartupDefault
+    $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+    $name='RouterX Desktop'
+    if (!(Test-Path $run)) { New-Item -Path $run | Out-Null }
+    New-ItemProperty -LiteralPath $run -Name $name -PropertyType String -Value $Command | Out-Null
+    try {
+        if ((Get-Item $run).GetValue($name) -cne $Command) {throw 'Startup fixture missing'}
+        $uninstall=Start-Process "$dir\uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+        if ($uninstall.ExitCode -or (Test-Path $exe)) {throw 'Uninstall failed'}
+        if ($Owned) {
+            Assert-DesktopStartupDefault
+        } elseif ((Get-Item $run).GetValue($name) -cne $Command) {
+            throw 'Uninstall changed a foreign startup command'
+        }
+    } finally {
+        if ((Test-Path $run) -and (Get-Item $run).GetValue($name) -ceq $Command) {
+            Remove-ItemProperty -LiteralPath $run -Name $name
+        }
+    }
+}
+Test-StartupRemoval ('"' + $exe + '"') $true
 
 for ($i=0; $i -lt 40; $i++){
     if (!(Get-Service RouterXService -ErrorAction SilentlyContinue)){break}
@@ -196,6 +216,15 @@ Write-Host "Service registration, binary integrity, restart and removal verified
 Assert-InstallationNetworkState $networkBeforeInstall 'uninstall'
 Assert-GameFilters $false
 if (Get-Process -Name routerx,routerx-service -ErrorAction SilentlyContinue) {throw 'RouterX process survived uninstall'}
+# Repeat with a similar command that the tray does not own.
+$setup=Start-Process $installer.FullName -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
+if ($setup.ExitCode -or (Get-FileHash $exe).Hash -ne $new.AppHash) {throw 'Reinstall failed'}
+Test-StartupRemoval ('"' + $exe + '" --foreign') $false
+Assert-DesktopStartupDefault
+Assert-InstallationNetworkState $networkBeforeInstall 'second uninstall'
+Assert-GameFilters $false
+if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service survived second uninstall'}
+Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}
