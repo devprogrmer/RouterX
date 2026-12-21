@@ -408,6 +408,20 @@ try {
                 Start-Sleep -Milliseconds 200
             }
             Set-Content "$dir\state\key-restart-checked" '1'
+            Wait-BookingMarker 'key-idle'
+            Wait-Discovery "detected $($flow.Id)"
+            if ((Get-FileHash "$dir\client\game.grant").Hash -eq $oldGrant -or
+                (Get-Content "$dir\state\route" -Raw) -ne 'available' -or
+                (Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {
+                throw 'Reissued grant must wait for fresh consent'
+            }
+            Set-Content "$dir\state\key-request" '1'
+            & "$dir\routerx.exe" $dir on
+            if ($LASTEXITCODE) {throw 'Fresh approval after key replacement failed'}
+            Wait-BookingMarker 'key-echo'
+            Set-Content "$dir\state\key-disconnect" '1'
+            & "$dir\routerx.exe" $dir off
+            if ($LASTEXITCODE) {throw 'Fresh disconnect after key replacement failed'}
         }
         $deadline = if ($mode -like "lobby-*") {110000} else {35000}
         if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}

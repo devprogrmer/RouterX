@@ -275,7 +275,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         .build()
         .unwrap();
     rt.block_on(async {
-        timeout(Duration::from_secs(if lobby{105}else if withdrawal{60}else{30}), async {
+        timeout(Duration::from_secs(if lobby{105}else if withdrawal || rotate{60}else{30}), async {
             if let Some(alternate)=alternate{
                 let target=TcpListener::bind(&game).await.unwrap();
                 let remote=relay.parse().unwrap();
@@ -739,6 +739,50 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     assert_ne!(fs::read(dir.join("device/leaf.der")).unwrap(),cert);
                     assert_eq!(attempts.load(Ordering::Relaxed),1);
                     println!("Replacement identity could not reuse the original grant");
+
+                    // Preserve the game, listener and issuer. Bind the successor to
+                    // the enrolled leaf and use a separate relay to observe early dials.
+                    let leaf=fs::read(dir.join("device/leaf.der")).unwrap();
+                    let mut token=digest(&SHA256,&leaf).as_ref().to_vec();
+                    token.extend_from_slice(request.as_bytes());
+                    token.extend_from_slice(signer.sign(&token).as_ref());
+                    let policy=Grant::verify(&token,signer.public_key().as_ref().try_into().unwrap(),now()).unwrap();
+                    let next=tunnel::server(backup.parse().unwrap(),&dir.join("server"),&policy).unwrap();
+                    let state=tunnel::shared(&policy).await.unwrap();
+                    let destination=UdpSocket::bind(&game).await.unwrap();
+                    let mut body=digest(&SHA256,image).as_ref().to_vec();
+                    body.extend_from_slice(digest(&SHA256,&token).as_ref());
+                    body.extend_from_slice(format!("{header} {listener} {backup} relay.routerx.test {game} {until}").as_bytes());
+                    body.extend_from_slice(signer.sign(&body).as_ref());
+                    fs::write(client.join("game.grant"),token).unwrap();
+                    fs::write(active.join("route.signed"),body).unwrap();
+                    while fs::read(dir.join("state/route")).ok().as_deref()!=Some(b"available"){
+                        assert!(!ready.exists());
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    assert!(timeout(Duration::from_secs(2),next.accept()).await.is_err(),"reissued grant reused consent");
+                    assert!(!ready.exists() && !metrics.exists());
+                    fs::write(dir.join("state/key-idle"),b"1").unwrap();
+                    let incoming=next.accept().await.unwrap();
+                    assert!(dir.join("state/key-request").exists());
+                    let worker=tokio::spawn(tunnel::serve(incoming,Arc::new(policy),state,dir.join("unused")));
+                    while fs::read(&ready).ok().as_deref()!=Some(status){
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                    let source=UdpSocket::bind("127.0.0.1:0").await.unwrap();
+                    source.connect(&local).await.unwrap();
+                    source.send(b"new-device").await.unwrap();
+                    let (n,peer)=destination.recv_from(&mut buffer).await.unwrap();
+                    assert_eq!(&buffer[..n],b"new-device");
+                    destination.send_to(b"fresh-consent",peer).await.unwrap();
+                    let n=source.recv(&mut buffer).await.unwrap();
+                    assert_eq!(&buffer[..n],b"fresh-consent");
+                    fs::write(dir.join("state/key-echo"),b"1").unwrap();
+                    while ready.exists(){sleep(Duration::from_millis(100)).await;}
+                    assert!(dir.join("state/key-disconnect").exists());
+                    assert_eq!(attempts.load(Ordering::Relaxed),1);
+                    worker.abort();
+                    println!("Same game echoed after reissue and fresh consent, then disconnected");
                 }else if revoke {
                     assert!(dir.join("device.revoked").exists());
                     while fs::read(dir.join("state/route")).ok().as_deref()!=Some(b"inactive"){
