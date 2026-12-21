@@ -60,7 +60,9 @@ async fn reply(mut conn:TlsStream<TcpStream>,status:&str,proof:Option<(u8,&[u8])
     conn.shutdown().await.unwrap();
 }
 
-pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
+pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
+    let deny=mode=="booking-denied";
+    let session=mode=="booking-session";
     let rt=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     rt.block_on(async{
         timeout(Duration::from_secs(55),async{
@@ -78,7 +80,8 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 .with_single_cert(vec![read("server/leaf.der").into()],rustls::pki_types::PrivatePkcs8KeyDer::from(read("server/key.der")).into()).unwrap();
             let addr=|n:u16|std::net::SocketAddr::from(([127,0,0,1],base+n));
             let (game,remote,local,platform)=(addr(2),addr(3),addr(4),addr(5));
-            let mut offer=format!("routerx/windows-booking/1 {} {app} {} 24 {until} udp {game} {} {remote} relay.routerx.test {platform} relay.routerx.test",
+            let revision=String::from_utf8(read("library.version")).unwrap();
+            let mut offer=format!("routerx/windows-booking/1 {} {app} {} {revision} {until} udp {game} {} {remote} relay.routerx.test {platform} relay.routerx.test",
                 hex(peer.as_ref()),hex(digest(&SHA256,&read("server/leaf.der")).as_ref()),local.port()).into_bytes();
             offer.extend_from_slice(signer.sign(&offer).as_ref());
             let service=Platform{listener:TcpListener::bind(platform).await.unwrap(),tls:TlsAcceptor::from(Arc::new(config)),leaf,offer};
@@ -131,6 +134,14 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
             let current=if deny{
                 reply(renew,"403 Forbidden",None).await;
                 proof
+            }else if session{
+                let late=issue(now()+55);
+                assert!(ready.exists());
+                fs::write(dir.join("state/session-held"),b"1").unwrap();
+                while ready.exists(){sleep(Duration::from_millis(20)).await;}
+                drop(UdpSocket::bind(local).await.unwrap());
+                reply(renew,"200 OK",Some((7,&late))).await;
+                late
             }else{
                 reply(renew,"200 OK",Some((7,&proof))).await;
                 let renew=service.receive(b'R',Some((7,&proof))).await;
@@ -146,17 +157,19 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
             };
             let release=service.receive(b'D',Some((7,&current))).await;
             assert!(!ready.exists());
-            if deny{
-                reply(release,"403 Forbidden",None).await;
-                assert_eq!(read("state/booking"),b"denied");
+            if deny || session{
+                reply(release,if deny{"403 Forbidden"}else{"204 No Content"},None).await;
+                if deny{assert_eq!(read("state/booking"),b"denied");}
                 assert!(!dir.join("state/metrics").exists());
                 drop(UdpSocket::bind(local).await.unwrap());
                 assert!(now()<initial);
                 worker.abort();
-                fs::write(dir.join("state/seat-closed"),b"1").unwrap();
+                let marker=if session{"session-released"}else{"seat-closed"};
+                fs::write(dir.join("state").join(marker),b"1").unwrap();
                 let fresh=service.receive(b'B',None).await;
+                if session{assert!(dir.join("state/fresh-consent").exists());}
                 assert!(!ready.exists());
-                let next=issue(now()+12);
+                let next=issue(now()+if session{60}else{12});
                 let policy=Arc::new(Grant::verify(&next,key,now()).unwrap());
                 let shared=tunnel::shared(&policy).await.unwrap();
                 let hop=dir.join("unused");
@@ -166,6 +179,23 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,deny:bool){
                 reply(fresh,"200 OK",Some((8,&next))).await;
                 while !ready.exists(){sleep(Duration::from_millis(50)).await;}
                 echo(3).await;
+                if session{
+                    fs::write(dir.join("state/other-logon"),b"1").unwrap();
+                    while !dir.join("state/stale-rejected").exists(){
+                        assert!(ready.exists());
+                        sleep(Duration::from_millis(50)).await;
+                    }
+                    assert!(dir.join("state/other-logon.observed").exists());
+                    echo(4).await;
+                    fs::write(dir.join("state/fresh-confirmed"),b"1").unwrap();
+                    let release=service.receive(b'D',Some((8,&next))).await;
+                    assert!(!ready.exists());
+                    reply(release,"204 No Content",None).await;
+                    second.abort();
+                    fs::remove_file(path).unwrap();
+                    println!("Session renewal released with late proof. Fresh consent survived stale commands and unrelated session event, echoed and released");
+                    return;
+                }
                 // Commit a renewal but hold its response until disconnect has
                 // closed the actual listener. Only the new proof can release it.
                 let pending=service.receive(b'R',Some((8,&next))).await;

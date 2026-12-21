@@ -44,6 +44,14 @@ fn service_main(_: Vec<OsString>) {
     let _ = run();
 }
 
+// The hosted lab starts this test executable under SCM. Neither the entry
+// point nor the synthetic notification source exists in the shipped binary.
+#[test]
+#[ignore = "started under SCM by qualify.ps1"]
+fn hosted_session_service() {
+    service_dispatcher::start(NAME, entry).unwrap();
+}
+
 fn notify_power(state:&tokio::sync::watch::Sender<bool>,event: PowerEventParam) {
     // Even a rapid suspend and resume with the same final state invalidates
     // old subscribers. Do not block the SCM callback on networking or disk.
@@ -120,6 +128,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     let (sender, stop) = mpsc::sync_channel(1);
     let (power_events,mut power)=tokio::sync::watch::channel(false);
+    #[cfg(test)]
+    let lab_events=power_events.clone();
     let session = Arc::new(AtomicU32::new(UNBOUND));
     let bound = session.clone();
     let handler = service_control_handler::register(NAME, move |control| match control {
@@ -183,6 +193,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let route=root.join("state/route");
     let mut last_route="";
     loop {
+        #[cfg(test)]
+        if let Some(pipe)=channel.as_ref(){
+            for (marker,id) in [("session-held",pipe.session_id()),("other-logon",pipe.session_id()^1)]{
+                let path=root.join("state").join(marker);
+                if path.exists(){
+                    notify_session(&lab_events,&session,id);
+                    fs::rename(&path,path.with_extension("observed"))?;
+                }
+            }
+        }
         if power.has_changed()? {
             session.store(UNBOUND, Ordering::Release);
             drop(power.borrow_and_update());

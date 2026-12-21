@@ -14,7 +14,7 @@ fn main(){
    std::fs::write(&file,stale).unwrap();
  }
  let profile=mode.parse::<u8>().unwrap_or_default();
- let game=if matches!(mode.as_str(),"redirect"|"managed") {Some(control_client::selected(&original).unwrap().unwrap())}else{None};
+ let game=if matches!(mode.as_str(),"redirect"|"managed"|"delayed-managed") {Some(control_client::selected(&original).unwrap().unwrap())}else{None};
  let enable=!matches!(mode.as_str(),"off"|"delayed-off");
  let result=control_client::request(&root,enable,profile,game.as_deref());
  if mode=="stale"{std::fs::write(&file,original).unwrap()}

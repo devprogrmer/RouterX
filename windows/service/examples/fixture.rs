@@ -122,13 +122,13 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let recover=mode=="recover";
     let withdrawal=mode=="withdrawal";
     let revoke=mode=="device-revoke";
-    let booked=matches!(mode,"booking"|"booking-denied");
-    let denied=mode=="booking-denied";
+    let booking_mode=mode;
+    let booked=matches!(mode,"booking"|"booking-denied"|"booking-session");
     let managed=withdrawal || revoke || booked;
     let rotate=mode=="key-change";
     let disconnect=mode=="disconnect" || managed || rotate;
     let (mode,v6)=match mode {
-        "key-change"|"disconnect"|"recover"|"withdrawal"|"device-revoke"|"booking"|"booking-denied"=>("udp",false),
+        "key-change"|"disconnect"|"recover"|"withdrawal"|"device-revoke"|"booking"|"booking-denied"|"booking-session"=>("udp",false),
         "udp6"=>("udp",true),
         "tcp6"=>("tcp",true),
         "auto"|"measured"=>("tcp",false),
@@ -162,6 +162,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         // Redirect qualification leaves a protected catalog floor of 23.
         // A later game must use a signed successor, never a legacy route.
         let revisions:&[(u64,&str)]=if revoke {
+            &[(26,"library")]
+        } else if booking_mode=="booking-session" {
             &[(25,"library")]
         } else if booked {
             &[(24,"library")]
@@ -189,7 +191,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
         fs::write(dir.join("library.version"),revisions[0].0.to_string()).unwrap();
     }
     if booked {
-        booking::exercise(dir,signer,base,until,denied);
+        booking::exercise(dir,signer,base,until,booking_mode);
         return;
     }
     let relay=format!("127.0.0.1:{}",base+3);

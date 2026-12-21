@@ -141,6 +141,21 @@ function Assert-LegacyIgnored([int]$Code,[string]$Expected,[bool]$Active) {
 }
 $other = $null
 $game = $null
+function Wait-BookingMarker([string]$Marker) {
+    for ($i=0; $i -lt 80; $i++) {
+        if ($flow.HasExited) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "Exited before $Marker"}
+        if (Test-Path "$dir\state\$Marker") {return}
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Timeout waiting for $Marker"
+}
+function Set-QualificationService([string]$Command) {
+    Stop-Service $name
+    sc.exe config $name binPath= $Command
+    if ($LASTEXITCODE) {throw 'Could not select the qualification service'}
+    Start-Service $name
+    Wait-Discovery 'idle'
+}
 New-Service -Name $name -BinaryPathName ('"' + $dir + '\routerx-service.exe"') -StartupType Manual | Out-Null
 try {
     Start-Service $name
@@ -176,8 +191,18 @@ try {
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
+    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","booking-session","device-revoke"){
         $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
+        if ($scenario -eq 'booking-session') {
+            $build = cargo test --locked --release --bin routerx-service --no-run --message-format=json
+            if ($LASTEXITCODE) {throw 'Session test binary unavailable'}
+            $tests = @($build | ForEach-Object {ConvertFrom-Json $_} | Where-Object {
+                $_.reason -eq 'compiler-artifact' -and $_.profile.test -and $_.executable -and $_.target.name -eq 'routerx-service'
+            })
+            if ($tests.Count -ne 1) {throw 'Expected one service test executable'}
+            Copy-Item -LiteralPath $tests[0].executable -Destination "$dir\session-test.exe"
+            Set-QualificationService ('"' + $dir + '\session-test.exe" --ignored --exact hosted_session_service --nocapture')
+        }
         if ($scenario -eq 'key-change') {
             Move-Item "$dir\state\echoed" "$dir\other\disconnect-echo"
         }
@@ -210,9 +235,50 @@ try {
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw "Disconnect action rejected"}
         }
-        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($mode -in 'device-revoke','booking-denied') {'managed'} else {"on"}
+        if ($mode -eq 'booking-session') {
+            $old=New-Item -ItemType Directory -Path "$dir\other\session"
+            New-Item -ItemType Directory -Path "$old\state" | Out-Null
+            Copy-Item "$dir\state\target" "$old\state\target"
+            $before=[IO.File]::ReadAllBytes("$old\state\target")
+            $servicePid=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+        }
+        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($mode -in 'device-revoke','booking-denied','booking-session') {'managed'} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
+        if ($mode -eq 'booking-session') {
+            Wait-BookingMarker 'session-released'
+            Wait-BookingMarker 'session-held.observed'
+            for ($i=0; $i -lt 50; $i++) {
+                if ((Get-Content "$dir\state\route" -Raw) -eq 'available') {break}
+                Start-Sleep -Milliseconds 200
+            }
+            $after=[IO.File]::ReadAllBytes("$dir\state\target")
+            if ($i -eq 50 -or $before.Length -ne 68 -or $after.Length -ne 68 -or
+                [BitConverter]::ToInt32($after,0) -ne $flow.Id -or
+                [BitConverter]::ToInt32($before,0) -ne $flow.Id -or
+                [BitConverter]::ToString($after,36) -ne [BitConverter]::ToString($before,36) -or
+                [BitConverter]::ToString($after,4,32) -eq [BitConverter]::ToString($before,4,32)) {
+                throw 'Expected a new pipe identity for the same process and game'
+            }
+            & "$dir\routerx.exe" $old.FullName delayed-managed
+            if ($LASTEXITCODE -or (Get-Content "$dir\state\route" -Raw) -ne 'available' -or
+                (Test-Path "$dir\state\endpoint","$dir\state\metrics","$dir\state\booking" | Where-Object {$_})) {
+                throw 'Previous session approval reached the new worker'
+            }
+            Set-Content "$dir\state\fresh-consent" '1'
+            & "$dir\routerx.exe" $dir managed
+            if ($LASTEXITCODE) {throw 'Fresh consent failed'}
+            Wait-BookingMarker 'other-logon.observed'
+            & "$dir\routerx.exe" $old.FullName delayed-off
+            if ($LASTEXITCODE -or (Get-Content "$dir\state\route" -Raw) -ne 'requested' -or
+                (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $servicePid) {
+                throw 'Previous session disconnect affected fresh consent'
+            }
+            Set-Content "$dir\state\stale-rejected" '1'
+            Wait-BookingMarker 'fresh-confirmed'
+            & "$dir\routerx.exe" $dir off
+            if ($LASTEXITCODE) {throw 'Fresh disconnect failed'}
+        }
         if ($mode -eq 'booking-denied') {
             foreach ($marker in 'seat-closed','renewal-held') {
                 for ($i=0; $i -lt 80; $i++) {
@@ -330,6 +396,9 @@ try {
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"
+        if ($mode -eq 'booking-session') {
+            Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
+        }
     }
     Restart-Service $name
     Wait-Discovery 'idle'
