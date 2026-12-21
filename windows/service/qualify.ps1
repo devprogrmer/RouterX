@@ -159,6 +159,10 @@ try {
     Wait-Discovery "detected $($game.Id)"
     Stop-Process -InputObject $game
     Wait-Discovery 'idle'
+    $provider=[Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider
+    $machine=[Security.Cryptography.CngKeyOpenOptions]::MachineKey
+    $keyName='RouterX.Device.v1'
+    if ([Security.Cryptography.CngKey]::Exists($keyName,$provider,$machine)) {throw 'Existing fixture key'}
     & "$PSScriptRoot\qualify-device.ps1" -Lab
     $pki = "$env:RUNNER_TEMP\rx-windows"
     Copy-Item -Recurse -LiteralPath "$dir\device" -Destination "$dir\device.pending"
@@ -172,8 +176,11 @@ try {
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
-        $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
+    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","device-revoke"){
+        $mode = if ($scenario -in 'profile-change','key-change') {'disconnect'} else {$scenario}
+        if ($scenario -eq 'key-change') {
+            Move-Item "$dir\state\echoed" "$dir\other\disconnect-echo"
+        }
         $flow = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$mode) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\flow-$mode.log" -RedirectStandardError "$env:RUNNER_TEMP\flow-$mode.err"
         for ($i=0; $i -lt 50; $i++){
             if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq "available"){break}
@@ -225,7 +232,35 @@ try {
                 Start-Sleep -Milliseconds 200
             }
             if ($i -eq 50) {throw 'Expected active flow before disconnect'}
-            if ($scenario -eq 'profile-change') {
+            if ($scenario -eq 'key-change') {
+                $before=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+                if (!$before -or $flow.HasExited -or !(Test-Path "$dir\state\endpoint") -or
+                    !(Test-Path "$dir\state\target")) {throw 'Expected live consent before key change'}
+                $old=[Security.Cryptography.CngKey]::Open($keyName,$provider,$machine)
+                try {
+                    $options=[Security.Cryptography.CngKeyCreationParameters]::new()
+                    $options.Provider=$provider
+                    $options.KeyCreationOptions=[Security.Cryptography.CngKeyCreationOptions]'MachineKey, OverwriteExistingKey'
+                    $options.KeyUsage=[Security.Cryptography.CngKeyUsages]::Signing
+                    $options.ExportPolicy=[Security.Cryptography.CngExportPolicies]::None
+                    $new=[Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::ECDsaP256,$keyName,$options)
+                    try {
+                        $format=[Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob
+                        if ([Convert]::ToBase64String($old.Export($format)) -ceq [Convert]::ToBase64String($new.Export($format))) {
+                            throw 'Expected distinct software key'
+                        }
+                    } finally { $new.Dispose() }
+                } finally { $old.Dispose() }
+                for ($i=0; $i -lt 50; $i++) {
+                    if ((Get-Content "$dir\state\route" -Raw -ErrorAction SilentlyContinue) -eq 'inactive' -and
+                        !(Test-Path "$dir\state\target","$dir\state\endpoint","$dir\state\metrics" | Where-Object {$_})) {break}
+                    Start-Sleep -Milliseconds 200
+                }
+                if ($i -eq 50 -or (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $before) {
+                    throw 'Key replacement failed to withdraw live consent in process'
+                }
+                Write-Host 'Distinct CNG key withdrew live consent with unchanged profile'
+            } elseif ($scenario -eq 'profile-change') {
                 Assert-ProfileWithdrawal $true
                 Move-Item -LiteralPath "$dir\state\echoed" -Destination "$dir\other\profile-echo"
             } else {
@@ -238,6 +273,14 @@ try {
         if (!$flow.WaitForExit($deadline)) {throw "SCM connection timeout"}
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
+        if ($scenario -eq 'key-change') {
+            Stop-Service $name
+            Move-Item "$dir\device.pending" "$dir\other\old-pending"
+            Move-Item "$dir\device" "$dir\other\old-device"
+            Move-Item "$pki\device.csr" "$pki\old.csr"
+            & "$PSScriptRoot\qualify-device.ps1" -Lab
+            Start-Service $name
+        }
         Wait-Discovery "idle"
     }
     Restart-Service $name
