@@ -25,7 +25,7 @@ The Store experiment checks what the SDK can package. It does not migrate the se
 
 The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable Windows runner. It builds two x64 packages from the extracted NSIS images with synthetic versions 0.0.1 and 0.0.2 and lab-only product codes. The packages share an upgrade code. Windows Installer owns the service and both images. No MSI is uploaded.
 
-The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, crash recovery across formats, service failure actions and migration of real profiles require separate qualification.
+The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, power loss across formats and migration of real profiles require separate qualification.
 
 #### Service recovery
 
@@ -33,7 +33,7 @@ Windows Installer owns service installation, startup, stop and removal. On insta
 
 The outgoing MSI schedules a rollback action before stopping the service during a major upgrade. Rollback runs in reverse order, so the predecessor helper reapplies its policy after Windows restores the files and service. Restoring the service alone lost the policy in [the initial rollback test](https://github.com/devprogrmer/RouterX/actions/runs/50903711821/job/157130464671).
 
-The [hosted service test](../desktop/msi-lab/service-recovery.ps1) reads the Service Control Manager settings for both formats, including after MSI rollback and repair. It checks crash-only recovery, a one-hour reset, restarts after 3 and 15 seconds, and no further action. On the repaired MSI it also exercises a clean stop, two restarts and a third crash followed by 18 seconds of observation and a manual start. The reset interval is checked as configuration only.
+The [hosted service test](../desktop/msi-lab/service-recovery.ps1) reads the Service Control Manager settings for both formats, including after MSI rollback and repair. It checks crash-only recovery, a one-hour reset, restarts after 3 and 15 seconds, and no further action. On the repaired MSI it also exercises a clean stop, two restarts and a third crash followed by 18 seconds of observation and a manual start. The [passing Windows run](https://github.com/devprogrmer/RouterX/actions/runs/50906065257/job/157138463293) observed restarts at 3.340 and 15.399 seconds. The reset interval is checked as configuration only.
 
 #### Interrupted handoff
 

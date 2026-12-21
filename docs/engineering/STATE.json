@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "2026-12-21 · W06 WIN5 partial on main f26e31b. Desktop 50891638288 job 157089122928 and register 50891638270 passed. Process exit after NSIS removal before first MSI, fresh restoration in 1380 ms on this run, damaged and missing record, installer tamper and replay refusal, service and network checks and full MSI retry passed. Synthetic lab hashes only. Applied routerx-session-recovery, routerx-release-engineering, routerx-release-regression, routerx-secure-update, routerx-disaster-recovery, disaster-recovery, routerx-graphify, routerx-checkpoint and routerx-skill-enforcement. CheckPlan passed 28 of 455. No W06 success or receipt. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
-  "next_action": "Check MSI service failure action parity with NSIS under hosted fixtures. Keep reboot, power loss, real device continuity, publisher trust and distribution open. Preserve mixed edits.",
+  "current": "2026-12-22 · W06 WIN5 partial main 4d2c8cc. Desktop 50906065257 job 157138463293 and register 50906065199 passed. Outgoing rollback helper fixed policy loss at 17b688c. SCM matched NSIS through rollback, upgrade and repair. Restarts observed at 3340 and 15399 ms. Third crash stopped for 18 s. Intentional stop, manual start and removal passed. One-hour reset configuration only. Graphify _ssl blocked by Windows Application Control, baseline 9db9563 stale. Direct Git and source review. Applied routerx-release-engineering, routerx-release-regression, routerx-windows-networking, routerx-disaster-recovery, routerx-session-recovery, routerx-graphify, routerx-skill-enforcement and routerx-checkpoint. CheckPlan passed 28 of 455. No W06 success or receipt. 86 engineering tasks (69 active, 17 future) and 8 external gates remain.",
+  "next_action": "Review MSI migration of synthetic device identity and configuration. Keep production trust and physical tests separate. Refresh Graphify when an approved runtime is available. Preserve unrelated edits.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "f26e31b Desktop 50891638288 and register 50891638270 passed. Lab process exit and restore only.",
+  "last_test": "4d2c8cc Desktop 50906065257 and register 50906065199 passed after 17b688c Desktop 50903711821 failed the rollback policy check.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
