@@ -96,6 +96,20 @@ extern "C" void rx_channel_close(void* ctx) {
     HeapFree(GetProcessHeap(),0,p);
 }
 
+// Read-only probe for the SCM test harness. Leave both the message and the
+// connection untouched so retirement takes the normal channel close path.
+extern "C" DWORD rx_channel_queued(void* ctx,const WCHAR* expected,DWORD game,const BYTE* revision) {
+    auto p=static_cast<Pipe*>(ctx);
+    BYTE message[37]{};
+    DWORD used=0,available=0;
+    if(p->answered || !PeekNamedPipe(p->handle,message,sizeof(message),&used,&available,nullptr) ||
+       used!=sizeof(message) || available!=sizeof(message) ||
+       memcmp(message+1,&game,4) || memcmp(message+5,revision,32) ||
+       GetProcessId(p->game)!=game || WaitForSingleObject(p->game,0)!=WAIT_TIMEOUT ||
+       !sameClient(p,expected)) return 0;
+    return message[0];
+}
+
 // Polled from the service reconciliation loop. No blocking connect or
 // flush, and at most one fixed-size request per connected client.
 extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,const BYTE* revision) {

@@ -62,7 +62,7 @@ async fn reply(mut conn:TlsStream<TcpStream>,status:&str,proof:Option<(u8,&[u8])
 
 pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
     let deny=mode=="booking-denied";
-    let session=mode=="booking-session";
+    let session=matches!(mode,"booking-session"|"booking-queued-on"|"booking-queued-off");
     let rt=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
     rt.block_on(async{
         timeout(Duration::from_secs(55),async{

@@ -191,8 +191,10 @@ try {
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\server" -Destination $dir
     Copy-Item -Recurse "$env:RUNNER_TEMP\rx-windows\unrelated" -Destination "$dir\hop"
     Set-Content -LiteralPath "$dir\hop\server-name" -Value 'relay.routerx.test' -Encoding ascii
-    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","booking-session","device-revoke"){
+    foreach ($scenario in "udp","tcp","udp6","tcp6","adaptive6","regional","profile-change","disconnect","key-change","parallel-udp","parallel-udp6","parallel-tcp","parallel-tcp6","via-udp","via-udp6","auto","measured","lobby-udp","lobby-tcp6","redirect","redirect6","redirect-udp","redirect-udp6","booking-denied","booking-session","booking-queued-on","booking-queued-off","device-revoke"){
         $mode = if ($scenario -eq 'profile-change') {'disconnect'} else {$scenario}
+        $sessionCase = $mode -in 'booking-session','booking-queued-on','booking-queued-off'
+        $queued = $mode -like 'booking-queued-*'
         if ($scenario -eq 'booking-session') {
             $build = cargo test --locked --release --bin routerx-service --no-run --message-format=json
             if ($LASTEXITCODE) {throw 'Session test binary unavailable'}
@@ -235,17 +237,33 @@ try {
             & "$dir\routerx.exe" $dir off
             if ($LASTEXITCODE) {throw "Disconnect action rejected"}
         }
-        if ($mode -eq 'booking-session') {
-            $old=New-Item -ItemType Directory -Path "$dir\other\session"
+        if ($sessionCase) {
+            $old=New-Item -ItemType Directory -Path "$dir\other\$mode"
             New-Item -ItemType Directory -Path "$old\state" | Out-Null
             Copy-Item "$dir\state\target" "$old\state\target"
             $before=[IO.File]::ReadAllBytes("$old\state\target")
             $servicePid=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+            if ($queued) {
+                $command=$mode.Substring('booking-'.Length)
+                Set-Content "$dir\state\$command" '1'
+            }
         }
-        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($mode -in 'device-revoke','booking-denied','booking-session') {'managed'} else {"on"}
+        $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($sessionCase -or $mode -in 'device-revoke','booking-denied') {'managed'} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}
-        if ($mode -eq 'booking-session') {
+        if ($sessionCase) {
+            if ($queued) {
+                Wait-BookingMarker 'queue-ready'
+                $expected=if ($command -eq 'queued-on') {'128'} else {'129'}
+                $errors="$env:RUNNER_TEMP\$command.err"
+                & "$dir\routerx.exe" $dir $command 2> $errors
+                if ($LASTEXITCODE -or (Get-Content "$dir\state\queue-observed" -Raw) -ne $expected -or
+                    (Get-Content $errors -Raw) -notmatch 'response availability failed, OS status Some\((109|232|233)\)') {
+                    Get-Content $errors
+                    throw "Expected an unread $command and pipe closure without acknowledgment"
+                }
+                Write-Host "Observed authenticated $command on retiring pipe before notification, closed without acknowledgment"
+            }
             Wait-BookingMarker 'session-released'
             Wait-BookingMarker 'session-held.observed'
             for ($i=0; $i -lt 50; $i++) {
@@ -396,8 +414,16 @@ try {
         Get-Content "$env:RUNNER_TEMP\flow-$mode.log"
         if ($flow.ExitCode) {Get-Content "$env:RUNNER_TEMP\flow-$mode.err"; throw "service forwarding failed for $mode"}
         Wait-Discovery "idle"
-        if ($mode -eq 'booking-session') {
-            Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
+        if ($sessionCase) {
+            # Archive this run's markers so the next session cannot inherit evidence.
+            $markers=@('session-held.observed','session-released','fresh-consent','other-logon.observed','stale-rejected','fresh-confirmed')
+            if ($queued) {$markers+=@($command,'queue-ready','queue-observed')}
+            foreach ($marker in $markers) {
+                Move-Item -LiteralPath "$dir\state\$marker" -Destination $old.FullName
+            }
+            if ($mode -eq 'booking-queued-off') {
+                Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
+            }
         }
     }
     Restart-Service $name

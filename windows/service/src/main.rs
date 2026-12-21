@@ -52,6 +52,25 @@ fn hosted_session_service() {
     service_dispatcher::start(NAME, entry).unwrap();
 }
 
+#[cfg(test)]
+fn wait_for_queued_command(root:&std::path::Path,pipe:&channel::Channel)->std::io::Result<()>{
+    let state=root.join("state");
+    let expected=if state.join("queued-on").exists(){128}
+        else if state.join("queued-off").exists(){129}
+        else{return Ok(())};
+    // Pause the sole reader while the renewal response is held. A client
+    // starting or opening the pipe does not prove that a command is queued.
+    fs::write(state.join("queue-ready"),b"1")?;
+    let until=std::time::Instant::now()+Duration::from_secs(3);
+    while std::time::Instant::now()<until {
+        if pipe.queued()==expected {
+            return fs::write(state.join("queue-observed"),expected.to_string());
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    Err(std::io::ErrorKind::TimedOut.into())
+}
+
 fn notify_power(state:&tokio::sync::watch::Sender<bool>,event: PowerEventParam) {
     // Even a rapid suspend and resume with the same final state invalidates
     // old subscribers. Do not block the SCM callback on networking or disk.
@@ -198,6 +217,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             for (marker,id) in [("session-held",pipe.session_id()),("other-logon",pipe.session_id()^1)]{
                 let path=root.join("state").join(marker);
                 if path.exists(){
+                    if marker=="session-held"{wait_for_queued_command(root,pipe)?;}
                     notify_session(&lab_events,&session,id);
                     fs::rename(&path,path.with_extension("observed"))?;
                 }

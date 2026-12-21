@@ -8,6 +8,8 @@ unsafe extern "C"{
  fn rx_channel_game(ctx:*mut c_void)->*mut c_void;
  fn rx_channel_close(ctx:*mut c_void);
  fn rx_channel_poll(ctx:*mut c_void,client:*const u16,game:u32,revision:*const u8)->u32;
+ #[cfg(test)]
+ fn rx_channel_queued(ctx:*mut c_void,client:*const u16,game:u32,revision:*const u8)->u32;
 }
 
 pub struct Channel{
@@ -44,6 +46,12 @@ impl Channel{
    let handle=NonNull::new(rx_channel_game(self.handle.as_ptr()))?;
    Some(OwnedHandle::from_raw_handle(handle.as_ptr()))
   }
+ }
+ #[cfg(test)]
+ pub fn queued(&self)->u32{
+  // SAFETY: the probe only peeks during this borrow. The channel owns the
+  // live handle, NUL-terminated client path and 32-byte instance throughout.
+  unsafe{rx_channel_queued(self.handle.as_ptr(),self.client.as_ptr(),self.target.0,self.instance.as_ptr())}
  }
  pub fn poll(&mut self)->u32{
   // SAFETY: handle is live and exclusively borrowed. No input pointers escape.
