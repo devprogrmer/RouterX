@@ -34,7 +34,10 @@ function Assert-GameFilters([bool]$Expected) {
         if ($LASTEXITCODE -or !(Test-Path -LiteralPath $file)) {throw 'Cannot read WFP state'}
         $policy=New-Object System.Xml.XmlDocument
         $policy.XmlResolver=$null
-        $policy.Load($file)
+        # netsh can concatenate WFP and IPsec inventories as sibling XML
+        # documents. Preserve every section and parse them under one root.
+        $sections=[IO.File]::ReadAllText($file) -replace '<\?xml\s[^?]*\?>',''
+        $policy.LoadXml("<inventory>$sections</inventory>")
         $names=$policy.SelectNodes("//*[local-name()='displayData']/*[local-name()='name']")
         if (!$names.Count) {throw 'Empty WFP inventory'}
         $filter=$false

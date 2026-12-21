@@ -1,4 +1,6 @@
 mod ports;
+#[path = "ports/access.rs"]
+mod access;
 #[path = "ports/booking.rs"]
 mod booking;
 #[path = "ports/redirect.rs"]
@@ -383,8 +385,12 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 let (entry,exit)=transit::start(dir,&game,until);
                 (entry,Some(exit))
             } else {(grant,None)};
-            let server =
-                tunnel::server(relay.parse().unwrap(), &dir.join("server"), &grant).unwrap();
+            let relay_addr=relay.parse().unwrap();
+            let upstream=if recover {backup.parse().unwrap()} else {relay_addr};
+            let server=tunnel::server(upstream, &dir.join("server"), &grant).unwrap();
+            let mut access=if recover {
+                Some(access::Access::start(relay_addr,upstream).await)
+            }else{None};
             let grant = std::sync::Arc::new(grant);
             let live=grant.clone();
             let shared=tunnel::shared(&grant).await.unwrap();
@@ -579,6 +585,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 source.connect(&local).await.unwrap();
                 let mut mapping = None;
                 for i in 0..10u8 {
+                    if i==5 && let Some(link)=access.as_mut(){
+                        link.interrupt(&source,&destination).await;
+                    }
                     if power_cycle && i==5 {
                         let state=dir.join("state");
                         let target=state.join("target");
@@ -701,6 +710,8 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 println!("Synthetic suspend reclaimed UDP listener, resume waited for consent and echoed five fresh packets");
             }
             if recover{
+                assert_eq!(attempts.load(Ordering::Relaxed),1,"access change redialed relay");
+                println!("Access loss and NAT port change retained the game peer and one QUIC session across five fresh echoes");
                 fs::write(dir.join("state/active-before-crash"),b"1").unwrap();
                 while !dir.join("state/recovery-checked").exists(){
                     sleep(Duration::from_millis(100)).await;
