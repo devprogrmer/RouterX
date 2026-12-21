@@ -184,6 +184,8 @@ try {
 } finally {
     if (!$client.HasExited) {Stop-Process -InputObject $client}
 }
+& "$PSScriptRoot/installed-tray.ps1"
+Assert-DesktopStartupDefault
 function Test-StartupRemoval([string]$Command, [bool]$Owned) {
     Assert-DesktopStartupDefault
     $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'

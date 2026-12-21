@@ -117,7 +117,8 @@ function Assert-RouteRecovery {
     Write-Host 'Recovered service with original game and grant, no listener or telemetry before new consent'
 }
 
-foreach ($case in 'recover','disconnect','withdrawal','booking') {
+$baseline=Get-InstallationNetworkState
+foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
     $marker=if ($case -eq 'recover') {'active-before-crash'} else {'echoed'}
     if ($case -in 'withdrawal','booking') {
         $marker=if ($case -eq 'booking') {'booked-echo'} else {'managed-echo'}
@@ -142,7 +143,13 @@ foreach ($case in 'recover','disconnect','withdrawal','booking') {
         if ($i -eq 48) {throw 'Desktop did not show the empty helper catalog'}
         Write-Host 'Installed desktop excluded the helper before game publication'
     }
-    $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$case) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
+    $scenario=$case
+    if ($case -eq 'shutdown') {
+        # Require a new echo from this process, not the previous disconnect run.
+        Remove-Item -LiteralPath "$dir\state\echoed"
+        $scenario='disconnect'
+    }
+    $game = Start-Process "$dir\fixture.exe" -ArgumentList @(('"'+$dir+'"'),$scenario) -WindowStyle Hidden -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\game.log" -RedirectStandardError "$env:RUNNER_TEMP\game.err"
     try {
         # Keep a process handle available for Windows PowerShell exit-code collection.
         $null = $game.Handle
@@ -187,6 +194,23 @@ foreach ($case in 'recover','disconnect','withdrawal','booking') {
         }
         if ($i -eq $limit -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
         if ($case -eq 'recover') {Assert-RouteRecovery}
+        elseif ($case -eq 'shutdown') {
+            Assert-GameFilters $true
+            $scm=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+            $worker=Get-Process -Id $scm.ProcessId
+            $null=$worker.Handle
+            if ($worker.Path -ne "$dir\routerx-service.exe" -or $game.HasExited) {throw 'Missing active service or game'}
+            # SCM Stop and Shutdown share the same service handler.
+            Stop-Service RouterXService
+            if (!$worker.WaitForExit(5000)) {throw 'Worker survived service shutdown'}
+            foreach ($name in 'discovery','target','route','endpoint','metrics','booking','comparison') {
+                if (Test-Path "$dir\state\$name") {throw "Active stop left $name"}
+            }
+            Assert-GameFilters $false
+            Assert-InstallationNetworkState $baseline 'active service shutdown'
+            Start-Service RouterXService
+            Write-Host 'Live game shutdown reclaimed worker, filters and reports'
+        }
         elseif ($case -eq 'withdrawal') {
             Set-Content "$dir\library.version" '10' -Encoding ascii
             [IO.File]::Replace("$dir\next.signed","$dir\library.signed","$dir\old.signed")
