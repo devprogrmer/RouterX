@@ -1,4 +1,6 @@
-# Handover · W04 in progress on main
+# Handover · Windows packaging on main
+
+2026-12-21 · W04 engineering verified at 5cd35e5 under [WIN4](../../tasks/todo.md). [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50833693321/job/156887242863) exercised access loss, process crash, active shutdown, repair, simulated reboot and removal. Both RouterX processes exited. A fresh service discarded five stale reports and replaced discovery and route with idle and inactive before desktop relaunch. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50833693198/job/156887239974) recovered from synthetic suspend, required consent and echoed five new packets. Filters cleared and route, DNS and adapter snapshots matched. Physical reboot, sleep, logon and anti-cheat remain untested. 86 engineering tasks and 8 external gates. 69 active, 17 future. Next review WIN5 under W06. Preserve local edits. SEC-2 remains X01.
 
 2026-12-21 · J03 verified at e039493. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50829510392/job/156872787143) checked all nine NSIS entries, installed hashes, the automatic user-mode service, modules, driver registrations and driver store through clean install, rollback, upgrade, repair and removal. W06, signing and the future driver remain separate. 87 engineering tasks and 8 external gates. 70 active, 17 future.
 
