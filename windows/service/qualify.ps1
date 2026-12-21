@@ -188,7 +188,19 @@ try {
         }
         if ($i -eq 50) {throw "No approved route for $mode"}
         if (Test-Path "$dir\state\endpoint") {throw "Endpoint enabled without consent for $mode"}
-        if ($scenario -eq 'disconnect') { Assert-ProfileWithdrawal $false }
+        if ($scenario -eq 'disconnect') {
+            # Keep the desktop snapshot from before withdrawal. The shared client
+            # still checks the real SCM process and connects to the live pipe.
+            $prior = New-Item -ItemType Directory -Path "$dir\other\prior"
+            New-Item -ItemType Directory -Path "$prior\state" | Out-Null
+            Copy-Item "$dir\state\target" "$prior\state\target"
+            Assert-ProfileWithdrawal $false
+            & "$dir\routerx.exe" $prior.FullName delayed-on
+            if ($LASTEXITCODE -or $flow.HasExited -or (Test-Path "$dir\state\endpoint") -or
+                (Get-Content "$dir\state\route" -Raw) -ne 'available') {
+                throw 'Delayed approval affected the restored binding'
+            }
+        }
         if ($mode -eq 'udp'){
             Assert-LegacyIgnored 128 'available' $false
             & "$dir\other\routerx.exe" $dir reject
@@ -264,6 +276,8 @@ try {
                 Assert-ProfileWithdrawal $true
                 Move-Item -LiteralPath "$dir\state\echoed" -Destination "$dir\other\profile-echo"
             } else {
+                & "$dir\routerx.exe" $prior.FullName delayed-off
+                if ($LASTEXITCODE -or $flow.HasExited) {throw 'Delayed disconnect affected the restored binding'}
                 Assert-LegacyIgnored 129 'requested' $true
                 & "$dir\routerx.exe" $dir off
                 if ($LASTEXITCODE) {throw 'Authenticated disconnect failed'}
