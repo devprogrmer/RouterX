@@ -27,6 +27,12 @@ The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable
 
 The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, crash recovery across formats, service failure actions and migration of real profiles require separate qualification.
 
+#### Interrupted handoff
+
+The [hosted recovery fixture](../desktop/msi-lab/handoff.ps1) saves a copy of the predecessor installer and flushes a pending record before removal. The child exits immediately after the NSIS uninstaller succeeds, before launching the first MSI. A fresh PowerShell process restores the predecessor using hashes supplied separately by the test harness. It checks the configuration marker, package ownership, installed images and running service before consuming the record. The harness then retries the complete migration.
+
+The test covers process loss on a disposable runner. It assumes the original test harness still has the expected hashes. It does not cover a reboot, a running installer, power loss, or production authorization. A damaged record, changed installer or conflicting registration must stop recovery. Do not use the fixture on customer systems.
+
 ### Adapter decision
 
 Keep the configured endpoint in 0.0.1. [Wintun](https://www.wintun.net/) provides a layer-three interface for user-mode packet handling. [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) supplies a kernel WireGuard implementation and its own peer and interface lifecycle. Neither identifies the process that owns traffic to a shared destination. Neither is a replacement for the installed user-mode WFP admission checks.

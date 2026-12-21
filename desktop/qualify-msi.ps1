@@ -72,11 +72,55 @@ function Assert-MigrationState($Stage,$Code,$Version,$Release) {
     Assert-GameFilters $false
 }
 
+function Invoke-HandoffProcess([string]$Action,[int]$Expected) {
+    $pins=@($Baseline.InstallerHash,$Baseline.AppHash,$Baseline.ServiceHash)
+    & "$PSHOME\pwsh.exe" -NoProfile -NonInteractive -File "$PSScriptRoot\msi-lab\handoff.ps1" $Action @pins
+    if ($LASTEXITCODE -ne $Expected) {throw "Handoff $Action expected $Expected, received $LASTEXITCODE"}
+}
+
+function Test-InterruptedHandoff {
+    $pending="$lab\handoff.pending"
+    $saved="$lab\predecessor.exe"
+    Invoke-HandoffProcess Interrupt 74
+    Assert-MigrationState 'interrupted before first MSI' $null $null $null
+    $record=[IO.File]::ReadAllText($pending)
+    try {
+        [IO.File]::WriteAllText($pending,'damaged')
+        Invoke-HandoffProcess Recover 76
+        if ([IO.File]::ReadAllText($pending) -cne 'damaged') {throw 'Damaged marker consumed'}
+    } finally {[IO.File]::WriteAllText($pending,$record)}
+    try {
+        [IO.File]::AppendAllText($saved,'tampered')
+        Invoke-HandoffProcess Recover 78
+        if ([IO.File]::ReadAllText($pending) -cne $record) {throw 'Pending recovery lost'}
+    } finally {[IO.File]::Copy($Baseline.Installer,$saved,$true)}
+    Assert-MigrationState 'handoff tamper refused' $null $null $null
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    Invoke-HandoffProcess Recover 0
+    $timer.Stop()
+    if (Test-Path -LiteralPath $pending) {throw 'Pending marker survived restoration'}
+    Assert-MigrationState 'fresh process restored NSIS' $null $null $Baseline
+    $worker=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+    Invoke-HandoffProcess Recover 75
+    # Reintroduce the consumed record. A valid record cannot overwrite a live install.
+    [IO.File]::WriteAllText($pending,$record)
+    try {
+        Invoke-HandoffProcess Recover 77
+        if ([IO.File]::ReadAllText($pending) -cne $record -or
+            (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $worker) {
+            throw 'Replay changed pending state or restarted the service'
+        }
+    } finally {[IO.File]::Delete($pending)}
+    Assert-MigrationState 'handoff replay refused' $null $null $Baseline
+    Write-Host "WIN5 fresh process restored NSIS in $($timer.ElapsedMilliseconds) ms. Damaged record, changed installer, missing record and replay refused."
+}
+
 New-LabPackage old '0.0.1' $previous $Baseline
 New-LabPackage candidate '0.0.2' $next $Candidate
 Assert-MigrationState 'NSIS source' $null $null $Baseline
 Invoke-LabMsi overlap old /i 'WIN5 NSIS registration present'
 Assert-MigrationState 'NSIS retained' $null $null $Baseline
+Test-InterruptedHandoff
 $remove=Start-Process "$root\uninstall.exe" -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($remove.ExitCode) {throw 'NSIS migration removal failed'}
 Assert-MigrationState 'NSIS removed' $null $null $null
