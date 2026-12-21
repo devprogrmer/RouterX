@@ -1,5 +1,8 @@
 # Task registry · 0.0.1
 
+J01 (P03) · 91 engineering tasks and 8 external gates. 74 active, 17 future. [61fcd4d](https://github.com/devprogrmer/RouterX/actions/runs/50704950303/job/156462222175) passed missing, empty, changed, repeated, incomplete and stale plan controls, recovery snapshots and receipt rejection. CheckPlan and Verify passed (12/455). Sanitized J01 receipt exported for tools/test_work_governance.py. This gate cannot prove when edits began. Next J02 read-only protection review. W03 and SEC-2 remain open.
+
+
 P02 · 92 engineering tasks and 8 external gates. 75 active, 17 future. The earlier 57 are the original subtotal. [Migration and rollback](https://github.com/devprogrmer/RouterX/actions/runs/50703007722/job/156455995064) passed at e21256f. P02 Verify passed with 17 of 455 skills. In-memory rollback restored the pre-migration snapshot and rejected lost evidence. W03 resumes with a live profile change control. No new success. W03 retains the live consent, rotation and grant controls in TEST_RESULTS.
 
 

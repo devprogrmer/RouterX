@@ -339,7 +339,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 
 | Child | State | Version | Requirement | Owner | Suites |
 |---|---|---|---|---|---|
-| J01 | N | 0.0.1 | P03 | A02 | work-register |
+| J01 | V | 0.0.1 | P03 | A02 | work-register |
 | J02 | N | 0.0.1 | P04 | V06 | work-register |
 | J03 | N | 0.0.1 | WIN3 | W06 | desktop |
 | J04 | N | 0.0.1 | PAIR1 | F02 | transport |
@@ -375,7 +375,7 @@ W01, W02 and W06 retain configured isolation, teardown and package trust. E01 an
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-92 engineering tasks and 8 external gates. 75 active, 17 future.
+91 engineering tasks and 8 external gates. 74 active, 17 future.
 
 ## Acceptance evidence
 
@@ -568,3 +568,4 @@ W03 | 2026-12-20 | partial | d1ebbb1715a94e3be06d9bc6ff6b39683e266f8c | windows 
 W03 | 2026-12-20 | partial | d1ebbb1715a94e3be06d9bc6ff6b39683e266f8c | desktop | 50695551830 | desktop/installed-controls.ps1 | Job 156432376893 passed capped renewal, later extension, stable UDP mapping past the initial deadline and release on disconnect.
 W03 | 2026-12-21 | partial | 0d335872b5af16563279a254aba9d35c91cbb89a | windows | 50703579731 | windows/service/qualify.ps1 | Job 156457827600 passed active and idle same-key certificate replacement, withdrawal and restored consent. No key rotation or TPM evidence.
 J01 | 2026-12-21 | failure | 2cc0d1ee8417d76eb5b5b239e2d9176fd3d972fd | work-register | 50704808956 | tools/test_work_governance.py | Empty selection correctly rejected. The assertion failed across wrapped PowerShell output.
+J01 | 2026-12-21 | success | 61fcd4dff29ad7b11ce2f9d83350aef0d334c0ac | work-register | 50704950303 | tools/test_work_governance.py | Job 156462222175 passed plan binding, discovery renewal, missing evidence rejection, recovery snapshots and receipt regressions.

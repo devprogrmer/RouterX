@@ -2,15 +2,15 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "J01",
+  "active_task": "J02",
   "delivery_plan": "tasks/START_HERE.md",
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-001 active driver-free release. Preserve mixed parent obligations.",
   "branch": "main",
-  "current": "J01 (P03) plan binding and hosted recovery tests pending. W03 remains partial.",
-  "next_action": "Check hosted plan lifecycle and receipt rejection, verify and export exact J01 receipt on success. W03 key and session controls pending.",
-  "last_test": "J01 2cc0d1e register 50704808956 failed matching wrapped error text after correct empty-selection rejection. Retry using the first diagnostic sentence.",
+  "current": "J01 verified on 61fcd4d. W03 partial. Next J02 review of enforcement limits.",
+  "next_action": "Review main protection without settings changes. Exercise required, missing and failed checks using disposable fixtures.",
+  "last_test": "J01 61fcd4d work-register 50704950303 job 156462222175 passed plan lifecycle, recovery, receipt rejection and live reconciliation. Verify and receipt export passed. W03 partial. SEC-2 open.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
@@ -19,9 +19,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-21",
-  "engineering_remaining": 92,
+  "engineering_remaining": 91,
   "external_remaining": 8,
-  "active_engineering": 75,
+  "active_engineering": 74,
   "future_engineering": 17,
   "register_version": 2
 }
