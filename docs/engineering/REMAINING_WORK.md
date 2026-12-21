@@ -1,5 +1,9 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-21 · [Desktop 7dc38b1](https://github.com/devprogrmer/RouterX/actions/runs/50818448550/job/156834445946) passed. Uninstall deleted the exact startup command and preserved a different command after reinstall. Routes, DNS and adapters matched the baseline. W04 and W05 remain partial. 89 engineering tasks and 8 external gates. 72 active, 17 future.
+
+2026-12-21 · W04 and W05 partial. [Desktop 6e3ca95](https://github.com/devprogrmer/RouterX/actions/runs/50804687299/job/156787327377) cleared stale reports on cold SCM start, rotated consent for the same running game and kept desktop startup off while the service remained automatic. Windows reboot and interactive sign-in remain open. 89 engineering tasks and 8 external gates. 72 active, 17 future.
+
 2026-12-21 · W03 engineering verified at a26bb6e. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50794245592/job/156751927039) rejected stale approval and disconnect across key replacement. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50794245363/job/156751927265) booked, renewed and released the seat. W04 partial. Synthetic suspend released the UDP listener and resume required fresh consent. 89 engineering tasks and 8 external gates. 72 active, 17 future.
 
 2026-12-21 · W03 partial at fd3ed21. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50787688301/job/156729816627) rejected the old grant after software CNG key replacement. The same game echoed UDP under a reissued grant after fresh consent and disconnected. 90 engineering tasks remain (73 active, 17 future) and 8 external gates. Next check delayed approval and disconnect from before key replacement against the reissued route. Physical TPM, interactive logon and SEC-2 remain open.
@@ -44,7 +48,7 @@ References below identify related ledger entries and runners for existing work. 
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
-| [Windows](#w) | 9 · M2 | 4 | 1 | 0 | 5 |
+| [Windows](#w) | 9 · M2 | 5 | 0 | 0 | 5 |
 | [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
@@ -56,7 +60,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **50** | **6** | **8** | **64** |
+| **Total** | | **51** | **5** | **8** | **64** |
 
 **Engineering requires 56 packages. Production requires those 56 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
@@ -180,7 +184,7 @@ Directive §§7, 15–16 · 9 · M2 · M2-01…25, M2-UI · W D J
 | W02 | P | Complete transparent TCP and UDP for both families with concurrent users, process exits, timeouts and transactional teardown. Prove positive and negative isolation without injection or signing bypass. |
 | W03 | V | Deliver device trust bootstrap, protected key storage and in-app booking, entitlement, assignment renewal and revocation. Verify authenticated IPC under rotation and session changes. |
 | W04 | P | Complete interface, DNS, sleep, resume and crash restoration. Verify no stale filters, routes, workers or state after shutdown, reboot, repair and uninstall. |
-| W05 | N | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
+| W05 | P | Add tray controls and user startup preferences independent of service autostart. Verify consent survives only as intended across sessions. |
 | W06 | P | Build signed installer, driver and application update workflows with downgrade protection, rollback and repair. Reconcile ROADMAP MSI acceptance with NSIS, test actual predecessor upgrades and document Wintun and WireGuardNT suitability. |
 
 <a id="d"></a>
@@ -589,3 +593,6 @@ J02 | 2026-12-21 | success | a8d579a7dc6bf4e425bd61ff18f5ee6f0b5eea2c | work-reg
 W03 | 2026-12-21 | success | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | desktop | 50794245363 | desktop/installed-controls.ps1 | Installed booking renewed one seat through expiry without losing UDP mapping and released it on disconnect.
 W03 | 2026-12-21 | success | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | windows | 50794245592 | windows/service/qualify.ps1 | Software CNG enrollment, replacement, stale IPC rejection, revocation, late renewal and synthetic session isolation passed. Physical logon and TPM remain E02.
 W04 | 2026-12-21 | partial | a26bb6e7702bf625e51bd6cf6d66791ee6e4b3f4 | windows | 50794245592 | windows/service/qualify.ps1 | Synthetic sleep reclaimed the UDP port. Same game resumed only after fresh consent and echoed five packets. Network restoration remains open.
+W04 | 2026-12-21 | partial | 6e3ca953fa80f59705b289161f67695b6e34aeca | desktop | 50804687299 | desktop/installed-controls.ps1 | Cold start cleared stale state and changed the target hash with the same game running. Reboot pending.
+W05 | 2026-12-21 | partial | 6e3ca953fa80f59705b289161f67695b6e34aeca | desktop | 50804687299 | desktop/qualify.ps1 | Default startup remained absent after desktop exit and the automatic service stayed running. Interactive tray and session evidence pending.
+W05 | 2026-12-21 | partial | 7dc38b12402fe6209d365ef9be0e556967ccd4bc | desktop | 50818448550 | desktop/qualify.ps1 | Two installed cycles removed only the owned startup value. The runner seeded registry fixtures without clicking the tray.
