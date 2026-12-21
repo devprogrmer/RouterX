@@ -76,7 +76,8 @@ Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
-& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall -Identity $identity
+$msiHashes=@{}
+& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes
 . "$PSScriptRoot/qualify-update.ps1"
 $updateSigner=[Security.Cryptography.RSA]::Create(3072)
 $recoverySigner=[Security.Cryptography.RSA]::Create(3072)
@@ -327,7 +328,7 @@ Assert-GameFilters $false
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service survived second uninstall'}
 Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
 # Last installed test. Revocation is irreversible for this disposable profile.
-& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Candidate $new -Network $networkBeforeInstall -Identity $identity -Revocation
+& "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes -Revocation
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}

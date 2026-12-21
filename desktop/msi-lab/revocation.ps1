@@ -26,9 +26,9 @@ function Wait-GameRoute($Process,[string]$Expected) {
     throw "Expected detected game with route $Expected"
 }
 
-function Assert-RevokedInstall([string]$Stage) {
+function Assert-RevokedInstall([string]$Stage,$Code=$next,$Version='0.0.2') {
     Wait-GameRoute $game 'inactive'
-    Assert-MigrationState $Stage $next '0.0.2' $Candidate -Revoked
+    Assert-MigrationState $Stage $Code $Version $Candidate -Revoked
     Assert-EnrollmentDenied
     foreach ($name in $proofs.Keys) {
         if ((Get-FileHash -LiteralPath "$root\$name").Hash -cne $proofs[$name]) {
@@ -84,11 +84,17 @@ try {
     Assert-RevokedInstall 'MSI rollback'
     Restart-Service RouterXService -ErrorAction Stop
     Assert-RevokedInstall 'post-rollback restart'
+    Invoke-LabMsi revoked-upgrade successor /i
+    Assert-RevokedInstall 'MSI upgrade' $successor '0.0.3'
+    Invoke-LabMsi revoked-uninstall successor /x
+    Assert-MigrationState 'revoked before reinstall' $null $null $null -Revoked
+    Invoke-LabMsi revoked-reinstall successor /i
+    Assert-RevokedInstall 'MSI reinstall' $successor '0.0.3'
 } finally {
     if (!$game.HasExited) {$game.Kill()}
     if (!$game.WaitForExit(5000)) {throw 'Revocation fixture did not exit'}
     $game.Dispose()
 }
-Invoke-LabMsi revoked-remove candidate /x
+Invoke-LabMsi revoked-remove successor /x
 Assert-MigrationState 'revoked MSI removal' $null $null $null -Revoked
 Write-Host 'WIN5 local revocation marker retained through MSI removal'

@@ -1,6 +1,6 @@
 # Disposable WIN5 migration using the exact two NSIS payloads. Never publish the MSIs.
 param([string]$Prior,[hashtable]$Baseline,[hashtable]$Candidate,[hashtable]$Network,
-      [Parameter(Mandatory)][hashtable]$Identity,[switch]$Revocation)
+      [Parameter(Mandatory)][hashtable]$Identity,[Parameter(Mandatory)][hashtable]$PackageHashes,[switch]$Revocation)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     !$IsWindows -or ![Environment]::Is64BitProcess) {throw 'Hosted Windows x64 only'}
@@ -25,12 +25,28 @@ function New-LabPackage($Name,$Version,$Code,$Release,$Source=$Name) {
     if ($LASTEXITCODE) {throw "WiX compilation failed for $Name"}
     & "$bin\light.exe" -nologo -out "$lab\$Name.msi" "$lab\$Name.wixobj"
     if ($LASTEXITCODE) {throw "WiX link failed for $Name"}
+    $PackageHashes.Add($Name,(Get-FileHash -LiteralPath "$lab\$Name.msi" -Algorithm SHA256).Hash)
+}
+
+function Open-LabPackage($Path,$Digest) {
+    if ([IO.File]::GetAttributes($Path) -band [IO.FileAttributes]::ReparsePoint) {throw 'Redirected MSI'}
+    $handle=[IO.File]::Open($Path,'Open','Read','Read')
+    try {
+        if ((Get-FileHash -InputStream $handle -Algorithm SHA256).Hash -cne $Digest) {throw 'Changed MSI package'}
+        return $handle
+    } catch {
+        $handle.Dispose()
+        throw
+    }
 }
 
 function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
     $log="$lab\$Stage.log"
     $arguments="$Action ""$lab\$Name.msi"" /qn /norestart /l*v ""$log"" $Options"
-    $process=Start-Process "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+    $handle=Open-LabPackage "$lab\$Name.msi" $PackageHashes[$Name]
+    try {
+        $process=Start-Process "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+    } finally {$handle.Dispose()}
     if ($process.ExitCode -and (Test-Path -LiteralPath $log)) {
         # Print only action names and numeric diagnostics, never raw MSI properties.
         foreach ($line in Get-Content -LiteralPath $log) {
@@ -131,6 +147,17 @@ if ($Revocation) {
 
 New-LabPackage old '0.0.1' $previous $Baseline
 New-LabPackage candidate '0.0.2' $next $Candidate
+# The modified copy must fail before it can reach Windows Installer.
+$changed="$lab\changed.msi"
+[IO.File]::Copy("$lab\candidate.msi",$changed,$false)
+[IO.File]::AppendAllText($changed,'changed')
+try {
+    (Open-LabPackage $changed $PackageHashes.candidate).Dispose()
+    throw 'Modified package accepted'
+} catch {
+    if ($_.Exception.Message -cne 'Changed MSI package') {throw}
+}
+Write-Host 'WIN5 modified MSI refused before execution'
 Assert-MigrationState 'NSIS source' $null $null $Baseline
 Invoke-LabMsi overlap old /i 'WIN5 NSIS registration present'
 Assert-MigrationState 'NSIS retained' $null $null $Baseline

@@ -23,6 +23,18 @@ The Store experiment checks what the SDK can package. It does not migrate the se
 
 ### Hosted MSI migration
 
+Run the following batches in order in one Desktop job. They share the original enrollment, extracted images and package digests. Only the last batch revokes the device.
+
+| Batch | Required observations | Entry point |
+|---|---|---|
+| Package and migration | Compare both NSIS payloads, refuse changed MSI bytes before execution and hold the verified file open during setup. Reject overlap. Recover from process loss between formats, then migrate. | [MSI qualification](../desktop/qualify-msi.ps1) |
+| Maintenance and recovery | Roll back a failed upgrade, upgrade successfully, reject downgrade, repair a missing image and verify the service restart policy. Check identity, route consent and network state before returning to NSIS. | [Service recovery](../desktop/msi-lab/service-recovery.ps1) and [identity](../desktop/msi-lab/device-continuity.ps1) |
+| Revoked device | Verify the initial offer, revoke once and require continued denial through repair, failed upgrade, restart, successful upgrade and reinstall. Retain the marker on final removal. | [Revocation](../desktop/msi-lab/revocation.ps1) |
+
+The package digests only detect changes since the hosted build. Publisher trust remains a separate requirement. The operator NSIS suite covers signed record verification, role and key rotation, version floors, publisher checks for each artifact, interrupted updates and predecessor restoration. The MSI lab does not replace that release channel.
+
+Under [P02](../tasks/acceptance-map.md), W06 remains open. J03 covers the driver-free package. The custom driver workflow belongs to a future profile. E01 requires protected signing identities and actual signed candidate verification. E02 requires authorized physical sessions. No Store approval or production signing is inferred from the lab. The [adapter decision](#adapter-decision) applies to this release.
+
 The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable Windows runner. It builds two x64 packages from the extracted NSIS images with synthetic versions 0.0.1 and 0.0.2 and lab-only product codes. The packages share an upgrade code. Windows Installer owns the service and both images. No MSI is uploaded.
 
 The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, power loss across formats and migration of real profiles require separate qualification.
