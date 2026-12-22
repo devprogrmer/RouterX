@@ -14,7 +14,7 @@ Each row names the existing owner or nearest dependency for new work. Follow ROA
 | P04 | New governance under V06 | .github/workflows and tools. Exercise required, missing and failed checks on fixtures. Document enforcement gaps without changing settings. |
 | WIN1 | Extension W01 W02 G01 | windows/service. Prove configured title echo, refuse other users, builds and shared destinations, withdraw on consent loss. |
 | WIN2 | Extension W02 W04 W06 | docs/engineering/DECISIONS.md. Compare both signed adapter candidates against configured isolation and dual-stack rollback. Hold ambiguous titles. |
-| WIN3 | New profile under W06 Z01 | desktop and windows. Inspect clean, upgrade and repair output for forbidden driver artifacts, registration and loading. Restore predecessor on failure. |
+| WIN3 | Standard only under W06 Z01 | desktop and windows. Inspect clean, upgrade and repair output for forbidden driver artifacts, registration and loading. Restore predecessor on failure. |
 | WIN4 | Existing W03 W04 W05 | windows/service and desktop. Exercise enrollment, renewal, tray and recovery. Reject stale state and restore routes. |
 | WIN5 | Extension W06 E01 E02 | desktop. Check publisher and update trust, Store compatibility and downgrade rejection. Hold unsupported channels. |
 | AND1 AND2 AND3 | Existing D01–02, D03–04, D05 respectively | android. Verify approved app isolation, lifecycle rollback and signature continuity. E01 E03 remain independent. |
@@ -26,7 +26,7 @@ Each row names the existing owner or nearest dependency for new work. Follow ROA
 | WEB5 WEB6 | Extension H05 and H01–04 respectively | web and control. Verify discoverability and operator access, deny private indexing and role escape. Revoke excess access. |
 | QA1 QA2 QA3 QA4 | Existing L01–05/O01–03, X01–05, V01–06, Z01–03 respectively | deploy, monitoring, lab, tests and tools. Rehearse restore, reject failing scans and missing evidence, reproduce measurements and roll back the exact candidate. E04–08 stay separate. |
 
-For M2 retain configured operation, isolation, interface recovery and all W03–05 controls. Split only custom driver integration (W01), driver-dependent transparent interception (W02), driver packaging/update (W06), its signing (E01) and hardware qualification (E02) into future obligations. Keep source and tests. No certificate purchase. Keep app, updater, third-party adapter and Android trust checks active. M7 must verify the driver-free inventory in Z01, document supported titles, limitations and rollback in Z02 and require matching green hosted evidence in Z03. A future driver needs a new owner decision. No exemption for physical tests.
+[PLAN-DRIVER](windows-driver-001.md) supersedes the original P02 split. W01 integration, W02 transparent TCP/UDP and W06 driver packaging and updates are active 0.0.1 requirements under WIN1, WIN2 and WIN5. E01 and E02 cover both profiles independently. Preserve W03–W05 and Android gates. Z01 records separate inventories, Z02 documents limitations and rollback, Z03 verifies each candidate. No changes to historical IDs or counts.
 
 ## PLAN-T04 and PLAN-AUTO · 0.0.1
 
@@ -62,7 +62,7 @@ These deferred planning references inherit the [queue controls](todo.md) and pri
 | 0.3.0 | MODE1 MODE2 extensions | U02 U03 M01 D04 E03 desktop and android |
 | 0.4.0 | AI1 extension, AI2 new | I01–04 B05 control and web |
 | 0.5.0 | TEAM1 TEAM2 TEAM3 new | G01 B02 B04 H01 control and web |
-| 1.0.0 | STABLE1 extension | W01 W02 W06 Z03 E01 E02 E08 docs/engineering |
+| 1.0.0 | STABLE1 extension | Ongoing compatibility and incident response under Z03 E07 E08 |
 | 2.0.0 | PORT1 PORT2 PORT3 new | G01 X02 H01 api, deploy and control |
 
 ## Migration boundary

@@ -8,7 +8,7 @@ HEADER = """## Versioned acceptance · P02
 
 The original table is a subtotal. Count each additional ID once. D means deferred and open. N means open. V requires all named hosted suites at one revision and a receipt per success. Owners identify dependencies, never inherited success. See the [map](../../tasks/acceptance-map.md), [queue](../../tasks/todo.md) and [pair and Auto controls](../../tasks/tunnel-preflight.md).
 
-W01, W02 and W06 retain configured isolation, teardown and package trust. E01 and E02 retain app signing and physical checks. Only custom driver integration, transparent interception dependent on that driver, driver packaging, signing and hardware checks are future clauses of these five mixed rows. They cannot close in this profile.
+PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driver packaging in 0.0.1. E01 signing and E02 physical qualification remain mandatory. J03 covers Standard only. Keep all five rows open pending the evidence transition in [the driver plan](../../tasks/windows-driver-001.md).
 
 | Child | State | Version | Requirement | Owner | Suites |
 |---|---|---|---|---|---|"""

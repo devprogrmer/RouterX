@@ -1,8 +1,8 @@
 # RouterX master scope — clean-slate baseline
 
-## 0.0.1 owner amendment · 2026-12-21
+## 0.0.1 owner amendment · 2026-12-22
 
-Follow the [delivery plan](tasks/plan.md), [execution checklist](tasks/todo.md) and [agent handoff](tasks/START_HERE.md). No commercial code-signing certificate purchase and no RouterX kernel driver distribution in 0.0.1. Preserve existing driver work for future review. Keep gaming-only isolation and trusted release gates. Alternative adapters and distribution channels require evidence. Reconcile historical driver criteria through P02 before claiming qualification.
+[PLAN-DRIVER](tasks/windows-driver-001.md) supersedes the previous driver deferral. Complete the custom WFP driver, service integration, packaging and signing preparation for 0.0.1 alongside the driver-free Standard profile. Defer only certificate procurement until pre-release with explicit owner approval. Native is the preferred public candidate subject to official signing, physical validation and all release gates. Follow the [plan](tasks/plan.md), [queue](tasks/todo.md) and [handoff](tasks/START_HERE.md).
 
 This baseline captures the agreed architecture and constraints. The owner's full previously approved detailed prompt remains authoritative; incorporate it on first session without silently dropping requirements. See docs/REQUIREMENTS.md, ROADMAP.md and docs/ARCHITECTURE.md for governing requirements and execution order.
 

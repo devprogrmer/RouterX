@@ -2,7 +2,7 @@
 
 0.0.1 · [Automatic transport selection](tasks/tunnel-preflight.md) joins client T04, server-pair qualification, M6D and M6W. Account for FAB1/FAB2 through P02 before claiming delivery.
 
-Start with [agent handoff](tasks/START_HERE.md), [release decisions](tasks/plan.md) and [ordered checklist](tasks/todo.md). The 0.0.1 owner amendment in MASTER_PLAN governs M2/M7. Keep original IDs and phase prerequisites. Resolve P02 before interpreting driver-dependent criteria for this profile.
+Start with [agent handoff](tasks/START_HERE.md) and [PLAN-DRIVER](tasks/windows-driver-001.md). M2 includes full W01/W02/W06 custom driver engineering for 0.0.1. Prepare signing now, defer procurement to the pre-release decision. Keep Standard and Native evidence separate through M7.
 
 Use the section numbers in [the product requirements](docs/REQUIREMENTS.md). The engineering directive overrides the old local CI suggestion. M numbers remain stable identifiers, ordered below by owner phase. Every row is pending until linked to a SHA, runner, result and relevant field evidence in the ledger. Subtasks inherit the release gates.
 

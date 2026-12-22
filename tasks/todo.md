@@ -23,9 +23,11 @@ Targets windows/service, desktop/src and control/internal/platform. Hosted Windo
 
 - [ ] WIN1 · Produce the configured-mode support matrix in [plan](plan.md). Prove an authorized game can connect, another user, process, stale build or shared destination cannot borrow access, and consent withdrawal stops forwarding.
 - [ ] WIN2 · Compare configured-only, signed Wintun and WireGuardNT. Document license, trust chain, supported OS, adapter ownership, interface changes, route/DNS effects and rollback. For each eligible candidate prove dual-stack TCP/UDP isolation with simultaneous unrelated flows and shared IPs. Reject any ambiguous path. Record an ADR before integration.
-- [x] WIN3 · Build the chosen release profile without the custom driver. Inspect clean, upgrade and repair manifests, services and loaded modules. Assert no RouterX driver install or registration. Preserve signed-driver checks for future profile. Never load a driver outside approved testing.
+- [x] WIN3 · Standard only. Preserve the verified J03 driver-free inventory and installation controls. No Native acceptance inherited.
 - [x] WIN4 · W03–05. Complete protected enrollment, grant expiry, reconnect, tray and startup preferences. Simulate sleep, interface loss, crash, reboot and uninstall. Compare routes, DNS, filters, processes and adapters before and after. Require E02 for physical sessions and anti-cheat.
 - [ ] WIN5 · W06/E01. Exercise Store eligibility and service packaging decision, installer migration, tamper rejection, interrupted upgrade, predecessor restoration and update key rotation. Verify app and installer trust separately. Hold Windows distribution if no eligible path passes.
+
+**Mandatory 0.0.1 Native work under WIN1, WIN2 and WIN5.** Follow the [driver checklist](windows-driver-001.md) for W01, W02 and W06. Complete integration, transparent routing, installer and signing preparation before pre-release procurement. Keep blocked live tests visible.
 
 ## Android · M4, G01, shared transport
 
@@ -95,7 +97,7 @@ For each item retain the baseline feature, re-discover skills and qualify deltas
 - [ ] TEAM1 · 0.5.0. Squad invite, expiry, revocation, optional readiness sharing, common region and independent routes. Test a member leaving, consent withdrawal, incompatible games and mixed carrier groups.
 - [ ] TEAM2 · Hourly, family and team seats, gifts, loyalty and esports reports. Test ownership, concurrent redemption, expiry, disputes, refunds and privacy boundaries.
 - [ ] TEAM3 · Gaming cafés, resellers and streamer partnerships. Test tenant isolation, attribution abuse, device turnover, settlement reconciliation and revocation without contacting real partners.
-- [ ] STABLE1 · 1.0.0. Review measured reliability, costs, unresolved compatibility, signing and custom-driver value. Require new owner decision and qualification before changing trust profile. Rehearse incident response and rollback.
+- [ ] STABLE1 · 1.0.0. Review measured reliability, costs, driver compatibility, incident response and rollback. Require new approval for changes to trust policy.
 - [ ] PORT1 · 2.0.0. Qualify OpenWrt first, then PS5 and Xbox through supported router configurations. Prove unrelated devices and non-game traffic stay outside. Reject platforms lacking reliable isolation.
 - [ ] PORT2 · Evaluate iOS, macOS, Linux and Steam Deck separately. For each require platform permissions, distribution, recovery, resource and real-title evidence before advertising support.
 - [ ] PORT3 · Enterprise and gaming café administration, partner API and SDK. Test scoped credentials, tenant quotas, version compatibility, revocation, audit and sample integration.

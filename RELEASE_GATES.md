@@ -1,6 +1,6 @@
 # Release gates
 
-For 0.0.1 apply the [release profile](tasks/plan.md). Do not buy a commercial signing certificate or ship a RouterX driver. Check the package inventory, service, game isolation and actual publisher/update trust. An adapter signature does not sign the app. Hold any unsupported channel. Reconcile W01/W02/W06 and E01/E02 explicitly before promotion. Preserve independent Android signing, hardware, ISP and owner gates.
+For 0.0.1 require [PLAN-DRIVER](tasks/windows-driver-001.md) engineering. Keep J03 for Standard only. Native requires E01 official signing and package trust, E02 physical Windows and game isolation, rollback and independent review. Hold unqualified builds. No certificate purchase before explicit owner approval at pre-release. No automatic fallback release or promotion. E08 applies to each candidate.
 
 - Reproducible Windows, Android, relay and control-plane builds; versioned artifacts, SBOM/license checks and dependency/secret scans.
 - Relevant unit, integration, contract, fuzz, E2E and network impairment tests pass; no known blocking defects; record commit and actual outputs.

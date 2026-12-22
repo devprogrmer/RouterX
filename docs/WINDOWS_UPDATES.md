@@ -33,7 +33,7 @@ Run the following batches in order in one Desktop job. They share the original e
 
 The package digests only detect changes since the hosted build. Publisher trust remains a separate requirement. The operator NSIS suite covers signed record verification, role and key rotation, version floors, publisher checks for each artifact, interrupted updates and predecessor restoration. The MSI lab does not replace that release channel.
 
-Under [P02](../tasks/acceptance-map.md), W06 remains open. J03 covers the driver-free package. The custom driver workflow belongs to a future profile. E01 requires protected signing identities and actual signed candidate verification. E02 requires authorized physical sessions. No Store approval or production signing is inferred from the lab. The [adapter decision](#adapter-decision) applies to this release.
+Under [PLAN-DRIVER](../tasks/windows-driver-001.md), W06 includes Native packaging and update recovery in 0.0.1. J03 and the NSIS lab below cover Standard only. E01 requires actual signed candidate verification and E02 requires authorized physical sessions. Store approval and production signing remain open.
 
 The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable Windows runner. It builds two x64 packages from the extracted NSIS images with synthetic versions 0.0.1 and 0.0.2 and lab-only product codes. The packages share an upgrade code. Windows Installer owns the service and both images. No MSI is uploaded.
 
@@ -67,7 +67,7 @@ The test covers process loss on a disposable runner. It assumes the original tes
 
 ### Adapter decision
 
-Keep the configured endpoint in 0.0.1. [Wintun](https://www.wintun.net/) provides a layer-three interface for user-mode packet handling. [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) supplies a kernel WireGuard implementation and its own peer and interface lifecycle. Neither identifies the process that owns traffic to a shared destination. Neither is a replacement for the installed user-mode WFP admission checks.
+Keep the configured endpoint for Standard in 0.0.1. [Wintun](https://www.wintun.net/) provides a layer-three interface for user-mode packet handling. [WireGuardNT](https://git.zx2c4.com/wireguard-nt/about/) supplies a kernel WireGuard implementation and its own peer and interface lifecycle. Neither identifies the process that owns traffic to a shared destination. Neither is a replacement for the installed user-mode WFP admission checks.
 
 For any later proposal use the official signed binary distribution, inspect the license shipped with the exact archive, verify publisher, architecture and Windows build compatibility, and obtain approval before adding a driver. Both projects distinguish prebuilt redistribution terms from source licensing. The service would have to track adapter ownership, competing installations, routes, DNS, MTU and teardown across interface changes. Require signed lifecycle tests and evidence that unrelated applications remain direct. No live adapter trial or license clearance is claimed.
 
