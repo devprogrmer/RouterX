@@ -228,6 +228,7 @@ int main(int argc,char** argv){
     verifyLogon(user);
     for(int family : {AF_INET,AF_INET6}) {
         UINT32 previousId=0;
+        GUID previousGeneration{};
         for(int protocol : {IPPROTO_TCP,IPPROTO_UDP}){
             assert(!FwpmTransactionBegin0(engine,0));
             FWPM_SUBLAYER0 sub{};
@@ -261,34 +262,42 @@ int main(int argc,char** argv){
             assert(IsEqualGUID(scoped->action.calloutKey,RxKeys[family==AF_INET6?1:0]));
             FwpmFreeMemory0(reinterpret_cast<void**>(&scoped));
             const bool v6=family==AF_INET6;
-            assert(!registeredCallout(engine,v6,calloutId));
+            const GUID generation=sub.subLayerKey;
+            assert(!registeredCallout(engine,v6,calloutId,generation));
             FWPM_CALLOUT0* staged=nullptr;
             assert(!FwpmCalloutGetByKey0(engine,&RxKeys[v6?1:0],&staged));
             assert(staged->calloutId==calloutId);
             // Only simulate registration on a local copy. Never register a driver.
-            FWPM_CALLOUT0 observed{};
-            observed.calloutId=staged->calloutId;
-            observed.calloutKey=staged->calloutKey;
-            observed.applicableLayer=staged->applicableLayer;
-            observed.flags=staged->flags;
-            FwpmFreeMemory0(reinterpret_cast<void**>(&staged));
+            auto observed=*staged; // keep the BFE blob alive through all comparisons
             observed.flags|=FWPM_CALLOUT_FLAG_REGISTERED;
-            assert(matchesCallout(observed,v6,calloutId));
+            assert(matchesCallout(observed,v6,calloutId,generation));
             // The first transaction was aborted and its object disappeared.
             // Recreating that key must not satisfy the previous session's pin.
             if (protocol==IPPROTO_UDP) {
-                assert(previousId!=calloutId);
-                assert(!matchesCallout(observed,v6,previousId));
+                assert(!IsEqualGUID(previousGeneration,generation));
+                assert(!matchesCallout(observed,v6,previousId,previousGeneration));
+                // Force the reused-ID case even if this BFE assigned a new one.
+                observed.calloutId=previousId;
+                assert(!matchesCallout(observed,v6,previousId,previousGeneration));
+                observed.calloutId=calloutId;
             }
             previousId=calloutId;
+            previousGeneration=generation;
+            observed.providerData.size--;
+            assert(!matchesCallout(observed,v6,calloutId,generation));
+            observed.providerData.size=sizeof(GUID);
+            observed.providerData.data=nullptr;
+            assert(!matchesCallout(observed,v6,calloutId,generation));
+            observed.providerData=staged->providerData;
             observed.calloutId^=1;
-            assert(!matchesCallout(observed,v6,calloutId));
+            assert(!matchesCallout(observed,v6,calloutId,generation));
             observed.calloutId=calloutId;
             observed.calloutKey=RxKeys[v6?0:1];
-            assert(!matchesCallout(observed,v6,calloutId));
+            assert(!matchesCallout(observed,v6,calloutId,generation));
             observed.calloutKey=RxKeys[v6?1:0];
             observed.applicableLayer=v6?FWPM_LAYER_ALE_CONNECT_REDIRECT_V4:FWPM_LAYER_ALE_CONNECT_REDIRECT_V6;
-            assert(!matchesCallout(observed,v6,calloutId));
+            assert(!matchesCallout(observed,v6,calloutId,generation));
+            FwpmFreeMemory0(reinterpret_cast<void**>(&staged));
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
@@ -321,6 +330,7 @@ int main(int argc,char** argv){
         assert(stageBatch(engine,sub.subLayerKey,image,&user,targets,4,ids)==!reject);
         assert(ids.filters[0] && ids.filters[1] && ids.filters[2] && (!!ids.filters[3])==!reject);
         assert(ids.callouts[0]!=ids.callouts[1]);
+        assert(IsEqualGUID(ids.generation,sub.subLayerKey));
         const auto stagedIds=ids;
         const WCHAR marker[]=L"fixture-device.revoked";
         assert(admissionCurrent(marker,UINT64_MAX));
@@ -337,6 +347,8 @@ int main(int argc,char** argv){
         if (revoked!=INVALID_HANDLE_VALUE) CloseHandle(revoked);
         for (auto id:ids.filters) assert(!id);
         for (auto id:ids.callouts) assert(!id);
+        const GUID empty{};
+        assert(IsEqualGUID(ids.generation,empty));
         for (auto id:stagedIds.filters) if (id) {
             FWPM_FILTER0* removed=nullptr;
             assert(FwpmFilterGetById0(engine,id,&removed)==(DWORD)FWP_E_FILTER_NOT_FOUND);

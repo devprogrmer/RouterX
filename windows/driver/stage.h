@@ -59,6 +59,11 @@ static DWORD RxStageRedirect(HANDLE engine, const GUID& sublayer,
     callout.displayData.name=name;
     callout.applicableLayer=v6 ? FWPM_LAYER_ALE_CONNECT_REDIRECT_V6 : FWPM_LAYER_ALE_CONNECT_REDIRECT_V4;
     if (createCallout) {
+        // BFE may recycle the numeric ID after deletion. Copy this dynamic
+        // batch's unique sublayer key into each callout as a generation tag.
+        GUID generation=sublayer;
+        callout.providerData.size=sizeof(generation);
+        callout.providerData.data=reinterpret_cast<BYTE*>(&generation);
         DWORD status=FwpmCalloutAdd0(engine,&callout,nullptr,calloutId);
         if (status) return status;
     }

@@ -81,8 +81,9 @@ const _: () = assert!(size_of::<Target>() == 28);
 struct RedirectIds {
     filters: [u64; 4],
     callouts: [u32; 2],
+    generation: [u8; 16],
 }
-const _: () = assert!(size_of::<RedirectIds>() == 40);
+const _: () = assert!(size_of::<RedirectIds>() == 56 && std::mem::offset_of!(RedirectIds, generation) == 40);
 
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
@@ -90,7 +91,7 @@ unsafe extern "C" {
                    targets: *const Target, count: u32, ids: *mut RedirectIds,
                    marker: *const u16, expires: u64) -> bool;
     fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target,
-                        callout: u32, marker: *const u16) -> bool;
+                        ids: *const RedirectIds, marker: *const u16) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
 }
 
@@ -215,11 +216,10 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
         .ok_or("missing redirect listener")?;
     let target = &batch.targets[index];
     let filter = batch.ids.filters[index];
-    let callout = batch.ids.callouts[usize::from(target.version == 6)];
     // SAFETY: the worker owns the handles, target and NUL-terminated marker path.
     let live = || unsafe {
         rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),
-                         batch.image.as_raw_handle(),target,callout,batch.marker.as_ptr())
+                         batch.image.as_raw_handle(),target,&batch.ids,batch.marker.as_ptr())
     };
     group.ready.wait().await;
     if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }

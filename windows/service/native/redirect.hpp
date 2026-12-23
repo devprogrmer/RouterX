@@ -37,20 +37,23 @@ static bool destination(const RedirectTarget& t, SOCKADDR_STORAGE& storage) {
 struct RedirectIds {
     UINT64 filters[4];
     UINT32 callouts[2]; // BFE IDs, indexed by family, shared by TCP and UDP
+    GUID generation;
 };
-static_assert(sizeof(RedirectIds)==40);
+static_assert(sizeof(RedirectIds)==56 && offsetof(RedirectIds,generation)==40);
 
-static bool matchesCallout(const FWPM_CALLOUT0& object,bool v6,UINT32 expected) {
+static bool matchesCallout(const FWPM_CALLOUT0& object,bool v6,UINT32 expected,const GUID& generation) {
     const auto& layer=v6?FWPM_LAYER_ALE_CONNECT_REDIRECT_V6:FWPM_LAYER_ALE_CONNECT_REDIRECT_V4;
-    return object.calloutId==expected && IsEqualGUID(object.calloutKey,RxKeys[v6?1:0]) &&
+    return object.calloutId==expected && object.providerData.size==sizeof(generation) &&
+           object.providerData.data && !memcmp(object.providerData.data,&generation,sizeof(generation)) &&
+           IsEqualGUID(object.calloutKey,RxKeys[v6?1:0]) &&
            IsEqualGUID(object.applicableLayer,layer) &&
            (object.flags & FWPM_CALLOUT_FLAG_REGISTERED)!=0;
 }
 
-static bool registeredCallout(HANDLE engine,bool v6,UINT32 expected) {
+static bool registeredCallout(HANDLE engine,bool v6,UINT32 expected,const GUID& generation) {
     FWPM_CALLOUT0* object=nullptr;
     if (FwpmCalloutGetByKey0(engine,&RxKeys[v6?1:0],&object)) return false;
-    bool ok=matchesCallout(*object,v6,expected);
+    bool ok=matchesCallout(*object,v6,expected,generation);
     FwpmFreeMemory0(reinterpret_cast<void**>(&object));
     return ok;
 }
@@ -62,9 +65,10 @@ static bool markerClear(const WCHAR* marker) {
 }
 
 extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const RedirectTarget* t,
-                                 UINT32 expected,const WCHAR* marker) {
+                                 const RedirectIds* ids,const WCHAR* marker) {
     return markerClear(marker) && GetProcessId(process)==t->game && WaitForSingleObject(process,0)==WAIT_TIMEOUT &&
-           currentDriver(file) && registeredCallout(engine,t->version==6,expected);
+           currentDriver(file) && registeredCallout(engine,t->version==6,
+               ids->callouts[t->version==6?1:0],ids->generation);
 }
 
 // A local UDP source port can outlive its owner in a proxy's reply queue.
@@ -82,6 +86,7 @@ static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE
                        const RedirectTarget* targets,DWORD count,RedirectIds& ids) {
     bool created[2]{};
     if (!count || count>4) return false;
+    ids.generation=sub;
     for (DWORD i=0;i<count;++i) {
         const auto& t=targets[i];
         SOCKADDR_STORAGE origin{};
@@ -137,7 +142,7 @@ extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR
         bool ok=!FwpmSubLayerAdd0(engine,&sub,nullptr) &&
                 stageBatch(engine,sub.subLayerKey,app,&user,t,count,*ids);
         for (DWORD i=0;ok && i<count;++i)
-            ok=rx_redirect_live(engine,process,file,&t[i],ids->callouts[t[i].version==6?1:0],marker);
+            ok=rx_redirect_live(engine,process,file,&t[i],ids,marker);
         committed=finishBatch(engine,ok,marker,expires,*ids);
     }
     if (user.data) LocalFree(user.data);
