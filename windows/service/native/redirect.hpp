@@ -34,19 +34,37 @@ static bool destination(const RedirectTarget& t, SOCKADDR_STORAGE& storage) {
     return true;
 }
 
-static bool registeredCallout(HANDLE engine,bool v6) {
+struct RedirectIds {
+    UINT64 filters[4];
+    UINT32 callouts[2]; // BFE IDs, indexed by family, shared by TCP and UDP
+};
+static_assert(sizeof(RedirectIds)==40);
+
+static bool matchesCallout(const FWPM_CALLOUT0& object,bool v6,UINT32 expected) {
+    const auto& layer=v6?FWPM_LAYER_ALE_CONNECT_REDIRECT_V6:FWPM_LAYER_ALE_CONNECT_REDIRECT_V4;
+    return object.calloutId==expected && IsEqualGUID(object.calloutKey,RxKeys[v6?1:0]) &&
+           IsEqualGUID(object.applicableLayer,layer) &&
+           (object.flags & FWPM_CALLOUT_FLAG_REGISTERED)!=0;
+}
+
+static bool registeredCallout(HANDLE engine,bool v6,UINT32 expected) {
     FWPM_CALLOUT0* object=nullptr;
     if (FwpmCalloutGetByKey0(engine,&RxKeys[v6?1:0],&object)) return false;
-    const auto& layer=v6?FWPM_LAYER_ALE_CONNECT_REDIRECT_V6:FWPM_LAYER_ALE_CONNECT_REDIRECT_V4;
-    bool ok=IsEqualGUID(object->applicableLayer,layer) &&
-            (object->flags & FWPM_CALLOUT_FLAG_REGISTERED)!=0;
+    bool ok=matchesCallout(*object,v6,expected);
     FwpmFreeMemory0(reinterpret_cast<void**>(&object));
     return ok;
 }
 
-extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const RedirectTarget* t) {
-    return GetProcessId(process)==t->game && WaitForSingleObject(process,0)==WAIT_TIMEOUT &&
-           currentDriver(file) && registeredCallout(engine,t->version==6);
+// Distinguish an absent marker from a missing directory or access failure.
+static bool markerClear(const WCHAR* marker) {
+    return marker && *marker && GetFileAttributesW(marker)==INVALID_FILE_ATTRIBUTES &&
+           GetLastError()==ERROR_FILE_NOT_FOUND;
+}
+
+extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const RedirectTarget* t,
+                                 UINT32 expected,const WCHAR* marker) {
+    return markerClear(marker) && GetProcessId(process)==t->game && WaitForSingleObject(process,0)==WAIT_TIMEOUT &&
+           currentDriver(file) && registeredCallout(engine,t->version==6,expected);
 }
 
 // A local UDP source port can outlive its owner in a proxy's reply queue.
@@ -61,7 +79,7 @@ static DWORD protectReplies(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,
 // Only reuse a callout created earlier in this same transaction. An
 // externally owned object with a matching key must still fail the batch.
 static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE_BLOB* user,
-                       const RedirectTarget* targets,DWORD count,UINT64* ids) {
+                       const RedirectTarget* targets,DWORD count,RedirectIds& ids) {
     bool created[2]{};
     if (!count || count>4) return false;
     for (DWORD i=0;i<count;++i) {
@@ -73,16 +91,37 @@ static bool stageBatch(HANDLE engine,const GUID& sub,FWP_BYTE_BLOB* app,FWP_BYTE
         if (t.protocol==IPPROTO_UDP && protectReplies(engine,sub,app,user,t.listener,family!=0))
             return false;
         if (RxStageRedirect(engine,sub,app,user,t.game,GetCurrentProcessId(),t.listener,
-                            origin,t.protocol,&ids[i],!created[family]) || !ids[i]) return false;
+                            origin,t.protocol,&ids.filters[i],!created[family],
+                            &ids.callouts[family]) || !ids.filters[i]) return false;
         created[family]=true;
     }
     return true;
 }
 
+// Only a missing marker in an accessible directory permits admission.
+static bool admissionCurrent(const WCHAR* marker,UINT64 expires) {
+    if (!markerClear(marker)) return false;
+    FILETIME time{};
+    GetSystemTimeAsFileTime(&time);
+    const UINT64 seconds=((UINT64(time.dwHighDateTime)<<32)|time.dwLowDateTime)/10000000ULL;
+    constexpr UINT64 epoch=11644473600ULL;
+    return seconds>=epoch && seconds-epoch<expires;
+}
+
+static bool finishBatch(HANDLE engine,bool ready,const WCHAR* marker,UINT64 expires,RedirectIds& ids) {
+    if (ready && admissionCurrent(marker,expires) && !FwpmTransactionCommit0(engine)) return true;
+    FwpmTransactionAbort0(engine);
+    ids={};
+    return false;
+}
+
 // All listeners are already bound. The primary dynamic gate owns every
 // redirect in the bundle, with one atomic commit for both IP families.
 extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
-                            const RedirectTarget* t,DWORD count,UINT64* ids) {
+                            const RedirectTarget* t,DWORD count,RedirectIds* ids,
+                            const WCHAR* marker,UINT64 expires) {
+    if (!ids) return false;
+    *ids={};
     if (!count || count>4 || GetProcessId(process)!=t->game ||
         WaitForSingleObject(process,0)!=WAIT_TIMEOUT) return false;
     FWP_BYTE_BLOB* app=nullptr;
@@ -96,13 +135,10 @@ extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR
     if (!gameUser(t->game,app,&user) && SUCCEEDED(CoCreateGuid(&sub.subLayerKey)) &&
         !FwpmTransactionBegin0(engine,0)) {
         bool ok=!FwpmSubLayerAdd0(engine,&sub,nullptr) &&
-                stageBatch(engine,sub.subLayerKey,app,&user,t,count,ids);
-        for (DWORD i=0;ok && i<count;++i) ok=rx_redirect_live(engine,process,file,&t[i]);
-        committed=ok && !FwpmTransactionCommit0(engine);
-        if (!committed) {
-            FwpmTransactionAbort0(engine);
-            ZeroMemory(ids,count*sizeof(*ids));
-        }
+                stageBatch(engine,sub.subLayerKey,app,&user,t,count,*ids);
+        for (DWORD i=0;ok && i<count;++i)
+            ok=rx_redirect_live(engine,process,file,&t[i],ids->callouts[t[i].version==6?1:0],marker);
+        committed=finishBatch(engine,ok,marker,expires,*ids);
     }
     if (user.data) LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&app));

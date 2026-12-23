@@ -9,7 +9,7 @@ static DWORD RxStageRedirect(HANDLE engine, const GUID& sublayer,
                              FWP_BYTE_BLOB* image, FWP_BYTE_BLOB* user,
                              DWORD game, DWORD service, UINT16 local,
                              const SOCKADDR_STORAGE& origin, UINT8 proto, UINT64* filterId,
-                             bool createCallout=true) {
+                             bool createCallout=true, UINT32* calloutId=nullptr) {
     if (!filterId) return ERROR_INVALID_PARAMETER;
     *filterId=0;
     auto context = RxPack(game,service,local);
@@ -59,7 +59,7 @@ static DWORD RxStageRedirect(HANDLE engine, const GUID& sublayer,
     callout.displayData.name=name;
     callout.applicableLayer=v6 ? FWPM_LAYER_ALE_CONNECT_REDIRECT_V6 : FWPM_LAYER_ALE_CONNECT_REDIRECT_V4;
     if (createCallout) {
-        DWORD status=FwpmCalloutAdd0(engine,&callout,nullptr,nullptr);
+        DWORD status=FwpmCalloutAdd0(engine,&callout,nullptr,calloutId);
         if (status) return status;
     }
     FWPM_FILTER0 rule{};

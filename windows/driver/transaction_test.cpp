@@ -4,6 +4,7 @@
 #include "../service/native/control.cpp"
 #include <ws2tcpip.h>
 #include <cassert>
+#include <cstdint>
 #include <initializer_list>
 #include "stage.h"
 
@@ -247,7 +248,8 @@ int main(int argc,char** argv){
                 v6.sin6_port=htons(49100);
                 assert(InetPtonW(AF_INET6,L"2001:db8::1",&v6.sin6_addr)==1);
             }
-            auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId);
+            UINT32 calloutId=0;
+            auto status=RxStageRedirect(engine,sub.subLayerKey,image,&user,pid,pid+1,49326,peer,(UINT8)protocol,&filterId,true,&calloutId);
             if(status){FwpmTransactionAbort0(engine);return (int)status;}
             assert(filterId!=0);
             FWPM_FILTER0* scoped=nullptr;
@@ -257,7 +259,24 @@ int main(int argc,char** argv){
             assert(scoped->action.type==FWP_ACTION_CALLOUT_TERMINATING);
             assert(IsEqualGUID(scoped->action.calloutKey,RxKeys[family==AF_INET6?1:0]));
             FwpmFreeMemory0(reinterpret_cast<void**>(&scoped));
-            assert(!registeredCallout(engine,family==AF_INET6));
+            const bool v6=family==AF_INET6;
+            assert(!registeredCallout(engine,v6,calloutId));
+            FWPM_CALLOUT0* staged=nullptr;
+            assert(!FwpmCalloutGetByKey0(engine,&RxKeys[v6?1:0],&staged));
+            assert(staged->calloutId==calloutId);
+            // Only simulate registration on a local copy. Never register a driver.
+            auto observed=*staged;
+            FwpmFreeMemory0(reinterpret_cast<void**>(&staged));
+            observed.flags|=FWPM_CALLOUT_FLAG_REGISTERED;
+            assert(matchesCallout(observed,v6,calloutId));
+            observed.calloutId^=1;
+            assert(!matchesCallout(observed,v6,calloutId));
+            observed.calloutId=calloutId;
+            observed.calloutKey=RxKeys[v6?0:1];
+            assert(!matchesCallout(observed,v6,calloutId));
+            observed.calloutKey=RxKeys[v6?1:0];
+            observed.applicableLayer=v6?FWPM_LAYER_ALE_CONNECT_REDIRECT_V4:FWPM_LAYER_ALE_CONNECT_REDIRECT_V6;
+            assert(!matchesCallout(observed,v6,calloutId));
             assert(!FwpmTransactionAbort0(engine));
             FWPM_CALLOUT0* missing=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
@@ -265,7 +284,9 @@ int main(int argc,char** argv){
     }
     // Both families share one transaction, with exactly one callout per
     // family. Repeat with a rejected final listener to cover partial setup.
-    for (bool reject : {false,true}) {
+    enum class Denial { Revoked, Expired, Duplicate };
+    for (auto denial : {Denial::Revoked,Denial::Expired,Denial::Duplicate}) {
+        const bool reject=denial==Denial::Duplicate;
         assert(!FwpmTransactionBegin0(engine,0));
         FWPM_SUBLAYER0 sub{};
         wchar_t name[]=L"RouterX bundle validation";
@@ -273,7 +294,7 @@ int main(int argc,char** argv){
         assert(SUCCEEDED(CoCreateGuid(&sub.subLayerKey)));
         assert(!FwpmSubLayerAdd0(engine,&sub,nullptr));
         RedirectTarget targets[4]{};
-        UINT64 ids[4]{};
+        RedirectIds ids{};
         for (int i=0;i<4;++i) {
             auto& target=targets[i];
             target.game=pid+4;
@@ -286,9 +307,25 @@ int main(int argc,char** argv){
         }
         if (reject) targets[3].listener=targets[0].listener;
         assert(stageBatch(engine,sub.subLayerKey,image,&user,targets,4,ids)==!reject);
-        assert(ids[0] && ids[1] && ids[2] && (!!ids[3])==!reject);
-        assert(!FwpmTransactionAbort0(engine));
-        for (auto id:ids) if (id) {
+        assert(ids.filters[0] && ids.filters[1] && ids.filters[2] && (!!ids.filters[3])==!reject);
+        assert(ids.callouts[0]!=ids.callouts[1]);
+        const auto stagedIds=ids;
+        const WCHAR marker[]=L"fixture-device.revoked";
+        assert(admissionCurrent(marker,UINT64_MAX));
+        assert(!admissionCurrent(marker,0));
+        assert(!admissionCurrent(L"missing-fixture-directory\\device.revoked",UINT64_MAX));
+        HANDLE revoked=INVALID_HANDLE_VALUE;
+        if (denial==Denial::Revoked) {
+            revoked=CreateFileW(marker,GENERIC_WRITE,FILE_SHARE_READ,nullptr,CREATE_NEW,
+                                FILE_ATTRIBUTE_TEMPORARY|FILE_FLAG_DELETE_ON_CLOSE,nullptr);
+            assert(revoked!=INVALID_HANDLE_VALUE);
+            assert(!markerClear(marker));
+        }
+        assert(!finishBatch(engine,!reject,marker,denial==Denial::Expired?0:UINT64_MAX,ids));
+        if (revoked!=INVALID_HANDLE_VALUE) CloseHandle(revoked);
+        for (auto id:ids.filters) assert(!id);
+        for (auto id:ids.callouts) assert(!id);
+        for (auto id:stagedIds.filters) if (id) {
             FWPM_FILTER0* removed=nullptr;
             assert(FwpmFilterGetById0(engine,id,&removed)==(DWORD)FWP_E_FILTER_NOT_FOUND);
         }

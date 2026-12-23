@@ -76,11 +76,21 @@ struct Target {
 }
 const _: () = assert!(size_of::<Target>() == 28);
 
+#[repr(C)]
+#[derive(Default)]
+struct RedirectIds {
+    filters: [u64; 4],
+    callouts: [u32; 2],
+}
+const _: () = assert!(size_of::<RedirectIds>() == 40);
+
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
     fn rx_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
-                   targets: *const Target, count: u32, ids: *mut u64) -> bool;
-    fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target) -> bool;
+                   targets: *const Target, count: u32, ids: *mut RedirectIds,
+                   marker: *const u16, expires: u64) -> bool;
+    fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target,
+                        callout: u32, marker: *const u16) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
 }
 
@@ -156,7 +166,8 @@ pub(super) struct Batch {
     sockets: Vec<Socket>,
     image: File,
     targets: Vec<Target>,
-    ids: [u64; 4],
+    ids: RedirectIds,
+    marker: Vec<u16>,
 }
 
 impl Batch {
@@ -164,10 +175,11 @@ impl Batch {
                              process: &super::OwnedHandle, pin: [u8;32]) -> Result<Self> {
         let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
         let mut batch = Self {
-            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(), ids:[0;4],
+            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(), ids:RedirectIds::default(),
+            marker: dir.join("device.revoked").as_os_str().encode_wide().chain([0]).collect(),
         };
         for route in std::iter::once(primary).chain(&primary.companions) {
-            if batch.targets.len() == batch.ids.len() || route.driver != Some(pin) {
+            if batch.targets.len() == batch.ids.filters.len() || route.driver != Some(pin) {
                 return Err("invalid redirect bundle".into());
             }
             batch.gates.push(crate::wfp::Gate::open(dir, route.listener.port(), pid)?);
@@ -186,11 +198,12 @@ impl Batch {
         let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
         path.push(0);
         if load(dir).as_ref() != Some(primary) { return Err("route changed".into()); }
-        // SAFETY: handles remain owned during the synchronous call. The path
-        // is NUL terminated, and count is bounded by both arrays (1..=4).
+        // SAFETY: handles and both NUL-terminated paths live through the synchronous
+        // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
         let committed = unsafe {
             rx_redirect(batch.gates[0].engine, process.as_raw_handle(), batch.image.as_raw_handle(),
-                        path.as_ptr(),batch.targets.as_ptr(),batch.targets.len() as u32,batch.ids.as_mut_ptr())
+                        path.as_ptr(),batch.targets.as_ptr(),batch.targets.len() as u32,&mut batch.ids,
+                        batch.marker.as_ptr(),primary.expires)
         };
         if !committed { return Err("redirect admission denied".into()); }
         Ok(batch)
@@ -201,10 +214,12 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
     let index = batch.targets.iter().position(|t| t.listener==route.listener.port())
         .ok_or("missing redirect listener")?;
     let target = &batch.targets[index];
-    let filter = batch.ids[index];
-    // SAFETY: all handles and the target remain owned by this worker.
+    let filter = batch.ids.filters[index];
+    let callout = batch.ids.callouts[usize::from(target.version == 6)];
+    // SAFETY: the worker owns the handles, target and NUL-terminated marker path.
     let live = || unsafe {
-        rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),batch.image.as_raw_handle(),target)
+        rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),
+                         batch.image.as_raw_handle(),target,callout,batch.marker.as_ptr())
     };
     group.ready.wait().await;
     if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
