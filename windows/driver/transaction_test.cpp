@@ -227,6 +227,7 @@ int main(int argc,char** argv){
     assert(!gameUser(pid,image,&user));
     verifyLogon(user);
     for(int family : {AF_INET,AF_INET6}) {
+        UINT32 previousId=0;
         for(int protocol : {IPPROTO_TCP,IPPROTO_UDP}){
             assert(!FwpmTransactionBegin0(engine,0));
             FWPM_SUBLAYER0 sub{};
@@ -265,10 +266,21 @@ int main(int argc,char** argv){
             assert(!FwpmCalloutGetByKey0(engine,&RxKeys[v6?1:0],&staged));
             assert(staged->calloutId==calloutId);
             // Only simulate registration on a local copy. Never register a driver.
-            auto observed=*staged;
+            FWPM_CALLOUT0 observed{};
+            observed.calloutId=staged->calloutId;
+            observed.calloutKey=staged->calloutKey;
+            observed.applicableLayer=staged->applicableLayer;
+            observed.flags=staged->flags;
             FwpmFreeMemory0(reinterpret_cast<void**>(&staged));
             observed.flags|=FWPM_CALLOUT_FLAG_REGISTERED;
             assert(matchesCallout(observed,v6,calloutId));
+            // The first transaction was aborted and its object disappeared.
+            // Recreating that key must not satisfy the previous session's pin.
+            if (protocol==IPPROTO_UDP) {
+                assert(previousId!=calloutId);
+                assert(!matchesCallout(observed,v6,previousId));
+            }
+            previousId=calloutId;
             observed.calloutId^=1;
             assert(!matchesCallout(observed,v6,calloutId));
             observed.calloutId=calloutId;
