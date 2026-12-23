@@ -272,8 +272,8 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn losing_either_registration_releases_both_listeners() {
-        for lost in [4, 6] {
+    async fn registration_loss_or_worker_cancellation_releases_mixed_listeners() {
+        for lost in [Some(4), Some(6), None] {
             let mut batch = Batch {
                 gates: vec![], sockets: vec![], targets: vec![], marker: vec![0],
                 image: File::open(std::env::current_exe().unwrap()).unwrap(),
@@ -283,25 +283,56 @@ mod tests {
             for addr in ["127.0.0.1:0", "[::1]:0"] {
                 let socket = TcpListener::bind(addr).await.unwrap();
                 let local = socket.local_addr().unwrap();
-                addresses.push(local);
+                addresses.push((local, false));
                 batch.targets.push(Target::new(1, local.port(), local));
                 batch.sockets.push(Socket::Tcp(socket));
+                let udp = udp::Listener::bind(addr.parse().unwrap()).await.unwrap();
+                let local = udp.bound_address();
+                addresses.push((local, true));
+                let mut target = Target::new(1, local.port(), local);
+                target.protocol = 17;
+                batch.targets.push(target);
+                batch.sockets.push(Socket::Udp(udp));
             }
             assert!(batch.live(|_| true));
-            let session = async move {
-                tokio::try_join!(
-                    async { std::future::pending::<Result<()>>().await },
-                    async {
-                        if !batch.live(|t| t.version != lost) {
-                            return Err("redirect revoked".into());
-                        }
-                        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+            let (tickets, _) = tokio::sync::watch::channel(());
+            let started = tokio::sync::Notify::new();
+            let ready = tokio::sync::Barrier::new(4);
+            let session = async {
+                let listener = async |index: usize| {
+                    let _ticket = tickets.subscribe();
+                    if ready.wait().await.is_leader() {
+                        assert_eq!(tickets.receiver_count(), 4);
+                        started.notify_one();
                     }
-                )
+                    // Fail the primary for IPv4 and the last companion for IPv6.
+                    if matches!((lost,index), (Some(4),0) | (Some(6),3))
+                        && !batch.live(|t| Some(t.version) != lost)
+                    {
+                        return Err("redirect revoked".into());
+                    }
+                    std::future::pending::<Result<()>>().await
+                };
+                let result = super::super::coordinate(listener(0), |i| listener(i+1)).await;
+                drop(batch);
+                result
             };
-            assert!(tokio::time::timeout(Duration::from_secs(2), session).await.unwrap().is_err());
-            for addr in addresses {
-                TcpListener::bind(addr).await.unwrap();
+            tokio::time::timeout(Duration::from_secs(2), async {
+                tokio::select! {
+                    result = session => {
+                        assert!(lost.is_some());
+                        assert_eq!(result.unwrap_err().to_string(), "redirect revoked");
+                    }
+                    _ = started.notified(), if lost.is_none() => {}
+                }
+            }).await.unwrap();
+            assert_eq!(tickets.receiver_count(), 0);
+            for (addr, datagram) in addresses {
+                if datagram {
+                    udp::Listener::bind(addr).await.unwrap();
+                } else {
+                    TcpListener::bind(addr).await.unwrap();
+                }
             }
         }
     }

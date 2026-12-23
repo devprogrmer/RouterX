@@ -39,6 +39,11 @@ pub(super) struct Listener {
 }
 
 impl Listener {
+    #[cfg(test)]
+    pub(super) fn bound_address(&self) -> SocketAddr {
+        self.socket.local_addr().unwrap()
+    }
+
     pub(super) async fn bind(addr: SocketAddr) -> Result<Self> {
         let socket = UdpSocket::bind(addr).await?;
         // SAFETY: this provider function belongs to the socket kept here.

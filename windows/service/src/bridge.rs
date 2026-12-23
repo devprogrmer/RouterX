@@ -310,6 +310,11 @@ pub fn approval(root:&Path)->Option<crate::inventory::Approval> {
 }
 
 #[cfg(test)]
+pub(crate) fn fixture_route(root: &Path) -> Option<impl PartialEq> {
+    signed_route(root, b"fixture")
+}
+
+#[cfg(test)]
 pub(crate) fn signed_approval(root:&Path,cert:&[u8])->Option<crate::inventory::Approval> {
     let route=signed_route(root,cert)?;
     Some((route.consent,route.selection))
@@ -384,8 +389,16 @@ async fn forward(dir:&Path,primary:&Route,(pid,process):(u32,OwnedHandle),pendin
             Ok::<(),Box<dyn std::error::Error + Send + Sync>>(())
         }
     };
-    tokio::try_join!(pump(dir,primary,pid,pending.clone(),profile,&group),
-        companion(0),companion(1),companion(2))?;
+    coordinate(pump(dir,primary,pid,pending.clone(),profile,&group), companion).await
+}
+
+// Keep all four futures scoped to this worker. An error drops every sibling
+// before the caller releases the batch and its dynamic filters.
+async fn coordinate<F: Future<Output = Result<()>>>(
+    primary: impl Future<Output = Result<()>>,
+    companion: impl Fn(usize) -> F,
+) -> Result<()> {
+    tokio::try_join!(primary, companion(0), companion(1), companion(2))?;
     Ok(())
 }
 

@@ -455,8 +455,8 @@ mod tests {
         assert!(redirect("192.0.2.1:1004","v4",&pin,"tls").is_none());
         assert!(redirect(target,"v4",&pin,"tls").is_some());
         let signed=root.join("choices/1/route.signed");
-        let stage=|change: fn(&Path)| {
-            let current=||crate::bridge::signed_approval(&root,b"fixture");
+        let stage=|change: &dyn Fn(&Path)| {
+            let current=||crate::bridge::fixture_route(&root);
             let approved=current().unwrap();
             let mut finished=false;
             let result=crate::bridge::with_staged_policy(&approved,current,||{
@@ -469,11 +469,20 @@ mod tests {
             assert!(finished,"staged work must always finish");
             result.is_some()
         };
-        assert!(stage(|_|{}));
+        assert!(stage(&|_|{}));
         let original=fs::read(&signed).unwrap();
-        assert!(!stage(|p| fs::remove_file(p).unwrap()));
+        assert!(!stage(&|_| {
+            let replacement=redirect(target,"v4",&"4".repeat(64),"tls").unwrap();
+            assert_ne!(replacement.0,bound.0);
+            assert_eq!(replacement.1,bound.1);
+        }));
+        // A fresh admission can stage the new valid policy.
+        assert!(stage(&|_|{}));
         fs::write(&signed,&original).unwrap();
-        assert!(!stage(|p| fs::write(p,b"truncated").unwrap()));
+        assert_eq!(choose().unwrap(),bound);
+        assert!(!stage(&|p| fs::remove_file(p).unwrap()));
+        fs::write(&signed,&original).unwrap();
+        assert!(!stage(&|p| fs::write(p,b"truncated").unwrap()));
         fs::write(&signed,&original).unwrap();
         let mut changed=fs::read(&signed).unwrap();
         changed[64]^=1;
