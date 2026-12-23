@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+2026-12-24 · W01 Native partial at 1d447ae. Driver 51450861721 passed the 0.0.1.1 SYS and INF checks and rejected incompatible metadata and unsigned trust. 85 engineering tasks and 8 external gates. 68 active, 17 future. Check hosted driver startup rollback and unload fixtures. Keep E01 signing, E02 physical qualification and P02 closure separate.
+
 2026-12-24 · J04 PAIR1 verified at 8f3ab72. [Transport 50928423225](https://github.com/devprogrmer/RouterX/actions/runs/50928423225/job/157214334300) passed legacy wire compatibility, ordered peer roles, workload constraints and downgrade refusal. Matching permits preflight only. No link activation or qualification. 85 engineering tasks and 8 external gates. 68 active, 17 future. Resume W01 Native service and driver integration under PLAN-DRIVER. Review W02 isolation and W06 packaging separately. E01 signing and E02 physical qualification remain external.
 
 PLAN-DRIVER (2026-12-22) - [First-release Windows driver](../../tasks/windows-driver-001.md). PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval. Preserve concurrent work. Graphify SSL import blocked. Inspect source directly and refresh with an approved runtime. 86 engineering tasks and 8 external gates. 69 active, 17 future.

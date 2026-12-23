@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+2026-12-24 · W01 Native partial at 1d447ae. Driver 51450861721 passed the 0.0.1.1 SYS and INF checks and rejected incompatible metadata and unsigned trust. 85 engineering tasks and 8 external gates. 68 active, 17 future.
+
 2026-12-24 · J04 PAIR1 passed Transport 50928423225 at 8f3ab72. Register 51448989083 failed summary reconciliation. Align both summaries and resume W01. 85 engineering tasks and 8 external gates. 68 active, 17 future.
 
 2026-12-21 · W04 engineering verified at 5cd35e5 under [WIN4](../../tasks/todo.md). [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50833693321/job/156887242863) exercised access loss, process crash, active shutdown, repair, simulated reboot and removal. Both RouterX processes exited. A fresh service discarded five stale reports and replaced discovery and route with idle and inactive before desktop relaunch. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50833693198/job/156887239974) recovered from synthetic suspend, required consent and echoed five new packets. Filters cleared and route, DNS and adapter snapshots matched. Physical reboot, sleep, logon and anti-cheat remain untested. 86 engineering tasks and 8 external gates. 69 active, 17 future.

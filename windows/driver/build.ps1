@@ -11,6 +11,11 @@ cl.exe /nologo /W4 /WX /O2 /TC policy_test.c
 if ($LASTEXITCODE){throw 'Policy compilation failed'}
 ./policy_test.exe
 if ($LASTEXITCODE){throw 'Invalid redirect accepted'}
+cl.exe /nologo /W4 /WX /O2 /TC lifecycle_test.c
+if ($LASTEXITCODE){throw 'Lifecycle fixture compilation failed'}
+./lifecycle_test.exe
+if ($LASTEXITCODE){throw 'Driver startup rollback failed'}
+Write-Host 'Simulated device, redirect handle and both registration failures rolled back. Successful unload released both IDs.'
 cl.exe /nologo /c /TC /kernel /GS /guard:cf /Zl /W3 /WX /O2 /Zi /D_AMD64_ /DAMD64 /DWINVER=0x0A00 /D_WIN32_WINNT=0x0A00 /DNTDDI_VERSION=NTDDI_WIN10_VB /DNDIS_SUPPORT_NDIS6=1 "/I$km" "/I$km\crt" "/I$km\..\shared" redirect.c
 if ($LASTEXITCODE){throw 'Callout compilation failed'}
 rc.exe /nologo /fo driver.res driver.rc

@@ -8,7 +8,6 @@ C_ASSERT(sizeof(RX_REDIRECT_INFO)==40);
 #include "keys.h"
 
 static HANDLE redirect;
-static UINT32 ids[2];
 DRIVER_INITIALIZE DriverEntry;
 DRIVER_UNLOAD RxUnload;
 
@@ -98,33 +97,4 @@ static VOID NTAPI RxClassify(const FWPS_INCOMING_VALUES0* values,
     FwpsReleaseClassifyHandle0(handle);
 }
 
-VOID RxUnload(PDRIVER_OBJECT driver) {
-    for (int i=0;i<2;++i) {
-        if (ids[i]) FwpsCalloutUnregisterById0(ids[i]);
-    }
-    if (redirect) FwpsRedirectHandleDestroy0(redirect);
-    if (driver->DeviceObject) IoDeleteDevice(driver->DeviceObject);
-}
-
-NTSTATUS DriverEntry(PDRIVER_OBJECT driver, PUNICODE_STRING registry) {
-    UNREFERENCED_PARAMETER(registry);
-    PDEVICE_OBJECT device = NULL;
-    NTSTATUS result = IoCreateDevice(driver,0,NULL,FILE_DEVICE_NETWORK,
-        FILE_DEVICE_SECURE_OPEN,FALSE,&device);
-    if (!NT_SUCCESS(result)) return result;
-    result = FwpsRedirectHandleCreate0(&RxProvider,0,&redirect);
-    for (int i=0;i<2 && NT_SUCCESS(result);++i) {
-        FWPS_CALLOUT1 cb = {0};
-        cb.calloutKey = RxKeys[i];
-        cb.classifyFn = RxClassify;
-        cb.notifyFn = RxNotify;
-        result = FwpsCalloutRegister1(device,&cb,&ids[i]);
-    }
-    if (!NT_SUCCESS(result)) {
-        RxUnload(driver);
-        return result;
-    }
-    driver->DriverUnload = RxUnload;
-    device->Flags &= ~DO_DEVICE_INITIALIZING;
-    return STATUS_SUCCESS;
-}
+#include "lifecycle.h"
