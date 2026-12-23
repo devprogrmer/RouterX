@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "2026-12-24 · W01 Native partial at 1d447ae. Driver 51450861721 passed the 0.0.1.1 SYS and INF checks and rejected incompatible metadata and unsigned trust. 85 engineering tasks and 8 external gates. 68 active, 17 future.",
-  "next_action": "Check hosted driver startup rollback and unload fixtures. Keep E01 signing, E02 physical qualification and P02 closure separate.",
+  "current": "2026-12-24 · W01 Native partial at 7c401e4. Driver 51452992518 passed simulated rollback after four startup failures and reverse unload. 85 engineering tasks and 8 external gates. 68 active, 17 future.",
+  "next_action": "W01 next check stale callout replacement during a live session and revocation before commit. Test with disposable hosted fixtures. Signed kernel load and physical validation require E01 and E02. Retain the P02 mixed-row lock.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "Register 51450861741 passed. Source assurance 51450861782 failed on unchanged Desktop lockfile advisories for chrono, glib and proc-macro-error. Windows service 51450861812 passed.",
+  "last_test": "Driver 51452658851 failed C4459 on c3c3dd4. Renamed only the fixture device for 7c401e4. Windows 51452658783, Desktop 51450861958 and register 51452992534 passed on their respective revisions. Source assurance 51450861782 remains failed on the Desktop lockfile.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",

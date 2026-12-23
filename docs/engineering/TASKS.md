@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+2026-12-24 · W01 Native partial at 7c401e4. Driver 51452992518 passed simulated rollback after four startup failures and reverse unload. 85 engineering tasks and 8 external gates. 68 active, 17 future.
+
 2026-12-24 · W01 Native partial at 1d447ae. Driver 51450861721 passed the 0.0.1.1 SYS and INF checks and rejected incompatible metadata and unsigned trust. 85 engineering tasks and 8 external gates. 68 active, 17 future.
 
 2026-12-24 · J04 PAIR1 passed Transport 50928423225 at 8f3ab72. Register 51448989083 failed summary reconciliation. Align both summaries and resume W01. 85 engineering tasks and 8 external gates. 68 active, 17 future.
