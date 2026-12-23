@@ -20,7 +20,7 @@ enum { FILE_DEVICE_NETWORK=1, FILE_DEVICE_SECURE_OPEN, DO_DEVICE_INITIALIZING,
 #define UNREFERENCED_PARAMETER(x) ((void)(x))
 
 static const int RxProvider=7, RxKeys[2]={11,12};
-static DEVICE_OBJECT device;
+static DEVICE_OBJECT fixtureDevice;
 static int failAt, token, invalid;
 static HANDLE redirect;
 static char events[16];
@@ -36,8 +36,8 @@ static NTSTATUS IoCreateDevice(PDRIVER_OBJECT driver,int extra,void* name,int ty
     assert(!extra && !name && type==FILE_DEVICE_NETWORK &&
            flags==FILE_DEVICE_SECURE_OPEN && !exclusive);
     if (failAt==1) return -1;
-    device.Flags=DO_DEVICE_INITIALIZING;
-    driver->DeviceObject=*out=&device;
+    fixtureDevice.Flags=DO_DEVICE_INITIALIZING;
+    driver->DeviceObject=*out=&fixtureDevice;
     return 0;
 }
 static NTSTATUS FwpsRedirectHandleCreate0(const int* provider,int flags,HANDLE* out) {
@@ -49,7 +49,7 @@ static NTSTATUS FwpsRedirectHandleCreate0(const int* provider,int flags,HANDLE* 
 static NTSTATUS FwpsCalloutRegister1(PDEVICE_OBJECT dev,FWPS_CALLOUT1* cb,UINT32* id) {
     int index=cb->calloutKey-RxKeys[0];
     assert(index==0 || index==1);
-    assert(dev==&device && redirect==&token && cb->classifyFn==RxClassify && cb->notifyFn==RxNotify);
+    assert(dev==&fixtureDevice && redirect==&token && cb->classifyFn==RxClassify && cb->notifyFn==RxNotify);
     record(index ? 'B' : 'A');
     if (failAt==3+index) { *id=999; return -failAt; }
     *id=(UINT32)index; // successful ID zero must still be released
@@ -65,7 +65,7 @@ static void FwpsRedirectHandleDestroy0(HANDLE handle) {
     record('h');
 }
 static void IoDeleteDevice(PDEVICE_OBJECT dev) {
-    assert(dev==&device);
+    assert(dev==&fixtureDevice);
     record('d');
 }
 
@@ -80,7 +80,7 @@ int main(void) {
         if (failAt) {
             assert(!driver.DriverUnload);
         } else {
-            assert(driver.DriverUnload && !(device.Flags & DO_DEVICE_INITIALIZING));
+            assert(driver.DriverUnload && !(fixtureDevice.Flags & DO_DEVICE_INITIALIZING));
             driver.DriverUnload(&driver);
         }
         assert(!strcmp(events,expected[failAt]));
