@@ -113,18 +113,18 @@ static bool admissionCurrent(const WCHAR* marker,UINT64 expires) {
     return seconds>=epoch && seconds-epoch<expires;
 }
 
-static bool finishBatch(HANDLE engine,bool ready,const WCHAR* marker,UINT64 expires,RedirectIds& ids) {
+extern "C" bool rx_finish_redirect(HANDLE engine,bool ready,const WCHAR* marker,UINT64 expires,RedirectIds* ids) {
     if (ready && admissionCurrent(marker,expires) && !FwpmTransactionCommit0(engine)) return true;
     FwpmTransactionAbort0(engine);
-    ids={};
+    *ids={};
     return false;
 }
 
 // All listeners are already bound. The primary dynamic gate owns every
 // redirect in the bundle, with one atomic commit for both IP families.
-extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
+extern "C" bool rx_stage_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR* path,
                             const RedirectTarget* t,DWORD count,RedirectIds* ids,
-                            const WCHAR* marker,UINT64 expires) {
+                            const WCHAR* marker) {
     if (!ids) return false;
     *ids={};
     if (!count || count>4 || GetProcessId(process)!=t->game ||
@@ -132,7 +132,7 @@ extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR
     FWP_BYTE_BLOB* app=nullptr;
     if (FwpmGetAppIdFromFileName0(path,&app)) return false;
     FWP_BYTE_BLOB user{};
-    bool committed=false;
+    bool staged=false;
     FWPM_SUBLAYER0 sub{};
     WCHAR name[]=L"RouterX signed game origin";
     sub.displayData.name=name;
@@ -143,11 +143,13 @@ extern "C" bool rx_redirect(HANDLE engine,HANDLE process,HANDLE file,const WCHAR
                 stageBatch(engine,sub.subLayerKey,app,&user,t,count,*ids);
         for (DWORD i=0;ok && i<count;++i)
             ok=rx_redirect_live(engine,process,file,&t[i],ids,marker);
-        committed=finishBatch(engine,ok,marker,expires,*ids);
+        staged=ok;
+        if (!ok) rx_finish_redirect(engine,false,marker,0,ids);
     }
     if (user.data) LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&app));
-    return committed;
+    // Success transfers the open transaction to the synchronous Rust caller.
+    return staged;
 }
 
 extern "C" bool rx_transfer_tcp(SOCKET accepted,SOCKET outbound,UINT64 filter,

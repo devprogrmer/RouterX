@@ -295,6 +295,15 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic,cer
     })
 }
 
+// Keep staging and finalization on the same thread with no cancellation point.
+pub(crate) fn with_staged_policy<P: PartialEq, S>(
+    expected: &P, reload: impl FnOnce() -> Option<P>,
+    stage: impl FnOnce() -> Option<S>, finish: impl FnOnce(S, bool) -> Option<()>,
+) -> Option<()> {
+    let staged = stage()?;
+    finish(staged, reload().as_ref() == Some(expected))
+}
+
 pub fn approval(root:&Path)->Option<crate::inventory::Approval> {
     let route=load(root)?;
     Some((route.consent,route.selection))

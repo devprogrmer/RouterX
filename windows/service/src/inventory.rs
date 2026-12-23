@@ -455,6 +455,26 @@ mod tests {
         assert!(redirect("192.0.2.1:1004","v4",&pin,"tls").is_none());
         assert!(redirect(target,"v4",&pin,"tls").is_some());
         let signed=root.join("choices/1/route.signed");
+        let stage=|change: fn(&Path)| {
+            let current=||crate::bridge::signed_approval(&root,b"fixture");
+            let approved=current().unwrap();
+            let mut finished=false;
+            let result=crate::bridge::with_staged_policy(&approved,current,||{
+                change(&signed);
+                Some(())
+            },|(),valid|{
+                finished=true;
+                valid.then_some(())
+            });
+            assert!(finished,"staged work must always finish");
+            result.is_some()
+        };
+        assert!(stage(|_|{}));
+        let original=fs::read(&signed).unwrap();
+        assert!(!stage(|p| fs::remove_file(p).unwrap()));
+        fs::write(&signed,&original).unwrap();
+        assert!(!stage(|p| fs::write(p,b"truncated").unwrap()));
+        fs::write(&signed,&original).unwrap();
         let mut changed=fs::read(&signed).unwrap();
         changed[64]^=1;
         fs::write(signed,changed).unwrap();

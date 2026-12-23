@@ -305,8 +305,8 @@ int main(int argc,char** argv){
     }
     // Both families share one transaction, with exactly one callout per
     // family. Repeat with a rejected final listener to cover partial setup.
-    enum class Denial { Revoked, Expired, Duplicate };
-    for (auto denial : {Denial::Revoked,Denial::Expired,Denial::Duplicate}) {
+    enum class Denial { Revoked, Expired, Duplicate, Withdrawn };
+    for (auto denial : {Denial::Revoked,Denial::Expired,Denial::Duplicate,Denial::Withdrawn}) {
         const bool reject=denial==Denial::Duplicate;
         assert(!FwpmTransactionBegin0(engine,0));
         FWPM_SUBLAYER0 sub{};
@@ -343,7 +343,10 @@ int main(int argc,char** argv){
             assert(revoked!=INVALID_HANDLE_VALUE);
             assert(!markerClear(marker));
         }
-        assert(!finishBatch(engine,!reject,marker,denial==Denial::Expired?0:UINT64_MAX,ids));
+        // A withdrawn policy aborts even after all four listeners staged,
+        // with no marker and a still-valid deadline.
+        const bool current=!reject && denial!=Denial::Withdrawn;
+        assert(!rx_finish_redirect(engine,current,marker,denial==Denial::Expired?0:UINT64_MAX,&ids));
         if (revoked!=INVALID_HANDLE_VALUE) CloseHandle(revoked);
         for (auto id:ids.filters) assert(!id);
         for (auto id:ids.callouts) assert(!id);
@@ -357,6 +360,8 @@ int main(int argc,char** argv){
             FWPM_CALLOUT0* removed=nullptr;
             assert(FwpmCalloutGetByKey0(engine,&key,&removed)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
         }
+        FWPM_SUBLAYER0* removedSub=nullptr;
+        assert(FwpmSubLayerGetByKey0(engine,&sub.subLayerKey,&removedSub)==(DWORD)FWP_E_SUBLAYER_NOT_FOUND);
     }
     LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&image));

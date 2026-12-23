@@ -87,9 +87,11 @@ const _: () = assert!(size_of::<RedirectIds>() == 56 && std::mem::offset_of!(Red
 
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
-    fn rx_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
+    fn rx_stage_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
                    targets: *const Target, count: u32, ids: *mut RedirectIds,
-                   marker: *const u16, expires: u64) -> bool;
+                   marker: *const u16) -> bool;
+    fn rx_finish_redirect(engine: *mut c_void, ready: bool, marker: *const u16,
+                          expires: u64, ids: *mut RedirectIds) -> bool;
     fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target,
                         ids: *const RedirectIds, marker: *const u16) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
@@ -172,6 +174,10 @@ pub(super) struct Batch {
 }
 
 impl Batch {
+    fn live(&self, registered: impl FnMut(&Target) -> bool) -> bool {
+        !self.targets.is_empty() && self.targets.iter().all(registered)
+    }
+
     pub(super) async fn open(dir: &Path, primary: &Route, pid: u32,
                              process: &super::OwnedHandle, pin: [u8;32]) -> Result<Self> {
         let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
@@ -201,12 +207,17 @@ impl Batch {
         if load(dir).as_ref() != Some(primary) { return Err("route changed".into()); }
         // SAFETY: handles and both NUL-terminated paths live through the synchronous
         // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
-        let committed = unsafe {
-            rx_redirect(batch.gates[0].engine, process.as_raw_handle(), batch.image.as_raw_handle(),
-                        path.as_ptr(),batch.targets.as_ptr(),batch.targets.len() as u32,&mut batch.ids,
-                        batch.marker.as_ptr(),primary.expires)
-        };
-        if !committed { return Err("redirect admission denied".into()); }
+        let engine = batch.gates[0].engine;
+        super::with_staged_policy(primary, || load(dir), || unsafe {
+            let mut ids = RedirectIds::default();
+            rx_stage_redirect(engine, process.as_raw_handle(), batch.image.as_raw_handle(),
+                path.as_ptr(), batch.targets.as_ptr(), batch.targets.len() as u32, &mut ids,
+                batch.marker.as_ptr()).then_some(ids)
+        }, |mut ids, current| {
+            // SAFETY: exactly one finish for this engine and its staged ID set.
+            unsafe { rx_finish_redirect(engine, current, batch.marker.as_ptr(), primary.expires, &mut ids) }
+                .then(|| batch.ids = ids)
+        }).ok_or("redirect admission denied")?;
         Ok(batch)
     }
 }
@@ -217,10 +228,10 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
     let target = &batch.targets[index];
     let filter = batch.ids.filters[index];
     // SAFETY: the worker owns the handles, target and NUL-terminated marker path.
-    let live = || unsafe {
+    let live = || batch.live(|required| unsafe {
         rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),
-                         batch.image.as_raw_handle(),target,&batch.ids,batch.marker.as_ptr())
-    };
+                         batch.image.as_raw_handle(),required,&batch.ids,batch.marker.as_ptr())
+    });
     group.ready.wait().await;
     if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
     if route.traffic == super::Traffic::Gameplay {
@@ -259,6 +270,41 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn losing_either_registration_releases_both_listeners() {
+        for lost in [4, 6] {
+            let mut batch = Batch {
+                gates: vec![], sockets: vec![], targets: vec![], marker: vec![0],
+                image: File::open(std::env::current_exe().unwrap()).unwrap(),
+                ids: RedirectIds::default(),
+            };
+            let mut addresses = Vec::new();
+            for addr in ["127.0.0.1:0", "[::1]:0"] {
+                let socket = TcpListener::bind(addr).await.unwrap();
+                let local = socket.local_addr().unwrap();
+                addresses.push(local);
+                batch.targets.push(Target::new(1, local.port(), local));
+                batch.sockets.push(Socket::Tcp(socket));
+            }
+            assert!(batch.live(|_| true));
+            let session = async move {
+                tokio::try_join!(
+                    async { std::future::pending::<Result<()>>().await },
+                    async {
+                        if !batch.live(|t| t.version != lost) {
+                            return Err("redirect revoked".into());
+                        }
+                        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+                    }
+                )
+            };
+            assert!(tokio::time::timeout(Duration::from_secs(2), session).await.unwrap().is_err());
+            for addr in addresses {
+                TcpListener::bind(addr).await.unwrap();
+            }
+        }
+    }
 
     #[tokio::test(start_paused = true)]
     async fn partial_writes_extend_idle_until_the_reader_stalls() {
