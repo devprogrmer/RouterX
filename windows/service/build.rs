@@ -22,5 +22,6 @@ fn main() {
     println!("cargo:rustc-link-lib=ole32");
     println!("cargo:rustc-link-lib=advapi32");
     println!("cargo:rustc-link-lib=wintrust");
+    println!("cargo:rustc-link-lib=version");
     println!("cargo:rustc-link-lib=ws2_32");
 }

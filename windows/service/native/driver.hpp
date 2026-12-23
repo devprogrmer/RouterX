@@ -2,6 +2,9 @@
 #include <wincrypt.h>
 #include <wintrust.h>
 #include <softpub.h>
+#include <winver.h>
+#include <memory>
+#include <new>
 #include <string>
 
 // This service never installs, starts or changes the kernel service. Only
@@ -41,6 +44,31 @@ static bool driverPath(const DriverStatus& status, std::wstring& path) {
     auto end=path.find_first_not_of(L"0123456789abcdefABCDEF",prefix.size());
     return end!=std::wstring::npos && end>prefix.size() &&
            _wcsicmp(path.c_str()+end,L"\\routerx-wfp.sys")==0;
+}
+
+// Read the fixed resource only. Never load the driver as executable code.
+static bool driverVersion(const WCHAR* path, VS_FIXEDFILEINFO& info) noexcept {
+    info={};
+    DWORD unused=0;
+    constexpr DWORD flags=FILE_VER_GET_NEUTRAL;
+    DWORD size=GetFileVersionInfoSizeExW(flags,path,&unused);
+    if (size<sizeof(info) || size>65536) return false;
+    std::unique_ptr<BYTE[]> bytes(new(std::nothrow) BYTE[size]);
+    if (!bytes || !GetFileVersionInfoExW(flags,path,0,size,bytes.get())) return false;
+    void* fixed=nullptr;
+    UINT length=0;
+    if (!VerQueryValueW(bytes.get(),L"\\",&fixed,&length) ||
+        !fixed || length!=sizeof(info)) return false;
+    memcpy(&info,fixed,sizeof(info));
+    return true;
+}
+
+// Service-side allowlist, independent of the package being built. Widen
+// only after qualifying another driver against this redirect contract.
+static bool compatibleDriver(const VS_FIXEDFILEINFO& info) noexcept {
+    return info.dwSignature==VS_FFI_SIGNATURE && info.dwFileType==VFT_DRV &&
+           info.dwFileSubtype==VFT2_DRV_NETWORK &&
+           info.dwFileVersionMS==0 && info.dwFileVersionLS==0x00010001u; // 0.0.1.1
 }
 
 static bool trustedImage(HANDLE file, const WCHAR* path) {
@@ -89,11 +117,13 @@ extern "C" HANDLE rx_driver_file() noexcept {
                                 FILE_FLAG_OPEN_REPARSE_POINT,nullptr);
         if (file==INVALID_HANDLE_VALUE) return nullptr;
         BY_HANDLE_FILE_INFORMATION info{};
+        VS_FIXEDFILEINFO version{};
         if (sameDriverFile(file,path) &&
             GetFileInformationByHandle(file,&info) &&
             !(info.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT)) &&
             !info.nFileSizeHigh && info.nFileSizeLow && info.nFileSizeLow<=16*1024*1024 &&
-            trustedImage(file,path.c_str()) && status.running()) return file;
+            trustedImage(file,path.c_str()) && driverVersion(path.c_str(),version) &&
+            compatibleDriver(version) && currentDriver(file)) return file;
         CloseHandle(file);
     } catch (...) {
         // Never propagate C++ exceptions through the Rust boundary.

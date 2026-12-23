@@ -14,6 +14,12 @@ $stage = Join-Path $env:RUNNER_TEMP rx-driver
 New-Item -ItemType Directory -Path $stage | Out-Null
 $inf = Join-Path $stage routerx-wfp.inf
 $source=Get-Content -Raw -LiteralPath routerx-wfp.inf
+$image=(Get-Item -LiteralPath routerx-wfp.sys).VersionInfo
+$version=@($image.FileMajorPart,$image.FileMinorPart,$image.FileBuildPart,$image.FilePrivatePart) -join '.'
+$declared=[regex]::Match($source,'(?m)^DriverVer=[^,\r\n]+,([0-9.]+)\s*$')
+if (!$declared.Success -or $declared.Groups[1].Value -cne $version) {
+    throw "INF DriverVer must match the built SYS version $version"
+}
 [IO.File]::WriteAllText($inf,($source -replace '\r?\n',"`r`n"),[Text.Encoding]::Unicode)
 Copy-Item -LiteralPath routerx-wfp.sys -Destination $stage
 & $verify /w $inf

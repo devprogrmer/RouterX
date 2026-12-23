@@ -169,8 +169,41 @@ static void verifyExit(const WCHAR* path) {
     CloseHandle(child.hProcess);
 }
 
+static void driverCompatibility() {
+    WCHAR path[MAX_PATH]{};
+    DWORD length=GetFullPathNameW(L"routerx-wfp.sys",ARRAYSIZE(path),path,nullptr);
+    assert(length && length<ARRAYSIZE(path));
+    VS_FIXEDFILEINFO info{};
+    assert(driverVersion(path,info) && compatibleDriver(info));
+    HANDLE image=CreateFileW(path,GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    assert(image!=INVALID_HANDLE_VALUE);
+    assert(!trustedImage(image,path)); // version compatibility cannot grant trust
+    CloseHandle(image);
+    auto changed=info;
+    changed.dwFileVersionLS--;
+    assert(!compatibleDriver(changed));
+    changed=info;
+    changed.dwFileVersionLS++;
+    assert(!compatibleDriver(changed));
+    changed=info;
+    changed.dwFileVersionMS++;
+    assert(!compatibleDriver(changed));
+    changed=info;
+    changed.dwFileType=VFT_APP;
+    assert(!compatibleDriver(changed));
+    changed=info;
+    changed.dwFileSubtype=VFT2_DRV_PRINTER;
+    assert(!compatibleDriver(changed));
+    changed=info;
+    changed.dwSignature=0;
+    assert(!compatibleDriver(changed));
+    assert(!driverVersion(L"routerx-wfp.inf",info));
+    assert(!compatibleDriver(info));
+}
+
 int main(int argc,char** argv){
     if(argc==2 && !strcmp(argv[1],"--exit")) return 0;
+    driverCompatibility();
     FWPM_SESSION0 session{};
     session.flags=FWPM_SESSION_FLAG_DYNAMIC;
     HANDLE engine{};
