@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-24 · J04 PAIR1 verified at 8f3ab72. [Transport 50928423225](https://github.com/devprogrmer/RouterX/actions/runs/50928423225/job/157214334300) passed legacy wire compatibility, ordered peer roles, workload constraints and downgrade refusal. Matching permits preflight only. No link activation or qualification. 85 engineering tasks and 8 external gates remain (68 active, 17 future).
+
 2026-12-21 · W04 engineering verified at 5cd35e5 under [WIN4](../../tasks/todo.md). [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50833693321/job/156887242863) exercised access loss, process crash, active shutdown, repair, simulated reboot and removal. Both RouterX processes exited. A fresh service discarded five stale reports and replaced discovery and route with idle and inactive before desktop relaunch. [Windows](https://github.com/devprogrmer/RouterX/actions/runs/50833693198/job/156887239974) recovered from synthetic suspend, required consent and echoed five new packets. Filters cleared and route, DNS and adapter snapshots matched. Physical reboot, sleep, logon and anti-cheat remain untested. 86 engineering tasks and 8 external gates. 69 active, 17 future.
 
 2026-12-21 · J03 verified at e039493. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/50829510392/job/156872787143) checked all nine NSIS entries, installed hashes, the automatic user-mode service, modules, driver registrations and driver store through clean install, rollback, upgrade, repair and removal. W06, signing and the future driver remain separate. 87 engineering tasks and 8 external gates. 70 active, 17 future.
@@ -368,7 +370,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J01 | V | 0.0.1 | P03 | A02 | work-register |
 | J02 | V | 0.0.1 | P04 | V06 | work-register |
 | J03 | V | 0.0.1 | WIN3 | W06 | desktop |
-| J04 | N | 0.0.1 | PAIR1 | F02 | transport |
+| J04 | V | 0.0.1 | PAIR1 | F02 | transport |
 | J05 | N | 0.0.1 | PAIR2 | F06 | transport |
 | J06 | N | 0.0.1 | PAIR3 | T01 | transport,wireguard |
 | J07 | N | 0.0.1 | PAIR4 | R01 | transport |
@@ -401,7 +403,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-86 engineering tasks and 8 external gates. 69 active, 17 future.
+85 engineering tasks and 8 external gates. 68 active, 17 future.
 
 ## Acceptance evidence
 
@@ -619,3 +621,4 @@ W06 | 2026-12-21 | partial | 4d2c8ccaf1db49b439f160ff803e26ce3a01f7d0 | desktop 
 W06 | 2026-12-21 | partial | ff6ae1b0b65461e3ddd5fc2253d5f1fc8052f007 | desktop | 50910992920 | desktop/msi-lab/device-continuity.ps1 | Job 157155342667 enrolled once on current NSIS. Nineteen checks verified the software CNG key, original certificate and profile through interruption, MSI rollback, upgrade, repair, recovery, removal and NSIS return. Missing relay trust withdrew the offer. Restoration required consent. Physical TPM and production signing remain open.
 W06 | 2026-12-21 | partial | 66691f51e1e0f07f7f5f6f2b2035252e3c073811 | desktop | 50915945691 | desktop/msi-lab/revocation.ps1 | Job 157172258073 timed out at WebView2 startup. Unchanged job 157179178146 confirmed a valid offer before local device revocation, then denied routing and enrollment after MSI repair, injected upgrade rollback and restart. Marker survived removal. Two synthetic versions used the current service. No remote revocation claim.
 W06 | 2026-12-21 | partial | 165d53ca06edd211fbab933795ce6dd8587b3819 | desktop | 50922261825 | desktop/qualify-msi.ps1 | Job 157193656385 refused modified MSI before execution and passed migration, downgrade refusal, repair and rollback. Local revocation denied routing and enrollment through repair, rollback, restart, upgrade and reinstall. Marker survived uninstall. Synthetic identity only. E01 signing and E02 physical validation open. Future driver separate.
+J04 | 2026-12-22 | success | 8f3ab721333b72c890b23161c5b26b6a1b4a875a | transport | 50928423225 | control/internal/transport/pair_test.go | Job 157214334300 passed legacy wire compatibility, bounded inventory, ordered roles, family and delivery matching, malformed offers and downgrade refusal. No activation claim.
