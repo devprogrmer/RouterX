@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+2026-12-24 · W01 Native partial at 7e05fb7. Driver 51456481675 rejected stale callout generations with reused IDs and rolled back revoked and expired admissions. 85 engineering tasks and 8 external gates. 68 active, 17 future.
+
 2026-12-24 · W01 Native partial. Windows reused a callout ID after rollback in driver run 51456020234 at 70d543e. Require the per-batch sublayer GUID and BFE ID together. 85 engineering tasks and 8 external gates. 68 active, 17 future.
 
 2026-12-24 · W01 Native partial at 7c401e4. Driver 51452992518 passed simulated rollback after four startup failures and reverse unload. 85 engineering tasks and 8 external gates. 68 active, 17 future.

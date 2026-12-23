@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+2026-12-24 · W01 Native partial at 7e05fb7. Driver 51456481675 rejected stale callout generations with reused IDs and rolled back revoked and expired admissions. 85 engineering tasks and 8 external gates. 68 active, 17 future. W01 next test policy withdrawal during staging and service teardown when one family loses registration. Live kernel re-registration while the management object persists needs E01 and E02. P02 remains open.
+
 2026-12-24 · W01 Native partial. Windows reused a callout ID after rollback in driver run 51456020234 at 70d543e. Require the per-batch sublayer GUID and BFE ID together. 85 engineering tasks and 8 external gates. 68 active, 17 future. Check the new generation, revocation and expiry fixtures on hosted Windows. E01 signing, E02 physical and live kernel checks and P02 remain open.
 
 2026-12-24 · W01 Native partial at 7c401e4. Driver 51452992518 passed simulated rollback after four startup failures and reverse unload. 85 engineering tasks and 8 external gates. 68 active, 17 future. W01 next check stale callout replacement during a live session and revocation before commit. Test with disposable hosted fixtures. Signed kernel load and physical validation require E01 and E02. Retain the P02 mixed-row lock.

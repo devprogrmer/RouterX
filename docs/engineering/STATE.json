@@ -8,10 +8,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "2026-12-24 · W01 Native partial. Windows reused a callout ID after rollback in driver run 51456020234 at 70d543e. Require the per-batch sublayer GUID and BFE ID together. 85 engineering tasks and 8 external gates. 68 active, 17 future.",
-  "next_action": "Check the new generation, revocation and expiry fixtures on hosted Windows. E01 signing, E02 physical and live kernel checks and P02 remain open.",
+  "current": "2026-12-24 · W01 Native partial at 7e05fb7. Driver 51456481675 rejected stale callout generations with reused IDs and rolled back revoked and expired admissions. 85 engineering tasks and 8 external gates. 68 active, 17 future.",
+  "next_action": "W01 next test policy withdrawal during staging and service teardown when one family loses registration. Live kernel re-registration while the management object persists needs E01 and E02. P02 remains open.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "8750e50 driver 51455585541 passed limited comparisons and transaction rollback. Same-key fixture 51456020234 disproved the ID-only assumption. Source assurance 51455585629 failed on unchanged Desktop dependencies.",
+  "last_test": "Windows 51456481484, Desktop 51456482190 and register 51456481535 passed. Source assurance 51456481646 failed on unchanged Desktop lockfile advisories for chrono, glib and proc-macro-error.",
   "blockers": [
     "G01 private commercial build and publisher evidence",
     "SEC-2",
