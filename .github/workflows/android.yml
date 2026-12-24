@@ -62,7 +62,9 @@ jobs:
           cargo ndk -t arm64-v8a -t x86_64 -o ../app/src/main/jniLibs build --locked --release
       - name: Compose APK and AAB
         if: success() || failure()
-        run: gradle -p android :probe:assembleDebug :app:assembleDebug :app:bundleRelease :app:testDebugUnitTest :app:assembleDebugAndroidTest
+        run: gradle -I "$PWD/android/inventory.gradle" -p android :probe:assembleDebug :app:assembleDebug :app:bundleRelease :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:routerxInventory
+      - name: Record Android runtime inputs
+        run: cp "$RUNNER_TEMP/android-inputs.json" android/app/build/outputs/
       - name: Check packaged native libraries
         run: |
           for abi in arm64-v8a x86_64; do
@@ -129,6 +131,7 @@ jobs:
         with:
           name: android-engineering
           path: |
+            android/app/build/outputs/android-inputs.json
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error

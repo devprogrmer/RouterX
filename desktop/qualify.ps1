@@ -335,3 +335,26 @@ Write-Host 'Uninstall removed the exact desktop startup command and preserved a 
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}
+
+# Export only public measurements. The signed test envelope, local paths,
+# experimental installers and unsigned driver payloads remain on the runner.
+$measurements=[ordered]@{}
+foreach ($role in 'Installer','App','Service','Uninstaller','Sys','Inf','Cat') {
+    $value=$nativeRelease[$role+'Hash']
+    if ($value -cnotmatch '^[A-F0-9]{64}$') {throw "Missing Native measurement for $role"}
+    $measurements[$role]=$value.ToLowerInvariant()
+}
+$fonts=[ordered]@{}
+foreach ($font in (Get-ChildItem dist -Recurse -File -Filter '*.woff2' | Sort-Object Name)) {
+    $fonts.Add($font.Name,(Get-FileHash -LiteralPath $font.FullName).Hash.ToLowerInvariant())
+}
+if (!$fonts.Count) {throw 'Missing bundled fonts'}
+$store=Get-FileHash -LiteralPath "$env:RUNNER_TEMP\rx-store-lab\service.msix"
+[ordered]@{
+    revision=$env:GITHUB_SHA
+    version=$new.Version
+    driverVersion=$nativeRelease.DriverVersion
+    files=$measurements
+    fonts=$fonts
+    fixtures=@{'candidate.msi'=$msiHashes.candidate.ToLowerInvariant(); 'service.msix'=$store.Hash.ToLowerInvariant()}
+} | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM verified/windows-inputs.json
