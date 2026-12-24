@@ -1,5 +1,18 @@
 # X02 native boundary coverage
 
+## Continuation from 500637c · before implementation
+
+The original review and results below remain historical. X04 changed inventory and packaging evidence since 793ada6. The native source contracts reviewed here are unchanged at this baseline.
+
+| Requirement | Production path and planned check | Qualification limit |
+|---|---|---|
+| Least privilege and IPC | Desktop library and controller call control_client.rs. Test the exact 37-byte request, all profile bytes, game selection and malformed snapshots before opening the pipe. Preserve disconnect, SCM peer checks and native control.cpp authorization. | The client cannot authorize itself. Installed Windows fixtures cover the service side. |
+| JNI and credentials | GameService.kt delegates signHandshake to DeviceKey. Check the existing 8–72 byte envelope before copying the Java array in identity.rs. Exercise unsupported scheme and size rejection. | Length alone cannot validate a signature. Keep the platform key and TLS verification in place. No additional storage or logging. |
+| Rust and driver | Keep owned TUN and game handles, fixed native buffers and W02 policy checks. Review the existing stale, expired and replay evidence below. | No driver source change. Reuse driver evidence only at its tested revision. |
+| Release | Keep [W06 rollback](W06_COVERAGE.md), [X04 inventory](X04_COVERAGE.md) and X05 key recovery separate. | No signing or distribution. E01, E02, E03, E07 and E08 remain external. |
+
+The 49 skills listed below plus routerx-secure-update cover this continuation. CheckPlan passed for 50 of 456 catalog files. The updater review uses existing rollback fixtures. No updater, key or release policy changes.
+
 Baseline [83a07b7](https://github.com/devprogrmer/RouterX/commit/83a07b7c65957de2f19b018a6c887095866d5e14). The [register](REMAINING_WORK.md) defines X02. [PLAN-DRIVER §4](../../tasks/windows-driver-001.md) also requires separate X04, X05 and Z01–Z03 evidence.
 
 ## Acceptance audit before implementation

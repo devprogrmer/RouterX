@@ -1,5 +1,7 @@
 # Verification ledger
 
+X02 continuation from 500637c. CheckPlan passed for 50 skills. JNI copy bounds and Windows command framing implemented. Hosted evidence pending. Preserve X04 review hold, SEC-2 and the existing five local changes. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+
 X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).
 
 X02 partial at 793ada6. Windows 51612956861, driver 51612956998, Android 51612956888 and register 51612957001 passed. Desktop 51612956897 passed on unchanged retry after a WebView2 timeout. Assurance 51612956805 failed SEC-2. CheckPlan and Verify passed for 49 selected skills. See [X02 coverage](X02_COVERAGE.md). No success receipt. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X04 under PLAN-DRIVER section 4.

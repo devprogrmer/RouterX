@@ -14,6 +14,27 @@ use std::sync::{Arc, OnceLock};
 static PHONE: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
 const SCHEME: SignatureScheme = SignatureScheme::ECDSA_NISTP256_SHA256;
 
+#[test]
+fn platform_signer_requires_supported_scheme_and_bounded_reply() {
+    assert!(Phone.choose_scheme(&[]).is_none());
+    assert!(Phone.choose_scheme(&[SignatureScheme::ED25519]).is_none());
+    assert_eq!(Phone.choose_scheme(&[SCHEME]).unwrap().scheme(), SCHEME);
+    for len in [i32::MIN, -1, 0, 7, 73, i32::MAX] {
+        assert!(copy_reply(len, || panic!("unexpected JNI copy")).is_err());
+    }
+    for len in [8, 71, 72] {
+        let bytes = vec![0; len as usize];
+        assert_eq!(copy_reply(len, || Ok(bytes.clone())).unwrap(), bytes);
+    }
+}
+
+fn copy_reply(len: i32, copy: impl FnOnce() -> jni::errors::Result<Vec<u8>>) -> Result<Vec<u8>> {
+    if !(8..=72).contains(&len) {
+        return Err("phone signature unavailable".into());
+    }
+    Ok(copy()?)
+}
+
 #[no_mangle]
 pub extern "system" fn Java_net_routerx_mobile_Signed_bindKey(
     env: JNIEnv,
@@ -51,7 +72,7 @@ impl Signer for Phone {
         let unavailable = || Error::General("phone signature unavailable".into());
         let (vm, owner) = PHONE.get().ok_or_else(unavailable)?;
         let mut env = vm.attach_current_thread().map_err(|_| unavailable())?;
-        let result = env.with_local_frame(4, |env| -> jni::errors::Result<Vec<u8>> {
+        let result = env.with_local_frame(4, |env| -> Result<Vec<u8>> {
             let input = env.byte_array_from_slice(message)?;
             let signature = env
                 .call_method(
@@ -61,17 +82,16 @@ impl Signer for Phone {
                     &[JValue::Object(&input)],
                 )?
                 .l()?;
-            env.convert_byte_array(JByteArray::from(signature))
+            let signature = JByteArray::from(signature);
+            // Java arrays have fixed length. Check it before allocating a Rust copy.
+            let len = env.get_array_length(&signature)?;
+            copy_reply(len, || env.convert_byte_array(&signature))
         });
         if env.exception_check().unwrap_or(true) {
             let _ = env.exception_clear();
             return Err(unavailable());
         }
-        let signature = result.map_err(|_| unavailable())?;
-        if !(8..=72).contains(&signature.len()) {
-            return Err(unavailable());
-        }
-        Ok(signature)
+        result.map_err(|_| unavailable())
     }
 }
 

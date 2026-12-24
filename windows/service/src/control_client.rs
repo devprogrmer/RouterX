@@ -40,7 +40,7 @@ pub fn selected(snapshot:&[u8])->Option<Option<String>>{
 
 #[test]
 fn only_one_exact_echo_confirms_control() {
-    for opcode in [128,129,130,134,144,149] {
+    for opcode in (128..=134).chain(144..=149) {
         for reply in 0..=u8::MAX {
             let expected = if reply == opcode {Some(true)} else if reply == 0 {Some(false)} else {None};
             assert_eq!(confirmation(opcode,1,reply),expected);
@@ -59,7 +59,33 @@ fn confirmation(opcode:u8,available:u32,answer:u8)->Option<bool>{
     }
 }
 
-pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool>{
+#[test]
+fn requests_bind_enabled_profiles_to_the_selected_game() {
+    let mut snapshot=[0xab;68];
+    snapshot[..36].fill(0x35);
+    let game="ab".repeat(32);
+    for len in 0..=69 {
+        let bytes=vec![0;len];
+        assert_eq!(command(&bytes,false,0,None).is_some(),matches!(len,36|68));
+    }
+    for profile in 0..=u8::MAX {
+        let message=command(&snapshot,true,profile,Some(&game));
+        let allowed=[0,1,2,3,4,5,16,17,18,19,20,21];
+        let codes=[128,130,131,132,133,134,144,145,146,147,148,149];
+        let expected=allowed.iter().position(|&p|p==profile).map(|i|codes[i]);
+        assert_eq!(message.map(|m|m[0]),expected);
+        if let Some(frame)=message {
+            assert_eq!(&frame[1..],&snapshot[..36]);
+        }
+        assert!(command(&snapshot,true,profile,None).is_none());
+        assert!(command(&snapshot,true,profile,Some("other")).is_none());
+        assert!(command(&snapshot[..36],true,profile,Some(&game)).is_none());
+        assert_eq!(command(&snapshot[..36],true,profile,None).map(|m|m[0]),expected);
+        assert_eq!(command(&snapshot,false,profile,None).unwrap()[0],129);
+    }
+}
+
+fn command(snapshot:&[u8],enable:bool,profile:u8,game:Option<&str>)->Option<[u8;37]>{
     let opcode=match (enable,profile) {
         (false,_)=>129,
         (true,0)=>128,
@@ -67,15 +93,20 @@ pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool
         (true,16..=21)=>128+profile,
         _=>return None,
     };
-    let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
-    let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
-    let mut snapshot=Vec::new();
-    fs::File::open(root.join("state/target")).ok()?.take(69).read_to_end(&mut snapshot).ok()?;
-    let expected=selected(&snapshot)?;
+    let expected=selected(snapshot)?;
     if enable && expected.as_deref()!=game{return None}
     let mut message=[0u8;37];
     message[0]=opcode;
     message[1..].copy_from_slice(&snapshot[..36]);
+    Some(message)
+}
+
+pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool>{
+    let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
+    let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
+    let mut snapshot=Vec::new();
+    fs::File::open(root.join("state/target")).ok()?.take(69).read_to_end(&mut snapshot).ok()?;
+    let message=command(&snapshot,enable,profile,game)?;
     let until=Instant::now()+Duration::from_secs(6);
     let mut pipe=loop{
         if Instant::now()>=until{return None}
