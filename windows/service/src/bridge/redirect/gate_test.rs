@@ -112,7 +112,7 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
     check_inventory(4);
     drop(retry);
     check_inventory(0);
-    std::fs::remove_dir_all(catalog).unwrap();
+    std::fs::remove_dir_all(&catalog).unwrap();
     println!("W01 pre-stage signed replacement and truncation released four gates and listeners");
     println!("W01 companion gate rejection and dynamic cleanup passed including cancellation and occupied ports");
 }
