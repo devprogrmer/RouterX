@@ -38,3 +38,9 @@
 **/initial-recovery
 **/SHA256SUMS.sig
 **/*.dump
+
+.agents/skill-registry.local.json
+AGENTS.md.*.bak
+
+# Private installed skill inventory
+/docs/engineering/SKILL_MATRIX.md

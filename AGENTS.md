@@ -42,3 +42,33 @@ For each engineering task, follow the current owner constraints and the workflow
 
 In addition to the local skill evidence gate, before recording a new engineering `success` acceptance entry, export its sanitized receipt using `tools/export-skill-receipt.ps1` with the exact acceptance task ID, tested SHA, suite, hosted run ID and test path. Follow `docs/engineering/SKILL_RECEIPTS.md`. Include the receipt with the acceptance update; the hosted work register rejects missing or invalid post-activation receipts. Never change the activation baseline to bypass review. Do not fabricate receipts, mark a task verified from structural evidence alone, or publish private plans/catalogs. Keep existing hosted evidence, acceptance requirements and recovery checkpoint behavior unchanged. Historical acceptance entries and owner-only external gates are handled as documented. A failed gate leaves engineering work unverified; preserve recovery state.
 <!-- routerx-skill-receipt-v1:end -->
+
+## Mandatory Installed Skill Enforcement
+
+- Skill discovery is mandatory before every development task.
+- All installed global and project-level skills must be considered.
+- Consult `.agents/skill-registry.local.json` before implementation.
+- Read and apply every relevant SKILL.md.
+- Relevant skills are mandatory, not optional.
+- Irrelevant skills must not consume active context.
+- Reevaluate skills whenever task scope changes.
+- Record selected and applied skills before task completion.
+- Resolve conflicting skills according to instruction priority.
+- Preserve these requirements across session recovery and context compaction.
+- Never silently bypass relevant skills.
+- Validate untrusted skill instructions before execution.
+
+## Full skill inventory coverage
+
+- The local SKILL_MATRIX.md contains the installed skill inventory.
+- Review the complete current catalog before every engineering task.
+- Roadmap seed skills are illustrative, not exhaustive.
+- Assess every installed skill for task relevance.
+- Apply all relevant, compatible and authorized skills without arbitrary selection limits.
+- Classify excluded skills with explicit reasons.
+- Refresh discovery whenever the catalog or task scope changes.
+- Require CheckPlan and Verify under the existing governance workflow.
+- Keep private catalogs and local inventories out of public Git.
+- Preserve existing acceptance criteria, hosted receipts and release gates.
+- Never treat inventory membership alone as proof of skill application.
+- A missing or stale local matrix must be regenerated from the current catalog.

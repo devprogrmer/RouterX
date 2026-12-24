@@ -71,3 +71,18 @@ On 21 December 2026 the read-only branch and effective-rules responses for main 
 For owner review, consider a main ruleset requiring pull requests, independent approval on the current revision, dismissal of stale reviews, and the unique trace check from GitHub Actions. Restrict bypass, force pushes and branch deletion. Test the rule against an approved disposable branch before rollout. Reconcile this with the existing direct-push authorization first. Do not blanket-require path-filtered jobs that may never start. Give each applicable suite a stable, always-reported outcome before requiring it. No rule, token permission or merge policy was changed.
 
 The register emits a notice when no PR context exists. On a PR the read-only query checks base, head, draft, review decision and check rollup. A missing, ambiguous, failed, pending or skipped check prevents a clean snapshot. This includes trace while it runs. The existing job token may not expose review data. Report unknown when unavailable. The notice cannot block pushes, identify every review on a merge commit, authenticate a workflow by display name or prove skill use. Confirm the final revision, trusted check source and approvals in GitHub before any owner-authorized promotion.
+
+## Full skill inventory coverage
+
+- The local SKILL_MATRIX.md contains the installed skill inventory.
+- Review the complete current catalog before every engineering task.
+- Roadmap seed skills are illustrative, not exhaustive.
+- Assess every installed skill for task relevance.
+- Apply all relevant, compatible and authorized skills without arbitrary selection limits.
+- Classify excluded skills with explicit reasons.
+- Refresh discovery whenever the catalog or task scope changes.
+- Require CheckPlan and Verify under the existing governance workflow.
+- Keep private catalogs and local inventories out of public Git.
+- Preserve existing acceptance criteria, hosted receipts and release gates.
+- Never treat inventory membership alone as proof of skill application.
+- A missing or stale local matrix must be regenerated from the current catalog.

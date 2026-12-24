@@ -6,7 +6,7 @@ Start with [agent handoff](tasks/START_HERE.md) and [PLAN-DRIVER](tasks/windows-
 
 Use the section numbers in [the product requirements](docs/REQUIREMENTS.md). The engineering directive overrides the old local CI suggestion. M numbers remain stable identifiers, ordered below by owner phase. Every row is pending until linked to a SHA, runner, result and relevant field evidence in the ledger. Subtasks inherit the release gates.
 
-|Phase · ID · sections|Depends on|Deliverable and major risk|Required evidence|Skills (routerx prefix implicit)|
+|Phase · ID · sections|Depends on|Deliverable and major risk|Required evidence|Seed skills (non-exhaustive)|
 |---|---|---|---|---|
 |1–3 M0 · 1–7,23,28–30|bootstrap|public clean tree, contracts, pinned CI, offline navigation|review scope, first remote test, repeat from lock|architecture, checkpoint, graphify, github-actions-templates|
 |4 M1A · 8,9,15,22|M0|authenticated restricted transport, signed authorization, no unrestricted relay|IPv4/6 TCP and UDP, invalid peer, expiry, corrupt framing, resource ceilings|protocol-engine, game-detection, rust-networking|
@@ -24,3 +24,23 @@ Use the section numbers in [the product requirements](docs/REQUIREMENTS.md). The
 |16 M6Q/M7 · 22–27,31–34|all|qualify 0.0.1-rc.1 and separate field gate|RELEASE_GATES.md plus every required artifact digest and limitations|release-engineering, cargo-fuzz|
 
 First implement a constrained authorization slice before client interception. A fixed synthetic game origin allows the real relay path to be tested safely before distributing game catalogs. Shared transport and lab precede OS adapters to avoid duplicating networking logic.
+
+## Mandatory full skill coverage
+
+The Skills column contains illustrative seed skills, not an exhaustive list or selection limit.
+
+For every engineering task in every roadmap phase:
+
+- Discover and assess the complete installed skill catalog.
+- Consider all global and RouterX-specific skills.
+- Read and apply every relevant, compatible and authorized skill.
+- Never impose an arbitrary maximum number of selected skills.
+- Reassess skill relevance whenever implementation scope changes.
+- Document excluded skills and reasons in the private governance plan.
+- Require CheckPlan before implementation and Verify before verified completion.
+- Export the required sanitized skill receipt for hosted acceptance.
+- Automatically consider newly installed skills.
+- Follow AGENTS.md and docs/engineering/SKILL_GOVERNANCE.md.
+
+Skill coverage applies to all current and future milestones.
+It does not expand product scope or invalidate historical acceptance evidence.
