@@ -4,6 +4,7 @@
 #include "../service/native/control.cpp"
 #include <ws2tcpip.h>
 #include <cassert>
+#include <cstdio>
 #include <cstdint>
 #include <initializer_list>
 #include "stage.h"
@@ -140,9 +141,12 @@ static void verifyConsentRotation(const WCHAR* path) {
     }
 }
 
-// Use the same executable in a short-lived child. No desktop request
-// should be needed to revoke consent after the original process exits.
-static void verifyExit(const WCHAR* path) {
+static void verifyRollback(HANDLE engine,FWP_BYTE_BLOB* image,FWP_BYTE_BLOB& user,
+                           const PROCESS_INFORMATION& child,HANDLE original);
+
+// Keep the service's duplicate of the original game handle through staging,
+// child exit and rollback. No desktop request should be needed to revoke consent.
+static void verifyExit(const WCHAR* path,HANDLE engine,FWP_BYTE_BLOB* image,FWP_BYTE_BLOB& user) {
     STARTUPINFOW startup{};
     startup.cb=sizeof(startup);
     PROCESS_INFORMATION child{};
@@ -156,8 +160,7 @@ static void verifyExit(const WCHAR* path) {
     assert(rx_channel_session(channel)==session);
     HANDLE original=rx_channel_game(channel);
     assert(original && GetProcessId(original)==child.dwProcessId);
-    assert(ResumeThread(child.hThread)!=DWORD(-1));
-    assert(WaitForSingleObject(child.hProcess,10000)==WAIT_OBJECT_0);
+    verifyRollback(engine,image,user,child,original);
     DWORD code=1;
     assert(GetExitCodeProcess(child.hProcess,&code) && code==0);
     BYTE revision[32]{};
@@ -211,7 +214,6 @@ int main(int argc,char** argv){
     assert(FwpmEngineOpen0(nullptr,RPC_C_AUTHN_WINNT,nullptr,&session,&engine)==0);
     WCHAR path[32768]{};
     assert(GetModuleFileNameW(nullptr,path,ARRAYSIZE(path)));
-    verifyExit(path);
     verifyConsentRotation(path);
     datagramProof(false);
     datagramProof(true);
@@ -303,10 +305,19 @@ int main(int argc,char** argv){
             assert(FwpmCalloutGetByKey0(engine,&RxKeys[family==AF_INET6?1:0],&missing)==(DWORD)FWP_E_CALLOUT_NOT_FOUND);
         }
     }
+    verifyExit(path,engine,image,user);
+    LocalFree(user.data);
+    FwpmFreeMemory0(reinterpret_cast<void**>(&image));
+    return (int)FwpmEngineClose0(engine);
+}
+
+static void verifyRollback(HANDLE engine,FWP_BYTE_BLOB* image,FWP_BYTE_BLOB& user,
+                           const PROCESS_INFORMATION& child,HANDLE original) {
     // Both families share one transaction, with exactly one callout per
     // family. Repeat with a rejected final listener to cover partial setup.
-    enum class Denial { Revoked, Expired, Duplicate, Withdrawn };
-    for (auto denial : {Denial::Revoked,Denial::Expired,Denial::Duplicate,Denial::Withdrawn}) {
+    enum class Denial { Revoked, Expired, Duplicate, Withdrawn, WrongProcess, Exited };
+    for (auto denial : {Denial::Revoked,Denial::Expired,Denial::Duplicate,Denial::Withdrawn,
+                        Denial::WrongProcess,Denial::Exited}) {
         const bool reject=denial==Denial::Duplicate;
         assert(!FwpmTransactionBegin0(engine,0));
         FWPM_SUBLAYER0 sub{};
@@ -318,7 +329,7 @@ int main(int argc,char** argv){
         RedirectIds ids{};
         for (int i=0;i<4;++i) {
             auto& target=targets[i];
-            target.game=pid+4;
+            target.game=child.dwProcessId;
             target.port=static_cast<UINT16>(49100+i);
             target.listener=static_cast<UINT16>(49320+i);
             target.protocol=i%2 ? IPPROTO_UDP : IPPROTO_TCP;
@@ -346,7 +357,20 @@ int main(int argc,char** argv){
         // A withdrawn policy aborts even after all four listeners staged,
         // with no marker and a still-valid deadline.
         const bool current=!reject && denial!=Denial::Withdrawn;
-        assert(!rx_finish_redirect(engine,current,marker,denial==Denial::Expired?0:UINT64_MAX,&ids));
+        const auto expires=denial==Denial::Expired?0:UINT64_MAX;
+        const HANDLE process=denial==Denial::WrongProcess?GetCurrentProcess():original;
+        assert(rx_redirect_process_current(original,targets[0].game));
+        if (denial==Denial::Exited) {
+            // Only the process changes between a fully eligible bundle and
+            // finalization. Wait for actual exit, not a termination request.
+            assert(commitAllowed(current,marker,expires,original,targets[0].game));
+            assert(ResumeThread(child.hThread)!=DWORD(-1));
+            assert(WaitForSingleObject(original,10000)==WAIT_OBJECT_0);
+            assert(GetProcessId(original)==targets[0].game);
+            assert(current && admissionCurrent(marker,expires));
+        }
+        assert(!commitAllowed(current,marker,expires,process,targets[0].game));
+        assert(!rx_finish_redirect(engine,current,marker,expires,process,targets[0].game,&ids));
         if (revoked!=INVALID_HANDLE_VALUE) CloseHandle(revoked);
         for (auto id:ids.filters) assert(!id);
         for (auto id:ids.callouts) assert(!id);
@@ -363,7 +387,8 @@ int main(int argc,char** argv){
         FWPM_SUBLAYER0* removedSub=nullptr;
         assert(FwpmSubLayerGetByKey0(engine,&sub.subLayerKey,&removedSub)==(DWORD)FWP_E_SUBLAYER_NOT_FOUND);
     }
-    LocalFree(user.data);
-    FwpmFreeMemory0(reinterpret_cast<void**>(&image));
-    return (int)FwpmEngineClose0(engine);
+    // Prove the final abort released the transaction before session teardown.
+    assert(!FwpmTransactionBegin0(engine,0));
+    assert(!FwpmTransactionAbort0(engine));
+    std::puts("W01 post-stage process mismatch and exit rolled back both families, cleared IDs and released transaction");
 }

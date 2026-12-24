@@ -92,7 +92,7 @@ unsafe extern "C" {
                    targets: *const Target, count: u32, ids: *mut RedirectIds,
                    marker: *const u16) -> bool;
     fn rx_finish_redirect(engine: *mut c_void, ready: bool, marker: *const u16,
-                          expires: u64, ids: *mut RedirectIds) -> bool;
+                          expires: u64, process: RawHandle, game: u32, ids: *mut RedirectIds) -> bool;
     fn rx_redirect_live(engine: *mut c_void, process: RawHandle, file: RawHandle, target: &Target,
                         ids: *const RedirectIds, marker: *const u16) -> bool;
     fn rx_transfer_tcp(accepted: RawSocket, outbound: RawSocket, filter: u64, target: &Target) -> bool;
@@ -260,8 +260,10 @@ impl Batch {
                 path.as_ptr(), batch.targets.as_ptr(), batch.targets.len() as u32, &mut ids,
                 batch.marker.as_ptr()).then_some(ids)
         }, |mut ids, current| {
-            // SAFETY: exactly one finish for this engine and its staged ID set.
-            unsafe { rx_finish_redirect(engine, current, batch.marker.as_ptr(), primary.expires, &mut ids) }
+            // SAFETY: finish once on the staging thread. The original process
+            // handle and marker remain borrowed until commit or rollback.
+            unsafe { rx_finish_redirect(engine, current, batch.marker.as_ptr(), primary.expires,
+                                        process.as_raw_handle(), pid, &mut ids) }
                 .then(|| batch.ids = ids)
         }).ok_or("redirect admission denied")?;
         Ok(batch)

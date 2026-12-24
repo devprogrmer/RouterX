@@ -117,8 +117,15 @@ static bool admissionCurrent(const WCHAR* marker,UINT64 expires) {
     return seconds>=epoch && seconds-epoch<expires;
 }
 
-extern "C" bool rx_finish_redirect(HANDLE engine,bool ready,const WCHAR* marker,UINT64 expires,RedirectIds* ids) {
-    if (ready && admissionCurrent(marker,expires) && !FwpmTransactionCommit0(engine)) return true;
+// Policy reload can outlast the approved process. Check its retained handle
+// last, immediately before committing the already staged transaction.
+static bool commitAllowed(bool ready,const WCHAR* marker,UINT64 expires,HANDLE process,DWORD game) {
+    return ready && admissionCurrent(marker,expires) && rx_redirect_process_current(process,game);
+}
+
+extern "C" bool rx_finish_redirect(HANDLE engine,bool ready,const WCHAR* marker,UINT64 expires,
+                                   HANDLE process,DWORD game,RedirectIds* ids) {
+    if (commitAllowed(ready,marker,expires,process,game) && !FwpmTransactionCommit0(engine)) return true;
     FwpmTransactionAbort0(engine);
     *ids={};
     return false;
@@ -148,7 +155,7 @@ extern "C" bool rx_stage_redirect(HANDLE engine,HANDLE process,HANDLE file,const
         for (DWORD i=0;ok && i<count;++i)
             ok=rx_redirect_live(engine,process,file,&t[i],ids,marker);
         staged=ok;
-        if (!ok) rx_finish_redirect(engine,false,marker,0,ids);
+        if (!ok) rx_finish_redirect(engine,false,marker,0,process,t->game,ids);
     }
     if (user.data) LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&app));
