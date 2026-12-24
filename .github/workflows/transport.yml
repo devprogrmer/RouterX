@@ -36,7 +36,8 @@ jobs:
     uses: ./.github/workflows/udp-dependencies.yml
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # A clean release rebuild after qualification exceeded 12 minutes.
+    timeout-minutes: 22
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -151,7 +152,29 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > out/revision
           (cd out && sha256sum routerx-* revision > SHA256SUMS && sha256sum -c SHA256SUMS)
           bash lab/systemd.sh
-          tar -czf routerx-linux-x86_64.tar.gz -C out .
+          # Repack the same bytes with canonical headers. This does not claim
+          # independent compiler reproducibility.
+          for output in routerx-linux-x86_64.tar.gz "$RUNNER_TEMP/repack.tar.gz"; do
+            tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - -C out . | gzip -n > "$output"
+          done
+          cmp routerx-linux-x86_64.tar.gz "$RUNNER_TEMP/repack.tar.gz"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path('web/dist')
+          files = {f.relative_to(root).as_posix(): hashlib.sha256(f.read_bytes()).hexdigest()
+                   for f in sorted(root.rglob('*')) if f.is_file() and not f.is_symlink()}
+          if 'index.html' not in files or not any(name.endswith('.woff2') for name in files):
+              raise ValueError('incomplete portal build')
+          pathlib.Path('portal-inputs.json').write_text(json.dumps(
+              dict(revision=os.environ['GITHUB_SHA'],files=files),sort_keys=True)+'\n')
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[linux-binaries]')
+        with:
+          name: portal-inputs
+          path: portal-inputs.json
+          retention-days: 3
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[linux-binaries]')
         with:
