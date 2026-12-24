@@ -212,6 +212,12 @@ impl<G> Batch<G> {
         Ok(batch)
     }
 
+    // Consume the prepared batch so rejection releases every gate and listener.
+    fn require_current<P: PartialEq>(self, expected: &P, reload: impl FnOnce() -> Option<P>) -> Result<Self> {
+        if reload().as_ref() != Some(expected) { return Err("route changed".into()); }
+        Ok(self)
+    }
+
     fn live(&self, registered: impl FnMut(&Target) -> bool) -> bool {
         !self.targets.is_empty() && self.targets.iter().all(registered)
     }
@@ -233,10 +239,10 @@ impl Batch {
                 socket: Socket::bind(route.listener, route.mode),
             })
         });
-        let mut batch = Self::prepare(image, marker, bindings).await?;
+        let batch = Self::prepare(image, marker, bindings).await?;
         let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
         path.push(0);
-        if load(dir).as_ref() != Some(primary) { return Err("route changed".into()); }
+        let mut batch = batch.require_current(primary, || load(dir))?;
         // SAFETY: handles and both NUL-terminated paths live through the synchronous
         // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
         let engine = batch.gates[0].engine;

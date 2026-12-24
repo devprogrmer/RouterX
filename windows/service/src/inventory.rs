@@ -288,12 +288,19 @@ pub fn run(desktop:bool)->Result<(),()> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use ring::signature::{Ed25519KeyPair, KeyPair};
 
     #[test]
     fn protected_routes_refresh_withdraw_and_recover(){
+        let (root, _) = signed_redirect_fixture();
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    // Leave the original signed policy installed and return a second valid
+    // policy for the same selection with a different driver pin.
+    pub(crate) fn signed_redirect_fixture() -> (PathBuf, Vec<u8>) {
         use std::fmt::Write as _;
         let root=std::env::temp_dir().join(format!("rx-catalog-{}-{}",std::process::id(),now()));
         fs::create_dir(&root).unwrap();
@@ -478,6 +485,7 @@ mod tests {
         }));
         // A fresh admission can stage the new valid policy.
         assert!(stage(&|_|{}));
+        let replacement=fs::read(&signed).unwrap();
         fs::write(&signed,&original).unwrap();
         assert_eq!(choose().unwrap(),bound);
         assert!(!stage(&|p| fs::remove_file(p).unwrap()));
@@ -486,9 +494,11 @@ mod tests {
         fs::write(&signed,&original).unwrap();
         let mut changed=fs::read(&signed).unwrap();
         changed[64]^=1;
-        fs::write(signed,changed).unwrap();
+        fs::write(&signed,changed).unwrap();
         assert!(choose().is_none());
-        fs::remove_dir_all(&root).unwrap();
+        fs::write(signed,original).unwrap();
+        assert_eq!(choose().unwrap(),bound);
+        (root, replacement)
     }
 
     #[test]

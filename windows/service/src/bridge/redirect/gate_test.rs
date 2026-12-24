@@ -91,10 +91,28 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
         assert!(Socket::bind(addr, mode).await.is_err(), "original listener lost");
         drop(blocker);
     }
-    let retry = setup(None, None).await.unwrap();
+    let (catalog, replacement) = crate::inventory::tests::signed_redirect_fixture();
+    let signed = catalog.join("choices/1/route.signed");
+    let current = || crate::bridge::fixture_route(&catalog);
+    let approved = current().unwrap();
+    let original = std::fs::read(&signed).unwrap();
+    for policy in [replacement.as_slice(), b"truncated"] {
+        let ready = setup(None, None).await.unwrap();
+        assert_eq!(ready.sockets.len(), 4);
+        check_inventory(4);
+        std::fs::write(&signed, policy).unwrap();
+        assert_eq!(current().is_some(), policy == replacement.as_slice());
+        let error = ready.require_current(&approved, current).err().expect("stale policy admitted");
+        assert_eq!(error.to_string(), "route changed");
+        check_inventory(0);
+        std::fs::write(&signed, &original).unwrap();
+    }
+    let retry = setup(None, None).await.unwrap().require_current(&approved, current).unwrap();
     assert_eq!(retry.sockets.len(), 4);
     check_inventory(4);
     drop(retry);
     check_inventory(0);
+    std::fs::remove_dir_all(catalog).unwrap();
+    println!("W01 pre-stage signed replacement and truncation released four gates and listeners");
     println!("W01 companion gate rejection and dynamic cleanup passed including cancellation and occupied ports");
 }
