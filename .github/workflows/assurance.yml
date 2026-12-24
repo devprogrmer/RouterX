@@ -63,25 +63,39 @@ jobs:
           path = '.github/workflows/monitoring.yml'
           # Primary public signing fingerprint at https://apt.grafana.com/
           fingerprint = 'B53AE77BADB630A683046005963FA27710458545'
-          expected = b'          test "$key" = ' + fingerprint.encode('ascii')
-          def reviewed(hits, line):
-              if len(hits)!=1 or line!=expected:
-                  return False
-              hit = hits[0]
-              return (hit['RuleID']=='generic-api-key' and hit['Commit']==revision and
-                      hit['File']==path and hit['StartLine']==hit['EndLine']==26)
+          # Public upstream commit used to retrieve the wasm-runtime license.
+          upstream = b'5b344c367eeed81d1917f7c4d8e65b1adc16de12'
+          expected = {
+              ('generic-api-key', revision, path, 26, 26):
+                  b'          test "$key" = ' + fingerprint.encode('ascii'),
+              ('generic-api-key', '017d0c9760fa6b0aecda67e8b7b095834cd6676a',
+               'tools/notice_inputs.py', 175, 175):
+                  b'                ("@napi-rs/wasm-runtime","1.2.2"): ("napi-rs/napi-rs","' + upstream + b'"),',
+          }
+          fields = ('RuleID','Commit','File','StartLine','EndLine')
+          def reviewed(hits, lines):
+              locations = {tuple(hit[k] for k in fields) for hit in hits}
+              return len(hits) == len(expected) and locations == expected.keys() and lines == expected
           with open(sys.argv[1]) as report:
               hits = json.load(report)
           for hit in hits:
               print(json.dumps({k:hit[k] for k in ('RuleID','Commit','File','StartLine')}))
-          line = subprocess.check_output(['git','show',revision+':'+path]).splitlines()[25]
-          if not reviewed(hits, line):
+          lines = {}
+          for location in expected:
+              _, commit, file, start, _ = location
+              lines[location] = subprocess.check_output(['git','show',commit+':'+file]).splitlines()[start-1]
+          if not reviewed(hits, lines):
               raise SystemExit('Unreviewed history finding')
-          if (reviewed(hits*2,line) or reviewed(hits,line+b'1') or
-              any(reviewed([hits[0] | {field:'changed'}],line)
-                  for field in ('RuleID','Commit','File','StartLine','EndLine'))):
+          if not reviewed(hits[::-1], lines) or reviewed(hits * 2, lines):
               raise SystemExit('History classification regression')
-          print('One reviewed public Grafana package signing fingerprint. Zero unreviewed findings.')
+          for hit, other in (hits, hits[::-1]):
+              if (reviewed([hit], lines) or reviewed([hit, hit], lines) or
+                  any(reviewed([hit | {field:'changed'}, other], lines) for field in fields)):
+                  raise SystemExit('History location regression')
+          for location, line in lines.items():
+              if reviewed(hits, lines | {location:line+b'1'}):
+                  raise SystemExit('History source regression')
+          print('Reviewed public Grafana fingerprint and license source revision. Zero unreviewed findings.')
           PY
       - name: Source component and license inventory
         if: success() || failure()

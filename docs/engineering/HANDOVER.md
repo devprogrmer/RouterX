@@ -1,6 +1,6 @@
 # Handover · Windows packaging on main
 
-X02 continuation from 500637c. CheckPlan passed for 50 skills. JNI copy bounds and Windows command framing implemented. Hosted evidence pending. Preserve X04 review hold, SEC-2 and the existing five local changes. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+X02 partial at bae81e3. Assurance 51662680219 failed historical classification and SEC-2. CheckPlan passed for 52 skills. Exact public license source classification pending hosted verification. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).
 
