@@ -70,6 +70,22 @@ def notices(data, nested=True):
     return values
 
 
+def source_notices(data):
+    found = notices(data, nested=False)
+    with zipfile.ZipFile(BytesIO(data)) as archive:
+        if sum(item.file_size for item in archive.infolist()) > 128*1024**2:
+            raise ValueError("oversized source archive")
+        for item in archive.infolist():
+            if not item.filename.lower().endswith((".java",".kt",".kts",".xml")):
+                continue
+            with archive.open(item) as stream:
+                prefix = stream.read(16384).removeprefix(b"\xef\xbb\xbf").lstrip()
+            match = re.match(rb"(/\*.*?\*/|<!--.*?-->|(?://[^\n]*\n)+)",prefix,re.S)
+            if match and b"copyright" in match[0].lower():
+                found[sha256(match[0]).hexdigest()] = match[0]
+    return found
+
+
 def resolve(android, bodies=None):
     def measure(key):
         row = android["licenses"][key]
@@ -106,6 +122,16 @@ def resolve(android, bodies=None):
             result["matched"].append(digest)
         if not set(row["notices"]) <= texts.keys():
             raise ValueError("unrecovered embedded notices for "+key)
+        # Source JARs are supplemental evidence. Never count them as matched Gradle inputs.
+        result["embedded"] = sorted(texts)
+        source = fetch(host,prefix+"-sources.jar",32*1024**2)
+        result["source_archive"] = None
+        if source:
+            extra = source_notices(source)
+            result["source_archive"] = dict(sha256=sha256(source).hexdigest(),
+                                            url="https://"+host+prefix+"-sources.jar",
+                                            notices=sorted(extra))
+            texts.update(extra)
         result["notices"] = sorted(texts)
         return key,result,texts
 
@@ -116,6 +142,8 @@ def resolve(android, bodies=None):
             if bodies is not None:
                 bodies.update(texts)
     poms = sum(bool(v["pom"]) for v in rows.values())
+    print("Maven source archives",sum(v["source_archive"] is not None for v in rows.values()),
+          "with attribution",sum(bool((v["source_archive"] or {}).get("notices")) for v in rows.values()))
     print("Maven POMs",poms,"of",len(rows),"matched runtime archives",
           sum(len(v["matched"]) for v in rows.values()))
     if poms != len(rows):

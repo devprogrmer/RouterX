@@ -7,13 +7,38 @@ from verify_distribution import checksums, graph, same_files, compare_candidate,
 from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from maven_evidence import location, declaration, resolve
+from maven_evidence import location, declaration, resolve, source_notices
+from io import BytesIO
+from zipfile import ZipFile
 from notice_policy import TERMS, assess, hash_bytes, materialize, proposal
-from verify_distribution import check_choices, check_drafts, private_readback
+from verify_distribution import check_attribution, check_choices, check_drafts, private_readback
 from notice_inputs import rust_terms
 
 
 class Distribution(unittest.TestCase):
+    def test_upstream_attribution(self):
+        body = BytesIO()
+        header = b"/* Copyright 2000 Example\n * Licensed under Example */"
+        with ZipFile(body,"w") as archive:
+            archive.writestr("a.java",header+b"\nclass Omit {}")
+            archive.writestr("b.kt",header+b"\nfun omit() {}")
+            archive.writestr("META-INF/NOTICE.txt",b"Example attribution")
+            archive.writestr("example.kt",b'val text = "Copyright is a string"')
+        found = source_notices(body.getvalue())
+        self.assertEqual(set(found.values()),{header,b"Example attribution"})
+        self.assertTrue(all(hash_bytes(data)==key for key,data in found.items()))
+        source = dict(sha256=hash_bytes(body.getvalue()), notices=sorted(found),
+                      url="https://repo.maven.apache.org/maven2/g/demo/1/demo-1-sources.jar")
+        row = dict(name="g:demo",version="1",embedded=[],source_archive=source,
+                   matched_archives=[],texts={str(i):v for i,v in enumerate(found)})
+        check_attribution(row,{"notices":[]})
+        row["texts"].pop("0")
+        with self.assertRaisesRegex(ValueError,"attribution coverage"):
+            check_attribution(row,{"notices":[]})
+        row["matched_archives"].append(source["sha256"])
+        with self.assertRaisesRegex(ValueError,"wrong Maven source"):
+            check_attribution(row,{"notices":[]})
+
     def test_missing_conjunct(self):
         row = dict(name="lib", declaration="(MIT OR Apache-2.0) AND Unicode-3.0",ecosystem="cargo",texts={"LICENSE":"x"})
         row["commercial"] = assess(row)

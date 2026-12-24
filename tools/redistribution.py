@@ -299,6 +299,7 @@ def build_records(report, measurements, out, builds):
             name=name, version=version, ecosystem="maven", integrity=row["pom"],
             pom_source=row["origin"], matched_archives=row["matched"],
             parent=row.get("parent"),
+            embedded=row["embedded"], source_archive=row["source_archive"],
             declaration="; ".join(row["declarations"]) or None,
             texts={str(i): value for i, value in enumerate(row["notices"])})
     for variant, nodes in android["variants"].items():

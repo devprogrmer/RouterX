@@ -276,6 +276,24 @@ def check_locks(review):
     check(sorted(keys)==targets["web+desktop#npm-lock"], "npm closure mismatch")
 
 
+def check_attribution(row, original):
+    source = row["source_archive"]
+    embedded = set(row["embedded"])
+    check(set(original["notices"]) <= embedded, "lost Gradle notice")
+    expected = set(embedded)
+    if source is not None:
+        group, artifact = row["name"].split(":")
+        version = row["version"]
+        base = ("https://dl.google.com/dl/android/maven2/" if group.startswith("androidx.")
+                else "https://repo.maven.apache.org/maven2/")
+        check(source["url"] == base+group.replace(".","/")+f"/{artifact}/{version}/{artifact}-{version}-sources.jar"
+              and re.fullmatch("[a-f0-9]{64}", source["sha256"])
+              and source["sha256"] not in row["matched_archives"], "wrong Maven source archive")
+        expected.update(source["notices"])
+    check({v for k,v in row["texts"].items() if k.isdigit()} == expected,
+          "Maven attribution coverage mismatch")
+
+
 def notice_coverage(kit, report):
     review = json.loads(kit["redistribution.json"])
     android = json.loads(kit["android-inputs.json"])
@@ -293,6 +311,8 @@ def notice_coverage(kit, report):
     index = set(kit["THIRD-PARTY-NOTICES.txt"].decode().splitlines())
     for key, row in packages.items():
         decision = row["commercial"]
+        if row["ecosystem"] == "maven":
+            check_attribution(row,android["licenses"][row["name"]+":"+row["version"]])
         check_choices(row, terms)
         check(components[key].get("licenses",[])==([{"license":{"name":row["declaration"]}}]
               if row["declaration"] else []), "source declaration mismatch")
