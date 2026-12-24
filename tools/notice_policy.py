@@ -1,21 +1,11 @@
 """X04 engineering proposals. No license election or release approval is implied."""
 from hashlib import sha256
 from pathlib import Path
+import json
 import re
+from zipfile import ZipFile, ZipInfo
 
-TERMS = {
-    "MIT": "Include permission and copyright notices in copies and substantial portions.",
-    "ISC": "Keep copyright and permission notices in all copies.",
-    "BSD-3-Clause": "Retain copyright, conditions and disclaimer in source and binary materials. No endorsement.",
-    "Apache-2.0": "Supply license, preserve applicable notices, reproduce relevant NOTICE, mark changed files and review patents and marks.",
-    "Apache-2.0 WITH LLVM-exception": "Keep Apache terms and exception together. Apply ordinary Apache conditions unless the exception is confirmed.",
-    "0BSD": "Preserve the exact text as a precaution. No attribution condition in the standard grant.",
-    "Zlib": "Preserve source notice, identify altered sources and do not misrepresent authorship.",
-    "BlueOak-1.0.0": "Provide the license text or its URL to recipients and review patent terms.",
-    "Unicode-3.0": "Include the copyright and permission notice with copies or associated documentation. No promotion using names.",
-    "OFL-1.1": "Bundle copyright and OFL text with font, keep font under OFL, no standalone sale or endorsement. Check reserved names for modifications.",
-    "MPL-2.0": "Keep file notices and MPL terms, provide covered source including changes and tell recipients how to obtain it. Preserve their rights in the EULA.",
-}
+TERMS = json.loads(Path(__file__).with_name("notice_terms.json").read_bytes())
 APACHE = {"The Apache Software License, Version 2.0", "The Apache License, Version 2.0"}
 # Explicit proposals for observed compound declarations. Unknown syntax stays on hold.
 COMBINED = {
@@ -79,6 +69,12 @@ def assess(row):
             holds.append("Missing upstream text")
         if row.get("project_terms") or row.get("supplement_integrity"):
             holds.append("Build input. Verify any redistribution against the exact platform package")
+        if row.get("later_reference"):
+            holds.append("Later upstream license is reference only. Exclude bundled WASI build tools from delivery.")
+        if row["ecosystem"] == "installer":
+            holds.append("Check installer stub, plugins and compression sources against the final signed installer")
+        if row["ecosystem"] == "runtime":
+            holds.append("Review runtime subcomponents and applicable exceptions against final linkage")
         if row.get("standard_terms") and all(k.startswith("standard-terms/") for k in row["texts"]):
             holds.append("Standard terms only. Confirm applicable attribution and upstream NOTICE")
         if "MPL-2.0" in selected:
@@ -124,4 +120,17 @@ def materialize(root, packages, targets, texts):
             if hash_bytes(body[offset:offset+length]) != value:
                 raise ValueError("notice readback failed for "+key)
         result[scope] = dict(sha256=hash_bytes(body), size=len(body), entries=entries, missing=gaps)
+        if scope.startswith("delivery/"):
+            archive = destination.with_suffix(".zip")
+            with ZipFile(archive, "w") as bundle:
+                bundle.writestr(ZipInfo("THIRD-PARTY-NOTICES.txt"),body)
+                for key in sorted(keys):
+                    row = packages[key]
+                    if "covered_source" in row:
+                        filename = row["name"]+"-"+row["version"]+".crate"
+                        data = (root.parent/"covered-source"/filename).read_bytes()
+                        if hash_bytes(data) != row["integrity"]:
+                            raise ValueError("covered source substitution")
+                        bundle.writestr(ZipInfo("source/"+filename), data)
+            result[scope]["bundle_sha256"] = hash_bytes(archive.read_bytes())
     return result

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['ops/**', 'tools/inventory.py', 'tools/binary_inventory.py', 'tools/read_buildinfo.go', 'tools/package_evidence.py', 'tools/test_package_evidence.py', 'tools/test_native_stage.py', 'tools/test_session_comparison.py', '.github/workflows/inventory.yml', 'tools/artifact_trace.py', 'tools/redistribution.py', 'tools/verify_distribution.py', 'tools/test_distribution.py', 'tools/maven_evidence.py', 'tools/notice_inputs.py', 'tools/notice_policy.py']
+    paths: ['ops/**', 'tools/inventory.py', 'tools/binary_inventory.py', 'tools/read_buildinfo.go', 'tools/package_evidence.py', 'tools/test_package_evidence.py', 'tools/test_native_stage.py', 'tools/test_session_comparison.py', '.github/workflows/inventory.yml', 'tools/artifact_trace.py', 'tools/redistribution.py', 'tools/verify_distribution.py', 'tools/test_distribution.py', 'tools/maven_evidence.py', 'tools/notice_inputs.py', 'tools/notice_policy.py', 'tools/notice_terms.json']
 permissions:
   contents: read
   actions: read

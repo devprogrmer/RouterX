@@ -3,6 +3,9 @@ from concurrent.futures import ThreadPoolExecutor
 from base64 import b64encode
 from hashlib import sha512
 from io import BytesIO
+from urllib.parse import urlsplit
+from urllib.request import build_opener, HTTPRedirectHandler
+from zipfile import ZipFile
 import json
 import re
 import tarfile
@@ -10,6 +13,57 @@ import tomllib
 
 from maven_evidence import fetch
 from notice_policy import hash_bytes, identify, proposal
+
+INSTALLER = {
+    "nsis": ("3.13", "binary-releases/releases/download/nsis-3.13/nsis-3.13.zip",
+             "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8"),
+    "nsis-tauri-utils": ("0.6.1", "nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.6.1/nsis_tauri_utils.zip",
+                         "83aede92017ac290a7f2bd606b01950cab2c0e88093d5f2dc9d2ae83bd94db96"),
+}
+
+
+class ReleaseRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if target.scheme != "https" or target.netloc != "release-assets.githubusercontent.com":
+            raise ValueError("unexpected installer asset origin")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def installer_inputs(packages, texts):
+    keys = set()
+    for name, (version, path, checksum) in INSTALLER.items():
+        url = "https://github.com/tauri-apps/"+path
+        with build_opener(ReleaseRedirect()).open(url, timeout=40) as response:
+            data = response.read(4*2**20)
+        if hash_bytes(data) != checksum:
+            raise ValueError("installer archive drift")
+        docs = {}
+        with ZipFile(BytesIO(data)) as archive:
+            for entry in archive.infolist():
+                if (re.fullmatch(r"(?:nsis-3.13/)?(?:COPYING|LICENSE)[\w.-]*",entry.filename,re.I)
+                        and 0 < entry.file_size <= 2**20):
+                    docs[entry.filename] = archive.read(entry)
+        if name == "nsis":
+            declaration = "LicenseRef-NSIS-3.13"
+            if not any(b"lzma" in doc.lower() and b"common public license" in doc.lower() for doc in docs.values()):
+                raise ValueError("missing NSIS compressor terms")
+        else:
+            declaration = "MIT OR Apache-2.0"
+            for filename in ("LICENSE_MIT","LICENSE_APACHE-2.0"):
+                if filename not in docs:
+                    doc = fetch("raw.githubusercontent.com",
+                                "/tauri-apps/nsis-tauri-utils/0e7fc3e4bb8abef88a58c2f8a0644c75bf4334ab/"+filename,2**20)
+                    if not doc:
+                        raise ValueError("missing Tauri plugin terms")
+                    docs[filename] = doc
+        key = "installer:"+name+"@"+version
+        keys.add(key)
+        texts.update({hash_bytes(doc):doc for doc in docs.values()})
+        packages[key] = dict(name=name,version=version,ecosystem="installer",integrity=checksum,
+                             declaration=declaration,release_asset=url,
+                             texts={path:hash_bytes(doc) for path,doc in docs.items()})
+    return keys
 
 
 def rust_terms(docs, version, compiler):
@@ -116,6 +170,22 @@ def npm_supplements(packages, texts, lock):
                     texts[hash_bytes(body)] = body
                     row["texts"][entry.name] = hash_bytes(body)
         row["supplement_integrity"] = integrity
+        if not row["texts"]:
+            sources = {
+                ("@napi-rs/wasm-runtime","1.2.2"): ("napi-rs/napi-rs","5b344c367eeed81d1917f7c4d8e65b1adc16de12"),
+                ("@tybys/wasm-util","0.10.3"): ("toyobayashi/wasm-util","a16b188d44ae43cc91edb71996ba2b43ff0996d9"),
+            }
+            repo, revision = sources[name,version]
+            body = fetch("raw.githubusercontent.com",f"/{repo}/{revision}/LICENSE",2**20)
+            if not body or b"permission is hereby granted" not in body.lower():
+                raise ValueError("unrecognized optional license")
+            texts[hash_bytes(body)] = body
+            row["repository_revision"] = revision
+            if name == "@tybys/wasm-util":
+                # The 0.10.3 tag did not include this later file. Never count it as a shipped notice.
+                row["later_reference"] = hash_bytes(body)
+            else:
+                row["texts"]["repository/LICENSE"] = hash_bytes(body)
 
 
 def standard_terms(packages, texts):

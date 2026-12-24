@@ -1,0 +1,14 @@
+{
+    "LicenseRef-NSIS-3.13": "Preserve the NSIS terms, including the LZMA linking exception. Review CPL source duties for the module and any modifications.",
+    "MIT": "Include permission and copyright notices in copies and substantial portions.",
+    "ISC": "Keep copyright and permission notices in all copies.",
+    "BSD-3-Clause": "Retain copyright, conditions and disclaimer in source and binary materials. No endorsement.",
+    "Apache-2.0": "Supply license, preserve applicable notices, reproduce relevant NOTICE, mark changed files and review patents and marks.",
+    "Apache-2.0 WITH LLVM-exception": "Keep Apache terms and exception together. Apply ordinary Apache conditions unless the exception is confirmed.",
+    "0BSD": "Preserve the exact text as a precaution. No attribution condition in the standard grant.",
+    "Zlib": "Preserve source notice, identify altered sources and do not misrepresent authorship.",
+    "BlueOak-1.0.0": "Provide the license text or its URL to recipients and review patent terms.",
+    "Unicode-3.0": "Include the copyright and permission notice with copies or associated documentation. No promotion using names.",
+    "OFL-1.1": "Bundle copyright and OFL text with font, keep font under OFL, no standalone sale or endorsement. Check reserved names for modifications.",
+    "MPL-2.0": "Keep file notices and MPL terms, provide covered source including changes and tell recipients how to obtain it. Preserve their rights in the EULA."
+}

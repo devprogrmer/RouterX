@@ -173,6 +173,7 @@ def save(report, builds, out, measurements=None):
             scope = "delivery/"+profile
             item.setdefault("properties",[]).extend([
                 {"name":"routerx:notice-scope","value":scope},
+                {"name":"routerx:notice-bundle","value":drafts[scope]["bundle_sha256"]},
                 {"name":"routerx:notice-sha256","value":drafts[scope]["sha256"]}])
     content = (json.dumps(document,indent=2)+"\n").encode()
     file = "binary.cdx.json"

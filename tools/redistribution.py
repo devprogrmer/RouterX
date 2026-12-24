@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 from artifact_trace import require
 import maven_evidence
-from notice_inputs import cargo_origin, npm_supplements, rust_terms, standard_terms, supplement
+from notice_inputs import cargo_origin, installer_inputs, npm_supplements, rust_terms, standard_terms, supplement
 from notice_policy import assess, materialize
 
 ROOTS = {
@@ -102,7 +102,7 @@ def review(declaration, texts):
 
 
 def package_url(row):
-    family = {"go":"golang","runtime":"generic"}.get(row["ecosystem"], row["ecosystem"])
+    family = {"go":"golang","runtime":"generic","installer":"generic"}.get(row["ecosystem"], row["ecosystem"])
     name = row["name"].replace(":", "/") if family=="maven" else row["name"]
     if family in ("cargo","npm"):
         name = name.lower()
@@ -260,6 +260,7 @@ def delivery_targets(source, builds, texts):
     require(ui and ui <= set(targets["web+desktop#npm-lock"]), "web production package gap")
     service = rust_set("windows/service#x86_64-pc-windows-msvc")
     standard = service | ui | rust_set("desktop/src-tauri#x86_64-pc-windows-msvc")
+    standard.update(installer_inputs(packages,texts))
     jni = rust_set("android/native#aarch64-linux-android") | rust_set("android/native#x86_64-linux-android")
     profiles = {"windows":service, "standard":standard, "native":standard, "portal":ui,
                 "linux/routerx-relay":rust_set(".#x86_64-unknown-linux-gnu"),

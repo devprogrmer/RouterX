@@ -8,12 +8,42 @@ from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from maven_evidence import location, declaration, resolve
-from notice_policy import assess, hash_bytes, materialize, proposal
-from verify_distribution import check_drafts, private_readback
+from notice_policy import TERMS, assess, hash_bytes, materialize, proposal
+from verify_distribution import check_choices, check_drafts, private_readback
 from notice_inputs import rust_terms
 
 
 class Distribution(unittest.TestCase):
+    def test_missing_conjunct(self):
+        row = dict(name="lib", declaration="(MIT OR Apache-2.0) AND Unicode-3.0",ecosystem="cargo",texts={"LICENSE":"x"})
+        row["commercial"] = assess(row)
+        check_choices(row,TERMS)
+        row["commercial"]["obligations"].pop()
+        with self.assertRaisesRegex(ValueError,"obligation"):
+            check_choices(row,TERMS)
+        row["commercial"]["proposed"].pop()
+        with self.assertRaisesRegex(ValueError,"selection"):
+            check_choices(row,TERMS)
+
+    def test_source_bundle(self):
+        data = b"private license"
+        value = hash_bytes(data)
+        with TemporaryDirectory() as root:
+            directory = Path(root)
+            source = directory/"covered-source"/"module-1.crate"
+            source.parent.mkdir()
+            source.write_bytes(b"fixture")
+            packages = {"k":dict(name="module",version="1",declaration="MPL-2.0",ecosystem="cargo",
+                                 texts={"LICENSE":value},covered_source="fixture",integrity=hash_bytes(b"fixture"))}
+            targets = {"delivery/fixture":["k"]}
+            drafts = materialize(directory/"notice-sets",packages,targets,{value:data})
+            report = dict(packages=packages,targets=targets,drafts=drafts)
+            private_readback(report,directory)
+            archive = next((directory/"notice-sets").glob("*.zip"))
+            archive.write_bytes(archive.read_bytes()+b"!")
+            with self.assertRaisesRegex(ValueError,"bundle digest"):
+                private_readback(report,directory)
+
     @patch("notice_inputs.fetch")
     def test_minimal_toolchain(self, fetch):
         compiler = "release: 1.91.1\ncommit-hash: "+"a"*40

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import tomllib
 import zipfile
 
 
@@ -158,6 +159,17 @@ def private_readback(review, directory):
         check(digest(body)==draft["sha256"] and len(body)==draft["size"], "draft digest mismatch")
         for key, name, value, offset, length in draft["entries"]:
             check(digest(body[offset:offset+length])==value, "draft text mismatch")
+        if scope.startswith("delivery/"):
+            data = (directory/"notice-sets"/(digest(scope.encode())+".zip")).read_bytes()
+            check(digest(data)==draft["bundle_sha256"], "private bundle digest mismatch")
+            files = {"THIRD-PARTY-NOTICES.txt":draft["sha256"]}
+            for key in review["targets"][scope]:
+                row = review["packages"][key]
+                if "covered_source" in row:
+                    files["source/"+row["name"]+"-"+row["version"]+".crate"] = row["integrity"]
+            with zipfile.ZipFile(BytesIO(data)) as archive:
+                check(sorted(archive.namelist()) == sorted(files) and
+                      all(digest(archive.read(k))==v for k,v in files.items()), "private bundle content mismatch")
     for row in review["packages"].values():
         if "covered_source" in row:
             archive = directory/"covered-source"/(row["name"]+"-"+row["version"]+".crate")
@@ -177,6 +189,7 @@ def delivery_coverage(kit, review):
     expected["portal"] = ui
     expected["windows"] = rust | set(scopes["windows/service#x86_64-pc-windows-msvc"])
     expected["standard"] = expected["windows"] | set(scopes["desktop/src-tauri#x86_64-pc-windows-msvc"]) | ui
+    expected["standard"].update({"installer:nsis@3.13","installer:nsis-tauri-utils@0.6.1"})
     expected["native"] = expected["standard"]
     expected["native-udp"] = rust | set(scopes["transports/dtls#x86_64-unknown-linux-gnu"])
     expected["linux/routerx-relay"] = rust | set(scopes[".#x86_64-unknown-linux-gnu"])
@@ -207,9 +220,60 @@ def delivery_coverage(kit, review):
             scope = "delivery/"+profile
             draft = review["drafts"][scope]
             check(props.get("routerx:notice-scope")==scope and props.get("routerx:notice-sha256")==draft["sha256"]
+                  and props.get("routerx:notice-bundle")==draft["bundle_sha256"]
                   and not draft["missing"], "package notice mismatch")
     check(seen==expected.keys(), "missing delivery package")
     print("Delivery bindings passed",len(seen),"profiles")
+
+
+def check_choices(row, terms):
+    decision = row["commercial"]
+    selected = decision["proposed"]
+    check(len(selected)==len(set(selected)) and all(term in terms for term in selected)
+          and decision["obligations"]==[terms[term] for term in selected], "license obligation mismatch")
+    if not selected:
+        check(decision["status"]=="hold" and not any(s.startswith("delivery/") for s in row["scopes"]),
+              "unknown terms in delivery")
+        return
+    declaration = row["declaration"]
+    if declaration in ("The Apache Software License, Version 2.0", "The Apache License, Version 2.0"):
+        declaration = "Apache-2.0"
+    if row["ecosystem"] == "cargo":
+        declaration = re.sub(r"\s*/\s*", " OR ", declaration)
+    # Independent check for each mandatory conjunct of the observed declarations.
+    # No arbitrary expression evaluation or general SPDX parser.
+    options = []
+    for clause in declaration.split(" AND "):
+        if clause.startswith("(") and clause.endswith(")"):
+            clause = clause[1:-1]
+        check("(" not in clause and ")" not in clause, "unsupported license nesting")
+        options.append(set(clause.split(" OR ")))
+    check(all(group.intersection(selected) for group in options)
+          and set(selected) <= set.union(*options), "license selection mismatch")
+
+
+def check_locks(review):
+    packages, targets = review["packages"], review["targets"]
+    for root in (".","desktop/src-tauri","android/native","windows/service","transports/dtls"):
+        lock = tomllib.loads((Path(root)/"Cargo.lock").read_text())
+        sums = {"cargo:"+item["name"]+"@"+item["version"]:item["checksum"]
+                for item in lock["package"] if "source" in item}
+        check(sorted(sums)==targets[root+"#cargo-lock"] and
+              all(packages[k]["integrity"]==v for k,v in sums.items()), "Cargo evidence drift")
+    npm = json.loads(Path("desktop/package-lock.json").read_bytes())["packages"]
+    keys = set()
+    for path, item in npm.items():
+        if not path:
+            continue
+        key = "npm:"+path.split("node_modules/")[-1]+"@"+item["version"]
+        keys.add(key)
+        expected = item.get("integrity")
+        if item.get("inBundle"):
+            parent = path.rsplit("/node_modules/",1)[0]
+            expected = "bundled in "+parent+" "+npm[parent]["integrity"]
+        check(packages[key]["integrity"]==expected and packages[key]["declaration"]==item.get("license"),
+              "npm input drift")
+    check(sorted(keys)==targets["web+desktop#npm-lock"], "npm closure mismatch")
 
 
 def notice_coverage(kit, report):
@@ -219,6 +283,8 @@ def notice_coverage(kit, report):
     maven_coverage(android, packages)
     check_drafts(review)
     delivery_coverage(kit, review)
+    check_locks(review)
+    terms = json.loads(Path("tools/notice_terms.json").read_bytes())
     check(review["approved"] is False and report["redistribution"]["approved"] is False
           and len(packages)==report["redistribution"]["total"], "unapproved clearance or incomplete index")
     source = json.loads(kit["source-inputs.cdx.json"])
@@ -227,6 +293,9 @@ def notice_coverage(kit, report):
     index = set(kit["THIRD-PARTY-NOTICES.txt"].decode().splitlines())
     for key, row in packages.items():
         decision = row["commercial"]
+        check_choices(row, terms)
+        check(components[key].get("licenses",[])==([{"license":{"name":row["declaration"]}}]
+              if row["declaration"] else []), "source declaration mismatch")
         check(decision["authorized"] is False
               and decision["status"] == ("hold" if decision["holds"] else "conditional")
               and (decision["holds"] or (decision["proposed"] and row["texts"]))
@@ -299,6 +368,9 @@ def verify():
                 # Stream just the two expected PE members. No installer execution.
                 target = Path(os.environ["RUNNER_TEMP"])/"verified-installer.exe"
                 target.write_bytes(data)
+                description = subprocess.check_output(["7z","l","-slt",str(target)],timeout=45)
+                check(b"Type = Nsis" in description and b"Method = LZMA" in description,
+                      "unreviewed installer compression")
                 win = json.loads(kit["windows-inputs.json"])
                 check(win["files"]["Installer"]==digest(data), "mismatched setup")
                 for role, exe in (("App","routerx.exe"),("Service","routerx-service.exe")):
