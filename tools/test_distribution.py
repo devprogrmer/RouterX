@@ -10,9 +10,24 @@ from pathlib import Path
 from maven_evidence import location, declaration, resolve
 from notice_policy import assess, hash_bytes, materialize, proposal
 from verify_distribution import check_drafts, private_readback
+from notice_inputs import rust_terms
 
 
 class Distribution(unittest.TestCase):
+    @patch("notice_inputs.fetch")
+    def test_minimal_toolchain(self, fetch):
+        compiler = "release: 1.91.1\ncommit-hash: "+"a"*40
+        docs = {"LICENSE-APACHE":b"existing"}
+        with self.assertRaisesRegex(ValueError,"release"):
+            rust_terms(docs,"1.90.0",compiler)
+        fetch.assert_not_called()
+        fetch.return_value = b"invalid"
+        with self.assertRaisesRegex(ValueError,"missing Rust"):
+            rust_terms(docs,"1.91.1",compiler)
+        fetch.return_value = b"copyright permission is hereby granted, free of charge substantial portions without warranty"
+        self.assertEqual(rust_terms(docs,"1.91.1",compiler),"a"*40)
+        self.assertIn("a"*40+"/LICENSE-MIT",fetch.call_args.args[1])
+
     def test_license_paths(self):
         self.assertEqual(proposal("MIT OR Apache-2.0 OR LGPL-2.1-or-later","cargo"),["MIT"])
         self.assertEqual(proposal("(MIT OR Apache-2.0) AND Unicode-3.0","cargo"),["MIT","Unicode-3.0"])

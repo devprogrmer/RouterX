@@ -12,6 +12,20 @@ from maven_evidence import fetch
 from notice_policy import hash_bytes, identify, proposal
 
 
+def rust_terms(docs, version, compiler):
+    fields = dict(line.split(": ",1) for line in compiler.splitlines() if ": " in line)
+    commit = fields.get("commit-hash","")
+    if fields.get("release") != version or not re.fullmatch("[0-9a-f]{40}",commit):
+        raise ValueError("unexpected Rust runtime release")
+    for name in ("LICENSE-MIT","LICENSE-APACHE"):
+        if name not in docs:
+            data = fetch("raw.githubusercontent.com","/rust-lang/rust/"+commit+"/"+name,2**20)
+            if not data or identify(data) != name.removeprefix("LICENSE-").replace("APACHE","Apache-2.0"):
+                raise ValueError("missing Rust release text "+name)
+            docs[name] = data
+    return commit
+
+
 def cargo_origin(base):
     info = base / ".cargo_vcs_info.json"
     if not info.is_file():

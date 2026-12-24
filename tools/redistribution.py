@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 from artifact_trace import require
 import maven_evidence
-from notice_inputs import cargo_origin, npm_supplements, standard_terms, supplement
+from notice_inputs import cargo_origin, npm_supplements, rust_terms, standard_terms, supplement
 from notice_policy import assess, materialize
 
 ROOTS = {
@@ -237,6 +237,10 @@ def delivery_targets(source, builds, texts):
         ("go","1.27.5",go,"BSD-3-Clause",{"LICENSE"}),
     ):
         docs = documents(base)
+        if language == "rust":
+            commit = rust_terms(docs,version,run(".", "rustc", "-vV").decode())
+        else:
+            require(run("control","go","env","GOVERSION").decode().strip()=="go"+version, "Go version drift")
         require(required <= docs.keys(), "missing runtime terms for "+language)
         key = f"runtime:{language}@{version}"
         runtimes[language] = key
@@ -244,6 +248,8 @@ def delivery_targets(source, builds, texts):
         packages[key] = dict(name=language,version=version,ecosystem="runtime",
                              declaration=declaration,integrity=None,
                              texts={name:digest(data) for name,data in docs.items()})
+        if language == "rust":
+            packages[key]["repository_revision"] = commit
 
     def rust_set(target):
         return set(targets[target]) | {runtimes["rust"]}
