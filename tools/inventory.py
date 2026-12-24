@@ -1,6 +1,6 @@
 """Inventory only. No signing, package execution, artifact extraction or releases."""
 import binary_inventory
-from artifact_trace import producer, current_asset, inputs
+from artifact_trace import producer, current_asset, inputs, unique, hashes
 from redistribution import build_records
 import hashlib
 import io
@@ -12,7 +12,7 @@ import tarfile
 import time
 import tomllib
 import zipfile
-from package_evidence import check_tcp_open, UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_tcp_open, UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -156,6 +156,25 @@ for component,(paths,artifact,extensions) in targets.items():
     page=json.loads(api("runs/"+str(run["id"])+"/artifacts?per_page=100"))
     assets=page["artifacts"]
     require(len(assets)==page["total_count"],"truncated artifact listing")
+    if component=="transport":
+        portal=current_asset(run,job,assets,"portal-inputs")
+        require(0<portal["size_in_bytes"]<=1024**2,"oversized portal metadata")
+        raw=api(f'artifacts/{portal["id"]}/zip')
+        require("sha256:"+digest(raw)==portal["digest"],"portal digest mismatch")
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            require(z.namelist()==["portal-inputs.json"] and z.infolist()[0].file_size<=1024**2,
+                    "wrong portal record")
+            data=z.read("portal-inputs.json")
+        doc=json.loads(data,object_pairs_hook=unique)
+        require(set(doc)=={"revision","files"} and doc["revision"]==sha and "index.html" in doc["files"],
+                "wrong portal source")
+        for path,value in doc["files"].items():
+            require(str(PurePosixPath(path))==path and not path.startswith("/"),"unexpected portal path")
+            for segment in PurePosixPath(path).parts:
+                hashes({segment:value})
+        measurements["portal"]=doc["files"]
+        (out/"portal-inputs.json").write_bytes(data)
+        entry["portal"]=dict(artifact=portal["id"],digest=portal["digest"],sha256=digest(data))
     if component in UI_FILES:
         screen_name=UI_FILES[component][0]
         screen=current_asset(run,job,assets,screen_name)

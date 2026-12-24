@@ -127,6 +127,11 @@ def verify():
                         check(digest(archive.read(part))==value==binary["jni/"+part.removeprefix("base/")],
                               "JNI measurement drift")
             elif area=="transport":
+                portal = record["portal"]
+                separate = download(portal["artifact"],run_id,run["head_sha"],portal["digest"])
+                check(separate=={"portal-inputs.json":kit["portal-inputs.json"]}, "portal inputs mismatch")
+                for asset, checksum in json.loads(kit["portal-inputs.json"])["files"].items():
+                    check(binary["portal/"+asset] == checksum, "portal asset mismatch")
                 with tarfile.open(fileobj=BytesIO(data), mode="r:gz") as archive:
                     for item in archive:
                         if item.isfile():

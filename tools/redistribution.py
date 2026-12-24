@@ -70,6 +70,18 @@ def review(declaration, texts):
     return sorted(actions)
 
 
+def npm_integrity(packages, path):
+    item = packages[path]
+    if item.get("inBundle") is True:
+        parent, name = path.rsplit("/node_modules/", 1)
+        owner = packages[parent]
+        require(name in owner["bundleDependencies"] and name in owner["dependencies"],
+                "undeclared bundled member")
+        return "bundled in "+parent+" "+owner["integrity"]
+    require(bool(item.get("integrity")), "unverified npm archive")
+    return item["integrity"]
+
+
 def collect(temp):
     packages, texts, font_map, targets = {}, {}, {}, {}
     def add(family, name, version, evidence, declaration, base, license_file=None):
@@ -118,7 +130,7 @@ def collect(temp):
         name = path.split("node_modules/")[-1]
         base = Path("desktop")/path
         require(base.resolve().is_relative_to(Path("desktop/node_modules").resolve()), "npm path")
-        add("npm", name, p["version"], p["integrity"], p.get("license"), base)
+        add("npm", name, p["version"], npm_integrity(npm,path), p.get("license"), base)
         if name in FONTS:
             for file in base.glob("files/*.woff2"):
                 font_map[digest(file.read_bytes())] = name
@@ -168,6 +180,10 @@ def build_records(report, measurements, out):
     families = {name: source["fonts"][value] for name, value in win["fonts"].items()}
     require(set(families.values()) == FONTS, "unmapped packaged fonts")
     source["bundled_fonts"] = families
+    portal_fonts = {name:source["fonts"][value] for name,value in measurements["portal"].items()
+                    if name.endswith(".woff2")}
+    require(set(portal_fonts.values()) == FONTS, "unmapped portal fonts")
+    source["portal_fonts"] = portal_fonts
     lines = ["RouterX engineering notice index — redistribution on hold",
              "Review the exact upstream texts and package scope before use.", ""]
     counts = Counter()
@@ -210,7 +226,7 @@ def build_records(report, measurements, out):
                                   "Resolved inputs include build dependencies. Exact static linkage not established.",
                                   "Unsigned driver and test fixtures measured on producer only."])
     print("Redistribution review", report["redistribution"])
-    return sorted([*files,"windows-inputs.json","android-inputs.json","routerx.cdx.json"])
+    return sorted([*files,"windows-inputs.json","android-inputs.json","portal-inputs.json","routerx.cdx.json"])
 
 
 if __name__ == "__main__":

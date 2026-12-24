@@ -125,6 +125,9 @@ def generate(report, builds, measurements=None):
                             dep = add("go/"+name+"@"+ver,"library",name,ver,
                                       properties={"goSum":mod["Sum"]})
                             edges[binary].append(dep)
+                    if measurements and role == "routerx-platform":
+                        for asset, value in sorted(measurements["portal"].items()):
+                            edges[binary].append(add("portal/"+asset, "file", asset, version, value))
     if measurements:
         for name, value in sorted(report["operations"].items()):
             edges[parent].append(add("operations/"+name, "file", name, version, value))

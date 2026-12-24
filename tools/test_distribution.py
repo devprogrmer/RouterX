@@ -2,13 +2,25 @@
 import unittest
 from artifact_trace import producer, inputs, current_asset
 from package_evidence import REQUIRED
-from redistribution import canonical, review, documents
+from redistribution import canonical, review, documents, npm_integrity
 from verify_distribution import checksums, graph, same_files
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
 class Distribution(unittest.TestCase):
+    def test_bundled_member_requires_pinned_owner(self):
+        packages = {"parent":dict(bundleDependencies=["child"], dependencies={"child":"1"}, integrity="sha512-test"),
+                    "parent/node_modules/child":dict(inBundle=True)}
+        path = "parent/node_modules/child"
+        self.assertEqual(npm_integrity(packages,path), "bundled in parent sha512-test")
+        packages["parent"]["bundleDependencies"] = []
+        with self.assertRaises(ValueError):
+            npm_integrity(packages,path)
+        packages[path]["inBundle"] = False
+        with self.assertRaises(ValueError):
+            npm_integrity(packages,path)
+
     def test_exact_attempt(self):
         run = dict(run_attempt=2, id=1, head_sha="a"*40, conclusion="success")
         job = dict(run_attempt=2, run_id=1, head_sha=run["head_sha"], started_at="20", completed_at="30",
