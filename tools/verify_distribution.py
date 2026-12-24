@@ -1,5 +1,6 @@
 """Independent reader. Do not import the generating inventory or run any payload."""
 from hashlib import sha256
+from http.client import HTTPSConnection
 from io import BytesIO
 import json
 import os
@@ -276,6 +277,33 @@ def check_locks(review):
     check(sorted(keys)==targets["web+desktop#npm-lock"], "npm closure mismatch")
 
 
+def check_identical_archives(row, source):
+    # A published metadata-only JAR may be byte-identical across classifiers.
+    # Never infer a runtime match from a sources URL. Read both origins again.
+    check((row["name"],row["version"],source["sha256"]) ==
+          ("androidx.lifecycle:lifecycle-common-java8","2.8.7",
+           "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3"),
+          "wrong Maven source archive")
+    prefix = "/dl/android/maven2/androidx/lifecycle/lifecycle-common-java8/2.8.7/lifecycle-common-java8-2.8.7"
+    bodies = []
+    for suffix in (".jar","-sources.jar"):
+        client = HTTPSConnection("dl.google.com",timeout=20)
+        try:
+            client.request("GET",prefix+suffix)
+            response = client.getresponse()
+            body = response.read(2**20)
+            check(response.status==200 and digest(body)==source["sha256"], "classifier readback mismatch")
+            bodies.append(body)
+        finally:
+            client.close()
+    check(bodies[0]==bodies[1], "different classifier bytes")
+    with zipfile.ZipFile(BytesIO(bodies[0])) as archive:
+        check(all(name.startswith("META-INF/") and not name.lower().endswith(
+            (".class",".java",".kt",".dex",".so",".jar")) for name in archive.namelist()),
+            "unexpected content in identical JARs")
+        print("Identical Maven classifiers independently confirmed",row["name"],len(archive.namelist()),"entries")
+
+
 def check_attribution(row, original):
     source = row["source_archive"]
     embedded = set(row["embedded"])
@@ -287,8 +315,9 @@ def check_attribution(row, original):
         base = ("https://dl.google.com/dl/android/maven2/" if group.startswith("androidx.")
                 else "https://repo.maven.apache.org/maven2/")
         check(source["url"] == base+group.replace(".","/")+f"/{artifact}/{version}/{artifact}-{version}-sources.jar"
-              and re.fullmatch("[a-f0-9]{64}", source["sha256"])
-              and source["sha256"] not in row["matched_archives"], "wrong Maven source archive")
+              and re.fullmatch("[a-f0-9]{64}", source["sha256"]), "wrong Maven source archive")
+        if source["sha256"] in row["matched_archives"]:
+            check_identical_archives(row, source)
         expected.update(source["notices"])
     check({v for k,v in row["texts"].items() if k.isdigit()} == expected,
           "Maven attribution coverage mismatch")
