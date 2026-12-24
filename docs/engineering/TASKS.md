@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+W01 Native partial at e1a8f80. Windows 51478394225 passed three pending-bind cancellations and three occupied companion ports with real dynamic WFP gates. BFE returned to zero after each failure, the original listeners kept their ports and all four listeners reopened. Desktop 51478394269 and register 51478394526 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+
 W01 Native partial at 429c8c3. Windows 51472671321 rejected a mismatched process at all three companion positions. Live BFE showed eight filters and one sublayer per acquired gate, zero after each failure, 32 and four on retry and zero after drop. Driver 51472688333 and Desktop 51472671292 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 W01 Native partial at f84dbec. Windows 51468746548 passed cancellation at all three companion positions, six real TCP/UDP loopback bind conflicts across IPv4 and IPv6, original owner preservation and full retry. Driver 51468783015 and Desktop 51468746248 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
