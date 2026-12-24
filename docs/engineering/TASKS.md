@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+W01 Native partial at 2791e03. Driver 51531881502 confirmed rollback after a child exited between staging and commit and on a mismatched live handle. Four TCP/UDP redirect filters across IPv4 and IPv6, both callouts and the sublayer disappeared, IDs cleared and the same engine accepted a new transaction. Windows 51531881488, Desktop 51531881482 and register 51531881428 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+
 W01 Native partial at 7c14188. Windows 51525766237 rejected a different live process with the same signed image and the original handle after exit. All four gates remained until refusal, then BFE dropped from 32 filters and four sublayers to zero. A live retry reopened four listeners. Driver 51525766292 and register 51525766303 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 W01 Native partial at a133522. Windows 51522355869 rejected a valid signed replacement and a truncated route after four binds, before staging. BFE returned from 32 filters and four sublayers to zero each time. Restoring the original allowed all four listeners to reopen. Desktop 51522355843 and register 51522355839 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
