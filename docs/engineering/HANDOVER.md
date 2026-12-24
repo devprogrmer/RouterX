@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+W02 Native partial. Driver 51544211985 at 4b388c0 verified all five BFE conditions. Windows 51544674984 and Desktop 51544675004 passed at fce42df. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W02_COVERAGE.md. Hosted gaps closed. P02, E01 and E02 remain open. W06 is ready for its own audit and has not started in this session.
+
 W01 Native partial at 711d3c9. Driver 51538122275, Windows 51538122316, Desktop 51538122367 and register 51538122368 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W01_CHECKLIST.md. The hosted W01 checks are complete. P02 must qualify the evidence transition before closure. E01 and E02 require an approved signed candidate and physical Windows 10/11 qualification. W02 has not started.
 
 W01 Native partial at 2791e03. Driver 51531881502 confirmed rollback after a child exited between staging and commit and on a mismatched live handle. Four TCP/UDP redirect filters across IPv4 and IPv6, both callouts and the sublayer disappeared, IDs cleared and the same engine accepted a new transaction. Windows 51531881488, Desktop 51531881482 and register 51531881428 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next W01 check exit immediately after commit before listener readiness, including coordinated teardown. The final wait and commit are separate calls. Keep signed kernel and physical qualification with E01 and E02. P02 remains open.
