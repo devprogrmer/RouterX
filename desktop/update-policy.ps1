@@ -1,7 +1,12 @@
 # WIN5 operator policy. Trust is supplied independently, never from the package.
 function Get-ReleaseMessage([hashtable]$Release,[string]$Role) {
     $fields=@('routerx-release-v1',$Role)
-    foreach ($field in 'Channel','Platform','Version','Sequence','Expires','InstallerHash','AppHash','ServiceHash') {
+    $names=@('Channel','Platform','Version','Sequence','Expires','InstallerHash','AppHash','ServiceHash')
+    if ($Release.Channel -cin 'native-preview','native-stable') {
+        $fields[0]='routerx-native-v1'
+        $names+=@('Profile','Revision','DriverVersion','InfHash','SysHash','CatHash','UninstallerHash')
+    }
+    foreach ($field in $names) {
         $value=$Release[$field]
         if ($value -isnot [string] -or $value -cnotmatch '\A[A-Za-z0-9.-]{1,128}\z') {throw "Invalid release field $field"}
         $fields+=$value

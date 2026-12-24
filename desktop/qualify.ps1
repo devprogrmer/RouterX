@@ -58,6 +58,7 @@ Assert-DriverFreeBundle $new.Installer
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Clean candidate install failed'}
 Assert-DriverFreeInstall 'clean install' $new
+& "$PSScriptRoot/qualify-native.ps1" $new "$prior\candidate" "$dir\uninstall.exe"
 # Enroll exactly once on a device-aware NSIS build. The pinned predecessor
 # predates CNG support and must preserve the profile without interpreting it.
 . "$PSScriptRoot/msi-lab/device-continuity.ps1"

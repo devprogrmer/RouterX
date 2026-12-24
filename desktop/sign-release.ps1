@@ -14,6 +14,10 @@ if ($Role -cnotin 'update','recovery' -or $Trust.update -ceq $Trust.recovery -or
     $Record.Channel -cne $Trust.Channel -or $Record.Platform -cne 'windows-x64') {throw 'Wrong signing policy'}
 if ($Trust.Channel -ceq 'hosted-lab') {
     if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted lab only'}
+} elseif ($Trust.Channel -cin 'native-preview','native-stable') {
+    . "$PSScriptRoot/native-package.ps1"
+    $locks=[Collections.Generic.List[IO.FileStream]]::new()
+    try {Open-NativePackage $Record $Trust $locks} finally {foreach ($stream in $locks) {$stream.Dispose()}}
 } else {
     if ($Trust.Channel -cnotin 'preview','stable') {throw 'Unknown release channel'}
     Assert-ReleasePublishers $Record $Trust
