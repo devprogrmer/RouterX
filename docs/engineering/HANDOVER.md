@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+W06 Native partial. Desktop 51606918452 passed at 7d5e09f, driver 51604253518 passed at ba6116f and register 51606918363 passed on retry. CheckPlan and Verify passed for 37 skills. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W06_COVERAGE.md. Real NSIS, simulated driver. E01 E02 P02 and SEC-2 remain open. Next X02 under PLAN-DRIVER section 4.
+
 W02 Native partial. Driver 51544211985 at 4b388c0 verified all five BFE conditions. Windows 51544674984 and Desktop 51544675004 passed at fce42df. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W02_COVERAGE.md. Hosted gaps closed. P02, E01 and E02 remain open. W06 is ready for its own audit and has not started in this session.
 
 W01 Native partial at 711d3c9. Driver 51538122275, Windows 51538122316, Desktop 51538122367 and register 51538122368 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W01_CHECKLIST.md. The hosted W01 checks are complete. P02 must qualify the evidence transition before closure. E01 and E02 require an approved signed candidate and physical Windows 10/11 qualification. W02 has not started.

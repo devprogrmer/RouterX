@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- W06 · Keep the driver outside the shared per-machine NSIS payload. The [Native operator](../WINDOWS_UPDATES.md) independently authenticates the full release, coordinates NewDev and SCM and owns the recovery journal. Standard retains a separate signed channel and negative inventory. Preserve the accepted sequence after removal and refuse implicit profile migration. A hosted driver simulation cannot authorize real installation.
+
 - PLAN-DRIVER · 2026-12-22. Supersedes the PLAN-001 deferral below. Complete [Native WFP engineering](../../tasks/windows-driver-001.md) for the first release. Retain WIN5 Standard as a separate option. Only procurement waits for explicit pre-release approval. No spending, loading or distribution authorized by this decision.
 
 - WIN5 · Retain the driver-free NSIS operator channel. Require a 64-bit PowerShell 7 host and independent policy pins for signed recovery and update records. Record format v1 binds role, channel, OS, architecture, sequence, expiry, version and all three digests. Only a newer candidate may start maintenance. Keep the protected predecessor backup until verified completion and limit interrupted recovery to the pinned transaction. Existing unsigned record callers must migrate. Validate Windows publisher trust separately. No updater IPC, trust-store modifications, paid signing or distribution. Store service approval and MSI lifecycle parity remain open. See [Windows update policy](../WINDOWS_UPDATES.md).

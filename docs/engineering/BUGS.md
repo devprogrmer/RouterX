@@ -1,5 +1,11 @@
 # Defects
 
+- W06 · [Desktop 51606918452](https://github.com/devprogrmer/RouterX/actions/runs/51606918452/job/159509234808) passed both regression fixtures below at 7d5e09f. Both unmanaged entrypoints returned 74 without changing PID or installed images. The interrupted Standard update restored the pinned version and denied damaged backup and replay.
+
+- W06 · [Desktop 51604253377](https://github.com/devprogrmer/RouterX/actions/runs/51604253377/job/159500310797) at ba6116f returned zero in the combined unmanaged setup and uninstall probe. That log cannot identify which command returned zero or establish whether anything changed. 7d5e09f separates the checks, observes the uninstaller directly, requires exit 74 from the ownership guard and verifies installed hashes and PID on both paths.
+
+- W06 · [Desktop 51601635327](https://github.com/devprogrmer/RouterX/actions/runs/51601635327/job/159491595171) at a84099c failed with "Post-install boundary changed". Extracting the shared NSIS helper left desktop/interrupt-upgrade.ps1 searching the old file. ba6116f targets the unique verification call in maintenance-common.ps1 while invoking the original upgrade entrypoint. Retain the required exit 73, damaged-backup refusal, interrupted rollback and replay checks.
+
 - WIN5 · At 7c14188 [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/51525766258/job/159240008265) passed the revoked upgrade checks but failed revoked-uninstall with MSI 1921 at InstallFinalize and exit 1603. [Attempt 2](https://github.com/devprogrmer/RouterX/actions/runs/51525766258/job/159248112770) passed unchanged. Cause unresolved. On recurrence capture service stop timing and sanitized SCM diagnostics around uninstall.
 
 - W06 · At 66691f5 [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157172258073) remained at Loading for 20 seconds with one WebView2 child and a responsive window. The revocation test had not started. The [unchanged retry](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157179178146) passed. The intermittent startup failure remains open.
