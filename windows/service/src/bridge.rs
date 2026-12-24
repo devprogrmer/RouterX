@@ -170,7 +170,7 @@ fn bundle_routes(root:&Path,dir:&Path,cert:&[u8])->Option<Route>{
 fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic,cert:&[u8])->Option<Route>{
     use crate::inventory::read;
     let raw = read(&bundle.join("route.signed"),1023).ok()?;
-    let key: [u8; 32] = fs::read(root.join("authority.pub")).ok()?.try_into().ok()?;
+    let key: [u8; 32] = read(&root.join("authority.pub"), 32).ok()?.try_into().ok()?;
     if !(130..1024).contains(&raw.len()) {
         return None;
     }
@@ -178,7 +178,7 @@ fn candidate(root:&Path, bundle:&Path, required:Option<&str>,traffic:Traffic,cer
     UnparsedPublicKey::new(&ED25519, key)
         .verify(body, sig)
         .ok()?;
-    let image = fs::read(root.join("image.signed")).ok()?;
+    let image = read(&root.join("image.signed"), 4096).ok()?;
     let identity = Profile::parse(&image,&key,now())?;
     let client = bundle.join("client");
     let proof = read(&client.join("game.grant"),384).ok()?;

@@ -24,16 +24,10 @@ struct DriverStatus {
     }
 };
 
-static bool driverPath(const DriverStatus& status, std::wstring& path) {
-    alignas(QUERY_SERVICE_CONFIGW) BYTE data[8192]{};
-    auto cfg=reinterpret_cast<QUERY_SERVICE_CONFIGW*>(data);
-    DWORD used=0;
-    if (!status.running() || !QueryServiceConfigW(status.service,cfg,sizeof(data),&used) ||
-        cfg->dwServiceType!=SERVICE_KERNEL_DRIVER || !cfg->lpBinaryPathName) return false;
-    WCHAR windows[MAX_PATH]{};
-    UINT size=GetSystemWindowsDirectoryW(windows,ARRAYSIZE(windows));
-    if (!size || size>=ARRAYSIZE(windows)) return false;
-    path=cfg->lpBinaryPathName;
+static bool packagePath(const QUERY_SERVICE_CONFIGW& cfg,const WCHAR* windows,std::wstring& path) {
+    if (cfg.dwServiceType!=SERVICE_KERNEL_DRIVER || cfg.dwStartType!=SERVICE_DEMAND_START ||
+        !cfg.lpBinaryPathName) return false;
+    path=cfg.lpBinaryPathName;
     if (path.size()>2 && path.front()==L'"' && path.back()==L'"') path=path.substr(1,path.size()-2);
     if (_wcsnicmp(path.c_str(),L"\\SystemRoot\\",12)==0)
         path=std::wstring(windows)+path.substr(11);
@@ -44,6 +38,16 @@ static bool driverPath(const DriverStatus& status, std::wstring& path) {
     auto end=path.find_first_not_of(L"0123456789abcdefABCDEF",prefix.size());
     return end!=std::wstring::npos && end>prefix.size() &&
            _wcsicmp(path.c_str()+end,L"\\routerx-wfp.sys")==0;
+}
+
+static bool driverPath(const DriverStatus& status, std::wstring& path) {
+    alignas(QUERY_SERVICE_CONFIGW) BYTE data[8192]{};
+    auto cfg=reinterpret_cast<QUERY_SERVICE_CONFIGW*>(data);
+    DWORD used=0;
+    if (!status.running() || !QueryServiceConfigW(status.service,cfg,sizeof(data),&used)) return false;
+    WCHAR windows[MAX_PATH]{};
+    UINT size=GetSystemWindowsDirectoryW(windows,ARRAYSIZE(windows));
+    return size && size<ARRAYSIZE(windows) && packagePath(*cfg,windows,path);
 }
 
 // Read the fixed resource only. Never load the driver as executable code.

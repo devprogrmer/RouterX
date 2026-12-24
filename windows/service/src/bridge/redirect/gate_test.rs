@@ -117,6 +117,23 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
     let current = || crate::bridge::fixture_route(&catalog);
     let approved = current().unwrap();
     let original = std::fs::read(&signed).unwrap();
+    for (name, limit) in [("authority.pub", 32), ("image.signed", 4096)] {
+        let path = catalog.join(name);
+        let saved = std::fs::read(&path).unwrap();
+        let mut oversized = saved.clone();
+        oversized.resize(limit + 1, 0);
+        let ready = setup(None, None).await.unwrap();
+        check_inventory(4);
+        std::fs::write(&path, oversized).unwrap();
+        assert!(current().is_none());
+        let error = ready.require_current(&approved, current, live.0.as_handle())
+            .err().expect("oversized identity input admitted");
+        assert_eq!(error.to_string(), "route changed");
+        check_inventory(0);
+        std::fs::write(&path, saved).unwrap();
+        assert!(current().as_ref() == Some(&approved));
+    }
+    println!("W01 oversized authority and image rejected with four-gate cleanup and recovery");
     for policy in [replacement.as_slice(), b"truncated"] {
         let ready = setup(None, None).await.unwrap();
         assert_eq!(ready.sockets.len(), 4);

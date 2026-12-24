@@ -174,6 +174,35 @@ static void verifyExit(const WCHAR* path,HANDLE engine,FWP_BYTE_BLOB* image,FWP_
 }
 
 static void driverCompatibility() {
+    // Validate the INF service contract without creating a driver service.
+    QUERY_SERVICE_CONFIGW config{};
+    config.dwServiceType=SERVICE_KERNEL_DRIVER;
+    config.dwStartType=SERVICE_DEMAND_START;
+    const std::wstring root=L"C:\\Windows";
+    const std::wstring folder=L"\\System32\\DriverStore\\FileRepository\\routerx-wfp.inf_amd64_";
+    const std::wstring relative=folder+L"0123456789abcdef\\routerx-wfp.sys";
+    const auto expected=root+relative;
+    auto accepts=[&](std::wstring input) {
+        std::wstring resolved;
+        config.lpBinaryPathName=input.data();
+        bool ok=packagePath(config,root.c_str(),resolved);
+        config.lpBinaryPathName=nullptr;
+        if (ok) assert(resolved==expected);
+        return ok;
+    };
+    assert(accepts(expected) && accepts(L"\\SystemRoot"+relative));
+    assert(accepts(L"\\??\\"+expected) && accepts(L"\""+expected+L"\""));
+    assert(!accepts(L"D:\\Windows"+relative) && !accepts(expected+L" args"));
+    assert(!accepts(root+folder+L"\\routerx-wfp.sys"));
+    assert(!accepts(root+folder+L"abcg\\routerx-wfp.sys"));
+    assert(!accepts(root+folder+L"abc\\other.sys"));
+    assert(!accepts(root+folder+L"abc\\..\\routerx-wfp.sys"));
+    config.dwStartType=SERVICE_AUTO_START;
+    assert(!accepts(expected));
+    config.dwStartType=SERVICE_DEMAND_START;
+    config.dwServiceType=SERVICE_WIN32_OWN_PROCESS;
+    assert(!accepts(expected));
+    puts("W01 demand-start driver service type and package path checked");
     WCHAR path[MAX_PATH]{};
     DWORD length=GetFullPathNameW(L"routerx-wfp.sys",ARRAYSIZE(path),path,nullptr);
     assert(length && length<ARRAYSIZE(path));
