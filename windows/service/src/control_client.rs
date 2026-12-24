@@ -38,6 +38,27 @@ pub fn selected(snapshot:&[u8])->Option<Option<String>>{
     }
 }
 
+#[test]
+fn only_one_exact_echo_confirms_control() {
+    for opcode in [128,129,130,134,144,149] {
+        for reply in 0..=u8::MAX {
+            let expected = if reply == opcode {Some(true)} else if reply == 0 {Some(false)} else {None};
+            assert_eq!(confirmation(opcode,1,reply),expected);
+        }
+        for size in [0,2,37,u32::MAX] {
+            assert_eq!(confirmation(opcode,size,opcode),None);
+        }
+    }
+}
+
+fn confirmation(opcode:u8,available:u32,answer:u8)->Option<bool>{
+    match (available,answer) {
+        (1,0)=>Some(false),
+        (1,echo) if echo==opcode=>Some(true),
+        _=>None,
+    }
+}
+
 pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool>{
     let opcode=match (enable,profile) {
         (false,_)=>129,
@@ -79,7 +100,7 @@ pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool
         if available!=0{
             let mut answer=[0u8];
             pipe.read_exact(&mut answer).ok()?;
-            return Some(answer[0]==message[0]);
+            return confirmation(message[0],available,answer[0]);
         }
         sleep(Duration::from_millis(25));
     }

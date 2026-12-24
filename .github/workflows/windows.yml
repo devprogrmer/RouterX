@@ -47,6 +47,7 @@ jobs:
           retention-days: 1
       - run: cargo build --locked --release --bins --examples
       - run: cargo test --locked --release --bin routerx-service
+      - run: cargo test --locked --release --example controller
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: ./qualify.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

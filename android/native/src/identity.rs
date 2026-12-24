@@ -1,6 +1,6 @@
 //! The JVM owns the signing key. Cache only a handle to the application
 //! singleton, never a service, activity, thread-local JNI reference or key.
-use super::Result;
+use super::{enrolled, Result, CERT_LIMIT};
 use jni::objects::{GlobalRef, JByteArray, JObject, JValue};
 use jni::sys::jboolean;
 use jni::{JNIEnv, JavaVM};
@@ -89,7 +89,7 @@ impl ResolvesClientCert for Identity {
 }
 
 pub fn client(dir: &Path, root: &str) -> Result<ClientConfig> {
-    let read = |file: &str| std::fs::read(dir.join(file)).map(CertificateDer::from);
+    let read = |file: &str| enrolled(dir, file, CERT_LIMIT).map(CertificateDer::from);
     let mut roots = RootCertStore::empty();
     roots.add(read(root)?)?;
     let key = CertifiedKey::new(vec![read("leaf.der")?], Arc::new(Phone));

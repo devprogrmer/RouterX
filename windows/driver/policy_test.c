@@ -11,6 +11,12 @@ int main(void) {
     assert(!RxEligible(c,1300,17,1,0));
     assert(!RxEligible(c,1300,6,0,1));
     assert(!RxEligible(0,0,6,0,0));
+    // Exercise raw BFE values without relying on RxPack to reject them first.
+    const RX64 game = (RX64)1300 << 40;
+    assert(!RxEligible(game | ((RX64)4 << 16) | 49326,1300,6,0,0));
+    assert(!RxEligible(game | ((RX64)1300 << 16) | 49326,1300,17,0,0));
+    assert(!RxEligible(game | ((RX64)2700 << 16) | 1023,1300,6,0,0));
+    assert(!RxEligible(c,((RX64)1 << 32) | 1300,17,0,0));
     assert(!RxPack(1300,1300,4096));
     assert(!RxPack(1300,4,4096));
     assert(!RxPack(0x1000000,2700,4096));

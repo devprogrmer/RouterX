@@ -6,9 +6,9 @@ use rustls::{ClientConnection, Stream};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::Path;
+use std::str;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use std::{fs, str};
 
 struct Assignment {
     data: Vec<u8>,
@@ -117,9 +117,9 @@ fn exchange(
     games: bool,
     expiry: Option<u64>,
 ) -> Result<Option<Assignment>> {
-    let address = fs::read_to_string(dir.join("platform.addr"))?;
+    let address = String::from_utf8(super::enrolled(dir, "platform.addr", 128)?)?;
     let addr: SocketAddr = address.trim().parse()?;
-    let name = fs::read_to_string(dir.join("platform.name"))?;
+    let name = String::from_utf8(super::enrolled(dir, "platform.name", 512)?)?;
     let host = name.trim();
     let server = ServerName::try_from(host.to_owned())?;
     if addr.port() == 0 || addr.ip().is_unspecified() || addr.ip().is_multicast() {

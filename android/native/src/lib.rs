@@ -14,7 +14,7 @@ use routerx_core::{
     tunnel::{self, Result, MAX_PACKET},
 };
 use std::{
-    fs::{self, File},
+    fs::File,
     io::{Read, Write},
     net::{SocketAddr, UdpSocket},
     os::fd::{AsRawFd, FromRawFd},
@@ -77,14 +77,50 @@ fn signed_route_count_and_scope() {
     assert!(parse(v2, "192.0.2.1:2000,[2001:db8::1]:2000", relays).is_err());
 }
 
+const CERT_LIMIT: u64 = 64 * 1024;
+
+#[test]
+fn enrollment_reads_require_complete_bounded_input() {
+    use std::io::{Cursor, Error, ErrorKind};
+    for limit in [32, 384, 2048, CERT_LIMIT] {
+        assert!(bounded(&[][..], limit).is_err());
+        let bytes = vec![1; limit as usize];
+        assert_eq!(bounded(bytes.as_slice(), limit).unwrap(), bytes);
+        let mut oversized = Cursor::new(vec![1; limit as usize + 8]);
+        assert!(bounded(&mut oversized, limit).is_err());
+        assert_eq!(oversized.position(), limit + 1);
+    }
+    struct Failed;
+    impl Read for Failed {
+        fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+            Err(Error::from(ErrorKind::UnexpectedEof))
+        }
+    }
+    assert!(bounded(b"prefix".as_slice().chain(Failed), 32).is_err());
+}
+
+fn bounded(input: impl Read, limit: u64) -> Result<Vec<u8>> {
+    // Read one extra byte so a valid prefix cannot hide trailing data.
+    let mut bytes = Vec::new();
+    input.take(limit + 1).read_to_end(&mut bytes)?;
+    if bytes.is_empty() || bytes.len() as u64 > limit {
+        return Err("invalid enrollment size".into());
+    }
+    Ok(bytes)
+}
+
+fn enrolled(dir: &Path, name: &str, limit: u64) -> Result<Vec<u8>> {
+    bounded(File::open(dir.join(name))?, limit)
+}
+
 fn profile(dir: &Path) -> Result<String> {
     if dir.join("platform.addr").try_exists()? {
         return managed::current(dir);
     }
-    let raw = fs::read(dir.join("mobile.signed"))?;
-    let first = fs::read(dir.join("game.grant"))?;
+    let raw = enrolled(dir, "mobile.signed", 2048)?;
+    let first = enrolled(dir, "game.grant", 384)?;
     if raw.starts_with(b"routerx/android/2 ") {
-        let second = fs::read(dir.join("second.grant"))?;
+        let second = enrolled(dir, "second.grant", 384)?;
         profile_bytes(dir, &raw, &[&first, &second])
     } else {
         profile_bytes(dir, &raw, &[&first])
@@ -97,7 +133,7 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
         return Err("profile length".into());
     }
     let (body, sig) = raw.split_at(raw.len() - 64);
-    UnparsedPublicKey::new(&ED25519, fs::read(dir.join("catalog.pub"))?)
+    UnparsedPublicKey::new(&ED25519, enrolled(dir, "catalog.pub", 32)?)
         .verify(body, sig)
         .map_err(|_| "signature")?;
     let text = std::str::from_utf8(body)?;
@@ -107,10 +143,10 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
     if fields[6].parse::<u64>()? <= now {
         return Err("expired profile".into());
     }
-    let authority = fs::read(dir.join("authority.pub"))?
+    let authority = enrolled(dir, "authority.pub", 32)?
         .try_into()
         .map_err(|_| "authority")?;
-    let cert = fs::read(dir.join("leaf.der"))?;
+    let cert = enrolled(dir, "leaf.der", CERT_LIMIT)?;
     let peer = ring::digest::digest(&ring::digest::SHA256, &cert);
     if destinations.len() != proofs.len() {
         return Err("proof count".into());
