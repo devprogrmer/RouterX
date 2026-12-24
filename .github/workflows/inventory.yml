@@ -43,7 +43,7 @@ jobs:
       - name: Verify engineering artifact digests and source revisions
         env:
           GH_TOKEN: ${{ github.token }}
-          run: python3 tools/inventory.py
+        run: python3 tools/inventory.py
       - name: Read back every private notice and covered source archive
         run: |
           python3 - <<'PY'
