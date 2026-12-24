@@ -31,7 +31,7 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
     let endpoint = |i: usize| {
         let ip = if i < 2 { "127.0.0.1" } else { "::1" };
         let addr = SocketAddr::new(ip.parse().unwrap(), base + i as u16);
-        let mode = if i % 2 == 0 { Kind::Tls } else { Kind::Udp };
+        let mode = if i.is_multiple_of(2) { Kind::Tls } else { Kind::Udp };
         (addr, mode)
     };
     let setup = |fail: Option<usize>, pause: Option<usize>| {
