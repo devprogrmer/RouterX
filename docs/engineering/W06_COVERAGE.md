@@ -61,6 +61,8 @@ W06 stays partial. The [register](REMAINING_WORK.md) retains **85 engineering ta
 
 W06 Verify passed at 7d5e09f for 37 selected skills. This is structural evidence only. Both Desktop failures remain in the register. E01, E02 and P02 remain open.
 
+[Register 51609709341](https://github.com/devprogrmer/RouterX/actions/runs/51609709341/job/159518679769) reconciled the five W06 failure and partial entries at 896a3aa. Review remains unconfirmed because the push had no PR context.
+
 Single-agent review, free standard hosted runners, offline Graphify and direct inspection. The local matrix covers 456 files and 43 supplemental entries. CheckPlan initially passed with 35 selected skills and then 37 for NSIS hook work. Official Tauri and Microsoft documentation supplied the packaging references. No Context7 connector was available. No OTA plugin, external installation, local tests or third-party skill scripts were used. Tests traveled with changes instead of separate deliberately failing pushes.
 
 Graphify could not parse control/internal/platform/001.sql or 002.sql without tree_sitter_sql. Retry offline when an approved parser is available. The package, image, signing, interruption and maintenance entry scripts can yield no symbols. Inspect those paths and NSIS hooks directly. Verified graph definitions for Open-NativePackage, Invoke-NativeChange and Sync-NativeHost against their source and callers.
