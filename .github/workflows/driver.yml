@@ -24,3 +24,5 @@ jobs:
       - name: Validate isolated INF and create unsigned catalog without installation
         working-directory: windows/driver
         run: ./package.ps1
+      - name: Qualify Native maintenance without installing a driver
+        run: ./windows/driver/maintenance/qualify.ps1

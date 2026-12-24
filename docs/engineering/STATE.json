@@ -9,8 +9,8 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "W06 Native audit and package admission implemented. CheckPlan passed for 35 of 456 skills. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.",
-  "next_action": "Hosted checks pending. Continue Native lifecycle. E01 E02 P02 stay open.",
+  "current": "W06 Native audit and operator lifecycle implemented. Driver 51601635377 passed at a84099c. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.",
+  "next_action": "Qualify transaction and package. E01 E02 P02 stay open.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
   "last_test": "Windows passed 22 default tests, Clippy and installed qualification including UDP proof turnover and four-gate teardown on injected path loss or change. Desktop passed simulated reboot and tray regression. The E0502 failure on 4b388c0 was fixed at fce42df. Register 51544674995 passed. Source assurance 51544675027 remains red on existing Desktop dependencies.",
   "blockers": [
