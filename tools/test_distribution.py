@@ -1,14 +1,44 @@
 """Hosted X04 rejection tests use generated metadata only."""
 import unittest
-from artifact_trace import producer, inputs, current_asset
+from artifact_trace import producer, inputs, current_asset, udp_package
 from package_evidence import REQUIRED
-from redistribution import canonical, review, documents, npm_integrity
-from verify_distribution import checksums, graph, same_files
+from redistribution import canonical, review, documents, npm_integrity, candidate, package_url
+from verify_distribution import checksums, graph, same_files, compare_candidate
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
 
 class Distribution(unittest.TestCase):
+    def test_udp_wrong_revision_and_extra_file(self):
+        body = {"routerx-dtls-relay":b"", "revision":b"old\n", "SHA256SUMS":b""}
+        for files in (body,body | {"revision":b"new\n","other":b""}):
+            with self.assertRaisesRegex(ValueError,"unexpected native UDP package"):
+                udp_package(files,"new")
+
+    def test_candidate_profiles_and_determinism(self):
+        run = dict(revision="a"*40,workflow_sha256="b"*64,files={"file":"c"*64})
+        runs = {name:dict(run) for name in ("windows","desktop","android","transport")}
+        runs["android"]["jni"] = {"x":"hash"}
+        runs["transport"]["native_sha256"] = {"y":"hash"}
+        runs["transport"]["udp"] = {"files":{"routerx-dtls-relay":"hash"}}
+        report = dict(revision="d"*40,version="v",runs=runs,support={},operations={})
+        win = dict(files={n:n for n in "Installer App Service Uninstaller Sys Inf Cat".split()},
+                   fonts={},fixtures={},driverVersion="0.0.1.1")
+        portal = {"index.html":"hash"}
+        inputs = dict(desktop=win,portal=portal)
+        first = candidate(report,inputs)
+        runs["desktop"]["expires_at"] = "later"
+        self.assertEqual(first,candidate(report,inputs))
+        kit = {"candidate.json":first,"windows-inputs.json":canonical(win),
+               "portal-inputs.json":canonical(dict(files=portal)),
+               "redistribution.json":canonical({}),"source-inputs.cdx.json":canonical({}),
+               "provenance.json":canonical({})}
+        compare_candidate(kit,report,{})
+        win["files"]["Sys"] = "other"
+        kit["windows-inputs.json"] = canonical(win)
+        with self.assertRaises(ValueError):
+            compare_candidate(kit,report,{})
+
     def test_bundled_member_requires_pinned_owner(self):
         packages = {"parent":dict(bundleDependencies=["child"], dependencies={"child":"1"}, integrity="sha512-test"),
                     "parent/node_modules/child":dict(inBundle=True)}
@@ -67,6 +97,10 @@ class Distribution(unittest.TestCase):
             parse(doc)
 
     def test_redistribution(self):
+        self.assertEqual(package_url(dict(name="@fontsource-variable/vazirmatn",version="5.2.0",ecosystem="npm")),
+                         "pkg:npm/%40fontsource-variable/vazirmatn@5.2.0")
+        self.assertEqual(package_url(dict(name="org.example:artifact",version="1+2",ecosystem="maven")),
+                         "pkg:maven/org.example/artifact@1%2B2")
         self.assertTrue(any("font" in action for action in review("OFL-1.1",True)))
         self.assertTrue(any("linking" in action for action in review("LGPL-2.1-only OR MIT",True)))
         self.assertIn("identify license terms", review(None,False))

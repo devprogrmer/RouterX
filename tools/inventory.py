@@ -1,6 +1,6 @@
 """Inventory only. No signing, package execution, artifact extraction or releases."""
 import binary_inventory
-from artifact_trace import producer, current_asset, inputs, unique, hashes
+from artifact_trace import producer, current_asset, inputs, unique, hashes, udp_package
 from redistribution import build_records
 import hashlib
 import io
@@ -175,6 +175,23 @@ for component,(paths,artifact,extensions) in targets.items():
         measurements["portal"]=doc["files"]
         (out/"portal-inputs.json").write_bytes(data)
         entry["portal"]=dict(artifact=portal["id"],digest=portal["digest"],sha256=digest(data))
+        udp, = [j for j in jobs["jobs"] if j["name"]=="native-udp / resolve"]
+        for step in ("Check proposed dependency graph without exemptions",
+                     "Check native datagrams with short-lived runner identities"):
+            require([s["conclusion"] for s in udp["steps"] if s["name"]==step]==["success"],
+                    "native UDP qualification missing")
+        artifact_udp=current_asset(run,udp,assets,"native-udp-linux-x86_64-engineering-"+sha)
+        require(0<artifact_udp["size_in_bytes"]<=128*1024**2,"oversized UDP archive")
+        raw=api(f'artifacts/{artifact_udp["id"]}/zip')
+        require("sha256:"+digest(raw)==artifact_udp["digest"],"UDP digest mismatch")
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            require(len(z.namelist())==3 and sum(i.file_size for i in z.infolist())<=128*1024**2,
+                    "unexpected UDP package")
+            files=udp_package({name:z.read(name) for name in z.namelist()},sha)
+        entry["udp"]=dict(artifact=artifact_udp["id"],digest=artifact_udp["digest"],job_id=udp["id"],
+                          workflow_sha256=digest(Path(".github/workflows/udp-dependencies.yml").read_bytes()),
+                          files=files)
+        sums.extend(value+"  native-udp/"+key for key,value in files.items())
     if component in UI_FILES:
         screen_name=UI_FILES[component][0]
         screen=current_asset(run,job,assets,screen_name)

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import tomllib
+from urllib.parse import quote
 
 from artifact_trace import require
 
@@ -18,6 +19,14 @@ ROOTS = {
     "transports/dtls": ("x86_64-unknown-linux-gnu",),
 }
 FONTS = {"@fontsource-variable/space-grotesk", "@fontsource-variable/vazirmatn"}
+SUPPORT = (
+    "desktop/maintenance-common.ps1", "desktop/native-package.ps1", "desktop/pack-native.ps1",
+    "desktop/update-policy.ps1", "desktop/upgrade.ps1", "desktop/src-tauri/hooks.nsh",
+    "windows/driver/maintenance/game-filters.ps1", "windows/driver/maintenance/journal.ps1",
+    "windows/driver/maintenance/native.ps1", "windows/driver/maintenance/windows.ps1",
+    "windows/driver/routerx-wfp.inf", "control/internal/platform/001.sql",
+    "control/internal/platform/002.sql", "deploy/reconcile.sh",
+)
 
 
 def digest(data):
@@ -26,6 +35,25 @@ def digest(data):
 
 def canonical(value):
     return (json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)+"\n").encode()
+
+
+def candidate(report, measurements):
+    """Content and source identity only. No volatile retention times or job URLs."""
+    windows = measurements["desktop"]
+    standard = {role: windows["files"][role] for role in ("Installer","App","Service","Uninstaller")}
+    driver = {role: windows["files"][role] for role in ("Inf","Sys","Cat")}
+    producers = {}
+    for area in ("desktop","windows","android","transport"):
+        run = report["runs"][area]
+        producers[area] = dict(revision=run["revision"], workflow=run["workflow_sha256"],
+                               files={p:v for p,v in run["files"].items() if not p.endswith(".json")})
+    return canonical(dict(version=report["version"], revision=report["revision"], producers=producers,
+        release_qualified=False, operations=report["operations"], source_only=report["support"],
+        standard=standard, native=dict(shared=standard, unsigned_driver=driver,
+                                       driver_version=windows["driverVersion"]),
+        lab_only=windows["fixtures"], portal=measurements["portal"], fonts=windows["fonts"],
+        jni=report["runs"]["android"]["jni"], linux=report["runs"]["transport"]["native_sha256"],
+        native_udp=report["runs"]["transport"]["udp"]["files"]))
 
 
 def run(root, *args):
@@ -68,6 +96,14 @@ def review(declaration, texts):
     if re.search(r"\b(OR|AND|WITH)\b|/", declaration or ""):
         actions.add("resolve alternatives, combined terms and exceptions")
     return sorted(actions)
+
+
+def package_url(row):
+    family = {"go":"golang"}.get(row["ecosystem"], row["ecosystem"])
+    name = row["name"].replace(":", "/") if family=="maven" else row["name"]
+    if family in ("cargo","npm"):
+        name = name.lower()
+    return f"pkg:{family}/{quote(name,safe='/')}@{quote(row['version'],safe='')}"
 
 
 def npm_integrity(packages, path):
@@ -166,6 +202,16 @@ def collect(temp):
 def build_records(report, measurements, out):
     source = json.loads((Path(os.environ["RUNNER_TEMP"])/"dependencies.json").read_bytes())
     packages = source["packages"]
+    report["support"] = {name:digest(Path(name).read_bytes()) for name in SUPPORT}
+    # Tool metadata is a review input, never a grant to redistribute SDK files.
+    for name in ("driver", "desktop"):
+        workflow = Path(".github/workflows/"+name+".yml").read_text()
+        versions = re.findall(r"nuget install Microsoft\.Windows\.WDK\.x64 -Version ([0-9.]+)", workflow)
+        require(versions == ["10.0.26100.6584"], "different WDK inputs")
+    wdk = "nuget:Microsoft.Windows.WDK.x64@10.0.26100.6584"
+    packages[wdk] = dict(name="Microsoft.Windows.WDK.x64",version="10.0.26100.6584",
+                         ecosystem="nuget",integrity=None,declaration=None,texts={})
+    source["targets"]["driver#build-tool"] = [wdk]
     android = measurements["android"]
     for key, row in android["licenses"].items():
         name, version = key.rsplit(":", 1)
@@ -185,20 +231,34 @@ def build_records(report, measurements, out):
     require(set(portal_fonts.values()) == FONTS, "unmapped portal fonts")
     source["portal_fonts"] = portal_fonts
     lines = ["RouterX engineering notice index — redistribution on hold",
-             "Review the exact upstream texts and package scope before use.", ""]
+             "Review the exact upstream texts and package scope before use.",
+             "Resolved and optional build inputs do not establish inclusion in a shipped binary.", ""]
+    scopes = {key:[] for key in packages}
+    for target, keys in sorted(source["targets"].items()):
+        for key in keys:
+            scopes[key].append(target)
     counts = Counter()
     components = []
     for key, row in sorted(packages.items()):
         row["actions"] = review(row["declaration"], row["texts"])
         counts.update(row["actions"])
-        lines.extend([key, row["declaration"] or "Undeclared", *row["actions"]])
+        row["purl"] = package_url(row)
+        row["scopes"] = scopes[key]
+        require(scopes[key], "unscoped package")
+        lines.extend([row["purl"], ", ".join(scopes[key]), row["declaration"] or "Undeclared", *row["actions"]])
         lines.extend(f"{sha}  {name}" for name, sha in sorted(row["texts"].items()))
         lines.append("")
-        component = {"type":"library", "name":row["name"], "version":row["version"], "bom-ref":key}
+        component = {"type":"library", "name":row["name"], "version":row["version"],
+                     "bom-ref":key, "purl":row["purl"]}
         if row["declaration"]:
             component["licenses"] = [{"license":{"name":row["declaration"]}}]
         if row["integrity"]:
-            component["properties"] = [{"name":"routerx:input-integrity","value":row["integrity"]}]
+            if row["ecosystem"] == "cargo":
+                component["hashes"] = [{"alg":"SHA-256","content":row["integrity"]}]
+            else:
+                # The POM digest is not the package digest.
+                field = "pom-sha256" if row["ecosystem"] == "maven" else "input-integrity"
+                component["properties"] = [{"name":"routerx:"+field,"value":row["integrity"]}]
         components.append(component)
     root = {"type":"application","name":"RouterX inputs","version":report["version"],"bom-ref":"root"}
     links = [{"ref":"root","dependsOn":sorted(source["targets"])}]
@@ -214,6 +274,7 @@ def build_records(report, measurements, out):
                       inputs={key: value for key, value in report["runs"].items()},
                       operations=report["operations"], release_qualified=False)
     files = {"source-inputs.cdx.json":canonical(sbom), "redistribution.json":canonical(source),
+             "candidate.json":candidate(report, measurements),
              "THIRD-PARTY-NOTICES.txt":("\n".join(lines)+"\n").encode(),
              "provenance.json":canonical(provenance)}
     for name, data in files.items():

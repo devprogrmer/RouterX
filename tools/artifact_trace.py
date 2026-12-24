@@ -3,7 +3,9 @@ from collections import Counter
 import json
 import re
 
-from package_evidence import check_attempt, check_job
+from hashlib import sha256
+
+from package_evidence import check_attempt, check_job, check_elf
 
 
 def require(condition, reason):
@@ -41,6 +43,17 @@ def current_asset(run, job, assets, name):
 def unique(pairs):
     require(len(pairs) == len(dict(pairs)), "duplicate metadata field")
     return dict(pairs)
+
+
+def udp_package(files, revision):
+    name = "routerx-dtls-relay"
+    require(set(files)=={name,"revision","SHA256SUMS"} and files["revision"]==(revision+"\n").encode(),
+            "unexpected native UDP package")
+    check_elf(files[name],62)
+    values = {key:sha256(data).hexdigest() for key,data in files.items()}
+    require(files["SHA256SUMS"] == "".join(values[key]+"  "+key+"\n" for key in (name,"revision")).encode(),
+            "native UDP digest mismatch")
+    return values
 
 
 def hashes(files):

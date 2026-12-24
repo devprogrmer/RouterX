@@ -66,6 +66,61 @@ def graph(data):
     return {row["bom-ref"]:row["hashes"][0]["content"] for row in doc["components"] if "hashes" in row}
 
 
+def compare_candidate(kit, report, binary):
+    doc = json.loads(kit["candidate.json"])
+    win = json.loads(kit["windows-inputs.json"])
+    expected = {"Installer","App","Service","Uninstaller"}
+    check(doc["release_qualified"] is False and doc["revision"]==report["revision"]
+          and doc["version"]==report["version"] and doc["operations"]==report["operations"]
+          and doc["source_only"]==report["support"], "candidate identity")
+    check(set(doc["standard"])==expected and doc["native"]["shared"]==doc["standard"]
+          and set(doc["native"]["unsigned_driver"])=={"Inf","Sys","Cat"}
+          and (doc["standard"] | doc["native"]["unsigned_driver"]) == win["files"]
+          and doc["native"]["driver_version"]==win["driverVersion"]
+          and doc["fonts"]==win["fonts"] and doc["lab_only"]==win["fixtures"], "profile substitution")
+    check(doc["portal"]==json.loads(kit["portal-inputs.json"])["files"]
+          and doc["native_udp"]==report["runs"]["transport"]["udp"]["files"]
+          and doc["linux"]==report["runs"]["transport"]["native_sha256"]
+          and doc["jni"]==report["runs"]["android"]["jni"], "asset drift")
+    check(set(doc["producers"])=={"desktop","windows","android","transport"}, "missing producer")
+    for name, producer in doc["producers"].items():
+        origin = report["runs"][name]
+        check(producer["revision"]==origin["revision"] and producer["workflow"]==origin["workflow_sha256"]
+              and producer["files"]=={k:v for k,v in origin["files"].items() if not k.endswith(".json")},
+              "candidate source mismatch")
+    for name, value in doc["source_only"].items():
+        check(name == Path(name).as_posix() and name.startswith(("desktop/","windows/driver/","control/internal/platform/","deploy/"))
+              and not Path(name).is_absolute() and ".." not in Path(name).parts
+              and Path(name).resolve().is_relative_to(Path.cwd())
+              and digest(Path(name).read_bytes())==binary["source/"+name]==value, "helper drift")
+    for name in ("candidate.json","redistribution.json","source-inputs.cdx.json","provenance.json"):
+        obj = json.loads(kit[name])
+        check((json.dumps(obj,sort_keys=True,separators=(",",":"))+"\n").encode()==kit[name],
+              "noncanonical evidence")
+
+
+def notice_coverage(kit, report):
+    review = json.loads(kit["redistribution.json"])
+    packages = review["packages"]
+    check(review["approved"] is False and report["redistribution"]["approved"] is False
+          and len(packages)==report["redistribution"]["total"], "unapproved clearance or incomplete index")
+    source = json.loads(kit["source-inputs.cdx.json"])
+    components = {item["bom-ref"]:item for item in source["components"]}
+    check(components.keys()==packages.keys() | review["targets"].keys(), "SBOM coverage mismatch")
+    index = set(kit["THIRD-PARTY-NOTICES.txt"].decode().splitlines())
+    for key, row in packages.items():
+        check(row["purl"]==components[key]["purl"] and row["purl"] in index and row["actions"]
+              and all(value+"  "+name in index for name,value in row["texts"].items()), "notice mismatch")
+        check(row["scopes"]==sorted(name for name,keys in review["targets"].items() if key in keys),
+              "scope mismatch")
+    for name in ("windows-inputs.json","portal-inputs.json"):
+        measured = json.loads(kit[name])
+        fonts = measured["fonts"] if "fonts" in measured else {
+            k:v for k,v in measured["files"].items() if k.endswith(".woff2")}
+        check({review["fonts"][v] for v in fonts.values()} ==
+              {"@fontsource-variable/space-grotesk","@fontsource-variable/vazirmatn"}, "font attribution gap")
+
+
 def verify():
     check(os.environ["RUNNER_ENVIRONMENT"]=="github-hosted", "hosted only")
     revision = os.environ["GITHUB_SHA"]
@@ -80,9 +135,10 @@ def verify():
           and proof["repository"] == os.environ["GITHUB_REPOSITORY"], "manifest binding")
     check(set(proof["inputs"]) == {"windows","desktop","android","transport","driver",
                                     "benchmark","monitoring","assurance"}, "missing producer")
-    check(json.loads(kit["redistribution.json"])["approved"] is False, "unapproved clearance")
+    notice_coverage(kit,report)
     graph(kit["source-inputs.cdx.json"])
     binary = graph(kit["binary.cdx.json"])
+    compare_candidate(kit,report,binary)
     counts = 0
     for area, record in proof["inputs"].items():
         run_id = record["run_id"]
@@ -127,6 +183,16 @@ def verify():
                         check(digest(archive.read(part))==value==binary["jni/"+part.removeprefix("base/")],
                               "JNI measurement drift")
             elif area=="transport":
+                udp = record["udp"]
+                check(udp["workflow_sha256"]==digest(Path(".github/workflows/udp-dependencies.yml").read_bytes()),
+                      "UDP workflow mismatch")
+                extra = download(udp["artifact"],run_id,run["head_sha"],udp["digest"])
+                same_files(extra,udp["files"])
+                check(extra["revision"]==(run["head_sha"]+"\n").encode()
+                      and checksums(extra["SHA256SUMS"])=={k:digest(extra[k]) for k in ("revision","routerx-dtls-relay")}
+                      and binary["native-udp/routerx-dtls-relay"]==digest(extra["routerx-dtls-relay"]),
+                      "UDP payload mismatch")
+                counts += 1
                 portal = record["portal"]
                 separate = download(portal["artifact"],run_id,run["head_sha"],portal["digest"])
                 check(separate=={"portal-inputs.json":kit["portal-inputs.json"]}, "portal inputs mismatch")
@@ -138,6 +204,8 @@ def verify():
                             member = item.name.removeprefix("./")
                             check(digest(archive.extractfile(item).read())==sums["linux/"+member],
                                   "Linux payload mismatch")
+                            if member.startswith("routerx-"):
+                                check(binary["linux/"+member]==sums["linux/"+member], "Linux component mismatch")
             counts += 1
     for name,value in report["operations"].items():
         check(digest(kit["operations/"+name])==value==binary["operations/"+name], "operations mismatch")

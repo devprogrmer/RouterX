@@ -129,8 +129,14 @@ def generate(report, builds, measurements=None):
                         for asset, value in sorted(measurements["portal"].items()):
                             edges[binary].append(add("portal/"+asset, "file", asset, version, value))
     if measurements:
+        udp = runs["transport"]["udp"]["files"]["routerx-dtls-relay"]
+        edges[parent].append(add("native-udp/routerx-dtls-relay","application","routerx-dtls-relay",
+                                 version,udp,{"revision":runs["transport"]["revision"]}))
         for name, value in sorted(report["operations"].items()):
             edges[parent].append(add("operations/"+name, "file", name, version, value))
+        for name, value in sorted(report["support"].items()):
+            edges[parent].append(add("source/"+name,"file",name,version,value,
+                                     {"scope":"source input only"}))
     return {
         "bomFormat":"CycloneDX","specVersion":"1.5","version":1,
         "metadata":{"component":components.pop(parent)},
