@@ -302,19 +302,21 @@ impl Batch {
         // SAFETY: handles and both NUL-terminated paths live through the synchronous
         // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
         let engine = batch.gates[0].engine;
+        let mut committed = RedirectIds::default();
         super::with_staged_policy(primary, || load(dir), || unsafe {
             let mut ids = RedirectIds::default();
             rx_stage_redirect(engine, process.as_raw_handle(), batch.image.as_raw_handle(),
                 path.as_ptr(), batch.targets.as_ptr(), batch.targets.len() as u32, &mut ids,
                 batch.marker.as_ptr()).then_some(ids)
         }, |mut ids, current| {
+            let current = current && batch.paths_current(relay_path);
             // SAFETY: finish once on the staging thread. The original process
             // handle and marker remain borrowed until commit or rollback.
-            let current = current && batch.paths_current(relay_path);
             unsafe { rx_finish_redirect(engine, current, batch.marker.as_ptr(), primary.expires,
                                         process.as_raw_handle(), pid, &mut ids) }
-                .then(|| batch.ids = ids)
+                .then(|| committed = ids)
         }).ok_or("redirect admission denied")?;
+        batch.ids = committed;
         Ok(batch)
     }
 }
