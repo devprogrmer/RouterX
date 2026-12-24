@@ -65,6 +65,10 @@ def identify(data):
 
 def assess(row):
     selected = proposal(row["declaration"], row["ecosystem"])
+    if "alternative" in row:
+        if row["alternative"] != "Apache-2.0" or "Apache-2.0" not in row["declaration"].replace("/", " OR ").split(" OR "):
+            raise ValueError("invalid license alternative")
+        selected = [row["alternative"]]
     holds = []
     if row["ecosystem"] == "nuget":
         holds.append("WDK build input only. Exclude kit files. Confirm applicable hosted use and redistributable rights with E07.")
@@ -73,6 +77,10 @@ def assess(row):
             holds.append("Unresolved declaration or license combination")
         if not row["texts"]:
             holds.append("Missing upstream text")
+        if row.get("project_terms") or row.get("supplement_integrity"):
+            holds.append("Build input. Verify any redistribution against the exact platform package")
+        if row.get("standard_terms") and all(k.startswith("standard-terms/") for k in row["texts"]):
+            holds.append("Standard terms only. Confirm applicable attribution and upstream NOTICE")
         if "MPL-2.0" in selected:
             holds.append("Confirm shipped files, source delivery and downstream terms")
         if "OFL-1.1" in selected:

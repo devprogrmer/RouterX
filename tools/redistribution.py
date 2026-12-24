@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 from artifact_trace import require
 import maven_evidence
-from notice_inputs import cargo_origin, standard_terms, supplement
+from notice_inputs import cargo_origin, npm_supplements, standard_terms, supplement
 from notice_policy import assess, materialize
 
 ROOTS = {
@@ -102,7 +102,7 @@ def review(declaration, texts):
 
 
 def package_url(row):
-    family = {"go":"golang"}.get(row["ecosystem"], row["ecosystem"])
+    family = {"go":"golang","runtime":"generic"}.get(row["ecosystem"], row["ecosystem"])
     name = row["name"].replace(":", "/") if family=="maven" else row["name"]
     if family in ("cargo","npm"):
         name = name.lower()
@@ -225,7 +225,50 @@ def collect(temp):
     print("Locked packages", len(packages), "unique verbatim notice files", len(texts))
 
 
-def build_records(report, measurements, out):
+def delivery_targets(source, builds, texts):
+    packages, targets = source["packages"], source["targets"]
+    # Keep compiler notices separate from dependency declarations. A text hash
+    # is not an archive checksum or proof of linkage.
+    runtimes = {}
+    rust = Path(run(".", "rustc", "--print", "sysroot").decode().strip())/"share/doc/rust"
+    go = Path(run("control", "go", "env", "GOROOT").decode().strip())
+    for language, version, base, declaration, required in (
+        ("rust","1.91.1",rust,"MIT OR Apache-2.0",{"LICENSE-MIT","LICENSE-APACHE"}),
+        ("go","1.27.5",go,"BSD-3-Clause",{"LICENSE"}),
+    ):
+        docs = documents(base)
+        require(required <= docs.keys(), "missing runtime terms for "+language)
+        key = f"runtime:{language}@{version}"
+        runtimes[language] = key
+        texts.update({digest(body):body for body in docs.values()})
+        packages[key] = dict(name=language,version=version,ecosystem="runtime",
+                             declaration=declaration,integrity=None,
+                             texts={name:digest(data) for name,data in docs.items()})
+
+    def rust_set(target):
+        return set(targets[target]) | {runtimes["rust"]}
+
+    lock = json.loads(Path("desktop/package-lock.json").read_bytes())["packages"]
+    ui = {"npm:"+path.split("node_modules/")[-1]+"@"+row["version"]
+          for path,row in lock.items() if path and not row.get("dev")}
+    require(ui and ui <= set(targets["web+desktop#npm-lock"]), "web production package gap")
+    service = rust_set("windows/service#x86_64-pc-windows-msvc")
+    standard = service | ui | rust_set("desktop/src-tauri#x86_64-pc-windows-msvc")
+    jni = rust_set("android/native#aarch64-linux-android") | rust_set("android/native#x86_64-linux-android")
+    profiles = {"windows":service, "standard":standard, "native":standard, "portal":ui,
+                "linux/routerx-relay":rust_set(".#x86_64-unknown-linux-gnu"),
+                "native-udp":rust_set("transports/dtls#x86_64-unknown-linux-gnu")}
+    for variant in ("debug","release"):
+        profiles["android/"+variant] = jni | set(targets["android#"+variant])
+    for role, build in builds.items():
+        modules = {"go:"+item["Path"]+"@"+item["Version"] for item in build["Dependencies"]}
+        require(modules <= set(targets["control#modules"]), "Go delivery module gap")
+        profiles["linux/"+role] = modules | {runtimes["go"]} | (ui if role=="routerx-platform" else set())
+    for name, keys in profiles.items():
+        targets["delivery/"+name] = sorted(keys)
+
+
+def build_records(report, measurements, out, builds):
     source = json.loads((Path(os.environ["RUNNER_TEMP"])/"dependencies.json").read_bytes())
     packages = source["packages"]
     report["support"] = {name:digest(Path(name).read_bytes()) for name in SUPPORT}
@@ -254,6 +297,8 @@ def build_records(report, measurements, out):
     for variant, nodes in android["variants"].items():
         source["targets"]["android#"+variant] = sorted(
             "maven:"+key.rsplit(":", 1)[0]+"@"+key.rsplit(":", 1)[1] for key in nodes if key != ":app")
+    npm_supplements(packages, texts, json.loads(Path("desktop/package-lock.json").read_bytes())["packages"])
+    delivery_targets(source, builds, texts)
     standard_terms(packages, texts)
     win = measurements["desktop"]
     families = {name: source["fonts"][value] for name, value in win["fonts"].items()}
@@ -306,6 +351,10 @@ def build_records(report, measurements, out):
                 compositions=[dict(aggregate="incomplete",assemblies=["root"])])
     source.update(approved=False, counts=dict(counts))
     source["drafts"] = materialize(temp/"notice-sets", packages, source["targets"], texts)
+    for scope, draft in source["drafts"].items():
+        if scope.startswith("delivery/"):
+            require(not draft["missing"] and all(packages[k]["commercial"]["proposed"]
+                    for k in source["targets"][scope]), "delivery notice gap: "+scope)
     for family in sorted({p["ecosystem"] for p in packages.values()}):
         group = [p for p in packages.values() if p["ecosystem"] == family]
         print("Review",family,len(group),"missing texts",sum(not p["texts"] for p in group),

@@ -1,8 +1,11 @@
 """Version-bound notice supplements. Raw content is confined to the hosted temp directory."""
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from base64 import b64encode
+from hashlib import sha512
+from io import BytesIO
 import json
 import re
+import tarfile
 import tomllib
 
 from maven_evidence import fetch
@@ -61,22 +64,65 @@ def supplement(packages, texts, origins, temp, offline):
             row["covered_source"] = f"https://static.crates.io/crates/{name}/{name}-{version}.crate"
 
 
-def standard_terms(packages, texts):
-    # Reuse canonical terms only for declarations that explicitly cover that license.
-    # This never reconstructs an upstream copyright, attribution or NOTICE file.
-    candidates = {}
-    for value, data in sorted(texts.items()):
-        if not 9000 <= len(data) <= 18000:
-            continue
-        compact = b" ".join(data.lower().split())
-        if compact.startswith(b"apache license version 2.0") and b"end of terms and conditions" in compact:
-            candidates.setdefault("Apache-2.0", value)
-        if compact.startswith(b"mozilla public license version 2.0") and b"exhibit b" in compact:
-            candidates.setdefault("MPL-2.0", value)
+def npm_supplements(packages, texts, lock):
+    # Optional platform binaries are build inputs. Require an exact parent edge and version.
+    for parent in ("esbuild", "rollup", "@tailwindcss/oxide", "@tauri-apps/cli", "lightningcss"):
+        manifest = lock["node_modules/"+parent]
+        version = manifest["version"]
+        owner = "npm:"+parent+"@"+version
+        for name, requested in manifest.get("optionalDependencies", {}).items():
+            row = packages.get("npm:"+name+"@"+version)
+            if (not row or requested != version or row["texts"] or
+                    row["declaration"] != packages[owner]["declaration"]):
+                continue
+            row["project_terms"] = owner
+            row["texts"] = {"project/"+path:value for path,value in packages[owner]["texts"].items()}
+    # The lock also contains foreign-host modules bundled in a WASI package.
+    # For each missing text, fetch the same published version, never execute it.
     for row in packages.values():
-        if row["texts"] and row["ecosystem"] != "maven":
+        if row["ecosystem"] != "npm" or row["texts"]:
             continue
-        for term in proposal(row["declaration"], row["ecosystem"]):
+        name, version = row["name"], row["version"]
+        if name not in ("@tybys/wasm-util","@napi-rs/wasm-runtime","fsevents"):
+            continue
+        host = "registry.npmjs.org"
+        info = json.loads(fetch(host, "/"+name.replace("/", "%2f")+"/"+version, 2**20) or b"{}")
+        if (info.get("name"), info.get("version"), info.get("license")) != (name, version, row["declaration"]):
+            raise ValueError("different optional package declaration")
+        archive = fetch(host, "/"+name+"/-/"+name.split("/")[-1]+"-"+version+".tgz", 8*2**20)
+        integrity = "sha512-"+b64encode(sha512(archive or b"").digest()).decode()
+        if (not archive or integrity != info["dist"]["integrity"] or
+                (not row["integrity"].startswith("bundled in ") and row["integrity"] != integrity)):
+            raise ValueError("optional package integrity mismatch")
+        with tarfile.open(fileobj=BytesIO(archive),mode="r:gz") as tar:
+            for entry in tar:
+                if (entry.isfile() and 0 < entry.size <= 2**20 and
+                        re.fullmatch(r"package/(LICENSE|NOTICE|COPYING)([.-][\w.-]+)?",entry.name,re.I)):
+                    body = tar.extractfile(entry).read()
+                    texts[hash_bytes(body)] = body
+                    row["texts"][entry.name] = hash_bytes(body)
+        row["supplement_integrity"] = integrity
+
+
+def standard_terms(packages, texts):
+    # Never borrow another component's copyright or attribution.
+    candidates = {}
+    for term, host, path, marker in (
+        ("Apache-2.0","www.apache.org","/licenses/LICENSE-2.0.txt",b"END OF TERMS AND CONDITIONS"),
+        ("MPL-2.0","www.mozilla.org","/media/MPL/2.0/index.815ca599c9df.txt",b"Exhibit B"),
+    ):
+        data = fetch(host,path,32768)
+        if not data or marker not in data or b"<html" in data.lower():
+            raise ValueError("unavailable license body "+term)
+        texts[hash_bytes(data)] = data
+        candidates[term] = hash_bytes(data)
+    for row in packages.values():
+        chosen = proposal(row["declaration"], row["ecosystem"])
+        if row["ecosystem"] == "cargo" and chosen == ["MIT"] and not (set(row["texts"])-{"AUTHORS"}):
+            if row["declaration"] in ("MIT OR Apache-2.0 OR LGPL-2.1-or-later","MIT/Apache-2.0","Apache-2.0 OR MIT"):
+                row["alternative"] = "Apache-2.0"
+                chosen = [row["alternative"]]
+        for term in chosen:
             if term in candidates and candidates[term] not in row["texts"].values():
                 row["texts"]["standard-terms/"+term] = candidates[term]
                 row["standard_terms"] = term

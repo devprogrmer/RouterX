@@ -250,7 +250,7 @@ for src, name in kit.items():
     report["operations"][name] = digest(content)
     sums.append(digest(content)+"  operations/"+name)
 
-extras=build_records(report,measurements,out)
+extras=build_records(report,measurements,out,linux_builds)
 sums.extend(digest((out/name).read_bytes())+"  "+name for name in extras)
 sums.append(binary_inventory.save(report,linux_builds,out,measurements))
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")

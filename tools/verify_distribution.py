@@ -151,12 +151,74 @@ def check_drafts(review):
               and draft["missing"] == missing, "draft coverage mismatch")
 
 
+def private_readback(review, directory):
+    check_drafts(review)
+    for scope, draft in review["drafts"].items():
+        body = (directory/"notice-sets"/(digest(scope.encode())+".txt")).read_bytes()
+        check(digest(body)==draft["sha256"] and len(body)==draft["size"], "draft digest mismatch")
+        for key, name, value, offset, length in draft["entries"]:
+            check(digest(body[offset:offset+length])==value, "draft text mismatch")
+    for row in review["packages"].values():
+        if "covered_source" in row:
+            archive = directory/"covered-source"/(row["name"]+"-"+row["version"]+".crate")
+            check(digest(archive.read_bytes())==row["integrity"], "MPL archive drift")
+    print("Private notice readback passed",len(review["drafts"]),"drafts")
+
+
+def delivery_coverage(kit, review):
+    binary = json.loads(kit["binary.cdx.json"])
+    edges = {row["ref"]:row["dependsOn"] for row in binary["dependencies"]}
+    scopes = review["targets"]
+    expected = {}
+    npm = json.loads(Path("desktop/package-lock.json").read_bytes())["packages"]
+    ui = {"npm:"+path.split("node_modules/")[-1]+"@"+p["version"] for path,p in npm.items()
+          if path and not p.get("dev")}
+    rust = {"runtime:rust@1.91.1"}
+    expected["portal"] = ui
+    expected["windows"] = rust | set(scopes["windows/service#x86_64-pc-windows-msvc"])
+    expected["standard"] = expected["windows"] | set(scopes["desktop/src-tauri#x86_64-pc-windows-msvc"]) | ui
+    expected["native"] = expected["standard"]
+    expected["native-udp"] = rust | set(scopes["transports/dtls#x86_64-unknown-linux-gnu"])
+    expected["linux/routerx-relay"] = rust | set(scopes[".#x86_64-unknown-linux-gnu"])
+    for variant, nodes in json.loads(kit["android-inputs.json"])["variants"].items():
+        modules = {"maven:"+"@".join(key.rsplit(":",1)) for key in nodes if key != ":app"}
+        expected["android/"+variant] = (modules | rust | set(scopes["android/native#aarch64-linux-android"])
+                                       | set(scopes["android/native#x86_64-linux-android"]))
+    for role in ("control","install","link","node-agent","platform"):
+        ref = "linux/routerx-"+role
+        expected[ref] = {"go:"+key[3:] for key in edges[ref] if key.startswith("go/")} | {"runtime:go@1.27.5"}
+        if role=="platform":
+            expected[ref] |= ui
+    actual = {k.removeprefix("delivery/"):set(v) for k,v in scopes.items() if k.startswith("delivery/")}
+    check(actual == expected, "delivery scope mismatch")
+    seen = set()
+    for item in binary["components"]:
+        ref = item["bom-ref"]
+        props = {p["name"]:p["value"] for p in item.get("properties",[])}
+        group = ref.split("/")[0]
+        profile = {"payload":"standard","desktop":"standard","fonts":"standard","driver":"native",
+                   "native":"native","portal":"portal","windows":"windows","native-udp":"native-udp"}.get(group)
+        if group=="android":
+            profile = "android/release" if ref.endswith(".aab") else "android/debug"
+        if ref.startswith("linux/routerx-"):
+            profile = ref
+        if profile:
+            seen.add(profile)
+            scope = "delivery/"+profile
+            draft = review["drafts"][scope]
+            check(props.get("routerx:notice-scope")==scope and props.get("routerx:notice-sha256")==draft["sha256"]
+                  and not draft["missing"], "package notice mismatch")
+    check(seen==expected.keys(), "missing delivery package")
+    print("Delivery bindings passed",len(seen),"profiles")
+
+
 def notice_coverage(kit, report):
     review = json.loads(kit["redistribution.json"])
     android = json.loads(kit["android-inputs.json"])
     packages = review["packages"]
     maven_coverage(android, packages)
     check_drafts(review)
+    delivery_coverage(kit, review)
     check(review["approved"] is False and report["redistribution"]["approved"] is False
           and len(packages)==report["redistribution"]["total"], "unapproved clearance or incomplete index")
     source = json.loads(kit["source-inputs.cdx.json"])
@@ -175,6 +237,11 @@ def notice_coverage(kit, report):
             name, version = row["name"], row["version"]
             check(row["covered_source"]==f"https://static.crates.io/crates/{name}/{name}-{version}.crate"
                   and decision["status"]=="hold", "covered source missing")
+        if row.get("project_terms"):
+            owner = packages[row["project_terms"]]
+            check(owner["version"]==row["version"] and owner["declaration"]==row["declaration"]
+                  and set(owner["texts"].values()) <= set(row["texts"].values())
+                  and decision["status"]=="hold", "project attribution mismatch")
         check(row["purl"]==components[key]["purl"] and row["purl"] in index and row["actions"]
               and all(value+"  "+name in index for name,value in row["texts"].items()), "notice mismatch")
         check(row["scopes"]==sorted(name for name,keys in review["targets"].items() if key in keys),
@@ -254,6 +321,8 @@ def verify():
                       "UDP workflow mismatch")
                 extra = download(udp["artifact"],run_id,run["head_sha"],udp["digest"])
                 same_files(extra,udp["files"])
+                for member in ("revision","SHA256SUMS"):
+                    check(binary["native-udp/"+member]==digest(extra[member]), "UDP metadata mismatch")
                 check(extra["revision"]==(run["head_sha"]+"\n").encode()
                       and checksums(extra["SHA256SUMS"])=={k:digest(extra[k]) for k in ("revision","routerx-dtls-relay")}
                       and binary["native-udp/routerx-dtls-relay"]==digest(extra["routerx-dtls-relay"]),
@@ -270,8 +339,7 @@ def verify():
                             member = item.name.removeprefix("./")
                             check(digest(archive.extractfile(item).read())==sums["linux/"+member],
                                   "Linux payload mismatch")
-                            if member.startswith("routerx-"):
-                                check(binary["linux/"+member]==sums["linux/"+member], "Linux component mismatch")
+                            check(binary["linux/"+member]==sums["linux/"+member], "Linux component mismatch")
             counts += 1
     for name,value in report["operations"].items():
         check(digest(kit["operations/"+name])==value==binary["operations/"+name], "operations mismatch")

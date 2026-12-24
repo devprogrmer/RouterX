@@ -132,6 +132,10 @@ def generate(report, builds, measurements=None):
         udp = runs["transport"]["udp"]["files"]["routerx-dtls-relay"]
         edges[parent].append(add("native-udp/routerx-dtls-relay","application","routerx-dtls-relay",
                                  version,udp,{"revision":runs["transport"]["revision"]}))
+        for area, files in (("native-udp",runs["transport"]["udp"]["files"]),
+                            ("linux",runs["transport"]["native_sha256"])):
+            for name in ("SHA256SUMS","revision"):
+                edges[parent].append(add(area+"/"+name,"file",name,version,files[name]))
         for name, value in sorted(report["operations"].items()):
             edges[parent].append(add("operations/"+name, "file", name, version, value))
         for name, value in sorted(report["support"].items()):
@@ -150,6 +154,26 @@ def save(report, builds, out, measurements=None):
     document = generate(report,builds,measurements)
     if document != generate(report,builds,measurements):
         raise ValueError("unstable binary inventory")
+    drafts = json.loads((out/"redistribution.json").read_bytes())["drafts"]
+    for item in document["components"]:
+        ref = item["bom-ref"]
+        area = ref.split("/")[0]
+        profile = None
+        if area == "android":
+            profile = "android/debug" if ref.endswith(".apk") else "android/release"
+        elif area in ("desktop","payload","fonts"):
+            profile = "standard"
+        elif area in ("driver","native"):
+            profile = "native"
+        elif area in ("native-udp","portal","windows"):
+            profile = area
+        elif ref.startswith("linux/routerx-"):
+            profile = ref
+        if profile:
+            scope = "delivery/"+profile
+            item.setdefault("properties",[]).extend([
+                {"name":"routerx:notice-scope","value":scope},
+                {"name":"routerx:notice-sha256","value":drafts[scope]["sha256"]}])
     content = (json.dumps(document,indent=2)+"\n").encode()
     file = "binary.cdx.json"
     (out/file).write_bytes(content)

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from maven_evidence import location, declaration, resolve
 from notice_policy import assess, hash_bytes, materialize, proposal
-from verify_distribution import check_drafts
+from verify_distribution import check_drafts, private_readback
 
 
 class Distribution(unittest.TestCase):
@@ -17,6 +17,8 @@ class Distribution(unittest.TestCase):
         self.assertEqual(proposal("MIT OR Apache-2.0 OR LGPL-2.1-or-later","cargo"),["MIT"])
         self.assertEqual(proposal("(MIT OR Apache-2.0) AND Unicode-3.0","cargo"),["MIT","Unicode-3.0"])
         self.assertEqual(proposal("BSD-3-Clause AND MIT","cargo"),["BSD-3-Clause","MIT"])
+        with self.assertRaisesRegex(ValueError,"invalid license alternative"):
+            assess(dict(name="lib", declaration="MIT", ecosystem="cargo", texts={}, alternative="Apache-2.0"))
         for expression in ("MIT AND LicenseRef-Unknown", "MIT/unknown", "MIT OR", None):
             decision = assess(dict(name="lib", declaration=expression, ecosystem="cargo", texts={"LICENSE":"x"}))
             self.assertFalse(decision["authorized"])
@@ -31,12 +33,16 @@ class Distribution(unittest.TestCase):
         with TemporaryDirectory() as root:
             with self.assertRaisesRegex(ValueError,"changed"):
                 materialize(root,packages,targets,{value:data+b"!"})
-            drafts = materialize(root,packages,targets,{value:data})
+            folder = Path(root)/"notice-sets"
+            drafts = materialize(folder,packages,targets,{value:data})
             report = dict(packages=packages, targets=targets, drafts=drafts)
-            check_drafts(report)
+            private_readback(report,Path(root))
             self.assertEqual(drafts["web"]["missing"],["b"])
-            for path in Path(root).glob("*.txt"):
+            for path in folder.glob("*.txt"):
                 self.assertIn(data,path.read_bytes())
+            path.write_bytes(path.read_bytes().replace(data, b"x"*len(data)))
+            with self.assertRaisesRegex(ValueError,"digest mismatch"):
+                private_readback(report,Path(root))
             drafts["web"]["missing"].clear()
             with self.assertRaisesRegex(ValueError,"draft coverage"):
                 check_drafts(report)

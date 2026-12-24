@@ -35,8 +35,7 @@ jobs:
       - name: Collect locked inputs and notice digests without package scripts
         run: |
           set -euo pipefail
-          # Include foreign-platform optional packages for license inspection only.
-          npm ci --prefix desktop --ignore-scripts --no-audit --no-fund --force --include=optional
+          npm ci --prefix desktop --ignore-scripts --no-audit --no-fund
           python3 tools/redistribution.py
           cp "$RUNNER_TEMP/dependencies.json" "$RUNNER_TEMP/first.json"
           CARGO_NET_OFFLINE=true GOPROXY=off python3 tools/redistribution.py
@@ -44,7 +43,16 @@ jobs:
       - name: Verify engineering artifact digests and source revisions
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/inventory.py
+          run: python3 tools/inventory.py
+      - name: Read back every private notice and covered source archive
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          sys.path.insert(0,"tools")
+          from verify_distribution import private_readback
+          private_readback(json.loads(Path("evidence/redistribution.json").read_bytes()), Path(os.environ["RUNNER_TEMP"]))
+          PY
       - name: Prepare and recheck verified native roles with disposable signing authority
         run: python3 tools/test_native_stage.py
       - name: Compare controlled direct and routed game measurements
