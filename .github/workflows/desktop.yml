@@ -45,10 +45,12 @@ jobs:
           path: windows/service/target
           key: nsis-service-1-${{ hashFiles('windows/service/Cargo.lock') }}
       - name: Build native service for machine-wide bundle
+        # Use the service's repository toolchain independently of the UI.
+        working-directory: windows/service
         run: |
-          cargo build --locked --release --manifest-path ../windows/service/Cargo.toml --bin routerx-service --example fixture
+          cargo build --locked --release --bin routerx-service --example fixture
           if ($LASTEXITCODE) {throw "service build failed"}
-          Copy-Item ../windows/service/target/release/routerx-service.exe src-tauri/
+          Copy-Item target/release/routerx-service.exe ../../desktop/src-tauri/
       - run: npm run tauri -- icon public/mark.svg
       - name: Isolate cached candidates before packaging
         run: |

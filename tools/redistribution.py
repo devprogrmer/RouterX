@@ -230,20 +230,23 @@ def delivery_targets(source, builds, texts):
     # Keep compiler notices separate from dependency declarations. A text hash
     # is not an archive checksum or proof of linkage.
     runtimes = {}
-    rust = Path(run(".", "rustc", "--print", "sysroot").decode().strip())/"share/doc/rust"
     go = Path(run("control", "go", "env", "GOROOT").decode().strip())
-    for language, version, base, declaration, required in (
-        ("rust","1.91.1",rust,"MIT OR Apache-2.0",{"LICENSE-MIT","LICENSE-APACHE"}),
-        ("go","1.27.5",go,"BSD-3-Clause",{"LICENSE"}),
+    for language, version, root, declaration, required in (
+        ("rust","1.91.1",".","MIT OR Apache-2.0",{"LICENSE-MIT","LICENSE-APACHE"}),
+        ("rust","1.92.0","desktop/src-tauri","MIT OR Apache-2.0",{"LICENSE-MIT","LICENSE-APACHE"}),
+        ("go","1.27.5","control","BSD-3-Clause",{"LICENSE"}),
     ):
+        base = go
+        if language == "rust":
+            base = Path(run(root, "rustc", "--print", "sysroot").decode().strip())/"share/doc/rust"
         docs = documents(base)
         if language == "rust":
-            commit = rust_terms(docs,version,run(".", "rustc", "-vV").decode())
+            commit = rust_terms(docs,version,run(root, "rustc", "-vV").decode())
         else:
             require(run("control","go","env","GOVERSION").decode().strip()=="go"+version, "Go version drift")
         require(required <= docs.keys(), "missing runtime terms for "+language)
         key = f"runtime:{language}@{version}"
-        runtimes[language] = key
+        runtimes[root] = key
         texts.update({digest(body):body for body in docs.values()})
         packages[key] = dict(name=language,version=version,ecosystem="runtime",
                              declaration=declaration,integrity=None,
@@ -252,7 +255,8 @@ def delivery_targets(source, builds, texts):
             packages[key]["repository_revision"] = commit
 
     def rust_set(target):
-        return set(targets[target]) | {runtimes["rust"]}
+        root = target.split("#",1)[0]
+        return set(targets[target]) | {runtimes.get(root, runtimes["."])}
 
     lock = json.loads(Path("desktop/package-lock.json").read_bytes())["packages"]
     ui = {"npm:"+path.split("node_modules/")[-1]+"@"+row["version"]
@@ -270,7 +274,7 @@ def delivery_targets(source, builds, texts):
     for role, build in builds.items():
         modules = {"go:"+item["Path"]+"@"+item["Version"] for item in build["Dependencies"]}
         require(modules <= set(targets["control#modules"]), "Go delivery module gap")
-        profiles["linux/"+role] = modules | {runtimes["go"]} | (ui if role=="routerx-platform" else set())
+        profiles["linux/"+role] = modules | {runtimes["control"]} | (ui if role=="routerx-platform" else set())
     for name, keys in profiles.items():
         targets["delivery/"+name] = sorted(keys)
 

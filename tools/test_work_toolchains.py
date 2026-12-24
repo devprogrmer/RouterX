@@ -12,6 +12,8 @@ def workflow(name):
 class BuildPolicy(unittest.TestCase):
     def test_native(self):
         self.assertEqual(tomllib.loads(Path("rust-toolchain.toml").read_text())["toolchain"]["channel"], "1.91.1")
+        self.assertEqual(tomllib.loads(Path("desktop/rust-toolchain.toml").read_text())["toolchain"]["channel"], "1.92.0")
+        self.assertIn("working-directory: windows/service", workflow("desktop"))
         for root in [".", "desktop/src-tauri", "windows/service", "android/native"]:
             self.assertTrue((Path(root) / "Cargo.lock").is_file())
         self.assertIn("10.0.26100.6584", workflow("driver"))

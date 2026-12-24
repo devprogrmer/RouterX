@@ -13,6 +13,7 @@ on:
       - 'windows/service/**'
       - 'lab/**'
       - 'desktop/src-tauri/**'
+      - 'desktop/rust-toolchain.toml'
       - '.github/workflows/assurance.yml'
   pull_request:
 permissions:

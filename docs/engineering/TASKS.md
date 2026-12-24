@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-X01 candidate 88a253e passed dependency review 51667765256. Tauri 2.13.1 selected glib 0.22.11, no chrono or proc-macro-error. Resolve matching JS API before adopting. CheckPlan passed for 55 skills. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+X01 paired candidate 8f10623 passed 51668408335. Adopted Tauri 2.13.1 and JS API 2.13.0 with Desktop Rust 1.92.0. Service stays on 1.91.1. Await hosted full and target assurance, packaging, inventory and shared regressions. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 X02 partial. Windows 51662680182, Desktop 51662680263, Android 51662680180 and register 51662680141 passed at bae81e3. At f3aad0a register 51663417017 passed and assurance 51663417009 passed history and Windows target checks but failed SEC-2. CheckPlan and Verify passed for 52 skills. No success receipt. See X02_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X01 for SEC-2. X04 remains on review hold.
 

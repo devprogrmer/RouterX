@@ -190,6 +190,7 @@ def delivery_coverage(kit, review):
     expected["portal"] = ui
     expected["windows"] = rust | set(scopes["windows/service#x86_64-pc-windows-msvc"])
     expected["standard"] = expected["windows"] | set(scopes["desktop/src-tauri#x86_64-pc-windows-msvc"]) | ui
+    expected["standard"].add("runtime:rust@1.92.0")
     expected["standard"].update({"installer:nsis@3.13","installer:nsis-tauri-utils@0.6.1"})
     expected["native"] = expected["standard"]
     expected["native-udp"] = rust | set(scopes["transports/dtls#x86_64-unknown-linux-gnu"])
