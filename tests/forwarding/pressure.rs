@@ -15,7 +15,7 @@ fn shape(rate: &str) -> Result<()> {
     Ok(())
 }
 
-fn peak_kib() -> Result<u64> {
+fn resources() -> Result<(u64, usize)> {
     let pids = Command::new("sudo").args(["-n","ip","netns","pids","rxrelay"]).output()?;
     assert!(pids.status.success());
     let mut peaks = Vec::new();
@@ -24,10 +24,68 @@ fn peak_kib() -> Result<u64> {
         let Ok(status) = std::fs::read_to_string(format!("/proc/{pid}/status")) else {continue};
         if status.lines().next() != Some("Name:\trouterx-relay") {continue}
         let row = status.lines().find(|line|line.starts_with("VmHWM:")).ok_or("no peak")?;
-        peaks.push(row.split_whitespace().nth(1).ok_or("no size")?.parse()?);
+        let files = Command::new("sudo").args(["-n", "ls", "-1", &format!("/proc/{pid}/fd")]).output()?;
+        assert!(files.status.success());
+        peaks.push((row.split_whitespace().nth(1).ok_or("no size")?.parse()?,
+                    std::str::from_utf8(&files.stdout)?.lines().count()));
     }
     assert_eq!(peaks.len(),1);
     Ok(peaks[0])
+}
+
+fn peak_kib() -> Result<u64> {
+    Ok(resources()?.0)
+}
+
+// Only the isolated, signed lab listener. Keep a healthy session through
+// saturation and measure the same process after the handshakes drain.
+pub(super) async fn lifecycle(root: &Path) -> Result<()> {
+    use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::{TcpListener, TcpStream}};
+    use routerx_core::stream;
+    let addr = "198.51.100.2:39121".parse()?;
+    let game = TcpListener::bind("203.0.113.1:0").await?;
+    let _worker = launch(root, addr, "tls", game.local_addr()?)?;
+    let name = "relay.routerx.test";
+    let client = root.join("client");
+    let mut player = stream::connect(addr, name, &client).await?;
+    let (mut origin, _) = game.accept().await?;
+    let (_, baseline) = resources()?;
+    let mut pending = Vec::with_capacity(80);
+    for _ in 0..80 {
+        pending.push(TcpStream::connect(addr).await?);
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let (_, loaded) = resources()?;
+    assert_eq!(loaded, baseline + 63);
+    player.write_all(b"g").await?;
+    player.flush().await?;
+    assert_eq!(origin.read_u8().await?, b'g');
+    let mut refused = 0;
+    for socket in &mut pending {
+        match socket.try_read(&mut [0]) {
+            Ok(0) => refused += 1,
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {},
+            _ => panic!("unexpected handshake response"),
+        }
+    }
+    assert_eq!(refused, 17);
+    for mut socket in pending {
+        assert_eq!(socket.read(&mut [0]).await?, 0);
+    }
+    for _ in 0..16 {
+        let mut other = stream::connect(addr, name, &root.join("unrelated")).await?;
+        assert!(!matches!(other.read(&mut [0]).await, Ok(1)));
+    }
+    assert!(timeout(Duration::from_millis(250), game.accept()).await.is_err());
+    let (peak, drained) = resources()?;
+    assert_eq!(baseline, drained);
+    assert!(peak < 131072);
+    let mut fresh = stream::connect(addr, name, &client).await?;
+    let (mut recovered, _) = game.accept().await?;
+    recovered.write_all(b"r").await?;
+    assert_eq!(fresh.read_u8().await?, b'r');
+    println!("X03 TLS fd={baseline}/{loaded}/{drained} refused={refused} expired=63 denied=16 peak_kib={peak} survivor=ok recovery=ok");
+    Ok(())
 }
 
 async fn probe(link: &Connection, tag: u8) -> Result<()> {

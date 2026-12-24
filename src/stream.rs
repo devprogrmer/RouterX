@@ -6,13 +6,38 @@ use crate::{
 use std::{net::SocketAddr, path::Path, sync::Arc, time::Duration};
 use tokio::{
     net::{TcpListener, TcpStream},
-    sync::Semaphore,
+    io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     time::timeout,
 };
 use tokio_rustls::{TlsAcceptor, TlsConnector};
 
 const ALPN: &[u8] = b"routerx/stream/1";
 const SETUP: Duration = Duration::from_secs(5);
+pub(crate) const STALL: Duration = Duration::from_secs(15);
+
+// Each direction has its own deadline only while data or FIN is pending.
+pub(crate) async fn pump(
+    mut from: impl AsyncRead + Unpin,
+    mut to: impl AsyncWrite + Unpin,
+    stall: Duration,
+) -> std::io::Result<()> {
+    let mut buffer = [0; 8192];
+    loop {
+        let n = from.read(&mut buffer).await?;
+        if n == 0 {
+            return timeout(stall, to.shutdown()).await?;
+        }
+        let mut pending = &buffer[..n];
+        while !pending.is_empty() {
+            let written = timeout(stall, to.write(pending)).await??;
+            if written == 0 {
+                return Err(std::io::ErrorKind::WriteZero.into());
+            }
+            pending = &pending[written..];
+        }
+        timeout(stall, to.flush()).await??;
+    }
+}
 
 pub async fn connect(
     addr: SocketAddr,
@@ -47,7 +72,7 @@ pub async fn connect_on(
 
 async fn session(tcp: TcpStream, acceptor: TlsAcceptor, grant: &Grant) -> Result<()> {
     tcp.set_nodelay(true)?;
-    let mut player = timeout(SETUP, acceptor.accept(tcp)).await??;
+    let player = timeout(SETUP, acceptor.accept(tcp)).await??;
     let tls = player.get_ref().1;
     if tls.alpn_protocol() != Some(ALPN) {
         return Err("missing stream protocol".into());
@@ -67,7 +92,9 @@ async fn session(tcp: TcpStream, acceptor: TlsAcceptor, grant: &Grant) -> Result
     }
     let mut origin = timeout(SETUP, TcpStream::connect(grant.game)).await??;
     origin.set_nodelay(true)?;
-    tokio::io::copy_bidirectional(&mut player, &mut origin).await?;
+    let (reader, writer) = tokio::io::split(player);
+    let (upstream, downstream) = origin.split();
+    tokio::try_join!(pump(reader, downstream, STALL), pump(upstream, writer, STALL))?;
     Ok(())
 }
 
@@ -77,21 +104,23 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
     }
     let acceptor = TlsAcceptor::from(Arc::new(tunnel::server_tls(dir, ALPN)?));
     let listener = TcpListener::bind(addr).await?;
-    let slots = Arc::new(Semaphore::new(64));
+    let mut flows = crate::admission::Sessions::default();
     let expiry = grant.expired();
     tokio::pin!(expiry);
     eprintln!("listening");
     loop {
         tokio::select! {
-            _=tokio::signal::ctrl_c()=>return Ok(()),
-            _=&mut expiry=>return Ok(()),
+            _=tokio::signal::ctrl_c()=>break,
+            _=&mut expiry=>break,
             stream=listener.accept()=>{
-                let (tcp,_)=stream?;
-                let Ok(permit)=slots.clone().try_acquire_owned() else{continue};
+                let Ok((tcp,_))=stream else {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    continue;
+                };
+                if !flows.available() {continue}
                 let policy=grant.clone();
                 let acceptor=acceptor.clone();
-                tokio::spawn(async move{
-                    let _permit=permit;
+                flows.spawn(async move{
                     tokio::select! {
                         biased;
                         _=policy.expired()=>{},
@@ -100,5 +129,26 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
                 });
             }
         }
+    }
+    drop(listener);
+    flows.shutdown().await;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::io::duplex;
+
+    #[tokio::test]
+    async fn stalled_sink_releases_both_ends() {
+        let (mut source, input) = duplex(16);
+        let (output, mut sink) = duplex(1);
+        source.write_all(b"ab").await.unwrap();
+        let error = pump(input, output, Duration::from_millis(50)).await.unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+        assert_eq!(sink.read_u8().await.unwrap(), b'a');
+        assert_eq!(sink.read(&mut [0]).await.unwrap(), 0);
+        assert!(source.write_all(b"x").await.is_err());
     }
 }

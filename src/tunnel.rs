@@ -1,5 +1,5 @@
 //! One QUIC connection owns one signed game flow.
-use crate::grant::{Grant, Kind};
+use crate::{grant::{Grant, Kind}, stream::{pump, STALL}};
 use bytes::Bytes;
 use quinn::{
     Connection, Endpoint, TransportConfig,
@@ -12,7 +12,6 @@ use rustls::{
 };
 use std::{fs, net::SocketAddr, path::Path, sync::Arc, time::Duration};
 use tokio::{
-    io::AsyncWriteExt,
     net::{TcpStream, UdpSocket},
     time::timeout,
 };
@@ -91,7 +90,11 @@ pub fn server(bind: SocketAddr, dir: &Path, grant: &Grant) -> Result<Endpoint> {
         tls.alpn_protocols.insert(0, TCP_OPEN.to_vec());
     }
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(QuicServerConfig::try_from(tls)?));
-    config.transport_config(transport());
+    // Bound pre-accept storage separately from authenticated flow windows.
+    config.max_incoming(64)
+        .incoming_buffer_size(16 * 1024)
+        .incoming_buffer_size_total(1024 * 1024)
+        .transport_config(transport());
     Ok(Endpoint::server(config, bind)?)
 }
 
@@ -209,8 +212,8 @@ async fn paired_dial(addr: SocketAddr, name: &str, dir: &Path, protocol: &[u8])
 }
 
 pub(crate) async fn ready(c: &Connection) -> Result<()> {
-    let (mut tx,_) = c.open_bi().await?;
-    tx.write_all(&[1]).await?;
+    let (mut tx,_) = timeout(SETUP, c.open_bi()).await??;
+    timeout(SETUP, tx.write_all(&[1])).await??;
     tx.finish()?;
     Ok(())
 }
@@ -363,7 +366,7 @@ async fn udp(c: &Connection, game: SocketAddr) -> Result<()> {
 }
 
 async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
-    let (mut send, mut recv) = timeout(SETUP, async {
+    let (mut send, recv) = timeout(SETUP, async {
         let (send, mut recv) = c.accept_bi().await?;
         if explicit_open(c)? {
             let mut command = [0];
@@ -376,18 +379,12 @@ async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
     }).await??;
     let mut socket = timeout(SETUP, TcpStream::connect(game)).await??;
     socket.set_nodelay(true)?;
-    let (mut upstream, mut downstream) = socket.split();
-    let upload = async {
-        tokio::io::copy(&mut recv, &mut downstream).await?;
-        downstream.shutdown().await?;
-        Ok::<(), std::io::Error>(())
-    };
+    let (upstream, downstream) = socket.split();
+    let upload = pump(recv, downstream, STALL);
     let download = async {
-        tokio::io::copy(&mut upstream, &mut send).await?;
-        send.shutdown().await?;
-        if send
-            .stopped()
-            .await
+        pump(upstream, &mut send, STALL).await?;
+        if timeout(STALL, send.stopped())
+            .await?
             .map_err(std::io::Error::other)?
             .is_some()
         {
@@ -450,10 +447,9 @@ async fn forward_datagrams(client:&Connection, exit:&Connection, endpoint:&Endpo
     }
 }
 
-async fn pipe(mut from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<()> {
-    tokio::io::copy(&mut from, &mut to).await?;
-    to.finish()?;
-    if to.stopped().await?.is_some() {
+async fn pipe(from: quinn::RecvStream, mut to: quinn::SendStream) -> Result<()> {
+    pump(from, &mut to, STALL).await?;
+    if timeout(STALL, to.stopped()).await??.is_some() {
         return Err("upstream reset".into());
     }
     Ok(())

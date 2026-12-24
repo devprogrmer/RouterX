@@ -271,6 +271,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(28),nat_handoff(Path::new(&dir))).await??;
     timeout(Duration::from_secs(52),mobility::exercise(Path::new(&dir))).await??;
     timeout(Duration::from_secs(20), pressure::competing(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(18), pressure::lifecycle(Path::new(&dir))).await??;
     for pass in 1..=2 {
         println!("IPv6 path change trial {pass}");
         timeout(Duration::from_secs(20),path_size(Path::new(&dir))).await??;

@@ -4,7 +4,7 @@ use routerx_core::{
 };
 use std::io::Read;
 use std::{fs, path::Path, sync::Arc};
-use tokio::sync::Semaphore;
+use routerx_core::admission::{Budget, Sessions};
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> Result<()> {
@@ -52,7 +52,8 @@ async fn main() -> Result<()> {
     }
     let endpoint = tunnel::server(addr, dir, &grant)?;
     let shared = tunnel::shared(&grant).await?;
-    let slots = Arc::new(Semaphore::new(64));
+    let mut flows = Sessions::default();
+    let mut retries = Budget::default();
     let expiry = grant.expired();
     tokio::pin!(expiry);
     eprintln!("listening");
@@ -63,18 +64,21 @@ async fn main() -> Result<()> {
             _=&mut renew, if managed=>break,
             incoming=endpoint.accept()=>{
                 let Some(i)=incoming else {break};
-                if !i.remote_address_validated() && i.may_retry() {i.retry().map_err(|_|"retry failed")?; continue}
-                let Ok(permit)=slots.clone().try_acquire_owned() else {i.refuse();continue};
+                if !i.remote_address_validated() {
+                    if i.may_retry() && retries.admit() {let _ = i.retry();} else {i.ignore();}
+                    continue;
+                }
+                if !flows.available() {i.refuse();continue}
                 let policy=grant.clone();
                 let hop=dir.join("hop");
                 let shared=shared.clone();
-                tokio::spawn(async move{
-                    let _permit=permit;
+                flows.spawn(async move{
                     if tunnel::serve(i,policy,shared,hop).await.is_err(){eprintln!("flow ended with error");}
                 });
             }
         }
     }
     endpoint.close(0u8.into(), b"shutdown");
+    flows.shutdown().await;
     Ok(())
 }
