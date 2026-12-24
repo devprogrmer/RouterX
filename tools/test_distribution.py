@@ -3,13 +3,40 @@ import unittest
 from artifact_trace import producer, inputs, current_asset, udp_package
 from package_evidence import REQUIRED
 from redistribution import canonical, review, documents, npm_integrity, candidate, package_url
-from verify_distribution import checksums, graph, same_files, compare_candidate
+from verify_distribution import checksums, graph, same_files, compare_candidate, maven_coverage
+from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
-from maven_evidence import location, declaration
+from maven_evidence import location, declaration, resolve
 
 
 class Distribution(unittest.TestCase):
+    def test_maven_coverage(self):
+        a, b = "a"*64, "b"*64
+        platform = {"artifacts": {}}
+        debug = {":app": {}, "g:bom:1": platform, "g:lib:1": {"artifacts": {"lib.jar": a}}}
+        release = {"g:lib:1": {"artifacts": {"lib.jar": a, "other.aar": b}}}
+        android = dict(variants=dict(debug=debug, release=release),
+                       licenses={"g:lib:1": {}, "g:bom:1": {}})
+        lib = dict(name="g:lib", version="1", ecosystem="maven", integrity="c"*64,
+                   matched_archives=[a, b])
+        packages = {"maven:g:lib@1": lib,
+                    "maven:g:bom@1": dict(lib, name="g:bom", matched_archives=[])}
+        maven_coverage(android, packages)
+        with self.assertRaisesRegex(ValueError, "missing Maven package"):
+            maven_coverage(android, {"maven:g:lib@1": lib})
+        for matches in ([], [a], [b, b], [a, b, b], [a, "d"*64]):
+            with self.subTest(matches=matches), self.assertRaisesRegex(ValueError, "archive coverage"):
+                maven_coverage(android, packages | {"maven:g:lib@1": dict(lib, matched_archives=matches)})
+
+    @patch("maven_evidence.fetch", return_value=None)
+    def test_missing_maven_archive(self, fetch):
+        android = dict(variants={"debug": {"g:lib:1": {"artifacts": {"lib.jar": "a"*64}}}},
+                       licenses={"g:lib:1": dict(pom="b"*64, notices=[])})
+        with self.assertRaisesRegex(ValueError, "missing Maven runtime archive"):
+            resolve(android)
+        fetch.assert_called_once()
+
     def test_pom_identity(self):
         body = b"""<project xmlns="http://maven.apache.org/POM/4.0.0">
         <parent><groupId>androidx.test</groupId><version>1</version></parent>

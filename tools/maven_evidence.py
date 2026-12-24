@@ -84,10 +84,10 @@ def resolve(android):
         texts = set(row["notices"])
         for extension, digest in sorted(expected):
             if extension not in ("jar","aar"):
-                continue
+                raise ValueError("unsupported runtime archive for "+key)
             artifact = fetch(host,prefix+"."+extension,32*1024**2)
             if artifact is None:
-                continue
+                raise ValueError("missing Maven runtime archive for "+key)
             if sha256(artifact).hexdigest()!=digest:
                 raise ValueError("Maven bytes differ from Gradle input for "+key)
             texts.update(notices(artifact))
