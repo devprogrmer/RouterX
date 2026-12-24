@@ -64,9 +64,13 @@ static bool markerClear(const WCHAR* marker) {
            GetLastError()==ERROR_FILE_NOT_FOUND;
 }
 
+extern "C" bool rx_redirect_process_current(HANDLE process,DWORD game) {
+    return game && GetProcessId(process)==game && WaitForSingleObject(process,0)==WAIT_TIMEOUT;
+}
+
 extern "C" bool rx_redirect_live(HANDLE engine,HANDLE process,HANDLE file,const RedirectTarget* t,
                                  const RedirectIds* ids,const WCHAR* marker) {
-    return markerClear(marker) && GetProcessId(process)==t->game && WaitForSingleObject(process,0)==WAIT_TIMEOUT &&
+    return markerClear(marker) && rx_redirect_process_current(process,t->game) &&
            currentDriver(file) && registeredCallout(engine,t->version==6,
                ids->callouts[t->version==6?1:0],ids->generation);
 }
@@ -127,8 +131,8 @@ extern "C" bool rx_stage_redirect(HANDLE engine,HANDLE process,HANDLE file,const
                             const WCHAR* marker) {
     if (!ids) return false;
     *ids={};
-    if (!count || count>4 || GetProcessId(process)!=t->game ||
-        WaitForSingleObject(process,0)!=WAIT_TIMEOUT) return false;
+    // Recheck at the transaction boundary even after the service preflight.
+    if (!count || count>4 || !rx_redirect_process_current(process,t->game)) return false;
     FWP_BYTE_BLOB* app=nullptr;
     if (FwpmGetAppIdFromFileName0(path,&app)) return false;
     FWP_BYTE_BLOB user{};

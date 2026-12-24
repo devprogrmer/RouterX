@@ -10,7 +10,7 @@ use std::{
     net::{IpAddr, SocketAddr},
     os::windows::{
         ffi::OsStrExt,
-        io::{AsRawHandle, AsRawSocket, FromRawHandle, RawHandle, RawSocket},
+        io::{AsHandle, AsRawHandle, AsRawSocket, BorrowedHandle, FromRawHandle, RawHandle, RawSocket},
     },
     path::Path,
     ptr::NonNull,
@@ -87,6 +87,7 @@ const _: () = assert!(size_of::<RedirectIds>() == 56 && std::mem::offset_of!(Red
 
 unsafe extern "C" {
     fn rx_driver_file() -> RawHandle;
+    fn rx_redirect_process_current(process: RawHandle, game: u32) -> bool;
     fn rx_stage_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
                    targets: *const Target, count: u32, ids: *mut RedirectIds,
                    marker: *const u16) -> bool;
@@ -213,8 +214,15 @@ impl<G> Batch<G> {
     }
 
     // Consume the prepared batch so rejection releases every gate and listener.
-    fn require_current<P: PartialEq>(self, expected: &P, reload: impl FnOnce() -> Option<P>) -> Result<Self> {
+    fn require_current<P: PartialEq>(self, expected: &P, reload: impl FnOnce() -> Option<P>,
+                                     process: BorrowedHandle<'_>) -> Result<Self> {
         if reload().as_ref() != Some(expected) { return Err("route changed".into()); }
+        let target = self.targets.first().ok_or("empty redirect batch")?;
+        // SAFETY: the retained process handle stays borrowed for the synchronous
+        // PID check and zero-time wait. Never reopen the process by PID.
+        if !unsafe { rx_redirect_process_current(process.as_raw_handle(), target.game) } {
+            return Err("game process unavailable".into());
+        }
         Ok(self)
     }
 
@@ -242,7 +250,7 @@ impl Batch {
         let batch = Self::prepare(image, marker, bindings).await?;
         let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
         path.push(0);
-        let mut batch = batch.require_current(primary, || load(dir))?;
+        let mut batch = batch.require_current(primary, || load(dir), process.as_handle())?;
         // SAFETY: handles and both NUL-terminated paths live through the synchronous
         // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
         let engine = batch.gates[0].engine;

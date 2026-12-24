@@ -76,20 +76,14 @@ foreach ($file in 'library.signed','library.pub','library.version') {
 if ($LASTEXITCODE) {throw 'fixture signing failed'}
 & target/release/examples/isolation.exe $dir
 if ($LASTEXITCODE) {throw "WFP isolation failed"}
-$gateFixture = Start-Process -FilePath "$dir\fixture.exe" -WindowStyle Hidden -PassThru
-try {
-    $env:RX_GATE_FIXTURE_PID = $gateFixture.Id
-    $gateTest = 'bridge::redirect::gate_test::companion_gate_failure_cleans_dynamic_filters'
-    $result = & cargo test --locked --release --bin routerx-service $gateTest -- --ignored --exact --nocapture
-    $code = $LASTEXITCODE
-    $result | Write-Host
-    if ($code -or !($result -match 'W01 companion gate rejection and dynamic cleanup passed')) {
-        throw 'Companion gate qualification failed or did not run'
-    }
-} finally {
-    Remove-Item Env:RX_GATE_FIXTURE_PID -ErrorAction SilentlyContinue
-    if (!$gateFixture.HasExited) { $gateFixture.Kill(); $gateFixture.WaitForExit() }
-    $gateFixture.Dispose()
+# The test owns the signed children and retains their original process handles.
+$gateTest = 'bridge::redirect::gate_test::companion_gate_failure_cleans_dynamic_filters'
+$result = & cargo test --locked --release --bin routerx-service $gateTest -- --ignored --exact --nocapture
+$code = $LASTEXITCODE
+$result | Write-Host
+if ($code -or !($result -match 'W01 companion gate rejection and dynamic cleanup passed') -or
+    !($result -match 'W01 pre-stage process exit released four gates and listeners and live retry passed')) {
+    throw 'Companion gate or process exit qualification failed or did not run'
 }
 $state = "$dir\state\discovery"
 function Wait-Discovery([string]$Expected) {

@@ -2,10 +2,24 @@
 use super::{Batch, Binding, Socket, Target};
 use crate::wfp::Gate;
 use routerx_core::grant::Kind;
-use std::{cell::Cell, fs::File, net::SocketAddr, path::PathBuf, process::Command};
+use std::{cell::Cell, fs::File, net::SocketAddr, os::windows::io::AsHandle,
+          path::PathBuf, process::{Child, Command}};
 
 #[path = "../../../examples/ports/mod.rs"]
 mod ports;
+
+// Keep the original process handle even after exit. Only reap children
+// launched by this test, including when a qualification assertion panics.
+struct Fixture(Child);
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        if !matches!(self.0.try_wait(), Ok(Some(_))) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+}
 
 fn check_inventory(count: usize) {
     // Observe BFE from a separate process while the production gates are held.
@@ -23,7 +37,8 @@ fn check_inventory(count: usize) {
 async fn companion_gate_failure_cleans_dynamic_filters() {
     assert_eq!(std::env::var("RUNNER_ENVIRONMENT").unwrap(), "github-hosted");
     let root = PathBuf::from(std::env::var_os("ProgramFiles").unwrap()).join("RouterX-Lab");
-    let pid: u32 = std::env::var("RX_GATE_FIXTURE_PID").unwrap().parse().unwrap();
+    let launch = || Fixture(Command::new(root.join("fixture.exe")).spawn().unwrap());
+    let live = launch();
     let base = ports::choose();
     assert!(ports::is_probe(base));
     let attempts = Cell::new(0);
@@ -34,7 +49,7 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
         let mode = if i.is_multiple_of(2) { Kind::Tls } else { Kind::Udp };
         (addr, mode)
     };
-    let setup = |fail: Option<usize>, pause: Option<usize>| {
+    let setup_for = |pid: u32, fail: Option<usize>, pause: Option<usize>| {
         attempts.set(0);
         let attempts = &attempts;
         let root = &root;
@@ -67,6 +82,7 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
         Batch::prepare(image, vec![0], bindings)
     };
 
+    let setup = |fail, pause| setup_for(live.0.id(), fail, pause);
     check_inventory(0);
     for stop in 1..4 {
         let error = setup(Some(stop), None).await.err().expect("mismatched image admitted");
@@ -102,17 +118,39 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
         check_inventory(4);
         std::fs::write(&signed, policy).unwrap();
         assert_eq!(current().is_some(), policy == replacement.as_slice());
-        let error = ready.require_current(&approved, current).err().expect("stale policy admitted");
+        let error = ready.require_current(&approved, current, live.0.as_handle()).err().expect("stale policy admitted");
         assert_eq!(error.to_string(), "route changed");
         check_inventory(0);
         std::fs::write(&signed, &original).unwrap();
     }
-    let retry = setup(None, None).await.unwrap().require_current(&approved, current).unwrap();
+    let mut exiting = launch();
+    // Both children have the same signed image and logon. Only the handle
+    // bound to this batch's PID may pass the pre-stage check.
+    let other = setup(None, None).await.unwrap();
+    let error = other.require_current(&approved, current, exiting.0.as_handle())
+        .err().expect("different live process admitted");
+    assert_eq!(error.to_string(), "game process unavailable");
+    check_inventory(0);
+
+    let ready = setup_for(exiting.0.id(), None, None).await.unwrap();
+    assert_eq!(ready.sockets.len(), 4);
+    check_inventory(4);
+    let ready = ready.require_current(&approved, current, exiting.0.as_handle()).unwrap();
+    exiting.0.kill().unwrap();
+    exiting.0.wait().unwrap();
+    check_inventory(4);
+    let error = ready.require_current(&approved, current, exiting.0.as_handle())
+        .err().expect("exited process admitted");
+    assert_eq!(error.to_string(), "game process unavailable");
+    check_inventory(0);
+
+    let retry = setup(None, None).await.unwrap().require_current(&approved, current, live.0.as_handle()).unwrap();
     assert_eq!(retry.sockets.len(), 4);
     check_inventory(4);
     drop(retry);
     check_inventory(0);
     std::fs::remove_dir_all(&catalog).unwrap();
+    println!("W01 pre-stage process exit released four gates and listeners and live retry passed");
     println!("W01 pre-stage signed replacement and truncation released four gates and listeners");
     println!("W01 companion gate rejection and dynamic cleanup passed including cancellation and occupied ports");
 }
