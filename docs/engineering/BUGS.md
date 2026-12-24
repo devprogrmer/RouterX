@@ -1,5 +1,7 @@
 # Defects
 
+- X02 at f3aad0a. Run 51663417009 resolved the public license pin and classifier history matches reported by 51662680219 and 51663190234. SEC-2 remains open for all three Desktop lockfile advisories. Desktop 51662680263 passed on attempt one at bae81e3. Keep the intermittent WebView2 startup issue open.
+
 - X02 regression run at 793ada6. [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/51612956897/job/159529516630) restored the prior pair, upgraded and repaired, then stayed at Loading for 20 seconds with a responsive window and one WebView2 child. This matches the earlier W06/V05 symptom. Installed control tests had not started. Preserve the deadline and track the unchanged retry separately.
 
 - W06 · [Desktop 51606918452](https://github.com/devprogrmer/RouterX/actions/runs/51606918452/job/159509234808) passed both regression fixtures below at 7d5e09f. Both unmanaged entrypoints returned 74 without changing PID or installed images. The interrupted Standard update restored the pinned version and denied damaged backup and replay.

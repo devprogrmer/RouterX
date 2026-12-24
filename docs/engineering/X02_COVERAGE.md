@@ -1,5 +1,21 @@
 # X02 native boundary coverage
 
+## Result · 24 December 2026
+
+**Partial.** The functional revision is [bae81e3](https://github.com/devprogrmer/RouterX/commit/bae81e3426cf5f98d82e51f38598ed33d4931582). Subsequent changes through [f3aad0a](https://github.com/devprogrmer/RouterX/commit/f3aad0abbb36176eba27f3aaff814f8621e907c8) affect assurance and engineering records only. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. No success receipt or release approval.
+
+| Boundary | Revision and hosted evidence | Result and limit |
+|---|---|---|
+| Privileged service and desktop IPC | bae81e3 [Windows](https://github.com/devprogrmer/RouterX/actions/runs/51662680182/job/159695513290) | 22 service tests passed. Two require separate setup. The installed script runs the gate explicitly and starts the session under SCM. Both controller tests, Clippy and installed qualification passed. The controller checks all 256 profile values, both snapshot forms, selection mismatch and disconnect, plus all 256 replies for each of 13 commands. The service retains the live process, revision and peer checks. |
+| JNI, key custody and Rust ownership | bae81e3 [Android](https://github.com/devprogrmer/RouterX/actions/runs/51662680180/job/159695512921) | 11 native tests, both NDK targets, APK/AAB and API 35 emulator passed. The signer checks the fixed Java array length before copying. Rejected lengths exercise a callback that must never run. Unsupported signature schemes fail closed. No new unsafe block, key export, log field or persistent data. Physical keystore and OEM behavior require E03. |
+| W01–W06 integration | bae81e3 [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/51662680263/job/159695513255) | First attempt passed Native payload build without loading, installed qualification, pinned rebuild and offline readiness after uninstall. Keep the prior intermittent startup report open. No new live driver claim. |
+| Driver | 793ada6 [driver](https://github.com/devprogrmer/RouterX/actions/runs/51612956998/job/159529516682) | Historical pass only. Driver, native service sources and driver workflow unchanged since this test. E01 and E02 still required. |
+| History and credentials | [bae81e3](https://github.com/devprogrmer/RouterX/actions/runs/51662680219/job/159695513967) and [33fe921](https://github.com/devprogrmer/RouterX/actions/runs/51663190234/job/159697201333) failed, then [f3aad0a](https://github.com/devprogrmer/RouterX/actions/runs/51663417009/job/159697946604) passed the history step | All three reviewed public matches must agree exactly with Git. Negative cases cover missing, duplicate, additional and altered records and source bytes. No change to scan rules or report privacy. |
+| Release readiness | f3aad0a [assurance](https://github.com/devprogrmer/RouterX/actions/runs/51663417009/job/159697946604) **failed** | Source inventory and Windows target passed. Full Desktop lockfile still reports chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4. X01 owns resolution. Preserve X04 independent review hold and X05 and Z01–Z03 scope. |
+| Records | [bae81e3](https://github.com/devprogrmer/RouterX/actions/runs/51662680141/job/159695512879), [33fe921](https://github.com/devprogrmer/RouterX/actions/runs/51663190214), [f3aad0a](https://github.com/devprogrmer/RouterX/actions/runs/51663417017/job/159697945857) | Register passed before this evidence update. Skill Verify passed at f3aad0a for 52 skills. Neither closes the failed assurance gate. |
+
+Graphify resolved copy_reply and requests_bind_enabled_profiles_to_the_selected_game. Source inspection confirmed the callers. Platform migrations 001 and 002 remain outside the index because tree_sitter_sql is unavailable. Retry with an approved parser. The five pre-existing working tree changes were left outside these commits.
+
 ## Continuation from 500637c · before implementation
 
 The original review and results below remain historical. X04 changed inventory and packaging evidence since 793ada6. The native source contracts reviewed here are unchanged at this baseline.
@@ -16,6 +32,8 @@ The 49 skills listed below plus routerx-secure-update cover this continuation. C
 ### Additional release check identified by 51662680219
 
 The full history check reported a second match at 017d0c9, tools/notice_inputs.py line 175. The source uses this value to fetch a license. The GitHub commits API confirmed the exact [public upstream revision](https://github.com/napi-rs/napi-rs/commit/5b344c367eeed81d1917f7c4d8e65b1adc16de12). Run 51663190234 then flagged the classifier itself at 33fe921, assurance.yml line 71. It pairs the rule name with the full 017d0c9 Git revision. Require exactly three reviewed locations and original bytes. Reject altered, missing, duplicate and extra findings. Preserve redaction, the full scan and the independent advisory failure. Refreshed discovery and CheckPlan passed with pipeline-security and python-testing-patterns added (52 skills).
+
+## Original baseline
 
 Baseline [83a07b7](https://github.com/devprogrmer/RouterX/commit/83a07b7c65957de2f19b018a6c887095866d5e14). The [register](REMAINING_WORK.md) defines X02. [PLAN-DRIVER §4](../../tasks/windows-driver-001.md) also requires separate X04, X05 and Z01–Z03 evidence.
 

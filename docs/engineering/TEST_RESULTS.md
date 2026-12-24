@@ -1,6 +1,6 @@
 # Verification ledger
 
-X02 partial. Assurance 51663190234 at 33fe921 detected the public notice commit in the classification source itself. Check all three historical lines and retain SEC-2. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+X02 partial. Windows 51662680182, Desktop 51662680263, Android 51662680180 and register 51662680141 passed at bae81e3. At f3aad0a register 51663417017 passed and assurance 51663417009 passed history and Windows target checks but failed SEC-2. CheckPlan and Verify passed for 52 skills. No success receipt. See X02_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X01 for SEC-2. X04 remains on review hold.
 
 X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).
 
