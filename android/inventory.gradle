@@ -34,8 +34,12 @@ gradle.projectsEvaluated {
                     def key = artifact.moduleVersion.id.toString()
                     def file = artifact.file
                     def hashes = nodes[key].artifacts
-                    if (hashes.containsKey(file.name)) throw new GradleException('Ambiguous Android input')
-                    hashes[file.name] = MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()
+                    // Several capabilities may reference the same physical AAR.
+                    def digest = MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()
+                    if (hashes.containsKey(file.name) && hashes[file.name] != digest) {
+                        throw new GradleException('Conflicting Android input for ' + key)
+                    }
+                    hashes[file.name] = digest
                 }
                 result.variants[variant] = nodes
             }
