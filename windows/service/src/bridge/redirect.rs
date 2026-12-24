@@ -300,6 +300,10 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
 }
 
 #[cfg(test)]
+#[path = "redirect/gate_test.rs"]
+mod gate_test;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use routerx_core::grant::Kind;

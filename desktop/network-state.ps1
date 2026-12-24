@@ -26,7 +26,7 @@ function Assert-InstallationNetworkState($Baseline,[string]$Stage) {
     Write-Host "Routes, DNS and adapters unchanged after $Stage"
 }
 
-function Assert-GameFilters([bool]$Expected) {
+function Assert-GameFilters([bool]$Expected, [int]$GateCount = -1) {
     # Active admission is the positive control for the same query after teardown.
     $file=Join-Path $env:RUNNER_TEMP ("rx-wfp-"+[guid]::NewGuid()+".xml")
     try {
@@ -40,13 +40,17 @@ function Assert-GameFilters([bool]$Expected) {
         $policy.LoadXml("<inventory>$sections</inventory>")
         $names=$policy.SelectNodes("//*[local-name()='displayData']/*[local-name()='name']")
         if (!$names.Count) {throw 'Empty WFP inventory'}
-        $filter=$false
-        $layer=$false
+        $filters=0
+        $layers=0
         foreach ($entry in $names) {
-            if ($entry.InnerText -eq 'RouterX game endpoint') {$filter=$true}
-            if ($entry.InnerText -eq 'RouterX scoped local admission') {$layer=$true}
+            if ($entry.InnerText -eq 'RouterX game endpoint') {$filters++}
+            if ($entry.InnerText -eq 'RouterX scoped local admission') {$layers++}
         }
-        if ($filter -ne $Expected -or $layer -ne $Expected) {throw "Unexpected RouterX filter or sublayer (expected active=$Expected)"}
+        if (($filters -gt 0) -ne $Expected -or ($layers -gt 0) -ne $Expected) {throw "Unexpected RouterX filter or sublayer (expected active=$Expected)"}
+        # Each dynamic gate commits a permit/block pair per family and transport.
+        if ($GateCount -ge 0 -and ($filters -ne 8*$GateCount -or $layers -ne $GateCount)) {
+            throw "Expected $GateCount gates, found $filters filters and $layers sublayers"
+        }
     } finally {
         if (Test-Path -LiteralPath $file) {Remove-Item -LiteralPath $file -Force}
     }
