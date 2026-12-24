@@ -1,6 +1,26 @@
 # X01 · Desktop dependency qualification
 
-X01 paired candidate 8f10623 passed 51668408335. Adopted Tauri 2.13.1 and JS API 2.13.0 with Desktop Rust 1.92.0. Service stays on 1.91.1. Await hosted full and target assurance, packaging, inventory and shared regressions. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+**Verified** at [d4e1def](https://github.com/devprogrmer/RouterX/commit/d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c). The [assurance job](https://github.com/devprogrmer/RouterX/actions/runs/51668787544/job/159715714102) reported no issues on the recursive scan, including 380 Desktop Cargo packages, and no issues on the 219 third-party Windows runtime and build dependencies. History and source inventory also passed. The new workflow path triggers assurance on the Desktop compiler pin. Scanner versions, rules and coverage are unchanged.
+
+| Input | Resolution in the complete lock |
+|---|---|
+| chrono | No remaining edge. Tauri utilities now request serde_with macros without its previous default features. |
+| glib | GTK 0.19.0 resolves glib 0.22.11. No remaining 0.18 copy. |
+| proc-macro-error | Neither GTK3 macros 0.19.0 nor GLib macros 0.22.11 requires this crate. No other parent retained it. |
+
+### Same-revision qualification
+
+| Job | Evidence |
+|---|---|
+| [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/51668787578/job/159715714351) | Rust 1.92.0 compiled Tauri 2.13.1. 11 UI and 7 Rust tests passed. Installed NSIS upgrade, repair, rollback, revoked-device denial, removal and offline readiness checks passed. |
+| [Windows](https://github.com/devprogrmer/RouterX/actions/runs/51668948751) and [driver](https://github.com/devprogrmer/RouterX/actions/runs/51668953598) | Service, IPC and WDK fixtures passed. The driver was never loaded. |
+| [Android](https://github.com/devprogrmer/RouterX/actions/runs/51668787476) and [Transport](https://github.com/devprogrmer/RouterX/actions/runs/51668787590) | Shared package input regressions passed, including API 35 and browser tests. |
+| [Initial inventory](https://github.com/devprogrmer/RouterX/actions/runs/51668787457) | Failed because the push run skipped optional Linux assembly. No older artifact substituted. |
+| [Transport packaging](https://github.com/devprogrmer/RouterX/actions/runs/51672103187) and [inventory](https://github.com/devprogrmer/RouterX/actions/runs/51672163951) | Explicit packaging passed. 29 notice drafts read back. Independent verification passed 37 kit files and 6 packages. 13 delivery profiles have text for all 403 distinct inputs. 26 still require specific review. The WDK and optional wasm-util text requests are outside these profiles. E07 remains open. |
+
+CheckPlan and Verify passed. The [X01 receipt](skill-evidence/X01-d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c-assurance-51668787544-57cd77fdbf7a0447f44fcffa.json) lists the 55 selected skills from 456 discovered files. Reviewed 43 supplemental plugin entries separately. Used guidance only, no local product validation, delegated work, scanner exceptions or production signing. Offline Graphify lacks tree_sitter_sql for migrations 001 and 002 and reported partial parsing of android/inventory.gradle and windows/driver/stage.h. Checked those two partial locations and changed manifests directly. Retry when approved parser support is available.
+
+## Baseline and acceptance criteria
 
 The [previous resolution](https://github.com/devprogrmer/RouterX/actions/runs/50799525416) selected zero changes for Rust 1.91.1. [Tauri 2.13.1](https://github.com/tauri-apps/tauri/tree/tauri-v2.13.1) requires Rust 1.92. Its manifests change the GTK family and use serde_with macros. Resolve the real graph on the supported compiler before adopting any changes.
 

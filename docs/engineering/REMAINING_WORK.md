@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.
+
 X02 partial. Windows 51662680182, Desktop 51662680263, Android 51662680180 and register 51662680141 passed at bae81e3. At f3aad0a register 51663417017 passed and assurance 51663417009 passed history and Windows target checks but failed SEC-2. CheckPlan and Verify passed for 52 skills. No success receipt. See X02_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X01 for SEC-2. X04 remains on review hold.
 
 X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).
@@ -82,13 +84,13 @@ References below identify related ledger entries and runners for existing work. 
 | [Admin and commercial web](#h) | 14 · M6W | 4 | 1 | 0 | 5 |
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
-| [Security and supply chain](#x) | 16 · M6S | 5 | 0 | 0 | 5 |
+| [Security and supply chain](#x) | 16 · M6S | 3 | 0 | 0 | 3 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **49** | **5** | **8** | **62** |
+| **Total** | | **47** | **5** | **8** | **60** |
 
-**Engineering requires 54 packages. Production requires those 54 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 52 packages. Production requires those 52 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -319,8 +321,8 @@ Directive §§6, 22–23 · 16 · M6S · M6S-01, SEC-2 · Q K
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| X01 | P | Resolve SEC-2 on the whole desktop dependency graph with compatible upstream fixes or replacements. Require both the full scan and target checks to pass without suppressed findings. |
-| X02 | P | Audit Rust unsafe code, native IPC, driver and JNI boundaries, credentials and privilege transitions. Test malformed, expired, replayed and unauthorized inputs and restrictive defaults. |
+| X01 | V | Resolve SEC-2 on the whole desktop dependency graph with compatible upstream fixes or replacements. Require both the full scan and target checks to pass without suppressed findings. |
+| X02 | V | Audit Rust unsafe code, native IPC, driver and JNI boundaries, credentials and privilege transitions. Test malformed, expired, replayed and unauthorized inputs and restrictive defaults. |
 | X03 | P | Complete resource ceilings, rate limits and security regression coverage under connection floods, slow consumers and repeated invalid sessions. Record leak and cleanup evidence. |
 | X04 | P | Finish license obligations, redistributable notices, complete binary and source SBOMs, provenance and independent verification for every distributable, including fonts and drivers. |
 | X05 | P | Complete secrets rotation, issuer compromise, signed configuration rollback protection and release key separation. Rehearse emergency revocation and recovery. |
@@ -421,7 +423,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-85 engineering tasks and 8 external gates. 68 active, 17 future.
+83 engineering tasks and 8 external gates. 66 active, 17 future.
 
 ## Acceptance evidence
 
@@ -676,3 +678,5 @@ W06 | 2026-12-24 | partial | 7d5e09f64aaadeb5d02ec85758b1093e77eeba15 | desktop 
 X02 | 2026-12-24 | failure | 793ada698041791bc91682199b4e0e725da7ce4d | assurance | 51612956805 | .github/workflows/assurance.yml | Job 159529516668 failed the dependency advisory step for Desktop chrono, glib and proc-macro-error. Platform checks in X02_COVERAGE.md are supplemental only.
 X04 | 2026-12-24 | partial | 70cb0c5a8ebba29d061af1debc67eb8d2c8c0dae | inventory | 51656159075 | tools/verify_distribution.py | Jobs 159673930959 and 159674782472 passed 29 draft readbacks, 13 private delivery bundles, 37 kit files and six packages. See X04_COVERAGE.md. 25 of 406 delivery inputs need specific decisions. E07 review, E01 signed files and E08 approval pending.
 X02 | 2026-12-24 | failure | f3aad0abbb36176eba27f3aaff814f8621e907c8 | assurance | 51663417009 | .github/workflows/assurance.yml | Job 159697946604 passed full history classification and Windows target checks. Full advisory gate failed SEC-2. See X02_COVERAGE.md for supplemental platform runs at bae81e3.
+X01 | 2026-12-24 | success | d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c | assurance | 51668787544 | .github/workflows/assurance.yml | Job 159715714102 passed full recursive scan including 380 Desktop Cargo packages and Windows target scan of 219 third-party dependencies. No suppressed advisories. See X01_COVERAGE.md for installed packaging and independent inventory.
+X02 | 2026-12-24 | success | d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c | assurance | 51668787544 | .github/workflows/assurance.yml | Job 159715714102 passed history and both dependency gates. Windows 51668948751, driver 51668953598, Android 51668787476 and Desktop 51668787578 passed native boundary, expiry, authorization and replay checks. See X02_COVERAGE.md.

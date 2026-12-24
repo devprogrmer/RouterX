@@ -1,5 +1,7 @@
 # X04 redistribution and artifact evidence
 
+**X01 dependency refresh at d4e1def.** [Inventory](https://github.com/devprogrmer/RouterX/actions/runs/51672163951) supersedes older package counts for this revision. It verified 13 profiles with 403 distinct delivery inputs, 377 conditional and 26 on specific hold. Both Windows installer profiles now include the Rust 1.92.0 Desktop and 1.91.1 service notices. The service-only scope retains 1.91.1. Reconcile this candidate with E07 before relying on earlier commercial decisions. No change to distribution approval.
+
 ## Before implementation
 
 Baseline [fd46070](https://github.com/devprogrmer/RouterX/commit/fd46070). [PLAN-DRIVER §4](../../tasks/windows-driver-001.md) and [X04](REMAINING_WORK.md) cover every deliverable. This record separates inventory from authorization to distribute.

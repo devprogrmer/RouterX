@@ -1,6 +1,19 @@
 # X02 native boundary coverage
 
-## Result · 24 December 2026
+## Verified at [d4e1def](https://github.com/devprogrmer/RouterX/commit/d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c)
+
+[Source assurance](https://github.com/devprogrmer/RouterX/actions/runs/51668787544/job/159715714102) passed the full graph, Windows target, history and inventory. The [X01 update](X01_COVERAGE.md) changed the Desktop toolchain and dependencies. Compared with bae81e3, the reviewed service, driver, JNI, Tauri application code, permissions and CSP are unchanged. Rechecked the boundaries on the updated revision.
+
+| Requirement | Same-revision evidence |
+|---|---|
+| IPC authorization and privilege transitions | [Windows](https://github.com/devprogrmer/RouterX/actions/runs/51668948751/job/159716257568) passed both controller fixtures, 22 default tests, Clippy and installed qualification. Two setup-dependent cases remain outside the default harness. The gate runs explicitly and the session fixture uses SCM. Stale and queued commands, denied booking and revocation exercise refusal paths. |
+| Rust and driver interfaces | [Driver](https://github.com/devprogrmer/RouterX/actions/runs/51668953598/job/159716269062) passed policy, WDK compilation, isolated INF, unsigned catalog and simulated maintenance. No live driver or physical compatibility claim. |
+| JNI, expiry and credentials | [Android](https://github.com/devprogrmer/RouterX/actions/runs/51668787476/job/159715714043) passed all 11 native tests including bounded enrollment, pre-copy signature checks, exact deadline and suspend handling, both NDK builds, packaging and API 35 qualification. |
+| Replay and restrictive defaults | [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/51668787578/job/159715714351) rejected signed rollback from 10 to 9, malformed state and revoked identities. Installed service identity and unchanged network state passed. [Transport](https://github.com/devprogrmer/RouterX/actions/runs/51672103187) and [independent inventory](https://github.com/devprogrmer/RouterX/actions/runs/51672163951) passed. |
+
+The [X02 receipt](skill-evidence/X02-d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c-assurance-51668787544-57cd77fdbf7a0447f44fcffa.json) records 67 selected skills after independent CheckPlan and Verify. Same hosted-only and offline restrictions as X01. Signing, physical testing, independent review and release authorization stay separate. Earlier partial results below are retained for traceability.
+
+## Earlier partial result · 24 December 2026
 
 **Partial.** The functional revision is [bae81e3](https://github.com/devprogrmer/RouterX/commit/bae81e3426cf5f98d82e51f38598ed33d4931582). Subsequent changes through [f3aad0a](https://github.com/devprogrmer/RouterX/commit/f3aad0abbb36176eba27f3aaff814f8621e907c8) affect assurance and engineering records only. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. No success receipt or release approval.
 
