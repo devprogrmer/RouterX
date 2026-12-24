@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+W01 Native partial at f84dbec. Windows 51468746548 passed cancellation at all three companion positions, six real TCP/UDP loopback bind conflicts across IPv4 and IPv6, original owner preservation and full retry. Driver 51468783015 and Desktop 51468746248 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next W01 exercise companion gate acquisition failure and verify dynamic filter cleanup in a hosted BFE fixture. Keep live signed driver and physical checks with E01 and E02. P02 remains open.
+
 W01 Native partial at 4e7b8c9. Windows 51465360891 passed valid signed replacement, simulated IPv4 primary and IPv6 companion loss, worker cancellation and four TCP/UDP loopback rebinds. Driver 51465425425 and Desktop 51465360937 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next W01 test cancellation during partial listener setup and cleanup after a companion bind failure. Live kernel registration loss still needs E01 and E02. P02 remains open.
 
 2026-12-24 · W01 Native partial at 7e05fb7. Driver 51456481675 rejected stale callout generations with reused IDs and rolled back revoked and expired admissions. 85 engineering tasks and 8 external gates. 68 active, 17 future. W01 next test policy withdrawal during staging and service teardown when one family loses registration. Live kernel re-registration while the management object persists needs E01 and E02. P02 remains open.
