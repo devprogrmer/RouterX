@@ -217,13 +217,28 @@ impl<G> Batch<G> {
     fn require_current<P: PartialEq>(self, expected: &P, reload: impl FnOnce() -> Option<P>,
                                      process: BorrowedHandle<'_>) -> Result<Self> {
         if reload().as_ref() != Some(expected) { return Err("route changed".into()); }
+        self.check_process(process)?;
+        Ok(self)
+    }
+
+    fn check_process(&self, process: BorrowedHandle<'_>) -> Result<()> {
         let target = self.targets.first().ok_or("empty redirect batch")?;
         // SAFETY: the retained process handle stays borrowed for the synchronous
         // PID check and zero-time wait. Never reopen the process by PID.
         if !unsafe { rx_redirect_process_current(process.as_raw_handle(), target.game) } {
             return Err("game process unavailable".into());
         }
-        Ok(self)
+        Ok(())
+    }
+
+    // A committed session must still be eligible when the last sibling arrives.
+    // An error returns to coordinate(), which drops the other listener futures.
+    async fn await_ready(&self, barrier: &tokio::sync::Barrier, process: BorrowedHandle<'_>,
+                         policy_current: impl FnOnce() -> bool, live: impl FnOnce() -> bool) -> Result<()> {
+        self.check_process(process)?;
+        barrier.wait().await;
+        if !policy_current() || !live() { return Err("route changed".into()); }
+        self.check_process(process)
     }
 
     fn live(&self, registered: impl FnMut(&Target) -> bool) -> bool {
@@ -280,8 +295,8 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
         rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),
                          batch.image.as_raw_handle(),required,&batch.ids,batch.marker.as_ptr())
     });
-    group.ready.wait().await;
-    if !live() || load(dir).as_ref() != Some(group.primary) { return Err("route changed".into()); }
+    batch.await_ready(&group.ready, group.process.as_handle(),
+                      || load(dir).as_ref() == Some(group.primary), live).await?;
     if route.traffic == super::Traffic::Gameplay {
         std::fs::write(dir.join("state/endpoint"), "ready")?;
     }

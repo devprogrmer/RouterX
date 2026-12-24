@@ -2,11 +2,16 @@
 use super::{Batch, Binding, Socket, Target};
 use crate::wfp::Gate;
 use routerx_core::grant::Kind;
-use std::{cell::Cell, fs::File, net::SocketAddr, os::windows::io::AsHandle,
+use std::{cell::{Cell, RefCell}, fs::File, net::SocketAddr,
+          os::windows::{ffi::OsStrExt, io::{AsHandle, AsRawHandle}},
           path::PathBuf, process::{Child, Command}};
 
 #[path = "../../../examples/ports/mod.rs"]
 mod ports;
+
+unsafe extern "system" {
+    fn FwpmTransactionBegin0(engine: *mut std::ffi::c_void, flags: u32) -> u32;
+}
 
 // Keep the original process handle even after exit. Only reap children
 // launched by this test, including when a qualification assertion panics.
@@ -144,12 +149,68 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
     assert_eq!(error.to_string(), "game process unavailable");
     check_inventory(0);
 
+    for during_reload in [false, true] {
+        let child = launch();
+        let pid = child.0.id();
+        let process = child.0.as_handle().try_clone_to_owned().unwrap();
+        let batch = setup_for(pid, None, None).await.unwrap()
+            .require_current(&approved, current, process.as_handle()).unwrap();
+        assert_eq!(batch.sockets.len(), 4);
+        check_inventory(4);
+        let engine = batch.gates[0].engine;
+        let marker: Vec<u16> = catalog.join("device.revoked").as_os_str()
+            .encode_wide().chain([0]).collect();
+        let mut ids = super::RedirectIds::default();
+        // SAFETY: this thread owns the live gate engine, process and marker.
+        // Commit an empty transaction on the already populated admission
+        // session. Never activate redirect filters without a trusted driver.
+        unsafe {
+            assert_eq!(FwpmTransactionBegin0(engine, 0), 0);
+            assert!(super::rx_finish_redirect(engine, true, marker.as_ptr(), u64::MAX,
+                                             process.as_raw_handle(), pid, &mut ids));
+        }
+        let child = RefCell::new(child);
+        let exit = || {
+            let mut child = child.borrow_mut();
+            child.0.kill().unwrap();
+            child.0.wait().unwrap();
+        };
+        if !during_reload { exit(); }
+        let barrier = tokio::sync::Barrier::new(4);
+        let (tickets, _) = tokio::sync::watch::channel(());
+        let entered = Cell::new(0);
+        let published = Cell::new(false);
+        let listener = async || {
+            let _ticket = tickets.subscribe();
+            entered.set(entered.get()+1);
+            batch.await_ready(&barrier, process.as_handle(), || {
+                assert!(during_reload);
+                assert_eq!(tickets.receiver_count(), 4);
+                exit();
+                current().as_ref() == Some(&approved)
+            }, || true).await?;
+            published.set(true);
+            Ok(())
+        };
+        let result = tokio::time::timeout(std::time::Duration::from_secs(10),
+            super::super::coordinate(listener(), |_| listener())).await.unwrap();
+        assert_eq!(result.unwrap_err().to_string(), "game process unavailable");
+        assert_eq!(entered.get(), if during_reload { 4 } else { 1 });
+        assert_eq!(tickets.receiver_count(), 0);
+        assert!(!published.get());
+        drop(batch);
+        check_inventory(0);
+    }
+
     let retry = setup(None, None).await.unwrap().require_current(&approved, current, live.0.as_handle()).unwrap();
     assert_eq!(retry.sockets.len(), 4);
     check_inventory(4);
+    retry.await_ready(&tokio::sync::Barrier::new(1), live.0.as_handle(),
+                      || current().as_ref() == Some(&approved), || true).await.unwrap();
     drop(retry);
     check_inventory(0);
     std::fs::remove_dir_all(&catalog).unwrap();
+    println!("W01 post-commit exit before readiness cancelled siblings and released four gates and listeners");
     println!("W01 pre-stage process exit released four gates and listeners and live retry passed");
     println!("W01 pre-stage signed replacement and truncation released four gates and listeners");
     println!("W01 companion gate rejection and dynamic cleanup passed including cancellation and occupied ports");
