@@ -1,5 +1,7 @@
 # Verification ledger
 
+X02 partial at 793ada6. Windows 51612956861, driver 51612956998, Android 51612956888 and register 51612957001 passed. Desktop 51612956897 passed on unchanged retry after a WebView2 timeout. Assurance 51612956805 failed SEC-2. CheckPlan and Verify passed for 49 selected skills. See [X02 coverage](X02_COVERAGE.md). No success receipt. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X04 under PLAN-DRIVER section 4.
+
 W06 Native partial. Desktop 51606918452 passed at 7d5e09f, driver 51604253518 passed at ba6116f and register 51606918363 passed on retry. CheckPlan and Verify passed for 37 skills. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. See W06_COVERAGE.md. Real NSIS, simulated driver. E01 E02 P02 and SEC-2 remain open. Next X02 under PLAN-DRIVER section 4.
 
 W02 Native partial. Driver 51544211985 at 4b388c0 verified all five BFE conditions. Windows 51544674984 and Desktop 51544675004 passed at fce42df. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Windows passed 22 default tests, Clippy and installed qualification including UDP proof turnover and four-gate teardown on injected path loss or change. Desktop passed simulated reboot and tray regression. The E0502 failure on 4b388c0 was fixed at fce42df. Register 51544674995 passed. Source assurance 51544675027 remains red on existing Desktop dependencies.

@@ -13,3 +13,56 @@ Baseline [83a07b7](https://github.com/devprogrmer/RouterX/commit/83a07b7c65957de
 | Installer and release | [W06](W06_COVERAGE.md) records pinned rollback, refused entrypoints and simulated Native maintenance. | Preserve Standard and Native separation. Keep signing, provenance, SBOM, revocation and release qualification with their owning rows. |
 
 This is a defensive contract and test review. It does not certify unsafe code, independent security review, production keys or physical behavior. Keep X02 partial. E01, E02, E03, E07 and the remaining external gates stay open.
+
+## Contract checks at 793ada6
+
+The tracked Rust sources contain 29 explicit unsafe blocks across ten files, including one Windows test block. This inventory excludes generated code, dependencies and native C/C++. Block counts describe review scope only.
+
+| Rust location | Caller and ownership contract | Failure behavior |
+|---|---|---|
+| Android lib.rs and lifetime.rs (3) | GameService.openTun checks current approval, package and VPN consent before [detaching the descriptor](https://developer.android.com/reference/android/os/ParcelFileDescriptor#detachFd()). File takes ownership once. The clock output is read only after success. | Negative descriptor stops setup. The owner drops on registration error. Clock and grant tests cover suspend and the exact expiry boundary. |
+| channel.rs and control_client.rs (8) | The service owns the channel and a distinct duplicate game handle. The first local message pipe grants the logon SID limited rights. The Tauri caller requires a positive response. | A stale instance, wrong client or exited game cannot approve. [PeekNamedPipe](https://learn.microsoft.com/en-us/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe) measures bytes available at the peek. Accept only one buffered byte matching the request. Zero means explicit refusal. Other replies give no confirmation. This cannot predict later writes. |
+| device.rs, inventory.rs and wfp.rs (6) | Fixed CNG hash and signature buffers, scoped UTF-16 paths and a drop-owned filter engine. Inventory runs as the invoking user. | Signature length and key match gate use. Discovery alone grants no live authorization. Engine ownership ends with the wrapper. |
+| bridge/redirect.rs, redirect/udp.rs and redirect/gate_test.rs (12) | The service retains the driver file, checks process and route state, then finalizes the stage. UDP pairs its provider with the live socket and uses a fixed C layout. The test commits an empty transaction on an owned engine. | Reject invalid record size, payload length or source port before use. Hosted fixtures do not establish live callout behavior. |
+
+Android now uses [Read::take](https://doc.rust-lang.org/std/io/trait.Read.html#method.take) with one sentinel byte. The profile and grant limits match existing validators at 2,048 and 384 bytes. Public keys allow 32 bytes. Local policy allows 64 KiB per DER certificate, 128 bytes for the platform socket address and 512 for the server name, including whitespace. Empty files, excess bytes and I/O errors stop processing. Existing parsers still decide meaning, identity and expiry. These are size limits, not file access deadlines.
+
+The controller test checks all 256 response bytes against six representative commands and rejects four invalid byte counts. The driver fixture builds invalid raw contexts directly, including a reserved service identity, identical game and service, and a privileged port. It also checks that a different full-width PID cannot match by low bits alone.
+
+## Skill evidence
+
+Discover covered 456 files with 448 distinct hashes. The provider catalog and 43 supplemental plugin files were considered separately. CheckPlan passed for 44 distinct bodies before implementation and 49 after a second review for evidence reconciliation. One Graphify duplicate was counted once. No external source analysis, delegated review, local tests or plugin execution. The hosted runs exercised code and tests together without a separate failing baseline. Private catalog and plan stay outside version control.
+
+| Application | Selected skills |
+|---|---|
+| Workflow and recovery | graphify, routerx-autonomous-workflow, routerx-checkpoint, routerx-context-optimization, routerx-graphify, routerx-progress-tracking, routerx-project-memory, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, git-workflow-and-versioning, incremental-implementation, using-agent-skills |
+| Platform contracts | routerx-android-networking, routerx-anti-cheat-compatibility, routerx-architecture, routerx-windows-driver-security, routerx-windows-networking, android-jni-security, android-permissions-security, tauri-ipc, tauri-security |
+| Rust and credentials | rust-ecosystem, rust-error-handling, rust-mastery, rust-ownership, rust-review, rust-security, rust-testing, rust-unsafe, secret-serialization, secrets-management, security-and-hardening |
+| Testing, release and documentation | routerx-cross-platform-testing, routerx-network-testing, routerx-privacy-engineering, routerx-release-engineering, routerx-release-regression, ci-cd-and-automation, code-review-and-quality, documentation-and-adrs, source-driven-development, technical-writing, test-driven-development |
+| Supplemental evidence review | github-actions-templates, property-based-testing, security-requirement-extraction, spec-to-code-compliance, threat-mitigation-mapping |
+
+## Acceptance trace
+
+| Required behavior | Evidence and limits |
+|---|---|
+| Reject malformed input | The Android reader test checks consumption stops at limit plus one even with more input available. The Windows test checks explicit refusal, exactly one positive answer per command and no positive response for invalid byte counts. These are deterministic unit tests. |
+| Reject expired authorization | Android lifetime tests cover suspend and the deadline. android/qualification.py exercises idle expiry. Windows Gate::open checks the image and expiry before passing the path to WFP. |
+| Refuse replay and unauthorized access | windows/service/qualify.ps1 runs a second executable from an unapproved path, changes the instance and verifies that no endpoint appears. Queued commands must retire with the pipe. Android managed assignment tests and historical G02 cover reservation and replay handling. |
+| Use restrictive defaults | Non-exported GameService requires BIND_VPN_SERVICE and checks consent again before establishing the TUN. Windows restricts the pipe to the game logon and SYSTEM, rejects remote clients, checks the process and accepts only known commands. The controller test runs with contents read only and the existing locked dependencies. |
+| Preserve independent gates | tools/work_register.py permits only assurance and inventory as X-series ledger suites. Platform results support this review without closing X02. Do not treat a successful register run as a product test. The next PLAN-DRIVER §4 item is X04. Reconcile package_evidence.py's predecessor step name with desktop.yml and inventory.py's single-job assumption with the multi-job Transport workflow before relying on aggregate inventory. |
+
+## Hosted evidence
+
+Tested revision [793ada698041791bc91682199b4e0e725da7ce4d](https://github.com/devprogrmer/RouterX/commit/793ada698041791bc91682199b4e0e725da7ce4d). The Windows jobs used windows-2025. Android, Source assurance and the register used ubuntu-24.04.
+
+| Workflow and job | Result |
+|---|---|
+| [Windows WFP driver](https://github.com/devprogrmer/RouterX/actions/runs/51612956998/job/159529516682) | Passed WDK compilation, policy and maintenance fixtures, INF and unsigned catalog. No kernel load. |
+| [Windows service](https://github.com/devprogrmer/RouterX/actions/runs/51612956861/job/159529517669) | Passed 22 default tests, the new controller test, Clippy and installed qualification. The two ignored default fixtures require qualification setup. The script runs the gate test explicitly and starts the session fixture under SCM. |
+| [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/51612956897/job/159529516630) | Failed after rollback and repair. The responsive window remained at Loading for 20 seconds with one WebView2 child. Installed control tests had not started. |
+| [Source assurance](https://github.com/devprogrmer/RouterX/actions/runs/51612956805/job/159529516668) | Failed the dependency advisory step on the unchanged Desktop lockfile for chrono, glib and proc-macro-error. Keep SEC-2 open. |
+| [Acceptance register](https://github.com/devprogrmer/RouterX/actions/runs/51612957001/job/159529517173) | Passed at the source revision, before the evidence update. |
+| [Desktop attempt 2](https://github.com/devprogrmer/RouterX/actions/runs/51612956897/job/159538020984) | Passed the unchanged installer, installed controls and readiness comparison. The intermittent startup issue remains open. |
+| [Android](https://github.com/devprogrmer/RouterX/actions/runs/51612956888/job/159529517098) | Passed all 10 native tests including bounded reads and both clock tests, two NDK builds, APK and AAB packaging and API 35 emulator qualification. No physical device. |
+
+Verify initially rejected a short instruction excerpt. Correcting the excerpt produced a structural pass for 49 skills at the tested SHA. No success receipt or acceptance transition. Offline Graphify resolved enrolled and confirmation. SQL parsing remains pending for platform migrations 001 and 002 because tree_sitter_sql is unavailable. Retry with an approved parser. The native contracts were inspected directly.

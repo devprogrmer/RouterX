@@ -1,5 +1,7 @@
 # Defects
 
+- X02 regression run at 793ada6. [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/51612956897/job/159529516630) restored the prior pair, upgraded and repaired, then stayed at Loading for 20 seconds with a responsive window and one WebView2 child. This matches the earlier W06/V05 symptom. Installed control tests had not started. Preserve the deadline and track the unchanged retry separately.
+
 - W06 · [Desktop 51606918452](https://github.com/devprogrmer/RouterX/actions/runs/51606918452/job/159509234808) passed both regression fixtures below at 7d5e09f. Both unmanaged entrypoints returned 74 without changing PID or installed images. The interrupted Standard update restored the pinned version and denied damaged backup and replay.
 
 - W06 · [Desktop 51604253377](https://github.com/devprogrmer/RouterX/actions/runs/51604253377/job/159500310797) at ba6116f returned zero in the combined unmanaged setup and uninstall probe. That log cannot identify which command returned zero or establish whether anything changed. 7d5e09f separates the checks, observes the uninstaller directly, requires exit 74 from the ownership guard and verifies installed hashes and PID on both paths.
