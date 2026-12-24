@@ -174,11 +174,12 @@ class BinaryIdentity(unittest.TestCase):
         version = "0.0.1-rc.1"
         apk = "apk/debug/app-debug.apk"
         bundle = "bundle/release/app-release.aab"
-        check_archive_paths("android", version, [bundle, apk])
-        check_archive_paths("desktop", version, ["RouterX_0.0.1-rc.1_x64-setup.exe"])
+        check_archive_paths("android", version, [bundle, apk, "android-inputs.json"])
+        check_archive_paths("desktop", version, ["RouterX_0.0.1-rc.1_x64-setup.exe", "windows-inputs.json"])
         check_archive_paths("assurance", version, ["windows.cdx.json","routerx.cdx.json"])
         for component, files in [
             ("assurance", ["routerx.cdx.json"]),
+            ("android", [apk, bundle]), ("desktop", ["RouterX_0.0.1-rc.1_x64-setup.exe"]),
             ("android", [apk, apk]), ("android", [apk, "bundle/debug/app-release.aab"]),
             ("android", [apk, bundle, "extra"]), ("windows", ["routerx.exe"]),
             ("desktop", ["RouterX_0.0.0_x64-setup.exe"]),

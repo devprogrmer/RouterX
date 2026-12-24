@@ -45,7 +45,7 @@ def read_roles(files, revision):
     return results
 
 
-def generate(report, builds):
+def generate(report, builds, measurements=None):
     if set(builds) != set(GO_ROLES):
         raise ValueError("incomplete Linux metadata")
     components = {}
@@ -67,12 +67,47 @@ def generate(report, builds):
     for area in ("windows","desktop","android","transport"):
         run = runs[area]
         for path,digest in sorted(run["files"].items()):
+            if path in ("android-inputs.json", "windows-inputs.json"):
+                continue
             ref = add(area+"/"+path,"file",path,version,digest,{"revision":run["revision"]})
             edges[parent].append(ref)
             if area=="android":
                 libs = run["jni"][Path(path).name]
                 edges[ref] = [add("jni/"+name.removeprefix("base/"),"library",name.removeprefix("base/"),
                                   version,checksum) for name,checksum in sorted(libs.items())]
+                if measurements:
+                    variant = "debug" if path.endswith(".apk") else "release"
+                    prefix = "gradle/" + variant + "/"
+                    nodes = measurements["android"]["variants"][variant]
+                    for key, node in sorted(nodes.items()):
+                        target = ref
+                        if key != ":app":
+                            module, ver = key.rsplit(":", 1)
+                            target = add(prefix+key, "library", module, ver,
+                                         properties={"scope":"resolved runtime input"})
+                        links = edges.setdefault(target, [])
+                        links.extend(prefix+dep for dep in node["dependencies"] if dep != ":app")
+                        for file, value in sorted(node["artifacts"].items()):
+                            links.append(add(prefix+key+"/"+file, "file", file, version, value))
+            if area=="desktop" and measurements:
+                win = measurements["desktop"]
+                files = win["files"]
+                edges[ref] = [add("payload/"+role, "file", role, version, files[role])
+                              for role in ("App","Service","Uninstaller")]
+                edges["payload/App"] = [add("fonts/"+name,"file",name,version,value)
+                                        for name,value in sorted(win["fonts"].items())]
+                # The driver is a separate Native payload. Never attach it to Standard.
+                native = add("native", "application", "RouterX Native", version,
+                             properties={"status":"unsigned engineering inputs"})
+                edges[parent].append(native)
+                edges[native] = [ref] + [
+                    add("driver/"+ext,"file","routerx-wfp."+ext.lower(),win["driverVersion"],files[ext])
+                    for ext in ("Sys","Inf","Cat")]
+                for name, value in sorted(win["fixtures"].items()):
+                    fixture = add("fixture/"+name,"file",name,"lab",value,
+                                  {"scope":"test fixture only"})
+                    edges[parent].append(fixture)
+                    edges[fixture] = ["payload/App","payload/Service"]
             if area=="transport":
                 edges[ref] = []
                 for role in (*GO_ROLES, "routerx-relay"):
@@ -90,22 +125,27 @@ def generate(report, builds):
                             dep = add("go/"+name+"@"+ver,"library",name,ver,
                                       properties={"goSum":mod["Sum"]})
                             edges[binary].append(dep)
+    if measurements:
+        for name, value in sorted(report["operations"].items()):
+            edges[parent].append(add("operations/"+name, "file", name, version, value))
     return {
         "bomFormat":"CycloneDX","specVersion":"1.5","version":1,
         "metadata":{"component":components.pop(parent)},
-        "components":list(components.values()),
-        "dependencies":[{"ref":key,"dependsOn":sorted(values)} for key,values in edges.items()],
+        "components":[components[key] for key in sorted(components)],
+        "dependencies":[{"ref":key,"dependsOn":sorted(values)} for key,values in sorted(edges.items())],
         "compositions":[{"aggregate":"incomplete","assemblies":[parent]}],
     }
 
 
-def save(report, builds, out):
-    document = generate(report,builds)
+def save(report, builds, out, measurements=None):
+    document = generate(report,builds,measurements)
+    if document != generate(report,builds,measurements):
+        raise ValueError("unstable binary inventory")
     content = (json.dumps(document,indent=2)+"\n").encode()
     file = "binary.cdx.json"
     (out/file).write_bytes(content)
     report["binary_inventory"] = dict(path=file, sha256=sha256(content).hexdigest(),
                                       components=len(document["components"]),
-                                      scope="Packaged applications, JNI libraries and embedded Go modules",
+                                      scope="Applications, operations, Native inputs, fonts, fixtures, JNI, Gradle runtime and linked Go modules",
                                       complete=False)
     return report["binary_inventory"]["sha256"]+"  "+file

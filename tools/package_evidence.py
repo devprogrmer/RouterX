@@ -118,11 +118,12 @@ def check_mobile_pair(libraries):
 # The workflow may succeed with conditionally skipped steps. Require the exact
 # exercise that justifies each claim in the qualification report.
 REQUIRED = {
-    "desktop": ("Build an isolated predecessor for upgrade and rollback checks",
+    "desktop": ("Build the earlier client and service in their own checkout",
+                "Build Native driver payload from the same revision without loading it",
                 "Run npx playwright test", "Create temporary relay identity for installed client acceptance",
                 "Run ./qualify.ps1"),
     "windows": ("Run cargo clippy --locked --all-targets -- -D warnings", "Run ./qualify.ps1"),
-    "android": ("Native QUIC adapter", "Compose APK and AAB", "Check packaged native libraries",
+    "android": ("Native QUIC adapter", "Compose APK and AAB", "Record Android runtime inputs", "Check packaged native libraries",
                 "Host relay", "Native paid mobile admission", "Run ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d"),
     "transport": ("Control, Fabric, catalog and issuer", "Browser against native TLS platform",
                   "Provision kernel networking tools", "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
@@ -200,9 +201,9 @@ def check_archive_paths(component, version, names):
     # Compare exact paths before reading any entry. Avoid ambiguous duplicate
     # names, alternate build variants and publishing a predecessor by mistake.
     expected = {
-        "desktop": [f"RouterX_{version}_x64-setup.exe"],
+        "desktop": [f"RouterX_{version}_x64-setup.exe", "windows-inputs.json"],
         "windows": ["routerx-service.exe"],
-        "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab"],
+        "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab", "android-inputs.json"],
         "transport": ["routerx-linux-x86_64.tar.gz"],
         "assurance": ["routerx.cdx.json", "windows.cdx.json"],
         "benchmark": ["frame-cost.json"],
@@ -305,9 +306,10 @@ def windows_declarations(document, packages, metadata):
     return dict(scope="Windows desktop active Cargo runtime and build dependencies",
                 reviewed=False, counts=dict(Counter(row["status"] for row in entries)), packages=entries)
 UI_FILES = {
-    "desktop": ("desktop-ui", {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa")}),
+    "desktop": ("desktop-ui", {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa",
+                                               "booking-fa","booking-denied-en","library-fa","library-en")}),
     "android": ("android-ui", {"dual/unassigned.png","dual/reserve.png"} | {
-        mode+"/"+v+".png" for mode in ("ipv4","ipv6","dual")
+        mode+"/"+v+".png" for mode in ("ipv4","ipv6","dual","transit")
         for v in ("available-fa","forwarding-en","details","light","light-fa")}),
     "transport": ("portal-ui", {v+".png" for v in ("fa","route-review","catalog-preview","catalog-preview-fa",
         "catalog","link-reports","renewal","path-fa","topology","incident","game-session-fa",

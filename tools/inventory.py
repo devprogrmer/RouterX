@@ -1,5 +1,7 @@
 """Inventory only. No signing, package execution, artifact extraction or releases."""
 import binary_inventory
+from artifact_trace import producer, current_asset, inputs
+from redistribution import build_records
 import hashlib
 import io
 import json
@@ -24,14 +26,15 @@ report = dict(version="0.0.1-rc.1", revision=head, release_qualified=False,
               runs={})
 sums = []
 linux_builds = {}
+measurements = {}
 core = ["Cargo.*", "rust-toolchain.toml", "src"]
 targets = {
-    "desktop": (core + ["desktop", "windows/service", "lab/pki.sh"], "desktop-engineering-nsis", {".exe"}),
+    "desktop": (core + ["desktop", "windows/service", "windows/driver", "lab/pki.sh"], "desktop-engineering-nsis", {".exe", ".json"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
-    "android": (core + ["android","lab/pki.sh","control","web","desktop/package*.json","desktop/tsconfig.json","desktop/public/mark.svg"], "android-engineering", {".apk", ".aab"}),
-    "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","ops/stage_native.py","tests","api","desktop/package*.json",
+    "android": (core + ["android","lab/pki.sh","control","web","desktop/package*.json","desktop/tsconfig.json","desktop/public/mark.svg"], "android-engineering", {".apk", ".aab", ".json"}),
+    "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","ops/stage_native.py","tests","api","transports/dtls",".github/workflows/udp-dependencies.yml","desktop/package*.json",
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
-    "driver": (["windows/driver","windows/service/native/wfp.cpp"], None, None),
+    "driver": (["windows/driver","windows/service/native"], None, None),
     "monitoring": (["monitoring","deploy/alerts.yml","deploy/link-alerts.yml","lab/pki.sh","control/internal/platform/monitor.go"], None, None),
     "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
     "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api","monitoring"], "source-sbom", {".json"}),
@@ -101,8 +104,12 @@ def payload(name,data,component,entry,sha):
         print("Windows license declarations",licenses["counts"])
         (out/name).write_bytes(data)
         print(entry["active_dependencies"],"independently resolved Windows dependencies")
+    elif name in ("windows-inputs.json", "android-inputs.json"):
+        measurements[component] = inputs(name,data,sha,report["version"])
+        (out/name).write_bytes(data)
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
+        (out/name).write_bytes(data)
     else:
         extension = name.rsplit(".",1)[-1]
         entry.setdefault("jni",{})[name]=check_mobile(extension,data)
@@ -117,7 +124,7 @@ def payload(name,data,component,entry,sha):
 # A component scan can start on the same push. Wait for its actual terminal
 # state, never select an older successful run as a fallback. Bound the total
 # wait across all components so the workflow can still produce diagnostics.
-deadline = time.monotonic() + 180
+deadline = time.monotonic() + 27*60
 for component,(paths,artifact,extensions) in targets.items():
     wf=component+".yml"
     runs=json.loads(api("workflows/"+wf+"/runs?branch=main&per_page=30"))["workflow_runs"]
@@ -134,9 +141,10 @@ for component,(paths,artifact,extensions) in targets.items():
     entry=dict(url=run["html_url"],revision=sha,result=run["conclusion"],attempt=run["run_attempt"])
     report["runs"][component]=entry
     jobs=json.loads(api(f'runs/{run["id"]}/attempts/{entry["attempt"]}/jobs'))
-    require(jobs["total_count"]==1 and len(jobs["jobs"])==1,"unexpected component job count")
-    job=jobs["jobs"][0]
-    check_attempt(run,job)
+    job=producer(component,run,jobs)
+    entry.update(run_id=run["id"],job_id=job["id"],workflow=run["path"],
+                 workflow_sha256=digest(Path(".github/workflows",wf).read_bytes()))
+    require(run["path"]==".github/workflows/"+wf, "workflow mismatch")
     entry.update(check_job(component,job,entry["result"]))
     if component=="assurance" and entry["result"]!="success":
         report["limitations"].append("Full source dependency advisory gate failed")
@@ -145,11 +153,12 @@ for component,(paths,artifact,extensions) in targets.items():
         continue
     if component=="transport":
         artifact+=sha
-    assets=json.loads(api("runs/"+str(run["id"])+"/artifacts"))["artifacts"]
+    page=json.loads(api("runs/"+str(run["id"])+"/artifacts?per_page=100"))
+    assets=page["artifacts"]
+    require(len(assets)==page["total_count"],"truncated artifact listing")
     if component in UI_FILES:
         screen_name=UI_FILES[component][0]
-        screen,=[a for a in assets if not a["expired"] and a["name"]==screen_name]
-        check_attempt(run,job,screen)
+        screen=current_asset(run,job,assets,screen_name)
         require(0<screen["size_in_bytes"]<=64*1024**2,"oversized UI archive")
         capture=api("artifacts/"+str(screen["id"])+"/zip")
         require("sha256:"+digest(capture)==screen["digest"],"UI artifact hash mismatch")
@@ -157,8 +166,7 @@ for component,(paths,artifact,extensions) in targets.items():
         entry["screenshots"]=dict(artifact=screen["id"],digest=screen["digest"],
                                   expires_at=screen["expires_at"],headers=headers)
         print(component,len(headers),"verified screenshot headers")
-    asset,=[a for a in assets if not a["expired"] and a["name"]==artifact]
-    check_attempt(run,job,asset)
+    asset=current_asset(run,job,assets,artifact)
     require(asset["size_in_bytes"]<=256*1024**2,"oversized artifact")
     blob=api("artifacts/"+str(asset["id"])+"/zip")
     require("sha256:"+digest(blob)==asset["digest"],"artifact hash mismatch")
@@ -180,6 +188,9 @@ for component,(paths,artifact,extensions) in targets.items():
     if component=="android":
         check_mobile_pair(entry["jni"])
         entry["matching_native_libraries"]=True
+    if component=="desktop":
+        exe, = [value for key,value in entry["files"].items() if key.endswith(".exe")]
+        require(exe==measurements["desktop"]["files"]["Installer"],"unrelated NSIS payload")
 
 # Package an explicit public file list. Never glob private controller inputs.
 kit = {"ops/preflight.yml": "preflight.yml", "ops/compare_sessions.py": "compare_sessions.py",
@@ -203,13 +214,16 @@ for src, name in kit.items():
     report["operations"][name] = digest(content)
     sums.append(digest(content)+"  operations/"+name)
 
-sums.append(binary_inventory.save(report,linux_builds,out))
+extras=build_records(report,measurements,out)
+sums.extend(digest((out/name).read_bytes())+"  "+name for name in extras)
+sums.append(binary_inventory.save(report,linux_builds,out,measurements))
 (out/"manifest.json").write_text(json.dumps(report,indent=2)+"\n")
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
 # Keep the kit verifiable by itself. SHA256SUMS also lists binaries and
 # archives from the independent jobs that are not copied into this kit.
 members = ["manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "windows-licenses.json", "frame-cost.json"]
 members.extend("operations/"+name for name in kit.values())
+members.extend(extras)
 local = [digest((out/name).read_bytes())+"  "+name for name in sorted(members)]
 (out/"KIT.SHA256").write_text("\n".join(local)+"\n")
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
