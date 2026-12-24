@@ -58,18 +58,19 @@ def declaration(key, data):
 
 
 def notices(data, nested=True):
-    values = set()
+    values = {}
     with zipfile.ZipFile(BytesIO(data)) as archive:
         for entry in archive.infolist():
-            if nested and entry.filename=="classes.jar" and 0<entry.file_size<=32*1024**2:
+            if nested and (entry.filename=="classes.jar" or re.fullmatch(r"libs/[^/]+\.jar", entry.filename)) and 0<entry.file_size<=32*1024**2:
                 values.update(notices(archive.read(entry),False))
-            elif (re.match(r"^(NOTICE|LICEN[CS]E|COPYING)([._-]|$)",entry.filename.split("/")[-1],re.I)
+            elif (re.match(r"^(NOTICE|LICEN[CS]E|COPYING|COPYRIGHT|PATENTS)([._-]|$)",entry.filename.split("/")[-1],re.I)
                   and 0<entry.file_size<=2**20):
-                values.add(sha256(archive.read(entry)).hexdigest())
+                body = archive.read(entry)
+                values[sha256(body).hexdigest()] = body
     return values
 
 
-def resolve(android):
+def resolve(android, bodies=None):
     def measure(key):
         row = android["licenses"][key]
         host, prefix = location(key)
@@ -79,9 +80,20 @@ def resolve(android):
             if data:
                 result.update(origin="https://"+host+prefix+".pom",pom=sha256(data).hexdigest(),
                               declarations=declaration(key,data))
+                if key == "com.google.guava:listenablefuture:1.0" and not result["declarations"]:
+                    parent = ET.fromstring(data).find("./{*}parent")
+                    if parent is not None:
+                        coord = ":".join(parent.findtext("./{*}"+field) or ""
+                                         for field in ("groupId","artifactId","version"))
+                        if coord.startswith("com.google.guava:guava-parent:"):
+                            repo, path = location(coord)
+                            inherited = fetch(repo,path+".pom",2**20)
+                            if inherited:
+                                result.update(parent=dict(coordinate=coord,sha256=sha256(inherited).hexdigest()),
+                                              declarations=declaration(coord,inherited))
         expected = {(name.rsplit(".",1)[-1],digest) for nodes in android["variants"].values()
                     if key in nodes for name,digest in nodes[key]["artifacts"].items()}
-        texts = set(row["notices"])
+        texts = {}
         for extension, digest in sorted(expected):
             if extension not in ("jar","aar"):
                 raise ValueError("unsupported runtime archive for "+key)
@@ -92,11 +104,17 @@ def resolve(android):
                 raise ValueError("Maven bytes differ from Gradle input for "+key)
             texts.update(notices(artifact))
             result["matched"].append(digest)
+        if not set(row["notices"]) <= texts.keys():
+            raise ValueError("unrecovered embedded notices for "+key)
         result["notices"] = sorted(texts)
-        return key,result
+        return key,result,texts
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        rows = dict(pool.map(measure,sorted(android["licenses"])))
+        rows = {}
+        for key, result, texts in pool.map(measure,sorted(android["licenses"])):
+            rows[key] = result
+            if bodies is not None:
+                bodies.update(texts)
     poms = sum(bool(v["pom"]) for v in rows.values())
     print("Maven POMs",poms,"of",len(rows),"matched runtime archives",
           sum(len(v["matched"]) for v in rows.values()))

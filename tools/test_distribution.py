@@ -8,9 +8,43 @@ from unittest.mock import patch
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from maven_evidence import location, declaration, resolve
+from notice_policy import assess, hash_bytes, materialize, proposal
+from verify_distribution import check_drafts
 
 
 class Distribution(unittest.TestCase):
+    def test_license_paths(self):
+        self.assertEqual(proposal("MIT OR Apache-2.0 OR LGPL-2.1-or-later","cargo"),["MIT"])
+        self.assertEqual(proposal("(MIT OR Apache-2.0) AND Unicode-3.0","cargo"),["MIT","Unicode-3.0"])
+        self.assertEqual(proposal("BSD-3-Clause AND MIT","cargo"),["BSD-3-Clause","MIT"])
+        for expression in ("MIT AND LicenseRef-Unknown", "MIT/unknown", "MIT OR", None):
+            decision = assess(dict(name="lib", declaration=expression, ecosystem="cargo", texts={"LICENSE":"x"}))
+            self.assertFalse(decision["authorized"])
+            self.assertEqual(decision["status"],"hold")
+
+    def test_private_notice_readback(self):
+        data = "verbatim\r\n©".encode()
+        value = hash_bytes(data)
+        row = dict(declaration="MIT", ecosystem="npm", texts={"LICENSE":value})
+        packages = {"a":row,"b":dict(row,texts={})}
+        targets = {"web":["a","b"],"desktop":["a"]}
+        with TemporaryDirectory() as root:
+            with self.assertRaisesRegex(ValueError,"changed"):
+                materialize(root,packages,targets,{value:data+b"!"})
+            drafts = materialize(root,packages,targets,{value:data})
+            report = dict(packages=packages, targets=targets, drafts=drafts)
+            check_drafts(report)
+            self.assertEqual(drafts["web"]["missing"],["b"])
+            for path in Path(root).glob("*.txt"):
+                self.assertIn(data,path.read_bytes())
+            drafts["web"]["missing"].clear()
+            with self.assertRaisesRegex(ValueError,"draft coverage"):
+                check_drafts(report)
+            drafts["web"]["missing"].append("b")
+            drafts["desktop"]["entries"].clear()
+            with self.assertRaisesRegex(ValueError,"omitted"):
+                check_drafts(report)
+
     def test_maven_coverage(self):
         a, b = "a"*64, "b"*64
         platform = {"artifacts": {}}

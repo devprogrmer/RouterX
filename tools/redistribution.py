@@ -11,6 +11,8 @@ from urllib.parse import quote
 
 from artifact_trace import require
 import maven_evidence
+from notice_inputs import cargo_origin, standard_terms, supplement
+from notice_policy import assess, materialize
 
 ROOTS = {
     ".": ("x86_64-unknown-linux-gnu",),
@@ -65,7 +67,7 @@ def documents(base, declared=None):
     """Keep verbatim notices on the runner. Publish content hashes, never home paths."""
     base = base.resolve(strict=True)
     names = [p for p in base.iterdir()
-             if re.match(r"^(licen[cs]e|copying|notice|copyright|authors|ofl|patents)([._ -]|$)", p.name, re.I)]
+             if re.match(r"^(licen[cs]es?|copying|notice|copyright|authors|ofl|patents|third.party.notices)([._ -]|$)", p.name, re.I)]
     if declared:
         names.append(base / declared)
     files = {}
@@ -121,12 +123,30 @@ def npm_integrity(packages, path):
 
 def collect(temp):
     packages, texts, font_map, targets = {}, {}, {}, {}
+    origins = {}
     def add(family, name, version, evidence, declaration, base, license_file=None):
         key = f"{family}:{name}@{version}"
         if key in packages:
             require(packages[key]["integrity"] == evidence, "conflicting package integrity")
             return
         files = documents(base, license_file) if base and base.is_dir() else {}
+        if family == "cargo" and base:
+            if not files:
+                origin = cargo_origin(base)
+                if origin:
+                    origins[key] = origin
+            if declaration == "MPL-2.0":
+                archive = base.parents[2]/"cache"/base.parent.name/(base.name+".crate")
+                require(digest(archive.read_bytes()) == evidence, "covered source differs from Cargo lock")
+                source_dir = temp/"covered-source"
+                source_dir.mkdir(exist_ok=True)
+                (source_dir/archive.name).write_bytes(archive.read_bytes())
+            if name in ("ring", "aws-lc-rs", "aws-lc-sys"):
+                for path in base.rglob("*"):
+                    if (path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(base)
+                            and re.match(r"^(LICENSE|COPYING|NOTICE|PATENTS)([._-]|$)",path.name,re.I)
+                            and 0 < path.stat().st_size <= 2**20):
+                        files[path.relative_to(base).as_posix()] = path.read_bytes()
         refs = {path: digest(data) for path, data in files.items()}
         texts.update({digest(data): data for data in files.values()})
         packages[key] = dict(name=name, version=version, ecosystem=family,
@@ -185,6 +205,11 @@ def collect(temp):
     targets["control#modules"] = sorted(k for k in packages if k.startswith("go:"))
     require(targets["control#modules"], "empty Go inventory")
     run("control", "go", "mod", "verify")
+    supplement(packages, texts, origins, temp, os.environ.get("CARGO_NET_OFFLINE") == "true")
+    store = temp/"notice-bodies"
+    store.mkdir(mode=0o700, exist_ok=True)
+    for value, data in texts.items():
+        (store/value).write_bytes(data)
     run(".", "git", "diff", "--exit-code", "--", "control/go.*", "*Cargo.lock", "desktop/package-lock.json")
     # Full license texts can contain personal contact data. Materialize privately
     # and carry their exact content digests into the review kit.
@@ -214,17 +239,22 @@ def build_records(report, measurements, out):
                          ecosystem="nuget",integrity=None,declaration=None,texts={})
     source["targets"]["driver#build-tool"] = [wdk]
     android = measurements["android"]
-    maven = maven_evidence.resolve(android)
+    temp = Path(os.environ["RUNNER_TEMP"])
+    texts = {value:(temp/"notice-bodies"/value).read_bytes()
+             for row in packages.values() for value in row["texts"].values()}
+    maven = maven_evidence.resolve(android, texts)
     for key, row in maven.items():
         name, version = key.rsplit(":", 1)
         packages["maven:"+name+"@"+version] = dict(
             name=name, version=version, ecosystem="maven", integrity=row["pom"],
             pom_source=row["origin"], matched_archives=row["matched"],
+            parent=row.get("parent"),
             declaration="; ".join(row["declarations"]) or None,
             texts={str(i): value for i, value in enumerate(row["notices"])})
     for variant, nodes in android["variants"].items():
         source["targets"]["android#"+variant] = sorted(
             "maven:"+key.rsplit(":", 1)[0]+"@"+key.rsplit(":", 1)[1] for key in nodes if key != ":app")
+    standard_terms(packages, texts)
     win = measurements["desktop"]
     families = {name: source["fonts"][value] for name, value in win["fonts"].items()}
     require(set(families.values()) == FONTS, "unmapped packaged fonts")
@@ -243,12 +273,14 @@ def build_records(report, measurements, out):
     counts = Counter()
     components = []
     for key, row in sorted(packages.items()):
+        row["commercial"] = assess(row)
         row["actions"] = review(row["declaration"], row["texts"])
         counts.update(row["actions"])
         row["purl"] = package_url(row)
         row["scopes"] = scopes[key]
         require(scopes[key], "unscoped package")
         lines.extend([row["purl"], ", ".join(scopes[key]), row["declaration"] or "Undeclared", *row["actions"]])
+        lines.extend([*row["commercial"]["obligations"], *row["commercial"]["holds"]])
         lines.extend(f"{sha}  {name}" for name, sha in sorted(row["texts"].items()))
         lines.append("")
         component = {"type":"library", "name":row["name"], "version":row["version"],
@@ -273,6 +305,14 @@ def build_records(report, measurements, out):
                 components=components,dependencies=links,
                 compositions=[dict(aggregate="incomplete",assemblies=["root"])])
     source.update(approved=False, counts=dict(counts))
+    source["drafts"] = materialize(temp/"notice-sets", packages, source["targets"], texts)
+    for family in sorted({p["ecosystem"] for p in packages.values()}):
+        group = [p for p in packages.values() if p["ecosystem"] == family]
+        print("Review",family,len(group),"missing texts",sum(not p["texts"] for p in group),
+              "unknown terms",sum(not p["commercial"]["proposed"] for p in group))
+        for p in group:
+            if not p["texts"] or not p["commercial"]["proposed"]:
+                print("Review gap",p["purl"])
     provenance = dict(revision=report["revision"], repository=os.environ["GITHUB_REPOSITORY"],
                       inputs={key: value for key, value in report["runs"].items()},
                       operations=report["operations"], release_qualified=False)

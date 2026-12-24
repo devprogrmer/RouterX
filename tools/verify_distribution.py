@@ -120,11 +120,43 @@ def maven_coverage(android, packages):
     check(not expected, "missing Maven package")
 
 
+def check_drafts(review):
+    packages = review["packages"]
+    check(review["drafts"].keys() == review["targets"].keys(), "missing target draft")
+    lengths = {}
+    for scope, keys in review["targets"].items():
+        draft = review["drafts"][scope]
+        check(re.fullmatch("[a-f0-9]{64}",draft["sha256"]) and keys == sorted(set(keys)),
+              "invalid draft manifest")
+        expected = []
+        missing = []
+        position = len(("RouterX | "+scope+" | E07 review required\n").encode())
+        for key in keys:
+            row = packages[key]
+            if not row["texts"] and row["ecosystem"] != "nuget":
+                missing.append(key)
+            position += len(("\n"+key+"\n"+(row["declaration"] or "Review required")+"\n").encode())
+            if "covered_source" in row:
+                position += len(("Covered source: "+row["covered_source"]+"\n").encode())
+            for name, value in sorted(row["texts"].items()):
+                position += len(name.encode())+2
+                check(len(expected)<len(draft["entries"]), "omitted notice")
+                length = draft["entries"][len(expected)][4]
+                check(re.fullmatch("[a-f0-9]{64}",value) and type(length) is int
+                      and 0 < length <= 2**20 and lengths.setdefault(value,length)==length,
+                      "notice body mismatch")
+                expected.append([key,name,value,position,length])
+                position += length + 1
+        check(draft["entries"] == expected and draft["size"] == position
+              and draft["missing"] == missing, "draft coverage mismatch")
+
+
 def notice_coverage(kit, report):
     review = json.loads(kit["redistribution.json"])
     android = json.loads(kit["android-inputs.json"])
     packages = review["packages"]
     maven_coverage(android, packages)
+    check_drafts(review)
     check(review["approved"] is False and report["redistribution"]["approved"] is False
           and len(packages)==report["redistribution"]["total"], "unapproved clearance or incomplete index")
     source = json.loads(kit["source-inputs.cdx.json"])
@@ -132,6 +164,17 @@ def notice_coverage(kit, report):
     check(components.keys()==packages.keys() | review["targets"].keys(), "SBOM coverage mismatch")
     index = set(kit["THIRD-PARTY-NOTICES.txt"].decode().splitlines())
     for key, row in packages.items():
+        decision = row["commercial"]
+        check(decision["authorized"] is False
+              and decision["status"] == ("hold" if decision["holds"] else "conditional")
+              and (decision["holds"] or (decision["proposed"] and row["texts"]))
+              and len(decision["proposed"]) == len(decision["obligations"])
+              and all(item in index for item in decision["obligations"]+decision["holds"]),
+              "commercial disposition mismatch")
+        if row["ecosystem"]=="cargo" and row["declaration"]=="MPL-2.0":
+            name, version = row["name"], row["version"]
+            check(row["covered_source"]==f"https://static.crates.io/crates/{name}/{name}-{version}.crate"
+                  and decision["status"]=="hold", "covered source missing")
         check(row["purl"]==components[key]["purl"] and row["purl"] in index and row["actions"]
               and all(value+"  "+name in index for name,value in row["texts"].items()), "notice mismatch")
         check(row["scopes"]==sorted(name for name,keys in review["targets"].items() if key in keys),
