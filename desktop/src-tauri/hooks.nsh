@@ -14,8 +14,8 @@
   FileClose $1
   StrCmpS $0 $2 rx_authorized
   rx_refuse:
-    SetErrorLevel 1
-    Abort
+    SetErrorLevel 74
+    Quit
   rx_authorized:
   Pop $2
   Pop $1

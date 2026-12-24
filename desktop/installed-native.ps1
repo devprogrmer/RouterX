@@ -74,10 +74,23 @@ try {
     }
     Invoke-NativeChange Install $null $Release
     Assert-Continuity 'Native coordinator installed'
-    foreach ($path in $Release.Installer,"$root\uninstall.exe") {
-        $blocked=Start-Process -FilePath $path -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
-        if (!$blocked.ExitCode) {throw 'Unmanaged NSIS maintenance accepted'}
+    if (!(Test-Path "$gate\managed") -or (Test-Path "$gate\dispatch")) {throw 'Missing Native ownership fence'}
+    $running=(Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId
+    foreach ($kind in 'setup','uninstall') {
+        $path=$Release.Installer
+        $arguments='/S'
+        if ($kind -eq 'uninstall') {
+            # Inspect the actual hook exit, not the temporary-copy launcher's
+            # exit. NSIS requires the unquoted _?= directory to be last.
+            $path="$root\uninstall.exe"
+            $arguments="/S _?=$root"
+        }
+        $blocked=Start-Process -FilePath $path -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
         Assert-RouterXInstallation $Release
+        if (!$running -or (Get-CimInstance Win32_Service -Filter "Name='RouterXService'").ProcessId -ne $running -or
+            (Get-FileHash "$root\uninstall.exe").Hash -cne $Release.UninstallerHash) {throw "Unmanaged $kind mutated the installation"}
+        if ($blocked.ExitCode -ne 74) {throw "Expected Native ownership refusal for $kind, received $($blocked.ExitCode)"}
+        Write-Host "Native ownership refused direct $kind with exit 74 and unchanged service PID"
     }
     Assert-DesktopStartupDefault
     $run='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
