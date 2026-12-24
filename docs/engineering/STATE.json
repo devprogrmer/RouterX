@@ -3,7 +3,7 @@
   "phase": "M2",
   "status": "in_progress",
   "active_task": "X02",
-  "x02_continuation": "X02 partial at bae81e3. Assurance 51662680219 failed historical classification and SEC-2. CheckPlan passed for 52 skills. Exact public license source classification pending hosted verification. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.",
+  "x02_continuation": "X02 partial. Assurance 51663190234 at 33fe921 detected the public notice commit in the classification source itself. Check all three historical lines and retain SEC-2. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.",
   "x04_baseline": "X04 at fd46070. CheckPlan passed for 49 skills. See X04_COVERAGE.md. Hosted inventory history in X04_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.",
   "x02_baseline": "83a07b7. See X02_COVERAGE.md for existing evidence. CheckPlan passed for 44 of 456 skills. See current for results and supplemental review.",
   "w01_recovery": "W01 CheckPlan and Verify passed at 711d3c9 for 45 selected skills from 456 files. Hosted partial evidence only. No success receipt. Offline Graphify still lacks tree_sitter_sql for platform 001 and 002. Retry when available. Inspected stage.h and W01 sources directly.",

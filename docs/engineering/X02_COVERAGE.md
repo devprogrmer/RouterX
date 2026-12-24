@@ -15,7 +15,7 @@ The 49 skills listed below plus routerx-secure-update cover this continuation. C
 
 ### Additional release check identified by 51662680219
 
-The full history check reported a second match at 017d0c9, tools/notice_inputs.py line 175. The source uses this value to fetch a license. The GitHub commits API confirmed the exact [public upstream revision](https://github.com/napi-rs/napi-rs/commit/5b344c367eeed81d1917f7c4d8e65b1adc16de12). Require exactly both reviewed locations and original bytes. Reject altered, missing, duplicate and extra findings. Preserve redaction, the full scan and the independent advisory failure. Refreshed discovery and CheckPlan passed with pipeline-security and python-testing-patterns added (52 skills).
+The full history check reported a second match at 017d0c9, tools/notice_inputs.py line 175. The source uses this value to fetch a license. The GitHub commits API confirmed the exact [public upstream revision](https://github.com/napi-rs/napi-rs/commit/5b344c367eeed81d1917f7c4d8e65b1adc16de12). Run 51663190234 then flagged the classifier itself at 33fe921, assurance.yml line 71. It pairs the rule name with the full 017d0c9 Git revision. Require exactly three reviewed locations and original bytes. Reject altered, missing, duplicate and extra findings. Preserve redaction, the full scan and the independent advisory failure. Refreshed discovery and CheckPlan passed with pipeline-security and python-testing-patterns added (52 skills).
 
 Baseline [83a07b7](https://github.com/devprogrmer/RouterX/commit/83a07b7c65957de2f19b018a6c887095866d5e14). The [register](REMAINING_WORK.md) defines X02. [PLAN-DRIVER §4](../../tasks/windows-driver-001.md) also requires separate X04, X05 and Z01–Z03 evidence.
 

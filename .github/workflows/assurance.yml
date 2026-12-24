@@ -65,12 +65,17 @@ jobs:
           fingerprint = 'B53AE77BADB630A683046005963FA27710458545'
           # Public upstream commit used to retrieve the wasm-runtime license.
           upstream = b'5b344c367eeed81d1917f7c4d8e65b1adc16de12'
+          notice_revision = '017d0c9760fa6b0aecda67e8b7b095834cd6676a'
+          review_revision = '33fe921bffaf0b2e9cd5ad35e4aa190c601840d7'
+          rule = 'generic-api-key'
           expected = {
-              ('generic-api-key', revision, path, 26, 26):
+              (rule, revision, path, 26, 26):
                   b'          test "$key" = ' + fingerprint.encode('ascii'),
-              ('generic-api-key', '017d0c9760fa6b0aecda67e8b7b095834cd6676a',
-               'tools/notice_inputs.py', 175, 175):
+              (rule, notice_revision, 'tools/notice_inputs.py', 175, 175):
                   b'                ("@napi-rs/wasm-runtime","1.2.2"): ("napi-rs/napi-rs","' + upstream + b'"),',
+              # The original classification put the rule beside the notice commit.
+              (rule, review_revision, '.github/workflows/assurance.yml', 71, 71):
+                  f"              ('{rule}', '{notice_revision}',".encode('ascii'),
           }
           fields = ('RuleID','Commit','File','StartLine','EndLine')
           def reviewed(hits, lines):
@@ -88,14 +93,16 @@ jobs:
               raise SystemExit('Unreviewed history finding')
           if not reviewed(hits[::-1], lines) or reviewed(hits * 2, lines):
               raise SystemExit('History classification regression')
-          for hit, other in (hits, hits[::-1]):
-              if (reviewed([hit], lines) or reviewed([hit, hit], lines) or
-                  any(reviewed([hit | {field:'changed'}, other], lines) for field in fields)):
+          for index, hit in enumerate(hits):
+              rest = hits[:index] + hits[index+1:]
+              if (reviewed(rest, lines) or reviewed(rest + [rest[0]], lines) or
+                  reviewed(hits + [hit], lines) or
+                  any(reviewed(rest + [hit | {field:'changed'}], lines) for field in fields)):
                   raise SystemExit('History location regression')
           for location, line in lines.items():
               if reviewed(hits, lines | {location:line+b'1'}):
                   raise SystemExit('History source regression')
-          print('Reviewed public Grafana fingerprint and license source revision. Zero unreviewed findings.')
+          print('Reviewed public fingerprint, license source and classification commit. Zero unreviewed findings.')
           PY
       - name: Source component and license inventory
         if: success() || failure()
