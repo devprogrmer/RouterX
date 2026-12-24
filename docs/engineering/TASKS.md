@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+W01 Native partial at 7c14188. Windows 51525766237 rejected a different live process with the same signed image and the original handle after exit. All four gates remained until refusal, then BFE dropped from 32 filters and four sublayers to zero. A live retry reopened four listeners. Driver 51525766292 and register 51525766303 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+
 W01 Native partial at a133522. Windows 51522355869 rejected a valid signed replacement and a truncated route after four binds, before staging. BFE returned from 32 filters and four sublayers to zero each time. Restoring the original allowed all four listeners to reopen. Desktop 51522355843 and register 51522355839 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 W01 Native partial at e1a8f80. Windows 51478394225 passed three pending-bind cancellations and three occupied companion ports with real dynamic WFP gates. BFE returned to zero after each failure, the original listeners kept their ports and all four listeners reopened. Desktop 51478394269 and register 51478394526 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.

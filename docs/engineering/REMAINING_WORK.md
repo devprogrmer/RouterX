@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+2026-12-24 · W01 Native partial at 7c14188. Windows 51525766237 rejected a different live process with the same signed image and the original handle after exit. All four gates remained until refusal, then BFE dropped from 32 filters and four sublayers to zero. A live retry reopened four listeners. Driver 51525766292 and register 51525766303 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Desktop 51525766258 passed on retry after MSI 1921. Source assurance 51525766416 remains red on Desktop dependencies. No kernel qualification.
+
 2026-12-24 · W01 Native partial at a133522. Windows 51522355869 rejected a valid signed replacement and a truncated route after four binds, before staging. BFE returned from 32 filters and four sublayers to zero each time. Restoring the original allowed all four listeners to reopen. Desktop 51522355843 and register 51522355839 passed. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. No live kernel qualification. Source assurance 51522355871 remains red on Desktop dependencies.
 
 2026-12-24 · J04 PAIR1 verified at 8f3ab72. [Transport 50928423225](https://github.com/devprogrmer/RouterX/actions/runs/50928423225/job/157214334300) passed legacy wire compatibility, ordered peer roles, workload constraints and downgrade refusal. Matching permits preflight only. No link activation or qualification. 85 engineering tasks and 8 external gates remain (68 active, 17 future).

@@ -1,5 +1,7 @@
 # Defects
 
+- WIN5 · At 7c14188 [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/51525766258/job/159240008265) passed the revoked upgrade checks but failed revoked-uninstall with MSI 1921 at InstallFinalize and exit 1603. [Attempt 2](https://github.com/devprogrmer/RouterX/actions/runs/51525766258/job/159248112770) passed unchanged. Cause unresolved. On recurrence capture service stop timing and sanitized SCM diagnostics around uninstall.
+
 - W06 · At 66691f5 [Desktop attempt 1](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157172258073) remained at Loading for 20 seconds with one WebView2 child and a responsive window. The revocation test had not started. The [unchanged retry](https://github.com/devprogrmer/RouterX/actions/runs/50915945691/job/157179178146) passed. The intermittent startup failure remains open.
 
 - W06 · fd3ed21 Desktop 50787688243 job 156729828885 remained at Loading for the 20-second deadline with one WebView2 child and a responsive native window. Unchanged retry 156737232799 passed. Intermittent startup remains unresolved.
