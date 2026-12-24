@@ -1,6 +1,6 @@
 # X01 · Desktop dependency qualification
 
-X01 at e5f0691. CheckPlan passed for 48 skills. Test Tauri 2.13.1 with Rust 1.92.0 in hosted dependency review. No product lock change yet. SEC-2 and X02 open. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
+X01 candidate 88a253e passed dependency review 51667765256. Tauri 2.13.1 selected glib 0.22.11, no chrono or proc-macro-error. Resolve matching JS API before adopting. CheckPlan passed for 55 skills. 85 engineering tasks remain (68 active, 17 future) and 8 external gates.
 
 The [previous resolution](https://github.com/devprogrmer/RouterX/actions/runs/50799525416) selected zero changes for Rust 1.91.1. [Tauri 2.13.1](https://github.com/tauri-apps/tauri/tree/tauri-v2.13.1) requires Rust 1.92. Its manifests change the GTK family and use serde_with macros. Resolve the real graph on the supported compiler before adopting any changes.
 

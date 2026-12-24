@@ -36,10 +36,17 @@ jobs:
         if: success() || failure()
         working-directory: desktop/src-tauri
         run: |
-          for dep in glib chrono proc-macro-error; do
-            echo "Windows dependencies for $dep"
-            cargo tree --locked --target x86_64-pc-windows-msvc -i "$dep"
-          done
+          python3 - <<'PY'
+          import subprocess, tomllib
+          with open("Cargo.lock", "rb") as lock:
+              packages = tomllib.load(lock)["package"]
+          for name in ("glib", "chrono", "proc-macro-error"):
+              versions = [p["version"] for p in packages if p["name"] == name]
+              print("Locked versions:", name, versions, flush=True)
+              for version in versions:
+                  subprocess.run(["cargo","tree","--locked","--target","x86_64-pc-windows-msvc",
+                                  "-i",name+"@"+version], check=True)
+          PY
   desktop-candidate:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -75,9 +82,21 @@ jobs:
               print(name, versions, "required by", sorted(parents))
           PY
           git diff --stat -- Cargo.lock
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Resolve matching Tauri JavaScript API without package scripts
+        working-directory: desktop
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --save-prefix='~' '@tauri-apps/api@2.13.0'
+          git diff -- package.json package-lock.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-lock-candidate
-          path: desktop/src-tauri/Cargo.lock
+          path: |
+            desktop/src-tauri/Cargo.lock
+            desktop/package.json
+            desktop/package-lock.json
           if-no-files-found: error
           retention-days: 1
