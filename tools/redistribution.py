@@ -10,6 +10,7 @@ import tomllib
 from urllib.parse import quote
 
 from artifact_trace import require
+import maven_evidence
 
 ROOTS = {
     ".": ("x86_64-unknown-linux-gnu",),
@@ -213,10 +214,12 @@ def build_records(report, measurements, out):
                          ecosystem="nuget",integrity=None,declaration=None,texts={})
     source["targets"]["driver#build-tool"] = [wdk]
     android = measurements["android"]
-    for key, row in android["licenses"].items():
+    maven = maven_evidence.resolve(android)
+    for key, row in maven.items():
         name, version = key.rsplit(":", 1)
         packages["maven:"+name+"@"+version] = dict(
             name=name, version=version, ecosystem="maven", integrity=row["pom"],
+            pom_source=row["origin"], matched_archives=row["matched"],
             declaration="; ".join(row["declarations"]) or None,
             texts={str(i): value for i, value in enumerate(row["notices"])})
     for variant, nodes in android["variants"].items():

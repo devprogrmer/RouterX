@@ -6,9 +6,23 @@ from redistribution import canonical, review, documents, npm_integrity, candidat
 from verify_distribution import checksums, graph, same_files, compare_candidate
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from maven_evidence import location, declaration
 
 
 class Distribution(unittest.TestCase):
+    def test_pom_identity(self):
+        body = b"""<project xmlns="http://maven.apache.org/POM/4.0.0">
+        <parent><groupId>androidx.test</groupId><version>1</version></parent>
+        <artifactId>demo</artifactId><licenses><license><name>Example</name></license></licenses>
+        </project>"""
+        self.assertEqual(declaration("androidx.test:demo:1",body),["Example"])
+        self.assertEqual(location("androidx.test:demo:1")[0],"dl.google.com")
+        for key in ("androidx.test:other:1","androidx.test:demo:2"):
+            with self.assertRaises(ValueError):
+                declaration(key,body)
+        with self.assertRaises(ValueError):
+            location("androidx.test:../demo:1")
+
     def test_udp_wrong_revision_and_extra_file(self):
         body = {"routerx-dtls-relay":b"", "revision":b"old\n", "SHA256SUMS":b""}
         for files in (body,body | {"revision":b"new\n","other":b""}):

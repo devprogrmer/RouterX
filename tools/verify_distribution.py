@@ -101,6 +101,7 @@ def compare_candidate(kit, report, binary):
 
 def notice_coverage(kit, report):
     review = json.loads(kit["redistribution.json"])
+    android = json.loads(kit["android-inputs.json"])
     packages = review["packages"]
     check(review["approved"] is False and report["redistribution"]["approved"] is False
           and len(packages)==report["redistribution"]["total"], "unapproved clearance or incomplete index")
@@ -109,6 +110,12 @@ def notice_coverage(kit, report):
     check(components.keys()==packages.keys() | review["targets"].keys(), "SBOM coverage mismatch")
     index = set(kit["THIRD-PARTY-NOTICES.txt"].decode().splitlines())
     for key, row in packages.items():
+        if row["ecosystem"]=="maven":
+            coordinate = row["name"]+":"+row["version"]
+            measured = {v for nodes in android["variants"].values() if coordinate in nodes
+                        for v in nodes[coordinate]["artifacts"].values()}
+            check(re.fullmatch("[a-f0-9]{64}",row["integrity"])
+                  and set(row["matched_archives"]) <= measured, "Maven provenance mismatch")
         check(row["purl"]==components[key]["purl"] and row["purl"] in index and row["actions"]
               and all(value+"  "+name in index for name,value in row["texts"].items()), "notice mismatch")
         check(row["scopes"]==sorted(name for name,keys in review["targets"].items() if key in keys),
