@@ -27,15 +27,21 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
     let base = ports::choose();
     assert!(ports::is_probe(base));
     let attempts = Cell::new(0);
-    let setup = |fail: Option<usize>| {
+    let paused = tokio::sync::Notify::new();
+    let endpoint = |i: usize| {
+        let ip = if i < 2 { "127.0.0.1" } else { "::1" };
+        let addr = SocketAddr::new(ip.parse().unwrap(), base + i as u16);
+        let mode = if i % 2 == 0 { Kind::Tls } else { Kind::Udp };
+        (addr, mode)
+    };
+    let setup = |fail: Option<usize>, pause: Option<usize>| {
         attempts.set(0);
         let attempts = &attempts;
         let root = &root;
+        let paused = &paused;
         let bindings = (0..4).map(move |i| {
-            let port = base + i as u16;
-            let ip = if i < 2 { "127.0.0.1" } else { "::1" };
-            let addr = SocketAddr::new(ip.parse().unwrap(), port);
-            let mode = if i % 2 == 0 { Kind::Tls } else { Kind::Udp };
+            let (addr, mode) = endpoint(i);
+            let port = addr.port();
             attempts.set(i + 1);
             let owner = if fail == Some(i) {
                 check_inventory(i);
@@ -47,7 +53,14 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
             Ok(Binding {
                 gate: Gate::open(root, port, owner)?,
                 target: Target::new(pid, port, addr),
-                socket: Socket::bind(addr, mode),
+                socket: async move {
+                    if pause == Some(i) {
+                        check_inventory(i + 1);
+                        paused.notify_one();
+                        std::future::pending::<()>().await;
+                    }
+                    Socket::bind(addr, mode).await
+                },
             })
         });
         let image = File::open(root.join("fixture.exe")).unwrap();
@@ -56,15 +69,32 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
 
     check_inventory(0);
     for stop in 1..4 {
-        let error = setup(Some(stop)).await.err().expect("mismatched image admitted");
+        let error = setup(Some(stop), None).await.err().expect("mismatched image admitted");
         assert_eq!(attempts.get(), stop + 1);
         assert_eq!(error.downcast_ref::<std::io::Error>().unwrap().raw_os_error(), Some(5));
         check_inventory(0);
+
+        tokio::select! {
+            _ = setup(None, Some(stop)) => panic!("setup finished before cancellation"),
+            _ = paused.notified() => {},
+        }
+        assert_eq!(attempts.get(), stop + 1);
+        check_inventory(0);
+
+        let (addr, mode) = endpoint(stop);
+        let blocker = Socket::bind(addr, mode).await.unwrap();
+        let error = setup(None, None).await.err().expect("occupied port admitted");
+        assert_eq!(attempts.get(), stop + 1);
+        let io = error.downcast_ref::<std::io::Error>().unwrap();
+        assert_eq!(io.kind(), std::io::ErrorKind::AddrInUse);
+        check_inventory(0);
+        assert!(Socket::bind(addr, mode).await.is_err(), "original listener lost");
+        drop(blocker);
     }
-    let retry = setup(None).await.unwrap();
+    let retry = setup(None, None).await.unwrap();
     assert_eq!(retry.sockets.len(), 4);
     check_inventory(4);
     drop(retry);
     check_inventory(0);
-    println!("W01 companion gate rejection and dynamic cleanup passed");
+    println!("W01 companion gate rejection and dynamic cleanup passed including cancellation and occupied ports");
 }
