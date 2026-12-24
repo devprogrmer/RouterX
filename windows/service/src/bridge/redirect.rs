@@ -162,10 +162,27 @@ enum Socket {
     Udp(udp::Listener),
 }
 
+impl Socket {
+    async fn bind(addr: SocketAddr, mode: routerx_core::grant::Kind) -> Result<Self> {
+        use routerx_core::grant::Kind;
+        match mode {
+            Kind::Udp => Ok(Self::Udp(udp::Listener::bind(addr).await?)),
+            Kind::Tls => Ok(Self::Tcp(TcpListener::bind(addr).await?)),
+            _ => Err("unsupported redirect protocol".into()),
+        }
+    }
+}
+
+struct Binding<G, F> {
+    gate: G,
+    target: Target,
+    socket: F,
+}
+
 // Field order removes the dynamic filters before closing listeners and
 // releasing the driver file. Nothing is published until the entire set binds.
-pub(super) struct Batch {
-    gates: Vec<crate::wfp::Gate>,
+pub(super) struct Batch<G = crate::wfp::Gate> {
+    gates: Vec<G>,
     sockets: Vec<Socket>,
     image: File,
     targets: Vec<Target>,
@@ -173,35 +190,50 @@ pub(super) struct Batch {
     marker: Vec<u16>,
 }
 
-impl Batch {
-    fn live(&self, registered: impl FnMut(&Target) -> bool) -> bool {
-        !self.targets.is_empty() && self.targets.iter().all(registered)
-    }
-
-    pub(super) async fn open(dir: &Path, primary: &Route, pid: u32,
-                             process: &super::OwnedHandle, pin: [u8;32]) -> Result<Self> {
-        let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
+impl<G> Batch<G> {
+    // Acquire gates lazily. The batch owns even the gate whose bind is pending.
+    async fn prepare<F: Future<Output = Result<Socket>>>(
+        image: File, marker: Vec<u16>, bindings: impl Iterator<Item = Result<Binding<G, F>>>,
+    ) -> Result<Self> {
         let mut batch = Self {
-            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(), ids:RedirectIds::default(),
-            marker: dir.join("device.revoked").as_os_str().encode_wide().chain([0]).collect(),
+            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(),
+            ids: RedirectIds::default(), marker,
         };
-        for route in std::iter::once(primary).chain(&primary.companions) {
-            if batch.targets.len() == batch.ids.filters.len() || route.driver != Some(pin) {
-                return Err("invalid redirect bundle".into());
+        for binding in bindings {
+            let Binding { gate, mut target, socket } = binding?;
+            batch.gates.push(gate);
+            let socket = socket.await?;
+            if matches!(socket, Socket::Udp(_)) {
+                target.protocol = 17;
             }
-            batch.gates.push(crate::wfp::Gate::open(dir, route.listener.port(), pid)?);
-            let mut target = Target::new(pid, route.listener.port(), route.game);
-            let socket = match route.mode {
-                routerx_core::grant::Kind::Udp => {
-                    target.protocol = 17;
-                    Socket::Udp(udp::Listener::bind(route.listener).await?)
-                }
-                routerx_core::grant::Kind::Tls => Socket::Tcp(TcpListener::bind(route.listener).await?),
-                _ => return Err("unsupported redirect protocol".into()),
-            };
             batch.targets.push(target);
             batch.sockets.push(socket);
         }
+        Ok(batch)
+    }
+
+    fn live(&self, registered: impl FnMut(&Target) -> bool) -> bool {
+        !self.targets.is_empty() && self.targets.iter().all(registered)
+    }
+}
+
+impl Batch {
+    pub(super) async fn open(dir: &Path, primary: &Route, pid: u32,
+                             process: &super::OwnedHandle, pin: [u8;32]) -> Result<Self> {
+        let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
+        let marker = dir.join("device.revoked").as_os_str().encode_wide().chain([0]).collect();
+        let routes = std::iter::once(primary).chain(&primary.companions);
+        let bindings = routes.enumerate().map(|(index, route)| {
+            if index >= RedirectIds::default().filters.len() || route.driver != Some(pin) {
+                return Err("invalid redirect bundle".into());
+            }
+            Ok(Binding {
+                gate: crate::wfp::Gate::open(dir, route.listener.port(), pid)?,
+                target: Target::new(pid, route.listener.port(), route.game),
+                socket: Socket::bind(route.listener, route.mode),
+            })
+        });
+        let mut batch = Self::prepare(image, marker, bindings).await?;
         let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
         path.push(0);
         if load(dir).as_ref() != Some(primary) { return Err("route changed".into()); }
@@ -270,11 +302,95 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
 #[cfg(test)]
 mod tests {
     use super::*;
+    use routerx_core::grant::Kind;
+
+    async fn partial_setup(stop: usize, cancel: bool, rotation: usize) {
+        let mut endpoints = Vec::new();
+        let mut reservations = Vec::new();
+        for addr in ["127.0.0.1:0", "[::1]:0"] {
+            for mode in [Kind::Tls, Kind::Udp] {
+                let socket = Socket::bind(addr.parse().unwrap(), mode).await.unwrap();
+                let local = match &socket {
+                    Socket::Tcp(tcp) => tcp.local_addr().unwrap(),
+                    Socket::Udp(udp) => udp.bound_address(),
+                };
+                endpoints.push((local, mode));
+                reservations.push(socket);
+            }
+        }
+        endpoints.rotate_left(rotation);
+        reservations.rotate_left(rotation);
+        let blocker = (!cancel).then(|| reservations.remove(stop));
+        drop(reservations);
+
+        let (gates, _) = tokio::sync::watch::channel(());
+        let opened = std::cell::Cell::new(0);
+        let paused = tokio::sync::Notify::new();
+        let setup = |pause: Option<usize>| {
+            let paused = &paused;
+            let gates = &gates;
+            let opened = &opened;
+            let bindings = endpoints.iter().copied().enumerate().map(move |(i, (addr, mode))| {
+                opened.set(opened.get() + 1);
+                Ok(Binding {
+                    gate: gates.subscribe(),
+                    target: Target::new(1, addr.port(), addr),
+                    socket: async move {
+                        if pause == Some(i) {
+                            assert_eq!(gates.receiver_count(), i + 1);
+                            paused.notify_one();
+                            std::future::pending::<()>().await;
+                        }
+                        Socket::bind(addr, mode).await
+                    },
+                })
+            });
+            let image = File::open(std::env::current_exe().unwrap()).unwrap();
+            Batch::prepare(image, vec![0], bindings)
+        };
+        if cancel {
+            tokio::select! {
+                _ = setup(Some(stop)) => panic!("setup finished before cancellation"),
+                _ = paused.notified() => {},
+            }
+        } else {
+            let error = setup(None).await.err().expect("occupied companion must fail");
+            let io = error.downcast_ref::<std::io::Error>().unwrap();
+            assert_eq!(io.kind(), std::io::ErrorKind::AddrInUse);
+            let (addr, mode) = endpoints[stop];
+            assert!(Socket::bind(addr, mode).await.is_err(), "unrelated owner lost its port");
+        }
+        assert_eq!(opened.get(), stop + 1);
+        assert_eq!(gates.receiver_count(), 0);
+        drop(blocker);
+        let retry = setup(None).await.unwrap();
+        assert_eq!(retry.sockets.len(), 4);
+        assert_eq!(gates.receiver_count(), 4);
+        drop(retry);
+        assert_eq!(gates.receiver_count(), 0);
+    }
+
+    #[tokio::test]
+    async fn cancelling_each_pending_companion_releases_partial_setup() {
+        for stop in 1..4 {
+            tokio::time::timeout(Duration::from_secs(5), partial_setup(stop, true, 0)).await.unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn occupied_companion_preserves_owner_and_releases_partial_setup() {
+        for rotation in 0..4 {
+            partial_setup(3, false, rotation).await;
+        }
+        for stop in 1..3 {
+            partial_setup(stop, false, 0).await;
+        }
+    }
 
     #[tokio::test]
     async fn registration_loss_or_worker_cancellation_releases_mixed_listeners() {
         for lost in [Some(4), Some(6), None] {
-            let mut batch = Batch {
+            let mut batch: Batch = Batch {
                 gates: vec![], sockets: vec![], targets: vec![], marker: vec![0],
                 image: File::open(std::env::current_exe().unwrap()).unwrap(),
                 ids: RedirectIds::default(),
