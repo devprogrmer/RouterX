@@ -35,6 +35,34 @@ The package digests only detect changes since the hosted build. Publisher trust 
 
 Under [PLAN-DRIVER](../tasks/windows-driver-001.md), W06 includes Native packaging and update recovery in 0.0.1. J03 and the NSIS lab below cover Standard only. E01 requires actual signed candidate verification and E02 requires authorized physical sessions. Store approval and production signing remain open.
 
+## Native operator procedure
+
+This is the engineering procedure for an approved candidate. Current hosted packages are unsigned and ineligible. Use the [coverage report](engineering/W06_COVERAGE.md) for evidence limits. Keep the existing Standard NSIS payload driver-free. Native adds a separate driver package and an elevated coordinator outside the WebView. Never launch the inner installer directly for Native.
+
+### Prepare and authorize
+
+1. Use a single reviewed x64 revision. Build the user-mode payload and driver independently. Check the final NSIS inventory and extract the exact embedded app and service. Obtain the final uninstaller from an isolated reference installation. The driver directory must contain the matching routerx-wfp INF, SYS and CAT. Follow the [Microsoft primitive driver model](https://learn.microsoft.com/en-us/windows-hardware/drivers/develop/creating-a-primitive-driver). Complete publisher and kernel signing under E01 before authorizing any release.
+2. On the controlled release host use [pack-native.ps1](../desktop/pack-native.ps1) with a new Destination, Setup, Payload, Driver, Uninstaller, full lowercase Revision, Version, increasing Sequence, UTC Unix Expires and native-preview or native-stable Channel. Store its returned hashtable outside the six-file directory. Directory is a local locator. The release identity binds the content hashes, revision, profile, ABI, platform, channel, sequence and version. Expiry and role are signed but may change on reauthorization.
+3. Keep the operator scripts, SDK and payloads in separate administrator-controlled local directories outside the install tree. Authenticate the scripts independently. Provision Trust out of band with Channel, decimal string Floor, distinct update and recovery RSA public moduli (canonical base64, exponent 65537, at least 3072 bits), InstallerPublisher, AppPublisher, ServicePublisher, SysPublisher and CatPublisher certificate SHA-256 pins, absolute SignTool and uppercase SignToolHash. Require embedded SYS trust and [kernel policy catalog membership](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/signtool) for INF and SYS. Reject revoked signers and advance the policy floor after withdrawing a release.
+4. Use [sign-release.ps1](../desktop/sign-release.ps1) with the appropriate protected signer handle. Attach the returned Signature to a copy of the record for each authorized role. Never package private material. Retain the previously approved immutable bundle and recovery authorization separately. Rotate by reauthorizing the same content with the replacement authority and removing old trust. A recovery authorization cannot install a different release.
+
+### Operate and recover
+
+Use elevated 64-bit PowerShell 7.4 or newer on Windows x64 build 19041 or newer. Close the UI, end active routing and require an idle service. Supply Trust and the following records to [native.ps1](../windows/driver/maintenance/native.ps1). Use a new process for recovery.
+
+| Action | Current (recovery role) | Candidate (update role) |
+|---|---|---|
+| Install | Omit | Authorized bundle |
+| Upgrade | Exact installed bundle | Higher sequence and version |
+| Repair or Remove | Exact installed bundle | Omit |
+| Recover | Same as interrupted operation | Same as interrupted operation |
+
+The coordinator holds the payloads open, checks ownership and writes a journal under Program Files outside the NSIS tree. It stops the service before changing the driver, uses NewDev without force flags and verifies the installed hashes and idle state. [SCM starts the demand-start dependency](https://learn.microsoft.com/en-us/windows/win32/services/automatically-starting-services) before the automatic service. Dynamic WFP objects must disappear through owner teardown. Never remove unrelated filters or services.
+
+If NewDev requests reboot, keep the machine out of service, restart normally and use Recover. An interrupted NewDev call with uncertain outcome also requires a fresh boot. Confirmed reboot requests resume the operation. Other interrupted work restores the prior state. If restoration fails, retain the journal, preserve the original authorized bundles and inspect the failed check before retrying. Renew expired authorization only for still-approved content. Never lower Floor, clear revocation, delete the journal or use test signing. Escalate revoked or ambiguous ownership to release security.
+
+After removal verify no service, driver, package, executable or owned filter remains. Retain profile, device revocation and the last accepted sequence and version to prevent rollback through reinstall. An explicit clean removal is required before changing profiles. No automatic fallback or production recovery-time target is authorized.
+
 The [migration test](../desktop/qualify-msi.ps1) uses WiX 3.14 on the disposable Windows runner. It builds two x64 packages from the extracted NSIS images with synthetic versions 0.0.1 and 0.0.2 and lab-only product codes. The packages share an upgrade code. Windows Installer owns the service and both images. No MSI is uploaded.
 
 The test rejects overlap, removes the NSIS predecessor, installs the first MSI and exercises a failed and a successful major upgrade. It also checks downgrade refusal, missing-file repair, removal and return to the pinned NSIS installer. The handoff across formats is an explicit remove and reinstall. Only the MSI major upgrade uses a Windows Installer transaction. A preserved configuration marker does not establish device credential continuity. Production identities, signing, power loss across formats and migration of real profiles require separate qualification.

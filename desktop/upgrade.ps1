@@ -19,7 +19,14 @@ $servicePath = Join-Path $root 'routerx-service.exe'
 $desktopPath = Join-Path $root 'routerx.exe'
 
 . "$PSScriptRoot/maintenance-common.ps1"
-if (Test-Path -LiteralPath "$env:ProgramW6432\RouterX.Native\state.json") {throw 'Native maintenance required'}
+$nativeState="$env:ProgramW6432\RouterX.Native\state.json"
+if (Test-Path -LiteralPath $nativeState) {
+    # Native retains a sequence floor after explicit removal. Only that
+    # terminal state allows a separately installed Standard profile.
+    $previous=[IO.File]::ReadAllText($nativeState) | ConvertFrom-Json -AsHashtable
+    if ($previous.Installed -isnot [string] -or $previous.Installed -or
+        !$previous.Contains('Pending') -or $null -ne $previous.Pending) {throw 'Native maintenance required'}
+}
 
 function Restore-Predecessor {
     # Also guard automatic rollback if ownership changed during setup.

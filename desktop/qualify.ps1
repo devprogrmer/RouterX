@@ -58,7 +58,7 @@ Assert-DriverFreeBundle $new.Installer
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Clean candidate install failed'}
 Assert-DriverFreeInstall 'clean install' $new
-& "$PSScriptRoot/qualify-native.ps1" $new "$prior\candidate" "$dir\uninstall.exe"
+$nativeRelease=& "$PSScriptRoot/qualify-native.ps1" $new "$prior\candidate" "$dir\uninstall.exe"
 # Enroll exactly once on a device-aware NSIS build. The pinned predecessor
 # predates CNG support and must preserve the profile without interpreting it.
 . "$PSScriptRoot/msi-lab/device-continuity.ps1"
@@ -77,6 +77,7 @@ Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
+& "$PSScriptRoot/installed-native.ps1" $nativeRelease $identity $networkBeforeInstall -Baseline $old
 $msiHashes=@{}
 & "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes
 . "$PSScriptRoot/qualify-update.ps1"
@@ -328,8 +329,9 @@ Assert-DriverFreeHost 'final uninstall'
 Assert-GameFilters $false
 if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service survived second uninstall'}
 Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
-# Last installed test. Revocation is irreversible for this disposable profile.
+# Terminal batch. Revocation is irreversible for this disposable profile.
 & "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes -Revocation
+& "$PSScriptRoot/installed-native.ps1" $nativeRelease $identity $networkBeforeInstall
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
 if ((Get-FileHash -LiteralPath (Join-Path 'verified' $installer.Name)).Hash -ne $new.InstallerHash) {throw 'Installer changed during qualification'}

@@ -18,6 +18,21 @@ namespace RouterX {
     }
 }
 
+function Initialize-NativeDirectory([string]$Path) {
+    $security=[Security.AccessControl.DirectorySecurity]::new()
+    $security.SetSecurityDescriptorSddlForm('D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)')
+    $dir=[IO.FileSystemAclExtensions]::CreateDirectory($security,$Path)
+    if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked maintenance directory'}
+    $acl=Get-Acl -LiteralPath $Path
+    if (!$acl.AreAccessRulesProtected -or $acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin
+        'S-1-5-18','S-1-5-32-544',[Security.Principal.WindowsIdentity]::GetCurrent().User.Value) {
+        throw 'Untrusted Native control directory'
+    }
+    foreach ($rule in $acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) {
+        if ($rule.IdentityReference.Value -notin 'S-1-5-18','S-1-5-32-544') {throw 'Untrusted Native control access'}
+    }
+}
+
 function Get-NativeBoot {
     return (Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime.ToUniversalTime().Ticks.ToString()
 }
@@ -103,14 +118,35 @@ function Get-NativeRegistration {
     }
 }
 
+function Get-ServicePrerequisites {
+    $key=Get-Item -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\RouterXService'
+    return $key.GetValue('DependOnService')
+}
+
+function Set-NativePrerequisite([string]$Name) {
+    # Keep the primitive driver demand-start. SCM starts the dependency
+    # before the automatic service on subsequent boots. Never replace
+    # prerequisites owned by another installer.
+    $existing=@(Get-ServicePrerequisites | Where-Object {$_})
+    if ($existing.Count -eq 1 -and $existing[0] -eq $Name) {return}
+    if ($existing.Count) {throw 'Foreign service dependencies'}
+    & "$env:windir\System32\sc.exe" config RouterXService depend= $Name | Out-Null
+    if ($LASTEXITCODE -or ((Get-ServicePrerequisites) -join '/') -ne $Name) {throw 'Native dependency registration failed'}
+}
+
+function Register-NativePrerequisite {
+    Set-NativePrerequisite RouterXWfp
+}
+
 function Assert-NativeIdle {
     if (Get-Process routerx -ErrorAction SilentlyContinue) {throw 'Close RouterX before maintenance'}
-    foreach ($directory in $root,"$root\device","$root\state") {
+    foreach ($directory in $root,"$root\device","$root\state",$desktopPath,$servicePath,"$root\uninstall.exe") {
         if ((Test-Path -LiteralPath $directory) -and
             ([IO.File]::GetAttributes($directory) -band [IO.FileAttributes]::ReparsePoint)) {throw 'Linked Native installation'}
     }
     $service=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
     if ($service -and ($service.PathName.Trim('"') -ne $servicePath -or
+        $service.StartName -ne 'LocalSystem' -or $service.StartMode -ne 'Auto' -or
         ($service.State -ne 'Stopped' -and ($service.State -ne 'Running' -or
             (Get-Content "$root\state\discovery" -Raw) -ne 'idle' -or (Get-Content "$root\state\route" -Raw) -ne 'inactive' -or
             (Test-Path "$root\state\endpoint") -or (Test-Path "$root\state\target"))))) {throw 'Idle service required'}
@@ -129,6 +165,7 @@ function Assert-NativeBaseline($Action,$Current) {
     } elseif ($Action -ne 'Repair') {
         if ($version -ne $Current.Version) {throw 'Native registration mismatch'}
         Assert-RouterXInstallation $Current
+        if ((Get-FileHash -LiteralPath "$root\uninstall.exe").Hash -cne $Current.UninstallerHash) {throw 'Uninstaller mismatch'}
     } elseif ($version -and $version -ne $Current.Version) {throw 'Foreign repair target'}
 }
 
@@ -138,6 +175,14 @@ function Sync-NativeHost($Target,$Current,$Candidate,$State) {
     $version=Get-NativeRegistration
     if ($version -and $version -notin $allowed.Version) {throw 'Foreign installer registration'}
     $owned=Get-NativeDriver $allowed
+    # Quiesce before swapping a driver. The verified NSIS helper owns
+    # subsequent registration and restart, including during rollback.
+    $running=Get-Service RouterXService -ErrorAction SilentlyContinue
+    if ($running -and $running.Status -eq 'Running') {
+        Stop-Service -InputObject $running -ErrorAction Stop
+        $running.WaitForStatus('Stopped',[timespan]::FromSeconds(15))
+        Assert-GameFilters $false -Scratch $control
+    }
     if ($owned -and (!$Target -or !$owned.Status -or $owned.Record.CatHash -cne $Target.CatHash)) {
         if ($owned.Status -eq 'Running') {Set-NativeDriverStatus stop Stopped}
         Set-NativeDriverPackage $owned.Record $false $State
@@ -151,17 +196,29 @@ function Sync-NativeHost($Target,$Current,$Candidate,$State) {
         if ((Get-NativeDriver @($Target)).Status -ne 'Running') {throw 'Native driver unavailable'}
         # NSIS executes this helper before replacing it. Restore the authorized
         # version first, including on a downgrade during interrupted recovery.
-        if (Test-Path -LiteralPath $desktopPath) {
-            if ([IO.File]::GetAttributes($desktopPath) -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked helper'}
+        if ($running -or (Test-Path -LiteralPath $desktopPath)) {
             $temp="$root\rx-native-$([guid]::NewGuid().ToString('N')).tmp"
             [IO.File]::Copy($Target.App,$temp,$false)
-            try {[IO.File]::Replace($temp,$desktopPath,[System.Management.Automation.Language.NullString]::Value)}
+            try {[IO.File]::Move($temp,$desktopPath,$true)}
             finally {[IO.File]::Delete($temp)}
         }
         Invoke-RouterXInstaller $Target
         if ((Get-FileHash -LiteralPath "$root\uninstall.exe").Hash -cne $Target.UninstallerHash) {throw 'Uninstaller mismatch'}
+        Register-NativePrerequisite
     } else {
         $uninstall="$root\uninstall.exe"
+        # A first install can die after copying an image but before creating
+        # the uninstaller. Rebuild only a known partial package for removal.
+        if (!$Current -and !(Test-Path $uninstall) -and ($version -or $running -or
+            (Test-Path $desktopPath) -or (Test-Path $servicePath))) {
+            foreach ($path in $desktopPath,$servicePath) {
+                $expected=if ($path -eq $desktopPath) {$Candidate.AppHash} else {$Candidate.ServiceHash}
+                if ((Test-Path $path) -and (Get-FileHash -LiteralPath $path).Hash -cne $expected) {
+                    throw 'Unknown partial install'
+                }
+            }
+            Invoke-RouterXInstaller $Candidate
+        }
         if (Test-Path -LiteralPath $uninstall) {
             $owner=if ($Current) {$Current} else {$Candidate}
             if ((Get-FileHash -LiteralPath $uninstall).Hash -cne $owner.UninstallerHash -or

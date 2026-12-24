@@ -1,10 +1,15 @@
 # Stored outside the NSIS tree in a machine administrator-controlled directory.
 function Save-NativeState($State) {
+    $marker=Join-Path (Split-Path $journal) managed
+    if ($State.Pending -or $State.Installed) {
+        if (![IO.File]::Exists($marker)) {[IO.File]::Open($marker,'CreateNew','Write','None').Dispose()}
+    }
     $temp="$journal.$([guid]::NewGuid().ToString('N')).tmp"
     $bytes=[Text.Encoding]::UTF8.GetBytes(($State | ConvertTo-Json -Compress -Depth 5))
     $stream=[IO.File]::Open($temp,'CreateNew','Write','None')
     try {$stream.Write($bytes); $stream.Flush($true)} finally {$stream.Dispose()}
     [IO.File]::Move($temp,$journal,$true)
+    if (!$State.Pending -and !$State.Installed) {[IO.File]::Delete($marker)}
 }
 
 function Read-NativeState {
@@ -46,6 +51,9 @@ function Invoke-NativeChange($Action,$Current,$Candidate) {
         if (!$Current -and $state.Last -and [long]$Candidate.Sequence -eq [long]$state.High -and $state.Last -cne $next) {
             throw 'Native sequence reused'
         }
+        if (!$Current -and $state.LastVersion -and [semver]$Candidate.Version -lt [semver]$state.LastVersion) {
+            throw 'Native version downgrade'
+        }
         Assert-NativeBaseline $Action $Current
         $pending=@{Action=$Action;Target=$next;Boot='';Resume=$false;Rollback=$false;Profile=(Get-NativeProfile)}
         $state.Pending=$pending
@@ -55,7 +63,16 @@ function Invoke-NativeChange($Action,$Current,$Candidate) {
     while ($true) {
         $target=if ($pending.Rollback -or $pending.Action -ceq 'Repair') {$Current} else {$Candidate}
         try {
-            Sync-NativeHost $target $Current $Candidate $state
+            $dispatch=Join-Path (Split-Path $journal) dispatch
+            $previous=$env:ROUTERX_NATIVE_DISPATCH
+            try {
+                $env:ROUTERX_NATIVE_DISPATCH=[guid]::NewGuid().ToString('N')
+                [IO.File]::WriteAllText($dispatch,$env:ROUTERX_NATIVE_DISPATCH,[Text.Encoding]::ASCII)
+                Sync-NativeHost $target $Current $Candidate $state
+            } finally {
+                $env:ROUTERX_NATIVE_DISPATCH=$previous
+                [IO.File]::Delete($dispatch)
+            }
             if ((Get-NativeProfile) -cne $pending.Profile) {throw 'Native profile changed'}
             break
         } catch {
@@ -69,6 +86,7 @@ function Invoke-NativeChange($Action,$Current,$Candidate) {
         $state.Installed=Get-NativeId $target
         $state.High=$target.Sequence
         $state.Last=$state.Installed
+        $state.LastVersion=$target.Version
     } else {$state.Installed=''}
     $state.Pending=$null
     Save-NativeState $state

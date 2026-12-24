@@ -5,13 +5,16 @@ function Get-NativeFiles {
 }
 
 function Assert-NativeRecord($Record,$Trust) {
+    foreach ($name in 'Channel','Profile','Platform','Revision','DriverVersion','Version') {
+        if ($Record[$name] -isnot [string]) {throw 'Incompatible Native release'}
+    }
     if ($Trust.Channel -isnot [string] -or $Trust.Channel -cnotin 'native-stable','native-preview' -or
         $Record.Channel -cne $Trust.Channel -or $Record.Profile -cne 'Native' -or
         $Record.DriverVersion -cne '0.0.1.1' -or $Record.Revision -cnotmatch '\A[0-9a-f]{40}\z' -or
         ($Trust.Channel -ceq 'native-stable' -and $Record.Version.Contains('-'))) {throw 'Incompatible Native release'}
     foreach ($kind in @((Get-NativeFiles).Keys)+'Uninstaller') {
         $hash=$Record[$kind+'Hash']
-        if ($hash -isnot [string] -or $hash -notmatch '\A[0-9a-f]{64}\z') {throw 'Invalid Native digest'}
+        if ($hash -isnot [string] -or $hash -cnotmatch '\A[0-9A-F]{64}\z') {throw 'Invalid Native digest'}
     }
 }
 
@@ -71,8 +74,14 @@ function Open-NativePackage($Record,$Trust,$Locks) {
         $Trust.SignToolHash -isnot [string] -or (Get-FileHash -LiteralPath $tool).Hash -cne $Trust.SignToolHash) {
         throw 'Pinned Windows SDK SignTool required'
     }
-    foreach ($path in $Record.Inf,$Record.Sys) {
-        & $tool verify /q /kp /c $Record.Cat $path
-        if ($LASTEXITCODE) {throw 'Kernel catalog verification failed'}
-    }
+    $sdk=[IO.File]::Open($tool,'Open','Read','Read')
+    try {
+        if ((Get-FileHash -InputStream $sdk).Hash -cne $Trust.SignToolHash) {throw 'SignTool changed'}
+        & $tool verify /q /kp $Record.Sys
+        if ($LASTEXITCODE) {throw 'Embedded driver signature verification failed'}
+        foreach ($path in $Record.Inf,$Record.Sys) {
+            & $tool verify /q /kp /c $Record.Cat $path
+            if ($LASTEXITCODE) {throw 'Kernel catalog verification failed'}
+        }
+    } finally {$sdk.Dispose()}
 }

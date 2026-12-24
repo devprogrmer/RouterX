@@ -15,6 +15,9 @@ function Assert-GameFilters([bool]$Expected, [int]$GateCount = -1, [string]$Scra
         $filters=0
         $layers=0
         foreach ($entry in $names) {
+            if (!$Expected -and $entry.InnerText -in 'RouterX scoped game connect','RouterX signed game origin') {
+                throw 'Native redirect objects remain active'
+            }
             if ($entry.InnerText -eq 'RouterX game endpoint') {$filters++}
             if ($entry.InnerText -eq 'RouterX scoped local admission') {$layers++}
         }

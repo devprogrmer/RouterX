@@ -8,7 +8,9 @@ $desktop=Join-Path $PSScriptRoot '..\..\..\desktop'
 . "$PSScriptRoot/windows.ps1"
 . "$PSScriptRoot/journal.ps1"
 Initialize-NativeApi
-$control=(New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rx-maintenance").FullName
+$control="$env:RUNNER_TEMP\rx-maintenance"
+Initialize-NativeDirectory $control
+Initialize-NativeDirectory $control
 $journal="$control\state.json"
 $root="$control\app"
 $desktopPath="$root\routerx.exe"
@@ -49,6 +51,9 @@ function Get-NativeDriver($Allowed) {
     return $fixture.Driver
 }
 function Set-NativeDriverStatus($Verb,$Expected) {$fixture.Driver.Status=$Expected}
+function Register-NativePrerequisite {
+    if ($fixture.Driver.Status -ne 'Running') {throw 'Missing driver dependency'}
+}
 function Invoke-NativeApi($Record,$Install) {
     $fixture.Calls++
     if ($Install) {$fixture.Driver=@{Record=$Record;Status='Stopped'}} else {$fixture.Driver=$null}
@@ -57,6 +62,7 @@ function Invoke-NativeApi($Record,$Install) {
 }
 function Invoke-RouterXInstaller($Release) {
     Copy-Item $Release.App $desktopPath -Force
+    if ($fixture.Fault -eq 'partial') {$fixture.Fault='';throw 'Interrupted copy'}
     Copy-Item $Release.Service $servicePath -Force
     Copy-Item $Release.Service "$root\uninstall.exe" -Force
     $fixture.Version=$Release.Version
@@ -71,10 +77,16 @@ function Start-Process($FilePath,$ArgumentList,[switch]$Wait,[switch]$PassThru,$
     $fixture.Version=$null
     return @{ExitCode=0}
 }
+$fixture.Fault='partial'
+Assert-UpdateDenied {Invoke-NativeChange Install $null $first} 'Native operation failed (Interrupted copy). Prior state verified'
+if ((Test-Path $desktopPath) -or $fixture.Driver) {throw 'Partial install residue'}
 $fixture.Fault='setup'
 Assert-UpdateDenied {Invoke-NativeChange Install $null $first} 'Native operation failed (Injected setup failure). Prior state verified'
 if ($fixture.Driver -or $fixture.Version) {throw 'Failed install residue'}
 Invoke-NativeChange Install $null $first
+$fixture.Driver.Record=$second
+Assert-UpdateDenied {Invoke-NativeChange Remove $first $null} 'Unowned Native driver'
+$fixture.Driver.Record=$first
 Assert-UpdateDenied {Invoke-NativeChange Upgrade $first $first} 'Native downgrade or replay'
 Assert-UpdateDenied {Invoke-NativeChange Repair $second $null} 'Native ownership mismatch'
 [IO.File]::Delete($servicePath)
@@ -111,6 +123,9 @@ Invoke-NativeChange Recover $second $null
 if ($fixture.Driver.Status -ne 'Running') {throw 'Interrupted removal not restored'}
 Invoke-NativeChange Remove $second $null
 Assert-UpdateDenied {Invoke-NativeChange Install $null $first} 'Native downgrade or replay'
+$replay=$first.Clone()
+$replay.Sequence='3'
+Assert-UpdateDenied {Invoke-NativeChange Install $null $replay} 'Native version downgrade'
 Invoke-NativeChange Install $null $second
 Invoke-NativeChange Remove $second $null
 if ((Get-NativeProfile) -ne $profileBefore -or $fixture.Driver -or $fixture.Version -or (Read-NativeState).Pending) {throw 'Invalid terminal state'}

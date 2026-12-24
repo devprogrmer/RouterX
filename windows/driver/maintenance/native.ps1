@@ -32,8 +32,7 @@ try {
         Open-NativePackage $Candidate $Trust $locks
     }
     Initialize-NativeApi
-    $dir=[IO.Directory]::CreateDirectory($control)
-    if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) {throw 'Linked maintenance directory'}
+    Initialize-NativeDirectory $control
     $locks.Add([IO.FileStream]::new("$control\maintenance.lock",'CreateNew','ReadWrite','None',4096,[IO.FileOptions]::DeleteOnClose))
     if (Get-ChildItem -LiteralPath $root -Filter 'rx-rollback-*.exe' -ErrorAction SilentlyContinue) {throw 'Standard recovery pending'}
     Invoke-NativeChange $Action $Current $Candidate

@@ -17,6 +17,14 @@ try {
         recovery=[Convert]::ToBase64String($restore.ExportParameters($false).Modulus)}
     Set-LabSignature $release update $update
     Assert-NativeAuthority $release update $policy
+    $prior=$release.Clone()
+    Set-LabSignature $prior recovery $restore
+    Assert-NativeAuthority $prior recovery $policy
+    if ((Get-NativeId $release) -cne (Get-NativeId $prior)) {throw 'Recovery identity changed'}
+    $expired=$release.Clone()
+    $expired.Expires='1'
+    Set-LabSignature $expired update $update
+    Assert-UpdateDenied {Assert-NativeAuthority $expired update $policy} 'Expired release'
     Assert-UpdateDenied {Assert-NativeAuthority $release recovery $policy} 'Release signature rejected'
     foreach ($field in 'InfHash','CatHash','SysHash','UninstallerHash','ServiceHash','Revision') {
         $bad=$release.Clone()
@@ -34,9 +42,17 @@ try {
     Assert-UpdateDenied {Open-NativePackage $release $policy $locks} 'Publisher trust rejected'
     foreach ($stream in $locks) {$stream.Dispose()}
     $locks.Clear()
-    [IO.File]::AppendAllText($release.Inf,';tamper')
-    Assert-UpdateDenied {Open-NativeFiles $release $locks} 'Native digest mismatch (Inf)'
+    $clean=[IO.File]::ReadAllBytes($release.Inf)
+    try {
+        [IO.File]::AppendAllText($release.Inf,';tamper')
+        Assert-UpdateDenied {Open-NativeFiles $release $locks} 'Native digest mismatch (Inf)'
+    } finally {
+        foreach ($stream in $locks) {$stream.Dispose()}
+        $locks.Clear()
+        [IO.File]::WriteAllBytes($release.Inf,$clean)
+    }
     Write-Host 'Native same-revision inventory, role, profile, ABI, floor, unsigned publisher and altered INF checks passed'
+    return $release
 } finally {
     foreach ($stream in $locks) {$stream.Dispose()}
     $update.Dispose()
