@@ -86,6 +86,7 @@ struct RedirectIds {
 const _: () = assert!(size_of::<RedirectIds>() == 56 && std::mem::offset_of!(RedirectIds, generation) == 40);
 
 unsafe extern "C" {
+    fn rx_relay_path(address: *const u8, v6: bool, scope: u32, luid: *mut u64, source: *mut u8) -> bool;
     fn rx_driver_file() -> RawHandle;
     fn rx_redirect_process_current(process: RawHandle, game: u32) -> bool;
     fn rx_stage_redirect(engine: *mut c_void, process: RawHandle, file: RawHandle, path: *const u16,
@@ -174,6 +175,29 @@ impl Socket {
     }
 }
 
+#[derive(Default, PartialEq)]
+struct RelayPath {
+    luid: u64,
+    source: [u8; 16],
+}
+
+fn relay_path(addr: SocketAddr) -> Option<RelayPath> {
+    let mut address = [0;16];
+    let mut path = RelayPath::default();
+    let scope = match addr {
+        SocketAddr::V4(v) => { address[..4].copy_from_slice(&v.ip().octets()); 0 }
+        SocketAddr::V6(v) => { address = v.ip().octets(); v.scope_id() }
+    };
+    // SAFETY: disjoint 16-byte buffers and the aligned LUID remain valid
+    // for the synchronous lookup. No pointer is retained by the helper.
+    unsafe { rx_relay_path(address.as_ptr(), addr.is_ipv6(), scope,
+                           &mut path.luid, path.source.as_mut_ptr()) }.then_some(path)
+}
+
+fn relay_paths(relays: impl IntoIterator<Item = SocketAddr>) -> Option<Vec<(SocketAddr, RelayPath)>> {
+    relays.into_iter().map(|addr| Some((addr, relay_path(addr)?))).collect()
+}
+
 struct Binding<G, F> {
     gate: G,
     target: Target,
@@ -187,17 +211,24 @@ pub(super) struct Batch<G = crate::wfp::Gate> {
     sockets: Vec<Socket>,
     image: File,
     targets: Vec<Target>,
+    paths: Vec<(SocketAddr, RelayPath)>,
     ids: RedirectIds,
     marker: Vec<u16>,
 }
 
 impl<G> Batch<G> {
+    fn paths_current(&self, lookup: impl Fn(SocketAddr) -> Option<RelayPath>) -> bool {
+        !self.paths.is_empty() && self.paths.iter().all(|(addr, expected)| {
+            lookup(*addr).as_ref() == Some(expected)
+        })
+    }
+
     // Acquire gates lazily. The batch owns even the gate whose bind is pending.
     async fn prepare<F: Future<Output = Result<Socket>>>(
         image: File, marker: Vec<u16>, bindings: impl Iterator<Item = Result<Binding<G, F>>>,
     ) -> Result<Self> {
         let mut batch = Self {
-            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(),
+            gates: Vec::new(), sockets: Vec::new(), image, targets: Vec::new(), paths: Vec::new(),
             ids: RedirectIds::default(), marker,
         };
         for binding in bindings {
@@ -252,6 +283,7 @@ impl Batch {
         let image = tokio::task::spawn_blocking(move || driver(pin)).await??;
         let marker = dir.join("device.revoked").as_os_str().encode_wide().chain([0]).collect();
         let routes = std::iter::once(primary).chain(&primary.companions);
+        let paths = relay_paths(routes.clone().map(|r| r.remote)).ok_or("relay unavailable")?;
         let bindings = routes.enumerate().map(|(index, route)| {
             if index >= RedirectIds::default().filters.len() || route.driver != Some(pin) {
                 return Err("invalid redirect bundle".into());
@@ -266,6 +298,7 @@ impl Batch {
         let mut path: Vec<u16> = primary.identity.path.as_os_str().encode_wide().collect();
         path.push(0);
         let mut batch = batch.require_current(primary, || load(dir), process.as_handle())?;
+        batch.paths = paths;
         // SAFETY: handles and both NUL-terminated paths live through the synchronous
         // call. Count is bounded by the filter array and the IDs are exclusively borrowed.
         let engine = batch.gates[0].engine;
@@ -277,6 +310,7 @@ impl Batch {
         }, |mut ids, current| {
             // SAFETY: finish once on the staging thread. The original process
             // handle and marker remain borrowed until commit or rollback.
+            let current = current && batch.paths_current(relay_path);
             unsafe { rx_finish_redirect(engine, current, batch.marker.as_ptr(), primary.expires,
                                         process.as_raw_handle(), pid, &mut ids) }
                 .then(|| batch.ids = ids)
@@ -291,7 +325,7 @@ pub(super) async fn serve(dir: &Path, route: &Route, batch: &Batch, group: &Grou
     let target = &batch.targets[index];
     let filter = batch.ids.filters[index];
     // SAFETY: the worker owns the handles, target and NUL-terminated marker path.
-    let live = || batch.live(|required| unsafe {
+    let live = || batch.paths_current(relay_path) && batch.live(|required| unsafe {
         rx_redirect_live(batch.gates[0].engine,group.process.as_raw_handle(),
                          batch.image.as_raw_handle(),required,&batch.ids,batch.marker.as_ptr())
     });
@@ -426,7 +460,7 @@ mod tests {
     async fn registration_loss_or_worker_cancellation_releases_mixed_listeners() {
         for lost in [Some(4), Some(6), None] {
             let mut batch: Batch = Batch {
-                gates: vec![], sockets: vec![], targets: vec![], marker: vec![0],
+                gates: vec![], sockets: vec![], targets: vec![], marker: vec![0], paths: vec![],
                 image: File::open(std::env::current_exe().unwrap()).unwrap(),
                 ids: RedirectIds::default(),
             };

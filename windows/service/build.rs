@@ -1,4 +1,6 @@
 fn main() {
+    println!("cargo:rerun-if-changed=native/route.cpp");
+    println!("cargo:rustc-link-lib=iphlpapi");
     println!("cargo:rerun-if-changed=native/device.cpp");
     println!("cargo:rustc-link-lib=ncrypt");
     println!("cargo:rustc-link-lib=crypt32");
@@ -15,6 +17,7 @@ fn main() {
         .cpp(true)
         .flag_if_supported("/EHsc")
         .file("native/wfp.cpp")
+        .file("native/route.cpp")
         .file("native/control.cpp")
         .file("native/device.cpp")
         .compile("rxwfp");

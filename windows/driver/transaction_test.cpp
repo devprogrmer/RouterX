@@ -107,6 +107,42 @@ static void verifyLogon(const FWP_BYTE_BLOB& descriptor) {
     CloseHandle(token);
 }
 
+// Read the actual BFE predicates, independent of their returned order.
+// The same destination alone must never suffice for a redirect.
+static void verifyScope(const FWPM_FILTER0& filter,const FWP_BYTE_BLOB& image,
+                        const SOCKADDR_STORAGE& peer,int protocol) {
+    assert(filter.numFilterConditions==5);
+    auto condition=[&](const GUID& key,FWP_DATA_TYPE type) -> const FWP_CONDITION_VALUE0& {
+        const FWPM_FILTER_CONDITION0* found=nullptr;
+        for (UINT32 i=0;i<filter.numFilterConditions;++i) {
+            const auto& item=filter.filterCondition[i];
+            if (IsEqualGUID(item.fieldKey,key)) {
+                assert(!found && item.matchType==FWP_MATCH_EQUAL);
+                found=&item;
+            }
+        }
+        assert(found && found->conditionValue.type==type);
+        return found->conditionValue;
+    };
+    auto app=condition(FWPM_CONDITION_ALE_APP_ID,FWP_BYTE_BLOB_TYPE).byteBlob;
+    assert(app && app->size==image.size && !memcmp(app->data,image.data,image.size));
+    auto user=condition(FWPM_CONDITION_ALE_USER_ID,FWP_SECURITY_DESCRIPTOR_TYPE).sd;
+    assert(user && user->data);
+    verifyLogon(*user);
+    assert(condition(FWPM_CONDITION_IP_PROTOCOL,FWP_UINT8).uint8==protocol);
+    auto port=condition(FWPM_CONDITION_IP_REMOTE_PORT,FWP_UINT16).uint16;
+    if (peer.ss_family==AF_INET) {
+        const auto& ip=reinterpret_cast<const SOCKADDR_IN&>(peer);
+        assert(port==ntohs(ip.sin_port));
+        assert(condition(FWPM_CONDITION_IP_REMOTE_ADDRESS,FWP_UINT32).uint32==ntohl(ip.sin_addr.s_addr));
+    } else {
+        const auto& ip=reinterpret_cast<const SOCKADDR_IN6&>(peer);
+        assert(port==ntohs(ip.sin6_port));
+        auto addr=condition(FWPM_CONDITION_IP_REMOTE_ADDRESS,FWP_BYTE_ARRAY16_TYPE).byteArray16;
+        assert(addr && !memcmp(addr->byteArray16,&ip.sin6_addr,16));
+    }
+}
+
 // Queue a real request before invalidation. The next pipe must start empty
 // and reject a request for the previous revision even from the same client.
 static void verifyConsentRotation(const WCHAR* path) {
@@ -288,7 +324,7 @@ int main(int argc,char** argv){
             FWPM_FILTER0* scoped=nullptr;
             assert(!FwpmFilterGetById0(engine,filterId,&scoped));
             assert(scoped->rawContext==RxPack(pid,pid+1,49326));
-            assert(scoped->numFilterConditions==5);
+            verifyScope(*scoped,*image,peer,protocol);
             assert(scoped->action.type==FWP_ACTION_CALLOUT_TERMINATING);
             assert(IsEqualGUID(scoped->action.calloutKey,RxKeys[family==AF_INET6?1:0]));
             FwpmFreeMemory0(reinterpret_cast<void**>(&scoped));
@@ -335,6 +371,7 @@ int main(int argc,char** argv){
         }
     }
     verifyExit(path,engine,image,user);
+    puts("W02 BFE readback matched image, logon, protocol, port and origin for both families");
     LocalFree(user.data);
     FwpmFreeMemory0(reinterpret_cast<void**>(&image));
     return (int)FwpmEngineClose0(engine);

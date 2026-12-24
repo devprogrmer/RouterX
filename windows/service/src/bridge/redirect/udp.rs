@@ -139,6 +139,20 @@ struct Flow {
     records: Arc<[u8]>,
     active: Arc<AtomicBool>,
     sender: mpsc::Sender<Vec<u8>>,
+    cancel: Arc<tokio::sync::Notify>,
+}
+impl Flow {
+    fn enqueue(&self, proof: &[u8], payload: &[u8]) {
+        if self.records.as_ref() != proof {
+            // A validated new redirect now owns this port. Invalidate queued
+            // replies before waking the old worker, even during its handshake.
+            // Leave the slot occupied until join_next reaps that worker.
+            self.active.store(false, Ordering::Release);
+            self.cancel.notify_one();
+        } else if self.active.load(Ordering::Acquire) {
+            let _ = self.sender.try_send(payload.to_vec());
+        }
+    }
 }
 impl Drop for Flow {
     fn drop(&mut self) { self.active.store(false, Ordering::Release); }
@@ -192,9 +206,7 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
                 let proof = &packet.records[..usize::from(packet.used)];
                 let payload = &packet.payload[..usize::from(packet.length)];
                 if let Some(flow) = peers.get(&port) {
-                    if flow.records.as_ref() == proof {
-                        let _ = flow.sender.try_send(payload.to_vec());
-                    }
+                    flow.enqueue(proof, payload);
                     continue;
                 }
                 if flows.len() >= FLOW_LIMIT { continue; }
@@ -210,7 +222,8 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
                 });
                 let (sender,mut queue) = mpsc::channel::<Vec<u8>>(super::super::QUEUE);
                 sender.try_send(payload.to_vec())?;
-                peers.insert(port,Flow { records, active:active.clone(), sender });
+                let cancel = Arc::new(tokio::sync::Notify::new());
+                peers.insert(port,Flow { records, active:active.clone(), sender, cancel:cancel.clone() });
                 let keys = dir.join("client");
                 let name = route.tls_name.clone();
                 let send = send.clone();
@@ -235,7 +248,11 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
                         }
                         Ok::<(),Box<dyn std::error::Error + Send + Sync>>(())
                     };
-                    let _ = forward.await;
+                    tokio::select! {
+                        biased;
+                        _ = cancel.notified() => {}
+                        _ = forward => {}
+                    }
                     active.store(false, Ordering::Release);
                     port
                 });
@@ -248,13 +265,37 @@ pub(super) async fn serve(listener: &Listener, target: &Target, filter: u64, rou
 mod tests {
     use super::*;
     #[tokio::test]
+    async fn changed_proof_retires_live_flow_before_reusing_port() {
+        for addr in ["127.0.0.1:0","[::1]:0"] {
+            let socket = UdpSocket::bind(addr).await.unwrap();
+            let receiver = UdpSocket::bind(addr).await.unwrap();
+            let peer = receiver.local_addr().unwrap();
+            let (sender,mut queue) = mpsc::channel(1);
+            let flow = Flow { records: Arc::from([1u8;8]), active: Arc::new(AtomicBool::new(true)),
+                              sender, cancel: Arc::default() };
+            flow.enqueue(&[1;8], b"valid");
+            assert_eq!(queue.try_recv().unwrap(), b"valid");
+            let stale = Reply { peer, active: flow.active.clone(), bytes: b"old".to_vec() };
+            flow.enqueue(&[2;8], b"new proof");
+            flow.enqueue(&[1;8], b"retired");
+            assert!(queue.try_recv().is_err());
+            assert!(!flow.active.load(Ordering::Acquire));
+            tokio::time::timeout(Duration::from_secs(2),flow.cancel.notified()).await.unwrap();
+            drop(receiver);
+            let receiver = UdpSocket::bind(peer).await.unwrap();
+            socket.writable().await.unwrap();
+            stale.deliver(&socket).unwrap();
+            assert_eq!(receiver.try_recv(&mut [0;16]).unwrap_err().kind(),io::ErrorKind::WouldBlock);
+        }
+    }
+    #[tokio::test]
     async fn revoked_queued_reply_cannot_reach_a_reused_port() {
         for addr in ["127.0.0.1:0","[::1]:0"] {
             let socket = UdpSocket::bind(addr).await.unwrap();
             let receiver = UdpSocket::bind(addr).await.unwrap();
             let peer = receiver.local_addr().unwrap();
             let (sender,_queue) = mpsc::channel(1);
-            let flow = Flow { records: Arc::from([1u8;8]), active: Arc::new(AtomicBool::new(true)), sender };
+            let flow = Flow { records: Arc::from([1u8;8]), active: Arc::new(AtomicBool::new(true)), sender, cancel: Arc::default() };
             let stale = Reply { peer, active: flow.active.clone(), bytes: b"old".to_vec() };
             drop(flow);
             drop(receiver);
@@ -292,7 +333,7 @@ mod tests {
         let address = destination.local_addr().unwrap();
         let active = Arc::new(AtomicBool::new(true));
         let (sender, _queue) = mpsc::channel(1);
-        let flow = Flow { records: Arc::from([1u8; 8]), active: active.clone(), sender };
+        let flow = Flow { records: Arc::from([1u8; 8]), active: active.clone(), sender, cancel: Arc::default() };
         let relay = Relay {
             socket: UdpSocket::bind("127.0.0.1:0").await.unwrap(),
             address, destination: Target::new(std::process::id()+4, 4300, address),

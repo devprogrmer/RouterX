@@ -82,6 +82,7 @@ $result = & cargo test --locked --release --bin routerx-service $gateTest -- --i
 $code = $LASTEXITCODE
 $result | Write-Host
 if ($code -or !($result -match 'W01 companion gate rejection and dynamic cleanup passed') -or
+    !($result -match 'W02 relay path loss, interface and source changes released all four gates') -or
     !($result -match 'W01 oversized authority and image rejected with four-gate cleanup and recovery') -or
     !($result -match 'W01 post-commit exit before readiness cancelled siblings and released four gates and listeners') -or
     !($result -match 'W01 pre-stage process exit released four gates and listeners and live retry passed')) {

@@ -219,6 +219,47 @@ async fn companion_gate_failure_cleans_dynamic_filters() {
         check_inventory(0);
     }
 
+    // Use real Windows route lookups without changing the runner's adapters.
+    // Inject a lost route, changed LUID or changed source after all four binds.
+    let relays: [SocketAddr;2] = ["127.0.0.1:443".parse().unwrap(), "[::1]:443".parse().unwrap()];
+    for (index, change) in [(0,0), (1,1), (0,2)] {
+        let mut batch = setup(None, None).await.unwrap();
+        batch.paths = super::relay_paths(relays).unwrap();
+        assert!(batch.paths_current(super::relay_path));
+        check_inventory(4);
+        let barrier = tokio::sync::Barrier::new(4);
+        let running = tokio::sync::Barrier::new(4);
+        let published = Cell::new(0);
+        let listener = async || {
+            let changed = || {
+                batch.paths_current(|addr| {
+                    let mut path = super::relay_path(addr)?;
+                    if addr == relays[index] {
+                        match change {
+                            0 => return None,
+                            1 => path.luid ^= 1,
+                            _ => path.source[0] ^= 1,
+                        }
+                    }
+                    Some(path)
+                })
+            };
+            batch.await_ready(&barrier, live.0.as_handle(), || true, || {
+                if change == 0 { changed() } else { batch.paths_current(super::relay_path) }
+            }).await?;
+            published.set(published.get()+1);
+            running.wait().await;
+            if !changed() { return Err("redirect revoked".into()); }
+            std::future::pending::<routerx_core::tunnel::Result<()>>().await
+        };
+        let result = tokio::time::timeout(std::time::Duration::from_secs(5),
+            super::super::coordinate(listener(), |_| listener())).await.unwrap();
+        assert_eq!(result.unwrap_err().to_string(), if change == 0 { "route changed" } else { "redirect revoked" });
+        assert_eq!(published.get(), if change == 0 { 0 } else { 4 });
+        drop(batch);
+        check_inventory(0);
+    }
+    println!("W02 relay path loss, interface and source changes released all four gates");
     let retry = setup(None, None).await.unwrap().require_current(&approved, current, live.0.as_handle()).unwrap();
     assert_eq!(retry.sockets.len(), 4);
     check_inventory(4);
