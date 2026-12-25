@@ -164,7 +164,7 @@ function Wait-BookingMarker([string]$Marker) {
 function Assert-BusyServiceStop {
     $hold = "$dir\state\hold-scan"
     $held = "$dir\state\scan-held"
-    if (Test-Path -LiteralPath $hold,$held) {throw 'Stale scan barrier'}
+    if ((Test-Path -LiteralPath $hold) -or (Test-Path -LiteralPath $held)) {throw 'Stale scan barrier'}
     $controller = Get-Service -Name $name
     try {
         Set-Content -LiteralPath $hold -Value '1'
@@ -186,8 +186,8 @@ function Assert-BusyServiceStop {
             Remove-Item -LiteralPath $hold
         }
         $controller.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(5))
-        if (Test-Path -LiteralPath $held,$state,"$dir\state\target","$dir\state\route") {
-            throw 'Busy stop left discovery state behind'
+        foreach ($path in $held,$state,"$dir\state\target","$dir\state\route") {
+            if (Test-Path -LiteralPath $path) {throw 'Busy stop left discovery state behind'}
         }
         Write-Host 'SCM StopPending observed with worker held, then Stopped after cleanup'
     } finally {

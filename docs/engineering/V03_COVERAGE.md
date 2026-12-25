@@ -40,4 +40,6 @@ Following the [SCM handler contract](https://learn.microsoft.com/en-us/windows/w
 
 Additional skills for the fix and regression were routerx-disaster-recovery, routerx-support-diagnostics, rust-async, rust-concurrency, tauri-app-builder, tauri-build, tauri-ipc. CheckPlan passed for 85 of 456.
 
+Windows 51793374540 at 0731e05 failed the initial scan barrier check before sending Stop. A multi-path Test-Path produced an array, which PowerShell treated as true even for two absent files. Both preflight and cleanup now check each path separately. No service code or Desktop assertion changed in this correction.
+
 Hosted validation pending. V03 remains P. 79 engineering (62 active, 17 future), 8 external gates.

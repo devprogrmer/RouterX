@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+V03 Windows 51793374540 at 0731e05 stopped before SCM probe. PowerShell coerced multiple Test-Path results to true. Use individual path checks for setup and cleanup. Production service unchanged. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
 V03 SCM fix pending Windows and Desktop. See V03_COVERAGE.md for seven passes at b5fcb9d and Desktop 51789561832. StopPending now precedes worker wake. Hosted test holds the worker until SCM acknowledgement. CheckPlan passed 85/456. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
 
 V03 recovery at b5fcb9d. Seven hosted workflows passed including unchanged benchmark attempt 2. Desktop 51789561832 StopServiceFailed at installed-controls.ps1 line 93. CheckPlan 85/456 passed for SCM status ordering and held-worker regression. Keep existing controls and receipt pending. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
