@@ -22,6 +22,22 @@ int main(void) {
     assert(!RxPack(0x1000000,2700,4096));
     assert(!RxPack(1300,0x1000000,4096));
     assert(!RxPack(1300,2700,1023));
+    // Deterministic structured inputs. Keep each field independently observable.
+    RX32 seed = 22017u;
+    for (int i=0; i<4096; ++i) {
+        seed = seed * 1664525u + 1013904223u;
+        RX32 owner = 5u + (seed % 0x7ffffbu);
+        RX32 service = 0x800000u | ((seed >> 9) & 0x7fffffu);
+        RX16 port = (RX16)(1024u + seed % 64512u);
+        RX64 packed = RxPack(owner,service,port);
+        assert((packed >> 40) == owner);
+        assert(((packed >> 16) & 0xffffffu) == service);
+        assert((RX16)packed == port);
+        assert(RxEligible(packed,owner,17,0,0));
+        assert(!RxEligible(packed,service,17,0,0));
+        assert(!RxEligible(packed,owner,17,1,0));
+        assert(!RxPack(owner,owner,port));
+    }
     return 0;
 }
 

@@ -1,5 +1,9 @@
 # Verification ledger
 
+V03 pending hosted tests from 574dabf. Seven generated contract fixtures documented in V03_COVERAGE.md. Updated CheckPlan passed 73/456. Verify and receipt pending. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
+V03 audit at 574dabf. CheckPlan passed 69/456. Pending generated contract tests and hosted evidence. Offline Graphify lacks SQL 001 and 002, partial inventory.gradle and stage.h. Inspect directly and retry. Preserve existing documentation and lab edits. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
 V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.
 
 V02 pending hosted Transport from main 59d372c. Added coordinated mesh recovery in lab/managed.sh, lab/recovery.sh and lab/recovery.py. See V02_COVERAGE.md. CheckPlan passed 75/456. Graphify pending platform 001 and 002 SQL, partial Android inventory and Windows stage header. Inspect source directly and retry on refresh. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next inspect hosted recovery logs. V03 excluded.

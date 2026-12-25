@@ -92,6 +92,39 @@ impl DatagramFlow {
 mod tests {
     use super::*;
     #[test]
+    fn generated_frame_and_packet_round_trips() {
+        use crate::multipath::{Window, frame};
+
+        let mut seed = 22017_u64;
+        for len in 0..=MAX_PACKET {
+            let mut payload = vec![0; len];
+            for byte in &mut payload {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                *byte = (seed >> 56) as u8;
+            }
+            let mut window = Window::default();
+            let wire = frame(seed, &payload).unwrap();
+            assert_eq!(&wire[..8], &seed.to_be_bytes());
+            assert!(window.decode(wire.slice(..7)).is_none());
+            let data = window.decode(wire.clone()).unwrap();
+            assert_eq!(&data[..], payload.as_slice(), "length {len}");
+            assert!(window.decode(wire).is_none());
+
+            let port = (seed as u16).max(1);
+            let mut game = DatagramFlow::new([192, 0, 2, 1], "192.0.2.2:3000".parse().unwrap());
+            game.source = Some(port);
+            let mut client = DatagramFlow::new([192, 0, 2, 2], SocketAddrV4::new([192, 0, 2, 1].into(), port));
+            let packet = game.inbound(&data).unwrap();
+            assert_eq!(packet.len(), len + 28);
+            assert!(client.outbound(&packet[..packet.len() - 1]).is_none());
+            assert!(client.inbound(&data).is_none());
+            assert_eq!(client.outbound(&packet), Some(payload.as_slice()));
+            let reply = client.inbound(&data).unwrap();
+            assert_eq!(game.outbound(&reply), Some(payload.as_slice()));
+        }
+    }
+
+    #[test]
     fn exact_tuple_and_datagram_integrity() {
         let mut sender = DatagramFlow::new([192, 0, 2, 2], "10.90.0.1:3333".parse().unwrap());
         sender.source = Some(5000);

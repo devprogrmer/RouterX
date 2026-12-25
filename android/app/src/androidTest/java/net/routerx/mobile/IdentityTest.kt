@@ -9,6 +9,31 @@ import org.junit.Assert.assertNull
 class IdentityTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun nativeProfileRejectsIncompleteFixtures() {
+        // installed() can return before JNI when enrollment is unavailable.
+        val profile = Signed::class.java.getDeclaredMethod("profile", String::class.java)
+        profile.isAccessible = true
+        val dir = java.io.File(ui.activity.cacheDir, "profile-" + java.util.UUID.randomUUID())
+        check(dir.mkdir())
+        val raw = java.io.File(dir, "mobile.signed")
+        val proof = java.io.File(dir, "game.grant")
+        try {
+            proof.writeBytes(byteArrayOf(1))
+            val random = kotlin.random.Random(22017)
+            val sizes = listOf(0, 1, 64, 65, 2047, 2048, 2049) + List(32) { random.nextInt(2050) }
+            for (size in sizes) {
+                raw.writeBytes(random.nextBytes(size))
+                assertNull("size $size", profile.invoke(Signed, dir.absolutePath))
+                check(raw.delete())
+            }
+            assertNull(profile.invoke(Signed, dir.absolutePath))
+        } finally {
+            raw.delete()
+            proof.delete()
+            check(dir.delete())
+        }
+    }
+
     @Test fun connectionPreferencesSurviveRecreation() {
         val ctx=ui.activity
         try {

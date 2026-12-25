@@ -64,6 +64,24 @@ fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
 }
 
 #[test]
+fn generated_routes_preserve_pairing() {
+    for seed in 1..=256_u16 {
+        let port = seed.wrapping_mul(40503);
+        let games = format!("[2001:db8::1]:{port},[2001:db8::2]:{port}");
+        let relays = format!("192.0.2.1:{port},192.0.2.2:{port}");
+        let parse = |r: &str| routes(&["routerx/android/2", "app", "hash", &games, r, "name", "1"]);
+        let pairs = parse(&relays).unwrap();
+        assert_eq!(pairs.len(), 2);
+        for ((game, relay), (g, r)) in pairs.iter().zip(games.split(',').zip(relays.split(','))) {
+            assert_eq!(game.to_string(), g);
+            assert_eq!(relay.to_string(), r);
+        }
+        let invalid = format!("192.0.2.1:{port},192.0.2.2:0");
+        assert!(parse(&invalid).is_err());
+    }
+}
+
+#[test]
 fn signed_route_count_and_scope() {
     let v2 = "routerx/android/2";
     let games = "192.0.2.1:2000,192.0.2.2:2000";
