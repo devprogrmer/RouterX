@@ -2,9 +2,9 @@ name: Gaming frame benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/v05_echo.rs','tools/v05_relay.py','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
   pull_request:
-    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
+    paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/v05_echo.rs','tools/v05_relay.py','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
 permissions:
   contents: read
 jobs:
@@ -53,4 +53,54 @@ jobs:
           name: frame-cost
           path: frame-cost.json
           retention-days: 2
+          if-no-files-found: error
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PIN: 423c86dbc134f0d88c9df69af6d872063f6ec105
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Build both revisions with the same driver
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$PIN" HEAD
+          git diff --exit-code "$PIN" HEAD -- rust-toolchain.toml examples/packet_bench.rs
+          rustc --version
+          (cd control && go build -mod=readonly -o "$RUNNER_TEMP/labgrant" ./cmd/labgrant)
+          for rev in "$PIN" "$GITHUB_SHA"; do
+            dir="$RUNNER_TEMP/$rev"
+            mkdir "$dir"
+            git archive "$rev" Cargo.toml Cargo.lock rust-toolchain.toml src examples/packet_bench.rs | tar -xf - -C "$dir"
+            cp tools/v05_echo.rs "$dir/examples/"
+            (cd "$dir" && cargo build --locked --release --example packet_bench --example v05_echo --bin routerx-relay)
+          done
+      - name: Compare V05 decoder costs
+        run: |
+          REFERENCE="$PIN" python3 tools/compare_frames.py \
+            "$RUNNER_TEMP/$PIN/target/release/examples/packet_bench" \
+            "$RUNNER_TEMP/$GITHUB_SHA/target/release/examples/packet_bench"
+      - name: Compare one-core authenticated QUIC sessions
+        if: success() || failure()
+        run: |
+          set -euo pipefail
+          sudo ip addr add 192.0.2.1/32 dev lo
+          trap 'sudo ip addr del 192.0.2.1/32 dev lo' EXIT
+          LAB_GRANT="$RUNNER_TEMP/labgrant" python3 tools/v05_relay.py \
+            "$RUNNER_TEMP/$PIN/target/release" "$RUNNER_TEMP/$GITHUB_SHA/target/release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() || failure()
+        with:
+          name: v05-paired-cost
+          path: |
+            frame-cost.json
+            v05-relay.json
+          retention-days: 7
           if-no-files-found: error
