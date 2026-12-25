@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
+
 X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.
 
 X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.

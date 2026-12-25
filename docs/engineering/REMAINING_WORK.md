@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
+
 X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.
 
 X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.
@@ -86,13 +88,13 @@ References below identify related ledger entries and runners for existing work. 
 | [Admin and commercial web](#h) | 14 · M6W | 4 | 1 | 0 | 5 |
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
-| [Security and supply chain](#x) | 16 · M6S | 2 | 0 | 0 | 2 |
+| [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **46** | **5** | **8** | **59** |
+| **Total** | | **45** | **5** | **8** | **58** |
 
-**Engineering requires 51 packages. Production requires those 51 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 50 packages. Production requires those 50 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -327,7 +329,7 @@ Directive §§6, 22–23 · 16 · M6S · M6S-01, SEC-2 · Q K
 | X02 | V | Audit Rust unsafe code, native IPC, driver and JNI boundaries, credentials and privilege transitions. Test malformed, expired, replayed and unauthorized inputs and restrictive defaults. |
 | X03 | V | Complete resource ceilings, rate limits and security regression coverage under connection floods, slow consumers and repeated invalid sessions. Record leak and cleanup evidence. |
 | X04 | P | Finish license obligations, redistributable notices, complete binary and source SBOMs, provenance and independent verification for every distributable, including fonts and drivers. |
-| X05 | P | Complete secrets rotation, issuer compromise, signed configuration rollback protection and release key separation. Rehearse emergency revocation and recovery. |
+| X05 | V | Complete secrets rotation, issuer compromise, signed configuration rollback protection and release key separation. Rehearse emergency revocation and recovery. |
 
 <a id="v"></a>
 
@@ -425,7 +427,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-82 engineering tasks and 8 external gates. 65 active, 17 future.
+81 engineering tasks and 8 external gates. 64 active, 17 future.
 
 ## Acceptance evidence
 
@@ -684,3 +686,4 @@ X01 | 2026-12-24 | success | d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c | assuranc
 X02 | 2026-12-24 | success | d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c | assurance | 51668787544 | .github/workflows/assurance.yml | Job 159715714102 passed history and both dependency gates. Windows 51668948751, driver 51668953598, Android 51668787476 and Desktop 51668787578 passed native boundary, expiry, authorization and replay checks. See X02_COVERAGE.md.
 X03 | 2026-12-25 | partial | 50b0fad56917424c7d9a1a51cc463d66ab1e169d | assurance | 51690094396 | .github/workflows/assurance.yml | Transport 51690094354 passed resource checks. Windows 51690094445 failed the retained TLS origin read after aborting the listener during Auto recovery.
 X03 | 2026-12-25 | success | 5d0d97cf76354b45e74523dd5613449fc2daad30 | assurance | 51695461223 | .github/workflows/assurance.yml | Audit 159803923656 passed. Transport 51695461246 verified admission, stalled writes, refusal, invalid identities, descriptor recovery and memory ceilings. Windows 51695461280 verified Auto retained streams, QUIC recovery and paired revocation. See X03_COVERAGE.md.
+X05 | 2026-12-25 | success | 9fa856defe05361be963508395a0b7fb0ef386f5 | assurance | 51757411137 | .github/workflows/assurance.yml | Audit 160004350688 passed. Transport 51757411213 job 160004351417 verified private credential access, release key separation, signed revision continuity, planned rotation, live withdrawal and recovery with 32/32 game replies. Android 51757411105 passed. See X05_COVERAGE.md for failure history and documentation-only gap.

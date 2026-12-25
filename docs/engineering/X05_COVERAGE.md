@@ -25,7 +25,12 @@ The first check treated every group-read mask as a public grant. [systemd's cred
 
 [Register 51757411308](https://github.com/devprogrmer/RouterX/actions/runs/51757411308) passed the schema inventory comparison and rejected the contract link containing a heading fragment. The contract check treats each target as a literal file path. Linked to the platform file and named the section in prose. No gate changed.
 
-Pending hosted completion.
+### Tested revision 9fa856defe05361be963508395a0b7fb0ef386f5
+
+- [Source assurance 51757411137](https://github.com/devprogrmer/RouterX/actions/runs/51757411137/job/160004350688) passed history, component and license inventory, Windows target and full advisory gates. This is the register suite for X05. Runtime evidence comes from Transport.
+- [Transport 51757411213](https://github.com/devprogrmer/RouterX/actions/runs/51757411213/job/160004351417) passed Go vet and race tests with PostgreSQL, the portal and node revocation fixtures, and the Linux packaging step. At 08:55:21 UTC the installer rejected release pin reuse, seed reuse and unsafe permissions. At 08:56:09 UTC the live relay had withdrawn, the retired key was refused and signed revision 41 was retained. The replacement path returned 32 of 32 packets with one mapping. The wrong certificate delivered zero. The same run passed isolated database restore.
+- [Register 51757915450](https://github.com/devprogrmer/RouterX/actions/runs/51757915450) passed on d9a9ed7. The only changes after the tested revision were the file link in docs/IMPLEMENTATION.md and this coverage record. The test paths, workflows, runtime and migration were unchanged.
+- [Android 51757411105](https://github.com/devprogrmer/RouterX/actions/runs/51757411105/job/160004350439) passed on the same tested revision. Physical devices remain outside this rehearsal.
 
 ## Recovery limits
 
@@ -35,7 +40,7 @@ An online denial stops a managed worker. Network silence can preserve it until e
 
 ## Skill review
 
-CheckPlan passed for 80 of 456 discovered files, including two identical Graphify installations. The separate provider and plugin review covered artifact templates, app control, media, sites and collaboration. No matching additional implementation workflow. Restricted instructions used single-agent source review and disposable hosted checks. No external analysis, installed dependencies, local product tests, live incident response or release. Graphify code-only extraction and clustering resolved ChangeIssuer, privateSeed and credentialAllowed. The missing SQL parser leaves platform 001 and 002 pending. Android inventory line 12 and driver stage header line 24 report partial parsing. Reviewed these sources directly. Retry offline extraction when parser support is available.
+CheckPlan and Verify passed. The [sanitized receipt](skill-evidence/X05-9fa856defe05361be963508395a0b7fb0ef386f5-assurance-51757411137-57cd77fdbf7a0447f44fcffa.json) covers 80 of 456 discovered files, including two identical Graphify installations. The separate provider and plugin review covered artifact templates, app control, media, sites and collaboration. No matching additional implementation workflow. Restricted instructions used single-agent source review and disposable hosted checks. No external analysis, installed dependencies, local product tests, live incident response or release. Graphify code-only extraction and clustering resolved ChangeIssuer, privateSeed and credentialAllowed. The missing SQL parser leaves platform 001 and 002 pending. Android inventory line 12 and driver stage header line 24 report partial parsing. Reviewed these sources directly. Retry offline extraction when parser support is available.
 
 **Review and delivery**
 
