@@ -22,27 +22,41 @@ def exchange(root, endpoint, origin, protocols, identity, allowed):
     if protocols:
         ctx.set_alpn_protocols(protocols)
     with socket.create_connection(endpoint, timeout=3) as raw:
-        try:
-            with ctx.wrap_socket(raw, server_hostname="relay.routerx.test") as peer:
-                if allowed and (peer.version(), peer.selected_alpn_protocol()) != ("TLSv1.3", V1):
-                    raise AssertionError("incorrect negotiation")
-                peer.sendall(b"play")
-                if allowed:
-                    with origin.accept()[0] as game:
-                        game.settimeout(3)
-                        if game.recv(4, socket.MSG_WAITALL) != b"play":
-                            raise AssertionError("payload mismatch")
-                        game.sendall(b"!")
-                if peer.recv(1) != (b"!" if allowed else b""):
-                    raise AssertionError("unexpected peer response")
-        except (ssl.SSLEOFError, ConnectionResetError, BrokenPipeError):
-            if allowed:
-                raise
-        except ssl.SSLError as error:
-            if allowed or protocols not in ([V2], []) or "NO_APPLICATION_PROTOCOL" not in error.reason:
-                raise
+        if protocols == [V2]:
+            # Python may expose no reason string for a rejected ALPN. Let OpenSSL
+            # produce the ClientHello and inspect the server's fatal alert directly.
+            outgoing = ssl.MemoryBIO()
+            tls = ctx.wrap_bio(ssl.MemoryBIO(), outgoing, server_hostname="relay.routerx.test")
+            try:
+                tls.do_handshake()
+            except ssl.SSLWantReadError:
+                raw.sendall(outgoing.read())
+            alert = raw.recv(7, socket.MSG_WAITALL)
+            if alert != bytes.fromhex("15 0303 0002 02 78"):
+                raise AssertionError(f"expected fatal no_application_protocol, received {alert.hex()}")
+        else:
+            send_game(ctx, raw, origin, allowed)
     if not allowed and select.select([origin], [], [], 0.25)[0]:
         raise AssertionError("denied session reached origin")
+
+
+def send_game(ctx, raw, origin, allowed):
+    try:
+        with ctx.wrap_socket(raw, server_hostname="relay.routerx.test") as peer:
+            if allowed and (peer.version(), peer.selected_alpn_protocol()) != ("TLSv1.3", V1):
+                raise AssertionError("incorrect negotiation")
+            peer.sendall(b"play")
+            if allowed:
+                with origin.accept()[0] as game:
+                    game.settimeout(3)
+                    if game.recv(4, socket.MSG_WAITALL) != b"play":
+                        raise AssertionError("payload mismatch")
+                    game.sendall(b"!")
+            if peer.recv(1) != (b"!" if allowed else b""):
+                raise AssertionError("unexpected peer response")
+    except (ssl.SSLEOFError, ConnectionResetError, BrokenPipeError):
+        if allowed:
+            raise
 
 
 def exercise(root, family, host):

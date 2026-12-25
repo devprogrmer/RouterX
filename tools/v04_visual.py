@@ -37,7 +37,17 @@ def captures(surface, run, approved=None):
             and meta["head_repository"]["full_name"] == os.environ["GITHUB_REPOSITORY"]
             and meta["conclusion"] == "success", "ineligible capture run")
     if not approved:
-        require(meta["head_sha"] == os.environ["CANDIDATE"], "wrong candidate")
+        revision = os.environ["CANDIDATE"]
+        actual = meta["head_sha"]
+        if actual != revision:
+            # A lab-only fix can require a newer Transport run. Reuse earlier
+            # clients only when every product, build and capture input agrees.
+            require(surface in ("desktop", "android"), "wrong Transport revision")
+            subprocess.run(["git", "merge-base", "--is-ancestor", actual, revision], check=True)
+            subprocess.run(["git", "diff", "--exit-code", "--quiet", actual, revision, "--",
+                            ".", ":(exclude)docs/engineering/**", ":(exclude)lab/v04_peer.py",
+                            ":(exclude)tools/v04_visual.py", ":(exclude).github/workflows/visual.yml"],
+                           check=True)
     artifacts = json.loads(api(f"runs/{run}/artifacts?per_page=100"))
     items = [a for a in artifacts["artifacts"] if a["name"] == surface + "-ui"]
     require(len(items) == 1, "missing or ambiguous screenshots")

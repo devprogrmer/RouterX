@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       revision:
-        description: Full candidate SHA shared by the three successful main runs
+        description: Full Transport SHA (earlier clients must have identical inputs)
         required: true
       desktop:
         description: Desktop run ID
@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Install distribution PNG decoder
         run: |
           sudo apt-get update -qq
