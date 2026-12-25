@@ -1,6 +1,7 @@
 name: Transport
 on:
   push:
+    branches: [main]
     paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'transports/dtls/**', '.github/workflows/udp-dependencies.yml', 'tests/**', 'examples/paid_flow.rs', 'lab/**', 'deploy/**', 'ops/stage_native.py', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/public/mark.svg', 'desktop/tsconfig.json', 'api/**', '.github/workflows/transport.yml']
   pull_request:
     paths: ['Cargo.*', 'rust-toolchain.toml', 'src/**', 'transports/dtls/**', '.github/workflows/udp-dependencies.yml', 'tests/**', 'examples/paid_flow.rs', 'lab/**', 'deploy/**', 'ops/stage_native.py', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/public/mark.svg', 'desktop/tsconfig.json', 'api/**', '.github/workflows/transport.yml']
@@ -8,8 +9,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: transport-${{ github.ref }}
-  cancel-in-progress: true
+  group: transport-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   fabric-comparison:
     runs-on: ubuntu-24.04
@@ -37,7 +38,7 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     # A clean release rebuild after qualification exceeded 12 minutes.
-    timeout-minutes: 22
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,7 +53,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: linux-rust-1.91-${{ hashFiles('Cargo.toml','Cargo.lock') }}
+          key: v06-transport-${{ runner.os }}-${{ runner.arch }}-linux-rust-1.91-${{ hashFiles('rust-toolchain.toml','Cargo.lock','Cargo.toml') }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
           go-version: '1.27.5'
@@ -132,7 +133,7 @@ jobs:
       - name: Provision controller automation
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ansible-core wireguard-tools nftables
+          sudo apt-get install -y --no-install-recommends ansible-core wireguard-tools nftables conntrack ethtool
       - name: Browser against native TLS platform
         run: bash lab/portal.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -144,7 +145,6 @@ jobs:
           if-no-files-found: ignore
       - name: Provision kernel networking tools
         run: |
-          sudo apt-get install -y --no-install-recommends conntrack ethtool
           mkdir -p "$RUNNER_TEMP/prom"
           (cd "$RUNNER_TEMP/prom" && apt-get download prometheus && dpkg-deb -x prometheus_*.deb .)
           "$RUNNER_TEMP/prom/usr/bin/promtool" check rules deploy/alerts.yml deploy/link-alerts.yml

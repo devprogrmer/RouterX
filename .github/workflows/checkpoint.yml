@@ -1,12 +1,16 @@
 name: Checkpoint resilience
 on:
   push:
+    branches: [main]
     paths: ['tools/checkpoint.ps1', '.github/workflows/checkpoint.yml']
   pull_request:
     paths: ['tools/checkpoint.ps1', '.github/workflows/checkpoint.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: checkpoint-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   checkpoint:
     runs-on: windows-2025

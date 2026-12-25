@@ -1,10 +1,16 @@
 name: Fabric bindings
 on:
   push:
+    branches: [main]
     paths: ['api/routerx/v1/fabric.proto', '.github/workflows/fabric-bindings.yml']
   workflow_dispatch:
+  pull_request:
+    paths: ['api/routerx/v1/fabric.proto', '.github/workflows/fabric-bindings.yml']
 permissions:
   contents: read
+concurrency:
+  group: fabric-bindings-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   generate:
     runs-on: ubuntu-24.04

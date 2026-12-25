@@ -2,11 +2,15 @@ name: Fleet monitoring
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['monitoring/**', 'deploy/alerts.yml', 'deploy/link-alerts.yml', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
   pull_request:
     paths: ['monitoring/**', 'deploy/alerts.yml', 'deploy/link-alerts.yml', 'lab/pki.sh', 'control/internal/platform/monitor.go', '.github/workflows/monitoring.yml']
 permissions:
   contents: read
+concurrency:
+  group: monitoring-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   verify:
     runs-on: ubuntu-24.04

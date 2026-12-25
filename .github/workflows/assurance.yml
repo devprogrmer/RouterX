@@ -2,7 +2,12 @@ name: Source assurance
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
+      - '**/Cargo.toml'
+      - '**/package.json'
+      - '**/rust-toolchain.toml'
+      - '.github/workflows/**'
       - '**/Cargo.lock'
       - '**/package-lock.json'
       - 'control/go.*'
@@ -14,13 +19,12 @@ on:
       - 'lab/**'
       - 'desktop/src-tauri/**'
       - 'desktop/rust-toolchain.toml'
-      - '.github/workflows/assurance.yml'
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: assurance-${{ github.ref }}
-  cancel-in-progress: true
+  group: assurance-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   audit:
     runs-on: ubuntu-24.04

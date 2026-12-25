@@ -1,15 +1,16 @@
 name: Desktop
 on:
   push:
-    paths: ['desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    branches: [main]
+    paths: ['windows/driver/**', 'desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['windows/driver/**', 'desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  group: desktop-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   package:
     runs-on: windows-2025
@@ -32,7 +33,7 @@ jobs:
           path: |
             ~/.cargo/registry
             desktop/src-tauri/target
-          key: desktop-1-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-desktop-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','desktop/src-tauri/Cargo.lock') }}
       - run: npm run build
       - run: npx playwright test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -43,7 +44,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: windows/service/target
-          key: nsis-service-1-${{ hashFiles('windows/service/Cargo.lock') }}
+          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-nsis-service-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','windows/service/Cargo.lock') }}
       - name: Build native service for machine-wide bundle
         # Use the service's repository toolchain independently of the UI.
         working-directory: windows/service

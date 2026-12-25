@@ -1,19 +1,20 @@
 name: Android
 on:
   push:
-    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
+    branches: [main]
+    paths: ['rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   pull_request:
-    paths: ['android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
+    paths: ['rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: mobile-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -31,6 +32,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
         with:
           gradle-version: '8.11.1'
+          cache-read-only: ${{ github.event_name != 'push' }}
       - name: Require the reviewed Android toolchain
         run: |
           set -euo pipefail
@@ -51,7 +53,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/bin/cargo-ndk
             android/native/target
-          key: ndk27.3-api29-cargo-ndk4.1.2-rust1.91.1-${{ hashFiles('android/native/Cargo.lock') }}
+          key: v06-android-${{ runner.os }}-${{ runner.arch }}-ndk27.3-api29-cargo-ndk4.1.2-rust1.91.1-${{ hashFiles('rust-toolchain.toml','Cargo.lock','android/native/Cargo.lock') }}
       - name: Native QUIC adapter
         working-directory: android/native
         run: |

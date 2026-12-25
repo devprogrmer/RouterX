@@ -1,5 +1,19 @@
 name: V04 pixel comparison
 on:
+  workflow_call:
+    inputs:
+      revision:
+        required: true
+        type: string
+      desktop:
+        required: true
+        type: string
+      android:
+        required: true
+        type: string
+      portal:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       revision:

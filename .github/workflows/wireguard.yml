@@ -1,12 +1,16 @@
 name: WireGuard peer interoperability
 on:
   push:
+    branches: [main]
     paths: ['control/internal/fabric/**', 'control/internal/actuator/**', 'control/cmd/routerx-link/**', 'control/cmd/routerx-control/**', 'control/go.*', 'lab/wire_set.sh', 'lab/wireguard6.sh', 'control/cmd/labwire/**', 'lab/pki.sh', '.github/workflows/wireguard.yml']
   pull_request:
     paths: ['control/internal/fabric/**', 'control/internal/actuator/**', 'control/cmd/routerx-link/**', 'control/cmd/routerx-control/**', 'control/go.*', 'lab/wire_set.sh', 'lab/wireguard6.sh', 'control/cmd/labwire/**', 'lab/pki.sh', '.github/workflows/wireguard.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: wireguard-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   peers:
     runs-on: ubuntu-24.04

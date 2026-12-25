@@ -2,11 +2,15 @@ name: Gaming frame benchmark
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/v05_echo.rs','tools/v05_relay.py','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
   pull_request:
     paths: ['src/**','Cargo.*','rust-toolchain.toml','tools/v05_echo.rs','tools/v05_relay.py','tools/compare_frames.py','tools/test_compare_frames.py','examples/packet_bench.rs','.github/workflows/benchmark.yml']
 permissions:
   contents: read
+concurrency:
+  group: benchmark-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
@@ -23,7 +27,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: linux-rust-1.91-${{ hashFiles('Cargo.toml','Cargo.lock') }}
+          key: v06-benchmark-${{ runner.os }}-${{ runner.arch }}-linux-rust-1.91-${{ hashFiles('rust-toolchain.toml','Cargo.lock','Cargo.toml') }}
       - name: Locked optimized harness
         run: |
           cargo clippy --locked --example packet_bench -- -D warnings

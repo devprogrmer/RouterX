@@ -1,12 +1,16 @@
 name: Windows WFP driver
 on:
   push:
+    branches: [main]
     paths: ['windows/driver/**', 'windows/service/native/**', '.github/workflows/driver.yml']
   pull_request:
     paths: ['windows/driver/**', 'windows/service/native/**', '.github/workflows/driver.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: driver-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   compile:
     runs-on: windows-2025

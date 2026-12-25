@@ -32,6 +32,7 @@ def suites_for(key):
         return scope.ITEMS[key][2].replace(",", " ")
     # Infrastructure performance and platform compatibility have distinct acceptance jobs.
     return {
+        "V06": "qualification",
         "T03": "transport wireguard",
         "A03": "work-register transport",
         "A04": "work-register transport desktop windows driver android assurance",
@@ -95,6 +96,11 @@ def hosted(run, sha, suite, outcome):
           data["conclusion"] == outcome, f"unmatched run {run}")
     jobs = api(f"runs/{run}/attempts/{data['run_attempt']}/jobs?per_page=100")
     check(0 < len(jobs["jobs"]) == jobs["total_count"], "missing jobs")
+    if suite == "qualification" and outcome == "success":
+        check(Counter(j["name"] for j in jobs["jobs"]) == Counter([
+            "matrix (linux)", "matrix (windows)", "matrix (android)",
+            "pixels / compare", "required",
+        ]), "candidate matrix incomplete")
     for job in jobs["jobs"]:
         check(job["labels"] in (["ubuntu-24.04"], ["windows-2025"]) and
               job["runner_group_name"] == "GitHub Actions", f"unexpected runner {run}")

@@ -7,16 +7,19 @@ on:
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: work-register-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   trace:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Check rejection and recovery cases
+      - name: Fast qualification policy
         run: python3 -m unittest discover -s tools -p 'test_work_*.py' -v
       - name: Verify skill receipt enforcement
         run: python3 -m unittest discover -s tools -p 'test_skill_receipt_gate.py' -v
