@@ -1,5 +1,6 @@
 """Independently negotiate with the actual relay on the hosted lab interfaces."""
 import os
+import re
 import select
 import socket
 import ssl
@@ -21,20 +22,26 @@ def exchange(root, endpoint, origin, protocols, identity, allowed):
     ctx.load_cert_chain(root / identity / "leaf.pem", root / identity / "key.pem")
     if protocols:
         ctx.set_alpn_protocols(protocols)
-    with socket.create_connection(endpoint, timeout=3) as raw:
-        if protocols == [V2]:
-            # Python may expose no reason string for a rejected ALPN. Let OpenSSL
-            # produce the ClientHello and inspect the server's fatal alert directly.
-            outgoing = ssl.MemoryBIO()
-            tls = ctx.wrap_bio(ssl.MemoryBIO(), outgoing, server_hostname="relay.routerx.test")
-            try:
-                tls.do_handshake()
-            except ssl.SSLWantReadError:
-                raw.sendall(outgoing.read())
-            alert = raw.recv(7, socket.MSG_WAITALL)
-            if alert != bytes.fromhex("15 0303 0002 02 78"):
-                raise AssertionError(f"expected fatal no_application_protocol, received {alert.hex()}")
-        else:
+    if protocols == [V2]:
+        # TLS 1.3 alerts may follow ServerHello and be encrypted. Use the
+        # independent library's decoded message trace, not the first record
+        # or Python's optional, version-dependent SSLError.reason string.
+        result = subprocess.run([
+            "openssl", "s_client", "-connect", address(*endpoint),
+            "-tls1_3", "-servername", "relay.routerx.test", "-verify_hostname",
+            "relay.routerx.test", "-verify_return_error", "-CAfile", root / "server.crt",
+            "-cert", root / identity / "leaf.pem", "-key", root / identity / "key.pem",
+            "-alpn", V2, "-msg", "-brief",
+        ], input=b"", capture_output=True, timeout=5)
+        alert = re.search(rb"<<< [^\n]*Alert[^\n]*\n\s*([0-9a-fA-F]{2} [0-9a-fA-F]{2})\s", result.stdout + result.stderr)
+        code = alert.group(1) if alert else None
+        if code is None and re.search(rb"SSL alert number 120\b", result.stderr):
+            code = b"02 78"
+        print('V04 inbound alert', code, 'exit', result.returncode)
+        if result.returncode == 0 or code != b'02 78':
+            raise AssertionError("expected inbound fatal no_application_protocol (120)")
+    else:
+        with socket.create_connection(endpoint, timeout=3) as raw:
             send_game(ctx, raw, origin, allowed)
     if not allowed and select.select([origin], [], [], 0.25)[0]:
         raise AssertionError("denied session reached origin")
@@ -79,6 +86,7 @@ def exercise(root, family, host):
                     ([], "client", False), ([V1], "unrelated", False),
                     ([V2, V1], "client", True),
                 ]:
+                    print(f"V04 {family.name} offer={protocols} identity={identity} allowed={allowed}")
                     exchange(root, (host, port), origin, protocols, identity, allowed)
                 print(f"V04 {family.name}: v1 and mixed peer round trips, future-only, absent and unrelated denied")
             finally:

@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+V04 Transport 51800420359 at 4a624ec passed profile matrix but the future-only test assumed the first record would be a fatal alert. Observed handshake 16030300580200. Use OpenSSL decoded inbound fatal alert after handshake processing. Desktop 51799015881 passed. CheckPlan 58/456. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
+
 V04 Transport 51798973646 failed at 404804e after Rust tests. Python SSL reason was None. Inspect fatal ALPN alert bytes and keep origin denial and successful reconnect checks. Reuse only source-identical client captures with hosted ancestry and diff checks. CheckPlan 58/456. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
 
 V04 main 404804e. Assurance 51798973617 passed. Transport 51798973646, Desktop 51799015881 and Android 51799019990 pending. Dispatch visual.yml after all pass. CheckPlan 58/456. Temporary references only. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
