@@ -1,0 +1,116 @@
+"""Report every changed pixel. A successful measurement still requires review."""
+import hashlib
+import io
+import json
+import os
+import re
+import subprocess
+import zipfile
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+# Owner-approved temporary engineering references. Replace only after review.
+REFERENCES = {
+    "desktop": ("desktop", 51794554171, 17852032291),
+    "android": ("android", 51789562061, 17851292870),
+    "portal": ("transport", 51789562013, 17848974616),
+}
+OUT = Path("v04-review")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def api(path):
+    route = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/{path}"
+    return subprocess.check_output(["gh", "api", route], timeout=60)
+
+
+def captures(surface, run, approved=None):
+    suite = REFERENCES[surface][0]
+    meta = json.loads(api(f"runs/{run}"))
+    require(meta["path"] == f".github/workflows/{suite}.yml"
+            and meta["head_branch"] == "main" and meta["event"] in ("push", "workflow_dispatch")
+            and meta["head_repository"]["full_name"] == os.environ["GITHUB_REPOSITORY"]
+            and meta["conclusion"] == "success", "ineligible capture run")
+    if not approved:
+        require(meta["head_sha"] == os.environ["CANDIDATE"], "wrong candidate")
+    artifacts = json.loads(api(f"runs/{run}/artifacts?per_page=100"))
+    items = [a for a in artifacts["artifacts"] if a["name"] == surface + "-ui"]
+    require(len(items) == 1, "missing or ambiguous screenshots")
+    item = items[0]
+    require(not item["expired"] and 0 < item["size_in_bytes"] <= 32 * 1024**2
+            and (approved is None or item["id"] == approved), "wrong or expired artifact")
+    data = api(f"artifacts/{item['id']}/zip")
+    require("sha256:" + hashlib.sha256(data).hexdigest() == item["digest"], "archive digest")
+    files = {}
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        require(sum(x.file_size for x in archive.infolist()) <= 96 * 1024**2, "oversize captures")
+        for entry in archive.infolist():
+            if entry.is_dir():
+                continue
+            name = entry.filename
+            require(re.fullmatch(r"(?:[\w-]+/)*[\w-]+\.png", name) and name not in files,
+                    "invalid screenshot name")
+            files[name] = archive.read(entry)
+    require(0 < len(files) <= 80, "invalid screen count")
+    return files, dict(run=run, sha=meta["head_sha"], artifact=item["id"], digest=item["digest"])
+
+
+def decode(data):
+    with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
+        require(image.width * image.height <= 20_000_000 and image.n_frames == 1, "image bounds")
+        return image.convert("RGBA")
+
+
+def changes(before, after):
+    require(before.size == after.size, "screen dimensions changed")
+    bands = ImageChops.difference(before, after).split()
+    peak = ImageChops.lighter(ImageChops.lighter(*bands[:2]), ImageChops.lighter(*bands[2:]))
+    return peak.point([0] + [255] * 255)
+
+
+def compare(surface, candidate):
+    _, run, artifact = REFERENCES[surface]
+    require(candidate != run, "self comparison")
+    old, source = captures(surface, run, artifact)
+    new, target = captures(surface, candidate)
+    require(old.keys() == new.keys(), "screen inventory changed")
+    rows = {}
+    for name in sorted(old):
+        a, b = decode(old[name]), decode(new[name])
+        mask = changes(a, b)
+        count = mask.histogram()[255]
+        rows[name] = dict(size=a.size, changed=count, bounds=mask.getbbox(),
+                          before=hashlib.sha256(old[name]).hexdigest(),
+                          after=hashlib.sha256(new[name]).hexdigest())
+        print(surface, name, a.size, count, mask.getbbox())
+        if count:
+            # Only the review sheet is resized. Metrics use every original channel.
+            crop = mask.getbbox()
+            panels = [image.crop(crop) for image in (a, b, mask)]
+            for panel in panels:
+                panel.thumbnail((480, 720))
+            width, height = panels[0].size
+            sheet = Image.new("RGB", (width * 3 + 4, height), "grey")
+            for i, panel in enumerate(panels):
+                sheet.paste(panel, ((width + 2) * i, 0))
+            sheet.save(OUT / (surface + "-" + name.replace("/", "-")))
+    return dict(reference=source, candidate=target, screens=rows)
+
+
+if __name__ == "__main__":
+    require(re.fullmatch("[0-9a-f]{40}", os.environ["CANDIDATE"]), "invalid revision")
+    sample = Image.new("RGBA", (3, 2))
+    other = sample.copy()
+    other.putpixel((1, 0), (0, 0, 0, 1))
+    other.putpixel((2, 1), (1, 0, 0, 0))
+    require(changes(sample, sample).getbbox() is None
+            and changes(sample, other).histogram()[255] == 2, "comparison control failed")
+    OUT.mkdir()
+    report = {s: compare(s, int(os.environ[s.upper()])) for s in REFERENCES}
+    (OUT / "pixels.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("Review all nonzero deltas before recording visual acceptance.")

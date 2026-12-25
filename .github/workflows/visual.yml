@@ -1,0 +1,45 @@
+name: V04 pixel comparison
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full candidate SHA shared by the three successful main runs
+        required: true
+      desktop:
+        description: Desktop run ID
+        required: true
+      android:
+        description: Android run ID
+        required: true
+      portal:
+        description: Transport run ID
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distribution PNG decoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil
+      - name: Compare RGBA pixels and prepare review sheets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.revision }}
+          DESKTOP: ${{ inputs.desktop }}
+          ANDROID: ${{ inputs.android }}
+          PORTAL: ${{ inputs.portal }}
+        run: /usr/bin/python3 tools/v04_visual.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: v04-review
+          path: v04-review/
+          if-no-files-found: error
+          retention-days: 2

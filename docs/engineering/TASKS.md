@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+V04 main 404804e. Assurance 51798973617 passed. Transport 51798973646, Desktop 51799015881 and Android 51799019990 pending. Dispatch visual.yml after all pass. CheckPlan 58/456. Temporary references only. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
+
 V04 main after 1e82c9d. Owner approved temporary engineering references only. V04_COVERAGE.md maps the profile and independent TLS fixtures. Transport and visual comparisons pending. CheckPlan 58/456. Graphify SQL and partial Gradle/header limitations persist. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
 
 V04 audit on main 1e82c9d. CheckPlan 58/456 passed. Next hosted peer, profile and candidate pixel comparisons. No approved references found. Preserve pre-existing Windows, lab and engineering notes. Graphify missing SQL 001/002 and partial inventory.gradle and stage.h. Review directly and retry. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
