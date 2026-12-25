@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 )
 
-// Accept owner-only systemd credentials or equivalent private files. Check
+// Accept systemd credentials or equivalent owner-only private files. Check
 // the descriptor against the original directory entry before reading it.
 func privateSeed(dir, name string) ([]byte, error) {
 	path := filepath.Join(dir, name)
@@ -24,7 +24,16 @@ func privateSeed(dir, name string) ([]byte, error) {
 	}
 	defer f.Close()
 	st, err := f.Stat()
-	if err != nil || !os.SameFile(info, st) || st.Mode().Perm()&0077 != 0 || st.Size() != ed25519.SeedSize {
+	if err != nil || !os.SameFile(info, st) || st.Size() != ed25519.SeedSize {
+		return nil, denied
+	}
+	// systemd grants DynamicUser a named read ACL on its private mount.
+	// Its mask appears as group-read in stat. Never infer a mount from
+	// the environment alone or grant this exception to host files.
+	mode := st.Mode().Perm()
+	mounted := os.Geteuid() != 0 && dir == "/run/credentials/routerx-platform.service" &&
+		dir == os.Getenv("CREDENTIALS_DIRECTORY")
+	if mode != 0400 && mode != 0600 && !(mounted && mode == 0440) {
 		return nil, denied
 	}
 	seed, err := io.ReadAll(io.LimitReader(f, ed25519.SeedSize+1))

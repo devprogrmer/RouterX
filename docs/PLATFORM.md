@@ -10,6 +10,34 @@ Run the platform binary with migrate and the protected directory as arguments. R
 
 Only enable native admission after provisioning issuer.seed, catalog.pub, catalog.version and catalog.signed together. The catalog authority and relay grant signer are separate keys. A native device authenticates its TLS certificate and account before registering. Admission reserves a seat under an account row lock and issues a grant for one catalog match. Expiry is bounded by the device certificate, subscription, catalog and five-minute lease. A denied match rolls back the transaction. Existing offline grants may remain valid through expiry. Managed relays poll for assignment and withdrawal. Offline revocation remains bounded by signed expiry.
 
+## Issuer recovery
+
+Use a private operator host and an independently authenticated inventory. Keep the release, catalog, mobile profile, payment, node CA, fabric and grant signing keys under separate custody. A release public key belongs on the installer, its private key never does. Require independent approval of each public fingerprint before provisioning. Compare keys across hosts as well as within a role. A target installer can only check the role credentials it sees.
+
+### Prepare and rotate
+
+1. Record each purpose, owner, public fingerprint or opaque secret version, authorized readers, dependent services, expiry, rotation date and recovery contact in the protected inventory. Generate replacements independently in the approved key store. Never put secrets in command arguments, Git, ticket bodies, process logs or build artifacts.
+2. Keep the host directory root-owned at 0700 and private files at 0600. Stage under a new name, verify ownership, permissions and public fingerprints, then replace atomically on the same filesystem. Use systemd credentials for the service. Refuse symbolic links and shared copies. Restrict the operator directory and database principal to incident responders. Keep migrations and signing authority outside the web interface.
+3. Before upgrading, stop all old writers and drain legacy grants. Run migrate, verify the existing signed catalog and authenticate the initial issuer out of band. First successful configuration binds the grant public key per catalog. Preserve the history table across upgrades. Do not mix pre-fence binaries with upgraded replicas.
+4. For a planned cutover, drain and stop the affected consumers. Run the operator command below with the current and replacement public pins. Changing the mounted seed alone must fail. Replace the platform seed and the relay and device authority pins together through the protected provisioning channel. Reissue managed phone setup where needed. Restart and check delivery before reopening traffic.
+
+All three commands use `routerx-platform OP PRIVATE_DIRECTORY` with a protected database credential in the directory. Feed the exact concatenation of raw 32-byte Ed25519 **public** keys on standard input, without separators, PEM headers or trailing newlines. Never pipe a seed. There is no HTTP action for these operations.
+
+| OP | Public pins in order | Effect |
+|---|---|---|
+| `rotate-issuer` | catalog, current issuer, new issuer | Retire the active signer and replace it in one transaction |
+| `revoke-issuer` | catalog, current issuer | Halt new issuance without waiting for a replacement |
+| `recover-issuer` | catalog, revoked issuer, new issuer | Retain the revoked record and activate an unused signer |
+
+### Emergency procedure
+
+1. Isolate the compromised host and stop distribution. From a clean host revoke against the last authenticated pins. Confirm the revoked timestamp and loss of grant delivery. Revocation waits for existing issuance transactions, expires associated leases, removes queued proofs and invalidates affected or unlabelled legacy phone setup. A stale comparison or failed transaction requires a fresh inspection of the current head. Keep traffic isolated.
+2. Stop and quarantine unreachable or offline consumers. An authenticated denial withdraws a managed relay worker. A timeout can leave it running. Existing legitimate offline grants can last to signed expiry. **Expiry alone cannot contain a stolen signer.** Replace every affected trust pin before reconnecting. Revoke exposed host credentials and sessions separately. For a stolen node CA follow the node authority recovery procedure. For a suspected catalog or release breach freeze publication and re-establish independent roots before accepting any new package or policy.
+3. Recover from a clean build with freshly generated keys. Verify the signed catalog, exact latest revision, digest and issuer history against the independent incident record before enabling any restored database. Never restore an older trust head to undo a binary change. If continuity is uncertain, keep issuance disabled. Preserve revocations with zero tolerated loss. Time recovery through the first authorized game reply and record actual outage and withdrawal times.
+4. Check stale service denial, old pin rejection, one fresh authorized reservation, device identity, relay delivery and game reply. Reconcile all consumers and any pending setup. Remove retired secret copies and revoke temporary operator access after validation. Retain protected audit timestamps, public fingerprints, affected scope and evidence references. A failed cutover requires a new unused key, never a return to a retired key.
+
+For database, monitoring, payment and optional provider credentials, provision the new least-privilege identity first, replace the protected input, restart affected readers, verify authorized reads and deny the old identity upstream. Terminate old database connections. For TLS rotate the certificate and private key together and verify the peer chain and pinned identity. Use overlap only for planned changes. Keep encrypted backups under separate access control and rehearse isolated restore before disposal. Real providers, signing ceremonies and production recovery remain owner gates.
+
 ## Operational boundaries
 
 Use the operator console to create plans and discounts, respond to support tickets, inspect recent usage and access events, change player access and revert the most recent routing weight. Prices are integer Toman. Orders await a server-verified payment. A protected native command imports verified payment events. An actual gateway, fund movement and refund initiation are outside this command. No production gateway is enabled.

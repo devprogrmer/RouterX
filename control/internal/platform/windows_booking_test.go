@@ -204,6 +204,10 @@ func TestWindowsBooking(t *testing.T) {
  if s.ConfigureCatalog(dir)==nil{t.Fatal("public seed accepted")}
  must(t,os.Chmod(seedPath,0600))
  must(t,os.WriteFile(seedPath,nextKey.Seed(),0600))
+ must(t,os.Chmod(seedPath,0440))
+ t.Setenv("CREDENTIALS_DIRECTORY",dir)
+ if s.ConfigureCatalog(dir)==nil{t.Fatal("ordinary group-readable seed accepted")}
+ must(t,os.Chmod(seedPath,0400))
  // A different signed policy at the same revision cannot replace persisted bytes.
  collision:=rule
  collision.Target=netip.MustParseAddrPort("192.0.2.9:49100")
@@ -224,6 +228,7 @@ func TestWindowsBooking(t *testing.T) {
  fetch(relayClient,nil)
  call('B',nil,403)
  srv.Close()
+ must(t,os.Chmod(seedPath,0600))
  must(t,os.WriteFile(seedPath,finalKey.Seed(),0600))
  must(t,s.ConfigureCatalog(dir))
  startServer()
