@@ -1,5 +1,5 @@
 {
-  "v03": "V03 Windows 51793374540 at 0731e05 stopped before SCM probe. PowerShell coerced multiple Test-Path results to true. Use individual path checks for setup and cleanup. Production service unchanged. 79 engineering (62 active, 17 future), 8 external. V04 excluded.",
+  "v03": "V03 verified at f10d41f for Windows 51794554149 and Desktop 51794554171. Transport 51789562013, Android 51789562061 and driver 51789561903 at b5fcb9d cover the unchanged fixtures. CheckPlan and Verify passed for 85/456. Four skill receipts. See V03_COVERAGE.md for all seven boundaries, SCM regression and benchmark attempts. 78 engineering tasks and 8 external gates. 61 active, 17 future. V04 not started.",
   "v02": "V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.",
   "v01": "V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.",
   "x05": "X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.",
@@ -18,13 +18,13 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "V01, V02, X01, X02, X03 and X05 verified. X04 remains on independent review hold.",
+  "current": "V01, V02, V03, X01, X02, X03 and X05 verified. X04 remains on independent review hold.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Review V03 hosted evidence and receipt. Stop before V04. Keep J11 and X04 separate.",
+  "next_action": "Stop after V03. V04 not authorized. Keep J11 and X04 separate.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "See V02_COVERAGE.md for Transport 51766221717, denial, recovery and cleanup measurements.",
+  "last_test": "See V03_COVERAGE.md for boundary coverage, benchmark attempts and hosted regression results.",
   "x04_prior_test": "70cb0c5 inventory 51656159075 and register 51656159025 passed. 29 drafts, 13 delivery bundles, 37 kit files, six packages. 33e28e3 failure 51655656181 reconciled by independent readback.",
   "x02_last_test": "d4e1def same-revision qualification passed. See X02_COVERAGE.md.",
   "x02_previous_run": "bae81e3 Windows 51662680182, Desktop 51662680263, Android 51662680180 passed. f3aad0a assurance 51663417009 failed SEC-2. Register 51663417017 passed.",
@@ -38,9 +38,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-25",
-  "engineering_remaining": 79,
+  "engineering_remaining": 78,
   "external_remaining": 8,
-  "active_engineering": 62,
+  "active_engineering": 61,
   "future_engineering": 17,
   "register_version": 2
 }

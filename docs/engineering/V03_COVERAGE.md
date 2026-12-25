@@ -42,4 +42,13 @@ Additional skills for the fix and regression were routerx-disaster-recovery, rou
 
 Windows 51793374540 at 0731e05 failed the initial scan barrier check before sending Stop. A multi-path Test-Path produced an array, which PowerShell treated as true even for two absent files. Both preflight and cleanup now check each path separately. No service code or Desktop assertion changed in this correction.
 
-Hosted validation pending. V03 remains P. 79 engineering (62 active, 17 future), 8 external gates.
+## Final evidence at f10d41f
+
+All seven V03 boundaries have hosted property or generated-input evidence. The three Go targets completed 126,740 executions in total. No failing numeric seed was reported. V01 repeated 56/80 direct, 56/80 single, 80/80 dual and 32/32 asymmetric IPv6. V02 restored six agents, ten peer routes and three persistent clients.
+
+- [Windows service 51794554149](https://github.com/devprogrmer/RouterX/actions/runs/51794554149/job/160123422348) passed. The log confirms StopPending with the worker held and Stopped after cleanup. The standard unit pass ran 22 service and two controller tests. The two special service tests run separately under hosted qualification.
+- [Desktop 51794554171](https://github.com/devprogrmer/RouterX/actions/runs/51794554171/job/160123476220) passed unchanged installed controls. Cold restart removed stale reports and rotated consent for the same running game. No listener or telemetry appeared before consent. Active shutdown reclaimed the worker, filters and reports. Routes, DNS and adapters remained unchanged. The app closed cleanly. The superseded Desktop run 51793374398 was cancelled on the next push and provides no acceptance evidence.
+- [Source assurance 51794554095](https://github.com/devprogrmer/RouterX/actions/runs/51794554095) and [implementation register 51794554133](https://github.com/devprogrmer/RouterX/actions/runs/51794554133) passed. The service and its qualification script are the only code changes since b5fcb9d. They do not change the earlier Transport, Android, driver or benchmark inputs. The later Windows and Desktop runs cover the modified service.
+- Final Verify passed for 85 selected and 371 excluded files. Transport and Android receipts use the reviewed earlier revision. Windows and Desktop receipts bind the final tested revision. The driver run is supplemental under the register suite rules. Graphify merged one extra hook node on refresh. The service helper and generated test definitions still resolve. Inspect PowerShell directly alongside the known parser limitations above.
+
+V03 is verified. 78 engineering tasks and 8 external gates. 61 active, 17 future. V04 has not started.

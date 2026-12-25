@@ -1,5 +1,7 @@
 # Verification ledger
 
+V03 verified at f10d41f for Windows 51794554149 and Desktop 51794554171. Transport 51789562013, Android 51789562061 and driver 51789561903 at b5fcb9d cover the unchanged fixtures. CheckPlan and Verify passed for 85/456. Four skill receipts. See V03_COVERAGE.md for all seven boundaries, SCM regression and benchmark attempts. 78 engineering tasks and 8 external gates. 61 active, 17 future. V04 not started.
+
 V03 Windows 51793374540 at 0731e05 stopped before SCM probe. PowerShell coerced multiple Test-Path results to true. Use individual path checks for setup and cleanup. Production service unchanged. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
 
 V03 SCM fix pending Windows and Desktop. See V03_COVERAGE.md for seven passes at b5fcb9d and Desktop 51789561832. StopPending now precedes worker wake. Hosted test holds the worker until SCM acknowledgement. CheckPlan passed 85/456. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
