@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.
+
 V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.
 
 X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
@@ -91,12 +93,12 @@ References below identify related ledger entries and runners for existing work. 
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
-| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 5 | 0 | 0 | 5 |
+| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 4 | 0 | 0 | 4 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **44** | **5** | **8** | **57** |
+| **Total** | | **43** | **5** | **8** | **56** |
 
-**Engineering requires 49 packages. Production requires those 49 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 48 packages. Production requires those 48 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -342,7 +344,7 @@ Directive §§23–27 · 5, 16 · M1B/M6Q · M1B-01, M6Q-01, M6-11, M7-08 · L W
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | V01 | V | Expand controlled impairments with seeded loss bursts, duplicates, reordering, congestion, limited bandwidth, asymmetric routing, NAT, MTU and DNS faults. Measure payload correctness against direct and single paths. |
-| V02 | P | Add coordinated multi-node fault scenarios spanning crashes, partitions, control loss, failed changes, certificate expiry, invalid enrollments, interface transitions and concurrent sessions. Measure recovery and route isolation. |
+| V02 | V | Add coordinated multi-node fault scenarios spanning crashes, partitions, control loss, failed changes, certificate expiry, invalid enrollments, interface transitions and concurrent sessions. Measure recovery and route isolation. |
 | V03 | P | Expand property and fuzz coverage beyond snapshot inputs to framing, packet, catalog, driver, JNI, API and installer boundaries. Retain sanitized failing seeds and regression tests. |
 | V04 | P | Exercise supported protocol and platform matrices with independent interoperability checks and visual comparisons against approved baselines. Route runner limitations to reusable authorized staging tests. |
 | V05 | P | Define budgets and benchmark application startup against the proposed three seconds, tunnel setup, sustained packet processing, memory growth, power, latency tails, bandwidth, failover gaps and cleanup. Compare with a pinned version. |
@@ -429,7 +431,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-80 engineering tasks and 8 external gates. 63 active, 17 future.
+79 engineering tasks and 8 external gates. 62 active, 17 future.
 
 ## Acceptance evidence
 
@@ -690,3 +692,4 @@ X03 | 2026-12-25 | partial | 50b0fad56917424c7d9a1a51cc463d66ab1e169d | assuranc
 X03 | 2026-12-25 | success | 5d0d97cf76354b45e74523dd5613449fc2daad30 | assurance | 51695461223 | .github/workflows/assurance.yml | Audit 159803923656 passed. Transport 51695461246 verified admission, stalled writes, refusal, invalid identities, descriptor recovery and memory ceilings. Windows 51695461280 verified Auto retained streams, QUIC recovery and paired revocation. See X03_COVERAGE.md.
 X05 | 2026-12-25 | success | 9fa856defe05361be963508395a0b7fb0ef386f5 | assurance | 51757411137 | .github/workflows/assurance.yml | Audit 160004350688 passed. Transport 51757411213 job 160004351417 verified private credential access, release key separation, signed revision continuity, planned rotation, live withdrawal and recovery with 32/32 game replies. Android 51757411105 passed. See X05_COVERAGE.md for failure history and documentation-only gap.
 V01 | 2026-12-25 | success | 5a7757b8e0f2fb03a92b71b6a987eae7aac4d199 | transport | 51763062917 | tests/forwarding/impairment.rs | Job 160022557759 passed seeded loss, burst, duplication, ordering, delay, jitter and FIFO pressure with 56/80 direct, 56/80 single, 80/80 dual and 4/4 recovery each. IPv6 asymmetric TBF 32/32, DNS recovery, NAT rebind, two MTU trials and independent link rejoin passed. See V01_COVERAGE.md for losses and limits.
+V02 | 2026-12-25 | success | 089a3e18026c4e81698723fbf47c58da21fba7da | transport | 51766221717 | lab/recovery.sh | Job 160032689536 passed concurrent mesh partition, controller and node crashes, snapshot restore, expired certificate rejection, enrollment negatives, generation 3 rollback, rejoin and isolation. 609/609 logical replies with 166 retries. Six overlays withdrawn and seven namespaces drained. See V02_COVERAGE.md.

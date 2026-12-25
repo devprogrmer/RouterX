@@ -1,5 +1,7 @@
 # Verification ledger
 
+V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.
+
 V02 pending hosted Transport from main 59d372c. Added coordinated mesh recovery in lab/managed.sh, lab/recovery.sh and lab/recovery.py. See V02_COVERAGE.md. CheckPlan passed 75/456. Graphify pending platform 001 and 002 SQL, partial Android inventory and Windows stage header. Inspect source directly and retry on refresh. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next inspect hosted recovery logs. V03 excluded.
 
 V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.

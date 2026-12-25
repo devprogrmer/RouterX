@@ -1,5 +1,7 @@
 # Progress
 
+V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.
+
 V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.
 
 X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
