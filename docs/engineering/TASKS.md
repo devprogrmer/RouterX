@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.
+
 X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.
 
 X02 partial. Windows 51662680182, Desktop 51662680263, Android 51662680180 and register 51662680141 passed at bae81e3. At f3aad0a register 51663417017 passed and assurance 51663417009 passed history and Windows target checks but failed SEC-2. CheckPlan and Verify passed for 52 skills. No success receipt. See X02_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X01 for SEC-2. X04 remains on review hold.
