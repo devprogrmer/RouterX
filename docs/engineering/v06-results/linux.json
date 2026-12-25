@@ -1,0 +1,152 @@
+{
+  "revision": "68bfb2143eaa16f603877e42ea40f19589a90ef6",
+  "platform": "linux",
+  "runs": {
+    "work-register": {
+      "run": 51825677440,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "trace": {
+          "id": 160222610887,
+          "runner": "ubuntu-24.04",
+          "artifacts": {}
+        }
+      }
+    },
+    "transport": {
+      "run": 51825677527,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "verify": {
+          "id": 160222611099,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "portal-ui": {
+              "id": 17864820420,
+              "digest": "sha256:291e0178ee2893a0ebcd344637d276406bed9103e9eb0c2b218e220c23428653",
+              "size_in_bytes": 4160030
+            },
+            "portal-inputs": {
+              "id": 17864049161,
+              "digest": "sha256:4ce0b1d04937aef721800263fecbc97e2ef03de538af7971a90ed5d2d1ef6734",
+              "size_in_bytes": 793
+            },
+            "linux-x86_64-engineering-68bfb2143eaa16f603877e42ea40f19589a90ef6": {
+              "id": 17864697527,
+              "digest": "sha256:c543385e00b511f7bee1ee83a57deb1b8331bd1ee46dd3f102089a1fb3edef27",
+              "size_in_bytes": 54838403
+            }
+          }
+        },
+        "fabric-comparison": {
+          "id": 160222611368,
+          "runner": "ubuntu-24.04",
+          "artifacts": {}
+        },
+        "native-udp / resolve": {
+          "id": 160222611430,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "native-udp-linux-x86_64-engineering-68bfb2143eaa16f603877e42ea40f19589a90ef6": {
+              "id": 17864013591,
+              "digest": "sha256:307dfa3a7f3eda6dfb09610e49d7c92ebfaf1977d379085f089943f5e2e6f4ab",
+              "size_in_bytes": 2160193
+            }
+          }
+        }
+      }
+    },
+    "benchmark": {
+      "run": 51825677429,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "relay": {
+          "id": 160222611161,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "v05-paired-cost": {
+              "id": 17862924901,
+              "digest": "sha256:5babd10d412b638a19b8a17c5a6f3ccbaa44147eb1287541a8b3d86191b0113d",
+              "size_in_bytes": 5821
+            }
+          }
+        },
+        "benchmark": {
+          "id": 160222611377,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "frame-cost": {
+              "id": 17864322233,
+              "digest": "sha256:bd4ed7a824b29a531886078a2383fd971150a13cb93eb7a8a827805e36f5b085",
+              "size_in_bytes": 3252
+            }
+          }
+        }
+      }
+    },
+    "assurance": {
+      "run": 51825677407,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "audit": {
+          "id": 160222611305,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "source-sbom": {
+              "id": 17863663029,
+              "digest": "sha256:0607beefe003c3b0b706caa69b828400b7d58e0b1eb44e94e1447d24a52459f4",
+              "size_in_bytes": 77840
+            }
+          }
+        }
+      }
+    },
+    "monitoring": {
+      "run": 51825677401,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "verify": {
+          "id": 160222611037,
+          "runner": "ubuntu-24.04",
+          "artifacts": {}
+        }
+      }
+    },
+    "wireguard": {
+      "run": 51825677364,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "peers": {
+          "id": 160222611475,
+          "runner": "ubuntu-24.04",
+          "artifacts": {}
+        }
+      }
+    },
+    "fabric-bindings": {
+      "run": 51825677361,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "generate": {
+          "id": 160222610731,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "fabric-bindings": {
+              "id": 17864730019,
+              "digest": "sha256:b2d835c1cc1c0b65acfee241c74dfcf2a37ac8a53706ef70ef552eb27e3c08ba",
+              "size_in_bytes": 4974
+            }
+          }
+        }
+      }
+    }
+  },
+  "failures": {}
+}

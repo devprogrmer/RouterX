@@ -1,0 +1,77 @@
+{
+  "revision": "68bfb2143eaa16f603877e42ea40f19589a90ef6",
+  "platform": "windows",
+  "runs": {
+    "windows": {
+      "run": 51825677439,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "verify": {
+          "id": 160222611067,
+          "runner": "windows-2025",
+          "artifacts": {
+            "windows-service-engineering": {
+              "id": 17864458633,
+              "digest": "sha256:0cf50af88dc8dcb5265bc80a31c33839f92416cc1426989cd3ce804833552ae4",
+              "size_in_bytes": 2572049
+            }
+          }
+        }
+      }
+    },
+    "desktop": {
+      "run": 51825677417,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "package": {
+          "id": 160222611283,
+          "runner": "windows-2025",
+          "artifacts": {
+            "desktop-ui": {
+              "id": 17863747359,
+              "digest": "sha256:b4a6280b80df85ee88e84688b5acee5fe76abe7927ea8117aec278d0fd093c88",
+              "size_in_bytes": 2665440
+            },
+            "desktop-engineering-nsis": {
+              "id": 17864927639,
+              "digest": "sha256:df8b43940544c96fc013b623b2d0de7e0857de4dbc377280e68e2dbdcab60ae3",
+              "size_in_bytes": 3958195
+            },
+            "desktop-startup": {
+              "id": 17865096395,
+              "digest": "sha256:34f7a0a78c0e5417114d9e1818247fe7a9eee12bd15483504d198aebdbab7af8",
+              "size_in_bytes": 607
+            }
+          }
+        }
+      }
+    },
+    "driver": {
+      "run": 51825677427,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "compile": {
+          "id": 160222611140,
+          "runner": "windows-2025",
+          "artifacts": {}
+        }
+      }
+    },
+    "checkpoint": {
+      "run": 51825677473,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "checkpoint": {
+          "id": 160222610988,
+          "runner": "windows-2025",
+          "artifacts": {}
+        }
+      }
+    }
+  },
+  "failures": {}
+}

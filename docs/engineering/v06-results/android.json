@@ -1,0 +1,30 @@
+{
+  "revision": "68bfb2143eaa16f603877e42ea40f19589a90ef6",
+  "platform": "android",
+  "runs": {
+    "android": {
+      "run": 51825677357,
+      "attempt": 1,
+      "result": "success",
+      "jobs": {
+        "mobile": {
+          "id": 160222611109,
+          "runner": "ubuntu-24.04",
+          "artifacts": {
+            "android-ui": {
+              "id": 17865001938,
+              "digest": "sha256:0f42c100f68f57b8cf8762a1fcfde76e7a79f538279d7262167f0299daa20ec7",
+              "size_in_bytes": 1269072
+            },
+            "android-engineering": {
+              "id": 17863889917,
+              "digest": "sha256:2c09c7481dd2291d18dfe7761dafd7773e9b8f7e579c56d0797aad29c3b40d9e",
+              "size_in_bytes": 28899412
+            }
+          }
+        }
+      }
+    }
+  },
+  "failures": {}
+}
