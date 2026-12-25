@@ -1,0 +1,627 @@
+{
+    "version":  1,
+    "task_id":  "V05",
+    "revision":  "60252173cd9bddb927781a0802f8463fa7f72bd2",
+    "gate_revision":  "60252173cd9bddb927781a0802f8463fa7f72bd2",
+    "suite":  "desktop",
+    "run_id":  "51806382489",
+    "test_path":  "desktop/startup.ps1",
+    "gate":  "PASS_STRUCTURAL",
+    "catalog_fingerprint":  "f099db1742aade74de7a0b9b79939c11af1e7ea13e2b646231c89226518dd9e5",
+    "plan_sha256":  "3d5a8674967d379e443cac561fab7e9ec94bc2741b6d20910d9967df58003db2",
+    "catalog_count":  456,
+    "selected_count":  87,
+    "excluded_count":  369,
+    "unavailable_count":  0,
+    "selected":  [
+                     {
+                         "name":  "coverage-analysis",
+                         "id_sha256":  "055d8b1e1401b224d97be2197e001fba44f84dbfddda153a8cdb425901e61eaa",
+                         "skill_sha256":  "6fbbc547517b069b55dee470c7474afe45c6a27a07e841f2f83637160f4c8bcf",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-benchmark-comparison",
+                         "id_sha256":  "09d2f4443022d07783379321e5f0e9dce36bbceb30bc58a7a5f2f7e4006abdc6",
+                         "skill_sha256":  "d7219f0dd82e2cda02fb8fbe2309acd8c88e8804bfdee946465d9b74de420d43",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-concurrency",
+                         "id_sha256":  "0ab74db7244844235756d61c347af1d8c92fd850c747fa80b613df35df6c90ce",
+                         "skill_sha256":  "4d29def673caf13b80a417181cfa2b2fdaa941559dbd941834c68e423d30c680",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-low-end-optimization",
+                         "id_sha256":  "0acbc6cff8da93bddfa2043e4cd4e3fd7861d19f6b11e35f926783408f438a53",
+                         "skill_sha256":  "6ba025d8a7b97f9ff9f64997500bb22c02302d7df35e3918b94aa91b374b02e0",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "monorepo-management",
+                         "id_sha256":  "0d7f6a1bd91c8293f58b66d68b08914796c169245de9e96dc71a1df10ec4286f",
+                         "skill_sha256":  "a9342c348e996b38c9cd38b81314e336cd3304e3357eb957926dd9ff34ac233d",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-review",
+                         "id_sha256":  "1229c214e34ad39116620c6829b7bc9185429793d9f79666a84e9eaf31efe100",
+                         "skill_sha256":  "6834fdfc112360aa34ae8c89f230039bb0288679c61cbe1878696d5e37c0a0a9",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "using-agent-skills",
+                         "id_sha256":  "1451af7e8fbc83ab6fc472333ad747be064ca649f15fee1a94c6774f82c847bb",
+                         "skill_sha256":  "64480af1093a735cc8844ffe6157295a7920c4d5e4160b7c1967098a4545c5f3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-project-memory",
+                         "id_sha256":  "16ec122f1316a892a74680a58b860869a07ec6253bc7889282ab8b05325c1df2",
+                         "skill_sha256":  "12a8258bd17b8a4d228aff775548643989aba2d9d7a0f39c2de34556c18584a5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "pipeline-security",
+                         "id_sha256":  "16eec4f99b5de0a81a1e3b898681f561e78a5475eaf20b9d78d1ee373f5ba08a",
+                         "skill_sha256":  "6d47d745480842d7f1b42b57556ff38d8d9192b3c11eb901211a6cb67db02226",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "tauri-build",
+                         "id_sha256":  "187173d089a41655b385e045e15ed2dee3f087a535a16b92e9712aa6826c9948",
+                         "skill_sha256":  "ced1bbd21f716ac2ac96815d88efe9076573dfa8588a053b074e9a7b5407a37c",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-android-networking",
+                         "id_sha256":  "1947495949d113359142f24f0e557234723dc0663d5e5f80bad3d2603e4065f2",
+                         "skill_sha256":  "ea05bcce69413b36bcaf57bd7cc9ec39d91711cc3346a3a71c9595796f2d7874",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-packet-analysis",
+                         "id_sha256":  "1b1f29696cd7424bc1783b67b5c47365f3d552bab9d9ae833d1d3ddfaee7c53c",
+                         "skill_sha256":  "e71be8cc77328df990def8dbfc4b88e02a234f6002feddb4b503e5be96bfc348",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "planning-and-task-breakdown",
+                         "id_sha256":  "1e83a070367971a59f0d59021407bfc129c06c404fea7679c02f641b4a2fd2d0",
+                         "skill_sha256":  "79a81f25f4e32ad94fb654e6fa85f63cc69455f1ff2edc8704647d4e0d6c23e1",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-release-engineering",
+                         "id_sha256":  "1fa87db62be0ca44d887262aa4cb72a10ad6b6686975d01f17cd016b0d2255fa",
+                         "skill_sha256":  "a2aeb9d0ef575e5ee4453d68c80b24e1b216757bd96ac5eb6534c9a302d9c409",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "git-workflow-and-versioning",
+                         "id_sha256":  "2119a64c9a9470c7012e30eaef5413947130afb85cb8418c80527d757db0bb97",
+                         "skill_sha256":  "eda099c54b9fd33ae280b315dba346d6ef56f3cba93f5f1940b71888ef794dd1",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-performance-observability",
+                         "id_sha256":  "22f108fc93b7757054b6189310e7efd6e7d76b37152b75966b67aee45052da77",
+                         "skill_sha256":  "473d5e5190e893b794780728e1520a296fe84c4324fd44019af670a9c2b8dd73",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-protocol-engine",
+                         "id_sha256":  "281214afc7713e4269ee0a8973e93dec91e05fdd255d0d6f24e5789256384f86",
+                         "skill_sha256":  "42c20a368fc72da765dfcbe17926b7abe0339024c2b6afbe22258387f1c7ed40",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "gradle-run",
+                         "id_sha256":  "28269a32093fa27eccbb9dad74ea7acd737956e223d4440671d54638c5f248b4",
+                         "skill_sha256":  "ef46a53a735280ca784a5ed258480c9f1b28682284e45d56b1a9c17acc931d2c",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-cross-platform-testing",
+                         "id_sha256":  "294e272031690b76215197a3386513cac48093abe9bd49f5a3818ea2940ae292",
+                         "skill_sha256":  "057b8eb8083a593d1c0b79b0a6b171ffa27b0c8497025dbb04d8813b4ad1f022",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-tunnel-fabric",
+                         "id_sha256":  "2c16397cbf723f505d36657c6d748858fc99c361208b551e5343d688da74bae3",
+                         "skill_sha256":  "04608be1bb1593ac54f12b9ee66a7e13091d038f9bf493f229c6453a5ede17de",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-permissions-security",
+                         "id_sha256":  "2d256e2b27af28c7ffc6af2e5fd65a57cb1637d6239c40d8abc4bbaa2e991005",
+                         "skill_sha256":  "3860fd0b18b6592eb3b340b33a47b4dd5cdba90f58ad36e3160900fe17773d05",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "constraint-driven-development",
+                         "id_sha256":  "2e1118f5ba9e8af200a1071414722352ed14ff863db6975acabb11510725c05b",
+                         "skill_sha256":  "4b8934e4026745ae663dbe80150230f2bbcdbb3dec49a6fbcaef23e07f34b22a",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-quic-engineering",
+                         "id_sha256":  "36ea094a64d85a0f294d24beec0711f209152944e9571932d61db7e0cc0fb8ba",
+                         "skill_sha256":  "ef7b5da0899599987f4c34189685e5610ba9f7523f0d93494f18cdffbee094c5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-android-battery",
+                         "id_sha256":  "39be270bceb2262675bd572780336356521f1023bd02e875fe615c09676d3767",
+                         "skill_sha256":  "b005ba6039b1bc3d4fc5d8e13b435690a379696d034fee2fc4bf782c4925ee2c",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-network-resource-exhaustion",
+                         "id_sha256":  "3bf631d1293a6d3bcc1688b321c337ec629c3bee791e598dea55173b6d1c8ece",
+                         "skill_sha256":  "46964ff5d25578a7d9b926cf109455337ffb003cfe2d1e863a026ee2c7859d84",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "network-performance",
+                         "id_sha256":  "42b7ae5aabef11b110bd1bdb21348fc76c6e5b9cd12d3f3f1265786431b3cb82",
+                         "skill_sha256":  "c89246571e6feb83db1fa0e113d7b697322cb826845cb8a55bfd763e7ad6ac71",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-privacy-engineering",
+                         "id_sha256":  "457366f88afe7116aef2e4be68a055c9e0688762ecb9f1958134f18c7fa80881",
+                         "skill_sha256":  "0cd4b6a7a9fba09c8943d00f9d7c79b1b1da54670ac4986312ffcf539fee09e1",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-benchmark-integrity",
+                         "id_sha256":  "474a3d9b82f6b51e821a83647b144210fe5fd5f0925803d24cab227d20f51617",
+                         "skill_sha256":  "ff0b1d61ba1f812824de2422f0c9b7150e1571683b8a0c96c4d0d61d79cb77d4",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "performance-profiler",
+                         "id_sha256":  "49870f23348581d9233b746affac8e02738dd693a304037367d15c1e818388be",
+                         "skill_sha256":  "13042fd48e98c0d08ad315675867dd1d323c3a84f0ff1182b4a3bd01e3ecf8e5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-testing",
+                         "id_sha256":  "49eacac82eeefed5218b8526739569ab7bc8dee78cd2b2189b8893e241d44235",
+                         "skill_sha256":  "1a4f966dcfe16699f0fc37a530c85403efd009a017153ae971f2df84c90eaecd",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-windows-networking",
+                         "id_sha256":  "4f00ae9a36babc88058c2802f46edf37c4ae9fb1caae8860a834f5e324c9cce8",
+                         "skill_sha256":  "9357a7a63f1258eebf1f992ab4eed237b494011d8b9520291858ba38872de7bc",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "secure-code-review",
+                         "id_sha256":  "4f06e7a09aed96f1a385c2a9ffb8017b1cf6a8645b17c473d396d9ba3b399ab6",
+                         "skill_sha256":  "a51cf085b666149286dfa802e02df3b7fac45b6c164e60b762c5c4421a211924",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "source-driven-development",
+                         "id_sha256":  "4f9e680c789e9acba2f3a5d9a02649c79d81d2b4a525e5acf65f9e24255e00bf",
+                         "skill_sha256":  "36d95022095067b424c533041132e03577be99d4eb8165d30d76f1bb719e04c8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "gha-security-review",
+                         "id_sha256":  "50ff44e16e8047c04377495b5b7761bad48d5a59f252260882f0b1a0dae1ddd2",
+                         "skill_sha256":  "13440fb8d5d6dd2ec6910d391e623b5ad6d4cf193183c69e9f2e9cde96f75652",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-ecosystem",
+                         "id_sha256":  "521857b969c62f4b60cbcf282626f7be632a7f48cf0bb2cdc141e00c8cc3b1f0",
+                         "skill_sha256":  "653d6eb88df85b7946b113f7540bba49938a477f02744c7e362ec81b550b4158",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-multipath",
+                         "id_sha256":  "5b2dc4602bdca6630c942da1bcb18d341c98f695ef2bcf3e32e4592f09a0d32d",
+                         "skill_sha256":  "b27729dcb637aff785abdcf00b717fd256f803e0b0810e17bfb2c3fb727986b2",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "code-review-and-quality",
+                         "id_sha256":  "61fb64b10aa784caf6e21d094cc8256b8c3b84d20e1a3b9f167e8e1be2fb1f2f",
+                         "skill_sha256":  "56a436f56ccc9863081f57ea779f7a8c5b043eab13c3031240d23582d849313d",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-memory-optimization",
+                         "id_sha256":  "6213ed5b6c05cec1c7d4585ed1d22e22e4dcc12a431ebfb04a902e41d88f5db6",
+                         "skill_sha256":  "d0757cc5fd7c8a76c8d7d581e8e9322ea0bcb0b22f6164560b803cae2ac013ad",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-session-recovery",
+                         "id_sha256":  "62b1e41a57288839611e8e36aa2d6b097b8d14d587fe7bc6c61e015969d32358",
+                         "skill_sha256":  "712c40ca554f38843ef4a1d3d923fd92714b3bcd44cbc9095cd79bbfcb5e4220",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-mastery",
+                         "id_sha256":  "6673784d193cab3cf13c0f4944ee8468702a21552fdc471d036d26988e380979",
+                         "skill_sha256":  "2e29b21b399c9596b631f6912660b6a956d736e12b912663d1eee0e5e0f528d3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "graphify",
+                         "id_sha256":  "68072b095f87a805f02c4b7dd5533cce02ec4b67e31a3ebbd51c11be1bd2b2c3",
+                         "skill_sha256":  "522a9ccb66e0a920b8c65c478734a43a2e568fce054e43d0d9c7e57e9805dabf",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "python-testing-patterns",
+                         "id_sha256":  "6d4888eb280876f466bbd31322a6866e804c51827f819074ccfe1e7ac6e3c677",
+                         "skill_sha256":  "b8de620ec467d9bc0b935bab2843e9a3a174427dfeefa556d69b82df9eb4127c",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-graphify",
+                         "id_sha256":  "6d7c2a32dd15c34ee041f8aba52a74b15bfff7992a4da1de0e6d7c52f1591c7e",
+                         "skill_sha256":  "6dfbe259c57cab587f3a58ef825fbe75631f14f0871f1e88ec8b985b39c562c4",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "technical-writing",
+                         "id_sha256":  "7c42d8f17f4c6c67e7451748c688ee4babaa9531dbd58db37d519ae95b183af1",
+                         "skill_sha256":  "8599394c62afc02e991b1b55a12750bb410fb71f66ad1641b6ca6c5f58475250",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "e2e-testing-patterns",
+                         "id_sha256":  "82c9bf37d2fb546b855eaffbc5bee006e40e335e9120c643f959bdd183d11ec2",
+                         "skill_sha256":  "173f525fabc0f56a2b983d4d55fbd046470186880d7885c44f9081a8cad80c87",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-progress-tracking",
+                         "id_sha256":  "853bad56195ccb78db5933f89670c7d3907969d6180ccc172f78513c34531d68",
+                         "skill_sha256":  "8572f6a54440da33e37540b9e635f4cc1c54fc2a52c11b4c6b3fe5485729a8ff",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-async",
+                         "id_sha256":  "8926e0a769017e9ff80d3581f9bc2331cde4a84df7819423c2e1d8d62dc31732",
+                         "skill_sha256":  "4f592d78c4cccd694f67f6d38ea4149544508afb0b91a17d6041691820c0deaf",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "spec-driven-development",
+                         "id_sha256":  "8ddd3cb7845c181d17b3978e268fcc872c658a4dfd98264d3ce67ed2bf7c252e",
+                         "skill_sha256":  "516eaa5fbe8b1dd2e3a675f0a4361443d3828c41aec04750ae4b3143bb4f82ed",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-skill-security",
+                         "id_sha256":  "90a5b386f80661bf24d851c51850fe8365ce8493f3db9f2ceb9a896afdc3576f",
+                         "skill_sha256":  "4c9d829a1498ff7e57c19a9c5986fe548c9c53c18957f69f574b6d89b98b4c1e",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-network-leak-prevention",
+                         "id_sha256":  "91e2f77efe942ae6feefc973ce2251f902aeeb013784b22f85f67fe099cb6ff0",
+                         "skill_sha256":  "b0e3e278e6db87505fbb81450a2c0334a67836a43a221e43c87a5e6cc57ba8b8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-context-optimization",
+                         "id_sha256":  "94bfef032a938e15db0e7d9a2ee3fb95edf55d38d450949418f380173d5e244d",
+                         "skill_sha256":  "9384ace138dfe83325d6737588302f728447834b4f76f82201b7b78f78d649d9",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-security",
+                         "id_sha256":  "96be3b53ea64c18504497257e15b5a1a5acee8c9d8e31916a03f7a0618384182",
+                         "skill_sha256":  "6ed8033eae6e0a6ee66f999709fbe432d70c4dc1062fc06ac150b28f5c9599c0",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "mtls-configuration",
+                         "id_sha256":  "9894279eeb7989dfe8c9f656cd5f3e23d24f11a8dd5ae6563a87c4fd4ba5949d",
+                         "skill_sha256":  "2b18631e88325ddae41014f86ace1071da143ed719213e571dd7afb03e1b5d16",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "compose-ui-testing-patterns",
+                         "id_sha256":  "a36d2adc1d069847dfb828ac46b099e3bb5481c5a310fbf3279888bb19e004aa",
+                         "skill_sha256":  "beaf89a7050d05c9bd27d054d96504d828bae7a88711a3f1d99396931386332d",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-ownership",
+                         "id_sha256":  "a42cd65a6b83ba1cdf8e03f1aa7a710a14b8b5130d3fcd3e2370ed62c94ce231",
+                         "skill_sha256":  "26188ad02459ac78f4a5cc770d0d4a602999f549f6ac02b0044e8f4c50675e58",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-error-handling",
+                         "id_sha256":  "a740f18ca0687e233447c00d7ffd9214c739c4ad1019413639af3b5c3d47fadf",
+                         "skill_sha256":  "2de8f8342b0f0833fb35cf3e8056368b0f03d3b1bfac53dcc6277e4af4653302",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "performance-optimization",
+                         "id_sha256":  "a974a34f0eede0ba2b5cc9b68a0d6397184436b557aea40a254d4e83c9e8953b",
+                         "skill_sha256":  "4faf8222e2f1adf55458501bb3ab16fee81b229041421a8b733feb545af26853",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-architecture",
+                         "id_sha256":  "acf3fae56db295af3c573660bfa1f1eb1161a9819b2565809d8e5a2e4c1032cf",
+                         "skill_sha256":  "902e04a4e86b33f206431330afb40203a81715d560a8ef30c402925b82774b5b",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-protocol-interoperability",
+                         "id_sha256":  "afa1b2b641d73dedec8e6800077ef9139b30585c790e307682d630fae1559558",
+                         "skill_sha256":  "a21bd7eb55cf7b8a2b327a03733bdc3da2d6d2454fdfdb3b8187c3f18ba07cf8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "bash-defensive-patterns",
+                         "id_sha256":  "b258509ccc1c275507b96dea78cc35762a1d2ddba67d4f5696e9e54c889e6576",
+                         "skill_sha256":  "01ca58e501ed4c63de80cf9e33bb75ea00a0a8f903614bf8c9ae26c2f52d3914",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-jni-security",
+                         "id_sha256":  "b293b59d7e2bcb693ec08a3ca0177be30a6e35f82f9eee9049611b4aa4b81e94",
+                         "skill_sha256":  "e3bed55f61a8674890c1b37c21cde6f5f0056fc4ac244026706bbe530ee46500",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "test-driven-development",
+                         "id_sha256":  "b4511d2ad6962e4ea19680132e5dd91734f35b9f42cf10eb765133085446a07d",
+                         "skill_sha256":  "e091e4569a448c03bce50e2eef565f10c04a24d58392b454ae625804132f2ac0",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "compose-performance",
+                         "id_sha256":  "b499c9e059a2be1d6c8b3becde8291d6ab142fc526d5574bd5c641c5a5364f53",
+                         "skill_sha256":  "9dceadd1fa784bc4f907467ba8178c28b548f0e97105ed7e51b0a26b3876daef",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-latency-optimization",
+                         "id_sha256":  "c0c9991958075935505534577522801b1175e17e81a8960527739e8a40d6f45a",
+                         "skill_sha256":  "f66f031684c622a573f4bd654c38e14fd6b47b04770329a350e0b3ab166c220c",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-autonomous-workflow",
+                         "id_sha256":  "c40f06cade6dbff7ad4086d00254b151aa5470981a55d53fecc1100a20fee6ce",
+                         "skill_sha256":  "b5bf6286a36bccddc18d46357f293fa08947b67d3a97ac4f539f7dddc4460c07",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "doubt-driven-development",
+                         "id_sha256":  "c5cea7b31874d0aeddffee396809183e6b9d62e5dcc8842c8edb7d12e01e4eda",
+                         "skill_sha256":  "f2f381941259630dde8163c7a1640b04b8a4675f0b25d3db3cf7e73abc4c64f8",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "audit-context-building",
+                         "id_sha256":  "c742fbbe79b414820fb73a0ed3452b9ddea56de341453eb4ceb87e04c72b95c4",
+                         "skill_sha256":  "a28f78b28601ff6babc007da0579408b6afaec4b5935e5b78436603a3387c972",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "ci-cd-and-automation",
+                         "id_sha256":  "c80b41c76a95e4495011fd8f7c53fc0a8624d1116d95e959dbf8d17fe6dbb043",
+                         "skill_sha256":  "db0d56d0c442442cc63bf7bc746ec71229535537e1c836309dfe5ece7c273b36",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-checkpoint",
+                         "id_sha256":  "ca48ff3c9eec3e9985165ee530af3e964b64c92330daf2e413512931b1a64763",
+                         "skill_sha256":  "4a5d64a3b7c9228fd220127b3f1bcc22839426099a7b85466ac7616f2daf837f",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "property-based-testing",
+                         "id_sha256":  "ca7387f313065e0535834f27bd7cc9433726c012f0470fecb2b7d4fdfc37e603",
+                         "skill_sha256":  "70965d420dd6d4324562ffb8eaef6df9881851701688d6b1f5a7aa404cb449f7",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "modern-python",
+                         "id_sha256":  "cfae5372c8d699169cf6022790237e3835a109a0c11728bace166078972a6181",
+                         "skill_sha256":  "7e41e5f434ce30f512b64fafb23b5bd04f0bc064868641e6fb3773732fdb65a5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-performance",
+                         "id_sha256":  "d1c155ee29b2b4a8f09f8b27774fe9074c336df6546e04ff9533977949d2d42a",
+                         "skill_sha256":  "b1b2ef5c9edb72a5b43f38333de62d413546b5564577d77be3ac3b9e304927e5",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-skill-enforcement",
+                         "id_sha256":  "d3232813e720ed73aed12e3f34cc64d98f5893bc9d3c81bc3e7fe78bf098c2eb",
+                         "skill_sha256":  "d3f8174ab99da582995dbc45b29b6428c40c46c322b094de4e8c012dedb3db9e",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-release-regression",
+                         "id_sha256":  "d7798aa317afc86521644111f824e98e2fa879c33c460f3010f92209d06c05f1",
+                         "skill_sha256":  "8f7146ae85cb0236ca2f321523eca5b78ac129b7f962164f3e66a379af496368",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-network-testing",
+                         "id_sha256":  "dd8cf87c18cde04ad22301e4a9f339c25154014d2ca64cf6dfa50196a0c8943d",
+                         "skill_sha256":  "3c736420a6ca9c456d6dc0eb8453197e5599baf4ee1e91cba685015175f05be3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "debugging-strategies",
+                         "id_sha256":  "de102ad3512c6a354b14b781e74842bd1ecda2fdc8ea05c1539df8b946ddf0d1",
+                         "skill_sha256":  "932c0f92076f0ac38d49ac7a9c9cf254039c6993195d7fa4ae054e7da7c6d7ae",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "documentation-and-adrs",
+                         "id_sha256":  "de428b4deb12b2199445133ea83cf0ee8c8637dcc42cf3b94874492032dc8a21",
+                         "skill_sha256":  "e346deb22a9aa12f1983663a8c36b463f6a3ab4281d9005f3a03f86b99e5cad9",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "debugging-and-error-recovery",
+                         "id_sha256":  "e22d5166585115074a687a3962980f24c339f7acf73546d52b765e186dddeb12",
+                         "skill_sha256":  "1d3cf0730acb9d03f924689c9cde5f4f1afdc3d05cc6153a5e318299f8aa8db4",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "rust-networking",
+                         "id_sha256":  "e5a3d2fb708031e9e18c66706e76dc095f49d050770d53906cf8c3511ae80efd",
+                         "skill_sha256":  "888bade8348934c5ffebd09fb4eb0241ab620c0a6d6563a37141e21863d375e3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-cli",
+                         "id_sha256":  "e6db4b94223b33dadfb674fd35f0e82f2260493ccf2ea16cf37b11e88aaa21bc",
+                         "skill_sha256":  "e0942485249c06cdf846a0b9f4ab0a9a023e5f8a0dcbec0b33d07c8b1eb3effc",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "android-profiler",
+                         "id_sha256":  "e9428e9ba7d6e5b41bc0b28b5287a88f2156a4d9c36f479f75b4a21d9794c0cb",
+                         "skill_sha256":  "ff87d081f29b2fffd97cf7bbaad6ba6af170f844b7e1a50d2eac8cda44cb0056",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "jetpack-compose-performance",
+                         "id_sha256":  "eabdb667d5fe9a30db1ac4f057bbb879fda5e61e558e166c1a88e0d7d51dfa63",
+                         "skill_sha256":  "1738c9fc747ebdd0f59ae84db74bd20acdc0ee832b883c3560a1a4ee58e97a9a",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "performance-rca",
+                         "id_sha256":  "eac2f271a0bc0290819fb1195127019cbce1c5c821aab56c312bda5692c1e358",
+                         "skill_sha256":  "b20b442f29d35e8159eb6f10a80e29c6aeaf9c536ceb12e797e0b2411e8648e3",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "github-actions-templates",
+                         "id_sha256":  "eea862ef6f00b2b06e8dc671c505f3f90a40c242f6c386439c49bad0be57d10e",
+                         "skill_sha256":  "342fa23b58b7c34ddaf8244e9b67d49e0752554b006a1fe02eadfd0f4745e4bc",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "routerx-congestion-control",
+                         "id_sha256":  "f45b3f9bb71aeaee609bd999fdef8cfd0007ecb5176664036dfb5621cfffb1ac",
+                         "skill_sha256":  "3b8309fa9b57608301d77710c25e285d07c956b2c39574e038ea337f9a198d34",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "differential-review",
+                         "id_sha256":  "f4638e1d642fe04e4682ceab49be0a495a319418d3cd5a87dfeb424917631897",
+                         "skill_sha256":  "dfdfebb578c6faae1086ec3183fd737e02a225d413185eb705b2e31fd5db9efe",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     },
+                     {
+                         "name":  "incremental-implementation",
+                         "id_sha256":  "f80808c17354ad0ed3f4a9247a947757e5501270fa4979357302d68fc6c7f738",
+                         "skill_sha256":  "91364c5768309c0787a17f017de877cab40d199f1c2f320b007fc1f05188da72",
+                         "applied_count":  1,
+                         "disposition":  "restricted"
+                     }
+                 ]
+}
