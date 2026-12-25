@@ -20,3 +20,9 @@ Measure monotonic nearest-rank p50/p95/p99 per series, report medians across all
 For paired VM noise, flag a regression if the candidate median exceeds both the relative and additive allowances. Setup and rebind p95 allow 35% and 2 ms, echo p99 50% and 1 ms, CPU 25% and 10 µs, peak RSS 30% and 1024 KiB, transfer 5% and 1 byte per exchange. Absolute limits always apply. Frame checks retain tools/compare_frames.py unchanged, including all 12 cases, 10,000 groups per case, fixed seed 0x726f7574, warm-ups, delivery counts, byte totals and 35% repair cap.
 
 Physical Windows 10/11, Android OEM/arm64, actual battery drain, radio power, minimum reference hardware, thermal behavior and ISP performance require E02, E03 and E05. No public latency or power claims.
+
+## Attempts and diagnosis
+
+At 2a3149c, validating before slicing and checking for parity before counting shards passed historical run 51805227546. Economy 64 p50 was 531 → 581 ns and diverse 671 → 721 ns. CPU was 130 → 140 ms, peak 2724 → 2724 KiB. At f9f5343 the same product failed 51805680058 against a90c485. Economy and shared 64 p50 were 832 and 831 against 826 ns and shared 256 p95 was 1342 against 1339 ns. The independent job against 423c86d passed on that run. Economy 64 was 601 → 581 ns and diverse 751 → 731 ns, CPU 150 → 140 ms. Signed echo candidate p99 was 58.118 µs with 21.542 µs relay CPU per exchange. That run remains a failure overall.
+
+Small frames pay fixed costs on every admitted frame and replay. Consume the owned Bytes header in place and reserve receiver output only on first emission. This removes one temporary shared handle per accepted frame and one vector allocation per empty return. Keep admission, missing-shard checks, age, sequence space, wire format, workloads and all budgets unchanged. The callback path benefits from header consumption, only the vector API benefits from deferred allocation.

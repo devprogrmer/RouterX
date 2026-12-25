@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+V05 f9f5343 paired relay and decoder passed but 51805680058 historical gate failed three checks by 3 to 6 ns. Reduce temporary handle and allocation costs before requalification. CheckPlan 87/456. 77 engineering tasks (60 active, 17 future), 8 external gates. V06 excluded.
+
 V05 main 2a3149c. Historical benchmark 51805227546 and assurance 51805227593 passed. Hosted clients and Transport pending. Added paired release builds against 423c86d, 120000 echoes per sample with 20 reconnects, resource measurements and fixed thresholds. CheckPlan 87/456. 77 engineering tasks (60 active, 17 future), 8 external gates. V06 excluded.
 
 V05 main 423c86d. Plan in V05_COVERAGE.md before measurement. FEC replay checks now precede slicing and parity absence avoids scanning slots. Hosted Android release startup and quiet windows plus all impacted suites pending. CheckPlan 87/456. 77 engineering tasks (60 active, 17 future), 8 external gates. V06 excluded.

@@ -4,7 +4,7 @@ use crate::{
     multipath::{Window, frame},
     tunnel::{MAX_PACKET, Result},
 };
-use bytes::{BufMut, Bytes, BytesMut};
+use bytes::{Buf, BufMut, Bytes, BytesMut};
 use std::time::{Duration, Instant};
 
 const PARITY: u64 = 1 << 63;
@@ -67,8 +67,14 @@ pub struct Decoder {
 }
 impl Decoder {
     pub fn receive(&mut self, raw: Bytes, now: Instant) -> Vec<Bytes> {
-        let mut output = Vec::with_capacity(2);
-        self.numbered(raw,now,now,|_,packet|output.push(packet));
+        // Replays and parity without a repair produce no output.
+        let mut output = Vec::new();
+        self.numbered(raw, now, now, |_, packet| {
+            if output.is_empty() {
+                output.reserve_exact(2);
+            }
+            output.push(packet);
+        });
         output
     }
 
@@ -87,8 +93,9 @@ impl Decoder {
         } else if raw.len() - 8 > LIMIT || !self.data.admit(seq) {
             return;
         }
-        // Reject replays before acquiring a shared payload handle.
-        let payload = raw.slice(8..);
+        // Consume the owned header without another shared handle per frame.
+        let mut payload = raw;
+        payload.advance(8);
         if !is_parity {
             emit(seq,payload.clone());
         }
