@@ -57,6 +57,23 @@ jobs:
         with:
           go-version: '1.27.5'
           cache-dependency-path: control/go.sum
+      - name: Read pre-DTLS admission contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 81d4d5102250930e788ffb48237c97a0b6b21ea7
+          path: .legacy-v04
+          sparse-checkout: control/internal/transport/profiles.go
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Compare legacy and current server profile decisions
+        run: |
+          for generation in legacy current; do
+            source=control/internal/transport/profiles.go
+            if [[ "$generation" == legacy ]]; then source=".legacy-v04/$source"; fi
+            dir=$(mktemp -d)
+            cp "$source" lab/v04_profiles_test.go "$dir/"
+            (cd "$dir" && RX_GENERATION="$generation" go test -count=1 -v profiles.go v04_profiles_test.go)
+          done
       - name: Compile player and operator portal
         run: |
           cp desktop/package{,-lock}.json desktop/tsconfig.json web/

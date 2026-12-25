@@ -69,6 +69,7 @@ sudo ip -n rxexit addr add 10.146.0.2/30 dev other
 sudo ip -n rxexit link set other up
 create_mobile_gateways
 cargo test --locked --all-targets -- --nocapture
+python3 lab/v04_peer.py
 remove_mobile_gateways
 
 for ns in rxrelay rxexit; do

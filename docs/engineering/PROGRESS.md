@@ -1,5 +1,9 @@
 # Progress
 
+V04 main after 1e82c9d. Owner approved temporary engineering references only. V04_COVERAGE.md maps the profile and independent TLS fixtures. Transport and visual comparisons pending. CheckPlan 58/456. Graphify SQL and partial Gradle/header limitations persist. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
+
+V04 audit on main 1e82c9d. CheckPlan 58/456 passed. Next hosted peer, profile and candidate pixel comparisons. No approved references found. Preserve pre-existing Windows, lab and engineering notes. Graphify missing SQL 001/002 and partial inventory.gradle and stage.h. Review directly and retry. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
+
 V03 verified at f10d41f for Windows 51794554149 and Desktop 51794554171. Transport 51789562013, Android 51789562061 and driver 51789561903 at b5fcb9d cover the unchanged fixtures. CheckPlan and Verify passed for 85/456. Four skill receipts. See V03_COVERAGE.md for all seven boundaries, SCM regression and benchmark attempts. 78 engineering tasks and 8 external gates. 61 active, 17 future. V04 not started.
 
 V03 Windows 51793374540 at 0731e05 stopped before SCM probe. PowerShell coerced multiple Test-Path results to true. Use individual path checks for setup and cleanup. Production service unchanged. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
