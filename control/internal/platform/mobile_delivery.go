@@ -189,6 +189,7 @@ func (s *Store) changeMobile(w http.ResponseWriter,r *http.Request,method string
 // Compare the previous signed deadline as well as the lease reference. A
 // delayed retry cannot roll another generation forward or create a new seat.
 func (v *issuer) extendMobile(ctx context.Context,tx *sql.Tx,id int64,device,ref [32]byte,expiry int64,certificate time.Time)error{
+    if v.authorize(ctx,tx)!=nil{return denied}
     var revision int64
     var policy []byte
     err:=tx.QueryRowContext(ctx,`SELECT revision,policy FROM rx_catalog

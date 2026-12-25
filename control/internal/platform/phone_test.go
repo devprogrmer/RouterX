@@ -63,7 +63,8 @@ func TestManagedPhoneEnrollment(t *testing.T) {
     q:=catalog.Request{Peer:id,Category:"gameplay",Transport:"udp"}
     mobilePub,mobileKey,err:=ed25519.GenerateKey(rand.Reader);must(t,err)
     authority,signer,err:=ed25519.GenerateKey(rand.Reader);must(t,err)
-    s.issuer=&issuer{signer:signer,mobile:&mobileIssuer{key:mobileKey,routes:map[catalog.Request]mobileRoute{q:{}}}}
+    s.issuer=&issuer{root:mobilePub,signer:signer,mobile:&mobileIssuer{key:mobileKey,routes:map[catalog.Request]mobileRoute{q:{}}}}
+    must(t,s.transaction(ctx,func(tx *sql.Tx)error{return s.issuer.pin(ctx,tx)}))
     public,err:=x509.MarshalPKIXPublicKey(&phone.PublicKey);must(t,err)
     input:=map[string]any{"Session":admin,"Player":player,"Address":"192.0.2.1:443","Name":name,
         "Certificate":leaf,"Public":public,"PlatformCA":rootDER,"RelayCA":rootDER}

@@ -157,6 +157,18 @@ python3 lab/checkout.py "$work" setup
 sudo install -m600 "$work"/checkout/server/{issuer.seed,catalog.pub,catalog.version,catalog.signed,delivery.json,mobile.seed,mobile.pub,mobile.json} /etc/routerx/platform/
 sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem} "$work/platform/database" /etc/routerx/platform/
 echo 127.0.0.1:39502 | sudo tee /etc/routerx/platform/bind >/dev/null
+# A valid release signature cannot authorize using its key for admission.
+sudo install -m600 "$work/pub" /etc/routerx/platform/catalog.pub
+must_reject dry-run platform "$work/good" "$GITHUB_SHA"
+sudo install -m600 "$work/checkout/server/catalog.pub" /etc/routerx/platform/catalog.pub
+openssl pkey -in "$work/key" -outform DER | tail -c 32 > "$work/shared.seed"
+sudo install -m600 "$work/shared.seed" /etc/routerx/platform/issuer.seed
+must_reject dry-run platform "$work/good" "$GITHUB_SHA"
+sudo install -m644 "$work/checkout/issuer.pub" /etc/routerx/platform/issuer.seed
+must_reject dry-run platform "$work/good" "$GITHUB_SHA"
+sudo install -m600 "$work/checkout/server/issuer.seed" /etc/routerx/platform/issuer.seed
+run_installer dry-run platform "$work/good" "$GITHUB_SHA"
+echo 'X05 rejected release pin and seed reuse and unsafe credential permissions'
 run_installer install platform "$work/good" "$GITHUB_SHA"
 probe_platform(){
   [[ $(curl -sS --fail --max-time 5 --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 -o /dev/null -w '%{http_code}' https://relay.routerx.test:39502/health) == 204 ]]
@@ -232,6 +244,29 @@ done
 [[ -n "$replacement" && "$replacement" != "$worker_pid" ]]
 wait_relay 1
 cargo run --locked --example paid_flow -- "$work"
+# Revoke with a running worker. Confirm withdrawal before replacing the trust pins.
+root_pin="$work/checkout/server/catalog.pub"
+old_pin="$work/checkout/issuer.pub"
+cat "$root_pin" "$old_pin" | out/routerx-platform revoke-issuer "$work/platform"
+wait_relay 0
+sudo systemctl stop routerx-relay routerx-platform
+openssl genpkey -algorithm ED25519 -out "$work/replacement.pem"
+openssl pkey -in "$work/replacement.pem" -pubout -outform DER | tail -c 32 > "$work/new.pub"
+openssl pkey -in "$work/replacement.pem" -outform DER | tail -c 32 > "$work/new.seed"
+cat "$root_pin" "$old_pin" "$work/new.pub" | out/routerx-platform recover-issuer "$work/platform"
+if cat "$root_pin" "$work/new.pub" "$old_pin" | out/routerx-platform rotate-issuer "$work/platform"; then exit 1; fi
+sudo install -m600 "$work/new.seed" /etc/routerx/platform/issuer.seed
+sudo install -m600 "$work/new.pub" /etc/routerx/relay/authority.pub
+sudo systemctl start routerx-platform
+for i in {1..40}; do if probe_platform; then break; fi; sleep .25; done
+probe_platform
+python3 lab/checkout.py "$work" recover-issuer
+sudo systemctl start routerx-relay
+paid_pid=$(systemctl show -p MainPID --value routerx-relay)
+wait_grant
+wait_relay 1
+cargo run --locked --example paid_flow -- "$work"
+echo 'X05 live relay withdrawn, retired issuer refused, signed revision 41 retained and fresh game echo passed'
 sudo ip addr del 192.0.2.1/32 dev lo
 python3 lab/checkout.py "$work" reverse
 must_reject receive relay

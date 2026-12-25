@@ -87,6 +87,17 @@ CREATE TABLE IF NOT EXISTS rx_catalog (
  rules integer NOT NULL CHECK(rules BETWEEN 0 AND 4096),
  policy bytea NOT NULL CHECK(octet_length(policy) BETWEEN 65 AND 1048576)
 );
+-- Issuer history survives catalog archival and machine replacement.
+CREATE TABLE IF NOT EXISTS rx_issuer_history (
+ authority bytea NOT NULL CHECK(octet_length(authority)=32),
+ pin bytea NOT NULL CHECK(octet_length(pin)=32 AND pin<>authority AND pin<>decode(repeat('00',32),'hex')),
+ installed timestamptz NOT NULL DEFAULT clock_timestamp(),
+ revoked timestamptz,
+ retired timestamptz,
+ PRIMARY KEY(authority,pin), UNIQUE(pin)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_issuer_head ON rx_issuer_history(authority) WHERE retired IS NULL;
+ALTER TABLE rx_leases ADD COLUMN IF NOT EXISTS issuer_root bytea;
 CREATE TABLE IF NOT EXISTS rx_grant_delivery (
  relay bytea PRIMARY KEY CHECK(octet_length(relay)=32),
  binding bytea NOT NULL CHECK(octet_length(binding)=32),
@@ -119,6 +130,7 @@ CREATE TABLE IF NOT EXISTS rx_phone_setup (
  payload bytea NOT NULL CHECK(octet_length(payload) BETWEEN 1 AND 65536),
  expires timestamptz NOT NULL
 );
+ALTER TABLE rx_phone_setup ADD COLUMN IF NOT EXISTS issuer_root bytea;
 CREATE INDEX IF NOT EXISTS rx_phone_setup_expiry ON rx_phone_setup(expires);
 CREATE TABLE IF NOT EXISTS rx_phone_requests (
  account bigint PRIMARY KEY REFERENCES rx_accounts(id) ON DELETE CASCADE,

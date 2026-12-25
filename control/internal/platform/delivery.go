@@ -69,6 +69,7 @@ func selectorDigest(q catalog.Request) []byte {
 }
 
 func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request,lease string,revision int64,proof []byte)error{
+	if _,err:=tx.ExecContext(ctx,"UPDATE rx_leases SET issuer_root=$1 WHERE id=$2",[]byte(v.root),lease);err!=nil{return err}
 	matched:=false
 	for relay,match:=range v.delivery{
 		if match!=request{continue}

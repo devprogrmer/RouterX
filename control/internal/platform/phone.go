@@ -79,6 +79,7 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
     })
     if err!=nil || len(policy)>49152{return nil,denied}
     err=s.authorized(ctx,input.Session,true,func(tx *sql.Tx,admin account)error{
+        if v.authorize(ctx,tx)!=nil{return denied}
         var player account
         if err:=tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE handle=$1
             AND role='player' AND NOT blocked FOR UPDATE`,input.Player).Scan(&player.ID);err!=nil{return denied}
@@ -104,8 +105,8 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
             Profile json.RawMessage
         }{deadline,policy})
         if e!=nil{return e}
-        _,e=tx.ExecContext(ctx,`INSERT INTO rx_phone_setup(device,payload,expires) VALUES($1,$2,$3)`,
-            id[:],payload,time.Unix(deadline,0))
+        _,e=tx.ExecContext(ctx,`INSERT INTO rx_phone_setup(device,payload,expires,issuer_root) VALUES($1,$2,$3,$4)`,
+            id[:],payload,time.Unix(deadline,0),[]byte(v.root))
         return e
     })
     if err!=nil{return nil,denied}

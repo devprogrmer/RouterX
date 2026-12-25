@@ -39,7 +39,7 @@ func loadMobile(dir string, v *issuer) (*mobileIssuer,error) {
         len(rows)==0 || len(rows)>len(v.delivery){return nil,denied}
     canon,e:=json.Marshal(rows)
     if e!=nil || !bytes.Equal(canon,bytes.TrimSpace(doc)){return nil,denied}
-    seed,e:=file("mobile.seed")
+    seed,e:=privateSeed(dir,"mobile.seed")
     defer clear(seed)
     pin,ep:=file("mobile.pub")
     if e!=nil || ep!=nil || len(seed)!=32 || bytes.Equal(seed,make([]byte,32)) ||

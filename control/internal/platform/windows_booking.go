@@ -55,6 +55,7 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
     Scan(&a.ID,&a.Until,&a.Seats)
   if err!=nil{return err}
   var policy []byte
+  if v.authorize(ctx,tx)!=nil{return denied}
   var catalogEnd time.Time
   err=tx.QueryRowContext(ctx,`SELECT policy,expires FROM rx_catalog WHERE authority=$1 AND revision=$2
      AND expires>clock_timestamp() FOR SHARE`,[]byte(v.root),int64(b.Revision)).Scan(&policy,&catalogEnd)

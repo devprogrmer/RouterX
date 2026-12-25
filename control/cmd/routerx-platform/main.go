@@ -103,6 +103,12 @@ func run() error {
   return s.AllowRenewal(startup,dir,op=="enable-renewal")
  case "invite":
   return s.Invite(startup,dir)
+ case "revoke-issuer","recover-issuer","rotate-issuer":
+  st,e:=os.Stdin.Stat()
+  if e!=nil || st.Mode()&os.ModeCharDevice!=0{return bad}
+  pins,e:=io.ReadAll(io.LimitReader(os.Stdin,97))
+  if e!=nil{return bad}
+  return s.ChangeIssuer(startup,op,pins)
  case "revoke-node":
   return s.RevokeNode(startup,dir)
  case "rotate-node-ca":

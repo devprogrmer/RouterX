@@ -133,6 +133,7 @@ func TestISPConsentWithSignedDelivery(t *testing.T) {
     raw=append(raw,ed25519.Sign(key,append([]byte(catalog.Domain),raw...))...)
     must(t,s.initializeCatalog(ctx,root,policy,raw))
     s.issuer=&issuer{signer:signer,root:root,revision:1,delivery:map[[32]byte]catalog.Request{catalog.Fingerprint([]byte("isp-relay")):q}}
+    must(t,s.transaction(ctx,func(tx *sql.Tx)error{return s.issuer.pin(ctx,tx)}))
     pass:=token()
     _,err=s.register(ctx,"isp-player",pass,"",false);must(t,err)
     session,err:=s.login(ctx,"isp-player",pass);must(t,err)

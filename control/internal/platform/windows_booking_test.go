@@ -54,15 +54,20 @@ func TestWindowsBooking(t *testing.T) {
   must(t,os.WriteFile(filepath.Join(dir,name),data,0600))
  }
  must(t,s.ConfigureCatalog(dir))
- srv:=httptest.NewUnstartedServer(s.Handler())
+ var srv *httptest.Server
+ var client,relayClient *http.Client
+ startServer:=func(){
+ srv=httptest.NewUnstartedServer(s.Handler())
  srv.TLS=&tls.Config{MinVersion:tls.VersionTLS13,ClientAuth:tls.RequireAndVerifyClientCert,ClientCAs:pool}
- srv.StartTLS();defer srv.Close()
- client:=srv.Client()
+ srv.StartTLS();t.Cleanup(srv.Close)
+ client=srv.Client()
  client.Transport.(*http.Transport).TLSClientConfig.Certificates=[]tls.Certificate{cert}
  transport:=client.Transport.(*http.Transport).Clone()
  transport.TLSClientConfig.Certificates=[]tls.Certificate{relayCert}
- relayClient:=&http.Client{Transport:transport,Timeout:5*time.Second}
- defer relayClient.CloseIdleConnections()
+ relayClient=&http.Client{Transport:transport,Timeout:5*time.Second}
+ t.Cleanup(relayClient.CloseIdleConnections)
+ }
+ startServer()
  health,err:=client.Get(srv.URL+"/health");must(t,err);health.Body.Close()
  if health.StatusCode!=204{t.Fatal("migrated booking schema not ready")}
  fetch:=func(c *http.Client,assignment []byte){
@@ -174,6 +179,58 @@ func TestWindowsBooking(t *testing.T) {
  fetch(relayClient,fresh)
  fresh=call('R',fresh,200)
  fetch(relayClient,fresh)
+ // Compromise with a live seat. A stale service must fail even with its seed in memory.
+ next,nextKey,e:=ed25519.GenerateKey(nil);must(t,e)
+ change:=func(op string,old,replacement []byte)error{
+  pins:=append(append(bytes.Clone(pub),old...),replacement...)
+  return s.ChangeIssuer(ctx,op,pins)
+ }
+ if change("revoke-issuer",next,nil)==nil{t.Fatal("stale compare accepted")}
+ fetch(relayClient,fresh)
+ must(t,change("revoke-issuer",verify,nil))
+ fetch(relayClient,nil)
+ liveSeats(0)
+ call('R',fresh,403)
+ call('B',nil,403)
+ if s.ConfigureCatalog(dir)==nil || change("recover-issuer",verify,verify)==nil ||
+    change("recover-issuer",verify,pub)==nil {t.Fatal("unsafe recovery")}
+ must(t,change("recover-issuer",verify,next))
+ if change("rotate-issuer",next,verify)==nil || s.ConfigureCatalog(dir)==nil{t.Fatal("retired key reinstated")}
+ call('B',nil,403)
+ srv.Close()
+ seedPath:=filepath.Join(dir,"issuer.seed")
+ must(t,os.WriteFile(seedPath,next,0600))
+ must(t,os.Chmod(seedPath,0644))
+ if s.ConfigureCatalog(dir)==nil{t.Fatal("public seed accepted")}
+ must(t,os.Chmod(seedPath,0600))
+ must(t,os.WriteFile(seedPath,nextKey.Seed(),0600))
+ // A different signed policy at the same revision cannot replace persisted bytes.
+ collision:=rule
+ collision.Target=netip.MustParseAddrPort("192.0.2.9:49100")
+ body,e:=json.Marshal(catalog.Catalog{Version:3,Expires:until,Rules:[]catalog.Rule{collision}});must(t,e)
+ conflict:=append(body,ed25519.Sign(key,append([]byte(catalog.Domain),body...))...)
+ must(t,os.WriteFile(filepath.Join(dir,"catalog.signed"),conflict,0600))
+ if s.ConfigureCatalog(dir)==nil{t.Fatal("accepted conflicting signed revision after recovery")}
+ must(t,os.WriteFile(filepath.Join(dir,"catalog.signed"),policy,0600))
+ must(t,s.ConfigureCatalog(dir))
+ startServer()
+ oldPin:=verify
+ verify=next
+ recovered:=call('B',nil,200)
+ if catalog.VerifyDelivery(recovered[36:],oldPin,peer,"udp",time.Now()){t.Fatal("retired pin accepted replacement")}
+ fetch(relayClient,recovered)
+ final,finalKey,e:=ed25519.GenerateKey(nil);must(t,e)
+ must(t,change("rotate-issuer",next,final))
+ fetch(relayClient,nil)
+ call('B',nil,403)
+ srv.Close()
+ must(t,os.WriteFile(seedPath,finalKey.Seed(),0600))
+ must(t,s.ConfigureCatalog(dir))
+ startServer()
+ verify=final
+ fresh=call('B',nil,200)
+ fetch(relayClient,fresh)
+ t.Log("X05 issuer revoked, stale replica denied, recovered and rotated with fresh mTLS delivery")
  _,err=s.db.ExecContext(ctx,"UPDATE rx_devices SET revoked=true WHERE fingerprint=$1",peer[:]);must(t,err)
  call('R',fresh,403)
  fetch(relayClient,nil)

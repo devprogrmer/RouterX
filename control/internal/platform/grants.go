@@ -30,25 +30,28 @@ type issuer struct{
 // are injected by the operator. They cannot be supplied by an API caller.
 func(s *Store)ConfigureCatalog(dir string)error{
  read:=func(name string)([]byte,error){return os.ReadFile(filepath.Join(dir,name))}
- seed,e1:=read("issuer.seed")
+ seed,e1:=privateSeed(dir,"issuer.seed")
+ defer clear(seed)
  root,e2:=read("catalog.pub")
  raw,e3:=read("catalog.signed")
  ver,e4:=read("catalog.version")
  revision,e5:=strconv.ParseUint(strings.TrimSpace(string(ver)),10,64)
  if e1!=nil || e2!=nil || e3!=nil || e4!=nil || e5!=nil || revision==0 || len(seed)!=32 || len(root)!=32 || len(raw)>1<<20 || len(raw)<=64{return denied}
- defer clear(seed)
- if bytes.Equal(seed,make([]byte,32)){return denied}
+
  policy,e:=catalog.Inspect(raw,root)
  if e!=nil || policy.Version!=revision{return denied}
  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second)
  defer cancel()
- if err:=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
+
  routes:=make(map[[32]byte]fabricRoute)
  deliveries,err:=loadDelivery(dir,routes)
  if err!=nil{return denied}
  v:=&issuer{root:root,signer:ed25519.NewKeyFromSeed(seed),revision:revision,delivery:deliveries,fabricRoutes:routes}
  v.mobile,err=loadMobile(dir,v)
  if err!=nil{return denied}
+ if bytes.Equal(root,v.signer.Public().(ed25519.PublicKey)){return denied}
+ if err=s.initializeCatalog(ctx,root,policy,raw);err!=nil{return denied}
+ if err=s.transaction(ctx,func(tx *sql.Tx)error{return v.pin(ctx,tx)});err!=nil{return denied}
  s.issuer=v
  return nil
 }
@@ -101,6 +104,7 @@ func automaticTransport(raw []byte, root ed25519.PublicKey, revision int64, q ca
 // Hold the account lock through reservation, both deliveries and the audit.
 func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Certificate,p request,req catalog.Request,out *Admission)error{
  v:=s.issuer
+ if v.authorize(ctx,tx)!=nil{return denied}
  var latest []byte
  var revision int64
  if e:=tx.QueryRowContext(ctx,"SELECT revision,policy FROM rx_catalog WHERE authority=$1 AND expires>clock_timestamp() FOR SHARE",[]byte(v.root)).Scan(&revision,&latest);e!=nil || revision<1 || uint64(revision)<v.revision{return denied}

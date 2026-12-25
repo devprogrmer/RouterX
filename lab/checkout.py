@@ -102,6 +102,7 @@ def purchase():
     request("admin-plan",dict(Plan="standard",Days=30,Toman=175000,Seats=1,Available=True),admin)
     account = dict(Name="hosted-player",Password=secrets.token_hex(32))
     request("register",account)
+    (checkout/"player-pass").write_text(account["Password"])
     session = request("login",account)
     request("device",{},session,403,"unrelated")
     request("device",{},session)
@@ -189,6 +190,16 @@ elif sys.argv[2]=="replace":
     replace()
 elif sys.argv[2]=="renew":
     renew()
+elif sys.argv[2]=="recover-issuer":
+    request("mobile-profile",expected=204)
+    request("relay-grant",expected=403,identity="unrelated")
+    password = (checkout/"player-pass").read_text()
+    (checkout/"player-pass").unlink()
+    session = request("login",dict(Name="hosted-player",Password=password))
+    response = request("admission",dict(selector,Android=True),session)
+    if response["Revision"] != 41:
+        raise RuntimeError("issuer cutover changed catalog revision")
+    (checkout/"expected").write_bytes(base64.b64decode(response["Grant"],validate=True))
 elif sys.argv[2]=="reverse":
     settle("reversed")
     request("mobile-profile",expected=204)

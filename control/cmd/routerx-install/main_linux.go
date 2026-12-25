@@ -406,7 +406,7 @@ func verify(args []string,manager *[]byte) ([]byte, netip.AddrPort, error) {
 	pub, e1 := bounded(config+"/release.pub", 32)
 	sums, e2 := bounded(dir+"/SHA256SUMS", 1024)
 	sig, e3 := bounded(dir+"/SHA256SUMS.sig", 64)
-	if e1 != nil || e2 != nil || e3 != nil || len(pub) != 32 || !ed25519.Verify(pub, sums, sig) {
+	if e1 != nil || e2 != nil || e3 != nil || len(pub) != 32 || !ed25519.Verify(pub, sums, sig) || !protectedFile(config+"/release.pub") {
 		return nil, zero, bad
 	}
 	hashes := map[string]string{}
@@ -435,8 +435,8 @@ func verify(args []string,manager *[]byte) ([]byte, netip.AddrPort, error) {
 	}
 	for _, file := range roles[role] {
 		if args[0]=="provision" && role=="platform" && file=="database" {continue}
-  if _, err = bounded(config+"/"+role+"/"+file, 1<<20); err != nil {
-			return nil, zero, err
+  if !credentialAllowed(config+"/"+role+"/"+file, file, pub) {
+			return nil, zero, bad
 		}
 	}
 	if livePlan(role) && checkPublication(role) != nil {
