@@ -1,5 +1,9 @@
 # Verification ledger
 
+V05 main 423c86d. Plan in V05_COVERAGE.md before measurement. FEC replay checks now precede slicing and parity absence avoids scanning slots. Hosted Android release startup and quiet windows plus all impacted suites pending. CheckPlan 87/456. 77 engineering tasks (60 active, 17 future), 8 external gates. V06 excluded.
+
+V05 audit main 423c86d. Owner approved hosted ceilings, keep device power separate. CheckPlan passed 87/456 after updating stale private fingerprint. Next benchmark FEC, QUIC and release startup. Preserve mixed lab, Windows and engineering records. Offline Graphify SQL 001/002 unavailable and inventory.gradle and stage.h partial. Inspect directly and retry. 77 engineering tasks (60 active, 17 future), 8 external gates. V06 excluded.
+
 V04 verified at 1e655f7. Transport 51801896808 passed 240 decisions and ten TLS cases. Desktop 51799015881 and Android 51799019990 at 404804e passed with unchanged inputs. Visual 51803269123 compared 46 pairs against temporary engineering references. All 44 changed pairs reviewed. CheckPlan and Verify passed for 58/456 with three receipts. See V04_COVERAGE.md. U07 and M6D remain open. 77 engineering tasks and 8 external gates. 60 active, 17 future. V05 excluded.
 
 V04 Transport 51800420359 at 4a624ec passed profile matrix but the future-only test assumed the first record would be a fatal alert. Observed handshake 16030300580200. Use OpenSSL decoded inbound fatal alert after handshake processing. Desktop 51799015881 passed. CheckPlan 58/456. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.

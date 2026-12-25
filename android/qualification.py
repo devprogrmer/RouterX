@@ -319,6 +319,25 @@ def provision():
     for name in inputs:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
 
+def quiet_window(label):
+    # Existing gameplay checks remain authoritative. No device energy estimate.
+    pid = adb('shell', 'pidof', app)
+    if not pid.isdigit():
+        raise RuntimeError('Expected a single active client')
+    def counters():
+        fields = adb('shell', 'run-as', app, 'cat', f'/proc/{pid}/stat').rsplit(')', 1)[1].split()
+        # Fields 14, 15, 20, 22 and 24, starting at field 3.
+        return int(fields[11]) + int(fields[12]), int(fields[17]), int(fields[19]), int(fields[21])
+    first = counters()
+    start_time = time.monotonic()
+    time.sleep(35)
+    last = counters()
+    if first[2] != last[2] or last[0] < first[0] or last[3] <= 0:
+        raise RuntimeError('Invalid quiet-window process counters')
+    print(f'V05 {label} idle_s={time.monotonic()-start_time:.3f} cpu_ticks={last[0]-first[0]} '
+          f'threads={first[1]}/{last[1]} rss_pages={first[3]}/{last[3]}', flush=True)
+
+
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
@@ -364,7 +383,7 @@ def verify():
         print('Live split replacement closed four slots. Exact set restored in same client, explicit reconnect passed',flush=True)
     # The relay idle timeout is 30 s. No application packet should be
     # synthesized to keep the protected QUIC connections available.
-    time.sleep(35)
+    quiet_window('lobby')
     screen('Waiting for game traffic',[app])
     screen('0 / 0',[app])
     print("No game packets during 35-second lobby wait",flush=True)
@@ -391,7 +410,7 @@ def verify():
     (captures/'forwarding-en.png').write_bytes(run('adb','exec-out','screencap','-p'))
     if local not in adb('shell','ip',family,'addr','show'):
         raise RuntimeError('Missing active TUN')
-    time.sleep(35)
+    quiet_window('pause')
     screen('Traffic confirmed',[app])
     screen('20 / 20',[app])
     print("Game counters unchanged through 35-second pause before migration",flush=True)

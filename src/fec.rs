@@ -79,16 +79,17 @@ impl Decoder {
         let id = u64::from_be_bytes(raw[..8].try_into().unwrap());
         let seq = id & !PARITY;
         let base = seq & !3;
-        let payload = raw.slice(8..);
         let is_parity = id & PARITY != 0;
         if is_parity {
-            if seq != base || payload.len() < 2 || !self.parity.admit(base / COUNT) {
+            if seq != base || raw.len() < 10 || !self.parity.admit(base / COUNT) {
                 return;
             }
-        } else {
-            if payload.len() > LIMIT || !self.data.admit(seq) {
-                return;
-            }
+        } else if raw.len() - 8 > LIMIT || !self.data.admit(seq) {
+            return;
+        }
+        // Reject replays before acquiring a shared payload handle.
+        let payload = raw.slice(8..);
+        if !is_parity {
             emit(seq,payload.clone());
         }
         let slot = &mut self.slots[(base / COUNT % 32) as usize];
@@ -112,8 +113,8 @@ impl Decoder {
         } else {
             g.data[(seq - base) as usize] = Some(payload)
         }
-        if g.data.iter().flatten().count() == 3
-            && let Some(parity) = g.parity.as_ref()
+        if let Some(parity) = g.parity.as_ref()
+            && g.data.iter().flatten().count() == 3
             && let Some(missing) = g.data.iter().position(Option::is_none)
             && let Some(recovered) = g.xor(Some(parity))
             && self.data.admit(base + missing as u64)
