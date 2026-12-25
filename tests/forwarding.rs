@@ -23,6 +23,8 @@ mod paired;
 mod ordering;
 #[path = "forwarding/modes.rs"]
 mod modes;
+#[path = "forwarding/impairment.rs"]
+mod impairment;
 #[path = "forwarding/shield.rs"]
 mod shield;
 #[path = "forwarding/mobility.rs"]
@@ -288,6 +290,7 @@ async fn binary_forwarding() -> Result<()> {
     timeout(Duration::from_secs(19),lifetime::restart_and_expire(Path::new(&dir))).await??;
     timeout(Duration::from_secs(48),lifetime::silent_peers(Path::new(&dir))).await??;
     timeout(Duration::from_secs(80),paired::exercise(Path::new(&dir))).await??;
+    timeout(Duration::from_secs(45), impairment::exercise(Path::new(&dir))).await??;
     Ok(())
 }
 async fn redundant(root: &Path) -> Result<()> {
