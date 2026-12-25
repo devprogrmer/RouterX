@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+V04 verified at 1e655f7. Transport 51801896808 passed 240 decisions and ten TLS cases. Desktop 51799015881 and Android 51799019990 at 404804e passed with unchanged inputs. Visual 51803269123 compared 46 pairs against temporary engineering references. All 44 changed pairs reviewed. CheckPlan and Verify passed for 58/456 with three receipts. See V04_COVERAGE.md. U07 and M6D remain open. 77 engineering tasks and 8 external gates. 60 active, 17 future. V05 excluded.
+
 V04 Transport 51800420359 at 4a624ec passed profile matrix but the future-only test assumed the first record would be a fatal alert. Observed handshake 16030300580200. Use OpenSSL decoded inbound fatal alert after handshake processing. Desktop 51799015881 passed. CheckPlan 58/456. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.
 
 V04 Transport 51798973646 failed at 404804e after Rust tests. Python SSL reason was None. Inspect fatal ALPN alert bytes and keep origin denial and successful reconnect checks. Reuse only source-identical client captures with hosted ancestry and diff checks. CheckPlan 58/456. 78 engineering tasks (61 active, 17 future), 8 external gates. V05 excluded.

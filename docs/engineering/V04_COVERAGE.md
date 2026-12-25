@@ -6,9 +6,9 @@ The starting point is 1e82c9d. V01–V03 are retained. The new fixtures change n
 
 | Boundary | Before | Added in V04 |
 | --- | --- | --- |
-| Game profiles | T01 at 81d4d51, Android 50113553587 and Transport 50113553461. TestVersionFence derives tokens from Profile. T02 added explicit DTLS. | lab/v04_profiles_test.go uses literal tokens from PROTOCOL.md against the original and current Go decision functions. Six modes × sixteen offers plus 24 Fabric combinations per generation. Hosted result pending. |
-| Independent stream peer | tests/forwarding.rs uses the Rust connector for both families. | lab/v04_peer.py uses Python/OpenSSL with ephemeral lab PKI, a Go grant, the built Rust relay and a TCP listener. Check both directions before and after denied connections. Hosted result pending. |
-| Visual | QUALIFICATION.md records inventory and PNG structure only. | Owner approved temporary engineering references desktop 17852032291, Android 17851292870 and portal 17848974616. Pixel comparisons pending. No U07, premium design or M6D approval. |
+| Game profiles | T01 at 81d4d51, Android 50113553587 and Transport 50113553461. TestVersionFence derives tokens from Profile. T02 added explicit DTLS. | lab/v04_profiles_test.go uses literal tokens from PROTOCOL.md against the original and current Go decision functions. Six modes × sixteen offers plus 24 Fabric combinations per generation. 240/240 passed. |
+| Independent stream peer | tests/forwarding.rs uses the Rust connector for both families. | lab/v04_peer.py uses Python/OpenSSL with ephemeral lab PKI, a Go grant, the built Rust relay and a TCP listener. Check both directions before and after denied connections. 10/10 passed. |
+| Visual | QUALIFICATION.md records inventory and PNG structure only. | Owner approved temporary engineering references desktop 17852032291, Android 17851292870 and portal 17848974616. 46 pairs compared and reviewed. No U07, premium design or M6D approval. |
 
 ## Compatibility contract
 
@@ -40,3 +40,33 @@ For each staging case record exact client, relay and platform revisions, OS, ABI
 ## Visual replay
 
 Dispatch visual.yml with the full Transport candidate revision and successful main run IDs for Desktop, Android and Transport. Earlier client runs must be ancestors with a clean diff outside the V04 peer, visual tooling and engineering records. Use fresh captures while the source artifacts are retained. The comparator checks source identities, archive digests, exact path sets, dimensions and all decoded RGBA channels. A synthetic one-level red change and an alpha-only change must both register. No masks or pixel tolerance. Inspect each changed bounding box in the review artifact from left to right as reference, candidate and difference. A completed measurement alone cannot approve visual changes. If references expire, obtain new approval before changing their IDs.
+
+## Hosted results and failure resolution
+
+[Transport 51801896808](https://github.com/devprogrmer/RouterX/actions/runs/51801896808/job/160146780046) at 1e655f7 verified 120 legacy and 120 current decisions. This is a comparison of actual server decision functions with fixed client offers. It does not claim two shipped server releases. TestPairWireCompatibility also reads frozen NodeReport fields 1–5 with the current schema and reads new field 6 with an older descriptor. The platform limits Android Auto to eligible UDP rules and checks transport before reservation. The Windows booking reader accepts UDP and TCP. Signed adaptive and TLS policies have separate checks in bridge.rs.
+
+The independent peer received replies for exact v1 and mixed v2/v1 on IPv4 and IPv6. Future-only returned fatal alert 120 on each family. Missing ALPN and an unrelated client leaf did not reach the origin. No certificate bypass. Run 51798973646 at 404804e failed when Python returned no reason string. Run 51800420359 at 4a624ec received a handshake record before the alert. The final fixture reads the OpenSSL decoded inbound alert and requires failed negotiation. Neither failure required a product change.
+
+V01 repeated 56/80 direct, 56/80 single, 80/80 dual and 32/32 IPv6. V02 served 117/117 on each affected client and 353/353 on the control, withdrew six overlays and removed seven namespaces. V03 contract checks remained enabled. Source assurance 51801896858 and register 51801896920 passed on the same revision.
+
+[Desktop 51799015881](https://github.com/devprogrmer/RouterX/actions/runs/51799015881) and [Android 51799019990](https://github.com/devprogrmer/RouterX/actions/runs/51799019990) passed at 404804e. Desktop built the pinned 7826f00 predecessor with a synthetic installer version, exercised rollback and kept revoked enrollment denied through MSI reinstall. Android verified independent transit roots, stale confirmation refusal, split replacement and explicit reconnect, and Keystore restart. No client, product or capture source changed through 1e655f7. The hosted comparator verified ancestry and the restricted diff. Windows service coverage from f10d41f is retained with unchanged production and qualification inputs. No physical Windows-to-Linux session is inferred.
+
+### Pixel review
+
+[Run 51803269123](https://github.com/devprogrmer/RouterX/actions/runs/51803269123/job/160151186491) at 1e655f7 produced artifact 17855945194. [Per-screen results](V04_PIXELS.json) retain the reference and candidate run, revision, archive digest, image hashes, dimensions, changed count and bounds beyond artifact expiry.
+
+| Surface | Compared | Exact | Review of all changed pairs |
+| --- | ---: | ---: | --- |
+| Desktop | 10 | 0 | Last-check and report times, wave rasterization and control borders. Both report graphs retained their data and positions. |
+| Android | 22 | 0 | Status clock and measured RTT, variation and response digits across IPv4, IPv6, dual and transit screens. Light and dark layouts retained. |
+| Portal | 14 | 2 | Admin and route review exact. Times, synthetic device IDs, table spacing, tab and button states and edge pixels varied. The largest delta was 127,038 pixels in the Persian landing animation, confined to its orbit area. Orbit.tsx advances by animation frame. |
+
+All 46 pairs matched names and dimensions. Inspected all 44 changed review sheets against the reference and difference mask. No missing controls, new overlap or displaced section identified. This is a reviewed engineering comparison with variable live content. It does not certify pixel identity, accessibility, premium quality or final design. U07 stays open and M6D redesign requires explicit owner review.
+
+### Governance and recovery
+
+CheckPlan and Verify passed for 58 selected and 398 excluded files. Provider and plugin entries reviewed separately. The three sanitized V04 receipts bind Transport, Desktop and Android. The visual run supplements the permitted register suites. Private plans remain outside the tree. The first Verify read a Unicode excerpt incorrectly. Saving the private plan with a UTF-8 BOM resolved it without gate changes. Only hosted tests were used. Graphify was refreshed offline. Missing tree_sitter_sql for platform 001 and 002 and partial inventory.gradle and stage.h were checked directly. Retry indexing when parser support is available.
+Selected skills by name, grouped by source.
+
+- Project — routerx-android-networking, routerx-architecture, routerx-autonomous-workflow, routerx-checkpoint, routerx-context-optimization, routerx-cross-platform-testing, routerx-graphify, routerx-network-leak-prevention, routerx-network-testing, routerx-persian-localization-qa, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-protocol-engine, routerx-protocol-interoperability, routerx-quic-engineering, routerx-release-engineering, routerx-release-regression, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-tunnel-fabric, routerx-windows-networking
+- Global and system — api-and-interface-design, audit-context-building, ci-cd-and-automation, code-review-and-quality, compose-ui-testing-patterns, constraint-driven-development, coverage-analysis, debugging-and-error-recovery, debugging-strategies, differential-review, documentation-and-adrs, doubt-driven-development, e2e-testing-patterns, gha-security-review, git-workflow-and-versioning, github-actions-templates, golang-testing, graphify, incremental-implementation, modern-python, monorepo-management, mtls-configuration, pipeline-security, planning-and-task-breakdown, playwright-visual-regression, protobuf, python-testing-patterns, rust-networking, rust-testing, secure-code-review, source-driven-development, spec-driven-development, technical-writing, test-driven-development, using-agent-skills

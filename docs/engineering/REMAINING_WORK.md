@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+V04 verified at 1e655f7. Transport 51801896808 passed 240 decisions and ten TLS cases. Desktop 51799015881 and Android 51799019990 at 404804e passed with unchanged inputs. Visual 51803269123 compared 46 pairs against temporary engineering references. All 44 changed pairs reviewed. CheckPlan and Verify passed for 58/456 with three receipts. See V04_COVERAGE.md. U07 and M6D remain open. 77 engineering tasks and 8 external gates. 60 active, 17 future. V05 excluded.
+
 V03 verified at f10d41f for Windows 51794554149 and Desktop 51794554171. Transport 51789562013, Android 51789562061 and driver 51789561903 at b5fcb9d cover the unchanged fixtures. CheckPlan and Verify passed for 85/456. Four skill receipts. See V03_COVERAGE.md for all seven boundaries, SCM regression and benchmark attempts. 78 engineering tasks and 8 external gates. 61 active, 17 future. V04 not started.
 
 V02 verified at 089a3e1. Transport 51766221717 job 160032689536 and assurance 51766221763 passed. 609/609 logical replies with 166 fallback retries, 2104.5 ms primary recovery, six overlays withdrawn and seven namespaces removed. CheckPlan and Verify passed for 75 of 456 skills. See V02_COVERAGE.md and the transport receipt. 79 engineering tasks and 8 external gates. 62 active, 17 future. V03 not started per owner instruction.
@@ -95,12 +97,12 @@ References below identify related ledger entries and runners for existing work. 
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
-| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 3 | 0 | 0 | 3 |
+| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 2 | 0 | 0 | 2 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **42** | **5** | **8** | **55** |
+| **Total** | | **41** | **5** | **8** | **54** |
 
-**Engineering requires 47 packages. Production requires those 47 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 46 packages. Production requires those 46 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -348,7 +350,7 @@ Directive §§23–27 · 5, 16 · M1B/M6Q · M1B-01, M6Q-01, M6-11, M7-08 · L W
 | V01 | V | Expand controlled impairments with seeded loss bursts, duplicates, reordering, congestion, limited bandwidth, asymmetric routing, NAT, MTU and DNS faults. Measure payload correctness against direct and single paths. |
 | V02 | V | Add coordinated multi-node fault scenarios spanning crashes, partitions, control loss, failed changes, certificate expiry, invalid enrollments, interface transitions and concurrent sessions. Measure recovery and route isolation. |
 | V03 | V | Expand property and fuzz coverage beyond snapshot inputs to framing, packet, catalog, driver, JNI, API and installer boundaries. Retain sanitized failing seeds and regression tests. |
-| V04 | P | Exercise supported protocol and platform matrices with independent interoperability checks and visual comparisons against approved baselines. Route runner limitations to reusable authorized staging tests. |
+| V04 | V | Exercise supported protocol and platform matrices with independent interoperability checks and visual comparisons against approved baselines. Route runner limitations to reusable authorized staging tests. |
 | V05 | P | Define budgets and benchmark application startup against the proposed three seconds, tunnel setup, sustained packet processing, memory growth, power, latency tails, bandwidth, failover gaps and cleanup. Compare with a pinned version. |
 | V06 | P | Complete fast, integration and release test tiers with required job dependencies, reproducible toolchains, matrix coverage, cache controls, efficient triggers, failure reporting and retained evidence. |
 
@@ -433,7 +435,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-78 engineering tasks and 8 external gates. 61 active, 17 future.
+77 engineering tasks and 8 external gates. 60 active, 17 future.
 
 ## Acceptance evidence
 
@@ -699,3 +701,8 @@ V03 | 2026-12-25 | success | b5fcb9d306fd56ec494c9235dfe0d04c87c16f5e | transpor
 V03 | 2026-12-25 | success | b5fcb9d306fd56ec494c9235dfe0d04c87c16f5e | android | 51789562061 | android/app/src/androidTest/java/net/routerx/mobile/IdentityTest.kt | Native route pairs and three emulator instrumentation tests including incomplete JNI profiles.
 V03 | 2026-12-25 | success | f10d41f5baa6919f510051b764981270061b5963 | windows | 51794554149 | windows/service/qualify.ps1 | Real SCM test held worker through a single stop request and verified pending before release and stopped after cleanup.
 V03 | 2026-12-25 | success | f10d41f5baa6919f510051b764981270061b5963 | desktop | 51794554171 | desktop/installed-controls.ps1 | Installed recovery, fresh consent, active shutdown, withdrawal, booking and packaging passed with unchanged assertions. See V03_COVERAGE.md.
+V04 | 2026-12-25 | failure | 404804e8bf56a0eb9b303aa360856ae140eccef2 | transport | 51798973646 | lab/v04_peer.py | Python SSL reason was absent on the incompatible offer. Fixture raised TypeError.
+V04 | 2026-12-25 | failure | 4a624ec2f6cd5e03a7eac9d8c0aff690454eb92e | transport | 51800420359 | lab/v04_peer.py | Fixture assumed an alert before ServerHello. Read the decoded alert after handshake processing.
+V04 | 2026-12-25 | success | 1e655f74355f004ace491ae106a49d564b313fc6 | transport | 51801896808 | lab/v04_peer.py | 240 profile decisions and ten independent TLS cases across both families. V01–V03 and native UDP passed. Visual comparison 51803269123 at this SHA. See V04_COVERAGE.md.
+V04 | 2026-12-25 | success | 404804e8bf56a0eb9b303aa360856ae140eccef2 | desktop | 51799015881 | desktop/qualify.ps1 | Installed upgrade and rollback, revoked reinstall and 10 desktop comparisons in 51803269123. Identical client inputs through 1e655f7.
+V04 | 2026-12-25 | success | 404804e8bf56a0eb9b303aa360856ae140eccef2 | android | 51799019990 | android/qualification.py | API 35 emulator IPv4, IPv6, transit, dual and personal scenarios plus 22 comparisons in 51803269123. Identical client inputs through 1e655f7.
