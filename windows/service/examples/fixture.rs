@@ -285,8 +285,11 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 let credentials=dir.join("server");
                 let alternate=std::sync::Arc::new(alternate);
                 let active=alternate.clone();
+                let (retire,retired)=tokio::sync::oneshot::channel::<()>();
                 let tls=tokio::spawn(async move{
-                    routerx_core::stream::serve(remote,&credentials,active).await
+                    routerx_core::stream::accept_until(remote,&credentials,active,async {
+                        retired.await.expect("TLS retirement sender lost");
+                    }).await
                 });
                 fs::write(dir.join("route.signed"), &route).unwrap();
                 let ready=dir.join("state/endpoint");
@@ -344,9 +347,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     renew(&grant,Some(&alternate));
                     while now()<=until+1{sleep(Duration::from_millis(100)).await}
                 }
-                // Stop accepting new TLS traffic. Do not disturb the existing flow.
-                tls.abort();
-                let _=tls.await;
+                // Await listener closure, keeping the bounded workers through revocation.
+                retire.send(()).expect("TLS listener exited before recovery");
+                let mut sessions=tls.await.unwrap().unwrap();
                 drop(blocked);
                 let available=tunnel::server(remote,&dir.join("server"),&grant).unwrap();
                 let shared=tunnel::shared(&grant).await.unwrap();
@@ -371,6 +374,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 assert!(timeout(Duration::from_millis(300),target.accept()).await.is_err());
                 fs::remove_file(client.join("fallback.grant")).unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await}
+                sessions.shutdown().await;
                 if measured{fs::remove_file(dir.join("lease.signed")).unwrap()}
                 assert!(!dir.join("state/metrics").exists());
                 fs::remove_file(dir.join("route.signed")).unwrap();

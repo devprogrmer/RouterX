@@ -99,6 +99,21 @@ async fn session(tcp: TcpStream, acceptor: TlsAcceptor, grant: &Grant) -> Result
 }
 
 pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()> {
+    let mut flows = accept_until(addr, dir, grant, async {
+        let _ = tokio::signal::ctrl_c().await;
+    }).await?;
+    flows.shutdown().await;
+    Ok(())
+}
+
+/// Close the listener before returning ownership of admitted sessions.
+/// Workers still enforce grant expiry. Dropping the owner cancels them.
+pub async fn accept_until(
+    addr: SocketAddr,
+    dir: &Path,
+    grant: Arc<Grant>,
+    stop: impl Future<Output = ()>,
+) -> Result<crate::admission::Sessions> {
     if grant.kind != Kind::Tls {
         return Err("wrong grant".into());
     }
@@ -106,11 +121,11 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
     let listener = TcpListener::bind(addr).await?;
     let mut flows = crate::admission::Sessions::default();
     let expiry = grant.expired();
-    tokio::pin!(expiry);
+    tokio::pin!(expiry, stop);
     eprintln!("listening");
     loop {
         tokio::select! {
-            _=tokio::signal::ctrl_c()=>break,
+            _=&mut stop=>break,
             _=&mut expiry=>break,
             stream=listener.accept()=>{
                 let Ok((tcp,_))=stream else {
@@ -131,8 +146,7 @@ pub async fn serve(addr: SocketAddr, dir: &Path, grant: Arc<Grant>) -> Result<()
         }
     }
     drop(listener);
-    flows.shutdown().await;
-    Ok(())
+    Ok(flows)
 }
 
 #[cfg(test)]
