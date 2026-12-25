@@ -161,8 +161,41 @@ function Wait-BookingMarker([string]$Marker) {
     }
     throw "Timeout waiting for $Marker"
 }
-function Set-QualificationService([string]$Command) {
-    Stop-Service $name
+function Assert-BusyServiceStop {
+    $hold = "$dir\state\hold-scan"
+    $held = "$dir\state\scan-held"
+    if (Test-Path -LiteralPath $hold,$held) {throw 'Stale scan barrier'}
+    $controller = Get-Service -Name $name
+    try {
+        Set-Content -LiteralPath $hold -Value '1'
+        try {
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            while (!(Test-Path -LiteralPath $held)) {
+                if ($timer.ElapsedMilliseconds -ge 5000) {throw 'Worker missed scan barrier'}
+                Start-Sleep -Milliseconds 50
+            }
+            # One request. The worker cannot receive it until we release the
+            # barrier, so only the SCM callback can have published StopPending.
+            $controller.Stop()
+            $controller.Refresh()
+            if ($controller.Status -ne 'StopPending' -or $controller.CanStop -or
+                !(Test-Path -LiteralPath $held) -or !(Test-Path -LiteralPath $state)) {
+                throw "Stop was not acknowledged during discovery ($($controller.Status))"
+            }
+        } finally {
+            Remove-Item -LiteralPath $hold
+        }
+        $controller.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(5))
+        if (Test-Path -LiteralPath $held,$state,"$dir\state\target","$dir\state\route") {
+            throw 'Busy stop left discovery state behind'
+        }
+        Write-Host 'SCM StopPending observed with worker held, then Stopped after cleanup'
+    } finally {
+        $controller.Dispose()
+    }
+}
+function Set-QualificationService([string]$Command, [switch]$CheckBusyStop) {
+    if ($CheckBusyStop) {Assert-BusyServiceStop} else {Stop-Service $name}
     sc.exe config $name binPath= $Command
     if ($LASTEXITCODE) {throw 'Could not select the qualification service'}
     Start-Service $name
@@ -477,7 +510,7 @@ try {
         if ($mode -eq 'power') {
             Assert-GameFilters $false
             Assert-InstallationNetworkState $beforePower 'resumed game exit'
-            Set-QualificationService ('"' + $dir + '\routerx-service.exe"')
+            Set-QualificationService ('"' + $dir + '\routerx-service.exe"') -CheckBusyStop
         }
         if ($sessionCase) {
             # Archive this run's markers so the next session cannot inherit evidence.

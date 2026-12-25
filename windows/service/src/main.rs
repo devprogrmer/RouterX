@@ -13,7 +13,7 @@ use windows_service::{
         ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState, ServiceStatus,
         ServiceType, PowerEventParam,
     },
-    service_control_handler::{self, ServiceControlHandlerResult},
+    service_control_handler::{self, ServiceControlHandlerResult, ServiceStatusHandle},
     service_dispatcher,
 };
 
@@ -141,6 +141,19 @@ fn session_changes_revoke_only_the_bound_logon_and_preserve_sleep() {
     assert!(service.has_changed().unwrap() && *service.borrow());
 }
 
+fn service_status(state: ServiceState, accepted: ServiceControlAccept) -> ServiceStatus {
+    let pending = state == ServiceState::StopPending;
+    ServiceStatus {
+        service_type: ServiceType::OWN_PROCESS,
+        current_state: state,
+        controls_accepted: accepted,
+        exit_code: ServiceExitCode::Win32(0),
+        checkpoint: u32::from(pending),
+        wait_hint: if pending { Duration::from_secs(10) } else { Duration::ZERO },
+        process_id: None,
+    }
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     if routerx_core::tunnel::install_windows_identity(device::tls).is_err() {
         return Err("device identity initialization failed".into());
@@ -151,9 +164,27 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let lab_events=power_events.clone();
     let session = Arc::new(AtomicU32::new(UNBOUND));
     let bound = session.clone();
+    // Registration returns the status handle. Publish it before accepting
+    // controls, then acknowledge Stop on the dispatcher, even during a scan.
+    let status_handle = Arc::new(std::sync::OnceLock::<ServiceStatusHandle>::new());
+    let dispatcher = status_handle.clone();
+    let mut stopping = false;
     let handler = service_control_handler::register(NAME, move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
-            let _ = sender.try_send(());
+            if stopping {
+                return ServiceControlHandlerResult::NoError;
+            }
+            let Some(handle) = dispatcher.get() else {
+                return ServiceControlHandlerResult::Other(1061); // ERROR_SERVICE_CANNOT_ACCEPT_CTRL
+            };
+            let pending = service_status(ServiceState::StopPending, ServiceControlAccept::empty());
+            let reported = handle.set_service_status(pending);
+            // Wake only after publication. The worker alone owns cleanup and
+            // the final Stopped transition. Still request cleanup on SCM error.
+            stopping = true;
+            if sender.try_send(()).is_err() || reported.is_err() {
+                return ServiceControlHandlerResult::Other(31); // ERROR_GEN_FAILURE
+            }
             ServiceControlHandlerResult::NoError
         }
         ServiceControl::PowerEvent(event) => {
@@ -167,17 +198,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         ServiceControl::Interrogate => ServiceControlHandlerResult::NoError,
         _ => ServiceControlHandlerResult::NotImplemented,
     })?;
-    let status = |state, accepted| {
-        handler.set_service_status(ServiceStatus {
-            service_type: ServiceType::OWN_PROCESS,
-            current_state: state,
-            controls_accepted: accepted,
-            exit_code: ServiceExitCode::Win32(0),
-            checkpoint: 0,
-            wait_hint: Duration::ZERO,
-            process_id: None,
-        })
-    };
+    status_handle.set(handler).map_err(|_| "duplicate SCM handle")?;
+    let status = |state, accepted| handler.set_service_status(service_status(state, accepted));
     let exe = std::env::current_exe()?;
     let root = exe.parent().ok_or("missing installation directory")?;
     let report = root.join("state").join("discovery");
@@ -212,6 +234,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let route=root.join("state/route");
     let mut last_route="";
     loop {
+        // Qualification only. Hold the worker before it can consume Stop,
+        // independently of runner speed or the duration of a discovery scan.
+        #[cfg(test)]
+        if root.join("state/hold-scan").exists() {
+            let held = root.join("state/scan-held");
+            fs::write(&held, b"1")?;
+            let deadline = std::time::Instant::now() + Duration::from_secs(10);
+            while root.join("state/hold-scan").try_exists()? {
+                if std::time::Instant::now() >= deadline {
+                    return Err("qualification scan hold expired".into());
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            fs::remove_file(held)?;
+        }
+        if stop.try_recv().is_ok() { break; }
         // Resume must also be deliverable while discovery and IPC are absent.
         #[cfg(test)]
         for (marker,event) in [("power-suspend",PowerEventParam::Suspend),
@@ -293,7 +331,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             break;
         }
     }
-    status(ServiceState::StopPending, ServiceControlAccept::empty())?;
+    // The dispatcher already published StopPending before waking us.
     drop(channel);
     let _=fs::remove_file(target);
     drop(endpoint);

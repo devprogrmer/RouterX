@@ -1,5 +1,11 @@
 # Verification ledger
 
+V03 SCM fix pending Windows and Desktop. See V03_COVERAGE.md for seven passes at b5fcb9d and Desktop 51789561832. StopPending now precedes worker wake. Hosted test holds the worker until SCM acknowledgement. CheckPlan passed 85/456. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
+V03 recovery at b5fcb9d. Seven hosted workflows passed including unchanged benchmark attempt 2. Desktop 51789561832 StopServiceFailed at installed-controls.ps1 line 93. CheckPlan 85/456 passed for SCM status ordering and held-worker regression. Keep existing controls and receipt pending. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
+V03 at b5fcb9d. Source assurance 51789561989, driver 51789561903 and register 51789562177 passed. Benchmark 51789561915 attempt 1 failed economy-64 p50 by 1 ns. CheckPlan refreshed 78/456. Check unchanged attempt 2, Transport 51789562013, Android 51789562061 and remaining jobs. Verify and receipt pending. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
+
 V03 pending hosted tests from 574dabf. Seven generated contract fixtures documented in V03_COVERAGE.md. Updated CheckPlan passed 73/456. Verify and receipt pending. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
 
 V03 audit at 574dabf. CheckPlan passed 69/456. Pending generated contract tests and hosted evidence. Offline Graphify lacks SQL 001 and 002, partial inventory.gradle and stage.h. Inspect directly and retry. Preserve existing documentation and lab edits. 79 engineering (62 active, 17 future), 8 external. V04 excluded.
