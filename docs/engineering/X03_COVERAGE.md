@@ -27,6 +27,8 @@ At `5d0d97c`, the fixture sends one retirement request and awaits the listener t
 - [Source assurance 51695461223](https://github.com/devprogrmer/RouterX/actions/runs/51695461223/job/159803923656) passed history, component and license inventory, Windows target and dependency advisory checks. The register permits assurance and inventory for X rows. The assurance receipt binds this revision to the companion runtime evidence above.
 - Desktop 51695461265, Android 51695461369, gaming frame benchmark 51695461373 and register 51695461372 also passed on the same SHA. See the [sanitized skill receipt](skill-evidence/X03-5d0d97cf76354b45e74523dd5613449fc2daad30-assurance-51695461223-57cd77fdbf7a0447f44fcffa.json) for selections.
 
+Register 51698836693 rejected the initial acceptance update at ba25abd because the X03 status string in STATE.json was unterminated. The correction retains the tested revision, ledger and receipt.
+
 ## Evidence and limits
 
 The test uses the existing disposable Linux namespace, short-lived test authority and fixed lab addresses. Descriptor samples count the relay process only. RSS is a high-water mark including runtime and TLS allocations. Recovery checks cover the sampled interval. They cannot establish indefinite leak freedom, provider capacity or field performance. Intentional saturation can delay new sessions, including valid ones. Established sessions do not spend admission tokens.
