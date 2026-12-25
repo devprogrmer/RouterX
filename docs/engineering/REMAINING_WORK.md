@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.
+
 X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
 
 X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.
@@ -89,12 +91,12 @@ References below identify related ledger entries and runners for existing work. 
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
-| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 6 | 0 | 0 | 6 |
+| [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 5 | 0 | 0 | 5 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **45** | **5** | **8** | **58** |
+| **Total** | | **44** | **5** | **8** | **57** |
 
-**Engineering requires 50 packages. Production requires those 50 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 49 packages. Production requires those 49 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -339,7 +341,7 @@ Directive §§23–27 · 5, 16 · M1B/M6Q · M1B-01, M6Q-01, M6-11, M7-08 · L W
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| V01 | P | Expand controlled impairments with seeded loss bursts, duplicates, reordering, congestion, limited bandwidth, asymmetric routing, NAT, MTU and DNS faults. Measure payload correctness against direct and single paths. |
+| V01 | V | Expand controlled impairments with seeded loss bursts, duplicates, reordering, congestion, limited bandwidth, asymmetric routing, NAT, MTU and DNS faults. Measure payload correctness against direct and single paths. |
 | V02 | P | Add coordinated multi-node fault scenarios spanning crashes, partitions, control loss, failed changes, certificate expiry, invalid enrollments, interface transitions and concurrent sessions. Measure recovery and route isolation. |
 | V03 | P | Expand property and fuzz coverage beyond snapshot inputs to framing, packet, catalog, driver, JNI, API and installer boundaries. Retain sanitized failing seeds and regression tests. |
 | V04 | P | Exercise supported protocol and platform matrices with independent interoperability checks and visual comparisons against approved baselines. Route runner limitations to reusable authorized staging tests. |
@@ -427,7 +429,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-81 engineering tasks and 8 external gates. 64 active, 17 future.
+80 engineering tasks and 8 external gates. 63 active, 17 future.
 
 ## Acceptance evidence
 
@@ -687,3 +689,4 @@ X02 | 2026-12-24 | success | d4e1def6b869e8f22393e3ed4a5b01cc4cb9f03c | assuranc
 X03 | 2026-12-25 | partial | 50b0fad56917424c7d9a1a51cc463d66ab1e169d | assurance | 51690094396 | .github/workflows/assurance.yml | Transport 51690094354 passed resource checks. Windows 51690094445 failed the retained TLS origin read after aborting the listener during Auto recovery.
 X03 | 2026-12-25 | success | 5d0d97cf76354b45e74523dd5613449fc2daad30 | assurance | 51695461223 | .github/workflows/assurance.yml | Audit 159803923656 passed. Transport 51695461246 verified admission, stalled writes, refusal, invalid identities, descriptor recovery and memory ceilings. Windows 51695461280 verified Auto retained streams, QUIC recovery and paired revocation. See X03_COVERAGE.md.
 X05 | 2026-12-25 | success | 9fa856defe05361be963508395a0b7fb0ef386f5 | assurance | 51757411137 | .github/workflows/assurance.yml | Audit 160004350688 passed. Transport 51757411213 job 160004351417 verified private credential access, release key separation, signed revision continuity, planned rotation, live withdrawal and recovery with 32/32 game replies. Android 51757411105 passed. See X05_COVERAGE.md for failure history and documentation-only gap.
+V01 | 2026-12-25 | success | 5a7757b8e0f2fb03a92b71b6a987eae7aac4d199 | transport | 51763062917 | tests/forwarding/impairment.rs | Job 160022557759 passed seeded loss, burst, duplication, ordering, delay, jitter and FIFO pressure with 56/80 direct, 56/80 single, 80/80 dual and 4/4 recovery each. IPv6 asymmetric TBF 32/32, DNS recovery, NAT rebind, two MTU trials and independent link rejoin passed. See V01_COVERAGE.md for losses and limits.

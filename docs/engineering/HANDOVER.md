@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+V01 verified at 5a7757b. Transport 51763062917 job 160022557759 passed. Seed 22017 delivered 56/80 direct, 56/80 single and 80/80 dual. Asymmetric IPv6 delivered 32/32. CheckPlan and Verify passed for 66 of 456 skills. See V01_COVERAGE.md and the transport receipt. 80 engineering tasks and 8 external gates. 63 active, 17 future. Next qualification item V02. J11 remains open and X04 awaits independent review.
+
 V01 pending hosted Transport from main 56a462f. Added tests/forwarding/impairment.rs and V01_COVERAGE.md. CheckPlan passed 64/456. Graphify lacks SQL AST for platform 001 and 002, partial android/inventory.gradle and windows/driver/stage.h. Checked SQL and forwarding sources directly. Retry parser on refresh. 81 engineering (64 active, 17 future), 8 external. Next inspect hosted results.
 
 X05 verified at 9fa856d. Assurance 51757411137, Transport 51757411213 and Android 51757411105 passed. Live withdrawal, retired key rejection, signed revision 41 and 32/32 recovered replies. CheckPlan and Verify passed for 80 of 456 skills. See X05_COVERAGE.md and the assurance receipt. 81 engineering tasks and 8 external gates. 64 active, 17 future. Next qualification item V01. X04 remains on independent review hold.
