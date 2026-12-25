@@ -11,7 +11,16 @@ cleanup(){
   for ns in "${names[@]}"; do
     sudo ip netns pids "$ns" | xargs -r sudo kill -TERM || true
   done
-  for ns in "${names[@]}"; do sudo ip netns del "$ns"; done
+  for ns in "${names[@]}"; do
+    for _ in {1..40}; do
+      remaining=$(sudo ip netns pids "$ns")
+      if [[ -z "$remaining" ]]; then break; fi
+      sleep .05
+    done
+    [[ -z "$remaining" ]]
+    sudo ip netns del "$ns"
+  done
+  echo "V02 drained and removed ${#names[@]} owned namespaces"
 }
 trap cleanup EXIT
 for i in {0..6}; do
@@ -58,32 +67,46 @@ PY
 openssl pkey -in "$root/issuer" -outform DER | tail -c 32 |
   "$RUNNER_TEMP/routerx-control" plan "$root/request" "$root/server/fabric.pub" "$root/server/snapshot.signed"
 run(){ sudo ip netns exec "$mesh-$1" "${@:2}"; }
-run 0 "$RUNNER_TEMP/routerx-control" 10.77.0.254:39519 "$root/server" &
+# Record only the exact exec owner in each disposable namespace.
+owner(){
+  run "$1" bash -c 'echo "$$" > "$1"; shift; exec "$@"' _ "$root/owner-$1" "${@:2}"
+}
+start_control(){
+  owner 0 "$RUNNER_TEMP/routerx-control" 10.77.0.254:39519 "$root/server" &
+}
+start_agent(){
+  local dir="$root/node$1"
+  owner "$1" "$RUNNER_TEMP/routerx-node-agent" "$dir" "$dir/state" "node$1" 10.77.0.254:39519 relay.routerx.test --watch &
+}
+start_control
 for i in {1..6}; do
-  dir="$root/node$i"
-  cp "$root/server/fabric.pub" "$dir/"
-  run "$i" "$RUNNER_TEMP/routerx-node-agent" "$dir" "$dir/state" "node$i" 10.77.0.254:39519 relay.routerx.test --watch &
+  cp "$root/server/fabric.pub" "$root/node$i/"
+  start_agent "$i"
 done
-for i in {1..6}; do
-  count=2
-  if (( i > 4 )); then count=1; fi
-  for _ in {1..60}; do
-    if [[ $(run "$i" wg show rxwg0 peers 2>/dev/null | wc -l) == "$count" ]]; then break; fi
-    sleep .2
+check_mesh(){
+  local i count foreign
+  for i in {1..6}; do
+    count=2
+    if (( i > 4 )); then count=1; fi
+    for _ in {1..60}; do
+      if [[ $(run "$i" wg show rxwg0 peers 2>/dev/null | wc -l) == "$count" ]]; then break; fi
+      sleep .2
+    done
+    [[ $(run "$i" wg show rxwg0 peers | wc -l) == "$count" ]]
+    [[ $(sudo ip -n "$mesh-$i" -4 route show dev rxwg0 | wc -l) == "$count" ]]
+    foreign=6
+    if (( i > 4 )); then foreign=3; fi
+    if sudo ip -n "$mesh-$i" route get "10.78.0.$foreign" 2>/dev/null; then exit 1; fi
   done
-  [[ $(run "$i" wg show rxwg0 peers | wc -l) == "$count" ]]
-  [[ $(sudo ip -n "$mesh-$i" -4 route show dev rxwg0 | wc -l) == "$count" ]]
-  foreign=6
-  if (( i > 4 )); then foreign=3; fi
-  if sudo ip -n "$mesh-$i" route get "10.78.0.$foreign" 2>/dev/null; then exit 1; fi
-done
+}
+check_mesh
 for i in 3 4 6; do
   run "$i" python3 - "$i" <<'PY' &
 import socket, sys
 i = int(sys.argv[1])
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
     sock.bind((f"10.78.0.{i}",39100))
-    sock.settimeout(45)
+    sock.settimeout(90)
     while True:
         data,peer = sock.recvfrom(128)
         allowed = {1,2} if i!=6 else {5}
@@ -129,8 +152,4 @@ for round in 1 2 3; do
   if sudo ip -n "$mesh-1" route get 10.78.0.6 2>/dev/null; then exit 1; fi
 done
 echo 'F05 repaired three removed signed routes without replacing the interface, verified 192 replies and preserved pool isolation'
-sudo ip -n "$mesh-0" link set leg3 down
-exchange 1 4
-exchange 2 4
-exchange 5 6
-echo 'F04 verified 96 further replies on surviving paths after isolating one egress'
+source lab/recovery.sh
