@@ -66,7 +66,7 @@ The action set is register recover login lease device admission logout me submit
 | Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_fabric_heads rx_fabric_reservations |
 | Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_issuer_history rx_grant_delivery rx_windows_bookings rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
 
-Issuer rotation and emergency revocation are offline platform operations. See [credential recovery](PLATFORM.md#issuer-recovery). A catalog can have one current grant signer, including a revoked signer waiting for replacement. Retain all retired public pins. Never restore an old issuer or catalog head as part of binary rollback.
+Issuer rotation and emergency revocation are offline platform operations. See “Issuer recovery” in [Native platform operations](PLATFORM.md). A catalog can have one current grant signer, including a revoked signer waiting for replacement. Retain all retired public pins. Never restore an old issuer or catalog head as part of binary rollback.
 
 The [ISP API](PROTOCOL.md) supports enable, disable, erase, sample and advice. Disable and erase withdraw consent and delete votes together. Reading advice and submitting a matched window require an enrolled device with a live signed gameplay delivery. Advice never grants a route.
 
