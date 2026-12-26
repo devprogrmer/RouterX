@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+J13 AUTO2 verified at 44461fe. Transport 51982965308 passed with 12 simultaneous connects sharing one trial and 13 independent client echoes including reuse. Android 51982965281 and baseline register 51982965328 passed. CheckPlan and Verify passed for 109/456 entries with one Transport receipt. See J13_COVERAGE.md. 62 engineering tasks and 8 external gates. 45 active, 17 future. R01 and T04 satisfy J14 prerequisites. J14 unopened.
+
 T04 verified at eaa2a8a. Transport 51975926805, Windows 51975926662, Android 51975926826 and benchmark 51975926744 passed on one revision. CheckPlan and Verify passed for 103/456 entries with four receipts. See T04_COVERAGE.md. 63 engineering tasks and 8 external gates. 46 active, 17 future. F02 and T04 satisfy J13 prerequisites. J13 unopened.
 
 J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.

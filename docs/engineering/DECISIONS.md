@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- J13 · Share bounded server measurements only within one enrolled workload, generation and policy. A cached trial cannot establish a player identity or current reachability. Recheck authority around every independent echo. Leave selection to T04 and grant no seat or activation.
+
 - T04 · Share ordered QUIC and TLS setup history across Windows v4 and offline Android tcp2. Require both signed grants and protect the alternate socket. Keep managed Android assignments, single modes, active streams and PAIR qualification separate. Report bounded setup outcomes without payloads or raw errors.
 
 - D01 · Terminate TCP at the Android TUN with smoltcp 0.14.0. Keep stream negotiation, flow control and forwarding in the existing authenticated Rust stack. Explicit TCP assignments require the library build, signed target and TCP proof. Older UDP profiles keep their original interpretation. A new TCP flow can retry after a failed connection without replaying application data. See [coverage](D01_COVERAGE.md).
