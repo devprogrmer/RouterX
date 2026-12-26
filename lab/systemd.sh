@@ -382,7 +382,10 @@ must_reject verify-backup platform /var/backups/routerx/platform-23456.dump
 must_reject verify-backup platform "$work/upgrade/revision"
 echo 'Verified archive decode and rejected truncated, symlink and foreign paths'
 sudo -u postgres createdb routerx_restored
-sudo cat "$backup" | sudo -u postgres pg_restore --exit-on-error --no-owner --dbname=routerx_restored
+# Open the verified root-only archive before dropping privileges. A custom
+# archive reader may finish before a pipe producer writes the trailing bytes.
+sudo sh -c 'exec runuser -u postgres -- pg_restore --exit-on-error --no-owner --dbname=routerx_restored < "$1"' sh "$backup"
+[[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT count(*) FROM rx_meter_worker') == 0 ]]
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT value FROM restore_marker') == 73 ]]
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT max(version) FROM rx_schema') == 1 ]]
 run_installer uninstall platform
