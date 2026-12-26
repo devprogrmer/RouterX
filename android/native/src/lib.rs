@@ -6,6 +6,7 @@ mod managed;
 mod tcp;
 
 const TCP: &str = "routerx/android/tcp1";
+const DUAL: &str = "routerx/android/tcp2";
 use flow::Flow;
 use jni::{
     objects::{JObject, JString, JValue},
@@ -34,7 +35,7 @@ fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
     }
     let count = match fields[0] {
         "routerx/android/1" => 1,
-        TCP if fields[2].split(':').count() == 3 => 1,
+        TCP | DUAL if fields[2].split(':').count() == 3 => 1,
         "routerx/android/2" => 2,
         _ => return Err("profile version".into()),
     };
@@ -141,6 +142,10 @@ fn profile(dir: &Path) -> Result<String> {
     }
     let raw = enrolled(dir, "mobile.signed", 2048)?;
     let first = enrolled(dir, "game.grant", 384)?;
+    if raw.starts_with(b"routerx/android/tcp2 ") {
+        let fallback = enrolled(dir, "fallback.grant", 384)?;
+        return profile_bytes(dir, &raw, &[&first, &fallback]);
+    }
     if raw.starts_with(b"routerx/android/2 ") {
         let second = enrolled(dir, "second.grant", 384)?;
         profile_bytes(dir, &raw, &[&first, &second])
@@ -170,12 +175,21 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
         .map_err(|_| "authority")?;
     let cert = enrolled(dir, "leaf.der", CERT_LIMIT)?;
     let peer = ring::digest::digest(&ring::digest::SHA256, &cert);
-    if destinations.len() != proofs.len() {
+    let dual = fields[0] == DUAL;
+    if destinations.len() + usize::from(dual) != proofs.len() {
         return Err("proof count".into());
+    }
+    if dual {
+        let grant = Grant::verify(proofs[1], &authority, now).ok_or("fallback grant")?;
+        if !grant.accepts(Kind::Tls, destinations[0].0, peer.as_ref().try_into()?, now)
+            || grant.expires_at() != fields[6].parse::<u64>()?
+        {
+            return Err("fallback scope".into());
+        }
     }
     for ((game, _), proof) in destinations.iter().zip(proofs) {
         let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
-        let kind = if fields[0] == TCP {
+        let kind = if matches!(fields[0], TCP | DUAL) {
             Kind::Tcp
         } else {
             Kind::Udp
@@ -380,8 +394,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .enable_all()
         .build()?;
     let tls = identity::client(&dir, "trust.der")?;
-    if fields[0] == TCP {
+    if matches!(fields[0], TCP | DUAL) {
         return runtime.block_on(async {
+            let fallback = (fields[0] == DUAL).then(|| tls.clone());
             let endpoint = tunnel::mobile_tcp_endpoint(tls, socket)?;
             let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
             if fd < 0 {
@@ -389,7 +404,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
             }
             // SAFETY: openTun transfers a detached descriptor to this call only.
             let file = unsafe { File::from_raw_fd(fd) };
-            let result = tcp::run(file, &endpoint, destinations[0], fields[5], |confirmed| {
+            let mut live = |confirmed: bool, fd: Option<i32>| -> Result<bool> {
                 if !admitted(&mut lifetime, &mut expires)?
                     || !env.call_method(svc, "keepRunning", "()Z", &[])?.z()?
                 {
@@ -398,8 +413,21 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 if confirmed {
                     env.call_method(svc, "confirmed", "()V", &[])?;
                 }
+                if let Some(fd) = fd {
+                    return Ok(env
+                        .call_method(svc, "protect", "(I)Z", &[JValue::Int(fd)])?
+                        .z()?);
+                }
                 Ok(true)
-            })
+            };
+            let result = tcp::run(
+                file,
+                &endpoint,
+                destinations[0],
+                fields[5],
+                fallback,
+                &mut live,
+            )
             .await;
             endpoint.close(0u8.into(), b"routerx/disconnect");
             let _ = tokio::time::timeout(Duration::from_secs(1), endpoint.wait_idle()).await;

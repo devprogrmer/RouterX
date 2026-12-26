@@ -414,7 +414,8 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
     // transport PINGs locally and the signed route still bounds the lifetime.
     let bind=if route.remote.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
     let fallback_after=route.fallback_after;
-    let history=std::sync::Arc::new(std::sync::Mutex::new(crate::selection::SetupHistory::default()));
+    use routerx_core::selection::{History,Selected,select};
+    let history=History::default();
     let (mut warm,initial,server_first)=if fallback_after.is_some(){
         // For dual-authorized routes the probe is per accepted socket.
         // Never preconnect TLS because its handshake can open the origin.
@@ -570,23 +571,15 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                     (None,Some(budget))=>{
                         // Only elapsed setup time permits the alternate.
                         // Authentication failures and explicit refusals fail closed.
-                        match tokio::time::timeout(budget,tunnel::connect_open(remote,&name,&client)).await{
-                            Ok(result)=>{
-                                history.lock().map_err(|_|"setup history unavailable")?
-                                    .observe(id,std::time::Instant::now(),None);
-                                let pair=result?;
+                        match select(&history,id,budget,tunnel::connect_open(remote,&name,&client),
+                            routerx_core::stream::connect(remote,&name,&client)).await? {
+                            Selected::Quic(pair)=>{
                                 if !tunnel::explicit_open(&pair.1)?{return Err("profile mismatch".into())}
                                 pair
                             }
-                            Err(_)=>{
+                            Selected::Tls(mut tls)=>{
                                 let mut socket=tcp.ok_or("missing TCP flow")?;
                                 socket.set_nodelay(true)?;
-                                let began=std::time::Instant::now();
-                                let result=routerx_core::stream::connect(remote,&name,&client).await;
-                                let elapsed=began.elapsed();
-                                history.lock().map_err(|_|"setup history unavailable")?
-                                    .observe(id,std::time::Instant::now(),result.as_ref().ok().map(|_|elapsed));
-                                let mut tls=result?;
                                 tokio::io::copy_bidirectional(&mut socket,&mut tls).await?;
                                 return Ok(())
                             }

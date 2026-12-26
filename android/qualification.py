@@ -878,6 +878,31 @@ def verify_tcp(user):
                 raise RuntimeError('TCP origin failed')
             ordinary(probe)
             print('D01 same tuple direct for excluded UID and disconnected game',flush=True)
+            # The legacy profile above must remain QUIC-only. Opt into the
+            # dual policy separately and require both exact grants.
+            alternate=sign('authority',grant[:-64].replace(b' tcp ',b' tls '))
+            dual_profile=sign('catalog',original[:-64].replace(b'/tcp1 ',b'/tcp2 '))
+            replace('fallback.grant',grant)
+            replace('mobile.signed',dual_profile)
+            screen('No valid profile for an installed game.',[app])
+            replace('fallback.grant',alternate)
+            screen(probe,[app])
+            backup=root/'backup'
+            shutil.copytree(server,backup)
+            (backup/'game.grant').write_bytes(alternate)
+            screen('Boost game',[app],True)
+            screen('Waiting for game traffic',[app])
+            worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
+                             sys.executable,'android/tcp_origin.py',server,backup])
+            launch(probe,False)
+            screen('TCP live',[probe])
+            start(app,'.MainActivity')
+            screen('Traffic confirmed',[app])
+            screen('Disconnect',[app],True)
+            wait_closed()
+            if worker.wait(timeout=12)!=0:
+                raise RuntimeError('dual TCP origin failed')
+            print('T04 wrong alternate rejected, TLS delivered, fresh QUIC recovered',flush=True)
     finally:
         run('sudo','ip','addr','del',target+prefix,'dev','lo')
 

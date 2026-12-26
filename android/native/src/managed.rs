@@ -47,6 +47,9 @@ fn unpack(dir: &Path, data: &[u8]) -> Result<String> {
         return Err("assignment length".into());
     }
     let (profile, rest) = data[10..].split_at(a);
+    if profile.starts_with(b"routerx/android/tcp2 ") {
+        return Err("unexpected dual transport".into());
+    }
     let (first, second) = rest.split_at(b);
     let expected = if c == 0 { 1 } else { 2 };
     let text = profile_bytes(dir, profile, &[first, second][..expected])?;

@@ -5,6 +5,7 @@ pub mod ip;
 pub mod multipath;
 pub mod routing;
 pub mod stream;
+pub mod selection;
 pub mod tunnel;
 pub mod continuity;
 pub mod mobility;

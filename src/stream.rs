@@ -60,7 +60,18 @@ pub async fn connect_on(
     name: &str,
     dir: &Path,
 ) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
-    let connector = TlsConnector::from(Arc::new(tunnel::client_tls(dir, ALPN)?));
+    connect_with(socket, addr, name, tunnel::client_tls(dir, ALPN)?).await
+}
+
+/// Android supplies its Keystore-backed identity and a protected socket.
+pub async fn connect_with(
+    socket: tokio::net::TcpSocket,
+    addr: SocketAddr,
+    name: &str,
+    mut config: rustls::ClientConfig,
+) -> Result<tokio_rustls::client::TlsStream<TcpStream>> {
+    config.alpn_protocols = vec![ALPN.to_vec()];
+    let connector = TlsConnector::from(Arc::new(config));
     let tcp = timeout(SETUP, socket.connect(addr)).await??;
     tcp.set_nodelay(true)?;
     let stream = timeout(SETUP, connector.connect(name.to_owned().try_into()?, tcp)).await??;

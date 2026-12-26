@@ -1,6 +1,7 @@
 //! Terminate only the signed TCP tuple on the app side of the TUN.
-//! Each accepted socket owns one bounded pipe and one authenticated QUIC stream.
+//! Each accepted socket owns one bounded pipe and one authenticated stream.
 use super::{tunnel, Result, SLOTS};
+use routerx_core::selection::{select, History, Selected};
 use smoltcp::{
     iface::{Config, Interface, SocketSet},
     phy::{self, Device, DeviceCapabilities, Medium},
@@ -12,6 +13,7 @@ use std::{
     fs::File,
     io::{Read, Write},
     net::SocketAddr,
+    os::fd::AsRawFd,
     pin::Pin,
     sync::Arc,
     task::{Context, Poll, Wake, Waker},
@@ -140,18 +142,44 @@ fn tuple_filter_rejects_truncation_and_scope_changes() {
     assert!(!allowed(&v6, remote));
 }
 
+struct Fallback {
+    socket: tokio::net::TcpSocket,
+    config: rustls::ClientConfig,
+    history: History,
+    id: u64,
+    budget: Duration,
+}
+
 async fn bridge(
     ep: quinn::Endpoint,
     relay: SocketAddr,
     name: String,
     pipe: DuplexStream,
+    fallback: Option<Fallback>,
 ) -> Result<()> {
-    let (conn, mut send, recv) = timeout(SETUP, async {
-        let conn = ep.connect(relay, &name)?.await?;
-        let (send, recv) = tunnel::open_game_stream(&conn).await?;
-        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((conn, send, recv))
-    })
-    .await??;
+    let deadline = tokio::time::Instant::now() + SETUP;
+    let connect = async { Ok(ep.connect(relay, &name)?.await?) };
+    let conn = if let Some(plan) = fallback {
+        let tls = routerx_core::stream::connect_with(plan.socket, relay, &name, plan.config);
+        let setup = select(&plan.history, plan.id, plan.budget, connect, tls);
+        match tokio::time::timeout_at(deadline, setup).await?? {
+            Selected::Quic(conn) => conn,
+            Selected::Tls(stream) => {
+                let (read, write) = tokio::io::split(pipe);
+                let (rx, tx) = tokio::io::split(stream);
+                let stall = routerx_core::stream::STALL;
+                tokio::try_join!(
+                    routerx_core::stream::pump(read, tx, stall),
+                    routerx_core::stream::pump(rx, write, stall)
+                )?;
+                return Ok(());
+            }
+        }
+    } else {
+        tokio::time::timeout_at(deadline, connect).await??
+    };
+    let open = tunnel::open_game_stream(&conn);
+    let (mut send, recv) = tokio::time::timeout_at(deadline, open).await??;
     let (read, write) = tokio::io::split(pipe);
     let up = async {
         routerx_core::stream::pump(read, &mut send, routerx_core::stream::STALL).await?;
@@ -259,7 +287,8 @@ pub(super) async fn run(
     ep: &quinn::Endpoint,
     (game, relay): (SocketAddr, SocketAddr),
     name: &str,
-    mut live: impl FnMut(bool) -> Result<bool>,
+    fallback: Option<rustls::ClientConfig>,
+    mut live: impl FnMut(bool, Option<i32>) -> Result<bool>,
 ) -> Result<()> {
     use ring::rand::{SecureRandom, SystemRandom};
     let mut device = Tun {
@@ -287,6 +316,8 @@ pub(super) async fn run(
         sockets.add(socket)
     });
     let mut links: [Option<Link>; SLOTS] = std::array::from_fn(|_| None);
+    let history = History::default();
+    let mut id = 0u64;
     let start = Instant::now();
     let mut checked = None;
     let mut confirmed = false;
@@ -296,7 +327,7 @@ pub(super) async fn run(
     let waker = Waker::from(ready.clone());
     loop {
         if report || checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
-            if !live(report)? {
+            if !live(report, None)? {
                 return Ok(());
             }
             checked = Some(Instant::now());
@@ -306,6 +337,7 @@ pub(super) async fn run(
         iface.poll(now, &mut device, &mut sockets);
         for (i, h) in handles.iter().enumerate() {
             let s = sockets.get_mut::<Socket>(*h);
+            let occupied = links.iter().flatten().count();
             let slot = &mut links[i];
             match s.state() {
                 State::Closed => {
@@ -320,22 +352,54 @@ pub(super) async fn run(
                 }
                 State::SynReceived | State::SynSent => {}
                 _ => {
-                    let link = slot.get_or_insert_with(|| {
+                    if slot.is_none() {
+                        let plan = if let Some(config) = &fallback {
+                            let socket = if relay.is_ipv4() {
+                                tokio::net::TcpSocket::new_v4()
+                            } else {
+                                tokio::net::TcpSocket::new_v6()
+                            };
+                            let Ok(socket) = socket else {
+                                s.abort();
+                                continue;
+                            };
+                            if !live(false, Some(socket.as_raw_fd()))? {
+                                s.abort();
+                                continue;
+                            }
+                            id = id.checked_add(1).ok_or("setup sequence")?;
+                            let limit = Duration::from_millis(1200);
+                            let budget = history
+                                .lock()
+                                .map_err(|_| "setup history unavailable")?
+                                .budget(Instant::now(), limit, occupied);
+                            Some(Fallback {
+                                socket,
+                                config: config.clone(),
+                                history: history.clone(),
+                                id,
+                                budget,
+                            })
+                        } else {
+                            None
+                        };
                         let (pipe, remote) = tokio::io::duplex(WINDOW);
-                        Link {
+                        *slot = Some(Link {
                             pipe,
                             worker: tokio::spawn(bridge(
                                 ep.clone(),
                                 relay,
                                 name.to_owned(),
                                 remote,
+                                plan,
                             )),
                             fin: false,
                             eof: false,
                             done: false,
                             last: Instant::now(),
-                        }
-                    });
+                        });
+                    }
+                    let link = slot.as_mut().ok_or("missing TCP slot")?;
                     match link.transfer(s, &waker) {
                         Ok(true) if !confirmed => {
                             confirmed = true;
