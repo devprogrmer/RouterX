@@ -1,5 +1,7 @@
 # Handover · Windows packaging on main
 
+J05 PAIR2 in progress from c0af206. Reuse J04 MatchPair, F06 enrollment and signed topology. Hosted authorization fixtures pending. 75 engineering tasks and 8 external gates. 58 active, 17 future. J06 excluded.
+
 P02 rehearsal passed at 64171da, work-register 51920112686. CheckPlan and Verify passed for 58 of 456 skills. See [P02 coverage](P02_COVERAGE.md). 75 engineering tasks and 8 external gates. 58 active, 17 future. Next J05 PAIR2 on authorization. J05 and Z01 untouched.
 
 V06 verified at 68bfb21. Qualification 51828863657 passed 12 workflows, 15 producer jobs and five candidate jobs after incomplete control 51825785706 failed as expected. CheckPlan and Verify passed for 41/456 with one receipt. See V06_COVERAGE.md for retained reports, all producer IDs and limitations. 75 engineering tasks and 8 external gates. 58 active, 17 future. Next register item Z01, not started. J18 remains separate.

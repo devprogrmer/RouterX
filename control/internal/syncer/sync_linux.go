@@ -11,6 +11,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
@@ -23,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -65,6 +67,7 @@ func loadState(dir,state string) (identity, error) {
 
 type service struct {
 	pb.UnimplementedFabricServer
+	pairs *pairRegistry
 	db *sql.DB
 	dir  string
 	root ed25519.PublicKey
@@ -110,15 +113,25 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 	if inventory := transport.CheckInventory(r.GetPairCapabilities()); inventory != transport.Compatible && inventory != transport.Missing {
 		return nil, status.Error(codes.FailedPrecondition, "invalid pair inventory")
 	}
+	if ids := metadata.ValueFromIncomingContext(ctx, pairHeader); len(ids) != 0 {
+		if !snapshot.Enrolled || len(ids) != 1 || len(ids[0]) != 32 || s.pairs == nil ||
+			s.pairs.attach(ctx, ids[0], leaf, r, plan.Next) != nil {
+			return nil, status.Error(codes.PermissionDenied, "pair authorization denied")
+		}
+		// Never deliver an obsolete snapshot after a waiting session.
+		return &pb.Assignment{}, nil
+	}
 	return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
 }
 
 type Controller struct {
 	*grpc.Server
 	db *sql.DB
+	pairs *pairRegistry
 }
 
 func (c *Controller) Stop() {
+	c.pairs.stop()
 	c.Server.Stop()
 	if c.db != nil {
 		c.db.Close()
@@ -151,8 +164,10 @@ func Server(dir string) (*Controller, error) {
 	if os.Getenv("ROUTERX_LIVE_PLAN") == "1" {
 		dir = "/run/routerx-control-plans"
 	}
-	pb.RegisterFabricServer(server, &service{dir: dir, root: id.root, db: db})
-	return &Controller{server,db}, nil
+	svc := &service{dir: dir, root: id.root, db: db}
+	svc.pairs = &pairRegistry{jobs: make(map[string]*pairState), service: svc, audit: slog.Default()}
+	pb.RegisterFabricServer(server, svc)
+	return &Controller{Server: server, db: db, pairs: svc.pairs}, nil
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {

@@ -61,23 +61,30 @@ func MatchPair(from, to *pb.NodeReport, w *pb.PairWorkload) Result {
 		return Unsupported
 	}
 	for i, peer := range []*pb.NodeReport{from, to} {
-		if r := CheckInventory(peer.PairCapabilities); r != Compatible {
+		if r := matchRole(peer, w, i == 0); r != Compatible {
 			return r
-		}
-		if r := Fabric(peer.Capabilities, true, w.AddressFamily == 6); r != Compatible {
-			return r
-		}
-		found := false
-		for _, row := range peer.PairCapabilities {
-			if row.Profile == w.Profile && row.AddressFamily == w.AddressFamily && row.Delivery == w.Delivery &&
-				((i == 0 && row.CanInitiate) || (i == 1 && row.CanRespond)) {
-				found = true
-				break
-			}
-		}
-		if !found {
-			return Unsupported
 		}
 	}
 	return Compatible
+}
+
+// SupportsRole checks one authenticated offer before occupying a waiting slot.
+func SupportsRole(peer *pb.NodeReport, w *pb.PairWorkload, initiate bool) bool {
+	return peer != nil && w != nil && matchRole(peer, w, initiate) == Compatible
+}
+
+func matchRole(peer *pb.NodeReport, w *pb.PairWorkload, initiate bool) Result {
+	if r := CheckInventory(peer.PairCapabilities); r != Compatible {
+		return r
+	}
+	if r := Fabric(peer.Capabilities, true, w.AddressFamily == 6); r != Compatible {
+		return r
+	}
+	for _, row := range peer.PairCapabilities {
+		if row.Profile == w.Profile && row.AddressFamily == w.AddressFamily && row.Delivery == w.Delivery &&
+			((initiate && row.CanInitiate) || (!initiate && row.CanRespond)) {
+			return Compatible
+		}
+	}
+	return Unsupported
 }
