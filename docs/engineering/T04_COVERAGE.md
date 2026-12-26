@@ -1,12 +1,34 @@
 # T04 · Client transport selection
 
-## Before 0380147 and target behavior
+## Before and after
 
-| Contract | Baseline at 0380147 | T04 target |
+| Contract | Baseline at 0380147 | T04 implementation |
 |---|---|---|
 | Windows signed TCP | 7826f00 Windows 50119157664 allowed a second grant on setup timeout. 87b302d Windows 50298795791 measured 405 versus 1204 ms after two successful fallbacks. | Retain static v3 and measured v4, exact signed floor and limit, active sockets and fresh probes. |
 | Android | D01 explicit tcp1 used QUIC only. Managed RXM1 advertises quic-datagram/1. | Keep these contracts. Add an explicit offline tcp2 profile with two independently verified grants and a protected TLS socket. |
 | Datagram and fabric | Windows UDP and adaptive routes, Android UDP, relay DTLS and redundant modes have different capabilities. | Preserve single assignments and existing adaptive path handling. No datagram conversion, unsupported adapters, direct retry, PAIR scores or fabric permissions. |
 | Failure | Only Windows could use measured fallback. | Share pre-open selection and bounded history. A completed error is terminal. A timeout does not establish filtering. Never retry open or replay game bytes. |
 
-Hosted comparison and final status pending.
+## Decision and limits
+
+The six profiles in control/internal/transport/profiles.go describe different capabilities. A relay profile alone cannot add an adapter or permission to a client. Windows bridge and inventory validate the signed route, grant modes, image, region and role. Android profile_bytes validates package binding via the existing APK check and requires one game and one relay in tcp2. The catalog signature covers that version and tuple. The TCP and TLS grants must both match the game, certificate and deadline. Managed assignments reject tcp2. Existing tcp1 and Windows single grants cannot opt in through an extra file. The new offline profile requires an issuer to explicitly provision fallback.grant. No automatic migration or managed booking change.
+
+The selector runs only on new dual-authorized streams. TLS starts only on elapsed pre-open QUIC setup. Completed connection, protocol and authentication errors retire that socket. The first successful handshake wins under this ordered policy. Opening the game, sending its first byte, FIN and reset are outside the fallback boundary. Every new flow tries QUIC again. The decision never depends on PAIR, a node probe, a destination supplied by game traffic or a previous session.
+
+The shared history holds two consecutive successful TLS setup times after QUIC timeouts. Samples expire at 30 seconds. Older completions cannot reverse a newer recovery. Slow setup at or above half the limit keeps the full probe. Otherwise use half the limit, or a quarter with at least two occupied slots, subject to three times the slower setup, 250 ms minimum and any higher signed floor. Windows v3 stays static. Android tcp2 uses a 1200 ms limit within the original six-second setup deadline, one protected unconnected TCP socket per pending flow and the unchanged slot and buffer limits. Android uses the existing Keystore client, TLS 1.3, ALPN and service consent. It releases the unused socket when QUIC wins.
+
+Only setup results are reported. The diagnostic stream emits at most eight changes per route history to local stderr, without raw peer or identity data. Ready means authenticated setup, never game delivery. The OS may discard stderr. There is no new UI or persistent collection. The existing active flow and traffic confirmation paths retain their own lifecycle.
+
+## Verification scope
+
+Compare the third static and adaptive Windows setups on the same hosted fixture. Require the signed floor and a result below the static deadline after two successes. Android runs the unchanged D01 workload first. The additional pass rejects a TCP grant in the alternate slot, sinks UDP in the disposable namespace, restores the QUIC relay during TLS transfer and stops TLS before the next greeting. The first UDP packet to origin interval includes setup and scheduling. It is not game RTT. Frame and one-core relay benchmarks retain the existing baselines and gates. Physical battery, carrier and device measurements remain external.
+
+## Tooling
+
+CheckPlan passed for 103 of 456 catalog entries, 102 names across both Graphify installations. The separate provider and plugin review found no other applicable native engineering workflow. No local builds, scans, dependency changes, delegation or external skill scripts. Offline Graphify resolved SetupHistory, profile_bytes, connect_with and open_game_stream. Repeated extraction lacks tree_sitter_sql for 001.sql and 002.sql and partially parses android/inventory.gradle and windows/driver/stage.h. Those files are unchanged. Use source and Git for these gaps and retry when the parsers are available.
+
+## Selected skills
+
+android-jni-security, android-permissions-security, anr-audit-and-fix, api-and-interface-design, architecture-decision-records, audit-context-building, bash-defensive-patterns, ci-cd-and-automation, code-review-and-quality, code-simplification, code-simplifier, constraint-driven-development, context-engineering, coverage-analysis, debugging-and-error-recovery, debugging-strategies, dependency-scanning, differential-review, documentation-and-adrs, doubt-driven-development, e2e-testing-patterns, find-bugs, gha-security-review, git-workflow-and-versioning, graphify, incremental-implementation, license-auditor, modern-python, network-performance, network-troubleshooting, pipeline-security, planning-and-task-breakdown, property-based-testing, python-testing-patterns, rust-async, rust-concurrency, rust-ecosystem, rust-error-handling, rust-mastery, rust-memory-optimization, rust-networking, rust-observability, rust-ownership, rust-performance, rust-review, rust-security, rust-testing, rust-unsafe, secure-code-review, security-and-hardening, security-model, security-requirement-extraction, security-review, sharp-edges, skill-scanner, source-driven-development, spec-driven-development, spec-to-code-compliance, supply-chain-risk-auditor, technical-writing, test-driven-development, testing-setup, threat-mitigation-mapping, threat-modeling, using-agent-skills, variant-analysis
+
+routerx-android-battery, routerx-android-networking, routerx-anti-abuse, routerx-anti-cheat-compatibility, routerx-architecture, routerx-autonomous-workflow, routerx-benchmark-integrity, routerx-checkpoint, routerx-congestion-control, routerx-context-optimization, routerx-cross-platform-testing, routerx-game-detection, routerx-global-routing, routerx-graphify, routerx-latency-optimization, routerx-low-end-optimization, routerx-multipath, routerx-network-leak-prevention, routerx-network-resource-exhaustion, routerx-network-testing, routerx-packet-analysis, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-protocol-engine, routerx-protocol-interoperability, routerx-quic-engineering, routerx-release-regression, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-smart-routing, routerx-subscription-security, routerx-support-diagnostics, routerx-tunnel-fabric, routerx-windows-networking

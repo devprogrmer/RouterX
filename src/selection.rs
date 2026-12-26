@@ -1,6 +1,8 @@
 //! A route-scoped QUIC probe budget for signed dual-authorized TCP flows.
 //! This never grants a transport or reroutes a stream. Only a QUIC setup
 //! timeout can admit TLS. A completed error always fails the current flow.
+use crate::tunnel::Result;
+use std::io::Write;
 use std::time::{Duration,Instant};
 
 const FRESH:Duration=Duration::from_secs(30);
@@ -11,6 +13,8 @@ pub struct SetupHistory {
     latest:u64,
     last:Option<(Instant,Duration)>,
     previous:Option<(Instant,Duration)>,
+    outcome:Option<&'static str>,
+    reports:u8,
 }
 
 impl SetupHistory {
@@ -34,9 +38,19 @@ impl SetupHistory {
         self.previous=self.last;
         self.last=successful_fallback.map(|sample|(now,sample));
     }
+
+    // Keep diagnostics independent of traffic volume. No peer, game, OS
+    // error text or certificate material goes to the local diagnostic sink.
+    fn record(&mut self,id:u64,sample:Option<Duration>,code:&'static str)->bool {
+        if id<=self.latest {return false}
+        self.observe(id,Instant::now(),sample);
+        let changed=self.outcome.replace(code)!=Some(code);
+        if !changed || self.reports>=8 {return false}
+        self.reports+=1;
+        true
+    }
 }
 
-use crate::tunnel::Result;
 pub type History = std::sync::Arc<std::sync::Mutex<SetupHistory>>;
 
 #[derive(Debug)]
@@ -55,19 +69,22 @@ pub async fn select<Q,T>(
     if !(MINIMUM..=Duration::from_secs(3)).contains(&budget) {
         return Err("invalid signed setup budget".into());
     }
-    let (result,sample)=match tokio::time::timeout(budget,quic).await {
-        Ok(done)=>(done.map(Selected::Quic),None),
+    let (result,sample,code)=match tokio::time::timeout(budget,quic).await {
+        Ok(Ok(stream))=>(Ok(Selected::Quic(stream)),None,"quic_ready"),
+        Ok(Err(_))=>(Err("QUIC setup failed"),None,"quic_failed"),
         Err(_)=>{
             let start=Instant::now();
-            let alternate=tls.await;
-            let sample=alternate.as_ref().ok().map(|_|start.elapsed());
-            (alternate.map(Selected::Tls).map_err(|e| -> Box<dyn std::error::Error+Send+Sync> {
-                format!("QUIC setup timed out, TLS setup failed: {e}").into()
-            }),sample)
+            match tls.await {
+                Ok(stream)=>(Ok(Selected::Tls(stream)),Some(start.elapsed()),"quic_timeout_tls_ready"),
+                Err(_)=>(Err("QUIC setup timed out, TLS setup failed"),None,"quic_timeout_tls_failed"),
+            }
         }
     };
-    history.lock().map_err(|_|"setup history unavailable")?.observe(id,Instant::now(),sample);
-    result
+    let report=history.lock().map_err(|_|"setup history unavailable")?.record(id,sample,code);
+    if report {
+        let _=writeln!(std::io::stderr(),"routerx stream setup {code}");
+    }
+    result.map_err(Into::into)
 }
 
 #[cfg(test)]
@@ -79,7 +96,8 @@ mod tests{
         let limit=Duration::from_millis(250);
         let error=select::<(),()>(&history,1,limit,async {Err("refused".into())},
             async {panic!("downgrade")}).await;
-        assert_eq!(error.err().unwrap().to_string(),"refused");
+        assert_eq!(error.unwrap_err().to_string(),"QUIC setup failed");
+        assert_eq!(history.lock().unwrap().outcome,Some("quic_failed"));
         let result=select(&history,2,limit,std::future::pending::<Result<()>>(),
             async {Ok(42)}).await.unwrap();
         assert!(matches!(result,Selected::Tls(42)));
@@ -87,9 +105,22 @@ mod tests{
         assert!(matches!(result,Selected::Quic(7)));
         assert!(history.lock().unwrap().last.is_none());
         let failed=select::<(),()>(&history,4,limit,std::future::pending(),
-            async {Err("refused".into())}).await.unwrap_err();
-        assert_eq!(failed.to_string(),"QUIC setup timed out, TLS setup failed: refused");
+            async {Err("private fixture detail".into())}).await.unwrap_err();
+        assert_eq!(failed.to_string(),"QUIC setup timed out, TLS setup failed");
+        assert_eq!(history.lock().unwrap().outcome,Some("quic_timeout_tls_failed"));
         assert!(select::<(),()>(&history,5,Duration::ZERO,async {panic!()},async {panic!()}).await.is_err());
+    }
+    #[test]
+    fn reports_are_bounded_and_do_not_override_newer_recovery(){
+        let mut h=SetupHistory::default();
+        assert!(h.record(2,None,"quic_ready"));
+        assert!(!h.record(1,None,"quic_failed"));
+        assert!(!h.record(3,None,"quic_ready"));
+        for id in 4..100 {
+            let code=if id%2==0 {"quic_failed"}else{"quic_ready"};
+            assert_eq!(h.record(id,None,code),id<11);
+        }
+        assert_eq!(h.outcome,Some("quic_ready"));
     }
     #[test]
     fn bounded_hysteresis_expires_and_newer_recovery_wins(){

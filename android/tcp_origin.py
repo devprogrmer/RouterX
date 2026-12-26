@@ -24,18 +24,18 @@ with socket.socket() as listener:
             if blocked and index==0:
                 sink.recvfrom(2048)
                 started=time.monotonic()
-            if blocked and index==1:
-                relay.terminate()
-                relay.wait(timeout=5)
-                relay=recovered
-                recovered=None
             with listener.accept()[0] as stream:
                 if blocked and index==0:
                     print(f'T04 UDP sink first packet to TLS origin {(time.monotonic()-started)*1000:.1f} ms',flush=True)
                     sink.close()
                     recovered=subprocess.Popen(command+[sys.argv[1]])
                 if blocked and index==1:
-                    print('T04 fresh QUIC reached origin with TLS stopped',flush=True)
+                    # The next connect proves the phone received the entire
+                    # first reply. Stop TLS before sending the next greeting.
+                    relay.terminate()
+                    relay.wait(timeout=5)
+                    relay=recovered
+                    recovered=None
                 stream.settimeout(25)
                 stream.sendall(bytes([41+index]))
                 if index == 0:
@@ -52,6 +52,8 @@ with socket.socket() as listener:
                     if stream.recv(1) != b'M' or stream.recv(1):
                         raise RuntimeError('server FIN suppressed upload')
                     print('D01 upload after server FIN',flush=True)
+                    if blocked:
+                        print('T04 fresh QUIC exchanged data with TLS stopped',flush=True)
                 elif index == 2:
                     if stream.recv(1) != b'N':
                         raise RuntimeError('missing reset handshake')

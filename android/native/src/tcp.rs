@@ -161,8 +161,8 @@ async fn bridge(
     let connect = async { Ok(ep.connect(relay, &name)?.await?) };
     let conn = if let Some(plan) = fallback {
         let tls = routerx_core::stream::connect_with(plan.socket, relay, &name, plan.config);
-        let setup = select(&plan.history, plan.id, plan.budget, connect, tls);
-        match tokio::time::timeout_at(deadline, setup).await?? {
+        let alternate = async { tokio::time::timeout_at(deadline, tls).await? };
+        match select(&plan.history, plan.id, plan.budget, connect, alternate).await? {
             Selected::Quic(conn) => conn,
             Selected::Tls(stream) => {
                 let (read, write) = tokio::io::split(pipe);

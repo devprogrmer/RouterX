@@ -571,12 +571,14 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                     (None,Some(budget))=>{
                         // Only elapsed setup time permits the alternate.
                         // Authentication failures and explicit refusals fail closed.
-                        match select(&history,id,budget,tunnel::connect_open(remote,&name,&client),
+                        let probe=async {
+                            let pair=tunnel::connect_open(remote,&name,&client).await?;
+                            if !tunnel::explicit_open(&pair.1)?{return Err("profile mismatch".into())}
+                            Ok(pair)
+                        };
+                        match select(&history,id,budget,probe,
                             routerx_core::stream::connect(remote,&name,&client)).await? {
-                            Selected::Quic(pair)=>{
-                                if !tunnel::explicit_open(&pair.1)?{return Err("profile mismatch".into())}
-                                pair
-                            }
+                            Selected::Quic(pair)=>pair,
                             Selected::Tls(mut tls)=>{
                                 let mut socket=tcp.ok_or("missing TCP flow")?;
                                 socket.set_nodelay(true)?;
