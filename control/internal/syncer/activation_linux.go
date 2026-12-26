@@ -32,6 +32,10 @@ type pairInventory struct {
 }
 
 type pairAuthority struct {
+ // One slot per directed pair. Only a verified candidate can replace
+ // the current owner. Concurrent issuers never share endpoint state.
+ creating sync.Mutex
+ active atomic.Pointer[activePair]
  controller *Controller
  root [ed25519.PublicKeySize]byte
  current func()pairInventory
@@ -114,12 +118,22 @@ func (q *qualification) eligible(ctx context.Context)bool{
 // an issuer, endpoint or delivery probe while holding database locks.
 func (q *qualification) check(ctx context.Context)error{
  if !q.eligible(ctx){return transport.ErrPair}
+ return q.authorized(ctx,true)
+}
+
+func (q *qualification) authorized(ctx context.Context,creating bool)error{
  c:=q.authority.controller
  p:=c.pairs
  s:=p.service
  r:=q.row.request
  raw,err:=fabric.ReadSnapshot(s.dir)
  if err!=nil{return transport.ErrPair}
+ // After commit, check the signed topology against the independent
+ // forwarding lease. Expiry of the test job alone is not revocation.
+ if !creating{
+  r.Until=time.Now().Add(time.Second)
+  if limit:=time.Unix(q.assignment.LeaseUntil,0);limit.Before(r.Until){r.Until=limit}
+ }
  snapshot,targets,err:=transport.ResolvePair(s.root,raw,r,time.Now())
  if err!=nil||targets!=q.assignment.Targets{return transport.ErrPair}
  tx,err:=c.db.BeginTx(ctx,nil)
@@ -139,7 +153,8 @@ func (q *qualification) check(ctx context.Context)error{
   if join.AuthorizeSync(ctx,tx,snapshot,id,nil)!=nil{return transport.ErrPair}
  }
  again,err:=fabric.ReadSnapshot(s.dir)
- if err!=nil||!bytes.Equal(again,raw)||!q.eligible(ctx){return transport.ErrPair}
+ if err!=nil||!bytes.Equal(again,raw)||q.authority.current()!=q.inventory||
+    creating&&!q.eligible(ctx){return transport.ErrPair}
  p.mu.Lock()
  defer p.mu.Unlock()
  if p.stopped||p.highest!=r.Fence{return transport.ErrPair}
@@ -147,6 +162,7 @@ func (q *qualification) check(ctx context.Context)error{
 }
 
 type activePair struct {
+ owner *pairAuthority
  ends [2]net.Conn
  once sync.Once
  closeErr error
@@ -156,6 +172,7 @@ type activePair struct {
 func (l *activePair) Close()error{
  l.once.Do(func(){
   defer close(l.stopped)
+  if l.owner!=nil{l.owner.active.CompareAndSwap(l,nil)}
   for _,end:=range l.ends{
    if end!=nil{l.closeErr=errors.Join(l.closeErr,end.Close())}
   }
@@ -192,6 +209,8 @@ func (l *activePair) probe(ctx context.Context)error{
 
 func (q *qualification) create(parent context.Context)(link *activePair,err error){
  if q==nil||q.spent==nil||!q.spent.CompareAndSwap(false,true){return nil,transport.ErrPair}
+ if !q.authority.creating.TryLock(){return nil,transport.ErrPair}
+ defer q.authority.creating.Unlock()
  ctx,cancel:=context.WithDeadline(parent,q.until)
  defer cancel()
  if err=q.check(ctx);err!=nil{return nil,err}
@@ -203,7 +222,7 @@ func (q *qualification) create(parent context.Context)(link *activePair,err erro
   if msg==nil||!ed25519.Verify(a.root[:],msg,sig){return nil,transport.ErrPair}
  }
  if err=q.check(ctx);err!=nil{return nil,err}
- candidate:=&activePair{stopped:make(chan struct{})}
+ candidate:=&activePair{owner:a,stopped:make(chan struct{})}
  defer func(){if link==nil{err=errors.Join(err,candidate.Close())}}()
  for i,sig:=range proof{
   if !q.eligible(ctx){return nil,transport.ErrPair}
@@ -216,15 +235,26 @@ func (q *qualification) create(parent context.Context)(link *activePair,err erro
  if !q.eligible(ctx){return nil,transport.ErrPair}
  // The qualification deadline limits creation only. A healthy link
  // remains owned by its independent lease until revoked or closed.
+ previous:=a.active.Swap(candidate)
+ if previous!=nil{_ = previous.Close()}
  go func(){
   timer:=time.NewTimer(time.Until(time.Unix(q.assignment.LeaseUntil,0)))
   defer timer.Stop()
-  select{
-  case <-candidate.stopped:return
-  case <-q.inventory.revoked:
-  case <-timer.C:
+  tick:=time.NewTicker(time.Second)
+  defer tick.Stop()
+  defer candidate.Close()
+  for{
+   select{
+   case <-candidate.stopped:return
+   case <-q.inventory.revoked:return
+   case <-timer.C:return
+   case <-tick.C:
+    live,stop:=context.WithTimeout(context.Background(),time.Second)
+    err:=q.authorized(live,false)
+    stop()
+    if err!=nil{return}
+   }
   }
-  _=candidate.Close()
  }()
  return candidate,nil
 }

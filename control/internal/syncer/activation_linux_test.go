@@ -15,7 +15,7 @@ import (
 // Each attempt starts with a new authenticated, measured and published job.
 // No detached report or fabricated pass can enter Create.
 func TestPairCreateRecover(t *testing.T) {
- for _,fault:=range []string{"success","build","policy","workload","expired","generation","target","issuer","paused","revoked","test-key","forward","reverse","second","delivery","return","commit","cancel"}{
+ for _,fault:=range []string{"success","live-revoke","build","policy","invalidate","workload","expired","generation","target","issuer","paused","revoked","test-key","forward","reverse","second","delivery","return","commit","cancel"}{
   t.Run(fault,func(t *testing.T){exerciseEnrolledDecision(t,nil,&activationCase{fault:fault})})
  }
 }
@@ -23,7 +23,7 @@ func TestPairCreateRecover(t *testing.T) {
 type activationCase struct {
  fault string
  inventory pairInventory
- opens,closes atomic.Int32
+ opens,closes,issues atomic.Int32
  other net.Conn
  cancel context.CancelFunc
  revoked chan struct{}
@@ -53,6 +53,7 @@ func (a *activationCase) configure(t *testing.T,c *Controller,p pairPolicy)*pair
  a.inventory=pairInventory{revoked:a.revoked,policy:p,build:[2]string{"entry-1","exit-2"},profile:transport.Wire}
  auth:=&pairAuthority{controller:c,root:[32]byte(pub),current:func()pairInventory{return a.inventory}}
  auth.issue=func(ctx context.Context,req activationRequest)(out [2][]byte,err error){
+  a.issues.Add(1)
   if a.fault=="issuer"{return out,transport.ErrPair}
   if a.fault=="target"{req.Targets[0]=req.Targets[1]}
   if a.fault=="test-key"{_,key,err=ed25519.GenerateKey(nil);if err!=nil{return out,err}}
@@ -92,6 +93,7 @@ func (a *activationCase) check(t *testing.T,q *qualification){
  defer cancel()
  a.cancel=cancel
  switch a.fault{
+ case "invalidate":close(a.revoked)
  case "build":a.inventory.build[0]="changed"
  case "policy":a.inventory.policy.revision++
  case "workload":a.inventory.profile=transport.Profile("tls")
@@ -102,14 +104,38 @@ func (a *activationCase) check(t *testing.T,q *qualification){
   if a.fault=="revoked"{sql="UPDATE rx_enrollment SET current_leaf=NULL WHERE node='exit'"}
   if _,err:=c.db.ExecContext(ctx,sql);err!=nil{t.Fatal(err)}
  }
+ // The old assignment remains selected during staging. Verify actual
+ // payload continuity across candidate failures, not just a stored ID.
+ prior:=&activePair{stopped:make(chan struct{})}
+ prior.ends[0],prior.ends[1]=net.Pipe()
+ defer prior.Close()
+ q.authority.active.Store(prior)
+ if err:=prior.probe(t.Context());err!=nil{t.Fatal(err)}
  start:=time.Now()
- link,err:=q.create(ctx)
+ // Two copies race to spend one qualification. One must lose before
+ // contacting the signer, even when the winner rolls back.
+ type attempt struct{link *activePair;err error}
+ attempts:=make(chan attempt,2)
+ for range 2{
+  copyOf:=*q
+  go func(){
+   link,err:=copyOf.create(ctx)
+   attempts<-attempt{link,err}
+  }()
+ }
+ first,second:=<-attempts,<-attempts
+ if first.link==nil{first,second=second,first}
+ if second.link!=nil||!errors.Is(second.err,transport.ErrPair)&&!errors.Is(first.err,transport.ErrPair){t.Fatal("double spend")}
+ link,err:=first.link,first.err
  took:=time.Since(start)
+ if took>3*time.Second{t.Fatal("recovery deadline exceeded",took)}
  copied:=*q
  if _,again:=copied.create(ctx);!errors.Is(again,transport.ErrPair){t.Fatal("replay",again)}
- if a.fault=="success"{
+ if a.fault=="success"||a.fault=="live-revoke"{
   if err!=nil||link==nil{t.Fatal(err)}
   defer link.Close()
+  if q.authority.active.Load()!=link{t.Fatal("not selected")}
+  select{case <-prior.stopped:default:t.Fatal("previous endpoints not retired")}
   // A later failed qualification must never own the established link.
   // A fresh job fails before both participants join. It shares the
   // same enrollment, controller, fence and pair as the working session.
@@ -122,13 +148,22 @@ func (a *activationCase) check(t *testing.T,q *qualification){
   bad.result.Payload="partial"
   if q.plan.decide(a.inventory.policy,time.Now(),bad).Recommended!=""{t.Fatal("failed retest accepted")}
   if err:=link.probe(ctx);err!=nil{t.Fatal("healthy session lost",err)}
-  close(a.revoked)
-  select{case <-link.stopped:case <-time.After(time.Second):t.Fatal("revocation not applied")}
+  revoking:=time.Now()
+  if a.fault=="live-revoke"{
+   if _,err:=c.db.ExecContext(ctx,"UPDATE rx_fabric_heads SET paused=true");err!=nil{t.Fatal(err)}
+  }else{close(a.revoked)}
+  select{case <-link.stopped:case <-time.After(3*time.Second):t.Fatal("revocation not applied")}
+  t.Logf("PAIR6 fault=%s revoke_us=%d",a.fault,time.Since(revoking).Microseconds())
   if err:=link.Close();err!=nil{t.Fatal(err)}
   if err:=link.Close();err!=nil{t.Fatal("non-idempotent cleanup",err)}
- }else if link!=nil||err==nil{t.Fatal("fault admitted")}
+  if q.authority.active.Load()!=nil{t.Fatal("revoked slot retained")}
+ }else{
+  if link!=nil||err==nil{t.Fatal("fault admitted")}
+  if q.authority.active.Load()!=prior{t.Fatal("previous assignment displaced")}
+  if err:=prior.probe(t.Context());err!=nil{t.Fatal("rollback lost previous delivery",err)}
+ }
  switch a.fault{
- case "success","second","delivery","return","cancel","commit":
+ case "success","live-revoke","second","delivery","return","cancel","commit":
   if a.opens.Load()!=2{t.Fatal("did not reach both endpoints",err)}
  default:
   if a.opens.Load()!=0{t.Fatal("unauthorized activation")}
@@ -137,6 +172,7 @@ func (a *activationCase) check(t *testing.T,q *qualification){
  left:=len(c.pairs.jobs)
  c.pairs.mu.Unlock()
  if left!=0{t.Fatal("pair slots leaked",left)}
+ if a.issues.Load()>1{t.Fatal("duplicate signing request")}
  if a.opens.Load()!=a.closes.Load(){t.Fatal("resource leak")}
  t.Logf("PAIR6 fault=%s elapsed_us=%d opened=%d closed=%d",a.fault,took.Microseconds(),a.opens.Load(),a.closes.Load())
 }
