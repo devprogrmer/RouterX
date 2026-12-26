@@ -130,7 +130,26 @@ def hosted(run, sha, suite, outcome):
             "matrix (linux)", "matrix (windows)", "matrix (android)",
             "pixels / compare", "required",
         ]), "candidate matrix incomplete")
-    for job in jobs["jobs"]:
+    records = jobs["jobs"]
+    if suite == "android" and any(j.get("name", "").startswith("migration") for j in records):
+        names = Counter(j["name"] for j in records)
+        if outcome == "success":
+            check(names == Counter(["mobile", *(f"migration ({i})" for i in range(29, 36))]),
+                  "Android migration matrix incomplete")
+        elif outcome == "failure" and names == Counter(["mobile", "migration"]):
+            # GitHub emits one unexpanded, unassigned matrix after a failed
+            # dependency. It has no runner and cannot provide execution evidence.
+            build = next(j for j in records if j["name"] == "mobile")
+            matrix = next(j for j in records if j["name"] == "migration")
+            check(build["conclusion"] == "failure" and build["labels"] == ["ubuntu-24.04"]
+                  and build.get("steps") and build.get("runner_id")
+                  and matrix.get("status") == "completed" and matrix["conclusion"] == "skipped"
+                  and matrix["labels"] == ["ubuntu-24.04"] and matrix.get("steps") == []
+                  and all(k in matrix and matrix[k] is None for k in
+                          ("runner_id", "runner_name", "runner_group_id", "runner_group_name")),
+                  "invalid Android build failure or assigned migration")
+            records = [build]
+    for job in records:
         check(job["labels"] in (["ubuntu-24.04"], ["windows-2025"]) and
               job["runner_group_name"] == "GitHub Actions", f"unexpected runner {run}")
         if outcome == "success":

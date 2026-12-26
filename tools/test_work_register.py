@@ -66,6 +66,34 @@ class RegisterTests(unittest.TestCase):
         self.validate(self.body + success + "\n" + failure)
 
     @patch("work_register.api")
+    def test_android_failed_prerequisite_cannot_supply_migration_evidence(self, api):
+        def verify(outcome, *jobs):
+            run = dict(head_sha=work.BASE, head_branch="main", head_repository=dict(full_name=work.REPO),
+                       event="push", path=".github/workflows/android.yml", conclusion=outcome, run_attempt=1)
+            api.side_effect = [run, dict(total_count=len(jobs), jobs=jobs)]
+            work.hosted("123", work.BASE, "android", outcome)
+
+        build = dict(name="mobile", labels=["ubuntu-24.04"], runner_group_name="GitHub Actions",
+                     runner_id=12, steps=[{"name": "build"}], conclusion="failure")
+        skipped = dict(name="migration", labels=["ubuntu-24.04"], runner_group_name=None, runner_id=None,
+                       runner_group_id=None, runner_name=None, steps=[], status="completed", conclusion="skipped")
+        verify("failure", build, skipped)
+        for change in (dict(runner_id=1), dict(runner_name="assigned"), dict(steps=[{}]),
+                       dict(labels=["self-hosted"]), dict(conclusion="success"), dict(status="queued")):
+            with self.assertRaises(ValueError):
+                verify("failure", build, skipped | change)
+        for change in (dict(runner_group_name="private"), dict(steps=[]), dict(conclusion="success")):
+            with self.assertRaises(ValueError):
+                verify("failure", build | change, skipped)
+        passed = build | dict(conclusion="success")
+        matrix = [passed | dict(name=f"migration ({i})") for i in range(29, 36)]
+        verify("success", passed, *matrix)
+        for incomplete in ([skipped], matrix[:-1], matrix[:-1]+[matrix[0]],
+                           matrix[:-1]+[matrix[-1] | dict(conclusion="skipped")]):
+            with self.assertRaises(ValueError):
+                verify("success", passed, *incomplete)
+
+    @patch("work_register.api")
     def test_provenance(self, api):
         data = dict(head_sha=work.BASE, head_branch="main", head_repository=dict(full_name=work.REPO),
                     event="push", path=".github/workflows/checkpoint.yml", conclusion="success", run_attempt=1)
