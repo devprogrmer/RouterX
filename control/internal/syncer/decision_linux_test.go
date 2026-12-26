@@ -10,6 +10,7 @@ import (
 
 	pb "github.com/devprogrmer/RouterX/control/api/routerx/v1"
 	"github.com/devprogrmer/RouterX/control/internal/fabric"
+    "github.com/devprogrmer/RouterX/control/internal/pairview"
 	"github.com/devprogrmer/RouterX/control/internal/transport"
 )
 
@@ -197,9 +198,15 @@ func TestEnrolledDecision(t *testing.T) {
 				if err!=nil{t.Fatal(err)}
 				p.leaves[i]=sha256.Sum256(id.tls.Certificates[0].Certificate[0])
 			}
-			plan,err:=freezePair(p,time.Now())
+            review:=pairview.Job{From:r.From,To:r.To,Generation:"7",ID:"0123456789abcdef0123456789abcdef"}
+            if _,err:=c.db.ExecContext(t.Context(),`CREATE TEMP TABLE rx_pair_reviews(
+                trial text UNIQUE, outcome text, forward_state text, reverse_state text, expires timestamptz, created timestamptz,
+                id text PRIMARY KEY,src text,dst text,pin bytea)`);err!=nil{t.Fatal(err)}
+            if _,err:=c.db.ExecContext(t.Context(),`INSERT INTO rx_pair_reviews(id,src,dst,pin,expires,created)
+                VALUES($1,$2,$3,$4,$5,clock_timestamp())`,review.ID,r.From,r.To,r.Fence.Digest[:],r.Until);err!=nil{t.Fatal(err)}
+            plan,err:=freezePair(p,time.Now())
 			if err!=nil{t.Fatal(err)}
-			j,err:=c.BeginPair(t.Context(),r)
+			j,err:=c.BeginReview(t.Context(),review,r)
 			if err!=nil{t.Fatal(err)}
 			defer j.Cancel()
 			done:=make(chan error,2)
@@ -232,6 +239,11 @@ func TestEnrolledDecision(t *testing.T) {
 			for range clients{if err:=<-done;err!=nil{t.Fatal(err)}}
 			if d:=plan.decide(p,time.Now(),row);d.Recommended!=r.Profile{t.Fatal(d)}
 			if _,err:=j.Reserve(1);err==nil{t.Fatal("finished job still authorized")}
+            if err:=c.publishReview(t.Context(),review,plan,p,row);err!=nil{t.Fatal(err)}
+            if err:=c.publishReview(t.Context(),review,plan,p,row);err==nil{t.Fatal("duplicate result")}
+            var passed bool
+            if err:=c.db.QueryRowContext(t.Context(),`SELECT outcome='passed' AND forward_state='passed'
+                AND reverse_state='passed' FROM rx_pair_reviews WHERE id=$1`,review.ID).Scan(&passed);err!=nil || !passed{t.Fatal("projection",err)}
 		},
 	})
 }

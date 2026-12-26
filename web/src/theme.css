@@ -119,5 +119,9 @@ td input{min-width:128px}
 .ops :is(select,button){min-height:44px;white-space:normal}
 .ops :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .ops [role=status]:not(:empty){border-inline-start:3px solid var(--accent);padding-inline:14px;margin-block:18px}
+.ops p{max-inline-size:80ch}
+.ops details{margin-block:14px}
+.ops summary{cursor:pointer;color:var(--accent);padding-block:10px}
+.ops summary:focus-visible{outline:3px solid var(--accent)}
 .ops h4{color:var(--ink);font-size:1.12rem;margin-block:12px}
 @media(max-width:550px){.opsActions label,.opsActions button{width:100%}.opsStats>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}}

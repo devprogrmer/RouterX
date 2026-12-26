@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {ChevronRight, Network, Route, RadioTower} from 'lucide-react'
 
 type Row=Record<string,string|number|boolean|null>
-type Props={rows:Row[],fa:boolean}
+type Props={rows:Row[],fa:boolean,health:Map<string,string>}
 
 // The server has already verified the signed graph. Follow directed edges
 // only, in signed order. Do not rank routes by unmeasured latency.
@@ -28,7 +28,7 @@ function shortest(rows:Row[],start:string,end:string){
  return []
 }
 
-export default function RouteInspector({rows,fa}:Props){
+export default function RouteInspector({rows,fa,health}:Props){
  const t=(f:string,e:string)=>fa?f:e
  const inputs=rows.filter(r=>r.state==='active'&&r.role==='ingress')
  const outputs=rows.filter(r=>r.state==='active'&&r.role==='egress')
@@ -57,12 +57,13 @@ export default function RouteInspector({rows,fa}:Props){
        <div className={full?'hop full':'hop'} dir={fa?'rtl':'ltr'}>
          <strong><Icon size={17} aria-hidden="true"/><bdi>{r.node}</bdi></strong>
          <span><bdi>{r.region}</bdi> · {t('پیوندها','Links')} <bdi dir="ltr">{fmt(Number(r.links))} / {fmt(Number(r.capacity))}</bdi></span>
+         <span>{health.get(String(r.node))||'—'}</span>
          <meter min={0} max={Number(r.capacity)} value={Number(r.links)} aria-label={t('پیوندهای تخصیص‌یافته','Assigned links')}/>
          {full&&<em>{t('ظرفیت پیوند تکمیل است','Link limit reached')}</em>}
        </div></li>
      })}
    </ol></>:<p>{t('در این نسخه مسیری بین دو گره وجود ندارد.','No configured path between these nodes.')}</p>}
    </div></>}
-   <p>{t('این مسیر از پیکربندی امضاشده به دست آمده است. سلامت لحظه‌ای و تأخیر پیوندها اندازه‌گیری نشده‌اند.','Based on the signed configuration. Link health and latency are unmeasured.')}</p>
+   <p>{t('این مسیر از پیکربندی امضاشده به دست آمده است. گزارش گره‌ها تأخیر یا تحویل سرتاسری را تأیید نمی‌کند.','Based on the signed configuration. Node reports cannot establish end-to-end delivery or latency.')}</p>
  </section>
 }

@@ -287,7 +287,7 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
             ORDER BY r.expires LIMIT 100`,
         "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
-		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR $2 ORDER BY id DESC LIMIT 50",
+		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR ($2 AND left(kind,5)<>'pair_') ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
 		"orders":  "SELECT account,plan,toman,CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' ELSE 'pending' END AS payment,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}

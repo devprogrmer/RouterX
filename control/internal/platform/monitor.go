@@ -106,11 +106,18 @@ func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]jso
  }
  views["link_health"],e=json.Marshal(reports)
  if e!=nil{return nil,e}
+ views["operations"],e=s.operationSummary(ctx,tx,blob,now)
+ if e!=nil{return nil,e}
+ views["topology"],e=json.Marshal(nodes)
+ return views,e
+}
+
+func (s *Store) operationSummary(ctx context.Context,tx *sql.Tx,blob []byte,now time.Time)(json.RawMessage,error){
  day,slot:=ispBucket(now)
  var summary []byte
  // Scope never leaves the server. Report only the number of qualified
  // cohorts by access type. Suppress membership and individual preferences.
- e=tx.QueryRowContext(ctx,`WITH latest AS (
+ e:=tx.QueryRowContext(ctx,`WITH latest AS (
    SELECT DISTINCT ON (scope,access,provider,participant) scope,access,provider,day_no,vote
    FROM rx_isp_votes WHERE slot=$1 AND day_no BETWEEN $2::bigint-13 AND $2
    ORDER BY scope,access,provider,participant,day_no DESC
@@ -125,12 +132,11 @@ func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]jso
    'regional',(SELECT count(*) FROM qualified WHERE access='regional'),
    'sent',sum(sent)::text,'received',sum(received)::text,
    'active',count(*) FILTER(WHERE expires>clock_timestamp()),
-   'model',$3::boolean,'observed',$4::bigint))
- FROM rx_leases`,slot,day,s.model!=nil,now.Unix()).Scan(&summary)
- if e!=nil{return nil,e}
- views["operations"]=summary
- views["topology"],e=json.Marshal(nodes)
- return views,e
+   'model',$3::boolean,'observed',$4::bigint,
+   'recovery',(SELECT CASE WHEN paused THEN 'paused' WHEN scheduled THEN 'scheduled' ELSE 'manual' END
+               FROM rx_fabric_heads WHERE authority=$5 AND snapshot=$6)))
+ FROM rx_leases`,slot,day,s.model!=nil,now.Unix(),s.observation.key,blob).Scan(&summary)
+ return summary,e
 }
 
 func (s *Store) metrics(w http.ResponseWriter,r *http.Request){

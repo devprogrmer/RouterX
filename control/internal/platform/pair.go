@@ -31,7 +31,7 @@ func (s *Store) pairReview(ctx context.Context,tx *sql.Tx,a account,op string,j 
     blob:=s.currentPlan()
     nodes:=s.desired(blob,now)
     if !eligiblePair(nodes,j){return r,denied}
-    pin:=sha256.Sum256(blob)
+    pin:=sha256.Sum256(blob[:len(blob)-64])
     r.Forward,r.Reverse="skipped","skipped"
     switch op {
     case "admin-pair-prepare","admin-pair-retest":
@@ -47,14 +47,29 @@ func (s *Store) pairReview(ctx context.Context,tx *sql.Tx,a account,op string,j 
         if n,err:=result.RowsAffected();err!=nil || n!=1{return r,denied}
     case "admin-pair-check","admin-pair-cancel":
         if j.ID==""{return r,denied}
+        var result,forward,reverse sql.NullString
+        var running bool
+        if err:=tx.QueryRowContext(ctx,`SELECT trial IS NOT NULL AND outcome IS NULL, extract(epoch FROM expires)::bigint
+            FROM rx_pair_reviews WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND expires>clock_timestamp()
+            FOR UPDATE`,a.ID,j.ID,j.From,j.To,pin[:]).Scan(&running,&r.Expires);err!=nil{return r,denied}
+        if running && op=="admin-pair-check" {
+            r.Job,r.State=j,"running"
+            return r,nil
+        }
         if err:=tx.QueryRowContext(ctx,`DELETE FROM rx_pair_reviews
             WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND expires>clock_timestamp()
-            RETURNING extract(epoch FROM expires)::bigint`,a.ID,j.ID,j.From,j.To,pin[:]).Scan(&r.Expires);err!=nil{return r,denied}
+            RETURNING extract(epoch FROM expires)::bigint,outcome,forward_state,reverse_state`,a.ID,j.ID,j.From,j.To,pin[:]).Scan(&r.Expires,&result,&forward,&reverse);err!=nil{return r,denied}
         r.State="cancelled"
-        if op=="admin-pair-check" {
+        if op=="admin-pair-check" && result.Valid {
+            var current bool
+            if err:=tx.QueryRowContext(ctx,`SELECT snapshot=$1 AND NOT paused FROM rx_fabric_heads
+                WHERE authority=$2 FOR SHARE`,blob,s.observation.key).Scan(&current);err!=nil || !current{return r,denied}
+            r.Job,r.State,r.Forward,r.Reverse=j,result.String,forward.String,reverse.String
+            if !r.Valid() || r.State=="ready"{return r,denied}
+        }else if op=="admin-pair-check" {
             reports,err:=s.linkViews(ctx,tx,blob,nodes,now)
             if err!=nil{return r,err}
-            // The platform has no authenticated carrier runner attached.
+            // No controller trial was published for this request.
             // Report missing prerequisites, never synthesize trial results.
             r.State="unsupported"
             for _,v:=range reports {

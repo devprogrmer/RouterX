@@ -26,6 +26,7 @@ func (j Job) Valid() bool {
 }
 
 var Labels = map[string][2]string{
+    "running":{"Checking","در حال بررسی"},
     "ready":{"Ready for review","آمادهٔ بررسی"},
     "skipped":{"Skipped","انجام نشد"},
     "unsupported":{"Unsupported","پشتیبانی نمی‌شود"},

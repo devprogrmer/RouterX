@@ -86,6 +86,17 @@ func TestISPCohorts(t *testing.T){
             seed(user,"fixed",day-int64(i%3),0,-1)
             seed(user,"fixed",day+1,slot,-1)
         }
+        consensus:=func(want int){
+            summary,err:=s.operationSummary(ctx,tx,nil,time.Unix((day*8+slot)*10800-12600,0))
+            must(t,err)
+            var rows []struct{Fixed int}
+            must(t,json.Unmarshal(summary,&rows))
+            if len(rows)!=1 || rows[0].Fixed!=want || bytes.Contains(summary,[]byte(users[0])) ||
+                bytes.Contains(summary,[]byte("participant")) || bytes.Contains(summary,[]byte("provider")){
+                t.Fatal("incorrect or identifying consensus")
+            }
+        }
+        consensus(1)
         check("fixed",1,viewer,scope,day,slot,"primary")
         check("fixed",1,viewer,scope,day,0,"reserve")
         check("mobile",1,viewer,scope,day,slot+1,"reserve")
@@ -99,6 +110,7 @@ func TestISPCohorts(t *testing.T){
             _,err:=tx.ExecContext(ctx,"UPDATE rx_isp_votes SET vote=-1 WHERE participant=$1 AND slot=$2",users[i],slot)
             must(t,err)
         }
+        consensus(0)
         check("fixed",1,viewer,scope,day,slot,"local")
         _,err:=tx.ExecContext(ctx,"DELETE FROM rx_isp_consent WHERE participant=$1",users[0])
         must(t,err)

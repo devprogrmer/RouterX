@@ -54,7 +54,7 @@ POST /v1/isp/{operation}
 POST /v1/{action}
 ```
 
-The action set is register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-weight admin-rollback admin-plan admin-discount admin-reply admin-block.
+The action set is register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-plan admin-discount admin-reply admin-block.
 
 **PostgreSQL 001 + 002** · [base](../control/internal/platform/001.sql) and [extensions](../control/internal/platform/002.sql) define the schema. The two migrations are the canonical data dictionary. Keep migration and runtime roles separate. Require an isolated restore rehearsal before incompatible changes. Never discard live orders, audit history or revocations to restore an older binary.
 
@@ -63,7 +63,7 @@ The action set is register recover login lease device admission logout me submit
 | Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases |
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
-| Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_fabric_heads rx_fabric_reservations |
+| Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_pair_reviews rx_fabric_heads rx_fabric_reservations |
 | Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_issuer_history rx_grant_delivery rx_windows_bookings rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
 
 Issuer rotation and emergency revocation are offline platform operations. See “Issuer recovery” in [Native platform operations](PLATFORM.md). A catalog can have one current grant signer, including a revoked signer waiting for replacement. Retain all retired public pins. Never restore an old issuer or catalog head as part of binary rollback.

@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test'
 import {createHash,randomBytes,generateKeyPairSync,sign} from 'node:crypto'
 import {writeFileSync,readFileSync} from 'node:fs'
-import {execFileSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 test.use({channel:'chrome',ignoreHTTPSErrors:true,viewport:{width:1440,height:940}})
 test('player order and support to operator and back',async({page})=>{
@@ -16,6 +16,17 @@ test('player order and support to operator and back',async({page})=>{
    await field('Name',name);await field('Password',pass)
    await click('Sign in')
    await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible()
+ }
+ // Bind the CLI to the disposable browser session via stdin. Never put
+ // cookies into argv, Playwright diagnostics or assertion diffs.
+ const pairCLI=async(lang:string,op:string,id?:string)=>{
+   const fixture=process.env.RX_PAYMENT_FIXTURE!
+   const session=(await page.context().cookies(base)).find(c=>c.name==='__Host-rx')?.value
+   if(!session)throw Error('Missing fixture session')
+   const result=spawnSync(join(fixture,'routerx-pair'),[lang,base,op,'entry','middle','1',...(id?[id]:[])],
+     {input:session,encoding:'utf8',timeout:10000,env:{SSL_CERT_FILE:join(fixture,'web.crt')}})
+   if(result.error||result.stderr||result.stdout.includes(session))throw Error('Unsafe CLI output or command failure')
+   return {ok:result.status===0,text:result.stdout}
  }
  await page.clock.install()
  await page.goto(base)
@@ -34,6 +45,8 @@ test('player order and support to operator and back',async({page})=>{
  await click('Route policy')
  await expect(page.getByText('Review capacity limits',{exact:true})).toBeVisible()
  await expect(page.locator('tbody').getByText('Primary',{exact:true})).toBeVisible()
+ await expect(page.getByText('Rules-based control')).toBeVisible()
+ await expect(page.getByText(/Scheduler status unknown/)).toBeVisible()
  await page.screenshot({path:'screens/route-review.png',fullPage:true,animations:'disabled'})
  page.once('dialog',async dialog=>{expect(dialog.message()).toContain('47 → 50');await dialog.dismiss()})
  await click('Roll back')
@@ -98,6 +111,15 @@ test('player order and support to operator and back',async({page})=>{
  await click('Desired topology')
  await expect(page.locator('tbody').getByText('egress',{exact:true})).toHaveCount(2)
  await expect(page.locator('tbody tr').filter({hasText:'egress'}).getByText('ci',{exact:true})).toBeVisible()
+ const cliReady=await pairCLI('en','prepare')
+ expect(cliReady.ok).toBe(true)
+ const cliID=cliReady.text.slice(0,32)
+ const cliCancel=await pairCLI('fa','cancel',cliID)
+ expect(cliCancel.ok&&cliCancel.text.includes('لغو شد')).toBe(true)
+ expect((await pairCLI('en','check',cliID)).ok).toBe(false)
+ const retry=await pairCLI('en','retest')
+ const result=await pairCLI('en','check',retry.text.slice(0,32))
+ expect(!result.ok&&result.text.includes('Inconclusive')&&result.text.includes('middle → entry')).toBe(true)
  const ops=page.getByRole('region',{name:'Network operations'})
  await expect(ops.getByText('Active leases',{exact:false})).toBeVisible()
  await ops.getByRole('button',{name:'Prepare review'}).press('Enter')
@@ -108,6 +130,15 @@ test('player order and support to operator and back',async({page})=>{
  await click('Check prerequisites')
  await expect(ops.getByRole('status')).toContainText('Inconclusive')
  await expect(ops.getByRole('status')).toContainText('Skipped')
+ await ops.locator('summary').press('Enter')
+ const exporting=page.waitForEvent('download')
+ await click('Export without identifiers')
+ const reportFile=await exporting
+ expect(JSON.parse(readFileSync(await reportFile.path(),'utf8'))).toEqual({version:1,history:[
+   {State:'inconclusive',Forward:'skipped',Reverse:'skipped'},
+   {State:'cancelled',Forward:'skipped',Reverse:'skipped'}
+ ]})
+ await ops.locator('summary').press('Enter')
  await page.screenshot({path:'screens/pair-en.png',fullPage:true,animations:'disabled'})
  const inspector=page.getByRole('region',{name:'Path inspector'})
  await expect(inspector.locator('li strong')).toHaveText(['entry','middle','ci'])
@@ -138,6 +169,13 @@ test('player order and support to operator and back',async({page})=>{
  await click('Publish incident')
  await expect(page.getByText('Investigating',{exact:true})).toBeVisible()
  await page.screenshot({path:'screens/incident.png',fullPage:true})
+ await click('فارسی')
+ await page.setViewportSize({width:390,height:844})
+ await expect(page.getByText('کنترل مبتنی بر قواعد')).toBeVisible()
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
+ await page.screenshot({path:'screens/recovery-fa.png',fullPage:true,animations:'disabled'})
+ await page.setViewportSize({width:1440,height:940})
+ await click('English')
  await click('Plans')
  await field('Plan','tournament');await page.locator('form').filter({has:page.locator('input[name=Plan]')}).getByLabel('Days').fill('28');await field('Seats','2');await field('Toman','175000')
  await click('Save plan')
@@ -153,6 +191,12 @@ test('player order and support to operator and back',async({page})=>{
  await expect(page.getByRole('button',{name:'Accounts'})).toHaveCount(0)
  await expect(page.getByText('Checking the Europe route')).toBeVisible()
  await expect(page.getByRole('button',{name:'Desired topology'})).toHaveCount(0)
+ expect((await pairCLI('en','prepare')).text.trim()==='Denied').toBe(true)
+ for(const op of ['admin-pair-prepare','admin-pair-check','admin-pair-cancel','admin-pair-retest','admin-pair-create','admin-rollback','admin-publish']){
+   const denied=await page.request.post(base+'/v1/'+op,{headers:{'X-RouterX':'1'},data:{Job:{From:'entry',To:'middle',Generation:'1'}}})
+   expect(denied.status()).toBe(403)
+   expect(await denied.text()).toBe('')
+ }
  await expect(page.getByRole('button',{name:'Link reports'})).toHaveCount(0)
  await expect(page.getByRole('button',{name:'Game catalog'})).toHaveCount(0)
  for(const path of ['admin-catalog','admin-catalog-preview']){

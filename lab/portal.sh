@@ -15,7 +15,7 @@ printf "extendedKeyUsage=serverAuth\nsubjectAltName=DNS:relay.routerx.test,IP:12
 openssl x509 -req -in "$work/web.csr" -CA "$work/web.crt" -CAkey "$work/web.key" -CAcreateserial -days 1 -extfile "$work/web.ext" -out "$work/server/leaf.pem"
 sudo -u postgres createdb -O "$USER" routerx_portal
 echo 'host=/var/run/postgresql dbname=routerx_portal sslmode=disable' > "$work/server/database"
-(cd control && go build -mod=readonly -o "$work/platform" ./cmd/routerx-platform)
+(cd control && go build -mod=readonly -o "$work/platform" ./cmd/routerx-platform && go build -mod=readonly -o "$work/routerx-pair" ./cmd/routerx-pair)
 "$work/platform" migrate "$work/server"
 export OPERATOR_PASS=$(openssl rand -hex 32)
 echo "::add-mask::$OPERATOR_PASS"

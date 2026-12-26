@@ -166,4 +166,9 @@ CREATE TABLE IF NOT EXISTS rx_pair_reviews (
  src text NOT NULL, dst text NOT NULL, pin bytea NOT NULL CHECK(octet_length(pin)=32),
  expires timestamptz NOT NULL
 );
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS created timestamptz NOT NULL DEFAULT clock_timestamp();
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS trial text UNIQUE;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS outcome text;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS forward_state text;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS reverse_state text;
 CREATE INDEX IF NOT EXISTS rx_pair_actor ON rx_pair_reviews(actor,expires);

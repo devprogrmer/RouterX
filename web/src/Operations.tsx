@@ -9,7 +9,7 @@ type Props={
  api:(name:string,body:Record<string,unknown>,time:(n:number)=>void)=>Promise<Report>
 }
 const states:Record<string,string[]>={
- ready:['آمادهٔ بررسی','Ready for review'],skipped:['انجام نشد','Skipped'],unsupported:['پشتیبانی نمی‌شود','Unsupported'],
+ running:['در حال بررسی','Checking'],ready:['آمادهٔ بررسی','Ready for review'],skipped:['انجام نشد','Skipped'],unsupported:['پشتیبانی نمی‌شود','Unsupported'],
  denied:['دسترسی رد شد','Denied'],auth_failed:['احراز هویت ناموفق بود','Authentication failed'],
  timeout:['مهلت به پایان رسید','Timed out'],partial:['ناقص','Partial'],degraded:['افت کیفیت','Degraded'],
  passed:['موفق','Passed'],inconclusive:['نتیجه نامشخص است','Inconclusive'],expired:['منقضی شد','Expired'],cancelled:['لغو شد','Cancelled']
@@ -30,6 +30,7 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
  const [index,choose]=useState(0)
  const [report,setReport]=useState<Report>()
  const [error,setError]=useState('')
+ const [history,remember]=useState<Pick<Report,'State'|'Forward'|'Reverse'>[]>([])
  const [pending,wait]=useState(false)
  const [stale,expire]=useState(false)
  const [deadline,setDeadline]=useState(0)
@@ -57,10 +58,21 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
         (r.State==='passed'&&(r.Forward!=='passed'||r.Reverse!=='passed')))throw Error()
      const until=start+Math.min(60000,r.Expires*1000-server-1000)
      expire(until<=Date.now());setDeadline(until);setReport(r)
+     if(!['ready','running'].includes(r.State)&&until>Date.now()){
+       const entry={State:r.State,Forward:r.Forward,Reverse:r.Reverse}
+       remember(old=>[entry,...old].slice(0,8))
+     }
    }catch(e){setError((e as Error).message==='403'?'denied':'unavailable')}
    finally{wait(false)}
  }
- const ready=report?.State==='ready'&&!stale
+ function download(){
+   // An allowlisted historical summary. No raw job, session, server or route identifiers.
+   const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,history})],{type:'application/json'}))
+   const a=document.createElement('a')
+   a.href=url;a.download='pair-history.json';a.click()
+   setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }
+ const ready=(report?.State==='ready'||report?.State==='running')&&!stale
  const faults=[...reports.values()].filter(r=>['absent','unexpected','mismatch'].includes(String(r.link))).length
  const unknown=[...reports.values()].filter(r=>['stale','missing'].includes(String(r.link))).length
  const decision=data.weights?.[0]
@@ -97,12 +109,20 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
      {!stale&&<div className="opsLine"><span><bdi dir="ltr">{report.Job.From} → {report.Job.To}</bdi> · {label(report.Forward)}</span>
       <span><bdi dir="ltr">{report.Job.To} → {report.Job.From}</bdi> · {label(report.Reverse)}</span></div>}
     </>}</div>
-    <p>{t('آزمون انتقال در این سرویس در دسترس نیست. بررسی شرایط مسیر را فعال نمی‌کند.','Carrier testing is unavailable on this service. Reviewing prerequisites leaves the route unchanged.')}</p>
+    {history.length>0&&<details><summary>{t('سوابق این نما','History in this view')} · {fmt(history.length)}</summary>
+      <ol>{history.map((item,i)=><li key={i}>{label(item.State)} · {t('رفت','Forward')} {label(item.Forward)} · {t('برگشت','Return')} {label(item.Reverse)}</li>)}</ol>
+      <button onClick={download}>{t('دریافت گزارش بدون شناسه','Export without identifiers')}</button>
+    </details>}
+    <p>{t('نتیجهٔ انتقال فقط از کنترل‌گر دریافت می‌شود. بررسی مسیر را فعال نمی‌کند.','Only the controller can provide delivery results. Review leaves the route unchanged.')}</p>
    </>}
   </>:<>
    <div className="opsLine">{nodes.length?health:t('وضعیت پیوندها نامشخص است','Link status unknown')}
     <button onClick={()=>navigate('topology')}>{t('بررسی پیوندها','Inspect links')}</button></div>
-   <p>{t('وضعیت بازیابی خودکار گزارش نشده است.','Automatic recovery status has not been reported.')}</p>
+   <p>{t('بازیابی خودکار','Automatic recovery')} · {!nodes.length||!summary.recovery?t('وضعیت زمان‌بندی نامشخص است.','Scheduler status unknown.'):
+    summary.recovery==='paused'?t('پذیرش متوقف شده است. منتظر پایان نشست‌های فعلی بمانید.','Admissions paused. Wait for existing leases to finish.'):
+    summary.recovery==='manual'?t('زمان‌بندی خودکار غیرفعال است.','Automatic scheduling disabled.'):
+    t('زمان‌بندی فعال است. بازگشت گره به گزارش پایدار و بار کمتر از ۷۵٪ نیاز دارد.','Scheduling enabled. Re-entry requires a stable report and load below 75%.')}</p>
+   {nodes.length>0&&<p>{t('در حال تخلیه','Draining')} {fmt(nodes.filter(n=>n.state==='drain').length)} · {t('قرنطینه','Quarantined')} {fmt(nodes.filter(n=>n.state==='quarantine').length)}</p>}
    <div className="opsLine"><span>{summary.model?t('مدل پیکربندی شده است','Model configured'):t('کنترل مبتنی بر قواعد','Rules-based control')}</span>
     {decision?<span>{t('آخرین تصمیم','Latest decision')} · <bdi>{decision.pair}</bdi> · {sources[String(decision.source)]?.[fa?0:1]||'—'} · {t('اطمینان','Confidence')} {fmt(decision.confidence)}%</span>:t('هنوز تصمیمی ثبت نشده است.','No recorded decision.')}
     {tab==='incidents'&&<button onClick={()=>navigate('weights')}>{t('بررسی سیاست مسیر','Review route policy')}</button>}

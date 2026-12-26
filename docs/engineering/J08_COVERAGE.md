@@ -8,4 +8,4 @@ Pending hosted evidence. No acceptance claimed.
 | Evidence | J06 uses test-only lanes. J07 requires independent sample sufficiency. | Never infer delivery from link recency. Verify both directions, eleven outcomes, refusal, expiry and redaction. |
 | Qualification | H02 and H03 partial. | Require both acceptances and hosted CLI, web, RTL and keyboard results before V. |
 
-CheckPlan passed for 140 of 456 entries across the integrated workflow. Use repository contracts, GitHub-hosted tests and offline Graphify. SQL 001 and 002 reviewed directly because tree_sitter_sql is unavailable.
+CheckPlan passed for 141 of 456 entries across the integrated workflow. Use repository contracts, GitHub-hosted tests and offline Graphify. SQL 001 and 002 reviewed directly because tree_sitter_sql is unavailable.

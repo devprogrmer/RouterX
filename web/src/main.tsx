@@ -237,6 +237,11 @@ function App(){
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
+   if(fa&&((tab==='topology'&&['role','state'].includes(k))||(tab==='weights'&&k==='source'))){
+     const terms:Record<string,string>={active:'فعال',drain:'در حال تخلیه',quarantine:'قرنطینه',ingress:'ورودی',egress:'خروجی',relay:'رله',model:'مدل',hold:'بدون تغییر',rollback:'بازگردانی',deterministic:'قواعد ثابت'}
+     return terms[String(v)]||'—'
+   }
+   if(fa&&typeof v==='number'&&['links','capacity','confidence','weight','prior','load_pct'].includes(k))return v.toLocaleString('fa-IR')
    if(tab==='link_health'&&k==='link')return linkLabels[String(v)]?.[fa?0:1]||'—'
    if(tab==='link_health'&&k==='observed')return v?new Date(Number(v)*1000).toLocaleString(fa?'fa-IR':'en-GB'):'—'
    if(tab==='weights'&&(k==='affected'||k==='reason')&&v!=null){
@@ -357,7 +362,7 @@ function App(){
  </div>}
  {admin&&['topology','weights','incidents'].includes(tab)&&<Operations key={JSON.stringify([tab,data.operations?.[0]?.observed,data.topology?.[0]?.generation])} data={data} busy={busy} tab={tab} links={linkLabels} api={api} fa={fa} navigate={name=>{edit(undefined);select(name);filter('');notify('')}}/>}
  {tab==='weights'&&admin&&<p>{t('وزن مسیر اصلی و مهم‌ترین عامل اختلاف امتیاز در زمان تصمیم‌گیری نمایش داده می‌شود. بازگردانی فقط وزن را تغییر می‌دهد.','Primary weights and the leading score difference at decision time. Rollback restores the prior weight and preserves the review.')}</p>}
- {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
+ {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa} health={new Map(data.link_health.map(row=>[String(row.node),linkLabels[String(row.link)]?.[fa?0:1]||'—']))}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>
  <tbody>{visible.map((row,i)=><tr key={JSON.stringify([row.reservation,row.id,row.code,row.revision,row.fingerprint,i])}>{keys.map(k=><td key={k} data-field={tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}><bdi>{value(k,row[k])}</bdi></td>)}<td className="tools">{controls(row)}</td></tr>)}</tbody></table>:<p>{t('موردی پیدا نشد','No matching records')}</p>}</div>
  {tab==='incidents'&&admin&&<form key={String(editing?.id)} onSubmit={submit('admin-publish',editing?{Target:editing.id,Revision:editing.revision}:{})}>

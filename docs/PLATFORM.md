@@ -375,3 +375,16 @@ Use lowercase hexadecimal SHA-256 digests, the installed catalog revision, an ex
 5. In the installed app, select the approved build and choose **Book and boost** or **رزرو و اتصال**. The service uses the enrolled Windows key for mutual TLS at `POST /v1/windows-booking`. The renderer receives fixed status labels. The service opens the endpoint only after validating the returned signed assignment against the device and route.
 
 The lease lasts at most 90 seconds, capped by the subscription, certificate, catalog and offer. The service requests renewal halfway through the remaining interval or after 30 seconds, whichever comes first, with a one-second minimum. An identical proof retains the same deadline. A later valid proof can extend the same seat without replacing the listener. A denied or failed renewal stops forwarding. Disconnect closes the endpoint before requesting release. If release fails the server lease expires automatically. Restart requires fresh consent.
+
+## Operator pair review
+
+Use the HTTPS session issued by the platform login. Supply its value over a protected pipe to the routerx-pair executable. Never place credentials on the command line or paste them into shell history. The caller must trust the platform TLS certificate. Redirects are disabled.
+
+    routerx-pair en https://operator.example prepare entry exit 7
+    routerx-pair fa https://operator.example check entry exit 7 REVIEW_ID
+    routerx-pair en https://operator.example cancel entry exit 7 REVIEW_ID
+    routerx-pair fa https://operator.example retest entry exit 7
+
+These examples use disposable identifiers. Replace them with a directed edge and generation from the current signed topology. Use the returned review ID for check or cancel. Each operator can hold eight pending reviews. Preparing another review never grants a production assignment. A review expires within 60 seconds or with the plan, whichever comes first.
+
+The controller can claim the review through BeginReview. The platform never selects peer addresses. Enrolled controller jobs retain the existing 15-second ceiling and the J07 evidence window. A check consumes the result unless a bound trial is still running. Check again while running. An unclaimed review yields unsupported or unavailable evidence. The hosted enrolled fixture exercises the controller path. Ordinary services have no automatic lane dispatcher. A recent link report cannot prove delivery. The portal history keeps the last eight completed outcomes while this view is open. Export contains state codes only. An expired or rejected request requires a new review.
