@@ -1,5 +1,7 @@
 # Progress
 
+D05 verified at 8fb9578. Android 52022591914 passed. CheckPlan and Verify passed 103/456 with one receipt. See D05_COVERAGE.md. 56 engineering tasks and 8 external gates. 39 active, 17 future. Android D01-D05 verified. Await owner direction. J15-J18 held.
+
 D04 verified at e8c3d1e. Android 52018346847 passed. CheckPlan and Verify passed 107/456 with one receipt. See D04_COVERAGE.md. 57 engineering tasks and 8 external gates. 40 active, 17 future. Proceed to D05. J15-J18 held.
 
 D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.

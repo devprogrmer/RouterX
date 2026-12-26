@@ -156,3 +156,15 @@ delivery of another split changes the identity at the next package check.
 Tunnel setup and ongoing JNI checks require the previously measured snapshot.
 A cache miss stops admission or forwarding. Recheck the installed build and
 choose Boost again after restoring an approved set.
+
+## Release preparation and recovery
+
+The candidate uses version code 2 with product version 0.0.1-rc.1. The supported packaging targets are arm64-v8a and x86_64, minimum API 29 and target API 35. Keep the application ID, Keystore alias and private data paths stable. The [D05 matrix](engineering/D05_COVERAGE.md) describes the disposable checks.
+
+1. Match the workflow revision to the reviewed source and archive the unsigned APK and AAB digests, dependency inventory, license notices and assurance results. Inspect ABI membership, native load segment alignment and the absence of the debug provisioning provider.
+2. Keep the one-day migration inputs separate from candidate promotion. Never install a fixture over a production app. The hosted jobs sign temporary copies and discard the keys. Never reuse their certificates for distribution.
+3. At E01, verify the approved signing identity, lineage, expiry, version code and final artifact digests through the protected release channel. Verify the APK with apksigner and the bundle with JAR signing tools. Validate any store-generated split set against the actual distribution certificate and approved device configuration. An upload key alone cannot establish the installed signer.
+4. Stop rollout on signature mismatch, invalid payload, missing ABI, unexpected consent or lost state. Retain the last working package and investigate. For an authorized recovery, rebuild the reviewed working source with a higher unused code, check storage compatibility and repeat candidate qualification and signing review. Do not force a downgrade or clear player data to make an update succeed.
+5. Keep physical E03 evidence and final approval separate. No workflow in this procedure publishes to a store.
+
+See the Android guidance for [app signing](https://developer.android.com/studio/publish/app-signing), [version codes](https://developer.android.com/studio/publish/versioning), [16 KiB page sizes](https://developer.android.com/guide/practices/page-sizes), [VPN consent](https://developer.android.com/develop/connectivity/vpn) and [Doze](https://developer.android.com/training/monitoring-device-state/doze-standby).
