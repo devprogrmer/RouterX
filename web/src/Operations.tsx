@@ -1,8 +1,10 @@
 import {useEffect,useState} from 'react'
 
 type Row=Record<string,string|number|boolean|null>
-type Job={From:string,To:string,Generation:string,ID:string}
-type Report={Job:Job,State:string,Forward:string,Reverse:string,Expires:number}
+type Job={From:string,To:string,Generation:string,ID:string,Profile:string,Family:number}
+type Evidence={Observed:number,Authenticated:boolean,Delivered:[number,number],Expected:number,
+ Window:null|{MedianUS:number,P95US:number,P99US:number,JitterUS:number,OverheadPermille:number,Returns:number,Attempts:number,SupportPermille:number}}
+type Report={Evidence:Evidence|null,Job:Job,State:string,Forward:string,Reverse:string,Expires:number}
 type Props={
  data:Record<string,Row[]>,fa:boolean,busy:boolean,tab:string,
  links:Record<string,string[]>,navigate:(name:'enrollments'|'weights'|'incidents'|'topology')=>void,
@@ -25,8 +27,11 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
  const nodes=data.topology||[]
  const reports=new Map((data.link_health||[]).map(r=>[r.node,r]))
  const active=new Set(nodes.filter(n=>n.state==='active').map(n=>n.node))
+ const [profile,setProfile]=useState('wireguard/1')
+ const [family,setFamily]=useState(4)
+ const [age,setAge]=useState<number>()
  const edges=nodes.filter(n=>active.has(n.node)).flatMap(n=>String(n.outbound||'').split(', ').filter(id=>active.has(id))
-    .map(id=>({From:String(n.node),To:id,Generation:String(n.generation),ID:''})))
+    .map(id=>({From:String(n.node),To:id,Generation:String(n.generation),ID:'',Profile:profile,Family:family})))
  const [index,choose]=useState(0)
  const [report,setReport]=useState<Report>()
  const [error,setError]=useState('')
@@ -35,6 +40,13 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
  const [stale,expire]=useState(false)
  const [deadline,setDeadline]=useState(0)
  const edge=edges[index]
+ const metrics=stale?undefined:report?.Evidence
+ const windowStats=metrics?.Window
+ useEffect(()=>{
+   if(!metrics)return
+   const id=setInterval(()=>setAge(value=>value==null?undefined:value+1),1000)
+   return ()=>clearInterval(id)
+ },[metrics])
  const label=(key:string)=>states[key]?.[fa?0:1]||'—'
  useEffect(()=>{
    if(!deadline)return
@@ -53,10 +65,11 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
    try{
      const r=await api('admin-pair-'+op,{Job:job},v=>{server=v})
      if(!Number.isFinite(server)||!Number.isSafeInteger(r.Expires)||r.Job.From!==job.From||r.Job.To!==job.To||
-        r.Job.Generation!==job.Generation||!(/^[a-f0-9]{32}$/).test(r.Job.ID)||(job.ID&&job.ID!==r.Job.ID)||
+        r.Job.Profile!==job.Profile||r.Job.Family!==job.Family||r.Job.Generation!==job.Generation||!(/^[a-f0-9]{32}$/).test(r.Job.ID)||(job.ID&&job.ID!==r.Job.ID)||
         ![r.State,r.Forward,r.Reverse].every(s=>Object.hasOwn(states,s))||
-        (r.State==='passed'&&(r.Forward!=='passed'||r.Reverse!=='passed')))throw Error()
+        (r.State==='passed'&&(!r.Evidence?.Authenticated||!r.Evidence.Window||r.Evidence.Window.Returns<100||r.Forward!=='passed'||r.Reverse!=='passed')))throw Error()
      const until=start+Math.min(60000,r.Expires*1000-server-1000)
+     setAge(r.Evidence?Math.max(0,Math.floor(server/1000)-r.Evidence.Observed):undefined)
      expire(until<=Date.now());setDeadline(until);setReport(r)
      if(!['ready','running'].includes(r.State)&&until>Date.now()){
        const entry={State:r.State,Forward:r.Forward,Reverse:r.Reverse}
@@ -95,20 +108,44 @@ export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
      return <div key={String(n.node)}><bdi>{n.node}</bdi><span>{links[state]?.[fa?0:1]}</span>
        <span>{t('پیوند','Links')} <bdi>{fmt(n.links)} / {fmt(n.capacity)}</bdi> · {t('بار','Load')} {row?.load_pct==null||state==='stale'?'—':fmt(row.load_pct)+'%'}</span></div>
    })}</div>
-   <h4>{t('بررسی دو سر پیوند','Pair review')}</h4>
+   <h4>{t('آزمون سازگاری دو سر پیوند','Pair compatibility test')}</h4>
    {!edges.length?<p>{t('پیوند فعالی برای بررسی وجود ندارد.','No active edge to review.')}</p>:<>
+    <p>{t('آزمون جداگانه ممکن است نشست کوتاهی بین گره‌ها برقرار کند. ترافیک بازیکن و مسیر فعال تغییر نمی‌کنند.','An isolated test may open a short session between nodes. Player traffic and the active route stay unchanged.')}</p>
     <div className="opsActions"><label>{t('پیوند امضاشده','Signed edge')}
     <select dir="ltr" value={index} disabled={pending||ready} onChange={e=>{choose(Number(e.target.value));setReport(undefined);setError('')}}>
      {edges.map((j,i)=><option key={i} value={i}>{j.From} → {j.To}</option>)}
     </select></label>
-    {ready?<><button disabled={busy||pending} onClick={()=>send('check')}>{t('بررسی شرایط','Check prerequisites')}</button>
+    <label>{t('پروتکل و نسخه','Transport and version')}
+     <select dir="ltr" disabled={pending||ready} value={profile} onChange={e=>{setProfile(e.target.value);setReport(undefined);setError('')}}>
+      {['wireguard/1','quic-datagram/1','tls-stream/1'].map(p=><option key={p}>{p}</option>)}
+     </select>
+    </label>
+    <label>{t('خانوادهٔ نشانی','Address family')}
+     <select dir="ltr" disabled={pending||ready} value={family} onChange={e=>{setFamily(Number(e.target.value));setReport(undefined);setError('')}}>
+      <option value="4">IPv4</option><option value="6">IPv6</option>
+     </select>
+    </label>
+    {ready?<><button disabled={busy||pending} onClick={()=>send('check')}>{t('دریافت نتیجه','Check result')}</button>
     <button disabled={busy||pending} onClick={()=>send('cancel')}>{t('لغو بررسی','Cancel review')}</button></>:
-    <button disabled={busy||pending} onClick={()=>send(report?'retest':'prepare')}>{report?t('آزمون دوباره','Retest'):t('آماده‌سازی بررسی','Prepare review')}</button>}</div>
+    <button disabled={busy||pending} onClick={()=>send(report?'retest':'prepare')}>{report?t('آزمون دوباره','Retest'):t('آزمون سازگاری','Test compatibility')}</button>}</div>
     <div role="status">{pending?t('در حال بررسی…','Checking…'):error==='denied'?label(error):error?t('ارتباط برقرار نشد. دوباره تلاش کنید.','Service unavailable. Try again.'):report&&<>
      <strong>{label(stale?'expired':report.State)}</strong>
      {!stale&&<div className="opsLine"><span><bdi dir="ltr">{report.Job.From} → {report.Job.To}</bdi> · {label(report.Forward)}</span>
       <span><bdi dir="ltr">{report.Job.To} → {report.Job.From}</bdi> · {label(report.Reverse)}</span></div>}
     </>}</div>
+    {report&&!stale&&!ready&&<>
+      <div className="opsStats">
+       <div>{t('احراز هویت','Authenticated')}<strong>{metrics?metrics.Authenticated?t('بله','Yes'):t('خیر','No'):'—'}</strong></div>
+       <div>{t('عمر آزمون (ثانیه)','Age (seconds)')}<strong>{fmt(age??null)}</strong></div>
+       <div>{t('تحویل رفت و برگشت','Forward and return delivery')}<strong dir="ltr">{metrics?.Authenticated?metrics.Delivered.map(n=>fmt(n)+'/'+fmt(metrics.Expected)).join(' · '):'—'}</strong></div>
+       <div>{t('پاسخ‌های زمان‌سنجی','Timed replies')}<strong dir="ltr">{windowStats?fmt(windowStats.Returns)+'/'+fmt(windowStats.Attempts):'—'}</strong></div>
+      </div>
+      <p><bdi dir="ltr">RTT p50 / p95 / p99 (µs) · {windowStats?[windowStats.MedianUS,windowStats.P95US,windowStats.P99US].map(fmt).join(' / '):'—'}</bdi></p>
+      <p>{t('نوسان','Jitter')} {windowStats?fmt(windowStats.JitterUS)+' µs':'—'} · {t('سربار','Overhead')} {windowStats?fmt(windowStats.OverheadPermille)+'‰':'—'} · {t('پوشش نمونه','Sample support')} {windowStats?fmt(windowStats.SupportPermille)+'‰':'—'}</p>
+      <p>{t('سقف بار داده مشخص نیست. این آزمون پینگ بازی را نشان نمی‌دهد.','Payload ceiling unknown. Timing covers the two nodes only.')}</p>
+      <p>{report.State==='passed'?t('شرایط این پروتکل تأیید شد. مسیر فعال تغییری نکرد.','This profile met the thresholds. The active route is unchanged.'):t('پیش از آزمون دوباره، گزارش هر دو گره را بررسی کنید.','Check both node reports before retesting.')}</p>
+    </>}
+    <button disabled>{t('ایجاد پیوند','Create link')}</button>
     {history.length>0&&<details><summary>{t('سوابق این نما','History in this view')} · {fmt(history.length)}</summary>
       <ol>{history.map((item,i)=><li key={i}>{label(item.State)} · {t('رفت','Forward')} {label(item.Forward)} · {t('برگشت','Return')} {label(item.Reverse)}</li>)}</ol>
       <button onClick={download}>{t('دریافت گزارش بدون شناسه','Export without identifiers')}</button>

@@ -83,7 +83,7 @@ func TestPairReviewIsolation(t *testing.T) {
         })
         return r,err
     }
-    j:=pairview.Job{From:"entry",To:"exit",Generation:"7"}
+    j:=pairview.Job{From:"entry",To:"exit",Generation:"7",Profile:"wireguard/1",Family:4}
     if _,err:=call(player,"prepare",j);err==nil{t.Fatal("player allowed")}
     // A hosted controller fixture publishes an asymmetric result. Verify the
     // operator boundary independently of the transport's enrolled trial test.

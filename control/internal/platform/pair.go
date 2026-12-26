@@ -4,6 +4,7 @@ import (
     "context"
     "crypto/sha256"
     "database/sql"
+    "encoding/json"
     "strings"
     "time"
 
@@ -40,31 +41,33 @@ func (s *Store) pairReview(ctx context.Context,tx *sql.Tx,a account,op string,j 
         r.State="ready"
         r.Expires=min(now.Unix()+60,nodes[0].Expires.Unix())
         if _,err:=tx.ExecContext(ctx,"DELETE FROM rx_pair_reviews WHERE actor=$1 AND expires<=clock_timestamp()",a.ID);err!=nil{return r,err}
-        result,err:=tx.ExecContext(ctx,`INSERT INTO rx_pair_reviews(id,actor,src,dst,pin,expires)
-            SELECT $1,$2,$3,$4,$5,to_timestamp($6)
-            WHERE (SELECT count(*) FROM rx_pair_reviews WHERE actor=$2)<8`,j.ID,a.ID,j.From,j.To,pin[:],r.Expires)
+        result,err:=tx.ExecContext(ctx,`INSERT INTO rx_pair_reviews(id,actor,src,dst,pin,expires,profile,family)
+            SELECT $1,$2,$3,$4,$5,to_timestamp($6),$7,$8
+            WHERE (SELECT count(*) FROM rx_pair_reviews WHERE actor=$2)<8`,j.ID,a.ID,j.From,j.To,pin[:],r.Expires,j.Profile,j.Family)
         if err!=nil{return r,err}
         if n,err:=result.RowsAffected();err!=nil || n!=1{return r,denied}
     case "admin-pair-check","admin-pair-cancel":
         if j.ID==""{return r,denied}
         var result,forward,reverse sql.NullString
         var running bool
+        var evidence []byte
         if err:=tx.QueryRowContext(ctx,`SELECT trial IS NOT NULL AND outcome IS NULL, extract(epoch FROM expires)::bigint
-            FROM rx_pair_reviews WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND expires>clock_timestamp()
-            FOR UPDATE`,a.ID,j.ID,j.From,j.To,pin[:]).Scan(&running,&r.Expires);err!=nil{return r,denied}
+            FROM rx_pair_reviews WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND profile=$6 AND family=$7 AND expires>clock_timestamp()
+            FOR UPDATE`,a.ID,j.ID,j.From,j.To,pin[:],j.Profile,j.Family).Scan(&running,&r.Expires);err!=nil{return r,denied}
         if running && op=="admin-pair-check" {
             r.Job,r.State=j,"running"
             return r,nil
         }
         if err:=tx.QueryRowContext(ctx,`DELETE FROM rx_pair_reviews
-            WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND expires>clock_timestamp()
-            RETURNING extract(epoch FROM expires)::bigint,outcome,forward_state,reverse_state`,a.ID,j.ID,j.From,j.To,pin[:]).Scan(&r.Expires,&result,&forward,&reverse);err!=nil{return r,denied}
+            WHERE actor=$1 AND id=$2 AND src=$3 AND dst=$4 AND pin=$5 AND profile=$6 AND family=$7 AND expires>clock_timestamp()
+            RETURNING extract(epoch FROM expires)::bigint,outcome,forward_state,reverse_state,evidence`,a.ID,j.ID,j.From,j.To,pin[:],j.Profile,j.Family).Scan(&r.Expires,&result,&forward,&reverse,&evidence);err!=nil{return r,denied}
         r.State="cancelled"
         if op=="admin-pair-check" && result.Valid {
             var current bool
             if err:=tx.QueryRowContext(ctx,`SELECT snapshot=$1 AND NOT paused FROM rx_fabric_heads
                 WHERE authority=$2 FOR SHARE`,blob,s.observation.key).Scan(&current);err!=nil || !current{return r,denied}
             r.Job,r.State,r.Forward,r.Reverse=j,result.String,forward.String,reverse.String
+            if len(evidence)>0 && json.Unmarshal(evidence,&r.Evidence)!=nil{return r,denied}
             if !r.Valid() || r.State=="ready"{return r,denied}
         }else if op=="admin-pair-check" {
             reports,err:=s.linkViews(ctx,tx,blob,nodes,now)

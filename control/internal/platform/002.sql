@@ -168,6 +168,9 @@ CREATE TABLE IF NOT EXISTS rx_pair_reviews (
 );
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS created timestamptz NOT NULL DEFAULT clock_timestamp();
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS trial text UNIQUE;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS profile text;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS family integer;
+ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS evidence jsonb;
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS outcome text;
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS forward_state text;
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS reverse_state text;

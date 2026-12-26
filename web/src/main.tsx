@@ -301,7 +301,7 @@ function App(){
  }
  return <>
  <header><strong dir="ltr"><img width="40" height="40" src="/mark.svg" alt=""/>ROUTERX</strong>
- <div><button onClick={()=>language(!fa)}><Languages size={18}/>{t('English','فارسی')}</button>
+ <div><button onClick={()=>{notify("");language(!fa)}}><Languages size={18}/>{t('English','فارسی')}</button>
  {account&&<button disabled={busy} onClick={()=>void action('logout')}><LogOut size={17}/>{t('خروج','Sign out')}</button>}</div></header>
  <div className="notice" role="status">{busy?t('در حال بررسی…','Working…'):message}</div>
  {!account?<section className="entry">

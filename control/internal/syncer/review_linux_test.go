@@ -8,7 +8,7 @@ import (
 
 func TestDirectionalOperatorReport(t *testing.T) {
     plan,now:=frozenFixture(t)
-    job:=pairview.Job{From:"entry",To:"exit",Generation:"7",ID:"0123456789abcdef0123456789abcdef"}
+    job:=pairview.Job{From:"entry",To:"exit",Generation:"7",Profile:transport.Wire,Family:4,ID:"0123456789abcdef0123456789abcdef"}
     good:=syntheticTrial(plan.policy,now,transport.Wire,30000)
     for _,tc:=range []struct{
         state,forward,reverse string

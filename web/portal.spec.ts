@@ -23,7 +23,7 @@ test('player order and support to operator and back',async({page})=>{
    const fixture=process.env.RX_PAYMENT_FIXTURE!
    const session=(await page.context().cookies(base)).find(c=>c.name==='__Host-rx')?.value
    if(!session)throw Error('Missing fixture session')
-   const result=spawnSync(join(fixture,'routerx-pair'),[lang,base,op,'entry','middle','1',...(id?[id]:[])],
+   const result=spawnSync(join(fixture,'routerx-pair'),[lang,base,op,'entry','middle','1','wireguard/1','4',...(id?[id]:[])],
      {input:session,encoding:'utf8',timeout:10000,env:{SSL_CERT_FILE:join(fixture,'web.crt')}})
    if(result.error||result.stderr||result.stdout.includes(session))throw Error('Unsafe CLI output or command failure')
    return {ok:result.status===0,text:result.stdout}
@@ -122,12 +122,15 @@ test('player order and support to operator and back',async({page})=>{
  expect(!result.ok&&result.text.includes('Inconclusive')&&result.text.includes('middle → entry')).toBe(true)
  const ops=page.getByRole('region',{name:'Network operations'})
  await expect(ops.getByText('Active leases',{exact:false})).toBeVisible()
- await ops.getByRole('button',{name:'Prepare review'}).press('Enter')
+ await ops.getByLabel('Transport and version').selectOption('quic-datagram/1')
+ await ops.getByLabel('Address family').selectOption('6')
+ await expect(ops.getByRole('button',{name:'Create link'})).toBeDisabled()
+ await ops.getByRole('button',{name:'Test compatibility'}).press('Enter')
  await expect(ops.getByRole('status')).toContainText('Ready for review')
  await ops.getByRole('button',{name:'Cancel review'}).press('Space')
  await expect(ops.getByRole('status')).toContainText('Cancelled')
  await click('Retest')
- await click('Check prerequisites')
+ await click('Check result')
  await expect(ops.getByRole('status')).toContainText('Inconclusive')
  await expect(ops.getByRole('status')).toContainText('Skipped')
  await ops.locator('summary').press('Enter')
@@ -171,6 +174,7 @@ test('player order and support to operator and back',async({page})=>{
  await page.screenshot({path:'screens/incident.png',fullPage:true})
  await click('فارسی')
  await page.setViewportSize({width:390,height:844})
+ await expect(page.getByText('Saved',{exact:true})).toHaveCount(0)
  await expect(page.getByText('کنترل مبتنی بر قواعد')).toBeVisible()
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  await page.screenshot({path:'screens/recovery-fa.png',fullPage:true,animations:'disabled'})

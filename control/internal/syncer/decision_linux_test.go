@@ -187,6 +187,12 @@ func TestPairSampleFloor(t *testing.T) {
 // Exercise the real PAIR2 authority and PAIR3 frame checker with an in-memory
 // channel. Synthetic timings are independent of runner or database speed.
 func TestEnrolledDecision(t *testing.T) {
+    exerciseEnrolledDecision(t,nil)
+}
+
+type reviewFixture func(*Controller,string,PairRequest) (pairview.Job,func())
+
+func exerciseEnrolledDecision(t *testing.T, operator reviewFixture) {
 	withPair(t,&pairFixture{
 		prepare:func(string)[2][32]byte{return [2][32]byte{{1},{2}}},
 		run:func(c *Controller,dir,_ string,clients [2]pb.FabricClient,r PairRequest,_ []fabric.Member){
@@ -198,15 +204,21 @@ func TestEnrolledDecision(t *testing.T) {
 				if err!=nil{t.Fatal(err)}
 				p.leaves[i]=sha256.Sum256(id.tls.Certificates[0].Certificate[0])
 			}
-            review:=pairview.Job{From:r.From,To:r.To,Generation:"7",ID:"0123456789abcdef0123456789abcdef"}
+            review:=pairview.Job{From:r.From,To:r.To,Generation:"7",Profile:r.Profile,Family:int(r.Family),ID:"0123456789abcdef0123456789abcdef"}
+            var retrieve func()
+            if operator!=nil {
+                review,retrieve=operator(c,dir,r)
+            }else{
             if _,err:=c.db.ExecContext(t.Context(),`CREATE TEMP TABLE rx_pair_reviews(
-                trial text UNIQUE, outcome text, forward_state text, reverse_state text, expires timestamptz, created timestamptz,
+                profile text, family integer, evidence jsonb, trial text UNIQUE, outcome text, forward_state text, reverse_state text, expires timestamptz, created timestamptz,
                 id text PRIMARY KEY,src text,dst text,pin bytea)`);err!=nil{t.Fatal(err)}
-            if _,err:=c.db.ExecContext(t.Context(),`INSERT INTO rx_pair_reviews(id,src,dst,pin,expires,created)
-                VALUES($1,$2,$3,$4,$5,clock_timestamp())`,review.ID,r.From,r.To,r.Fence.Digest[:],r.Until);err!=nil{t.Fatal(err)}
+            if _,err:=c.db.ExecContext(t.Context(),`INSERT INTO rx_pair_reviews(id,src,dst,pin,expires,created,profile,family)
+                VALUES($1,$2,$3,$4,$5,clock_timestamp(),$6,$7)`,review.ID,r.From,r.To,r.Fence.Digest[:],r.Until,r.Profile,r.Family);err!=nil{t.Fatal(err)}
+            }
             plan,err:=freezePair(p,time.Now())
 			if err!=nil{t.Fatal(err)}
-			j,err:=c.BeginReview(t.Context(),review,r)
+			claimed,j,err:=c.ClaimReview(t.Context(),r)
+            if claimed!=review{t.Fatal("wrong review",err)}
 			if err!=nil{t.Fatal(err)}
 			defer j.Cancel()
 			done:=make(chan error,2)
@@ -218,7 +230,7 @@ func TestEnrolledDecision(t *testing.T) {
 			case <-j.Done():t.Fatal("job expired")
 			case err:=<-done:t.Fatal("premature exit",err)
 			}
-			if err:=j.Start();err!=nil{t.Fatal(err)}
+			// The controller starts and finishes the bound review.
 			open:=func(context.Context)([2]pairLane,error){
 				var lanes [2]pairLane
 				for i:=range lanes{
@@ -230,20 +242,20 @@ func TestEnrolledDecision(t *testing.T) {
 				}
 				return lanes,nil
 			}
-			row,err:=plan.compareTrial(j,open,func(context.Context)pairWindow{
+			row,err:=c.completeReview(t.Context(),review,j,plan,open,func(context.Context)pairWindow{
 				w:=syntheticTrial(p,time.Now(),r.Profile,30000).window
 				w.job,w.first=j.ID(),w.last
 				return w
-			})
+			},func()pairPolicy{return p})
 			if err!=nil{t.Fatal(err)}
 			for range clients{if err:=<-done;err!=nil{t.Fatal(err)}}
 			if d:=plan.decide(p,time.Now(),row);d.Recommended!=r.Profile{t.Fatal(d)}
 			if _,err:=j.Reserve(1);err==nil{t.Fatal("finished job still authorized")}
-            if err:=c.publishReview(t.Context(),review,plan,p,row);err!=nil{t.Fatal(err)}
             if err:=c.publishReview(t.Context(),review,plan,p,row);err==nil{t.Fatal("duplicate result")}
+            if retrieve!=nil {retrieve();return}
             var passed bool
             if err:=c.db.QueryRowContext(t.Context(),`SELECT outcome='passed' AND forward_state='passed'
-                AND reverse_state='passed' FROM rx_pair_reviews WHERE id=$1`,review.ID).Scan(&passed);err!=nil || !passed{t.Fatal("projection",err)}
+                AND reverse_state='passed' AND evidence->'Window'->>'P95US'='30000' FROM rx_pair_reviews WHERE id=$1`,review.ID).Scan(&passed);err!=nil || !passed{t.Fatal("projection",err)}
 		},
 	})
 }
