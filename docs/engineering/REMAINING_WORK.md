@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+D01 verified at 66f8edc. Android 51960934665 and Transport 51960934669 passed. Assurance 51960934654 cleared the earlier dependency failure. CheckPlan and Verify passed for 106/456 entries with two receipts. See D01_COVERAGE.md. 65 engineering tasks and 8 external gates. 48 active, 17 future. W03 and D01 satisfy the J12 prerequisites. J12 unopened. E03 remains external.
+
 J11 PAIR8 verified at 135635d. Transport 51955788097 and WireGuard 51955788023 passed. All 43 cleanup checks passed. Both seeds returned 120/128 single and 128/128 with one retry. CheckPlan and Verify passed for 96/456 with two receipts. See J11_COVERAGE.md. 66 engineering tasks and 8 external gates. 49 active, 17 future. AUTO1 awaits D01 and authorization. J12 untouched.
 
 J10 PAIR7 verified at 96063a9 in Transport 51950880690, job 160622382602. All 12 cases passed. Delivery resumed in 7.584 and 7.680 ms. Recovery took 2122.685 ms. 29/30 inputs delivered, one deliberately sent to the closed primary. All 46 pair endpoints closed. CheckPlan and Verify passed for 84/456 with one receipt. See J10_COVERAGE.md. 67 engineering tasks and 8 external gates. 50 active, 17 future. J11 untouched.
@@ -109,7 +111,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
-| [Android](#d) | 10 · M4 | 4 | 1 | 0 | 5 |
+| [Android](#d) | 10 · M4 | 4 | 0 | 0 | 4 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
@@ -120,9 +122,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **37** | **5** | **8** | **50** |
+| **Total** | | **37** | **4** | **8** | **49** |
 
-**Engineering requires 42 packages. Production requires those 42 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 41 packages. Production requires those 41 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -255,7 +257,7 @@ Directive §§7, 15, 17 · 10 · M4 · M4-01…20 · A L
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| D01 | N | Complete game-scoped TCP forwarding with stream lifecycle, server-first traffic, backpressure and half-close. Prove excluded applications remain direct. |
+| D01 | V | Complete game-scoped TCP forwarding with stream lifecycle, server-first traffic, backpressure and half-close. Prove excluded applications remain direct. |
 | D02 | P | Extend single-family UDP scope to mixed families, larger signed destination sets and multi-flow protection. Verify DNS, MTU, permissions and excluded traffic on the emulator. |
 | D03 | P | Automate remaining enrollment, certificate renewal, lost-key recovery and managed policy replacement safeguards. Verify tampered configuration and device removal fail safely. |
 | D04 | P | Complete handoff, Doze, background restrictions, process death and service restart recovery. Verify battery policy, notifications and permission changes without consent bypass. |
@@ -455,7 +457,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-66 engineering tasks and 8 external gates. 49 active, 17 future.
+65 engineering tasks and 8 external gates. 48 active, 17 future.
 
 ## Acceptance evidence
 
@@ -747,3 +749,5 @@ J09 | 2026-12-26 | success | 7d10620981e99d2cb43dfb8d8f47d3accbe77ada | transpor
 J10 | 2026-12-26 | success | 96063a9fa5d601fe929650ec32005251e488c726 | transport | 51950880690 | control/internal/syncer/failover_linux_test.go | Job 160622382602 passed 12 cases covering ranked warm paths, correlated loss, cooldown, identity, terminal reconnect, operator isolation and 46 endpoint closures. See J10_COVERAGE.md.
 J11 | 2026-12-26 | success | 135635d3903af1e64e81217b07e1f960ecbe4e33 | transport | 51955788097 | control/internal/syncer/decision_linux_test.go | Job 160637795270 rejected both undelivered datagrams and incompatible TLS, recovered with healthy evidence and retained authorization and capacity checks. All three jobs passed. See J11_COVERAGE.md.
 J11 | 2026-12-26 | success | 135635d3903af1e64e81217b07e1f960ecbe4e33 | wireguard | 51955788023 | control/internal/syncer/qualification_linux_test.go | Job 160637699132 passed five isolated stacks and 43 cleanup checks including TestHostedPair, silent UDP loss, identity, MTU, NAT, saturation and matched 128-request comparisons. See J11_COVERAGE.md.
+D01 | 2026-12-26 | success | 66f8edcc364650054c0e9ddf731e2504786cc926 | transport | 51960934669 | control/internal/platform/mobile_tcp_test.go | Three hosted jobs passed. Signed Android build and TCP assignment, cross-scope proof refusal, stalled sink cleanup, server greeting and half-close on IPv4 and IPv6. Assurance 51960934654 passed after dependency remediation.
+D01 | 2026-12-26 | success | 66f8edcc364650054c0e9ddf731e2504786cc926 | android | 51960934665 | android/qualification.py | Job 160653829087 passed 14 native tests and API 35. Signed wrong APK and UDP proof refused. Server-first 512 KiB each way, both FIN orders, reset recovery, live cancellation, same-tuple direct exclusion and UDP regressions passed. Physical E03 separate. See D01_COVERAGE.md.
