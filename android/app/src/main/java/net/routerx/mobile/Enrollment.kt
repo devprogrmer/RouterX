@@ -38,7 +38,7 @@ internal object Enrollment {
         require(MessageDigest.isEqual(expected, actual))
         val parent = context.filesDir
         val target = File(parent, "personal")
-        check(!target.exists() && !File(parent,"managed").exists() && managed(context) == null)
+        check(!File(parent,"retiring").exists() && !target.exists() && !File(parent,"managed").exists() && managed(context) == null)
         check(!File(parent,"leaf.der").exists() && !File(parent,"platform.addr").exists())
         val envelope = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
         require(envelope.keys().asSequence().toSet() == setOf("Profile","Expires"))
@@ -46,24 +46,45 @@ internal object Enrollment {
         require(envelope.getLong("Expires") in (now+1)..(now+86400+300))
         val publicKey = DeviceKey.prepare(context)
         install(parent, target, envelope.getJSONObject("Profile").toString(), publicKey)
+        val stamp = fingerprint(target)
+        check(context.getSharedPreferences("phone-integrity", Context.MODE_PRIVATE)
+            .edit().putString("personal", stamp).commit())
         allowed = false
     }
 
     @Synchronized
     fun sync(context: Context): Boolean {
         return try {
+            val parent = context.filesDir
+            val retired = File(parent, "retiring")
+            val active = File(parent, "managed")
+            if (retired.exists() && !active.exists()) check(retired.renameTo(active))
             val publicKey = DeviceKey.prepare(context)
             val policy = managed(context)
             val target = File(context.filesDir, "managed")
             val personal = File(context.filesDir, "personal")
+            val integrity = context.getSharedPreferences("phone-integrity", Context.MODE_PRIVATE)
+            val stamp = integrity.getString("personal", null)
+            if (stamp != null) check(personal.isDirectory && fingerprint(personal) == stamp)
+            val pinned = integrity.getString("managed-signer", null)
+            if (pinned != null) {
+                val key = File(target, "catalog.pub")
+                check(key.length() == 32L && Base64.encodeToString(key.readBytes(), Base64.NO_WRAP) == pinned)
+            }
             if (policy != null) {
                 check(!personal.exists() && !File(context.filesDir, "leaf.der").exists())
                 install(context.filesDir, target, policy, publicKey)
+                if (pinned == null) {
+                    val key = File(target, "catalog.pub").readBytes()
+                    check(integrity.edit().putString("managed-signer", Base64.encodeToString(key, Base64.NO_WRAP)).commit())
+                }
             } else {
                 check(!target.exists())
                 if (personal.exists()) {
                     require(personal.isDirectory && personal.list()?.toSet() == fields)
                     verifyLeaf(File(personal, "leaf.der").readBytes(), publicKey)
+                    // Pin the existing private files once for pre-upgrade installations.
+                    if (stamp == null) check(integrity.edit().putString("personal", fingerprint(personal)).commit())
                 }
             }
             allowed = true
@@ -72,6 +93,16 @@ internal object Enrollment {
             allowed = false
             false
         }
+    }
+
+    private fun fingerprint(home: File): String {
+        val hash = MessageDigest.getInstance("SHA-256")
+        for (name in fields.sorted()) {
+            val file = File(home, name)
+            require(file.length() in 1L..8192L)
+            hash.update(MessageDigest.getInstance("SHA-256").digest(file.readBytes()))
+        }
+        return Base64.encodeToString(hash.digest(), Base64.NO_WRAP)
     }
 
     private fun verifyLeaf(bytes: ByteArray, publicKey: ByteArray) {
@@ -83,8 +114,21 @@ internal object Enrollment {
     }
 
     private fun install(parent: File, target: File, policy: String, publicKey: ByteArray) {
-        require(policy.length in 1..49152)
-        val data = JSONObject(policy)
+        require(policy.length in 1..65536)
+        val outer = JSONObject(policy)
+        val record = if (outer.has("Replacement")) {
+            require(target.name == "managed" && target.isDirectory)
+            val encoded = outer.get("Replacement") as String
+            require(policy == "{\"Replacement\":\"$encoded\"}")
+            val raw = Base64.decode(encoded, Base64.NO_WRAP)
+            require(raw.size in 101..49252 && Base64.encodeToString(raw, Base64.NO_WRAP) == encoded)
+            val pin = File(target, "catalog.pub")
+            require(pin.length() == 32L && Signed.verifyReplacement(pin.readBytes(), raw))
+            raw
+        } else null
+        val data = if (record == null) outer else JSONObject(
+            record.decodeToString(36, record.size - 64, throwOnInvalidSequence = true)
+        )
         require(data.keys().asSequence().toSet() == fields)
         val inputs = fields.associateWith { name ->
             val encoded = data.get(name) as String
@@ -108,9 +152,25 @@ internal object Enrollment {
             require(raw.size <= 253 && raw.all { it.toInt() in 33..126 })
         }
         if (target.exists()) {
-            // A changed policy cannot swap an active connection's roots.
-            require(inputs.all { (name, value) -> File(target, name).readBytes().contentEquals(value) })
-            return
+            require(target.list()?.toSet() == fields)
+            if (inputs.all { (name, value) -> File(target, name).let {
+                    it.length() == value.size.toLong() && it.readBytes().contentEquals(value)
+                } }) {
+                if (target.name == "managed") discardRetired(parent)
+                return
+            }
+            // Never replace an active identity. The next idle sync retries.
+            require(record != null && Session.phase in setOf(Phase.Idle, Phase.Failed))
+            val old = File(target, "leaf.der")
+            require(old.length() in 1L..8192L)
+            val der = old.readBytes()
+            require(MessageDigest.getInstance("SHA-256").digest(der).contentEquals(record.copyOfRange(4,36)))
+            val factory = CertificateFactory.getInstance("X.509")
+            val previous = factory.generateCertificate(der.inputStream()) as X509Certificate
+            val next = factory.generateCertificate(inputs.getValue("leaf.der").inputStream()) as X509Certificate
+            require(previous.publicKey.encoded.contentEquals(publicKey) && next.notAfter.after(previous.notAfter))
+            require(inputs.getValue("catalog.pub").contentEquals(File(target, "catalog.pub").readBytes()))
+            discardRetired(parent)
         }
         val staging = File(parent, "enrolling")
         require(staging.isDirectory || staging.mkdir())
@@ -121,6 +181,21 @@ internal object Enrollment {
                 out.fd.sync()
             }
         }
-        check(staging.renameTo(target))
+        val retired = File(parent, "retiring")
+        if (target.exists()) check(target.renameTo(retired))
+        if (!staging.renameTo(target)) {
+            if (retired.exists()) check(retired.renameTo(target))
+            error("Could not activate device policy")
+        }
+        if (target.name == "managed") discardRetired(parent)
+    }
+
+    private fun discardRetired(parent: File) {
+        val dir = File(parent, "retiring")
+        if (!dir.exists()) return
+        val files = requireNotNull(dir.listFiles())
+        require(files.all { it.name in fields && it.isFile })
+        for (file in files) check(file.delete())
+        check(dir.delete())
     }
 }

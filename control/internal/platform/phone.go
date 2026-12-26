@@ -27,7 +27,7 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         Session, Player, Address, Name string
         Personal bool
         Request string
-        Certificate, Public, PlatformCA, RelayCA []byte
+        Certificate, Public, PlatformCA, RelayCA, Previous []byte
     }
     reader:=json.NewDecoder(bytes.NewReader(body))
     reader.DisallowUnknownFields()
@@ -95,6 +95,20 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
             var pending bool
             if e:=tx.QueryRowContext(ctx,`SELECT EXISTS(SELECT FROM rx_phone_requests
                 WHERE account=$1 AND expires>clock_timestamp())`,player.ID).Scan(&pending);e!=nil||pending{return denied}
+        }
+        if input.Previous!=nil {
+            // Previous may have expired. Its exact DER must still identify a live
+            // enrollment on this account. A lost key needs fresh enrollment.
+            old,e:=x509.ParseCertificate(input.Previous)
+            if e!=nil || input.Personal || len(input.Previous)>8192 ||
+                !bytes.Equal(old.RawSubjectPublicKeyInfo,input.Public) || !leaf.NotAfter.After(old.NotAfter){return denied}
+            prior:=sha256.Sum256(input.Previous)
+            if e=revokeDevice(ctx,tx,admin.ID,player.ID,hex.EncodeToString(prior[:]));e!=nil{return e}
+            if e=audit(ctx,tx,admin.ID,player.ID,"phone_certificate_replaced");e!=nil{return e}
+            body:=append([]byte("RXD1"),prior[:]...)
+            body=append(body,policy...)
+            policy,e=json.Marshal(struct{Replacement []byte}{append(body,ed25519.Sign(v.mobile.key,body)...)})
+            if e!=nil || len(policy)>65536{return denied}
         }
         if e:=registerDevice(ctx,tx,admin.ID,player.ID,id[:],"operator_enrolled_phone");e!=nil{return e}
         if !input.Personal{return nil}

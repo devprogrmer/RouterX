@@ -184,4 +184,39 @@ func TestManagedPhoneEnrollment(t *testing.T) {
     get(playerSession,ref,false)
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_phone_setup WHERE device=$1",id[:]).Scan(&count))
     if count!=0{t.Fatal("revocation retained setup")}
+
+    // A replacement may retire only this player's current certificate.
+    delete(input,"Personal")
+    delete(input,"Request")
+    freshLeaf:=func(serial int64,from,to time.Time)[]byte{
+        cert:=&x509.Certificate{SerialNumber:big.NewInt(serial),NotBefore:from,NotAfter:to,
+            ExtKeyUsage:[]x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth}}
+        der,e:=x509.CreateCertificate(rand.Reader,cert,root,&phone.PublicKey,ca);must(t,e)
+        q.Peer=sha256.Sum256(der)
+        s.issuer.mobile.routes[q]=mobileRoute{}
+        return der
+    }
+    input["Certificate"]=freshLeaf(10,now.Add(-time.Hour),now.Add(-time.Minute))
+    attempt(false)
+    first:=freshLeaf(11,now.Add(-time.Minute),now.Add(time.Minute*10))
+    input["Certificate"]=first
+    attempt(true)
+    input["Previous"]=first
+    input["Certificate"]=freshLeaf(12,now.Add(-time.Minute),now.Add(time.Minute*5))
+    attempt(false)
+    input["Certificate"]=freshLeaf(13,now.Add(-time.Minute),now.Add(time.Minute*30))
+    input["Player"]="other-phone"
+    attempt(false)
+    input["Player"]=player
+    replacement:=attempt(true)
+    attempt(false)
+    var wrapper struct{Replacement []byte}
+    must(t,json.Unmarshal(replacement,&wrapper))
+    raw:=wrapper.Replacement
+    prev:=sha256.Sum256(first)
+    if len(raw)<101 || string(raw[:4])!="RXD1" || !bytes.Equal(raw[4:36],prev[:]) ||
+        !ed25519.Verify(mobilePub,raw[:len(raw)-64],raw[len(raw)-64:]){t.Fatal("invalid replacement")}
+    var retired bool
+    must(t,s.db.QueryRowContext(ctx,"SELECT revoked FROM rx_devices WHERE fingerprint=$1",prev[:]).Scan(&retired))
+    if !retired{t.Fatal("previous phone still authorized")}
 }

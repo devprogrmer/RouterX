@@ -46,6 +46,34 @@ pub extern "system" fn Java_net_routerx_mobile_Signed_bindKey(
     u8::from(PHONE.set((vm, reference)).is_ok())
 }
 
+#[no_mangle]
+pub extern "system" fn Java_net_routerx_mobile_Signed_verifyReplacement(
+    env: JNIEnv,
+    _owner: JObject,
+    pin: JByteArray,
+    record: JByteArray,
+) -> jboolean {
+    use ring::signature::{UnparsedPublicKey, ED25519};
+    if env.get_array_length(&pin).ok() != Some(32)
+        || !matches!(env.get_array_length(&record), Ok(101..=49252))
+    {
+        return 0;
+    }
+    let Ok(key) = env.convert_byte_array(pin) else {
+        return 0;
+    };
+    let Ok(raw) = env.convert_byte_array(record) else {
+        return 0;
+    };
+    let (body, signature) = raw.split_at(raw.len() - 64);
+    u8::from(
+        body.starts_with(b"RXD1")
+            && UnparsedPublicKey::new(&ED25519, key)
+                .verify(body, signature)
+                .is_ok(),
+    )
+}
+
 #[derive(Debug)]
 struct Phone;
 

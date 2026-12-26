@@ -23,7 +23,8 @@ internal object DeviceKey {
         val keys = store()
         val leaf = File(context.gameHome(), "leaf.der")
         if (!keys.containsAlias(ALIAS)) {
-            check(!leaf.exists())
+            check(!leaf.exists() && !File(context.filesDir, "retiring").exists() &&
+                !File(context.filesDir, "managed").exists() && !File(context.filesDir, "personal").exists())
             val generator = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
             generator.initialize(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN)
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))

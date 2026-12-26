@@ -72,8 +72,27 @@ class Platform:
         enroll(dict(enrollment,Session=session.split('=',1)[1]))
         enroll(dict(enrollment,Name='wrong.invalid'))
         enroll(dict(enrollment,Public=encode(public[:-1])))
+        if not personal:
+            # Provision the predecessor against a separate, temporary CLI
+            # binding. The running platform keeps only the successor routes.
+            previous=(root/'client/previous.der').read_bytes()
+            routes=self.dir/'delivery.json'
+            original=routes.read_bytes()
+            try:
+                routes.write_bytes(original.replace(hashlib.sha256((root/'client/leaf.der').read_bytes()).hexdigest().encode(),
+                                                     hashlib.sha256(previous).hexdigest().encode()))
+                self.previous_policy=enroll(dict(enrollment,Certificate=encode(previous)),True)
+            finally:
+                routes.write_bytes(original)
+            enrollment['Previous']=encode(previous)
         policy=enroll(enrollment,True)
         enroll(enrollment)
+        if not personal:
+            self.replacement=policy
+            record=base64.b64decode(json.loads(policy)['Replacement'],validate=True)
+            if record[:36]!=b'RXD1'+hashlib.sha256(previous).digest():
+                raise RuntimeError('Replacement predecessor mismatch')
+            policy=record[36:-64]
         if set(json.loads(policy))!={'leaf.der','trust.der','authority.pub','catalog.pub','platform.addr','platform.name','platform-ca.der'}:
             raise RuntimeError('Unexpected policy')
         if personal:
@@ -85,7 +104,7 @@ class Platform:
                 raise RuntimeError('Invalid player download')
             (root/'routerx-phone.json').write_bytes(payload)
         else:
-            (root/'client/fixture.json').write_bytes(policy)
+            (root/'client/fixture.json').write_bytes(self.replacement)
         print('Native enrollment rejected unauthorized, wrong-host, wrong-key and replayed enrollment',flush=True)
         self.order = self.request('order', dict(Plan='standard'), session)['order']
         self.settle('paid')
@@ -260,7 +279,7 @@ class Platform:
                 data = response.read()
                 if response.status != expected:
                     raise RuntimeError(f'{action} returned {response.status}')
-                if action=='admin-catalog':
+                if action=='admin-catalog' or expected==403:
                     return
                 if action=='relay-grant':
                     return data

@@ -9,6 +9,32 @@ import org.junit.Assert.assertNull
 class IdentityTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun lostAliasRequiresExplicitDeviceReset() {
+        val ctx = ui.activity
+        val keys = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val original = DeviceKey.prepare(ctx)
+        check(keys.getKey(DeviceKey.ALIAS, null).encoded == null)
+        val home = java.io.File(ctx.filesDir, "managed")
+        check(home.mkdir())
+        val marker = java.io.File(home, "leaf.der")
+        try {
+            marker.writeBytes(original)
+            keys.deleteEntry(DeviceKey.ALIAS)
+            check(!Enrollment.sync(ctx))
+            check(!Enrollment.available() && !keys.containsAlias(DeviceKey.ALIAS))
+            assertNull(Signed.installed(ctx))
+            check(marker.readBytes().contentEquals(original))
+        } finally {
+            check(marker.delete())
+            check(home.delete())
+        }
+        // Simulate clearing the withdrawn public profile on this disposable app.
+        val next = DeviceKey.prepare(ctx)
+        check(!next.contentEquals(original))
+        check(keys.getKey(DeviceKey.ALIAS, null).encoded == null)
+        assertNull(Signed.installed(ctx))
+    }
+
     @Test fun nativeProfileRejectsIncompleteFixtures() {
         // installed() can return before JNI when enrollment is unavailable.
         val profile = Signed::class.java.getDeclaredMethod("profile", String::class.java)

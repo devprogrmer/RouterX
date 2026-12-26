@@ -17,6 +17,7 @@ data class GameChoice(val id: String, val game: String, val region: String, val 
                       val signer: String, val secondary: String, val revision: Long)
 
 object Signed {
+    external fun verifyReplacement(pin: ByteArray, record: ByteArray): Boolean
     private external fun games(path: String): String?
     private external fun start(path: String, id: String): Int
     private external fun bindKey(): Boolean
@@ -70,6 +71,7 @@ object Signed {
     }.getOrDefault(false)
 
     fun choices(context: Context): List<GameChoice>? = runCatching {
+        if (!Enrollment.sync(context)) return null
         val rows = org.json.JSONArray(games(context.gameHome().absolutePath) ?: return null)
         require(rows.length() <= 1024)
         if (rows.length() == 0) return emptyList()
@@ -196,6 +198,7 @@ class GameService : VpnService() {
                     if (active.get() && !stopping.get()) {
                         val connected = Session.phase == Phase.Waiting || Session.phase == Phase.Forwarding
                         Signed.sync(this, if (connected) reservation.orEmpty() else "")
+                        if (!Enrollment.available()) stopping.set(true)
                     }
                 }, 12L, 12L, java.util.concurrent.TimeUnit.SECONDS)
                 check(prepare(this) == null)

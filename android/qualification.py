@@ -1,5 +1,7 @@
 """Hosted emulator only. Generate fresh trust material outside the package."""
 import hashlib
+import base64
+import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 import os
@@ -295,6 +297,11 @@ def provision():
     run('openssl','x509','-new','-force_pubkey',client/'device.pem','-subj','/CN=phone',
         '-CA',root/'client.crt','-CAkey',root/'client.key','-CAcreateserial','-days','1',
         '-extfile',client/'ext','-outform','DER','-out',client/'leaf.der')
+    if dual:
+        (client/'leaf.der').rename(client/'previous.der')
+        run('openssl','x509','-new','-force_pubkey',client/'device.pem','-subj','/CN=phone',
+            '-CA',root/'client.crt','-CAkey',root/'client.key','-CAcreateserial','-days','2',
+            '-extfile',client/'ext','-outform','DER','-out',client/'leaf.der')
     print('Issued a test certificate for a phone-generated Keystore public key',flush=True)
     if dual or personal:
         from paid import Platform
@@ -323,6 +330,48 @@ def provision():
             inputs.append('probe.signed')
     for name in inputs:
         adb('shell','-T',f"run-as {app} sh -c 'mkdir -p files && cat > files/{name}'", data=(client/name).read_bytes())
+
+def verify_managed_replacement():
+    def policy(raw):
+        adb('shell','am','force-stop',app)
+        if raw is None:
+            adb('shell','run-as',app,'rm','files/fixture.json')
+        else:
+            adb('shell','-T',f"run-as {app} sh -c 'cat > files/fixture.json'",data=raw)
+        start(app,'.MainActivity')
+
+    def check_leaf(name):
+        leaf=run('adb','exec-out','run-as',app,'cat','files/managed/leaf.der')
+        if leaf!=(client/name).read_bytes() or local in adb('shell','ip',family,'addr','show'):
+            raise RuntimeError('Unexpected activation or tunnel during policy change')
+
+    policy(platform.previous_policy)
+    screen('English',[app],True)
+    check_leaf('previous.der')
+    invalid='Could not verify the current game profile.'
+    record=bytearray(base64.b64decode(json.loads(platform.replacement)['Replacement']))
+    record[-1]^=1
+    bad=json.dumps(dict(Replacement=base64.b64encode(record).decode()),separators=(',',':')).encode()
+    for raw in (bad,None):
+        policy(raw)
+        screen(invalid,[app])
+        check_leaf('previous.der')
+    # Interrupt the directory swap after the old profile has been parked.
+    adb('shell','am','force-stop',app)
+    adb('shell','run-as',app,'mv','files/managed','files/retiring')
+    policy(platform.replacement)
+    screen('No game session is assigned to this device.',[app])
+    check_leaf('leaf.der')
+    policy(platform.previous_policy)
+    screen(invalid,[app])
+    check_leaf('leaf.der')
+    policy(platform.replacement)
+    screen('No game session is assigned to this device.',[app])
+    check_leaf('leaf.der')
+    screen('فارسی',[app],True)
+    screen('English',[app])
+    adb('shell','am','force-stop',app)
+    print('D03 signed renewal, interrupted swap recovery, tamper, removal and rollback denial passed',flush=True)
 
 def quiet_window(label):
     # Existing gameplay checks remain authoritative. No device energy estimate.
@@ -575,6 +624,8 @@ if v6 or dual or personal or transit or tcp:
         adb('uninstall',package)
 print("Qualifying per-app","TCP" if tcp else "UDP",family,len(servers),flush=True)
 provision()
+if dual:
+    verify_managed_replacement()
 if personal:
     path='/sdcard/Download/routerx-phone.json'
     run('adb','push',root/'routerx-phone.json',path)
@@ -614,6 +665,15 @@ if personal:
     submit(platform.code)
     screen('Choose game',[app])
     adb('shell','am','force-stop',app)
+    pin='files/personal/authority.pub'
+    original=run('adb','exec-out','run-as',app,'cat',pin)
+    for data in (bytes([original[0]^1])+original[1:],original):
+        adb('shell','-T',f"run-as {app} sh -c 'cat > {pin}'",data=data)
+        if data!=original:
+            start(app,'.MainActivity')
+            screen('Could not verify the current game profile.',[app])
+            adb('shell','am','force-stop',app)
+    print('D03 altered personal authority pin rejected before reservation',flush=True)
     start(app,'.MainActivity')
     screen('Choose game',[app],True)
     screen('match · ci',[app],True)
@@ -632,6 +692,12 @@ if personal:
     screen('Release seat',[app],True)
     screen('Confirm release',[app],True)
     screen('No game session is assigned to this device.',[app])
+    platform.approve()
+    platform.request('revoke',dict(Device=platform.device),platform.approval)
+    platform.request('allow-mobile-start',dict(Device=platform.device),platform.approval,expected=403)
+    screen('Check again',[app],True)
+    screen('Approve this phone under Devices, then tap Check again.',[app])
+    print('D03 removed device refused fresh approval and game selection',flush=True)
     print('Personal phone picker, wrong code rejection, Keystore restart, booking, retirement and release verified',flush=True)
     sys.exit(0)
 def check_downloads(package, phase, launch):
