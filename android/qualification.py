@@ -764,6 +764,20 @@ def verify_catalog(user):
             screen('Connection cancelled',[app])
             screen('Choose game',[app],True)
             screen('match · ci',[app],True)
+            print('AUTO1 declined native permission without consuming approval',flush=True)
+        else:
+            # Withdraw server authorization while the chosen row is visible.
+            # A fresh approval is required even with persisted OS consent.
+            platform.request('logout',{},platform.approval)
+            screen('Auto connect',[app],True)
+            screen('Connection failed',[app])
+            screen(empty,[app])
+            platform.approve()
+            screen('Check again',[app],True)
+            screen('Choose game',[app],True)
+            screen('match · ci',[app],True)
+            screen(label,[app])
+            print('AUTO1 expired approval failed before forwarding, fresh choice required',flush=True)
         screen('Auto connect',[app],True)
         if version==2:
             screen('android:id/button1',system,True)

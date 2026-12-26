@@ -23,3 +23,17 @@ extern "C" bool rx_relay_path(const BYTE* address, bool v6, ULONG scope,
     else memcpy(source,&selected.Ipv4.sin_addr,4);
     return true;
 }
+
+// One local snapshot per connection. Keep the existing minimum OS by
+// resolving this newer IP Helper entry point only when available.
+extern "C" bool rx_unrestricted_network() noexcept {
+    const auto module=GetModuleHandleW(L"iphlpapi.dll");
+    if (!module) return false;
+    using Query=DWORD (WINAPI *)(NL_NETWORK_CONNECTIVITY_HINT*);
+    const auto query=reinterpret_cast<Query>(
+        GetProcAddress(module,"GetNetworkConnectivityHint"));
+    NL_NETWORK_CONNECTIVITY_HINT hint{};
+    return query && query(&hint)==NO_ERROR &&
+        hint.ConnectivityCost==NetworkConnectivityCostHintUnrestricted &&
+        !hint.Roaming && !hint.ApproachingDataLimit && !hint.OverDataLimit;
+}

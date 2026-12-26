@@ -100,9 +100,16 @@ object Signed {
         choices
     }.getOrNull()
 
-    fun reserve(context: Context, choice: GameChoice): Boolean = runCatching {
-        choices(context)?.contains(choice) == true && start(context.gameHome().absolutePath,choice.id)==1
-    }.getOrDefault(false)
+    // The device-bound ID includes the revision, region and companion.
+    // Re-read once after consent. The platform rechecks If-Match atomically.
+    fun reserve(context: Context, id: String, eligible: (GameChoice) -> Boolean): GameChoice? = runCatching {
+        val row=choices(context)?.singleOrNull { it.id==id } ?: return null
+        if (!eligible(row) || start(context.gameHome().absolutePath,id)!=1) return null
+        row
+    }.getOrNull()
+
+    fun reserve(context: Context, choice: GameChoice): Boolean =
+        reserve(context,choice.id) { it==choice } != null
 }
 
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
@@ -165,14 +172,14 @@ class GameService : VpnService() {
             val result = runCatching {
                 val choice=selected?.let { id ->
                     check(prepare(this)==null && !stopping.get())
-                    val network=requireNotNull(connectivity.activeNetwork)
-                    val caps=requireNotNull(connectivity.getNetworkCapabilities(network))
-                    check(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET))
-                    metered=connectivity.isActiveNetworkMetered
-                    val row=requireNotNull(Signed.choices(this)?.singleOrNull { it.id==id })
-                    check(row.signer.split(':').size==3 && row.region.isNotBlank())
-                    check(!stopping.get() && prepare(this)==null && Signed.reserve(this,row))
-                    row
+                    requireNotNull(Signed.reserve(this,id) { row ->
+                        val network=requireNotNull(connectivity.activeNetwork)
+                        val caps=requireNotNull(connectivity.getNetworkCapabilities(network))
+                        metered=!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                        row.signer.split(':').size==3 && row.region.isNotBlank() &&
+                            caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                            active.get() && !stopping.get() && prepare(this)==null
+                    })
                 }
                 val state = Signed.sync(this)
                 check(state > 0)

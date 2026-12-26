@@ -298,6 +298,21 @@ try {
                 Set-Content "$dir\state\$command" '1'
             }
         }
+        if ($mode -eq 'booking-denied') {
+            # Valid pipe, process and selection, but an ineligible comparison
+            # request. Receipt of an IPC command is not session approval.
+            & "$dir\routerx.exe" $dir managed-compare
+            if ($LASTEXITCODE) {throw 'Expected authenticated comparison request'}
+            for ($i=0; $i -lt 25; $i++) {
+                if ((Get-Content "$dir\state\booking" -Raw -ErrorAction SilentlyContinue) -eq 'denied') {break}
+                Start-Sleep -Milliseconds 100
+            }
+            if ($i -eq 25 -or (Get-Content "$dir\state\route" -Raw) -ne 'available' -or
+                (Test-Path "$dir\state\endpoint","$dir\state\metrics","$dir\state\comparison" | Where-Object {$_})) {
+                throw 'Booking override reached forwarding or did not fail closed'
+            }
+            Write-Host 'AUTO1 rejected comparison on an authenticated fixed booking before fresh Auto consent'
+        }
         $action = if ($mode -eq "adaptive6") {"4"} elseif ($mode -eq "udp") {"16"} elseif ($mode -like "redirect*") {"redirect"} elseif ($sessionCase -or $mode -in 'device-revoke','booking-denied') {'managed'} else {"on"}
         & "$dir\routerx.exe" $dir $action
         if ($LASTEXITCODE) {throw "Authenticated connect rejected"}

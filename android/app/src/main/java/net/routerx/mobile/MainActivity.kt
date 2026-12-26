@@ -176,13 +176,14 @@ class MainActivity : ComponentActivity() {
                                     Text(tr("اتصال خودکار","Auto connect"))
                                 }
                                 TextButton(onClick={
-                                pending=null
-                                syncing=true
-                                scope.launch {
-                                    bookingFailed=!withContext(Dispatchers.IO) { Signed.reserve(applicationContext,choice) }
-                                    refresh++
-                                }
-                            }) { Text(tr("رزرو جایگاه","Reserve seat")) } }}
+                                    pending=null
+                                    syncing=true
+                                    scope.launch {
+                                        bookingFailed=!withContext(Dispatchers.IO) { Signed.reserve(applicationContext,choice) }
+                                        refresh++
+                                    }
+                                }) { Text(tr("رزرو جایگاه","Reserve seat")) }
+                            }}
                         )
                     }
                     val selected=confirming
@@ -291,6 +292,7 @@ class MainActivity : ComponentActivity() {
                                 color=MaterialTheme.colorScheme.error
                             )
                             Text(when {
+                                phase==Phase.Connecting -> tr("در انتظار تأیید مسیر بازی","Waiting for route verification")
                                 syncing && !running -> tr("در حال دریافت پروفایل بازی…","Checking for a game profile…")
                                 !running && syncStatus<0 -> tr("دریافت پروفایل تأییدشده ممکن نشد.","Could not verify the current game profile.")
                                 !running && syncStatus==0 -> tr("برای این دستگاه اتصال فعالی ثبت نشده است.","No game session is assigned to this device.")

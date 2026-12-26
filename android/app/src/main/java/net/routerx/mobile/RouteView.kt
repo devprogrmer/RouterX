@@ -53,7 +53,11 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
                 Phase.Forwarding -> tr("ارسال و دریافت تأیید شد","Traffic confirmed")
                 Phase.Failed -> tr("اتصال ناموفق بود","Connection failed")
             },color=accent,fontWeight=FontWeight.Bold,fontSize=24.sp,lineHeight=32.sp)
-            Text(game ?: tr("برای بازی‌های نصب‌شده پروفایل معتبر پیدا نشد.","No valid profile for an installed game."),
+            Text(game ?: when (phase) {
+                Phase.Connecting -> tr("در حال بررسی بازی و اشتراک…","Checking game and subscription…")
+                Phase.Failed -> tr("بازی، اشتراک و شبکه را بررسی کنید.","Check your game, subscription and network.")
+                else -> tr("برای بازی‌های نصب‌شده پروفایل معتبر پیدا نشد.","No valid profile for an installed game.")
+            },
                 color=Color(0xFFD8E1F7),style=MaterialTheme.typography.bodyMedium)
         }
     }

@@ -668,12 +668,25 @@ pub struct Session {
 // extra probes or redundant traffic, even when the renderer is bypassed.
 #[test]
 fn auto_booking_checks_budget_and_local_family_before_reserving() {
-    for profile in Optimization::ALL {
-        for compare in [false,true] {
-            assert_eq!(booking_budget((profile,compare)),
-                       (profile==Optimization::Automatic && !compare).then_some(0));
+    use Optimization::{Automatic,LowData};
+    for unrestricted in [false,true] {
+        for profile in Optimization::ALL {
+            for compare in [false,true] {
+                let request=(profile,compare);
+                assert_eq!(session_profile(request,true,unrestricted),
+                           (request==(Automatic,false)).then_some((LowData,false)));
+                let expected=if request==(Automatic,false) && !unrestricted {
+                    (LowData,false)
+                }else{request};
+                assert_eq!(session_profile(request,false,unrestricted),Some(expected));
+            }
         }
     }
+    assert_eq!(LowData.ceiling(),0);
+    assert_eq!(Automatic.ceiling(),35);
+    // Exercise the real read without assuming a runner tariff.
+    let actual=session_profile((Automatic,false),false,unrestricted_network()).unwrap();
+    assert!(matches!(actual,(LowData | Automatic,false)));
     for kind in [Kind::Tcp,Kind::Udp] {
         assert!(local_endpoint(kind,"127.0.0.1:0".parse().unwrap()));
         assert!(local_endpoint(kind,"[::1]:0".parse().unwrap()));
@@ -683,12 +696,21 @@ fn auto_booking_checks_budget_and_local_family_before_reserving() {
     assert!(!local_endpoint(Kind::Udp,"0.0.0.0:0".parse().unwrap()));
 }
 
-fn booking_budget((profile,compare):(Optimization,bool))->Option<u64>{
-    if profile!=Optimization::Automatic || compare {return None}
-    // Fixed seats have no alternate lane or parity allowance.
-    Some(Optimization::LowData.ceiling())
+fn unrestricted_network()->bool{
+    unsafe extern "C" { fn rx_unrestricted_network()->bool; }
+    // SAFETY: the linked noexcept C ABI takes no arguments, returns a C++
+    // bool and retains no references. No network identifiers enter Rust.
+    unsafe { rx_unrestricted_network() }
 }
 
+fn session_profile(request:(Optimization,bool),fixed:bool,unrestricted:bool)->Option<(Optimization,bool)>{
+    // An explicit signed comparison or user-selected optimization on a
+    // non-booked route keeps its existing separate authorization checks.
+    if request!=(Optimization::Automatic,false) {
+        return (!fixed).then_some(request)
+    }
+    if fixed || !unrestricted {Some((Optimization::LowData,false))}else{Some(request)}
+}
 fn local_endpoint(mode:Kind,addr:SocketAddr)->bool{
     if !addr.ip().is_loopback(){return false}
     match mode {
@@ -724,21 +746,18 @@ impl Session {
         }
         *current = None;
         let Some(route) = policy else { *intent=None; return };
-        let profile=if route.booking.is_some(){
-            // Availability is a snapshot only. The real listener must still
-            // bind successfully after server authorization.
-            let reject=match booking_budget(profile) {
-                None=>Some("denied"),
-                Some(0) if local_endpoint(route.mode,route.listener)=>None,
-                Some(_)=>Some("unavailable"),
-            };
-            if let Some(reason)=reject {
-                *intent=None;
-                let _=fs::write(root.join("state/booking"),reason);
-                return;
-            }
-            (Optimization::LowData,false)
-        }else{profile};
+        let fixed=route.booking.is_some();
+        let Some(profile)=session_profile(profile,fixed,unrestricted_network()) else {
+            *intent=None;
+            let _=fs::write(root.join("state/booking"),"denied");
+            return;
+        };
+        // A snapshot only. The real listener must bind again after authorization.
+        if fixed && !local_endpoint(route.mode,route.listener) {
+            *intent=None;
+            let _=fs::write(root.join("state/booking"),"unavailable");
+            return;
+        }
         let dir = root.to_owned();
         let (cancel, stop) = oneshot::channel();
         let (deadline,expires)=tokio::sync::watch::channel(route.expires);
