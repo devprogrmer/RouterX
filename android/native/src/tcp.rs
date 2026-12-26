@@ -321,13 +321,12 @@ pub(super) async fn run(
     let mut id = 0u64;
     let start = Instant::now();
     let mut checked = None;
-    let mut confirmed = false;
     let mut report = false;
     let mut packet = [0; 1501];
     let ready = Arc::new(Ready(tokio::sync::Notify::new()));
     let waker = Waker::from(ready.clone());
     loop {
-        if report || checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
+        if checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
             if !live(report, None)? {
                 return Ok(());
             }
@@ -402,10 +401,7 @@ pub(super) async fn run(
                     }
                     let link = slot.as_mut().ok_or("missing TCP slot")?;
                     match link.transfer(s, &waker) {
-                        Ok(true) if !confirmed => {
-                            confirmed = true;
-                            report = true;
-                        }
+                        Ok(true) => report = true,
                         Ok(_) => {}
                         Err(_) => {
                             s.abort();

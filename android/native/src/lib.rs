@@ -367,6 +367,26 @@ fn reclamation_requires_game_inactivity() {
     assert_eq!(reclaimable(&last, idle, 0, 2), Some(2));
 }
 
+fn replace_path(
+    env: &mut JNIEnv,
+    svc: &JObject,
+    relay: SocketAddr,
+    endpoint: &quinn::Endpoint,
+) -> Result<bool> {
+    let bind = if relay.is_ipv4() {
+        "0.0.0.0:0"
+    } else {
+        "[::]:0"
+    };
+    let Ok(next) = UdpSocket::bind(bind) else {
+        return Ok(false);
+    };
+    let fd = JValue::Int(next.as_raw_fd());
+    Ok(env.call_method(svc, "protect", "(I)Z", &[fd])?.z()?
+        && next.set_nonblocking(true).is_ok()
+        && endpoint.rebind(next).is_ok())
+}
+
 fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Result<()> {
     let mut lifetime = lifetime::Lifetime::start().ok_or("grant clock")?;
     let checked = profile(&dir)?;
@@ -442,6 +462,13 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     || !env.call_method(svc, "keepRunning", "()Z", &[])?.z()?
                 {
                     return Ok(false);
+                }
+                if env.call_method(svc, "needsRebind", "()Z", &[])?.z()? {
+                    if replace_path(env, svc, relay, &endpoint)? {
+                        env.call_method(svc, "rebound", "()V", &[])?;
+                    } else {
+                        env.call_method(svc, "rebindFailed", "()V", &[])?;
+                    }
                 }
                 if confirmed {
                     env.call_method(svc, "confirmed", "()V", &[])?;
@@ -576,10 +603,12 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     if !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
                     if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
                         last_rebind=Some(std::time::Instant::now());
-                        // A failed replacement leaves the current session alone.
-                        if let Ok(next)=UdpSocket::bind(if relay.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"}){
-                            if env.call_method(svc,"protect","(I)Z",&[JValue::Int(next.as_raw_fd())])?.z()?
-                               && next.set_nonblocking(true).is_ok() && endpoint.rebind(next).is_ok() {
+                        let udp=replace_path(env,svc,relay,&endpoint)?;
+                        let tcp=match &streams {
+                            Some((_,ep))=>replace_path(env,svc,relay,ep)?,
+                            None=>true,
+                        };
+                        if udp && tcp {
                                 env.call_method(svc,"rebound","()V",&[])?;
                                 // The initial network callback can precede the first
                                 // game packet. Keep an unused signed permit, but never
@@ -589,7 +618,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                                 seen=false;
                                 previous=None;
                                 published=None;
-                            }
+                        } else {
+                            env.call_method(svc,"rebindFailed","()V",&[])?;
                         }
                     }
                     if published.is_none_or(|last:std::time::Instant|last.elapsed()>=interval){

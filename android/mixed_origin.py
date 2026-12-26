@@ -38,7 +38,7 @@ with contextlib.ExitStack() as stack:
         if stream.recv(1) != b'B':
             raise RuntimeError('TCP stream lost during UDP exchange')
         stream.sendall(b'C')
-    for _ in range(300):
+    for _ in range(1200):
         if (root/'mixed.done').exists():
             break
         time.sleep(.1)

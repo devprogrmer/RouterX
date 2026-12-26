@@ -132,16 +132,21 @@ class GameService : VpnService() {
     @Volatile private var reservation: String? = null
     private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
     private var registered = false
-    private var previous: Network? = null
+    private val power by lazy { getSystemService(android.os.PowerManager::class.java) }
+    private val activity by lazy { getSystemService(android.app.ActivityManager::class.java) }
+    private lateinit var recovery: PathRecovery
     private val changes = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
-            if (previous != null && previous != network && active.get()) Session.refresh.set(true)
-            previous = network
+            if (active.get()) recovery.available(network.networkHandle)
+        }
+        override fun onLost(network: Network) {
+            if (active.get()) recovery.lost(network.networkHandle, android.os.SystemClock.elapsedRealtime())
         }
     }
 
     private val watch = java.util.concurrent.Executors.newSingleThreadScheduledExecutor()
     private var lastCheck = 0L
+    private var idle = false
     private external fun forward(dir: String, text: String): Int
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -150,14 +155,18 @@ class GameService : VpnService() {
             if (!active.get()) stopSelf()
             return START_NOT_STICKY
         }
-        if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
+        if (intent?.action != START) {
+            if (!active.get()) stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (!active.compareAndSet(false,true)) return START_NOT_STICKY
         stopping.set(false)
         val selected=intent.getStringExtra("choice")
         compare=selected==null && intent.getBooleanExtra("compare",false)
         Session.comparison=null
         Session.refresh.set(false)
         if (!registered) {
-            previous = connectivity.activeNetwork
+            recovery = PathRecovery(connectivity.activeNetwork?.networkHandle)
             registered = runCatching {
                 connectivity.registerDefaultNetworkCallback(changes, android.os.Handler(mainLooper))
                 true
@@ -166,8 +175,20 @@ class GameService : VpnService() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("gaming","RouterX", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        startForeground(41,Notification.Builder(this,"gaming").setSmallIcon(android.R.drawable.ic_menu_compass)
-            .setContentTitle("RouterX").setContentIntent(open).setOngoing(true).build())
+        val cancel = PendingIntent.getService(this, 1, Intent(this,GameService::class.java).setAction(STOP),
+            PendingIntent.FLAG_IMMUTABLE)
+        val promoted = runCatching {
+            startForeground(41,Notification.Builder(this,"gaming").setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentTitle("RouterX").setContentIntent(open).setOngoing(true)
+                .addAction(Notification.Action.Builder(null, getString(android.R.string.cancel), cancel).build())
+                .build())
+        }.isSuccess
+        if (!promoted || !registered || activity.isBackgroundRestricted) {
+            active.set(false)
+            Session.phase = Phase.Failed
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         Session.traffic = null
         Session.phase = Phase.Connecting
         Thread({
@@ -195,7 +216,7 @@ class GameService : VpnService() {
                 check(!stopping.get())
                 Session.game=approved.split(' ')[1]
                 if (state == 1) watch.scheduleWithFixedDelay({
-                    if (active.get() && !stopping.get()) {
+                    if (allowMaintenance(active.get(), stopping.get(), power.isDeviceIdleMode, activity.isBackgroundRestricted)) {
                         val connected = Session.phase == Phase.Waiting || Session.phase == Phase.Forwarding
                         Signed.sync(this, if (connected) reservation.orEmpty() else "")
                         if (!Enrollment.available()) stopping.set(true)
@@ -243,6 +264,11 @@ class GameService : VpnService() {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now >= lastCheck + 2000L) {
             lastCheck = now
+            idle = power.isDeviceIdleMode
+            if (activity.isBackgroundRestricted || recovery.expired(now) || prepare(this) != null) {
+                stopping.set(true)
+                return false
+            }
             val current = Signed.installed(this, cachedOnly = true) ?: return false
             if (reservation != Signed.reference()) return false
             if (approved != current) {
@@ -257,11 +283,11 @@ class GameService : VpnService() {
 
     fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
         if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
-        return displayPrefs().getBoolean("slow",false)
+        return power.isDeviceIdleMode || power.isPowerSaveMode || displayPrefs().getBoolean("slow",false)
     }
 
     // Read once per session by the native adapter, before TUN is opened.
-    fun dataSaver() = metered || displayPrefs().getBoolean("onDemand",false)
+    fun dataSaver() = metered || power.isPowerSaveMode || displayPrefs().getBoolean("onDemand",false)
     fun compareGame() = compare && active.get() && !stopping.get()
 
     // The hosted debug APK reports stages only. No addresses, identifiers or samples.
@@ -284,9 +310,15 @@ class GameService : VpnService() {
         },10000L)
     }
 
-    fun needsRebind() = Session.refresh.getAndSet(false)
+    fun needsRebind() = recovery.take(android.os.SystemClock.elapsedRealtime(),
+        idle, Session.refresh.getAndSet(false))
+
+    fun rebindFailed() {
+        if (!recovery.complete(false)) stopping.set(true)
+    }
 
     fun rebound() {
+        recovery.complete(true)
         if (compareGame()) comparisonStage("rebound")
         Session.comparison=null
         if (active.get() && !stopping.get()) {
@@ -299,13 +331,15 @@ class GameService : VpnService() {
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
+        stopping.set(true)
         Session.comparison=null
         Session.game=null
         watch.shutdownNow()
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         Session.traffic = null
-        if (registered) connectivity.unregisterNetworkCallback(changes)
+        if (registered) runCatching { connectivity.unregisterNetworkCallback(changes) }
         registered = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
     companion object { const val STOP = "net.routerx.mobile.STOP"

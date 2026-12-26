@@ -1007,14 +1007,54 @@ def verify_mixed(user,original,grant,ordinary):
     screen('Mixed confirmed',[probe])
     start(app,'.MainActivity')
     screen('3 / 3',[app])
+    screen('Refresh path',[app],True)
+    screen('Waiting for game traffic',[app])
     screen('Disconnect',[app],True)
     wait_closed()
     if 'fd00:90::1/' in adb('shell','ip','-6','addr','show'):
         raise RuntimeError('mixed IPv6 address survived disconnect')
+    verify_recovery()
     (root/'mixed.done').touch()
     if worker.wait(timeout=12)!=0:
         raise RuntimeError('mixed relay failed')
     print('D02 three signed UDP tuples, both families, 1150 bytes, concurrent TCP and excluded UID',flush=True)
+
+def verify_recovery():
+    # This package belongs only to the disposable emulator. Start with
+    # notifications allowed, then remove the running process and VPN consent.
+    adb('shell','pm','grant',app,'android.permission.POST_NOTIFICATIONS')
+    def notification(expected):
+        for _ in range(32):
+            if (f'|{app}|41|' in adb('shell','cmd','notification','list')) == expected:
+                return
+            time.sleep(.5)
+        raise RuntimeError('foreground notification state')
+
+    def connect():
+        screen('Boost game',[app],True)
+        screen('Waiting for game traffic',[app])
+        notification(True)
+        if local not in adb('shell','ip',family,'addr','show'):
+            raise RuntimeError('recovery did not establish VPN')
+
+    connect()
+    before=adb('shell','pidof',app)
+    adb('shell','am','force-stop',app)
+    notification(False)
+    start(app,'.MainActivity')
+    screen('Inactive',[app])
+    if before==adb('shell','pidof',app) or local in adb('shell','ip',family,'addr','show'):
+        raise RuntimeError('unexpected process or automatic tunnel restoration')
+    connect()
+    adb('shell','cmd','appops','set',app,'ACTIVATE_VPN','ignore')
+    wait_closed()
+    notification(False)
+    screen('Boost game',[app],True)
+    screen('android:id/button2',['com.android.vpndialogs','com.android.systemui','android'],True)
+    screen('Connection cancelled',[app])
+    if local in adb('shell','ip',family,'addr','show'):
+        raise RuntimeError('tunnel opened without new approval')
+    print('D04 mixed rebind, process death, explicit recovery, notification cleanup and revoked VPN consent',flush=True)
 
 def stop_fixture(namespace):
     for pid in run('sudo','ip','netns','pids',namespace).split():
