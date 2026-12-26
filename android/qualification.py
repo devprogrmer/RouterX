@@ -1006,8 +1006,11 @@ def verify_mixed(user,original,grant,ordinary):
     adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','mixed','true')
     screen('Mixed confirmed',[probe])
     start(app,'.MainActivity')
+    screen('3 / 3',[app])
     screen('Disconnect',[app],True)
     wait_closed()
+    if 'fd00:90::1/' in adb('shell','ip','-6','addr','show'):
+        raise RuntimeError('mixed IPv6 address survived disconnect')
     (root/'mixed.done').touch()
     if worker.wait(timeout=12)!=0:
         raise RuntimeError('mixed relay failed')

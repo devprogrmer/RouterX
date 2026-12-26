@@ -605,7 +605,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         previous=sample;
                         let slow=env.call_method(svc,"metrics","(JJJJJJJ)Z",&[
                             JValue::Long(micros),JValue::Long(sent[0]),JValue::Long(received[0]),
-                            JValue::Long(delta),JValue::Long(loss),JValue::Long(sent[1]),JValue::Long(received[1])
+                            JValue::Long(delta),JValue::Long(loss),
+                            JValue::Long(sent[1..].iter().sum()),JValue::Long(received[1..].iter().sum())
                         ])?.z()?;
                         interval=Duration::from_secs(if slow{5}else{1});
                         published=Some(std::time::Instant::now());
