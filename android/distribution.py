@@ -35,7 +35,8 @@ def payload(path, prefix):
         names = archive.namelist()
         require(len(set(names)) == len(names) and archive.testzip() is None, "Duplicate or broken archive")
         libs = [n for n in names if n.startswith(prefix+"lib/") and n.endswith(".so")]
-        require({n[len(prefix):].split("/")[1] for n in libs} == set(ABIS), "ABI set")
+        packaged = {n[len(prefix):].split("/")[1] for n in libs}
+        require(packaged == set(ABIS), f"ABI set {sorted(packaged)}")
         result = {}
         for abi, machine in ABIS.items():
             name = prefix + "lib/" + abi + "/librouterx_mobile.so"

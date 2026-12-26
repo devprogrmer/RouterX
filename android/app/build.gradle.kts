@@ -12,6 +12,9 @@ android {
         applicationId = "net.routerx.mobile"
         minSdk = 29
         targetSdk = 35
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
         versionCode = 2
         versionName = "0.0.1-rc.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
