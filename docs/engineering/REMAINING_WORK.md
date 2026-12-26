@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. See [J07 coverage](J07_COVERAGE.md). J08 awaits authorization and H02/H03 acceptance.
+
 J06 PAIR3 verified at 638d530. Transport 51927507407 and WireGuard 51927507326 passed. CheckPlan and Verify passed for 89 of 456 skills with two receipts. 73 engineering tasks and 8 external gates. 56 active, 17 future. See [J06 coverage](J06_COVERAGE.md). J07 awaits authorization.
 
 J05 PAIR2 verified at 4f8c3bf. Transport 51923327650 passed live loopback mTLS, isolated enrollment, generation, replay, resource and cleanup checks. CheckPlan and Verify passed for 75 of 456 skills with one receipt. See [J05 coverage](J05_COVERAGE.md). 74 engineering tasks and 8 external gates. 57 active, 17 future. J06 PAIR3 awaits authorization.
@@ -415,7 +417,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J04 | V | 0.0.1 | PAIR1 | F02 | transport |
 | J05 | V | 0.0.1 | PAIR2 | F06 | transport |
 | J06 | V | 0.0.1 | PAIR3 | T01 | transport,wireguard |
-| J07 | N | 0.0.1 | PAIR4 | R01 | transport |
+| J07 | V | 0.0.1 | PAIR4 | R01 | transport |
 | J08 | N | 0.0.1 | PAIR5 | H02 | transport |
 | J09 | N | 0.0.1 | PAIR6 | F03 | transport |
 | J10 | N | 0.0.1 | PAIR7 | F05 | transport |
@@ -445,7 +447,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-73 engineering tasks and 8 external gates. 56 active, 17 future.
+72 engineering tasks and 8 external gates. 55 active, 17 future.
 
 ## Acceptance evidence
 
@@ -726,3 +728,4 @@ V06 | 2026-12-25 | success | 68bfb2143eaa16f603877e42ea40f19589a90ef6 | qualific
 J05 | 2026-12-26 | success | 4f8c3bf564bf60321653a40a99b47ee81004d439 | transport | 51923327650 | control/internal/syncer/pair_linux_test.go | Job 160535525305 verified two live enrolled sessions, signed IPv4 and managed IPv6 scope, generation and revocation denial, single use under race, cancellation, bounded resources and redacted events. No adapter traffic. See J05_COVERAGE.md.
 J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | transport | 51927507407 | control/internal/syncer/comparison_linux_test.go | Job 160548778696 passed Go race coverage for legacy and explicit pair offers, stream mismatch, malformed frames, duplicate and timeout classification. All three jobs passed.
 J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | wireguard | 51927507326 | control/internal/syncer/interop_linux_test.go | Job 160548778138 passed 21 enrolled IPv4 scenarios over kernel WireGuard, QUIC DATAGRAM and TLS streams. All three carriers delivered 4/4 each way. Duplicate replacement returned 3/4 unique, withheld return 0/4. All 21 cleanup checks reported zero residual routes, leases and listeners. See J06_COVERAGE.md.
+J07 | 2026-12-26 | success | 9b4f87da1509f8f36b756ea0f53c600732a74e87 | transport | 51931109503 | control/internal/syncer/decision_linux_test.go | Job 160560111100 passed enrolled decision, frozen workload, budget and deterministic tie tests. 30 gate cases and 129 return counts. Stable 40 ms beat 20 ms with three consecutive losses. Inconclusive below 100 replies. Synthetic only. See J07_COVERAGE.md.

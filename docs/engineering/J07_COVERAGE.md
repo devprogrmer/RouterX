@@ -23,4 +23,25 @@ Rank eligible rows by lower cost, then more complete sample support, younger old
 
 The controller supplies trusted policy snapshots and measurement windows. No public deserializer, live collector, routing change, client switchover, link token or operator workflow is added. Window bytes include one sent payload per attempt and one per measured return. Actual data collection must respect the pre-debited allowance. This comparison cannot predict game ping or field performance.
 
-Hosted evidence pending.
+## Hosted verification
+
+[Transport 51931109503](https://github.com/devprogrmer/RouterX/actions/runs/51931109503/job/160560111100) at 9b4f87da1509f8f36b756ea0f53c600732a74e87 passed all three jobs. The Go race suite exercised [the decision tests](../../control/internal/syncer/decision_linux_test.go), including TestEnrolledDecision with two enrolled Sync sessions, an in-memory PAIR3 channel and a synthetic measurement source. Existing Transport coverage remained in place. The optional Linux packaging path and separate WireGuard matrix are outside the J07 requirement.
+
+| Synthetic input or control | Asserted decision |
+|---|---|
+| 40 ms WireGuard, no losses versus 20 ms QUIC, three consecutive losses, both at 70 percent load and 25 percent overhead | WireGuard wins 41,250 to 52,656 cost units. The faster candidate incurs 16,406 loss and 15,000 burst units. |
+| 40 ms versus 29.532 ms with one loss | Both cost 41,250. The full 128 returns beat 127. |
+| Equal costs and support | Younger evidence wins. With equal age, quic-datagram/1 precedes wireguard/1. Reversing input order preserves the entire output. |
+| 126 returns at 40 ms and two at 90 ms | p95 40 ms, p99 90 ms, mean variation 393 microseconds. The steady 40 ms profile wins. |
+| 95 percent load, budget changed after freeze, missing return, revoked permission, wrong leaf or expired job | No score for the affected evidence. A changed policy invalidates the batch. |
+| 0 through 128 missing replies, all other observations 30 ms | Cost rises with each additional consecutive loss up to 28. Fewer than 100 returns cannot win. |
+
+Thirty table cases assert a nil score and a specific gate reason. Results are deterministic assertions, not timings from a real ISP or measured carrier advantages. No agent advertises a new profile. Rolling back the internal decision and tests leaves the earlier J04–J06 contracts and R01 client untouched.
+
+## Governance
+
+J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. The 134 IDs include 54 verified. H02 and H03 remain partial and block J08 acceptance. No J08 implementation.
+
+Discovery covered four roots. The 85 selections include two Graphify locations, with 371 exclusions. Provider and installed plugin metadata were reviewed separately. No additional compatible provider implementation skills applied. Used local source inspection of Rust policy instead of delegated review, hosted Go race tests and controlled negative cases instead of local or external scans, and offline Graphify. No client, CI workflow, dependency or infrastructure changes. SQL 001 and 002 remain outside the parser and were inspected directly.
+
+api-and-interface-design, api-security, audit-context-building, auth-implementation-patterns, ci-cd-and-automation, code-review-and-quality, constraint-driven-development, debugging-and-error-recovery, debugging-strategies, differential-review, documentation-and-adrs, doubt-driven-development, find-bugs, git-workflow-and-versioning, golang-concurrency, golang-context, golang-continuous-integration, golang-database, golang-error-handling, golang-grpc, golang-lint, golang-observability, golang-performance, golang-project-layout, golang-safety, golang-security, golang-testing, golang-troubleshooting, graphify, incremental-implementation, mtls-configuration, mutation-testing, network-performance, planning-and-task-breakdown, postgresql-best-practices, property-based-testing, protobuf, rate-limiting-abuse-protection, rbac-design, routerx-anti-abuse, routerx-anti-ddos, routerx-architecture, routerx-autonomous-workflow, routerx-benchmark-integrity, routerx-checkpoint, routerx-congestion-control, routerx-context-optimization, routerx-cross-platform-testing, routerx-global-routing, routerx-graphify, routerx-latency-optimization, routerx-network-leak-prevention, routerx-network-resource-exhaustion, routerx-network-testing, routerx-packet-analysis, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-protocol-engine, routerx-protocol-interoperability, routerx-quic-engineering, routerx-release-regression, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-smart-routing, routerx-support-diagnostics, routerx-tunnel-fabric, rust-networking, rust-review, secrets-management, secure-code-review, security-and-hardening, security-requirement-extraction, security-review, sharp-edges, source-driven-development, spec-driven-development, spec-to-code-compliance, technical-writing, test-driven-development, threat-mitigation-mapping, threat-modeling, using-agent-skills.

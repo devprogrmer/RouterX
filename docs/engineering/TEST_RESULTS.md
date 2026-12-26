@@ -1,5 +1,7 @@
 # Verification ledger
 
+J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. Job 160560111100. 30 gate cases and 129 return counts. Stable 40 ms beat 20 ms with three consecutive losses. Inconclusive below 100 replies. Synthetic only. See J07_COVERAGE.md.
+
 J06 PAIR3 verified at 638d530. Transport 51927507407 and WireGuard 51927507326 passed. CheckPlan and Verify passed for 89 of 456 skills with two receipts. 73 engineering tasks and 8 external gates. 56 active, 17 future. Jobs 160548778696 and 160548778138. All three carriers delivered 4/4 each way. Duplicate replacement returned 3/4 unique, withheld return 0/4. All 21 cleanup checks reported zero residual routes, leases and listeners. No production data. Source assurance 51927507361 and prior register 51927507349 passed. See J06_COVERAGE.md. Register 51929075223 rejected stale leading summaries at 9742619. Moved current totals above history without changing the ledger or receipts.
 
 J05 PAIR2 verified at 4f8c3bf. Transport 51923327650 passed live loopback mTLS, isolated enrollment, generation, replay, resource and cleanup checks. CheckPlan and Verify passed for 75 of 456 skills with one receipt. See [J05 coverage](J05_COVERAGE.md). 74 engineering tasks and 8 external gates. 57 active, 17 future. J06 PAIR3 awaits authorization.
