@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+B02 verified at e3362fe. Transport 52003718856 passed installed relay accounting and reversal. CheckPlan and Verify passed 102/456 with one receipt. See B02_COVERAGE.md. 60 engineering tasks and 8 external gates. 43 active, 17 future. Proceed to D03 only. J15 unopened.
+
 J14 AUTO3 verified at 4012971. Transport 51994201918 passed 51 Rust tests including matched_choices and independent_gates. CheckPlan and Verify passed for 85/456 with one receipt. See J14_COVERAGE.md. 61 engineering tasks and 8 external gates. 44 active, 17 future. J15 unopened. W03 verified, B02 and D03 partial.
 
 J13 AUTO2 verified at 44461fe. Transport 51982965308 passed with 12 simultaneous connects sharing one trial and 13 independent client echoes including reuse. Android 51982965281 and baseline register 51982965328 passed. CheckPlan and Verify passed for 109/456 entries with one Transport receipt. See J13_COVERAGE.md. 62 engineering tasks and 8 external gates. 45 active, 17 future. R01 and T04 satisfy J14 prerequisites. J14 unopened.
@@ -120,7 +122,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
 | [Android](#d) | 10 · M4 | 4 | 0 | 0 | 4 |
-| [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
+| [Commercial backend and control plane](#b) | 11 · M5C | 3 | 1 | 0 | 4 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
@@ -130,9 +132,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **36** | **4** | **8** | **48** |
+| **Total** | | **35** | **4** | **8** | **47** |
 
-**Engineering requires 40 packages. Production requires those 40 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 39 packages. Production requires those 39 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -280,7 +282,7 @@ Directive §§7, 19, 22 · 11 · M5C · M5C-01…03/07/08, M5-28…32 · L A
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | B01 | P | Complete public API lifecycle, authenticated ingress, schema migration and backward compatibility across HTTPS and gRPC. Qualify authorization boundaries for every actor and device. |
-| B02 | P | Complete subscription renewal, expiry, seat contention and session accounting from actual relay usage. Reconcile duplicate and delayed events, withdrawals, refunds and concurrent devices. |
+| B02 | V | Complete subscription renewal, expiry, seat contention and session accounting from actual relay usage. Reconcile duplicate and delayed events, withdrawals, refunds and concurrent devices. |
 | B03 | N | Implement a provider-specific Iranian payment adapter and controlled callback verification. Use fixtures for duplicate, late, mismatched, reversal and reconciliation scenarios before requesting live access. |
 | B04 | P | Complete Toman billing, discount and referral lifecycles, recovery and account notifications. Test abuse, expiry, earning, reversal and user-visible receipts. |
 | B05 | P | Complete support queues and notification delivery across the player and operator surfaces. Test resolution, retries, delivery failures and access isolation. |
@@ -465,7 +467,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-61 engineering tasks and 8 external gates. 44 active, 17 future.
+60 engineering tasks and 8 external gates. 43 active, 17 future.
 
 ## Acceptance evidence
 
@@ -769,3 +771,7 @@ T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | android 
 T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | benchmark | 51975926744 | tools/v05_relay.py | Jobs 160701147187 and 160701147422 passed both frame baselines and four one-core relay pairs. CPU 48.5 to 48.625 us per exchange, peak 7546 to 7662 KiB, median growth zero. See T04_COVERAGE.md.
 J13 | 2026-12-26 | success | 44461fe8b876e722417e6671cd94d515cac15040 | transport | 51982965308 | control/internal/syncer/auto_linux_test.go | Job 160723561404 passed TestAutoQualification under race detection. 12 concurrent connects shared one trial with 128 returns and 13 independent echoes including reuse. Expiry, cancellation, paused authority, generation replacement and 20 limited retries passed. Zero live sockets or invitations. See J13_COVERAGE.md.
 J14 | 2026-12-26 | success | 4012971d100e80ba82a46934bd788d2b749c55bf | transport | 51994201918 | src/routing/auto.rs | Job 160759171401 passed matched_choices and independent_gates. Three paired rounds selected 90 and independent 91, preferred direct on no gain and offered direct on insufficient, stale or exhausted evidence. No activation or billing authority. See J14_COVERAGE.md.
+B02 | 2026-12-26 | partial | a1cbe59ea723f0141d7be84790e9b12c9780b588 | transport | 51998588792 | control/internal/platform/windows_booking_test.go | Race suite and managed report reconciliation passed. Installed checkout skipped on regular push. Register 51998588717 required contract documentation corrected at 977449e.
+B02 | 2026-12-26 | failure | 977449e68548d567e104cdd348d72b2a63eafe38 | transport | 51999135501 | lab/systemd.sh | Installed 32 echoes passed, SQL readback targeted a database provisioned only later. Corrected to disposable checkout database at eb4891f.
+B02 | 2026-12-26 | failure | eb4891f3fac1e5992dc29e4fdfcab055b6a7b2e3 | transport | 52000816613 | lab/systemd.sh | Exact installed 3072 bytes each direction and reversal passed. Archive restore producer failed with broken pipe. Use protected input descriptor and verify restored meter schema.
+B02 | 2026-12-26 | success | e3362fe15abaef8ab97bb58a484604a1ca1d1229 | transport | 52003718856 | lab/systemd.sh | Job 160789720630 passed installed 3072 payload bytes each way, unrelated peer zero, renewal, worker loss, payment reversal and restored schema. Platform race suite covered seat contention, expiry, downgrade, late reports and duplicate events. See B02_COVERAGE.md.

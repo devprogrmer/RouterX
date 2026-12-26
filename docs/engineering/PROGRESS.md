@@ -1,5 +1,7 @@
 # Progress
 
+B02 verified at e3362fe. Transport 52003718856 passed installed relay accounting and reversal. CheckPlan and Verify passed 102/456 with one receipt. See B02_COVERAGE.md. 60 engineering tasks and 8 external gates. 43 active, 17 future. Proceed to D03 only. J15 unopened.
+
 J14 AUTO3 verified at 4012971. Transport 51994201918 passed 51 Rust tests including matched_choices and independent_gates. CheckPlan and Verify passed for 85/456 with one receipt. See J14_COVERAGE.md. 61 engineering tasks and 8 external gates. 44 active, 17 future. J15 unopened. W03 verified, B02 and D03 partial.
 
 J13 AUTO2 verified at 44461fe. Transport 51982965308 passed with 12 simultaneous connects sharing one trial and 13 independent client echoes including reuse. Android 51982965281 and baseline register 51982965328 passed. CheckPlan and Verify passed for 109/456 entries with one Transport receipt. See J13_COVERAGE.md. 62 engineering tasks and 8 external gates. 45 active, 17 future. R01 and T04 satisfy J14 prerequisites. J14 unopened.

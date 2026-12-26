@@ -1,5 +1,17 @@
 # Verification ledger
 
+B02 verified at e3362fe. Transport 52003718856 passed installed relay accounting and reversal. CheckPlan and Verify passed 102/456 with one receipt. See B02_COVERAGE.md. 60 engineering tasks and 8 external gates. 43 active, 17 future. Proceed to D03 only. J15 unopened.
+
+B02 e3362fe pending Transport 52003718856. Previous 52000816613 measured exactly 3072 bytes each way and passed reversal, failed later archive pipe. Restore fixture revised, CheckPlan 102/456 passed. 61 engineering tasks, 8 external gates. J15 untouched.
+
+B02 eb4891f corrects checkout DB name after 51999135501. Main pending gh run view 52000816613. Register 51999125512 passed. Preserve five original edits. 61 engineering tasks, 8 external gates. J15 untouched.
+
+B02 977449e fixes missing register inventory from 51998588717. Extended Transport 51999135501 and register 51999125512 pending. Graphify dedup removed only now. SQL AST fallback direct review. Next inspect installed byte totals. 61 engineering tasks, 8 external gates. J15 untouched.
+
+B02 a1cbe59 pending Transport 51998588792. CheckPlan passed 100/456 after including installed service fixture. Main retains five original edits. Next inspect gh run view 51998588792. 61 engineering tasks, 8 external gates. J15 untouched.
+
+B02 audit ae9574f. CheckPlan 97/456 passed. Managed relay accounting and downgrade enforcement pending. SQL 001 and 002 AST incomplete, inspect migrations directly and retry Graphify. 61 engineering tasks, 8 external gates. J15 unopened.
+
 J14 AUTO3 verified at 4012971. Transport 51994201918 passed 51 Rust tests including matched_choices and independent_gates. CheckPlan and Verify passed for 85/456 with one receipt. See J14_COVERAGE.md. 61 engineering tasks and 8 external gates. 44 active, 17 future. J15 unopened. W03 verified, B02 and D03 partial.
 
 J13 AUTO2 verified at 44461fe. Transport 51982965308 passed with 12 simultaneous connects sharing one trial and 13 independent client echoes including reuse. Android 51982965281 and baseline register 51982965328 passed. CheckPlan and Verify passed for 109/456 entries with one Transport receipt. See J13_COVERAGE.md. 62 engineering tasks and 8 external gates. 45 active, 17 future. R01 and T04 satisfy J14 prerequisites. J14 unopened.
