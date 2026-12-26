@@ -3,6 +3,7 @@ module github.com/devprogrmer/RouterX/control
 go 1.26.0
 
 require (
+	github.com/quic-go/quic-go v0.66.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )

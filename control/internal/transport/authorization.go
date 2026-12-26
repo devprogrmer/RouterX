@@ -31,13 +31,25 @@ var ErrPair = errors.New("pair authorization denied")
 
 func (r PairRequest) Valid(now time.Time) bool {
 	return r.From != r.To && len(r.From) > 0 && len(r.To) > 0 && len(r.From) <= 63 && len(r.To) <= 63 &&
-		r.Profile == Wire && (r.Family == 4 || r.Family == 6) && r.Fence.Generation != 0 &&
+		pairDelivery(r.Profile) != 0 && (r.Family == 4 || r.Family == 6) && r.Fence.Generation != 0 &&
 		r.Bytes > 0 && r.Bytes <= MaxPairBytes && r.Until.After(now) && !r.Until.After(now.Add(MaxPairTime))
 }
 
 func (r PairRequest) Workload() *pb.PairWorkload {
 	return &pb.PairWorkload{Profile: r.Profile, MinimumVersion: Version, AddressFamily: r.Family,
-		Delivery: pb.PairDelivery_PAIR_DELIVERY_DATAGRAM}
+		Delivery: pairDelivery(r.Profile)}
+}
+
+// Only exact pair contracts qualify. Game profiles alone grant no peer role.
+func pairDelivery(profile string) pb.PairDelivery {
+	switch profile {
+	case Wire, "quic-datagram/1":
+		return pb.PairDelivery_PAIR_DELIVERY_DATAGRAM
+	case "tls-stream/1":
+		return pb.PairDelivery_PAIR_DELIVERY_STREAM
+	default:
+		return 0
+	}
 }
 
 // ResolvePair only establishes the signed scope. The controller must also check

@@ -56,8 +56,8 @@ func MatchPair(from, to *pb.NodeReport, w *pb.PairWorkload) Result {
 	if w.MinimumVersion > Version {
 		return Downgrade
 	}
-	if len(w.ProtoReflect().GetUnknown()) != 0 || w.Profile != Wire ||
-		w.Delivery != pb.PairDelivery_PAIR_DELIVERY_DATAGRAM || (w.AddressFamily != 4 && w.AddressFamily != 6) {
+	if len(w.ProtoReflect().GetUnknown()) != 0 || w.Delivery == 0 ||
+		w.Delivery != pairDelivery(w.Profile) || (w.AddressFamily != 4 && w.AddressFamily != 6) {
 		return Unsupported
 	}
 	for i, peer := range []*pb.NodeReport{from, to} {

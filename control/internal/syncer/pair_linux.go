@@ -27,6 +27,10 @@ type PairRequest = transport.PairRequest
 // AwaitPair opts an enrolled worker into a single authorization on its existing
 // authenticated control client. Never apply the empty completion response.
 func AwaitPair(ctx context.Context, client pb.FabricClient, node, id string, applied fabric.Fence) error {
+	return awaitPair(ctx, client, node, id, applied, transport.WireInventory())
+}
+
+func awaitPair(ctx context.Context, client pb.FabricClient, node, id string, applied fabric.Fence, offers []*pb.PairCapability) error {
 	if len(id) != 32 || applied.Generation == 0 || client == nil {
 		return transport.ErrPair
 	}
@@ -34,7 +38,7 @@ func AwaitPair(ctx context.Context, client pb.FabricClient, node, id string, app
 	defer cancel()
 	report := &pb.NodeReport{NodeId: node, AppliedGeneration: applied.Generation, AppliedSha256: applied.Digest[:],
 		Capabilities: []string{transport.Plan, transport.Wire, transport.WireIPv6, transport.ManagedSet},
-		PairCapabilities: transport.WireInventory()}
+		PairCapabilities: offers}
 	reply, err := client.Sync(metadata.AppendToOutgoingContext(ctx, pairHeader, id), report)
 	if err != nil || reply == nil || len(reply.SignedSnapshot) != 0 || reply.RetryAfterSeconds != 0 {
 		return transport.ErrPair

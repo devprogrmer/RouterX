@@ -46,6 +46,15 @@ func TestPairSlots(t *testing.T) {
 }
 
 func TestPairAuthorization(t *testing.T) {
+	withPair(t, nil)
+}
+
+type pairFixture struct {
+	prepare func(string) [2][32]byte
+	run func(*Controller, string, string, [2]pb.FabricClient, PairRequest, []fabric.Member)
+}
+
+func withPair(t *testing.T, fixture *pairFixture) {
 	dsn := os.Getenv("RX_TEST_DB")
 	if dsn == "" || os.Getenv("RUNNER_ENVIRONMENT") != "github-hosted" {
 		t.Fatal("requires disposable hosted PostgreSQL")
@@ -58,6 +67,10 @@ func TestPairAuthorization(t *testing.T) {
 		}
 	}
 	must(exec.Command("bash", "../../../lab/pki.sh", dir).Run())
+	keys := [2][32]byte{{1}, {2}}
+	if fixture != nil {
+		keys = fixture.prepare(dir)
+	}
 	pub, priv, err := ed25519.GenerateKey(nil)
 	must(err)
 	for _, name := range []string{"client", "unrelated", "server"} {
@@ -92,7 +105,7 @@ func TestPairAuthorization(t *testing.T) {
 		defer conn.Close()
 		clients[i] = pb.NewFabricClient(conn)
 		node := fabric.Node{ID: []string{"entry", "exit"}[i], Region: "ci", Role: []string{"ingress", "egress"}[i], State: "active", MaxLinks: 1, PublicKey: id.key}
-		wire := [32]byte{byte(i+1)}
+		wire := keys[i]
 		req.Members = append(req.Members, fabric.Member{Node: node, Pool: "ci", WireKey: wire,
 			Overlay: netip.AddrFrom4([4]byte{10, 0, 0, byte(i+1)}),
 			Underlay: netip.AddrPortFrom(netip.AddrFrom4([4]byte{192,0,2,byte(i+1)}), uint16(39001+i))})
@@ -106,6 +119,10 @@ func TestPairAuthorization(t *testing.T) {
 		return fabric.Fence{Generation: req.Generation, Digest: sha256.Sum256(blob[:len(blob)-64])}
 	}
 	spec := PairRequest{From: "entry", To: "exit", Fence: publish(), Profile: transport.Wire, Family: 4, Bytes: 4096, Until: time.Now().Add(14*time.Second)}
+	if fixture != nil {
+		fixture.run(c, dir, listener.Addr().String(), clients, spec, req.Members)
+		return
+	}
 	var log bytes.Buffer
 	c.pairs.audit = slog.New(slog.NewJSONHandler(&log, nil))
 	begin := func() PairJob {

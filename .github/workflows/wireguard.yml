@@ -36,3 +36,22 @@ jobs:
           bash lab/wire_set.sh
       - name: Check four cold key generations and path changes
         run: bash lab/wireguard6.sh
+      - name: Compare disposable enrolled peers in a loopback-only namespace
+        working-directory: control/internal/syncer
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          go test -mod=readonly -race -tags pair3 -c -o "$RUNNER_TEMP/pair3.test" .
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-createdb --no-superuser --no-createrole root
+          sudo -u postgres createdb -O root routerx_pair
+          sudo unshare --net --mount --propagation private bash -euc '
+            ip link set lo up
+            ip addr add 192.0.2.1/32 dev lo
+            ip addr add 192.0.2.2/32 dev lo
+            mkdir -p /run/netns
+            mount -t tmpfs -o mode=0700 tmpfs /run/netns
+            export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_pair sslmode=disable"
+            export RUNNER_ENVIRONMENT="$2" RX_PAIR_ISOLATED=1
+            exec "$1" -test.v -test.timeout=120s -test.run="^TestHostedPair$"
+          ' pair3 "$RUNNER_TEMP/pair3.test" "$RUNNER_ENVIRONMENT"
