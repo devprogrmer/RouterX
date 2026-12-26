@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J10 PAIR7 verified at 96063a9 in Transport 51950880690, job 160622382602. All 12 cases passed. Delivery resumed in 7.584 and 7.680 ms. Recovery took 2122.685 ms. 29/30 inputs delivered, one deliberately sent to the closed primary. All 46 pair endpoints closed. CheckPlan and Verify passed for 84/456 with one receipt. See J10_COVERAGE.md. 67 engineering tasks and 8 external gates. 50 active, 17 future. J11 untouched.
+
 J09 PAIR6 verified on 7d10620 in Transport 51946396638. All 20 hosted cases passed. All 14 candidate endpoints closed. CheckPlan and Verify passed for 76 of 448 skills. One sanitized receipt. 68 engineering tasks and 8 external gates. 51 active, 17 future. See J09_COVERAGE.md. J10 untouched.
 
 H02 and H03 verified, then J08 PAIR5 verified for hosted operator workflows at 8e8e19b. Transport 51937179974 passed. CheckPlan and Verify passed for 141 of 456 entries per task. Three sanitized receipts. 69 engineering tasks and 8 external gates. 52 active, 17 future. See H02_COVERAGE.md, H03_COVERAGE.md and J08_COVERAGE.md. Hosted fixtures only. No J09 or release action.
@@ -424,7 +426,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J07 | V | 0.0.1 | PAIR4 | R01 | transport |
 | J08 | V | 0.0.1 | PAIR5 | H02 | transport |
 | J09 | V | 0.0.1 | PAIR6 | F03 | transport |
-| J10 | N | 0.0.1 | PAIR7 | F05 | transport |
+| J10 | V | 0.0.1 | PAIR7 | F05 | transport |
 | J11 | N | 0.0.1 | PAIR8 | V01 | transport,wireguard |
 | J12 | N | 0.0.1 | AUTO1 | W03 | windows,android |
 | J13 | N | 0.0.1 | AUTO2 | F02 | transport |
@@ -451,7 +453,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-68 engineering tasks and 8 external gates. 51 active, 17 future.
+67 engineering tasks and 8 external gates. 50 active, 17 future.
 
 ## Acceptance evidence
 
@@ -740,3 +742,4 @@ H02 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transpor
 H03 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | Bilingual incident lifecycle, scheduler state, rules status, impact preview, denied roles and reversal from 47 to 50. See H03_COVERAGE.md.
 J08 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | After H02 and H03, authenticated CLI and portal, operator isolation, both directions, retest, refusal and redacted export. TestEnrolledOperatorFlow binds HTTPS to enrolled sessions using synthetic measurements. See J08_COVERAGE.md.
 J09 | 2026-12-26 | success | 7d10620981e99d2cb43dfb8d8f47d3accbe77ada | transport | 51946396638 | control/internal/syncer/activation_linux_test.go | F03 enrolled controller, independent signatures, concurrent spend, both directions, rollback and retest continuity. 20 hosted cases with injected adapters. See J09_COVERAGE.md.
+J10 | 2026-12-26 | success | 96063a9fa5d601fe929650ec32005251e488c726 | transport | 51950880690 | control/internal/syncer/failover_linux_test.go | Job 160622382602 passed 12 cases covering ranked warm paths, correlated loss, cooldown, identity, terminal reconnect, operator isolation and 46 endpoint closures. See J10_COVERAGE.md.

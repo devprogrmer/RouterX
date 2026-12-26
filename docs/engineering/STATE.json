@@ -1,4 +1,5 @@
 {
+  "j10": "J10 PAIR7 verified at 96063a9 in Transport 51950880690, job 160622382602. All 12 cases passed. Delivery resumed in 7.584 and 7.680 ms. Recovery took 2122.685 ms. 29/30 inputs delivered, one deliberately sent to the closed primary. All 46 pair endpoints closed. CheckPlan and Verify passed for 84/456 with one receipt. See J10_COVERAGE.md. 67 engineering tasks and 8 external gates. 50 active, 17 future. J11 untouched.",
   "j09": "J09 PAIR6 verified on 7d10620 in Transport 51946396638. All 20 hosted cases passed. All 14 candidate endpoints closed. CheckPlan and Verify passed for 76 of 448 skills. One sanitized receipt. 68 engineering tasks and 8 external gates. 51 active, 17 future. See J09_COVERAGE.md. J10 untouched.",
   "j08": "H02 and H03 verified, then J08 PAIR5 verified for hosted operator workflows at 8e8e19b. Transport 51937179974 passed. CheckPlan and Verify passed for 141 of 456 entries per task. Three sanitized receipts. 69 engineering tasks and 8 external gates. 52 active, 17 future. See H02_COVERAGE.md, H03_COVERAGE.md and J08_COVERAGE.md. Hosted fixtures only. No J09 or release action.",
   "j07": "J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future.",
@@ -13,7 +14,7 @@
   "schema_version": 1,
   "phase": "M2",
   "status": "in_progress",
-  "active_task": "J09",
+  "active_task": "J10",
   "x03_status": "X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.",
   "x01_status": "X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.",
   "x02_continuation": "X02 partial. Windows 51662680182, Desktop 51662680263, Android 51662680180 and register 51662680141 passed at bae81e3. At f3aad0a register 51663417017 passed and assurance 51663417009 passed history and Windows target checks but failed SEC-2. CheckPlan and Verify passed for 52 skills. No success receipt. See X02_COVERAGE.md. 85 engineering tasks remain (68 active, 17 future) and 8 external gates. Next X01 for SEC-2. X04 remains on review hold.",
@@ -25,13 +26,13 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "J09 PAIR6 verified on 7d10620 in Transport 51946396638. All 20 hosted cases passed. All 14 candidate endpoints closed. CheckPlan and Verify passed for 76 of 448 skills. One sanitized receipt. 68 engineering tasks and 8 external gates. 51 active, 17 future. See J09_COVERAGE.md. J10 untouched.",
+  "current": "J10 PAIR7 verified at 96063a9 in Transport 51950880690, job 160622382602. All 12 cases passed. Delivery resumed in 7.584 and 7.680 ms. Recovery took 2122.685 ms. 29/30 inputs delivered, one deliberately sent to the closed primary. All 46 pair endpoints closed. CheckPlan and Verify passed for 84/456 with one receipt. See J10_COVERAGE.md. 67 engineering tasks and 8 external gates. 50 active, 17 future. J11 untouched.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "J10 prerequisites F05 and M02 are verified. Wait for explicit owner authorization. No deployment or release.",
+  "next_action": "J11 PAIR8 awaits explicit authorization. V01 and J10 verified. No release or deployment.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "Transport 51937179974 at 8e8e19b. Hosted Go, TLS portal, CLI, enrollment and redacted history.",
+  "last_test": "Transport 51950880690 at 96063a9 passed all three jobs including 12 PAIR7 cases and 20 PAIR6 cases.",
   "x04_prior_test": "70cb0c5 inventory 51656159075 and register 51656159025 passed. 29 drafts, 13 delivery bundles, 37 kit files, six packages. 33e28e3 failure 51655656181 reconciled by independent readback.",
   "x02_last_test": "d4e1def same-revision qualification passed. See X02_COVERAGE.md.",
   "x02_previous_run": "bae81e3 Windows 51662680182, Desktop 51662680263, Android 51662680180 passed. f3aad0a assurance 51663417009 failed SEC-2. Register 51663417017 passed.",
@@ -45,9 +46,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-26",
-  "engineering_remaining": 68,
+  "engineering_remaining": 67,
   "external_remaining": 8,
-  "active_engineering": 51,
+  "active_engineering": 50,
   "future_engineering": 17,
   "register_version": 2
 }
