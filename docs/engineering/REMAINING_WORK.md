@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+H02 and H03 verified, then J08 PAIR5 verified for hosted operator workflows at 8e8e19b. Transport 51937179974 passed. CheckPlan and Verify passed for 141 of 456 entries per task. Three sanitized receipts. 69 engineering tasks and 8 external gates. 52 active, 17 future. See H02_COVERAGE.md, H03_COVERAGE.md and J08_COVERAGE.md. Hosted fixtures only. No J09 or release action.
+
 J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. See [J07 coverage](J07_COVERAGE.md). J08 awaits authorization and H02/H03 acceptance.
 
 J06 PAIR3 verified at 638d530. Transport 51927507407 and WireGuard 51927507326 passed. CheckPlan and Verify passed for 89 of 456 skills with two receipts. 73 engineering tasks and 8 external gates. 56 active, 17 future. See [J06 coverage](J06_COVERAGE.md). J07 awaits authorization.
@@ -105,16 +107,16 @@ References below identify related ledger entries and runners for existing work. 
 | [Commercial backend and control plane](#b) | 11 · M5C | 4 | 1 | 0 | 5 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
-| [Admin and commercial web](#h) | 14 · M6W | 4 | 1 | 0 | 5 |
+| [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **39** | **5** | **8** | **52** |
+| **Total** | | **37** | **5** | **8** | **50** |
 
-**Engineering requires 44 packages. Production requires those 44 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 42 packages. Production requires those 42 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -306,8 +308,8 @@ Directive §§18–19 · 14 · M6W · M6W-01/04, M6-18, M6O-01/02 · L M
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | H01 | P | Complete operator management of users, subscriptions, billing, referrals, support, devices and catalog publication. Verify granular permissions, reasons, version history and audit export. |
-| H02 | P | Combine desired and observed topology with server operations, tunnel and route health, capacity, traffic and ISP analytics. Verify stale reports and partial outages. |
-| H03 | P | Deliver actionable incident, recovery and AI status views with authorized controls, impact preview and reversible configuration changes. |
+| H02 | V | Combine desired and observed topology with server operations, tunnel and route health, capacity, traffic and ISP analytics. Verify stale reports and partial outages. |
+| H03 | V | Deliver actionable incident, recovery and AI status views with authorized controls, impact preview and reversible configuration changes. |
 | H04 | N | Deliver release management with staged targeting, version promotion, halt and rollback history. Verify separation of publishing authority. |
 | H05 | P | Finish the public commercial website distinct from signed-in controls. Verify bilingual product, pricing, supported games, download, support, privacy and purchase journeys end to end. |
 
@@ -418,7 +420,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J05 | V | 0.0.1 | PAIR2 | F06 | transport |
 | J06 | V | 0.0.1 | PAIR3 | T01 | transport,wireguard |
 | J07 | V | 0.0.1 | PAIR4 | R01 | transport |
-| J08 | N | 0.0.1 | PAIR5 | H02 | transport |
+| J08 | V | 0.0.1 | PAIR5 | H02 | transport |
 | J09 | N | 0.0.1 | PAIR6 | F03 | transport |
 | J10 | N | 0.0.1 | PAIR7 | F05 | transport |
 | J11 | N | 0.0.1 | PAIR8 | V01 | transport,wireguard |
@@ -447,7 +449,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-72 engineering tasks and 8 external gates. 55 active, 17 future.
+69 engineering tasks and 8 external gates. 52 active, 17 future.
 
 ## Acceptance evidence
 
@@ -729,3 +731,9 @@ J05 | 2026-12-26 | success | 4f8c3bf564bf60321653a40a99b47ee81004d439 | transpor
 J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | transport | 51927507407 | control/internal/syncer/comparison_linux_test.go | Job 160548778696 passed Go race coverage for legacy and explicit pair offers, stream mismatch, malformed frames, duplicate and timeout classification. All three jobs passed.
 J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | wireguard | 51927507326 | control/internal/syncer/interop_linux_test.go | Job 160548778138 passed 21 enrolled IPv4 scenarios over kernel WireGuard, QUIC DATAGRAM and TLS streams. All three carriers delivered 4/4 each way. Duplicate replacement returned 3/4 unique, withheld return 0/4. All 21 cleanup checks reported zero residual routes, leases and listeners. See J06_COVERAGE.md.
 J07 | 2026-12-26 | success | 9b4f87da1509f8f36b756ea0f53c600732a74e87 | transport | 51931109503 | control/internal/syncer/decision_linux_test.go | Job 160560111100 passed enrolled decision, frozen workload, budget and deterministic tie tests. 30 gate cases and 129 return counts. Stable 40 ms beat 20 ms with three consecutive losses. Inconclusive below 100 replies. Synthetic only. See J07_COVERAGE.md.
+J08 | 2026-12-26 | partial | 207414e63154a70ba47a1aefadf66aa8e781265b | transport | 51934466969 | web/portal.spec.ts | Initial CLI and web checks passed. Contract inventory corrected after separate register failure 51934466919.
+J08 | 2026-12-26 | partial | 6a8d25d8c1f82b1928c9f51d039700d917948607 | transport | 51935743337 | web/portal.spec.ts | Operator TLS fixture, scheduler transitions, redaction and enrolled publication. Additional profile and language checks pending at this revision.
+J08 | 2026-12-26 | failure | b9ff82119a5a514eb93952a8899290804aec2257 | transport | 51936881416 | control/internal/syncer/operator_linux_test.go | Go vet rejected the direct error-returning cleanup callback. Fixed in 8e8e19b.
+H02 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | Signed route inspector, report expiry, partial outage, enrollment action, capacity, traffic and suppressed ISP cohorts. See H02_COVERAGE.md.
+H03 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | Bilingual incident lifecycle, scheduler state, rules status, impact preview, denied roles and reversal from 47 to 50. See H03_COVERAGE.md.
+J08 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | After H02 and H03, authenticated CLI and portal, operator isolation, both directions, retest, refusal and redacted export. TestEnrolledOperatorFlow binds HTTPS to enrolled sessions using synthetic measurements. See J08_COVERAGE.md.

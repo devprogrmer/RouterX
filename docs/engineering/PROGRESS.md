@@ -1,5 +1,7 @@
 # Progress
 
+H02 and H03 verified, then J08 PAIR5 verified for hosted operator workflows at 8e8e19b. Transport 51937179974 passed. CheckPlan and Verify passed for 141 of 456 entries per task. Three sanitized receipts. 69 engineering tasks and 8 external gates. 52 active, 17 future. See H02_COVERAGE.md, H03_COVERAGE.md and J08_COVERAGE.md. Hosted fixtures only. No J09 or release action.
+
 J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. Controller-only advice. P02 baseline unchanged. No production action. See J07_COVERAGE.md.
 
 J06 PAIR3 verified at 638d530. Transport 51927507407 and WireGuard 51927507326 passed. CheckPlan and Verify passed for 89 of 456 skills with two receipts. 73 engineering tasks and 8 external gates. 56 active, 17 future. J07 not started. Register 51929075223 rejected stale leading summaries at 9742619. Moved current totals above history without changing the ledger or receipts.
