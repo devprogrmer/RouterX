@@ -212,18 +212,35 @@ func exerciseEnrolledDecision(t *testing.T, operator reviewFixture, activation .
             if _,err:=c.db.ExecContext(t.Context(),`CREATE TEMP TABLE rx_pair_reviews(
                 profile text, family integer, evidence jsonb, trial text UNIQUE, outcome text, forward_state text, reverse_state text, expires timestamptz, created timestamptz,
                 id text PRIMARY KEY,src text,dst text,pin bytea)`);err!=nil{t.Fatal(err)}
-            if _,err:=c.db.ExecContext(t.Context(),`INSERT INTO rx_pair_reviews(id,src,dst,pin,expires,created,profile,family)
-                VALUES($1,$2,$3,$4,$5,clock_timestamp(),$6,$7)`,review.ID,r.From,r.To,r.Fence.Digest[:],r.Until,r.Profile,r.Family);err!=nil{t.Fatal(err)}
             }
+            reviews:=[]pairview.Job{review}
+            if len(activation)>1{
+                p.quic=true
+                second:=review
+                second.Profile=transport.Profile("udp")
+                second.ID="abcdef0123456789abcdef0123456789"
+                reviews=append(reviews,second)
+            }
+            if operator==nil{
+                for _,job:=range reviews{
+                    if _,err:=c.db.ExecContext(t.Context(),`INSERT INTO rx_pair_reviews(id,src,dst,pin,expires,created,profile,family)
+                        VALUES($1,$2,$3,$4,$5,clock_timestamp(),$6,$7)`,job.ID,r.From,r.To,r.Fence.Digest[:],r.Until,job.Profile,r.Family);err!=nil{t.Fatal(err)}
+                }
+            }
+            var qualified []*qualification
             plan,err:=freezePair(p,time.Now())
-			if err!=nil{t.Fatal(err)}
-			claimed,j,err:=c.ClaimReview(t.Context(),r)
+            if err!=nil{t.Fatal(err)}
+            for index,review:=range reviews{
+            r.Profile=review.Profile
+            claimed,j,err:=c.ClaimReview(t.Context(),r)
             if claimed!=review{t.Fatal("wrong review",err)}
 			if err!=nil{t.Fatal(err)}
 			defer j.Cancel()
 			done:=make(chan error,2)
 			for i,client:=range clients{
-				go func(){done<-AwaitPair(t.Context(),client,p.nodes[i],j.ID(),r.Fence)}()
+				offers:=transport.WireInventory()
+                if index==1{offers=[]*pb.PairCapability{{Profile:r.Profile,AddressFamily:r.Family,Delivery:p.delivery,CanInitiate:true,CanRespond:true}}}
+                go func(){done<-awaitPair(t.Context(),client,p.nodes[i],j.ID(),r.Fence,offers)}()
 			}
 			select{
 			case <-j.Ready():
@@ -243,7 +260,7 @@ func exerciseEnrolledDecision(t *testing.T, operator reviewFixture, activation .
 				return lanes,nil
 			}
 			measure:=func(context.Context)pairWindow{
-				w:=syntheticTrial(p,time.Now(),r.Profile,30000).window
+				w:=syntheticTrial(p,time.Now(),r.Profile,uint32(30000+index*20000)).window
 				w.job,w.first=j.ID(),w.last
 				return w
 			}
@@ -252,7 +269,8 @@ func exerciseEnrolledDecision(t *testing.T, operator reviewFixture, activation .
             if len(activation)==0 {
                 row,err=c.completeReview(t.Context(),review,j,plan,open,measure,func()pairPolicy{return p})
             }else{
-                auth:=activation[0].configure(t,c,p)
+                auth:=activation[index].configure(t,c,p)
+                activation[index].inventory.profile=r.Profile
                 q,err=auth.qualify(t.Context(),review,j,plan,open,measure)
                 if err==nil{row=q.row}
             }
@@ -262,10 +280,13 @@ func exerciseEnrolledDecision(t *testing.T, operator reviewFixture, activation .
 			if _,err:=j.Reserve(1);err==nil{t.Fatal("finished job still authorized")}
             if err:=c.publishReview(t.Context(),review,plan,p,row);err==nil{t.Fatal("duplicate result")}
             if retrieve!=nil {retrieve();return}
-            if len(activation)>0{activation[0].check(t,q)}
+            if len(activation)>1{qualified=append(qualified,q);continue}
+            if len(activation)==1{activation[0].check(t,q)}
             var passed bool
             if err:=c.db.QueryRowContext(t.Context(),`SELECT outcome='passed' AND forward_state='passed'
                 AND reverse_state='passed' AND evidence->'Window'->>'P95US'='30000' FROM rx_pair_reviews WHERE id=$1`,review.ID).Scan(&passed);err!=nil || !passed{t.Fatal("projection",err)}
+            }
+            if len(qualified)>0{exerciseFailover(t,activation,qualified)}
 		},
 	})
 }

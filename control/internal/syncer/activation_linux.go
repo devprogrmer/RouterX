@@ -207,10 +207,15 @@ func (l *activePair) probe(ctx context.Context)error{
  return nil
 }
 
-func (q *qualification) create(parent context.Context)(link *activePair,err error){
+func (q *qualification) create(parent context.Context)(*activePair,error){
+ return q.activateSlot(parent,false)
+}
+
+func (q *qualification) activateSlot(parent context.Context,emptyOnly bool)(link *activePair,err error){
  if q==nil||q.spent==nil||!q.spent.CompareAndSwap(false,true){return nil,transport.ErrPair}
  if !q.authority.creating.TryLock(){return nil,transport.ErrPair}
  defer q.authority.creating.Unlock()
+ if emptyOnly && q.authority.active.Load()!=nil{return nil,transport.ErrPair}
  ctx,cancel:=context.WithDeadline(parent,q.until)
  defer cancel()
  if err=q.check(ctx);err!=nil{return nil,err}
