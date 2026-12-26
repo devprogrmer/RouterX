@@ -4,6 +4,9 @@ from collections import Counter
 MARKER = "## Acceptance evidence"
 TITLE = "## Versioned acceptance · P02"
 MIXED = {"W01", "W02", "W06", "E01", "E02"}
+NATIVE = MIXED - {"E01", "E02"}
+# Enabled only after the hosted transition rehearsal.
+QUALIFIED = None
 HEADER = """## Versioned acceptance · P02
 
 The original table is a subtotal. Count each additional ID once. D means deferred and open. N means open. V requires all named hosted suites at one revision and a receipt per success. Owners identify dependencies, never inherited success. See the [map](../../tasks/acceptance-map.md), [queue](../../tasks/todo.md) and [pair and Auto controls](../../tasks/tunnel-preflight.md).
@@ -68,8 +71,70 @@ def validate_evidence(done, evidence):
             require(f"J{int(key[1:])-1:02}" in done, f"missing predecessor for {key}")
 
 
-def render(rows, done):
-    require(MIXED <= rows.keys() and all(rows[k][-1] != "V" for k in MIXED),
+DEPENDS = {
+    "J04": {"F02"}, "J05": {"F06"}, "J06": {"T01"}, "J07": {"R01"},
+    "J08": {"H02", "H03"}, "J09": {"F03"}, "J10": {"F05", "M02"},
+    "J11": {"V01"}, "J12": {"W03", "D01"}, "J13": {"F02", "T04"},
+    "J14": {"R01", "T04"}, "J15": {"B02", "W03", "D03"},
+    "J16": {"M02", "S01"}, "J17": {"U04", "H02", "H03"},
+    "J18": {"V06", "T04"},
+}
+
+
+def catalog():
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 35,
+            "duplicate or missing child")
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 36)}, "child IDs")
+    for i in range(1, 36):
+        key = f"J{i:02}"
+        ref, owner, suites, version = ITEMS[key]
+        require((version == "0.0.1") == (i <= 18), "invalid deferral")
+        require(len(set(suites.split(","))) == len(suites.split(",")), "duplicate suite")
+        if 4 <= i <= 18:
+            require(ref == (f"PAIR{i-3}" if i <= 11 else f"AUTO{i-11}"), "fabric order")
+            require(owner in DEPENDS[key] and not DEPENDS[key].intersection(ITEMS),
+                    "invalid parent or cycle")
+
+
+def record(evidence, key, result, suite, sha, detail):
+    if result != "success":
+        evidence.pop(key, None)
+        return
+    if key in NATIVE:
+        profile = "Native+Standard" if (key, suite) == ("W06", "desktop") else "Native"
+        require(detail.startswith(profile + " "), "wrong Windows profile")
+    runs = evidence.setdefault(key, {})
+    require(suite not in runs, f"duplicate suite for {key}")
+    runs[suite] = sha
+
+
+def transition(rows, evidence, reviews):
+    """Validate a proposed snapshot without mutating the previous register."""
+    catalog()
+    done = ITEMS.keys() & evidence.keys()
+    validate_evidence(done, evidence)
+    verified = {k for k, row in rows.items() if row[-1] == "V"}
+    for key in done & DEPENDS.keys():
+        require(DEPENDS[key] <= verified, f"missing dependency for {key}")
+    require(reviews.keys() == verified & {"E01", "E02"}, "missing owner evidence")
+    if "E02" in reviews:
+        require(reviews.get("E01") == reviews["E02"], "physical candidate differs from signing")
+    for key in (NATIVE | {"T04"}) & verified:
+        suites = evidence.get(key, {})
+        expected = ({"transport", "windows", "android", "benchmark"} if key == "T04"
+                    else {"windows", "desktop", "driver"})
+        require(suites.keys() == expected and len(set(suites.values())) == 1,
+                f"incomplete or inconsistent suites for {key}")
+        if key in NATIVE:
+            require(reviews.get("E02") == suites["driver"], "unapproved Native candidate")
+            require({"W03", "W04", "W05"} <= verified and "J03" in done,
+                    "missing Windows prerequisites")
+    return verified & MIXED
+
+
+def render(rows, done, approved=frozenset()):
+    catalog()
+    require(MIXED <= rows.keys() and {k for k in MIXED if rows[k][-1] == "V"} == approved,
             "mixed obligations cannot close")
     counts = Counter(row[-1] for row in rows.values())
     active = counts["N"] + counts["P"]
@@ -108,8 +173,11 @@ def rollback(body, state):
     """For rehearsal before child evidence only. Never erase later decisions."""
     current, ledger = body.split(MARKER)
     legacy, _ = current.split(TITLE)
-    require(not any(line.strip("| ").split("|")[0].strip() in ITEMS
-                    for line in ledger.splitlines()), "child evidence exists")
+    for line in ledger.splitlines():
+        fields = [part.strip() for part in line.strip("| ").split("|")]
+        require(fields[0] not in ITEMS and
+                (fields[0] not in MIXED or (len(fields) == 8 and fields[2] in ("partial", "failure"))),
+                "child or mixed acceptance exists")
     prior = dict(state)
     for field in ("active_engineering", "future_engineering", "register_version"):
         prior.pop(field, None)

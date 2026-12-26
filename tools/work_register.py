@@ -52,6 +52,27 @@ def api(path):
     return json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/{path}"]))
 
 
+def comment_lookup(number):
+    return json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/comments/{number}"]))
+
+
+def owner_review(key, sha, ref, detail, lookup=comment_lookup):
+    scope_text = {"E01": "Native+Standard+Android signing", "E02": "Native+Standard Windows10+11 physical"}[key]
+    check(re.fullmatch(re.escape(scope_text) + r" [0-9a-f]{64}", detail), "owner evidence scope")
+    number = int(ref.removeprefix("review-"), 16)
+    comment = lookup(number)
+    check(comment["id"] == number and comment["commit_id"] == sha and
+          comment["user"]["type"] == "User" and comment["user"]["login"] == REPO.split("/")[0] and
+          comment["created_at"] == comment["updated_at"] and
+          comment["body"] == f"RouterX {key} approved {sha} {detail}", "unconfirmed owner approval")
+
+
+def appended(old, new):
+    history, current = old.splitlines(), new.splitlines()
+    check(current[:len(history)] == history, "history rewritten")
+    return current[len(history):]
+
+
 def criteria(body):
     result = {}
     group = None
@@ -71,7 +92,9 @@ def totals(body, rows, state, summaries):
     counts = Counter(row[-1] for row in rows.values())
     eng, ext = counts["P"] + counts["N"], counts["E"]
     numbers = [counts[s] for s in "PNE"] + [eng + ext]
-    check("| **Total** | | " + " | ".join(f"**{n}**" for n in numbers) + " |" in body, "total")
+    check([line for line in body.splitlines() if line.startswith("| **Total**")] ==
+          ["| **Total** | | " + " | ".join(f"**{n}**" for n in numbers) + " |"], "total")
+    check(body.count("**Engineering requires ") == 1, "duplicate headline")
     check(f"**Engineering requires {eng} packages. Production requires those {eng} plus {ext} external gates.**" in body, "headline")
     check((state["engineering_remaining"], state["external_remaining"]) == (eng, ext), "state")
     for summary in summaries:
@@ -124,6 +147,8 @@ def reconcile(original, body, state, summaries, lookup=hosted):
         remaining = totals(current, rows, state, summaries)
     accepted = {}
     evidence = {}
+    reviews = {}
+    seen = set()
     for line in ledger.strip().splitlines():
         if not line.strip():
             continue
@@ -146,24 +171,39 @@ def reconcile(original, body, state, summaries, lookup=hosted):
                   ".." not in test and git("ls-tree", "--name-only", sha, "--", test) == test,
                   "test missing at revision")
             lookup(ref, sha, suite, "success" if result == "partial" else result)
-        if child:
+        if marker and (child or key in scope.NATIVE or key == "T04"):
             if result == "success":
-                evidence.setdefault(key, {})[suite] = sha
+                if key in scope.NATIVE:
+                    paths = {"windows": "windows/service/qualify.ps1", "desktop": "desktop/qualify.ps1",
+                             "driver": ("windows/driver/maintenance/qualify.ps1" if key == "W06"
+                                        else "windows/driver/build.ps1")}
+                    check(test == paths[suite], "wrong Windows qualification path")
+                identity = key, suite, ref
+                check(identity not in seen, "replayed run")
+                seen.add(identity)
+            scope.record(evidence, key, result, suite, sha, detail)
+        if key in ("E01", "E02"):
+            if result == "approved":
+                check(ref not in seen and key not in reviews, "duplicate approval")
+                seen.add(ref)
+                owner_review(key, sha, ref, detail)
+                reviews[key] = sha
             else:
-                evidence.pop(key, None)
-        else:
+                reviews.pop(key, None)
+        if not child:
             accepted[key] = result in ("success", "approved")
     for key, row in rows.items():
         check((row[-1] == "V") == accepted.get(key, False), f"status and last evidence disagree for {key}")
     if marker:
-        done = set(evidence)
-        scope.validate_evidence(done, evidence)
-        block, expected, summary = scope.render(rows, done)
+        done = evidence.keys() & scope.ITEMS.keys()
+        approved = scope.transition(rows, evidence, reviews)
+        if approved:
+            check(scope.QUALIFIED, "P02 hosted qualification pending")
+            lookup(*scope.QUALIFIED, "work-register", "success")
+        block, expected, summary = scope.render(rows, done, approved)
         check(body.split(LEDGER)[0] == legacy + block, "release rows or totals")
-        check(all(state.get(k) == v for k, v in expected.items()), "release state")
+        check(all(type(state.get(k)) is int and state[k] == v for k, v in expected.items()), "release state")
         check(all(summary in text for text in summaries), "release summaries")
-        if "J18" in done:
-            check(rows["T04"][-1] == "V", "Auto requires client qualification")
         return expected["engineering_remaining"], expected["external_remaining"]
     return remaining
 
@@ -185,8 +225,14 @@ def main():
                          [read("HANDOVER.md"), read("TASKS.md")])
     previous = os.environ.get("PRIOR") or "HEAD^1"
     old = git("show", f"{previous}:{REGISTER}")
-    if LEDGER in old:
-        check(body.split(LEDGER)[1].startswith(old.split(LEDGER)[1].rstrip()), "history rewritten")
+    for line in appended(old.split(LEDGER)[1], body.split(LEDGER)[1]):
+        if not line.strip():
+            continue
+        key, _, result, sha, *_ = map(str.strip, line.strip("|").split("|"))
+        if key in scope.MIXED and result in ("success", "approved"):
+            check(not git("diff", "--name-only", sha, "HEAD", "--", ".",
+                          ":(exclude)docs/engineering/**", ":(exclude)tasks/**"),
+                  "stale Windows candidate")
     # routerx-skill-receipt-v1:start
     from skill_receipt_gate import require_skill_receipts
     receipt_count = require_skill_receipts(body, previous, git, REGISTER, LEDGER)
