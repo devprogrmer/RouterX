@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J06 PAIR3 verified at 638d530. Transport 51927507407 and WireGuard 51927507326 passed. CheckPlan and Verify passed for 89 of 456 skills with two receipts. 73 engineering tasks and 8 external gates. 56 active, 17 future. See [J06 coverage](J06_COVERAGE.md). J07 awaits authorization.
+
 J05 PAIR2 verified at 4f8c3bf. Transport 51923327650 passed live loopback mTLS, isolated enrollment, generation, replay, resource and cleanup checks. CheckPlan and Verify passed for 75 of 456 skills with one receipt. See [J05 coverage](J05_COVERAGE.md). 74 engineering tasks and 8 external gates. 57 active, 17 future. J06 PAIR3 awaits authorization.
 
 P02 rehearsal passed at 64171da, work-register 51920112686. CheckPlan and Verify passed for 58 of 456 skills. See [P02 coverage](P02_COVERAGE.md). 75 engineering tasks and 8 external gates. 58 active, 17 future. Next J05 PAIR2 on authorization. J05 and Z01 untouched.
@@ -412,7 +414,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J03 | V | 0.0.1 | WIN3 | W06 | desktop |
 | J04 | V | 0.0.1 | PAIR1 | F02 | transport |
 | J05 | V | 0.0.1 | PAIR2 | F06 | transport |
-| J06 | N | 0.0.1 | PAIR3 | T01 | transport,wireguard |
+| J06 | V | 0.0.1 | PAIR3 | T01 | transport,wireguard |
 | J07 | N | 0.0.1 | PAIR4 | R01 | transport |
 | J08 | N | 0.0.1 | PAIR5 | H02 | transport |
 | J09 | N | 0.0.1 | PAIR6 | F03 | transport |
@@ -443,7 +445,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-74 engineering tasks and 8 external gates. 57 active, 17 future.
+73 engineering tasks and 8 external gates. 56 active, 17 future.
 
 ## Acceptance evidence
 
@@ -722,3 +724,5 @@ V05 | 2026-12-25 | success | 60252173cd9bddb927781a0802f8463fa7f72bd2 | desktop 
 V05 | 2026-12-25 | success | 60252173cd9bddb927781a0802f8463fa7f72bd2 | android | 51806382546 | android/v05_startup.py | Six process-cold release launches under three seconds, idle counters and existing API 35 emulator qualification. Physical battery remains E03.
 V06 | 2026-12-25 | success | 68bfb2143eaa16f603877e42ea40f19589a90ef6 | qualification | 51828863657 | tools/qualification.py | Three platforms, 12 workflows and 15 producer jobs at one SHA. All five candidate jobs passed. Incomplete control 51825785706 failed closed. See V06_COVERAGE.md.
 J05 | 2026-12-26 | success | 4f8c3bf564bf60321653a40a99b47ee81004d439 | transport | 51923327650 | control/internal/syncer/pair_linux_test.go | Job 160535525305 verified two live enrolled sessions, signed IPv4 and managed IPv6 scope, generation and revocation denial, single use under race, cancellation, bounded resources and redacted events. No adapter traffic. See J05_COVERAGE.md.
+J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | transport | 51927507407 | control/internal/syncer/comparison_linux_test.go | Job 160548778696 passed Go race coverage for legacy and explicit pair offers, stream mismatch, malformed frames, duplicate and timeout classification. All three jobs passed.
+J06 | 2026-12-26 | success | 638d530c59e1007f05fdb4db7bea53bb47d4ca65 | wireguard | 51927507326 | control/internal/syncer/interop_linux_test.go | Job 160548778138 passed 21 enrolled IPv4 scenarios over kernel WireGuard, QUIC DATAGRAM and TLS streams. All three carriers delivered 4/4 each way. Duplicate replacement returned 3/4 unique, withheld return 0/4. All 21 cleanup checks reported zero residual routes, leases and listeners. See J06_COVERAGE.md.
