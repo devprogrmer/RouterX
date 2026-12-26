@@ -1,5 +1,6 @@
 """Isolated D01 game. Only the authenticated relay shares this namespace."""
 import socket
+import struct
 import subprocess
 import sys
 import time
@@ -10,7 +11,7 @@ with socket.socket() as listener:
     listener.settimeout(75)
     relay = subprocess.Popen(['target/debug/routerx-relay','10.123.191.2:49101',sys.argv[1]])
     try:
-        for index in range(3):
+        for index in range(4):
             with listener.accept()[0] as stream:
                 stream.settimeout(25)
                 stream.sendall(bytes([41+index]))
@@ -28,6 +29,11 @@ with socket.socket() as listener:
                     if stream.recv(1) != b'M' or stream.recv(1):
                         raise RuntimeError('server FIN suppressed upload')
                     print('D01 upload after server FIN',flush=True)
+                elif index == 2:
+                    if stream.recv(1) != b'N':
+                        raise RuntimeError('missing reset handshake')
+                    stream.setsockopt(socket.SOL_SOCKET,socket.SO_LINGER,struct.pack('ii',1,0))
+                    print('D01 resetting origin before fresh connection',flush=True)
                 else:
                     try:
                         if stream.recv(1):

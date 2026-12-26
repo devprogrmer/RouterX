@@ -125,6 +125,19 @@ fn tuple_filter_rejects_truncation_and_scope_changes() {
         assert!(!allowed(&packet, game));
         packet[index] ^= 1;
     }
+    let remote = "[2001:db8::1]:49100".parse().unwrap();
+    let mut v6 = [0; 60];
+    v6[0] = 0x60;
+    v6[6] = 6;
+    let client: std::net::Ipv6Addr = "fd00:90::1".parse().unwrap();
+    let server: std::net::Ipv6Addr = "2001:db8::1".parse().unwrap();
+    v6[8..24].copy_from_slice(&client.octets());
+    v6[24..40].copy_from_slice(&server.octets());
+    v6[40..44].copy_from_slice(&packet[20..24]);
+    assert!(allowed(&v6, remote));
+    assert!(!allowed(&v6, game));
+    v6[6] = 44;
+    assert!(!allowed(&v6, remote));
 }
 
 async fn bridge(
@@ -342,7 +355,9 @@ pub(super) async fn run(
             return Err("tun write".into());
         }
         // Wake on pipe readiness or TCP timers, with a service liveness ceiling.
-        let delay = iface.poll_delay(now, &sockets).map_or(100, |d| d.total_millis().min(100));
+        let delay = iface
+            .poll_delay(now, &sockets)
+            .map_or(100, |d| d.total_millis().min(100));
         tokio::select! {
             _ = ready.0.notified() => {}
             _ = tokio::time::sleep(Duration::from_millis(delay)) => {}
@@ -364,16 +379,33 @@ async fn idle_and_cancellation_release_a_saturated_pipe() {
     use tokio::io::AsyncWriteExt;
     let (mut pipe, remote) = tokio::io::duplex(WINDOW);
     pipe.write_all(&vec![1; WINDOW]).await.unwrap();
-    assert!(timeout(Duration::from_millis(20), pipe.write_all(&[2])).await.is_err());
+    assert!(timeout(Duration::from_millis(20), pipe.write_all(&[2]))
+        .await
+        .is_err());
     let (dropped, observed) = tokio::sync::oneshot::channel::<()>();
     let worker = tokio::spawn(async move {
         let _owned = (remote, dropped);
         std::future::pending::<Result<()>>().await
     });
-    let mut link = Link {pipe,worker,fin:true,eof:true,done:false,last:Instant::now()-IDLE};
+    let mut link = Link {
+        pipe,
+        worker,
+        fin: true,
+        eof: true,
+        done: false,
+        last: Instant::now() - IDLE,
+    };
     let buffer = || SocketBuffer::new(vec![0; WINDOW]);
-    let mut socket = Socket::new(buffer(),buffer());
-    assert_eq!(link.transfer(&mut socket,Waker::noop()).unwrap_err().to_string(),"idle stream");
+    let mut socket = Socket::new(buffer(), buffer());
+    assert_eq!(
+        link.transfer(&mut socket, Waker::noop())
+            .unwrap_err()
+            .to_string(),
+        "idle stream"
+    );
     drop(link);
-    assert!(timeout(Duration::from_secs(1),observed).await.unwrap().is_err());
+    assert!(timeout(Duration::from_secs(1), observed)
+        .await
+        .unwrap()
+        .is_err());
 }

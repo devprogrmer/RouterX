@@ -64,7 +64,9 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
     }
     var out []mobileChoice
     for q,route:=range v.mobile.routes {
-        if q.Peer!=peer || q.Category!="gameplay" || !active[q] { continue }
+        // This picker negotiates only quic-datagram/1. Explicit TCP
+        // assignments arrive through mobile-profile, never a UDP selection.
+        if q.Peer!=peer || q.Transport!="udp" || q.Category!="gameplay" || !active[q] { continue }
         identity,ok:=mobileIdentity(policy,q,route.Package)
         if !ok{continue}
         // A two-destination profile can carry one companion. Never silently

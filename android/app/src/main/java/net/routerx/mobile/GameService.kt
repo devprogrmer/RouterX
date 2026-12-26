@@ -184,7 +184,8 @@ class GameService : VpnService() {
         return START_NOT_STICKY
     }
 
-    // JNI calls this after socket protection and QUIC authentication.
+    // JNI has verified the assignment and protected the relay socket.
+    // TCP authenticates each new stream before forwarding any game bytes.
     fun openTun(): Int = runCatching {
         if (stopping.get() || !active.get() || approved != Signed.installed(this, cachedOnly = true) || prepare(this) != null) return -1
         val fields = approved.split(' ')

@@ -794,6 +794,11 @@ def verify_catalog(user):
     adb('shell','am','force-stop',app)
     print('Android cancellation retained the seat, confirmed release permitted fresh paid admission',flush=True)
 def verify_tcp(user):
+    def replace(name, data):
+        adb('shell','am','force-stop',app)
+        adb('shell','-T',f"run-as {app} sh -c 'cat > files/{name}'",data=data)
+        start(app,'.MainActivity')
+
     def launch(package, ordinary):
         adb('shell','am','force-stop',package)
         adb('shell','am','start','-W','-n',package+'/'+probe+'.Probe','--ez','tcp','true',
@@ -808,9 +813,20 @@ def verify_tcp(user):
                 raise RuntimeError('invalid direct TCP response')
         screen('TCP direct',[package])
 
-    start(app,'.MainActivity')
+    original=(client/'mobile.signed').read_bytes()
+    fields=original[:-64].decode().split(' ')
+    fields[2]=fields[2].rsplit(':',1)[0]+':'+'0'*64
+    replace('mobile.signed',sign('catalog',' '.join(fields).encode()))
     screen('English',[app],True)
+    screen('No valid profile for an installed game.',[app])
+    replace('mobile.signed',original)
     screen(probe,[app])
+    grant=(client/'game.grant').read_bytes()
+    replace('game.grant',sign('authority',grant[:-64].replace(b' tcp ',b' udp ')))
+    screen('No valid profile for an installed game.',[app])
+    replace('game.grant',grant)
+    screen(probe,[app])
+    print('D01 rejected signed wrong APK and UDP proof, accepted exact TCP assignment',flush=True)
     screen('Boost game',[app],True)
     screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])

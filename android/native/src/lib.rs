@@ -338,6 +338,32 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     let mut expires: u64 = fields[6].parse()?;
     let tag = managed::reference().filter(|_| dir.join("platform.addr").exists());
     let mut inspected = std::time::Instant::now();
+    // Neither transport may revive an expired session after suspension or
+    // adopt another reservation's scope during a managed lease renewal.
+    let mut admitted = |clock: &mut lifetime::Lifetime, end: &mut u64| -> Result<bool> {
+        if clock.expired(*end) {
+            return Ok(false);
+        }
+        if let Some(id) = &tag {
+            if inspected.elapsed() >= Duration::from_secs(2) {
+                inspected = std::time::Instant::now();
+                let Ok(next) = managed::current(&dir) else {
+                    return Ok(false);
+                };
+                let (scope, deadline) = next.rsplit_once(' ').ok_or("scope")?;
+                let updated = deadline.parse::<u64>()?;
+                if managed::reference().as_ref() != Some(id)
+                    || updated < *end
+                    || checked.rsplit_once(' ').map(|v| v.0) != Some(scope)
+                    || clock.expired(*end)
+                {
+                    return Ok(false);
+                }
+                *end = updated;
+            }
+        }
+        Ok(true)
+    };
     let socket = UdpSocket::bind(if relay.is_ipv4() {
         "0.0.0.0:0"
     } else {
@@ -364,7 +390,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
             // SAFETY: openTun transfers a detached descriptor to this call only.
             let file = unsafe { File::from_raw_fd(fd) };
             let result = tcp::run(file, &endpoint, destinations[0], fields[5], |confirmed| {
-                if lifetime.expired(expires)
+                if !admitted(&mut lifetime, &mut expires)?
                     || !env.call_method(svc, "keepRunning", "()Z", &[])?.z()?
                 {
                     return Ok(false);
@@ -453,23 +479,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         loop {
             tokio::select!{
                 _=tick.tick()=>{
-                    // A renewal arriving after a sleep gap cannot revive a
-                    // previously expired session. Require fresh admission.
-                    if lifetime.expired(expires){return Ok(())}
-                    if let Some(id) = &tag {
-                        if inspected.elapsed() >= Duration::from_secs(2) {
-                            inspected = std::time::Instant::now();
-                            let Ok(next) = managed::current(&dir) else {return Ok(())};
-                            let (scope, deadline) = next.rsplit_once(' ').ok_or("scope")?;
-                            let end = deadline.parse::<u64>()?;
-                            if managed::reference().as_ref()!=Some(id) || end<expires
-                                || checked.rsplit_once(' ').map(|v|v.0)!=Some(scope) {
-                                return Ok(())
-                            }
-                            if lifetime.expired(expires){return Ok(())}
-                            expires=end;
-                        }
-                    }
+                    if !admitted(&mut lifetime,&mut expires)?{return Ok(())}
                     if !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
                     if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
                         last_rebind=Some(std::time::Instant::now());

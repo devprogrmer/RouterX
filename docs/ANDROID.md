@@ -20,9 +20,21 @@ Relay RTT, variation and QUIC loss describe the first assigned live slot, or the
 
 The connection details view reports QUIC loss from transport counters and absolute change between RTT samples when the sent count advances. A missing observation appears as a dash. The prior sample resets after socket replacement. The light theme and slower statistics refresh are local display preferences. The five-second display interval reduces telemetry updates without changing the packet path or grant checks. Pre-authentication reserves up to four relay slots per device. Its effects on connection setup, data cost and battery life require measurement.
 
+## Game TCP
+
+The explicit Android gameplay assignment accepts one TCP destination. Use the signed catalog library with a game build, publisher digest, numeric Android version code and installed APK set digest. A legacy signer alone cannot authorize a TCP route. The managed assignment endpoint delivers the signed profile and its device-bound TCP grant. The existing datagram picker continues to select UDP.
+
+```text
+routerx/android/tcp1 PACKAGE PUBLISHER:VERSION:APK_SET GAME_SOCKET RELAY_SOCKET RELAY_NAME EXPIRY
+```
+
+VpnService restricts capture to the approved package and host. Rust checks the source, destination, protocol and game port. The smoltcp stack handles the local handshake, checksums, retransmission and TCP windows. Each accepted flow opens a separate authenticated QUIC connection through the protected socket. The explicit stream-open message lets the remote game speak first. A failed connection resets that local flow. A fresh TCP connection gets a fresh stream. No application bytes are replayed.
+
+The four slots each have 32 KiB receive and send windows and a 32 KiB pipe in each direction. QUIC flow control and the shared stream pump bound further buffering. Stream setup has a six-second deadline. Pending writes have a 15-second stall deadline and inactive bridges expire after 120 seconds. Closing either write half permits the opposite direction to drain. Stopping the service cancels remaining workers and closes the interface. TCP confirmation requires a relay reply. UDP packet counters do not describe TCP streams.
+
 ## Limits to test before field use
 
-The signed profile targets one or two approved UDP game sockets with up to four flows in total. The outer relay can use a different address family. The IPv6 interface MTU is 1280 bytes. The current QUIC payload bound remains 1150 bytes for both families. Larger datagrams are dropped. TCP, mixed game address families, extension headers and fragmentation are unsupported in the mobile adapter. Other traffic to the selected host can be dropped because host routes do not distinguish ports. The service does not hide these limitations by adding a default route.
+The UDP profile targets one or two approved game sockets with up to four flows in total. The outer relay can use a different address family. The IPv6 interface MTU is 1280 bytes. The current QUIC datagram payload bound remains 1150 bytes for both families. Larger datagrams are dropped. Mixed transports in one assignment, mixed game address families, extension headers and fragmentation are unsupported in the mobile adapter. Other traffic to the selected host can be dropped because host routes do not distinguish ports. The service does not hide these limitations by adding a default route.
 
 The hosted workflow uses disposable Android packages, private emulator profile data, two isolated test origins and an actual native relay. The controlled origin waits for all four payloads per round and returns them in reverse arrival order. The probe verifies each reply on its original socket and requires a distinct stable origin mapping per socket across endpoint replacement. Verify production app signatures, physical Wi-Fi and cellular changes, OEM power behavior, handshake delays, simultaneous sessions and real game traffic separately. A device accepting one debug profile does not establish support for other games.
 ## Disconnect verification

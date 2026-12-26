@@ -114,7 +114,7 @@ public class Probe extends Activity {
     private void tcp(TextView view, boolean directPath) {
         new Thread(() -> {
             try {
-                for (int i=0; i<(directPath ? 1 : 3); i++) {
+                for (int i=0; i<(directPath ? 1 : 4); i++) {
                     try (Socket s = new Socket()) {
                         s.connect(new InetSocketAddress("192.0.2.1",49100),5000);
                         s.setSoTimeout(12000);
@@ -138,6 +138,11 @@ public class Probe extends Activity {
                             if (in.read()!=-1) throw new IllegalStateException();
                             s.getOutputStream().write(77);
                             s.shutdownOutput();
+                        } else if (i==2) {
+                            s.getOutputStream().write(78);
+                            try {
+                                if (in.read()!=-1) throw new IllegalStateException();
+                            } catch (SocketException expected) { }
                         } else {
                             runOnUiThread(() -> view.setText("TCP live"));
                             try {

@@ -110,6 +110,19 @@ func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now ti
         game,e:=netip.ParseAddrPort(fields[2])
         relay,err:=netip.ParseAddrPort(route.Endpoint)
         if e!=nil || err!=nil {return nil,denied}
+        // A delivery proof authenticates a device and target. Also bind that
+        // target to the exact approved build, region and gameplay selector.
+        if req.Transport=="tcp" {
+            matched:=false
+            for _,r:=range policy.Rules{
+                if r.Game==req.Game && r.Region==req.Region && r.Application==req.Application &&
+                    r.Category==req.Category && r.Transport==req.Transport && r.Target==game {
+                    matched=true
+                    break
+                }
+            }
+            if !matched{return nil,denied}
+        }
         if i==0{
             firstGame,firstRelay,expiry=game,relay,fields[3]
         }else if game==firstGame || relay==firstRelay || expiry!=fields[3] ||
