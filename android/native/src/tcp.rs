@@ -82,7 +82,7 @@ impl Device for Tun {
 
 // Reject fragments, extension headers and other protocols before the stack.
 // smoltcp also validates IP and TCP checksums, lengths and sequence numbers.
-fn allowed(packet: &[u8], game: SocketAddr) -> bool {
+pub(super) fn allowed(packet: &[u8], game: SocketAddr) -> bool {
     let offset = match game {
         SocketAddr::V4(v)
             if packet.len() >= 40
@@ -288,6 +288,7 @@ pub(super) async fn run(
     (game, relay): (SocketAddr, SocketAddr),
     name: &str,
     fallback: Option<rustls::ClientConfig>,
+    mut ingress: Option<tokio::sync::mpsc::Receiver<Vec<u8>>>,
     mut live: impl FnMut(bool, Option<i32>) -> Result<bool>,
 ) -> Result<()> {
     use ring::rand::{SecureRandom, SystemRandom};
@@ -425,7 +426,13 @@ pub(super) async fn run(
         tokio::select! {
             _ = ready.0.notified() => {}
             _ = tokio::time::sleep(Duration::from_millis(delay)) => {}
-            ready = device.file.readable() => {
+            frame = async { ingress.as_mut()?.recv().await }, if ingress.is_some() => {
+                let frame = frame.ok_or("mixed ingress closed")?;
+                if frame.len() <= device.mtu && allowed(&frame, game) {
+                    device.input = Some(frame);
+                }
+            }
+            ready = device.file.readable(), if ingress.is_none() => {
                 let mut guard = ready?;
                 let Ok(n) = guard.try_io(|d| d.get_ref().read(&mut packet)) else {continue};
                 let n = n?;

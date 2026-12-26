@@ -163,6 +163,36 @@ public class Probe extends Activity {
         TextView view=new TextView(this);
         view.setText("Waiting");
         setContentView(view);
+        if (getIntent().getBooleanExtra("mixed",false)) {
+            new Thread(() -> {
+                try (Socket stream = new Socket()) {
+                    stream.connect(new InetSocketAddress("192.0.2.1",49100),5000);
+                    stream.setSoTimeout(6000);
+                    if (stream.getInputStream().read()!=65) throw new IllegalStateException();
+                    String[] hosts={"192.0.2.1","2001:db8:90::2","192.0.2.1"};
+                    for (int i=0;i<hosts.length;i++) {
+                        try (DatagramSocket socket=new DatagramSocket()) {
+                            socket.connect(InetAddress.getByName(hosts[i]),49110+i);
+                            socket.setSoTimeout(5000);
+                            byte[] data=new byte[1150];
+                            Arrays.fill(data,(byte)(70+i));
+                            socket.send(new DatagramPacket(data,data.length));
+                            DatagramPacket reply=new DatagramPacket(new byte[1151],1151);
+                            socket.receive(reply);
+                            data[0]++;
+                            if (reply.getLength()!=1150 || !Arrays.equals(data,Arrays.copyOf(reply.getData(),1150)))
+                                throw new IllegalStateException();
+                        }
+                    }
+                    stream.getOutputStream().write(66);
+                    if (stream.getInputStream().read()!=67) throw new IllegalStateException();
+                    runOnUiThread(() -> view.setText("Mixed confirmed"));
+                } catch (Exception e) {
+                    runOnUiThread(() -> view.setText("Mixed failed"));
+                }
+            }).start();
+            return;
+        }
         if (getIntent().getBooleanExtra("tcp",false)) {
             tcp(view,getIntent().getBooleanExtra("ordinary",false));
             return;

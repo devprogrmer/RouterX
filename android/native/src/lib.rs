@@ -7,6 +7,8 @@ mod tcp;
 
 const TCP: &str = "routerx/android/tcp1";
 const DUAL: &str = "routerx/android/tcp2";
+const SET: &str = "routerx/android/set1";
+const MIX: &str = "routerx/android/mix1";
 use flow::Flow;
 use jni::{
     objects::{JObject, JString, JValue},
@@ -37,6 +39,13 @@ fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
         "routerx/android/1" => 1,
         TCP | DUAL if fields[2].split(':').count() == 3 => 1,
         "routerx/android/2" => 2,
+        SET | MIX if fields[2].split(':').count() == 3 => {
+            let n = fields[3].split(',').count();
+            if !(1..=SLOTS).contains(&(n - usize::from(fields[0] == MIX))) {
+                return Err("route limit".into());
+            }
+            n
+        }
         _ => return Err("profile version".into()),
     };
     let games: Vec<_> = fields[3].split(',').collect();
@@ -57,7 +66,7 @@ fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
             || list.iter().any(|(g, r)| {
                 *g == game
                     || *r == relay
-                    || g.is_ipv4() != game.is_ipv4()
+                    || (!matches!(fields[0], SET | MIX) && g.is_ipv4() != game.is_ipv4())
                     || r.is_ipv4() != relay.is_ipv4()
             })
         {
@@ -98,6 +107,13 @@ fn signed_route_count_and_scope() {
     assert!(parse(v2, games, "192.0.2.3:3000,192.0.2.3:3000").is_err());
     assert!(parse(v2, "192.0.2.1:2000,192.0.2.1:2000", relays).is_err());
     assert!(parse(v2, "192.0.2.1:2000,[2001:db8::1]:2000", relays).is_err());
+    let mixed = "192.0.2.1:2000,[2001:db8::1]:2000,192.0.2.2:3000";
+    let endpoints = "192.0.2.3:3000,192.0.2.3:3001,192.0.2.3:3002";
+    for version in [SET, MIX] {
+        assert!(parse(version, mixed, endpoints).is_err());
+        let fields = [version, "app", "hash:1:apk", mixed, endpoints, "name", "1"];
+        assert_eq!(routes(&fields).unwrap().len(), 3);
+    }
 }
 
 const CERT_LIMIT: u64 = 64 * 1024;
@@ -142,6 +158,17 @@ fn profile(dir: &Path) -> Result<String> {
     }
     let raw = enrolled(dir, "mobile.signed", 2048)?;
     let first = enrolled(dir, "game.grant", 384)?;
+    if raw.starts_with(b"routerx/android/set1 ") || raw.starts_with(b"routerx/android/mix1 ") {
+        let body = raw.get(..raw.len().saturating_sub(64)).ok_or("profile")?;
+        let fields: Vec<_> = std::str::from_utf8(body)?.split(' ').collect();
+        let count = routes(&fields)?.len();
+        let mut grants = vec![first];
+        for i in 1..count {
+            grants.push(enrolled(dir, &format!("route{i}.grant"), 384)?);
+        }
+        let proofs: Vec<_> = grants.iter().map(Vec::as_slice).collect();
+        return profile_bytes(dir, &raw, &proofs);
+    }
     if raw.starts_with(b"routerx/android/tcp2 ") {
         let fallback = enrolled(dir, "fallback.grant", 384)?;
         return profile_bytes(dir, &raw, &[&first, &fallback]);
@@ -187,9 +214,10 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
             return Err("fallback scope".into());
         }
     }
-    for ((game, _), proof) in destinations.iter().zip(proofs) {
+    for (i, ((game, _), proof)) in destinations.iter().zip(proofs).enumerate() {
         let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
-        let kind = if matches!(fields[0], TCP | DUAL) {
+        let stream = fields[0] == MIX && i + 1 == destinations.len();
+        let kind = if stream || matches!(fields[0], TCP | DUAL) {
             Kind::Tcp
         } else {
             Kind::Udp
@@ -346,7 +374,12 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         return Err("profile changed".into());
     }
     let fields: Vec<_> = checked.split(' ').collect();
-    let destinations = routes(&fields)?;
+    let mut destinations = routes(&fields)?;
+    let stream = if fields[0] == MIX {
+        destinations.pop()
+    } else {
+        None
+    };
     let count = destinations.len();
     let relay = destinations[0].1;
     let mut expires: u64 = fields[6].parse()?;
@@ -426,6 +459,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 destinations[0],
                 fields[5],
                 fallback,
+                None,
                 &mut live,
             )
             .await;
@@ -434,6 +468,21 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
             result
         });
     }
+    let streams = if let Some(route) = stream {
+        let extra = UdpSocket::bind(if relay.is_ipv4() {
+            "0.0.0.0:0"
+        } else {
+            "[::]:0"
+        })?;
+        let fd = JValue::Int(extra.as_raw_fd());
+        if !env.call_method(svc, "protect", "(I)Z", &[fd])?.z()? {
+            return Err("protect stream".into());
+        }
+        let _entered = runtime.enter();
+        Some((route, tunnel::mobile_tcp_endpoint(tls.clone(), extra)?))
+    } else {
+        None
+    };
     let connect = tunnel::connect_signed(relay, fields[5], tls, socket);
     let (endpoint, conn) = runtime.block_on(connect)?;
     // Authenticate each signed destination before opening TUN. In data
@@ -485,6 +534,20 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     // Rust now owns it. File drops it on every exit including failed registration.
     let tun = unsafe { File::from_raw_fd(fd) };
     let outcome: Result<()> = runtime.block_on(async{
+        // One reader owns the TUN. TCP uses a write duplicate and a bounded
+        // packet queue. Dropping this future also cancels all stream links.
+        let (tx,rx)=tokio::sync::mpsc::channel(32);
+        let connected=std::cell::Cell::new(false);
+        let writer=streams.as_ref().map(|_|tun.try_clone()).transpose()?;
+        let mut stream_loop=Box::pin(async {
+            let Some((route,ep))=&streams else{return std::future::pending().await};
+            let mut clock=lifetime::Lifetime::start().ok_or("clock")?;
+            let end=fields[6].parse()?;
+            tcp::run(writer.ok_or("writer")?,ep,*route,fields[5],None,Some(rx),|report,_|{
+                if report {connected.set(true)}
+                Ok(!clock.expired(end))
+            }).await
+        });
         let device=AsyncFd::new(tun)?;
         let mut flows:[Option<Flow>;SLOTS]=std::array::from_fn(|_|None);
         let mut opening=tokio::task::JoinSet::<(usize,Option<quinn::Connection>,std::time::Instant,Vec<u8>)>::new();
@@ -496,8 +559,8 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut buffer=[0;1501];
         let mut tick=tokio::time::interval(Duration::from_millis(250));
         let mut seen=false;
-        let mut sent=[0i64;2];
-        let mut received=[0i64;2];
+        let mut sent=[0i64;SLOTS];
+        let mut received=[0i64;SLOTS];
         let mut published=None;
         let mut interval=Duration::from_secs(1);
         let mut previous:Option<[u64;4]>=None;
@@ -506,7 +569,9 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
         loop {
             tokio::select!{
+                result=&mut stream_loop=>return result,
                 _=tick.tick()=>{
+                    if connected.replace(false){env.call_method(svc,"confirmed","()V",&[])?;}
                     if !admitted(&mut lifetime,&mut expires)?{return Ok(())}
                     if !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
                     if last_rebind.is_none_or(|t:std::time::Instant| t.elapsed()>=Duration::from_secs(2)) && env.call_method(svc,"needsRebind","()Z",&[])?.z()? {
@@ -554,6 +619,12 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                     if n==0{ return Err("tun closed".into()) }
                     // Existing sessions keep forwarding while another socket authenticates.
                     let packet=&buffer[..n];
+                    if let Some((game,_))=stream {
+                        if tcp::allowed(packet,game){
+                            let _=tx.try_send(packet.to_vec());
+                            continue;
+                        }
+                    }
                     let now=std::time::Instant::now();
                     let found=flows.iter_mut().enumerate().find_map(|(slot,flow)|{
                         flow.as_mut()?.outbound(packet).map(|data|(slot,data))
@@ -665,7 +736,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
     });
     // The TUN has been dropped. Leave the protected socket and runtime alive
     // briefly so QUIC can actually transmit close frames for each live slot.
-    if outcome.is_ok() {
+    {
+        if let Some((_, ep)) = streams {
+            ep.close(0u8.into(), b"routerx/disconnect");
+        }
         endpoint.close(0u8.into(), b"routerx/disconnect");
         runtime.block_on(async {
             let _ = tokio::time::timeout(Duration::from_secs(1), endpoint.wait_idle()).await;

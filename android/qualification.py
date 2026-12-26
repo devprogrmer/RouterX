@@ -970,8 +970,48 @@ def verify_tcp(user):
             if worker.wait(timeout=12)!=0:
                 raise RuntimeError('dual TCP origin failed')
             print('T04 wrong alternate rejected, TLS delivered, fresh QUIC recovered',flush=True)
+            verify_mixed(user,original,grant,ordinary)
     finally:
         run('sudo','ip','addr','del',target+prefix,'dev','lo')
+
+def verify_mixed(user,original,grant,ordinary):
+    fields=original[:-64].decode().split()
+    games=['192.0.2.1:49110','[2001:db8:90::2]:49111','192.0.2.1:49112']
+    fields[0]='routerx/android/mix1'
+    fields[3]=','.join(games+[fields[3]])
+    fields[4]=','.join(f'10.123.191.2:{p}' for p in (49110,49111,49112,49101))
+    run('sudo','ip','-n','rxmobile','addr','add','2001:db8:90::2/128','dev','lo')
+    adb('shell','am','force-stop',app)
+    def install(name,body):
+        adb('shell','-T',f"run-as {app} sh -c 'cat > files/{name}'",data=body)
+    for i,game in enumerate(games):
+        proof=sign('authority',grant[:32]+f'routerx/game/1 udp {game} {fields[6]}'.encode())
+        home=root/f'mixed{i}'
+        shutil.copytree(server,home)
+        (home/'game.grant').write_bytes(proof)
+        install(f'route{i}.grant' if i else 'game.grant',proof)
+    install('mobile.signed',sign('catalog',' '.join(fields).encode()))
+    install('route3.grant',proof)
+    start(app,'.MainActivity')
+    screen('No valid profile for an installed game.',[app])
+    adb('shell','am','force-stop',app)
+    install('route3.grant',grant)
+    worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
+                     sys.executable,'android/mixed_origin.py',root,server])
+    start(app,'.MainActivity')
+    screen('Boost game',[app],True)
+    screen('Waiting for game traffic',[app])
+    ordinary(probe+'.other')
+    adb('shell','am','force-stop',probe)
+    adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','mixed','true')
+    screen('Mixed confirmed',[probe])
+    start(app,'.MainActivity')
+    screen('Disconnect',[app],True)
+    wait_closed()
+    (root/'mixed.done').touch()
+    if worker.wait(timeout=12)!=0:
+        raise RuntimeError('mixed relay failed')
+    print('D02 three signed UDP tuples, both families, 1150 bytes, concurrent TCP and excluded UID',flush=True)
 
 def stop_fixture(namespace):
     for pid in run('sudo','ip','netns','pids',namespace).split():

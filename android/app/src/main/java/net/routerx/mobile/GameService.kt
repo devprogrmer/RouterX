@@ -225,17 +225,14 @@ class GameService : VpnService() {
         val builder = Builder().setSession("RouterX").setBlocking(false)
             .addAllowedApplication(fields[1])
         // Native validation requires a canonical signed socket address.
-        if (hosts.first().contains(':')) {
-            builder.setMtu(1280)
-                .addAddress("fd00:90::1",128)
-                .allowFamily(OsConstants.AF_INET)
-            hosts.forEach { builder.addRoute(it,128) }
-        } else {
-            builder.setMtu(1178)
-                .addAddress("10.90.0.1",32)
-                .allowFamily(OsConstants.AF_INET6)
-            hosts.forEach { builder.addRoute(it,32) }
-        }
+        val (v6, v4) = hosts.partition { it.contains(':') }
+        builder.setMtu(if (v6.isEmpty()) 1178 else 1280)
+        if (v4.isEmpty()) builder.allowFamily(OsConstants.AF_INET)
+        else builder.addAddress("10.90.0.1",32)
+        if (v6.isEmpty()) builder.allowFamily(OsConstants.AF_INET6)
+        else builder.addAddress("fd00:90::1",128)
+        v4.forEach { builder.addRoute(it,32) }
+        v6.forEach { builder.addRoute(it,128) }
         val tun = builder.establish() ?: return -1
         Session.phase = Phase.Waiting
         tun.use { it.detachFd() }
