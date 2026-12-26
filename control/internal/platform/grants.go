@@ -74,7 +74,7 @@ func(s *Store)admit(ctx context.Context,session string,leaf *x509.Certificate,p 
  if err!=nil || len(app)!=32{return Admission{},denied}
  req:=catalog.Request{Peer:catalog.Fingerprint(leaf.Raw),Game:p.Game,Region:p.Region,
  Transport:p.Transport,Category:p.Category,Application:[32]byte(app)}
- if p.Android && (v.mobile==nil || (p.Transport!="udp" && p.Transport!="auto") || p.Category!="gameplay"){return Admission{},denied}
+ if p.Android && (v.mobile==nil || (p.Transport!="udp" && p.Transport!="auto" && p.Transport!="tcp") || p.Category!="gameplay"){return Admission{},denied}
  if p.SecondCategory!="" && (!p.Android || p.SecondCategory==p.Category){return Admission{},denied}
  out:=Admission{}
  err=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{

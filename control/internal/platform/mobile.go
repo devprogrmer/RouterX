@@ -52,7 +52,7 @@ func loadMobile(dir string, v *issuer) (*mobileIssuer,error) {
         req,ok:=v.delivery[id]
         _,duplicate:=out.routes[req]
         addr,err:=netip.ParseAddrPort(row.Endpoint)
-        if e!=nil || !ok || duplicate || req.Transport!="udp" ||
+        if e!=nil || !ok || duplicate || (req.Transport!="udp" && req.Transport!="tcp") ||
             err!=nil || addr.String()!=row.Endpoint || !addr.Addr().IsGlobalUnicast() ||
             addr.Addr().Zone()!="" || addr.Addr().Is4In6() || addr.Port()==0 ||
             len(row.Package)>255 || !androidPackage.MatchString(row.Package) ||
@@ -92,15 +92,20 @@ func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now ti
     if err!=nil || policy.Version<v.revision || policy.Expires<=now.Unix(){return nil,denied}
     identity,ok:=mobileIdentity(policy,primary,first.Package)
     if !ok{return nil,denied}
+    version:=fmt.Sprint(len(requests))
+    if primary.Transport=="tcp"{
+        if len(requests)!=1 || policy.Library==nil || primary.Category!="gameplay"{return nil,denied}
+        version="tcp1"
+    }else if primary.Transport!="udp"{return nil,denied}
     var games,relays []string
     var firstGame,firstRelay netip.AddrPort
     var expiry string
     for i,req:=range requests{
         route,ok:=v.mobile.routes[req]
         blob:=proofs[i]
-        if !ok || req.Peer!=primary.Peer || req.Game!=primary.Game || req.Region!=primary.Region ||
+        if !ok || req.Transport!=primary.Transport || req.Peer!=primary.Peer || req.Game!=primary.Game || req.Region!=primary.Region ||
             req.Application!=primary.Application || route.Package!=first.Package || route.Name!=first.Name ||
-            !catalog.VerifyDelivery(blob,v.signer.Public().(ed25519.PublicKey),primary.Peer,"udp",now){return nil,denied}
+            !catalog.VerifyDelivery(blob,v.signer.Public().(ed25519.PublicKey),primary.Peer,req.Transport,now){return nil,denied}
         fields:=strings.Split(string(blob[32:len(blob)-64])," ")
         game,e:=netip.ParseAddrPort(fields[2])
         relay,err:=netip.ParseAddrPort(route.Endpoint)
@@ -114,7 +119,7 @@ func (v *issuer) mobileProfile(requests []catalog.Request,proofs [][]byte,now ti
         games=append(games,game.String())
         relays=append(relays,relay.String())
     }
-    body:=[]byte(fmt.Sprintf("routerx/android/%d %s %s %s %s %s %s",len(requests),
+    body:=[]byte(fmt.Sprintf("routerx/android/%s %s %s %s %s %s %s",version,
         first.Package,identity,strings.Join(games,","),
         strings.Join(relays,","),first.Name,expiry))
     if len(body)>2048-ed25519.SignatureSize{return nil,denied}

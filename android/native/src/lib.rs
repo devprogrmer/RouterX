@@ -3,6 +3,9 @@ mod flow;
 mod identity;
 mod lifetime;
 mod managed;
+mod tcp;
+
+const TCP: &str = "routerx/android/tcp1";
 use flow::Flow;
 use jni::{
     objects::{JObject, JString, JValue},
@@ -31,6 +34,7 @@ fn routes(fields: &[&str]) -> Result<Vec<(SocketAddr, SocketAddr)>> {
     }
     let count = match fields[0] {
         "routerx/android/1" => 1,
+        TCP if fields[2].split(':').count() == 3 => 1,
         "routerx/android/2" => 2,
         _ => return Err("profile version".into()),
     };
@@ -171,7 +175,8 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
     }
     for ((game, _), proof) in destinations.iter().zip(proofs) {
         let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
-        if !grant.accepts(Kind::Udp, *game, peer.as_ref().try_into()?, now)
+        let kind = if fields[0] == TCP { Kind::Tcp } else { Kind::Udp };
+        if !grant.accepts(kind, *game, peer.as_ref().try_into()?, now)
             || grant.expires_at() != fields[6].parse::<u64>()?
         {
             return Err("scope".into());
@@ -345,6 +350,32 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         .enable_all()
         .build()?;
     let tls = identity::client(&dir, "trust.der")?;
+    if fields[0] == TCP {
+        return runtime.block_on(async {
+            let endpoint = tunnel::mobile_tcp_endpoint(tls, socket)?;
+            let fd = env.call_method(svc, "openTun", "()I", &[])?.i()?;
+            if fd < 0 {
+                return Err("permission".into());
+            }
+            // SAFETY: openTun transfers a detached descriptor to this call only.
+            let file = unsafe { File::from_raw_fd(fd) };
+            let result = tcp::run(file, &endpoint, destinations[0], fields[5], |confirmed| {
+                if lifetime.expired(expires)
+                    || !env.call_method(svc, "keepRunning", "()Z", &[])?.z()?
+                {
+                    return Ok(false);
+                }
+                if confirmed {
+                    env.call_method(svc, "confirmed", "()V", &[])?;
+                }
+                Ok(true)
+            })
+            .await;
+            endpoint.close(0u8.into(), b"routerx/disconnect");
+            let _ = tokio::time::timeout(Duration::from_secs(1), endpoint.wait_idle()).await;
+            result
+        });
+    }
     let connect = tunnel::connect_signed(relay, fields[5], tls, socket);
     let (endpoint, conn) = runtime.block_on(connect)?;
     // Authenticate each signed destination before opening TUN. In data

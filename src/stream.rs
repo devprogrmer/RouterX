@@ -13,10 +13,10 @@ use tokio_rustls::{TlsAcceptor, TlsConnector};
 
 const ALPN: &[u8] = b"routerx/stream/1";
 const SETUP: Duration = Duration::from_secs(5);
-pub(crate) const STALL: Duration = Duration::from_secs(15);
+pub const STALL: Duration = Duration::from_secs(15);
 
 // Each direction has its own deadline only while data or FIN is pending.
-pub(crate) async fn pump(
+pub async fn pump(
     mut from: impl AsyncRead + Unpin,
     mut to: impl AsyncWrite + Unpin,
     stall: Duration,

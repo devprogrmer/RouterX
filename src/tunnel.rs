@@ -242,6 +242,14 @@ pub async fn connect_signed(
     dial_tls(addr, name, tls, Some(socket),Some(Duration::from_secs(12))).await
 }
 
+/// Android supplies its Keystore identity and a VpnService-protected socket.
+/// Require the explicit stream-open protocol even for server-first games.
+pub fn mobile_tcp_endpoint(mut tls: rustls::ClientConfig, socket: std::net::UdpSocket) -> Result<Endpoint> {
+    tls.alpn_protocols = vec![TCP_OPEN.to_vec()];
+    let addr = socket.local_addr()?;
+    client_endpoint(addr, tls, Some(socket), Some(Duration::from_secs(12)))
+}
+
 async fn dial_tls(
     addr: SocketAddr,
     name: &str,
@@ -249,6 +257,13 @@ async fn dial_tls(
     socket: Option<std::net::UdpSocket>,
     keepalive: Option<Duration>,
 ) -> Result<(Endpoint, Connection)> {
+    let ep = client_endpoint(addr,tls,socket,keepalive)?;
+    let conn = timeout(SETUP, ep.connect(addr, name)?).await??;
+    Ok((ep, conn))
+}
+
+fn client_endpoint(addr: SocketAddr, tls: rustls::ClientConfig, socket: Option<std::net::UdpSocket>,
+                   keepalive: Option<Duration>) -> Result<Endpoint> {
     let mut transport = transport_for(keepalive);
     if matches!(tls.alpn_protocols.first().map(Vec::as_slice),
                 Some(ACTIVE | PASSIVE | EXIT_ACTIVE | EXIT_PASSIVE)) {
@@ -265,8 +280,7 @@ async fn dial_tls(
         None => Endpoint::client(wildcard(addr))?,
     };
     ep.set_default_client_config(config);
-    let conn = timeout(SETUP, ep.connect(addr, name)?).await??;
-    Ok((ep, conn))
+    Ok(ep)
 }
 
 fn wildcard(addr: SocketAddr) -> SocketAddr {

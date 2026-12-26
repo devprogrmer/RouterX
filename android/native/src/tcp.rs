@@ -1,0 +1,277 @@
+//! Terminate only the signed TCP tuple on the app side of the TUN.
+//! Each accepted socket owns one bounded pipe and one authenticated QUIC stream.
+use super::{tunnel, Result, SLOTS};
+use smoltcp::{
+    iface::{Config, Interface, SocketSet},
+    phy::{self, Device, DeviceCapabilities, Medium},
+    socket::tcp::{Socket, SocketBuffer, State},
+    time::Instant as Stamp,
+    wire::{HardwareAddress, IpCidr},
+};
+use std::{
+    fs::File,
+    io::{Read, Write},
+    net::SocketAddr,
+    pin::Pin,
+    task::{Context, Poll, Waker},
+    time::{Duration, Instant},
+};
+use tokio::{
+    io::{unix::AsyncFd, AsyncRead, AsyncWrite, DuplexStream, ReadBuf},
+    task::JoinHandle,
+    time::timeout,
+};
+
+const WINDOW: usize = 32768;
+const SETUP: Duration = Duration::from_secs(6);
+const IDLE: Duration = Duration::from_secs(120);
+
+struct Tun {
+    file: AsyncFd<File>,
+    input: Option<Vec<u8>>,
+    mtu: usize,
+    failed: bool,
+}
+
+struct Rx(Vec<u8>);
+struct Tx<'a>(&'a mut Tun);
+
+impl phy::RxToken for Rx {
+    fn consume<R, F: FnOnce(&[u8]) -> R>(self, f: F) -> R {
+        f(&self.0)
+    }
+}
+
+impl phy::TxToken for Tx<'_> {
+    fn consume<R, F: FnOnce(&mut [u8]) -> R>(self, len: usize, f: F) -> R {
+        let mut bytes = vec![0; len];
+        let result = f(&mut bytes);
+        match self.0.file.get_ref().write(&bytes) {
+            Ok(n) if n == len => {}
+            // TCP handles a dropped frame through retransmission. Never queue
+            // another unbounded copy behind a blocked VPN file descriptor.
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {}
+            _ => self.0.failed = true,
+        }
+        result
+    }
+}
+
+impl Device for Tun {
+    type RxToken<'a> = Rx;
+    type TxToken<'a> = Tx<'a>;
+
+    fn receive(&mut self, _: Stamp) -> Option<(Rx, Tx<'_>)> {
+        Some((Rx(self.input.take()?), Tx(self)))
+    }
+
+    fn transmit(&mut self, _: Stamp) -> Option<Tx<'_>> {
+        Some(Tx(self))
+    }
+
+    fn capabilities(&self) -> DeviceCapabilities {
+        let mut caps = DeviceCapabilities::default();
+        caps.medium = Medium::Ip;
+        caps.max_transmission_unit = self.mtu;
+        caps
+    }
+}
+
+// Reject fragments, extension headers and other protocols before the stack.
+// smoltcp also validates IP and TCP checksums, lengths and sequence numbers.
+fn allowed(packet: &[u8], game: SocketAddr) -> bool {
+    let offset = match game {
+        SocketAddr::V4(v) if packet.len() >= 40
+            && packet[0] == 0x45
+            && packet[9] == 6
+            && packet[6] & 0xbf == 0
+            && packet[7] == 0
+            && packet[12..16] == [10, 90, 0, 1]
+            && packet[16..20] == v.ip().octets() => 20,
+        SocketAddr::V6(v) if packet.len() >= 60
+            && packet[0] >> 4 == 6
+            && packet[6] == 6
+            && packet[8..24] == [0xfd, 0, 0, 0x90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+            && packet[24..40] == v.ip().octets() => 40,
+        _ => return false,
+    };
+    packet[offset..offset+2] != [0,0] && packet[offset+2..offset+4] == game.port().to_be_bytes()
+}
+
+async fn bridge(ep: quinn::Endpoint, relay: SocketAddr, name: String, pipe: DuplexStream) -> Result<()> {
+    let (conn, mut send, recv) = timeout(SETUP, async {
+        let conn = ep.connect(relay, &name)?.await?;
+        let (send, recv) = tunnel::open_game_stream(&conn).await?;
+        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((conn, send, recv))
+    }).await??;
+    let (read, write) = tokio::io::split(pipe);
+    let up = async {
+        routerx_core::stream::pump(read, &mut send, routerx_core::stream::STALL).await?;
+        if timeout(routerx_core::stream::STALL, send.stopped()).await?.map_err(std::io::Error::other)?.is_some() {
+            return Err(std::io::Error::other("upload reset"));
+        }
+        Ok::<_,std::io::Error>(())
+    };
+    tokio::try_join!(up, routerx_core::stream::pump(recv, write, routerx_core::stream::STALL))?;
+    drop(conn);
+    Ok(())
+}
+
+struct Link {
+    pipe: DuplexStream,
+    worker: JoinHandle<Result<()>>,
+    fin: bool,
+    eof: bool,
+    done: bool,
+    last: Instant,
+}
+
+impl Drop for Link {
+    fn drop(&mut self) {
+        self.worker.abort();
+    }
+}
+
+impl Link {
+    // Poll only space already reserved in the receiving buffer. A full
+    // direction leaves the other direction and all other slots runnable.
+    fn transfer(&mut self, socket: &mut Socket<'_>) -> Result<bool> {
+        let mut cx = Context::from_waker(Waker::noop());
+        if !self.done {
+            if let Poll::Ready(result) = std::future::Future::poll(Pin::new(&mut self.worker), &mut cx) {
+                result??;
+                self.done = true;
+            }
+        }
+        let mut reply = false;
+        if socket.can_recv() {
+            socket.recv(|bytes| match Pin::new(&mut self.pipe).poll_write(&mut cx, bytes) {
+                Poll::Ready(Ok(n)) if n > 0 => {
+                    self.last = Instant::now();
+                    (n, Ok(()))
+                }
+                Poll::Pending => (0, Ok(())),
+                _ => (0, Err("pipe closed")),
+            })??;
+        } else if !socket.may_recv() && !self.fin {
+            if let Poll::Ready(r) = Pin::new(&mut self.pipe).poll_shutdown(&mut cx) {
+                r?;
+                self.fin = true;
+            }
+        }
+        if !self.eof && socket.can_send() {
+            let eof = socket.send(|space| {
+                let mut buf = ReadBuf::new(space);
+                match Pin::new(&mut self.pipe).poll_read(&mut cx, &mut buf) {
+                    Poll::Ready(Ok(())) => {
+                        let n = buf.filled().len();
+                        if n > 0 {
+                            reply = true;
+                            self.last = Instant::now();
+                        }
+                        (n, Ok(n == 0))
+                    }
+                    Poll::Pending => (0, Ok(false)),
+                    Poll::Ready(Err(e)) => (0, Err(e)),
+                }
+            })??;
+            if eof {
+                self.eof = true;
+                socket.close();
+            }
+        }
+        if self.last.elapsed() >= IDLE {
+            return Err("idle stream".into());
+        }
+        Ok(reply)
+    }
+}
+
+pub(super) async fn run(
+    file: File,
+    ep: &quinn::Endpoint,
+    (game, relay): (SocketAddr, SocketAddr),
+    name: &str,
+    mut live: impl FnMut(bool) -> Result<bool>,
+) -> Result<()> {
+    use ring::rand::{SecureRandom, SystemRandom};
+    let mut device = Tun {
+        file: AsyncFd::new(file)?,
+        input: None,
+        mtu: if game.is_ipv4() {1178} else {1280},
+        failed: false,
+    };
+    let mut config = Config::new(HardwareAddress::Ip);
+    let mut seed = [0;8];
+    SystemRandom::new().fill(&mut seed).map_err(|_| "random seed")?;
+    config.random_seed = u64::from_ne_bytes(seed);
+    let mut iface = Interface::new(config, &mut device, Stamp::from_millis(0));
+    iface.update_ip_addrs(|ips| {
+        ips.push(IpCidr::new(game.ip().into(), 0)).unwrap();
+    });
+    let mut sockets = SocketSet::new(vec![]);
+    let handles = std::array::from_fn::<_,SLOTS,_>(|_| {
+        let buffer = || SocketBuffer::new(vec![0; WINDOW]);
+        let mut socket = Socket::new(buffer(), buffer());
+        socket.set_timeout(Some(smoltcp::time::Duration::from_secs(20)));
+        socket.set_nagle_enabled(false);
+        sockets.add(socket)
+    });
+    let mut links: [Option<Link>; SLOTS] = std::array::from_fn(|_| None);
+    let start = Instant::now();
+    let mut checked = None;
+    let mut confirmed = false;
+    let mut report = false;
+    let mut packet = [0;1501];
+    loop {
+        if report || checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
+            if !live(report)? { return Ok(()); }
+            checked = Some(Instant::now());
+            report = false;
+        }
+        let now = Stamp::from_millis(start.elapsed().as_millis() as i64);
+        iface.poll(now, &mut device, &mut sockets);
+        let mut active = false;
+        for (i,h) in handles.iter().enumerate() {
+            let s = sockets.get_mut::<Socket>(*h);
+            let slot = &mut links[i];
+            match s.state() {
+                State::Closed => {
+                    *slot = None;
+                    s.listen(game.port())?;
+                }
+                State::Listen => {}
+                State::TimeWait => { *slot = None; }
+                State::SynReceived | State::SynSent => active = true,
+                _ => {
+                    active = true;
+                    let link = slot.get_or_insert_with(|| {
+                        let (pipe, remote) = tokio::io::duplex(WINDOW);
+                        Link {pipe, worker: tokio::spawn(bridge(ep.clone(),relay,name.to_owned(),remote)),
+                            fin:false,eof:false,done:false,last:Instant::now()}
+                    });
+                    match link.transfer(s) {
+                        Ok(true) if !confirmed => { confirmed = true; report = true; }
+                        Ok(_) => {}
+                        Err(_) => { s.abort(); *slot = None; }
+                    }
+                }
+            }
+        }
+        iface.poll(now, &mut device, &mut sockets);
+        if device.failed { return Err("tun write".into()); }
+        let delay = if active { 4 } else { 100 };
+        tokio::select! {
+            _ = tokio::time::sleep(Duration::from_millis(delay)) => {}
+            ready = device.file.readable() => {
+                let mut guard = ready?;
+                let Ok(n) = guard.try_io(|d| d.get_ref().read(&mut packet)) else {continue};
+                let n = n?;
+                if n == 0 {return Err("tun closed".into());}
+                if n <= device.mtu && allowed(&packet[..n], game) {
+                    device.input = Some(packet[..n].to_vec());
+                }
+            }
+        }
+    }
+}
