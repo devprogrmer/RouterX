@@ -1,5 +1,13 @@
 # Verification ledger
 
+D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.
+
+D03 f0620a6 fixes Android 52006593484 locale race. Android 52009012716 pending. Transport 52006593437 passed bb6fe33. Only emulator assertions changed. CheckPlan 101/456. 60 engineering tasks, 8 external gates. J15 untouched.
+
+D03 bb6fe33 pending Android 52006593484 and Transport 52006593437. CheckPlan 97/456. B02 register 52005670381 passed. 60 engineering tasks, 8 external gates. J15 untouched.
+
+D03 audit 26a466b. CheckPlan 97/456 passed. Existing enrollment rejects all changes. Add signed replacement, expiration, key loss and removal coverage. 60 engineering tasks, 8 external gates. J15 untouched.
+
 B02 verified at e3362fe. Transport 52003718856 passed installed relay accounting and reversal. CheckPlan and Verify passed 102/456 with one receipt. See B02_COVERAGE.md. 60 engineering tasks and 8 external gates. 43 active, 17 future. Proceed to D03 only. J15 unopened.
 
 B02 e3362fe pending Transport 52003718856. Previous 52000816613 measured exactly 3072 bytes each way and passed reversal, failed later archive pipe. Restore fixture revised, CheckPlan 102/456 passed. 61 engineering tasks, 8 external gates. J15 untouched.

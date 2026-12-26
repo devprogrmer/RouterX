@@ -244,6 +244,11 @@ Run `routerx-platform enroll-phone DIR` with bounded JSON from a secure pipe and
 | PlatformCA, RelayCA | Base64 DER CA certificates for platform and game relays |
 | Request | For a portal request, supply the exact pending reference from Phone requests and set Personal to true |
 | Personal | Optional boolean. Set to true only for a personal phone. Default is managed delivery. |
+| Previous | For managed renewal only, supply the exact previous DER client certificate in base64. Omit for first enrollment or a different key. |
+
+For a managed renewal, provision the new fingerprint in the delivery rules and keep the original mobile signing key. Issue a valid leaf for the same public key with a strictly later expiration. The previous leaf may already have expired. The operator must still control the correct player enrollment. The transaction retires the previous fingerprint and its reservations, registers the new one and audits the change. A rejected request commits none of these changes.
+
+Deliver the exact compact JSON returned by the command. Its Replacement value is base64 of RXD1, the 32-byte SHA-256 digest of the previous certificate, the new policy JSON and an Ed25519 signature over all preceding bytes under the mobile signer. Preserve the output privately until receipt is confirmed. A failed transfer can be retried with that same output. A lost output or signing-key change requires revocation and fresh provisioning. Never restore an old fingerprint to undo revocation.
 
 The native process verifies the administrator session, platform name and trust, client chain, key equality and assigned device role. It applies the device limit and records the operator and player. A replay cannot create a second registration. Deliver the public policy privately through [Android managed enrollment](ANDROID.md#enroll-a-managed-phone). It contains infrastructure settings and a unique device certificate. Keep it out of Git and logs. A failed transfer after registration requires operator recovery. Registration alone grants no game access.
 
