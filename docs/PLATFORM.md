@@ -178,6 +178,10 @@ Provision delivery.json alongside admission credentials to require at least one 
 
 The platform reserves the lease and queues all matching assignments in the same transaction. Each relay can hold one unexpired lease. Provision multiple relay identities for redundant paths. A missing assignment or an occupied relay aborts the transaction. Omitting delivery.json retains offline admission.
 
+Managed usage reports use POST /v1/relay-usage over the same authenticated relay connection settings. Send exactly 68 octets as application/octet-stream. RXU1 precedes the 32-byte reservation digest from the grant ETag, a random 16-byte worker ID and two big-endian unsigned 64-bit counts limited to signed bigint range. The first counts game payload forwarded toward the game. The second counts payload accepted for return. The platform binds the reporting certificate to its original lease, including after withdrawal, and adds only positive changes per worker. Success returns 204. Rejection returns 403. Retry transient errors with the latest cumulative snapshot.
+
+The supervisor coalesces snapshots in memory. An abrupt shutdown, sustained outage or queue exhaustion can lose unreported bytes. A reservation admits at most 256 worker IDs per relay. Counters measure payload handled at the relay, without proof of endpoint receipt. They never trigger monetary charges. Payment and reversal remain independent verified order events. A paid downgrade keeps the latest-expiring seats up to the new allowance, breaking ties by lease ID. Withdrawal and expiry retain usage history.
+
 GET /v1/relay-grant accepts no selector or destination. The platform authenticates the relay certificate and rechecks the signed proof, device, account, subscription, lease, issuer and current catalog before returning the binary grant. Withdrawal ends forwarding on the next successful poll. A network partition can delay that stop until the original signed expiry. This mode does not share a listener across customers or preserve an active game across worker replacement.
 ## Android assignment
 

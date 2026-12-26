@@ -43,6 +43,7 @@ GET /v1/mobile-profile
 POST /v1/mobile-profile
 DELETE /v1/mobile-profile
 GET /v1/relay-grant
+POST /v1/relay-usage
 POST /v1/windows-booking
 POST /v1/link-report
 POST /v1/admin-catalog
@@ -60,7 +61,7 @@ The action set is register recover login lease device admission logout me submit
 
 | Data boundary | Tables |
 |---|---|
-| Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases |
+| Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases rx_meter rx_meter_worker |
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
 | Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_pair_reviews rx_fabric_heads rx_fabric_reservations |
