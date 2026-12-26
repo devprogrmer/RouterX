@@ -32,7 +32,7 @@ func TestEnrolledOperatorFlow(t *testing.T) {
         must(err)
         s,err:=platform.Open(ctx,os.Getenv("RX_TEST_DB")+" search_path=pair_flow",nil)
         must(err)
-        t.Cleanup(s.Close)
+        t.Cleanup(func(){if err:=s.Close();err!=nil{t.Error(err)}})
         must(s.Migrate(ctx))
         serverDir:=filepath.Join(dir,"server")
         must(s.ConfigureMonitoring(serverDir))
