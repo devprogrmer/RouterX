@@ -20,12 +20,13 @@ root = pathlib.Path(tempfile.mkdtemp())
 server = root / 'server'
 client = root / 'client'
 personal = sys.argv[1:] == ['personal']
+tcp = sys.argv[1:] == ['tcp']
 dual = sys.argv[1:] == ['dual']
 transit = sys.argv[1:] == ['transit']
 exit_home = root / 'exit'
 servers = [server,root/'secondary'] if dual else [exit_home/'server' if transit else server]
 v6 = sys.argv[1:] == ['v6']
-compare = not (v6 or dual or personal or transit)
+compare = not (v6 or dual or personal or transit or tcp)
 target = '2001:db8:90::2' if v6 else '192.0.2.1'
 endpoint = f'[{target}]' if v6 else target
 prefix = '/128' if v6 else '/32'
@@ -302,14 +303,18 @@ def provision():
     else:
         expiry=int(time.time())+270
         peer=hashlib.sha256((client/'leaf.der').read_bytes()).digest()
-        grant=sign('authority',peer+f'routerx/game/1 udp {endpoint}:{port} {expiry}'.encode())
+        protocol='tcp' if tcp else 'udp'
+        grant=sign('authority',peer+f'routerx/game/1 {protocol} {endpoint}:{port} {expiry}'.encode())
         (client/'game.grant').write_bytes(grant)
         if transit:
             issue_transit(peer,expiry)
         else:
             (server/'game.grant').write_bytes(grant)
             (server/'authority.pub').write_bytes((client/'authority.pub').read_bytes())
-        profile=f'routerx/android/1 {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
+        version='tcp1' if tcp else '1'
+        if tcp:
+            signer += ':1:'+application(base_apk,[])
+        profile=f'routerx/android/{version} {probe} {signer} {endpoint}:{port} 10.123.191.2:49101 relay.routerx.test {expiry}'
         (client/'mobile.signed').write_bytes(sign('catalog',profile.encode()))
         inputs+=['game.grant','mobile.signed']
         if compare:
@@ -565,10 +570,10 @@ def wait_closed():
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
-if v6 or dual or personal or transit:
+if v6 or dual or personal or transit or tcp:
     for package in [probe,probe+'.other',app]:
         adb('uninstall',package)
-print("Qualifying per-app UDP",family,len(servers),flush=True)
+print("Qualifying per-app","TCP" if tcp else "UDP",family,len(servers),flush=True)
 provision()
 if personal:
     path='/sdcard/Download/routerx-phone.json'
@@ -788,6 +793,49 @@ def verify_catalog(user):
     screen('English',[app])
     adb('shell','am','force-stop',app)
     print('Android cancellation retained the seat, confirmed release permitted fresh paid admission',flush=True)
+def verify_tcp(user):
+    def launch(package, ordinary):
+        adb('shell','am','force-stop',package)
+        adb('shell','am','start','-W','-n',package+'/'+probe+'.Probe','--ez','tcp','true',
+            '--ez','ordinary',str(ordinary).lower())
+
+    def ordinary(package):
+        launch(package,True)
+        with direct.accept()[0] as stream:
+            stream.settimeout(8)
+            stream.sendall(b'c')
+            if stream.recv(1)!=b'd' or stream.recv(1):
+                raise RuntimeError('invalid direct TCP response')
+        screen('TCP direct',[package])
+
+    start(app,'.MainActivity')
+    screen('English',[app],True)
+    screen(probe,[app])
+    screen('Boost game',[app],True)
+    screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
+    screen('Waiting for game traffic',[app])
+    run('sudo','ip','addr','add',target+prefix,'dev','lo')
+    try:
+        with socket.socket() as direct:
+            direct.bind((target,port))
+            direct.listen(2)
+            direct.settimeout(12)
+            worker=sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
+                             sys.executable,'android/tcp_origin.py',server])
+            ordinary(probe+'.other')
+            launch(probe,False)
+            screen('TCP live',[probe])
+            start(app,'.MainActivity')
+            screen('Traffic confirmed',[app])
+            screen('Disconnect',[app],True)
+            wait_closed()
+            if worker.wait(timeout=12)!=0:
+                raise RuntimeError('TCP origin failed')
+            ordinary(probe)
+            print('D01 same tuple direct for excluded UID and disconnected game',flush=True)
+    finally:
+        run('sudo','ip','addr','del',target+prefix,'dev','lo')
+
 def stop_fixture(namespace):
     for pid in run('sudo','ip','netns','pids',namespace).split():
         sp.run(['sudo','kill','-TERM',pid],check=False)
@@ -821,6 +869,9 @@ try:
             run('sudo','ip','-n','rxmobile','addr','add',address,'dev','lo')
             run('sudo','ip','route','add','blackhole',address)
     user=run('id','-un').decode().strip()
+    if tcp:
+        verify_tcp(user)
+        sys.exit(0)
     if dual:
         verify_catalog(user)
     if transit:

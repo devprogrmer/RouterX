@@ -81,38 +81,79 @@ impl Device for Tun {
 // smoltcp also validates IP and TCP checksums, lengths and sequence numbers.
 fn allowed(packet: &[u8], game: SocketAddr) -> bool {
     let offset = match game {
-        SocketAddr::V4(v) if packet.len() >= 40
-            && packet[0] == 0x45
-            && packet[9] == 6
-            && packet[6] & 0xbf == 0
-            && packet[7] == 0
-            && packet[12..16] == [10, 90, 0, 1]
-            && packet[16..20] == v.ip().octets() => 20,
-        SocketAddr::V6(v) if packet.len() >= 60
-            && packet[0] >> 4 == 6
-            && packet[6] == 6
-            && packet[8..24] == [0xfd, 0, 0, 0x90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
-            && packet[24..40] == v.ip().octets() => 40,
+        SocketAddr::V4(v)
+            if packet.len() >= 40
+                && packet[0] == 0x45
+                && packet[9] == 6
+                && packet[6] & 0xbf == 0
+                && packet[7] == 0
+                && packet[12..16] == [10, 90, 0, 1]
+                && packet[16..20] == v.ip().octets() =>
+        {
+            20
+        }
+        SocketAddr::V6(v)
+            if packet.len() >= 60
+                && packet[0] >> 4 == 6
+                && packet[6] == 6
+                && packet[8..24] == [0xfd, 0, 0, 0x90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+                && packet[24..40] == v.ip().octets() =>
+        {
+            40
+        }
         _ => return false,
     };
-    packet[offset..offset+2] != [0,0] && packet[offset+2..offset+4] == game.port().to_be_bytes()
+    packet[offset..offset + 2] != [0, 0]
+        && packet[offset + 2..offset + 4] == game.port().to_be_bytes()
 }
 
-async fn bridge(ep: quinn::Endpoint, relay: SocketAddr, name: String, pipe: DuplexStream) -> Result<()> {
+#[test]
+fn tuple_filter_rejects_truncation_and_scope_changes() {
+    let game = "192.0.2.1:49100".parse().unwrap();
+    let mut packet = [0; 40];
+    packet[0] = 0x45;
+    packet[9] = 6;
+    packet[12..20].copy_from_slice(&[10, 90, 0, 1, 192, 0, 2, 1]);
+    packet[20..24].copy_from_slice(&[1, 2, 191, 204]);
+    assert!(allowed(&packet, game));
+    for end in 0..packet.len() {
+        assert!(!allowed(&packet[..end], game));
+    }
+    for index in [0, 6, 7, 9, 12, 16, 22, 23] {
+        packet[index] ^= 1;
+        assert!(!allowed(&packet, game));
+        packet[index] ^= 1;
+    }
+}
+
+async fn bridge(
+    ep: quinn::Endpoint,
+    relay: SocketAddr,
+    name: String,
+    pipe: DuplexStream,
+) -> Result<()> {
     let (conn, mut send, recv) = timeout(SETUP, async {
         let conn = ep.connect(relay, &name)?.await?;
         let (send, recv) = tunnel::open_game_stream(&conn).await?;
         Ok::<_, Box<dyn std::error::Error + Send + Sync>>((conn, send, recv))
-    }).await??;
+    })
+    .await??;
     let (read, write) = tokio::io::split(pipe);
     let up = async {
         routerx_core::stream::pump(read, &mut send, routerx_core::stream::STALL).await?;
-        if timeout(routerx_core::stream::STALL, send.stopped()).await?.map_err(std::io::Error::other)?.is_some() {
+        if timeout(routerx_core::stream::STALL, send.stopped())
+            .await?
+            .map_err(std::io::Error::other)?
+            .is_some()
+        {
             return Err(std::io::Error::other("upload reset"));
         }
-        Ok::<_,std::io::Error>(())
+        Ok::<_, std::io::Error>(())
     };
-    tokio::try_join!(up, routerx_core::stream::pump(recv, write, routerx_core::stream::STALL))?;
+    tokio::try_join!(
+        up,
+        routerx_core::stream::pump(recv, write, routerx_core::stream::STALL)
+    )?;
     drop(conn);
     Ok(())
 }
@@ -138,21 +179,25 @@ impl Link {
     fn transfer(&mut self, socket: &mut Socket<'_>) -> Result<bool> {
         let mut cx = Context::from_waker(Waker::noop());
         if !self.done {
-            if let Poll::Ready(result) = std::future::Future::poll(Pin::new(&mut self.worker), &mut cx) {
+            if let Poll::Ready(result) =
+                std::future::Future::poll(Pin::new(&mut self.worker), &mut cx)
+            {
                 result??;
                 self.done = true;
             }
         }
         let mut reply = false;
         if socket.can_recv() {
-            socket.recv(|bytes| match Pin::new(&mut self.pipe).poll_write(&mut cx, bytes) {
-                Poll::Ready(Ok(n)) if n > 0 => {
-                    self.last = Instant::now();
-                    (n, Ok(()))
-                }
-                Poll::Pending => (0, Ok(())),
-                _ => (0, Err("pipe closed")),
-            })??;
+            socket.recv(
+                |bytes| match Pin::new(&mut self.pipe).poll_write(&mut cx, bytes) {
+                    Poll::Ready(Ok(n)) if n > 0 => {
+                        self.last = Instant::now();
+                        (n, Ok(()))
+                    }
+                    Poll::Pending => (0, Ok(())),
+                    _ => (0, Err("pipe closed")),
+                },
+            )??;
         } else if !socket.may_recv() && !self.fin {
             if let Poll::Ready(r) = Pin::new(&mut self.pipe).poll_shutdown(&mut cx) {
                 r?;
@@ -198,19 +243,21 @@ pub(super) async fn run(
     let mut device = Tun {
         file: AsyncFd::new(file)?,
         input: None,
-        mtu: if game.is_ipv4() {1178} else {1280},
+        mtu: if game.is_ipv4() { 1178 } else { 1280 },
         failed: false,
     };
     let mut config = Config::new(HardwareAddress::Ip);
-    let mut seed = [0;8];
-    SystemRandom::new().fill(&mut seed).map_err(|_| "random seed")?;
+    let mut seed = [0; 8];
+    SystemRandom::new()
+        .fill(&mut seed)
+        .map_err(|_| "random seed")?;
     config.random_seed = u64::from_ne_bytes(seed);
     let mut iface = Interface::new(config, &mut device, Stamp::from_millis(0));
     iface.update_ip_addrs(|ips| {
         ips.push(IpCidr::new(game.ip().into(), 0)).unwrap();
     });
     let mut sockets = SocketSet::new(vec![]);
-    let handles = std::array::from_fn::<_,SLOTS,_>(|_| {
+    let handles = std::array::from_fn::<_, SLOTS, _>(|_| {
         let buffer = || SocketBuffer::new(vec![0; WINDOW]);
         let mut socket = Socket::new(buffer(), buffer());
         socket.set_timeout(Some(smoltcp::time::Duration::from_secs(20)));
@@ -222,17 +269,19 @@ pub(super) async fn run(
     let mut checked = None;
     let mut confirmed = false;
     let mut report = false;
-    let mut packet = [0;1501];
+    let mut packet = [0; 1501];
     loop {
         if report || checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
-            if !live(report)? { return Ok(()); }
+            if !live(report)? {
+                return Ok(());
+            }
             checked = Some(Instant::now());
             report = false;
         }
         let now = Stamp::from_millis(start.elapsed().as_millis() as i64);
         iface.poll(now, &mut device, &mut sockets);
         let mut active = false;
-        for (i,h) in handles.iter().enumerate() {
+        for (i, h) in handles.iter().enumerate() {
             let s = sockets.get_mut::<Socket>(*h);
             let slot = &mut links[i];
             match s.state() {
@@ -241,25 +290,48 @@ pub(super) async fn run(
                     s.listen(game.port())?;
                 }
                 State::Listen => {}
-                State::TimeWait => { *slot = None; }
+                // The peer's final data and FIN may arrive together after
+                // our FIN. Drain that data and finish QUIC before releasing.
+                State::TimeWait if slot.as_ref().is_none_or(|link| link.done) => {
+                    *slot = None;
+                }
                 State::SynReceived | State::SynSent => active = true,
                 _ => {
                     active = true;
                     let link = slot.get_or_insert_with(|| {
                         let (pipe, remote) = tokio::io::duplex(WINDOW);
-                        Link {pipe, worker: tokio::spawn(bridge(ep.clone(),relay,name.to_owned(),remote)),
-                            fin:false,eof:false,done:false,last:Instant::now()}
+                        Link {
+                            pipe,
+                            worker: tokio::spawn(bridge(
+                                ep.clone(),
+                                relay,
+                                name.to_owned(),
+                                remote,
+                            )),
+                            fin: false,
+                            eof: false,
+                            done: false,
+                            last: Instant::now(),
+                        }
                     });
                     match link.transfer(s) {
-                        Ok(true) if !confirmed => { confirmed = true; report = true; }
+                        Ok(true) if !confirmed => {
+                            confirmed = true;
+                            report = true;
+                        }
                         Ok(_) => {}
-                        Err(_) => { s.abort(); *slot = None; }
+                        Err(_) => {
+                            s.abort();
+                            *slot = None;
+                        }
                     }
                 }
             }
         }
         iface.poll(now, &mut device, &mut sockets);
-        if device.failed { return Err("tun write".into()); }
+        if device.failed {
+            return Err("tun write".into());
+        }
         let delay = if active { 4 } else { 100 };
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_millis(delay)) => {}

@@ -175,7 +175,11 @@ fn profile_bytes(dir: &Path, raw: &[u8], proofs: &[&[u8]]) -> Result<String> {
     }
     for ((game, _), proof) in destinations.iter().zip(proofs) {
         let grant = Grant::verify(proof, &authority, now).ok_or("grant")?;
-        let kind = if fields[0] == TCP { Kind::Tcp } else { Kind::Udp };
+        let kind = if fields[0] == TCP {
+            Kind::Tcp
+        } else {
+            Kind::Udp
+        };
         if !grant.accepts(kind, *game, peer.as_ref().try_into()?, now)
             || grant.expires_at() != fields[6].parse::<u64>()?
         {

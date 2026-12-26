@@ -122,6 +122,7 @@ jobs:
             python3 android/v05_startup.py
             gradle -p android :app:connectedDebugAndroidTest
             python3 android/qualification.py
+            python3 android/qualification.py tcp
             python3 android/qualification.py v6
             python3 android/qualification.py transit
             python3 android/qualification.py dual

@@ -111,11 +111,57 @@ public class Probe extends Activity {
         }).start();
     }
 
+    private void tcp(TextView view, boolean directPath) {
+        new Thread(() -> {
+            try {
+                for (int i=0; i<(directPath ? 1 : 3); i++) {
+                    try (Socket s = new Socket()) {
+                        s.connect(new InetSocketAddress("192.0.2.1",49100),5000);
+                        s.setSoTimeout(12000);
+                        java.io.DataInputStream in = new java.io.DataInputStream(s.getInputStream());
+                        if (in.readUnsignedByte() != (directPath ? 99 : 41+i))
+                            throw new IllegalStateException("wrong path");
+                        if (directPath) {
+                            s.getOutputStream().write(100);
+                            s.shutdownOutput();
+                            if (in.read()!=-1) throw new IllegalStateException();
+                        } else if (i==0) {
+                            byte[] data = new byte[524288];
+                            for (int j=0;j<data.length;j++) data[j]=(byte)(j*31);
+                            s.getOutputStream().write(data);
+                            s.shutdownOutput();
+                            Thread.sleep(250);
+                            byte[] reply = new byte[data.length];
+                            in.readFully(reply);
+                            if (!Arrays.equals(data,reply) || in.read()!=-1) throw new IllegalStateException();
+                        } else if (i==1) {
+                            if (in.read()!=-1) throw new IllegalStateException();
+                            s.getOutputStream().write(77);
+                            s.shutdownOutput();
+                        } else {
+                            runOnUiThread(() -> view.setText("TCP live"));
+                            try {
+                                if (in.read()!=-1) throw new IllegalStateException();
+                            } catch (SocketException expected) { }
+                        }
+                    }
+                }
+                runOnUiThread(() -> view.setText(directPath ? "TCP direct" : "TCP stopped"));
+            } catch (Exception e) {
+                runOnUiThread(() -> view.setText("TCP failed " + e.getClass().getSimpleName()));
+            }
+        }).start();
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         TextView view=new TextView(this);
         view.setText("Waiting");
         setContentView(view);
+        if (getIntent().getBooleanExtra("tcp",false)) {
+            tcp(view,getIntent().getBooleanExtra("ordinary",false));
+            return;
+        }
         final boolean ipv6 = getIntent().getBooleanExtra("ipv6",false);
         final boolean dual = getIntent().getBooleanExtra("dual",false);
         if (dual && getIntent().getBooleanExtra("downloads",false)) {
