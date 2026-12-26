@@ -345,10 +345,12 @@ def verify_managed_replacement():
         if leaf!=(client/name).read_bytes() or local in adb('shell','ip',family,'addr','show'):
             raise RuntimeError('Unexpected activation or tunnel during policy change')
 
+    # Cold restarts must not depend on an asynchronous locale preference write.
+    invalid='دریافت پروفایل تأییدشده ممکن نشد.'
+    empty='برای این دستگاه اتصال فعالی ثبت نشده است.'
     policy(platform.previous_policy)
-    screen('English',[app],True)
+    screen('English',[app])
     check_leaf('previous.der')
-    invalid='Could not verify the current game profile.'
     record=bytearray(base64.b64decode(json.loads(platform.replacement)['Replacement']))
     record[-1]^=1
     bad=json.dumps(dict(Replacement=base64.b64encode(record).decode()),separators=(',',':')).encode()
@@ -360,15 +362,14 @@ def verify_managed_replacement():
     adb('shell','am','force-stop',app)
     adb('shell','run-as',app,'mv','files/managed','files/retiring')
     policy(platform.replacement)
-    screen('No game session is assigned to this device.',[app])
+    screen(empty,[app])
     check_leaf('leaf.der')
     policy(platform.previous_policy)
     screen(invalid,[app])
     check_leaf('leaf.der')
     policy(platform.replacement)
-    screen('No game session is assigned to this device.',[app])
+    screen(empty,[app])
     check_leaf('leaf.der')
-    screen('فارسی',[app],True)
     screen('English',[app])
     adb('shell','am','force-stop',app)
     print('D03 signed renewal, interrupted swap recovery, tamper, removal and rollback denial passed',flush=True)
