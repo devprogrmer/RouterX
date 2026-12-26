@@ -1,4 +1,5 @@
 {
+  "d02_android": "D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.",
   "d03": "D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.",
   "d03_locale": "D03 f0620a6 fixes Android 52006593484 locale race. Android 52009012716 pending. Transport 52006593437 passed bb6fe33. Only emulator assertions changed. CheckPlan 101/456. 60 engineering tasks, 8 external gates. J15 untouched.",
   "d03_trial": "D03 bb6fe33 pending Android 52006593484 and Transport 52006593437. CheckPlan 97/456. B02 register 52005670381 passed. 60 engineering tasks, 8 external gates. J15 untouched.",
@@ -42,13 +43,13 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.",
+  "current": "D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "W03, B02 and D03 verified. J15 unopened pending owner authorization. Preserve five preexisting edits.",
+  "next_action": "Proceed to D04 then D05. J15-J18 held. Preserve five original edits.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.",
+  "last_test": "D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.",
   "x04_prior_test": "70cb0c5 inventory 51656159075 and register 51656159025 passed. 29 drafts, 13 delivery bundles, 37 kit files, six packages. 33e28e3 failure 51655656181 reconciled by independent readback.",
   "x02_last_test": "d4e1def same-revision qualification passed. See X02_COVERAGE.md.",
   "x02_previous_run": "bae81e3 Windows 51662680182, Desktop 51662680263, Android 51662680180 passed. f3aad0a assurance 51663417009 failed SEC-2. Register 51663417017 passed.",
@@ -62,9 +63,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-26",
-  "engineering_remaining": 59,
+  "engineering_remaining": 58,
   "external_remaining": 8,
-  "active_engineering": 42,
+  "active_engineering": 41,
   "future_engineering": 17,
   "register_version": 2
 }
