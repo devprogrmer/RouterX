@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {KeyRound,Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
 import '@fontsource-variable/space-grotesk'
+import {Operations} from './Operations'
 import RouteInspector from './RouteInspector'
 import CatalogUpload from './CatalogUpload'
 import Orbit from './Orbit'
@@ -23,7 +24,7 @@ const fields:Record<string,string>={
  reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
- link:'وضعیت پیوند',observed:'زمان مشاهده',
+ load_pct:'درصد بار',link:'وضعیت پیوند',observed:'زمان مشاهده',
  prior:'وزن قبلی',affected:'مسیر تحت تأثیر',reason:'پیشنهاد بررسی',
  updated:'آخرین تغییر',en:'انگلیسی',fa:'فارسی',pair:'مسیر',revision:'نسخه',actor:'کاربر',weight:'وزن',confidence:'اطمینان',source:'منبع'
 }
@@ -115,7 +116,7 @@ function App(){
      const left=Math.min(...fresh.map(row=>Number(row.fresh_until)*1000))-now
      if(left>0){timer=window.setTimeout(update,left);return}
      setData(previous=>previous.link_health===data.link_health?{...previous,
-       link_health:previous.link_health.map(row=>Number(row.fresh_until)>0&&Number(row.fresh_until)*1000<=now?{...row,link:'stale'}:row)
+       link_health:previous.link_health.map(row=>Number(row.fresh_until)>0&&Number(row.fresh_until)*1000<=now?{...row,link:'stale',load_pct:null}:row)
      }:previous)
    }
    update()
@@ -286,7 +287,11 @@ function App(){
    }}>{t('لغو دسترسی','Revoke')}</button></>
    if(tab==='incidents'&&admin&&row.revision!==3)return <button disabled={busy} onClick={()=>edit(row)}>{row.revision===1?t('شروع پایش','Start monitoring'):t('رفع مشکل','Resolve')}</button>
    if(tab==='plans'&&!admin)return <form onSubmit={submit('order',{Plan:row.code})}><input name="Discount" placeholder={t('کد تخفیف','Discount code')} aria-label={t('کد تخفیف','Discount code')}/><button>{t('ثبت سفارش','Order')}</button></form>
-   if(tab==='weights' && row.source!=='rollback' && rows.find(v=>v.pair===row.pair)===row)return <button disabled={busy} onClick={()=>void action('admin-rollback',{Pair:row.pair,Revision:row.revision})}>{t('بازگردانی','Roll back')}</button>
+   if(tab==='weights' && row.source!=='rollback' && rows.find(v=>v.pair===row.pair)===row)return <button disabled={busy} onClick={()=>{
+     const prior=row.prior??rows.find(v=>v.pair===row.pair&&Number(v.revision)<Number(row.revision))?.weight
+     const impact=prior==null?t('وزن قبلی در دسترس نیست.','Previous weight unavailable.'):t('وزن مسیر اصلی','Primary weight')+' '+String(row.weight)+' → '+String(prior)
+     if(window.confirm(String(row.pair)+' · '+impact+'\n'+t('نسخهٔ جدیدی ثبت می‌شود. بازگردانی انجام شود؟','This records a new revision. Roll back?')))void action('admin-rollback',{Pair:row.pair,Revision:row.revision})
+   }}>{t('بازگردانی','Roll back')}</button>
    return null
  }
  return <>
@@ -350,6 +355,7 @@ function App(){
    <div><small>{t('دست‌دهی در ۱۵۰ ثانیه گذشته','Handshake within 150s of check')}</small><strong>{rows.filter(row=>row.link==='recent').length}</strong></div>
    <p>{t('این گزارش‌ها از عامل هر گره دریافت می‌شوند و پس از ۱۵ ثانیه اعتبار ندارند. برای دریافت آخرین وضعیت، به‌روزرسانی کنید. دست‌دهی کیفیت بازی را نشان نمی‌دهد.','Agents report local WireGuard state. Reports expire after 15 seconds. Refresh for the latest readings. A handshake alone cannot establish game quality.')}</p>
  </div>}
+ {admin&&['topology','weights','incidents'].includes(tab)&&<Operations key={JSON.stringify([tab,data.operations?.[0]?.observed,data.topology?.[0]?.generation])} data={data} busy={busy} tab={tab} links={linkLabels} api={api} fa={fa} navigate={name=>{edit(undefined);select(name);filter('');notify('')}}/>}
  {tab==='weights'&&admin&&<p>{t('وزن مسیر اصلی و مهم‌ترین عامل اختلاف امتیاز در زمان تصمیم‌گیری نمایش داده می‌شود. بازگردانی فقط وزن را تغییر می‌دهد.','Primary weights and the leading score difference at decision time. Rollback restores the prior weight and preserves the review.')}</p>}
  {tab==="topology"&&admin&&(rows.length?<RouteInspector key={String(rows[0].generation)} rows={rows} fa={fa}/>:<p role="alert">{t('طرح امضاشده معتبر در دسترس نیست. اطلاعات شبکه را به‌روز کنید.','No current signed plan. Refresh the network data.')}</p>)}
  <div className="scroll">{visible.length?<table><thead><tr>{keys.map(k=><th key={k}>{tab==='incidents'&&k==='revision'?t('وضعیت','Status'):fa?fields[k]||k:k.replace('_',' ')}</th>)}<th/></tr></thead>

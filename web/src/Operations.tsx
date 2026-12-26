@@ -1,0 +1,112 @@
+import {useEffect,useState} from 'react'
+
+type Row=Record<string,string|number|boolean|null>
+type Job={From:string,To:string,Generation:string,ID:string}
+type Report={Job:Job,State:string,Forward:string,Reverse:string,Expires:number}
+type Props={
+ data:Record<string,Row[]>,fa:boolean,busy:boolean,tab:string,
+ links:Record<string,string[]>,navigate:(name:'enrollments'|'weights'|'incidents'|'topology')=>void,
+ api:(name:string,body:Record<string,unknown>,time:(n:number)=>void)=>Promise<Report>
+}
+const states:Record<string,string[]>={
+ ready:['آمادهٔ بررسی','Ready for review'],skipped:['انجام نشد','Skipped'],unsupported:['پشتیبانی نمی‌شود','Unsupported'],
+ denied:['دسترسی رد شد','Denied'],auth_failed:['احراز هویت ناموفق بود','Authentication failed'],
+ timeout:['مهلت به پایان رسید','Timed out'],partial:['ناقص','Partial'],degraded:['افت کیفیت','Degraded'],
+ passed:['موفق','Passed'],inconclusive:['نتیجه نامشخص است','Inconclusive'],expired:['منقضی شد','Expired'],cancelled:['لغو شد','Cancelled']
+}
+const sources:Record<string,string[]>={
+ model:['مدل','Model'],deterministic:['قواعد ثابت','Rules'],hold:['بدون تغییر','Hold'],rollback:['بازگردانی','Rollback']
+}
+export function Operations({data,fa,busy,tab,links,navigate,api}:Props){
+ const t=(f:string,e:string)=>fa?f:e
+ const locale=fa?'fa-IR':'en-US'
+ const fmt=(n:Row[string])=>n==null?'—':BigInt(String(n)).toLocaleString(locale)
+ const summary=data.operations?.[0]
+ const nodes=data.topology||[]
+ const reports=new Map((data.link_health||[]).map(r=>[r.node,r]))
+ const active=new Set(nodes.filter(n=>n.state==='active').map(n=>n.node))
+ const edges=nodes.filter(n=>active.has(n.node)).flatMap(n=>String(n.outbound||'').split(', ').filter(id=>active.has(id))
+    .map(id=>({From:String(n.node),To:id,Generation:String(n.generation),ID:''})))
+ const [index,choose]=useState(0)
+ const [report,setReport]=useState<Report>()
+ const [error,setError]=useState('')
+ const [pending,wait]=useState(false)
+ const [stale,expire]=useState(false)
+ const [deadline,setDeadline]=useState(0)
+ const edge=edges[index]
+ const label=(key:string)=>states[key]?.[fa?0:1]||'—'
+ useEffect(()=>{
+   if(!deadline)return
+   const check=()=>{if(Date.now()>=deadline)expire(true)}
+   const timer=window.setTimeout(()=>expire(true),Math.max(0,deadline-Date.now()))
+   document.addEventListener('visibilitychange',check)
+   return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',check)}
+ },[deadline])
+ async function send(op:string){
+   if(pending||busy||!edge)return
+   const job=op==='prepare'||op==='retest'?edge:report?.Job
+   if(!job)return
+   wait(true);setError('');setReport(undefined);setDeadline(0)
+   const start=Date.now()
+   let server=NaN
+   try{
+     const r=await api('admin-pair-'+op,{Job:job},v=>{server=v})
+     if(!Number.isFinite(server)||!Number.isSafeInteger(r.Expires)||r.Job.From!==job.From||r.Job.To!==job.To||
+        r.Job.Generation!==job.Generation||!(/^[a-f0-9]{32}$/).test(r.Job.ID)||(job.ID&&job.ID!==r.Job.ID)||
+        ![r.State,r.Forward,r.Reverse].every(s=>Object.hasOwn(states,s))||
+        (r.State==='passed'&&(r.Forward!=='passed'||r.Reverse!=='passed')))throw Error()
+     const until=start+Math.min(60000,r.Expires*1000-server-1000)
+     expire(until<=Date.now());setDeadline(until);setReport(r)
+   }catch(e){setError((e as Error).message==='403'?'denied':'unavailable')}
+   finally{wait(false)}
+ }
+ const ready=report?.State==='ready'&&!stale
+ const faults=[...reports.values()].filter(r=>['absent','unexpected','mismatch'].includes(String(r.link))).length
+ const unknown=[...reports.values()].filter(r=>['stale','missing'].includes(String(r.link))).length
+ const decision=data.weights?.[0]
+ const health=<span>{t('خطای پیوند','Link faults')} <b>{fmt(faults)}</b> · {t('گزارش قدیمی یا ناموجود','Stale or missing')} <b>{fmt(unknown)}</b></span>
+ const time=summary&&new Date(Number(summary.observed)*1000).toLocaleString(locale)
+ if(!summary)return <p role="status">{t('گزارش عملیات در دسترس نیست.','Operations summary unavailable.')}</p>
+ return <section className="ops" aria-label={t('عملیات شبکه','Network operations')}>
+  <div className="opsLine"><strong>{tab==='topology'?t('وضعیت شبکه','Network snapshot'):t('بازیابی و کنترل مسیر','Recovery and route control')}</strong>
+  <span>{t('آخرین دریافت','Last refresh')} · <bdi>{time}</bdi></span></div>
+  {tab==='topology'?<>
+   <div className="opsStats">
+    {[[t('نشست فعال','Active leases'),fmt(summary.active)],[t('ارسال (بایت)','Sent (bytes)'),fmt(summary.sent)],[t('دریافت (بایت)','Received (bytes)'),fmt(summary.received)]].map(([key,v])=><div key={key}>{key}<strong>{v}</strong></div>)}
+   </div>
+   <p>{t('گروه‌های دارای اجماع در بازهٔ فعلی طی ۱۴ روز','ISP groups with consensus in this time slot over 14 days')} · {t('ثابت','Fixed')} {fmt(summary.fixed)} · {t('همراه','Mobile')} {fmt(summary.mobile)} · {t('منطقه‌ای','Regional')} {fmt(summary.regional)}</p>
+   <div className="opsLine">{nodes.length?health:t('طرح در دسترس نیست','Plan unavailable')}
+    <button disabled={busy} onClick={()=>navigate('enrollments')}>{t('مدیریت گواهی سرورها','Manage server certificates')}</button>
+   </div>
+   <div className="opsNodes">{nodes.map(n=>{
+     const row=reports.get(n.node),state=String(row?.link||'missing')
+     return <div key={String(n.node)}><bdi>{n.node}</bdi><span>{links[state]?.[fa?0:1]}</span>
+       <span>{t('پیوند','Links')} <bdi>{fmt(n.links)} / {fmt(n.capacity)}</bdi> · {t('بار','Load')} {row?.load_pct==null||state==='stale'?'—':fmt(row.load_pct)+'%'}</span></div>
+   })}</div>
+   <h4>{t('بررسی دو سر پیوند','Pair review')}</h4>
+   {!edges.length?<p>{t('پیوند فعالی برای بررسی وجود ندارد.','No active edge to review.')}</p>:<>
+    <div className="opsActions"><label>{t('پیوند امضاشده','Signed edge')}
+    <select dir="ltr" value={index} disabled={pending||ready} onChange={e=>{choose(Number(e.target.value));setReport(undefined);setError('')}}>
+     {edges.map((j,i)=><option key={i} value={i}>{j.From} → {j.To}</option>)}
+    </select></label>
+    {ready?<><button disabled={busy||pending} onClick={()=>send('check')}>{t('بررسی شرایط','Check prerequisites')}</button>
+    <button disabled={busy||pending} onClick={()=>send('cancel')}>{t('لغو بررسی','Cancel review')}</button></>:
+    <button disabled={busy||pending} onClick={()=>send(report?'retest':'prepare')}>{report?t('آزمون دوباره','Retest'):t('آماده‌سازی بررسی','Prepare review')}</button>}</div>
+    <div role="status">{pending?t('در حال بررسی…','Checking…'):error==='denied'?label(error):error?t('ارتباط برقرار نشد. دوباره تلاش کنید.','Service unavailable. Try again.'):report&&<>
+     <strong>{label(stale?'expired':report.State)}</strong>
+     {!stale&&<div className="opsLine"><span><bdi dir="ltr">{report.Job.From} → {report.Job.To}</bdi> · {label(report.Forward)}</span>
+      <span><bdi dir="ltr">{report.Job.To} → {report.Job.From}</bdi> · {label(report.Reverse)}</span></div>}
+    </>}</div>
+    <p>{t('آزمون انتقال در این سرویس در دسترس نیست. بررسی شرایط مسیر را فعال نمی‌کند.','Carrier testing is unavailable on this service. Reviewing prerequisites leaves the route unchanged.')}</p>
+   </>}
+  </>:<>
+   <div className="opsLine">{nodes.length?health:t('وضعیت پیوندها نامشخص است','Link status unknown')}
+    <button onClick={()=>navigate('topology')}>{t('بررسی پیوندها','Inspect links')}</button></div>
+   <p>{t('وضعیت بازیابی خودکار گزارش نشده است.','Automatic recovery status has not been reported.')}</p>
+   <div className="opsLine"><span>{summary.model?t('مدل پیکربندی شده است','Model configured'):t('کنترل مبتنی بر قواعد','Rules-based control')}</span>
+    {decision?<span>{t('آخرین تصمیم','Latest decision')} · <bdi>{decision.pair}</bdi> · {sources[String(decision.source)]?.[fa?0:1]||'—'} · {t('اطمینان','Confidence')} {fmt(decision.confidence)}%</span>:t('هنوز تصمیمی ثبت نشده است.','No recorded decision.')}
+    {tab==='incidents'&&<button onClick={()=>navigate('weights')}>{t('بررسی سیاست مسیر','Review route policy')}</button>}
+   </div>
+  </>}
+ </section>
+}

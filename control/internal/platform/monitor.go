@@ -106,6 +106,29 @@ func (s *Store) overview(ctx context.Context,tx *sql.Tx,id int64)(map[string]jso
  }
  views["link_health"],e=json.Marshal(reports)
  if e!=nil{return nil,e}
+ day,slot:=ispBucket(now)
+ var summary []byte
+ // Scope never leaves the server. Report only the number of qualified
+ // cohorts by access type. Suppress membership and individual preferences.
+ e=tx.QueryRowContext(ctx,`WITH latest AS (
+   SELECT DISTINCT ON (scope,access,provider,participant) scope,access,provider,day_no,vote
+   FROM rx_isp_votes WHERE slot=$1 AND day_no BETWEEN $2::bigint-13 AND $2
+   ORDER BY scope,access,provider,participant,day_no DESC
+ ), qualified AS (
+   SELECT access FROM latest GROUP BY scope,access,provider
+   HAVING count(*)>=10 AND count(DISTINCT day_no)>=3 AND count(*) FILTER(WHERE day_no>=$2-1)>=3
+   AND greatest(count(*) FILTER(WHERE vote=1), count(*) FILTER(WHERE vote=-1))*4>=count(*)*3
+ )
+ SELECT json_build_array(json_build_object(
+   'fixed',(SELECT count(*) FROM qualified WHERE access='fixed'),
+   'mobile',(SELECT count(*) FROM qualified WHERE access='mobile'),
+   'regional',(SELECT count(*) FROM qualified WHERE access='regional'),
+   'sent',sum(sent)::text,'received',sum(received)::text,
+   'active',count(*) FILTER(WHERE expires>clock_timestamp()),
+   'model',$3::boolean,'observed',$4::bigint))
+ FROM rx_leases`,slot,day,s.model!=nil,now.Unix()).Scan(&summary)
+ if e!=nil{return nil,e}
+ views["operations"]=summary
  views["topology"],e=json.Marshal(nodes)
  return views,e
 }

@@ -70,6 +70,7 @@ type linkView struct {
 	Link string `json:"link"`
 	Observed int64 `json:"observed"`
 	FreshUntil int64 `json:"fresh_until"`
+	Load *int `json:"load_pct"`
 }
 
 type linkReader interface {
@@ -82,13 +83,13 @@ func (s *Store) linkViews(ctx context.Context,db linkReader,raw []byte,nodes []p
 	// The caller passes only nodes from the verified and unexpired snapshot.
 	if len(raw)<=64{return nil,denied}
 	digest:=sha256.Sum256(raw[:len(raw)-64])
-	rows,e:=db.QueryContext(ctx,"SELECT node,observed,link FROM rx_link_reports WHERE digest=$1",digest[:])
+	rows,e:=db.QueryContext(ctx,"SELECT node,observed,link,load_pct FROM rx_link_reports WHERE digest=$1",digest[:])
 	if e!=nil{return nil,e}
 	defer rows.Close()
 	values:=map[string]linkView{}
 	for rows.Next(){
 		var v linkView
-		if e=rows.Scan(&v.Node,&v.Observed,&v.Link);e!=nil{return nil,e}
+		if e=rows.Scan(&v.Node,&v.Observed,&v.Link,&v.Load);e!=nil{return nil,e}
 		values[v.Node]=v
 	}
 	if e=rows.Err();e!=nil{return nil,e}
@@ -100,7 +101,7 @@ func (s *Store) linkViews(ctx context.Context,db linkReader,raw []byte,nodes []p
 			v.Link="missing"
 		}else{
 			v.FreshUntil=min(v.Observed+15,n.Expires.Unix())
-			if v.FreshUntil<=now.Unix() || v.Observed>now.Unix()+1{v.Link="stale"}
+			if v.FreshUntil<=now.Unix() || v.Observed>now.Unix()+1{v.Link="stale";v.Load=nil}
 		}
 		out=append(out,v)
 	}

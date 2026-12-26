@@ -159,3 +159,11 @@ CREATE TABLE IF NOT EXISTS rx_isp_votes (
 );
 CREATE INDEX IF NOT EXISTS rx_isp_lookup ON rx_isp_votes(scope,access,provider,slot,day_no);
 CREATE INDEX IF NOT EXISTS rx_isp_expiry ON rx_isp_votes(day_no);
+
+CREATE TABLE IF NOT EXISTS rx_pair_reviews (
+ id text PRIMARY KEY CHECK(length(id)=32),
+ actor bigint NOT NULL REFERENCES rx_accounts(id) ON DELETE CASCADE,
+ src text NOT NULL, dst text NOT NULL, pin bytea NOT NULL CHECK(octet_length(pin)=32),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_pair_actor ON rx_pair_reviews(actor,expires);

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/advisor"
+ "github.com/devprogrmer/RouterX/control/internal/pairview"
 )
 
 const cookie = "__Host-rx"
@@ -43,6 +44,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Job pairview.Job
  Capabilities []string
  MinimumTransportVersion uint16
  Reservation string
@@ -218,6 +220,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
   return publish(ctx,tx,a,p)
  case "admin-revoke":
   return true,revokePlayer(ctx,tx,a,p)
+ case "admin-pair-prepare","admin-pair-check","admin-pair-cancel","admin-pair-retest":
+ return s.pairReview(ctx,tx,a,op,p.Job)
  case "admin-overview":
 		return s.overview(ctx,tx,a.ID)
 	case "admin-weight", "admin-rollback":

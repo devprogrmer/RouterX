@@ -105,3 +105,19 @@ td input{min-width:128px}
 .pairing{margin-block:18px;padding:20px;border:1px solid #337071;border-radius:16px;background:linear-gradient(112deg,#112c31,#0e162a)}
 .pairing code{display:block;color:var(--accent);font:600 clamp(14px,2vw,20px)/1.8 monospace;user-select:all;overflow-wrap:anywhere;letter-spacing:.04em}
 .pairing p{color:var(--dim);margin-block:8px 14px;max-width:70ch}
+
+.ops{border-block:1px solid var(--line);margin-block:18px;padding-block:18px;overflow-wrap:anywhere;color:var(--dim);font-size:.92rem}
+.ops strong,.ops b,.ops bdi{color:var(--ink)}
+.opsLine,.opsActions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.opsStats,.opsNodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:1px;background:var(--line);margin-block:16px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.opsStats>div,.opsNodes>div{background:var(--panel);padding:14px;display:grid;gap:4px;min-width:0}
+.opsStats strong{font-size:1.55rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+.opsNodes>div>span:last-child{font-size:.84rem}
+.opsActions{justify-content:flex-start;align-items:end}
+.opsActions label{display:grid;min-width:0;gap:6px}
+.opsActions select{max-inline-size:100%;min-width:0;color:var(--ink);background:var(--panel);border:1px solid #536781;border-radius:10px;font:inherit;padding:9px}
+.ops :is(select,button){min-height:44px;white-space:normal}
+.ops :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.ops [role=status]:not(:empty){border-inline-start:3px solid var(--accent);padding-inline:14px;margin-block:18px}
+.ops h4{color:var(--ink);font-size:1.12rem;margin-block:12px}
+@media(max-width:550px){.opsActions label,.opsActions button{width:100%}.opsStats>div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}}
