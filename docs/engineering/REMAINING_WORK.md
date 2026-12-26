@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J09 PAIR6 verified on 7d10620 in Transport 51946396638. All 20 hosted cases passed. All 14 candidate endpoints closed. CheckPlan and Verify passed for 76 of 448 skills. One sanitized receipt. 68 engineering tasks and 8 external gates. 51 active, 17 future. See J09_COVERAGE.md. J10 untouched.
+
 H02 and H03 verified, then J08 PAIR5 verified for hosted operator workflows at 8e8e19b. Transport 51937179974 passed. CheckPlan and Verify passed for 141 of 456 entries per task. Three sanitized receipts. 69 engineering tasks and 8 external gates. 52 active, 17 future. See H02_COVERAGE.md, H03_COVERAGE.md and J08_COVERAGE.md. Hosted fixtures only. No J09 or release action.
 
 J07 PAIR4 verified at 9b4f87d. Transport 51931109503 passed. CheckPlan and Verify passed for 85 of 456 skills with one receipt. 72 engineering tasks and 8 external gates. 55 active, 17 future. See [J07 coverage](J07_COVERAGE.md). J08 awaits authorization and H02/H03 acceptance.
@@ -421,7 +423,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J06 | V | 0.0.1 | PAIR3 | T01 | transport,wireguard |
 | J07 | V | 0.0.1 | PAIR4 | R01 | transport |
 | J08 | V | 0.0.1 | PAIR5 | H02 | transport |
-| J09 | N | 0.0.1 | PAIR6 | F03 | transport |
+| J09 | V | 0.0.1 | PAIR6 | F03 | transport |
 | J10 | N | 0.0.1 | PAIR7 | F05 | transport |
 | J11 | N | 0.0.1 | PAIR8 | V01 | transport,wireguard |
 | J12 | N | 0.0.1 | AUTO1 | W03 | windows,android |
@@ -449,7 +451,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-69 engineering tasks and 8 external gates. 52 active, 17 future.
+68 engineering tasks and 8 external gates. 51 active, 17 future.
 
 ## Acceptance evidence
 
@@ -737,3 +739,4 @@ J08 | 2026-12-26 | failure | b9ff82119a5a514eb93952a8899290804aec2257 | transpor
 H02 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | Signed route inspector, report expiry, partial outage, enrollment action, capacity, traffic and suppressed ISP cohorts. See H02_COVERAGE.md.
 H03 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | Bilingual incident lifecycle, scheduler state, rules status, impact preview, denied roles and reversal from 47 to 50. See H03_COVERAGE.md.
 J08 | 2026-12-26 | success | 8e8e19bf03cab942c4095648156c1e1292fecd0e | transport | 51937179974 | web/portal.spec.ts | After H02 and H03, authenticated CLI and portal, operator isolation, both directions, retest, refusal and redacted export. TestEnrolledOperatorFlow binds HTTPS to enrolled sessions using synthetic measurements. See J08_COVERAGE.md.
+J09 | 2026-12-26 | success | 7d10620981e99d2cb43dfb8d8f47d3accbe77ada | transport | 51946396638 | control/internal/syncer/activation_linux_test.go | F03 enrolled controller, independent signatures, concurrent spend, both directions, rollback and retest continuity. 20 hosted cases with injected adapters. See J09_COVERAGE.md.
