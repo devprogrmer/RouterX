@@ -1,5 +1,7 @@
 # Verification ledger
 
+D04 verified at e8c3d1e. Android 52018346847 passed. CheckPlan and Verify passed 107/456 with one receipt. See D04_COVERAGE.md. 57 engineering tasks and 8 external gates. 40 active, 17 future. Proceed to D05. J15-J18 held.
+
 D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.
 
 D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.

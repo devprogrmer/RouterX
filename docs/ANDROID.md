@@ -10,6 +10,14 @@ RouterX uses a foreground VpnService, Kotlin and Compose for the application, an
 4. A network change or manual path refresh requests a new protected socket on the existing QUIC endpoint. The app waits for return traffic before confirming the new path. Successful socket replacement alone does not demonstrate that a match survived.
 5. Disconnect, platform revocation, expired permission or withdrawal of the signed profile stop forwarding. The native thread closes its owned descriptor. The app clears connection metrics. Production signing, independent trust review, physical Keystore and background lifecycle testing remain release requirements.
 
+## Service recovery
+
+Only an explicit boost starts forwarding. A restart after process death or a forced stop returns to idle and rechecks the installed build, current signed scope and system consent. A running service checks consent and background restrictions at the two-second identity check. If Android refuses foreground promotion or callback registration, setup ends. Notification 41 provides an immutable stop action when notifications are enabled. Android notification settings govern visibility. In-app disconnect remains available.
+
+On network replacement the service rebinds each protected QUIC endpoint without opening a second TUN. Failed socket replacement retries after two and four seconds. The third failure stops the session. A lost default network has a 30-second recovery window, subject to earlier transport or grant expiry. No TCP payload is replayed. A refresh can restore a QUIC path but cannot migrate a broken TLS socket.
+
+Deep idle defers scheduled managed network requests and path refresh. The grant clock still accounts for suspended time. System power saver selects on-demand connections on startup and reduces metric publication to once per five seconds. The app does not request wake locks or exemption from Doze.
+
 ## Data saver
 
 In Details, enable Data saver before connecting. The app remembers this choice for future sessions. It starts with one authenticated connection per destination and opens the remaining slots as valid game sockets send traffic. Changing the setting while connected leaves the current session alone. In this mode an extra socket may lose its first burst during authentication. New handshakes run one at a time without stalling established slots. The initial packet for a cold slot can wait up to two seconds, including time queued for authentication. Later packets during setup are dropped. A reopened slot keeps the 500 ms deadline. Opened slots continue to use keepalives. The effect on bytes, battery and game loading times needs physical measurements.

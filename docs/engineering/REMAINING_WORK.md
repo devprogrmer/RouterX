@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+D04 verified at e8c3d1e. Android 52018346847 passed. CheckPlan and Verify passed 107/456 with one receipt. See D04_COVERAGE.md. 57 engineering tasks and 8 external gates. 40 active, 17 future. Proceed to D05. J15-J18 held.
+
 D02 verified at 1d10f98. Android 52014618709 passed. CheckPlan and Verify passed 106/456 with one receipt. See D02_COVERAGE.md. 58 engineering tasks and 8 external gates. 41 active, 17 future. Proceed to D04 then D05. J15-J18 held.
 
 D03 verified at f0620a6. Android 52009012716 and Transport 52006593437 passed. CheckPlan and Verify passed 101/456 with two receipts. See D03_COVERAGE.md. 59 engineering tasks and 8 external gates. 42 active, 17 future. W03, B02 and D03 verified. J15 unopened pending owner authorization.
@@ -125,7 +127,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Routing and ISP intelligence](#r) | 8 · M3B | 0 | 0 | 0 | 0 |
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
-| [Android](#d) | 10 · M4 | 2 | 0 | 0 | 2 |
+| [Android](#d) | 10 · M4 | 1 | 0 | 0 | 1 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 3 | 1 | 0 | 4 |
 | [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
@@ -136,9 +138,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **33** | **4** | **8** | **45** |
+| **Total** | | **32** | **4** | **8** | **44** |
 
-**Engineering requires 37 packages. Production requires those 37 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 36 packages. Production requires those 36 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -274,7 +276,7 @@ Directive §§7, 15, 17 · 10 · M4 · M4-01…20 · A L
 | D01 | V | Complete game-scoped TCP forwarding with stream lifecycle, server-first traffic, backpressure and half-close. Prove excluded applications remain direct. |
 | D02 | V | Extend single-family UDP scope to mixed families, larger signed destination sets and multi-flow protection. Verify DNS, MTU, permissions and excluded traffic on the emulator. |
 | D03 | V | Automate remaining enrollment, certificate renewal, lost-key recovery and managed policy replacement safeguards. Verify tampered configuration and device removal fail safely. |
-| D04 | P | Complete handoff, Doze, background restrictions, process death and service restart recovery. Verify battery policy, notifications and permission changes without consent bypass. |
+| D04 | V | Complete handoff, Doze, background restrictions, process death and service restart recovery. Verify battery policy, notifications and permission changes without consent bypass. |
 | D05 | P | Finish signed distribution and update migration for supported Android versions and ABIs. Test install, upgrade, revoke and uninstall with disposable authorized signing fixtures. |
 
 <a id="b"></a>
@@ -471,7 +473,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-58 engineering tasks and 8 external gates. 41 active, 17 future.
+57 engineering tasks and 8 external gates. 40 active, 17 future.
 
 ## Acceptance evidence
 
@@ -783,3 +785,4 @@ D03 | 2026-12-26 | failure | bb6fe336c9029e1d6beff1da247216461dcf7c64 | android 
 D03 | 2026-12-26 | success | f0620a67a2bda797a29c74686bd7612f6105e390 | android | 52009012716 | android/qualification.py | Job 160806737307 passed 14 native and four instrumentation tests, managed renewal, interruption recovery, changed pin, removal, rollback and permission denial on API 35. D01 and AUTO1 passed. See D03_COVERAGE.md.
 D03 | 2026-12-26 | success | bb6fe336c9029e1d6beff1da247216461dcf7c64 | transport | 52006593437 | control/internal/platform/phone_test.go | Job 160798901615 passed operator enrollment, expiry, shortened successor, cross-player, replay and revocation tests under race detection. Only emulator locale assertions changed at f0620a6. Companion Android 52009012716 passed.
 D02 | 2026-12-26 | success | 1d10f98d9e418fbcbac175446b345d7b4d87bce9 | android | 52014618709 | android/qualification.py | Job 160824711267 passed 14 native tests and API 35. Three signed UDP destinations across IPv4 and IPv6 carried 1150 bytes each alongside TCP. Wrong proof rejected, aggregate 3/3, both addresses removed, UID isolation, DNS rotation, consent and Doze expiry passed. See D02_COVERAGE.md.
+D04 | 2026-12-26 | success | e8c3d1e139c9aad3abd66d441b9c26d6577f739a | android | 52018346847 | android/qualification.py | Job 160836618906 passed 14 native tests, Kotlin recovery checks and API 35. Mixed rebind, process death and new PID, explicit reconnect, foreground notification removal, VPN revocation and denial, Data saver, Doze retention and suspended expiry passed. Physical E03 separate. See D04_COVERAGE.md.
