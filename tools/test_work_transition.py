@@ -43,7 +43,7 @@ class TransitionTests(unittest.TestCase):
         with patch.object(work, "owner_review"), patch.object(scope, "QUALIFIED", None):
             with self.assertRaisesRegex(ValueError, "qualification pending"):
                 replay(candidate)
-            with patch.object(scope, "QUALIFIED", ("123", base)):
+            with patch.object(scope, "QUALIFIED", ("123", base)), patch.object(work, "current_candidate"):
                 self.assertEqual(replay(candidate), (72, 6))
                 for bad in (candidate.rsplit("\n", 1)[0], candidate.replace("Native+Standard", "Standard"),
                             candidate.replace("desktop/qualify.ps1 | Native+Standard", "desktop/driver-free.ps1 | Native+Standard")):
@@ -51,7 +51,9 @@ class TransitionTests(unittest.TestCase):
                         replay(bad)
                 with self.assertRaisesRegex(ValueError, "missing .*W01"):
                     require_skill_receipts(candidate, base, work.git, work.REGISTER, scope.MARKER)
-        self.assertEqual(work.reconcile(original, old, state, [], Mock()), (75, 8))
+        # Replay historical rows and ledger with the current explanatory header.
+        prior = old.split(scope.TITLE)[0] + scope.HEADER + "\n| J01 |" + release.split("\n| J01 |", 1)[1]
+        self.assertEqual(work.reconcile(original, prior, state, [], Mock()), (75, 8))
 
     def setUp(self):
         self.rows = {k: ("group", "criterion", "V") for k in
@@ -127,6 +129,29 @@ class TransitionTests(unittest.TestCase):
             scope.render(self.rows, set())
         with self.assertRaises(ValueError):
             scope.rollback("legacy" + scope.TITLE + scope.MARKER + "\nE01 | approval", {})
+
+    def test_stale_candidate_and_totals(self):
+        with patch.object(work, "git", return_value="windows/service/src/main.rs"):
+            with self.assertRaisesRegex(ValueError, "stale"):
+                work.current_candidate(SHA)
+        with patch.object(work, "git", return_value=""):
+            work.current_candidate(SHA)
+        body = work.REGISTER.read_text(encoding="utf-8").split(scope.TITLE)[0]
+        total = next(line for line in body.splitlines() if line.startswith("| **Total**"))
+        with self.assertRaisesRegex(ValueError, "total"):
+            work.totals(body + total + "\n", work.criteria(body), {}, [])
+
+    def test_fabric_chain_requires_every_mapped_dependency(self):
+        rows = {k: ("group", "criterion", "V") for k in set.union(*scope.DEPENDS.values())}
+        evidence = {k: {s: SHA for s in work.suites_for(k).split()}
+                    for k in scope.DEPENDS.keys() | {"T04"}}
+        self.assertEqual(scope.transition(rows, evidence, {}), set())
+        for key in rows:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                scope.transition(rows | {key: ("group", "criterion", "P")}, evidence, {})
+        for key in list(scope.DEPENDS)[:-1]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                scope.transition(rows, {k: v for k, v in evidence.items() if k != key}, {})
 
     def test_dependencies_and_catalog(self):
         scope.catalog()

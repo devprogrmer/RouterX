@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+P02 rehearsal passed at 64171da, work-register 51920112686. CheckPlan and Verify passed for 58 of 456 skills. See [P02 coverage](P02_COVERAGE.md). 75 engineering tasks and 8 external gates. 58 active, 17 future. Next J05 PAIR2 on authorization. J05 and Z01 untouched.
+
 V06 verified at 68bfb21. Qualification 51828863657 passed 12 workflows, 15 producer jobs and five candidate jobs after incomplete control 51825785706 failed as expected. CheckPlan and Verify passed for 41/456 with one receipt. See V06_COVERAGE.md for retained reports, all producer IDs and limitations. 75 engineering tasks and 8 external gates. 58 active, 17 future. Next register item Z01, not started. J18 remains separate.
 
 V05 verified at 6025217. Benchmark 51806382479 passed both pins after the 51805680058 historical failure. Transport 51806382661, Windows 51806382445, Desktop 51806382489 and Android 51806382546 passed. CheckPlan and Verify passed for 87/456 with five receipts. See V05_COVERAGE.md for all attempts and measurements. Physical energy and ISP evidence remain external. 76 engineering tasks and 8 external gates. 59 active, 17 future. V06 excluded.
@@ -399,7 +401,7 @@ For E rows record approved or rejected, the exact candidate SHA, owner, an opaqu
 
 The original table is a subtotal. Count each additional ID once. D means deferred and open. N means open. V requires all named hosted suites at one revision and a receipt per success. Owners identify dependencies, never inherited success. See the [map](../../tasks/acceptance-map.md), [queue](../../tasks/todo.md) and [pair and Auto controls](../../tasks/tunnel-preflight.md).
 
-PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driver packaging in 0.0.1. E01 signing and E02 physical qualification remain mandatory. J03 covers Standard only. Keep all five rows open pending the evidence transition in [the driver plan](../../tasks/windows-driver-001.md).
+PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driver packaging in 0.0.1. E01 signing and E02 physical qualification remain mandatory. J03 covers Standard only. Require [P02 evidence](P02_COVERAGE.md) before closing any of these five rows under [the driver plan](../../tasks/windows-driver-001.md).
 
 | Child | State | Version | Requirement | Owner | Suites |
 |---|---|---|---|---|---|

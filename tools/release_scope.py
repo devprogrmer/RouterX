@@ -6,12 +6,12 @@ TITLE = "## Versioned acceptance · P02"
 MIXED = {"W01", "W02", "W06", "E01", "E02"}
 NATIVE = MIXED - {"E01", "E02"}
 # Enabled only after the hosted transition rehearsal.
-QUALIFIED = None
+QUALIFIED = ("51920112686", "64171dafc5c50182ed3cbba99f1ba40af7f28d9b")
 HEADER = """## Versioned acceptance · P02
 
 The original table is a subtotal. Count each additional ID once. D means deferred and open. N means open. V requires all named hosted suites at one revision and a receipt per success. Owners identify dependencies, never inherited success. See the [map](../../tasks/acceptance-map.md), [queue](../../tasks/todo.md) and [pair and Auto controls](../../tasks/tunnel-preflight.md).
 
-PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driver packaging in 0.0.1. E01 signing and E02 physical qualification remain mandatory. J03 covers Standard only. Keep all five rows open pending the evidence transition in [the driver plan](../../tasks/windows-driver-001.md).
+PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driver packaging in 0.0.1. E01 signing and E02 physical qualification remain mandatory. J03 covers Standard only. Require [P02 evidence](P02_COVERAGE.md) before closing any of these five rows under [the driver plan](../../tasks/windows-driver-001.md).
 
 | Child | State | Version | Requirement | Owner | Suites |
 |---|---|---|---|---|---|"""

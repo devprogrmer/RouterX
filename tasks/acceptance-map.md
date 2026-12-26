@@ -1,6 +1,6 @@
 # P02 planning crosswalk
 
-The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 54 references comprise 37 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. The current 99 IDs comprise 34 verified, 57 open engineering packages and 8 external gates. An extension of a verified package needs independent evidence under a new ID.
+The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 54 references comprise 37 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. At d2d0ced the original 99 IDs comprised 34 verified, 57 open engineering packages and 8 external gates. See [P02 accounting](../docs/engineering/P02_COVERAGE.md) for the combined 134 IDs. An extension of a verified package needs independent evidence under a new ID.
 
 ## PLAN-001 · 0.0.1
 

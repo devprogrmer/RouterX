@@ -73,6 +73,12 @@ def appended(old, new):
     return current[len(history):]
 
 
+def current_candidate(sha):
+    check(not git("diff", "--name-only", sha, "HEAD", "--", ".",
+                  ":(exclude)docs/engineering/**", ":(exclude)tasks/**"),
+          "stale Windows candidate")
+
+
 def criteria(body):
     result = {}
     group = None
@@ -200,10 +206,14 @@ def reconcile(original, body, state, summaries, lookup=hosted):
         if approved:
             check(scope.QUALIFIED, "P02 hosted qualification pending")
             lookup(*scope.QUALIFIED, "work-register", "success")
+            for sha in set(reviews.values()):
+                current_candidate(sha)
         block, expected, summary = scope.render(rows, done, approved)
         check(body.split(LEDGER)[0] == legacy + block, "release rows or totals")
         check(all(type(state.get(k)) is int and state[k] == v for k, v in expected.items()), "release state")
-        check(all(summary in text for text in summaries), "release summaries")
+        for text in summaries:
+            first = re.search(r"\d+ engineering tasks and \d+ external gates\. \d+ active, \d+ future\.", text)
+            check(first and first.group() == summary, "release summaries")
         return expected["engineering_remaining"], expected["external_remaining"]
     return remaining
 
@@ -225,14 +235,13 @@ def main():
                          [read("HANDOVER.md"), read("TASKS.md")])
     previous = os.environ.get("PRIOR") or "HEAD^1"
     old = git("show", f"{previous}:{REGISTER}")
-    for line in appended(old.split(LEDGER)[1], body.split(LEDGER)[1]):
-        if not line.strip():
-            continue
-        key, _, result, sha, *_ = map(str.strip, line.strip("|").split("|"))
-        if key in scope.MIXED and result in ("success", "approved"):
-            check(not git("diff", "--name-only", sha, "HEAD", "--", ".",
-                          ":(exclude)docs/engineering/**", ":(exclude)tasks/**"),
-                  "stale Windows candidate")
+    appended(old.split(LEDGER)[1], body.split(LEDGER)[1])
+    # A rejected direct push must not become the new trusted history on retry.
+    anchor = "1e68748ba485d72fa6c0c68594f6dd310cac2186"
+    appended(git("show", f"{anchor}:{REGISTER}").split(LEDGER)[1], body.split(LEDGER)[1])
+    check(not git("diff", "--no-renames", "--name-only", "--diff-filter=a", anchor, "HEAD",
+                  "--", str(ROOT / "skill-evidence"), str(ROOT / "SKILL_RECEIPT_BASELINE.json")),
+          "P02 receipt history changed")
     # routerx-skill-receipt-v1:start
     from skill_receipt_gate import require_skill_receipts
     receipt_count = require_skill_receipts(body, previous, git, REGISTER, LEDGER)

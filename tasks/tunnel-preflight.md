@@ -1,6 +1,6 @@
 # Test a server pair before creating a RouterX tunnel
 
-PLAN-T04 · 0.0.1 planning requirement · pending P02 reconciliation · no live tests or release authorization.
+PLAN-T04 · 0.0.1 planning requirement · [P02 mapping](../docs/engineering/P02_COVERAGE.md) · no live tests or release authorization.
 
 ## Operator outcome
 
