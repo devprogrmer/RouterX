@@ -1,5 +1,6 @@
 //! Route choice for one game region and traffic class. Call once per probe round.
 //! Samples are complete round trips to the same destination, never relay-only pings.
+pub mod auto;
 pub mod probe;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

@@ -6,12 +6,26 @@ use tokio::{net::UdpSocket,time::timeout};
 
 const N:usize=8;
 const LIMIT:Duration=Duration::from_millis(250);
-type Window=[Option<u32>;N];
+pub(super) type Window=[Option<u32>;N];
 // 0 direct, 1 current relay, 2 alternate. All times are microseconds.
 // A missing echo is never replaced with the transport's handshake RTT.
 pub type Report=[i64;5];
 
+/// One complete signed-plan comparison. Only the probe collector constructs
+/// these windows. Keep them local and discard on network or policy change.
+#[derive(Clone, Copy)]
+pub struct Round {
+    pub(super) scope:[u8;32],
+    pub(super) game:SocketAddr,
+    pub(super) ingress:[Option<SocketAddr>;2],
+    pub(super) started:Instant,
+    pub(super) ended:Instant,
+    pub(super) samples:[Window;3],
+    pub(super) passive:u32,
+}
+
 pub struct Plan {
+    scope:[u8;32],
     game:SocketAddr,
     primary:SocketAddr,
     alternate:Option<SocketAddr>,
@@ -38,11 +52,18 @@ impl Plan {
                 addr.ip().is_multicast() || addr.is_ipv4()!=primary.is_ipv4(){return None}
             Some(addr)
         };
-        Some(Self{game,primary,alternate,name:name.to_owned()})
+        Some(Self{scope,game,primary,alternate,name:name.to_owned()})
     }
 
     pub async fn compare(self,ep:Endpoint,socket:std::net::UdpSocket,passive:u32)->Report{
-        let fallback=[0,-1,-1,-1,i64::from(passive)];
+        match self.measure(ep,socket,passive).await {
+            Some(round)=>decide(round.samples,passive),
+            None=>[0,-1,-1,-1,i64::from(passive)],
+        }
+    }
+
+    /// Same consent, approved endpoints and probe budget as compare.
+    pub async fn measure(self,ep:Endpoint,socket:std::net::UdpSocket,passive:u32)->Option<Round>{
         let started=Instant::now();
         let wall=std::time::SystemTime::now();
         let stale=||started.elapsed()>Duration::from_secs(5) ||
@@ -56,19 +77,19 @@ impl Plan {
             let (a,b)=tokio::join!(dial(Some(self.primary)),dial(self.alternate));
             [a,b]
         });
-        if links.0.iter().all(Option::is_none){return fallback}
-        let Ok(())=socket.set_nonblocking(true) else{return fallback};
-        let Ok(direct)=UdpSocket::from_std(socket) else{return fallback};
-        if direct.connect(self.game).await.is_err(){return fallback}
+        if links.0.iter().all(Option::is_none){return None}
+        socket.set_nonblocking(true).ok()?;
+        let direct=UdpSocket::from_std(socket).ok()?;
+        direct.connect(self.game).await.ok()?;
         let [mut baseline,mut primary,mut alternate]=[[None;N];3];
         let rng=SystemRandom::new();
         for (index,((direct_slot,primary_slot),alternate_slot)) in baseline.iter_mut()
             .zip(&mut primary).zip(&mut alternate).enumerate(){
-            if stale(){return fallback}
+            if stale(){return None}
             let mut tags=[[0u8;20];3];
             for tag in &mut tags{
                 tag[..4].copy_from_slice(b"RXG1");
-                if rng.fill(&mut tag[4..]).is_err(){return fallback}
+                rng.fill(&mut tag[4..]).ok()?;
             }
             let (d,a,b)=tokio::join!(
                 echo(&direct,&tags[0]),via(links.0[0].as_ref(),&tags[1]),via(links.0[1].as_ref(),&tags[2])
@@ -78,8 +99,8 @@ impl Plan {
             *alternate_slot=b;
             if index+1<N{tokio::time::sleep(Duration::from_millis(60)).await}
         }
-        if stale(){return fallback}
-        decide([baseline,primary,alternate],passive)
+        if stale(){return None}
+        Some(Round{scope:self.scope,game:self.game,ingress:[Some(self.primary),self.alternate],started,ended:Instant::now(),samples:[baseline,primary,alternate],passive})
     }
 }
 struct Links([Option<Connection>;2]);
@@ -111,6 +132,11 @@ async fn via(connection:Option<&Connection>,tag:&[u8;20])->Option<u32>{
 fn micros(t:Instant)->u32{t.elapsed().as_micros().clamp(1,1_000_000) as u32}
 
 fn decide(samples:[Window;3],passive:u32)->Report{
+    evaluate(samples,passive).0
+}
+
+// Only expose a route cost if it cleared the paired gain test.
+pub(super) fn evaluate(samples:[Window;3],passive:u32)->(Report,[u32;3]){
     let mut report=[0,-1,-1,-1,i64::from(passive)];
     let mut costs=[u32::MAX;3];
     for (i,window) in samples.iter().enumerate(){
@@ -122,7 +148,7 @@ fn decide(samples:[Window;3],passive:u32)->Report{
         let jitter=window.windows(2).map(|p|p[0].unwrap().abs_diff(p[1].unwrap())).sum::<u32>()/(N-1) as u32;
         costs[i]=median+(sorted[N-1]-median)/4+jitter;
     }
-    if report[1]<0 || passive==0 || passive>250_000{return report}
+    if report[1]<0 || passive==0 || passive>250_000{return (report,[u32::MAX;3])}
     let margin=(costs[0]/10).max(3000);
     let mut best=costs[0];
     for i in 1..=2{
@@ -131,9 +157,12 @@ fn decide(samples:[Window;3],passive:u32)->Report{
         // optimistic active estimate for the live relay, never create a win.
         let cost=if i==1{costs[i].max(passive)}else{costs[i]};
         let wins=samples[0].iter().zip(samples[i]).filter(|(d,r)|r.unwrap()+margin<d.unwrap()).count();
-        if wins>=7 && cost+margin<costs[0] && cost<best{best=cost;report[0]=i as i64}
+        if wins>=7 && cost+margin<costs[0] {
+            costs[i]=cost;
+            if cost<best{best=cost;report[0]=i as i64}
+        }else{costs[i]=u32::MAX}
     }
-    report
+    (report,costs)
 }
 
 /// Observe unambiguous single-outstanding exchanges only, without retaining
