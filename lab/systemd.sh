@@ -206,7 +206,7 @@ sudo ip addr add 192.0.2.1/32 dev lo
 cargo run --locked --example paid_flow -- "$work"
 # Wait for the managed worker snapshot, without replaying the game flow.
 for i in {1..40}; do
-  totals=$(sudo -u postgres psql -d routerx_platform -Atc 'SELECT sum(received),sum(sent) FROM rx_leases')
+  totals=$(sudo -u postgres psql -d rx_fixture -Atc 'SELECT sum(received),sum(sent) FROM rx_leases')
   if [[ "$totals" == '3072|3072' ]]; then break; fi
   sleep .25
 done
