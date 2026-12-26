@@ -50,6 +50,7 @@ func TestPairAuthorization(t *testing.T) {
 }
 
 type pairFixture struct {
+	advance func() fabric.Fence
 	ipv6 bool
 	prepare func(string) [2][32]byte
 	run func(*Controller, string, string, [2]pb.FabricClient, PairRequest, []fabric.Member)
@@ -128,6 +129,7 @@ func withPair(t *testing.T, fixture *pairFixture) {
 	spec := PairRequest{From: "entry", To: "exit", Fence: publish(), Profile: transport.Wire, Family: 4, Bytes: 4096, Until: time.Now().Add(14*time.Second)}
 	if fixture != nil {
 		if fixture.ipv6 { spec.Family = 6 }
+		fixture.advance=func() fabric.Fence{req.Generation++;return publish()}
 		fixture.run(c, dir, listener.Addr().String(), clients, spec, req.Members)
 		return
 	}

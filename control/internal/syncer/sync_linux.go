@@ -67,6 +67,7 @@ func loadState(dir,state string) (identity, error) {
 
 type service struct {
 	pb.UnimplementedFabricServer
+	auto *Auto
 	pairs *pairRegistry
 	db *sql.DB
 	dir  string
@@ -121,16 +122,21 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 		// Never deliver an obsolete snapshot after a waiting session.
 		return &pb.Assignment{}, nil
 	}
+	if snapshot.Enrolled && s.auto != nil {
+		s.auto.observe(r,plan.Next,sha256.Sum256(leaf.Raw),time.Unix(snapshot.Expires,0))
+	}
 	return &pb.Assignment{SignedSnapshot: blob, RetryAfterSeconds: 30}, nil
 }
 
 type Controller struct {
 	*grpc.Server
+	Auto *Auto
 	db *sql.DB
 	pairs *pairRegistry
 }
 
 func (c *Controller) Stop() {
+	if c.Auto!=nil { c.Auto.close() }
 	c.pairs.stop()
 	c.Server.Stop()
 	if c.db != nil {
@@ -167,7 +173,12 @@ func Server(dir string) (*Controller, error) {
 	svc := &service{dir: dir, root: id.root, db: db}
 	svc.pairs = &pairRegistry{jobs: make(map[string]*pairState), service: svc, audit: slog.Default()}
 	pb.RegisterFabricServer(server, svc)
-	return &Controller{Server: server, db: db, pairs: svc.pairs}, nil
+	c:=&Controller{Server: server, db: db, pairs: svc.pairs}
+	if db!=nil {
+		c.Auto=newAuto(c)
+		svc.auto=c.Auto
+	}
+	return c,nil
 }
 
 func Pull(ctx context.Context, dir, state, node, address, serverName string, links []fabric.Link) (fabric.Plan, error) {

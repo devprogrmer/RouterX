@@ -108,7 +108,8 @@ jobs:
             cat "$log"
             exit 1
           fi
-          grep -E 'PAIR6 fault=|PAIR7 case=|PAIR8 |^ok[[:space:]]' "$log"
+          grep -E 'PAIR6 fault=|PAIR7 case=|PAIR8 |AUTO2 |^ok[[:space:]]' "$log"
+          grep -q 'PASS: TestAutoQualification ' "$log"
           for case_name in TestPairQualification TestPairAuthorization TestPairSlots TestPairDecisionGates; do
             grep -q "PASS: $case_name " "$log"
           done

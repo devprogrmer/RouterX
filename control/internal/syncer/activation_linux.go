@@ -122,39 +122,46 @@ func (q *qualification) check(ctx context.Context)error{
 }
 
 func (q *qualification) authorized(ctx context.Context,creating bool)error{
- c:=q.authority.controller
- p:=c.pairs
- s:=p.service
  r:=q.row.request
- raw,err:=fabric.ReadSnapshot(s.dir)
- if err!=nil{return transport.ErrPair}
  // After commit, check the signed topology against the independent
  // forwarding lease. Expiry of the test job alone is not revocation.
  if !creating{
   r.Until=time.Now().Add(time.Second)
   if limit:=time.Unix(q.assignment.LeaseUntil,0);limit.Before(r.Until){r.Until=limit}
  }
+ return q.authority.controller.checkPair(ctx,r,q.assignment.Targets,q.row.leaves,func()bool{
+  return q.authority.current()==q.inventory && (!creating||q.eligible(ctx))
+ })
+}
+
+// Revalidate cached qualification under the same head and leaf locks as
+// activation. A compatibility result is never itself a forwarding grant.
+func (c *Controller) checkPair(ctx context.Context,r PairRequest,want [2]netip.AddrPort,leaves [2][32]byte,current func()bool)error{
+ p:=c.pairs
+ s:=p.service
+ raw,err:=fabric.ReadSnapshot(s.dir)
+ if err!=nil{return transport.ErrPair}
  snapshot,targets,err:=transport.ResolvePair(s.root,raw,r,time.Now())
- if err!=nil||targets!=q.assignment.Targets{return transport.ErrPair}
+ if err!=nil||targets!=want{return transport.ErrPair}
  tx,err:=c.db.BeginTx(ctx,nil)
  if err!=nil{return err}
  defer tx.Rollback()
  var ok bool
  if tx.QueryRowContext(ctx,`SELECT snapshot=$2 FROM rx_fabric_heads WHERE authority=$1 AND generation=$3 AND NOT paused FOR SHARE`,
  []byte(s.root),raw,r.Fence.Generation).Scan(&ok)!=nil||!ok{return transport.ErrPair}
- for i,id:=range q.inventory.policy.nodes{
+ nodes:=[2]string{r.From,r.To}
+ for i,id:=range nodes{
   var leaf []byte
   if tx.QueryRowContext(ctx,`SELECT current_leaf FROM rx_enrollment WHERE node=$1 FOR SHARE`,id).Scan(&leaf)!=nil||
-   sha256.Sum256(leaf)!=q.row.leaves[i]{return transport.ErrPair}
+   sha256.Sum256(leaf)!=leaves[i]{return transport.ErrPair}
   cert,err:=x509.ParseCertificate(leaf)
   if err!=nil||time.Now().Before(cert.NotBefore)||!time.Now().Before(cert.NotAfter){return transport.ErrPair}
  }
- for _,id:=range q.inventory.policy.nodes{
+ for _,id:=range nodes{
   if join.AuthorizeSync(ctx,tx,snapshot,id,nil)!=nil{return transport.ErrPair}
  }
  again,err:=fabric.ReadSnapshot(s.dir)
- if err!=nil||!bytes.Equal(again,raw)||q.authority.current()!=q.inventory||
-    creating&&!q.eligible(ctx){return transport.ErrPair}
+ if err!=nil||!bytes.Equal(again,raw)||!current(){return transport.ErrPair}
  p.mu.Lock()
  defer p.mu.Unlock()
  if p.stopped||p.highest!=r.Fence{return transport.ErrPair}
