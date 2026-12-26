@@ -89,6 +89,32 @@ jobs:
               raise SystemExit("Incorrect policy source in package")
           print("Keystore integration in both packages, fixture provider restricted to debug APK")
           PY
+      - name: Stage unsigned Android migration inputs
+        run: |
+          set -euo pipefail
+          base=53038f7f9c4a745ab2616a73651a61952856df8a
+          # Only read the reviewed RouterX revision, never run a downloaded build script.
+          git fetch --no-tags --depth=1 origin "$base"
+          prior="$RUNNER_TEMP/prior"
+          mkdir "$prior" migration
+          git archive "$base" android | tar -x -C "$prior"
+          cp -R android/app/src/main/jniLibs "$prior/android/app/src/main/"
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk migration/current.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab migration/current.aab
+          gradle -p "$prior/android" :app:assembleRelease
+          cp "$prior/android/app/build/outputs/apk/release/app-release-unsigned.apk" migration/prior.apk
+          # Recover the previous application with an increasing code. Never force a downgrade.
+          grep -Fx '        versionCode = 1' "$prior/android/app/build.gradle.kts"
+          sed -i 's/versionCode = 1$/versionCode = 3/' "$prior/android/app/build.gradle.kts"
+          gradle -p "$prior/android" :app:assembleRelease
+          cp "$prior/android/app/build/outputs/apk/release/app-release-unsigned.apk" migration/recovery.apk
+          python3 android/distribution.py inspect
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-android-migration
+          path: migration/
+          if-no-files-found: error
+          retention-days: 1
       - name: Host relay
         run: cargo build --locked --bin routerx-relay
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
@@ -142,3 +168,35 @@ jobs:
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 3
+  migration:
+    needs: mobile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 30, 31, 32, 33, 34, 35]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17.0.21+2'
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: unsigned-android-migration
+          path: migration
+      - name: Enable ephemeral KVM access
+        run: sudo chown "$(id -u)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RX_RUNNER: ${{ runner.environment }}
+          RX_API: ${{ matrix.api }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: python3 android/distribution.py migrate

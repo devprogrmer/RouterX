@@ -18,6 +18,15 @@ def shell(*args):
     return run("adb", "shell", *args)
 
 
+def fixture_key(folder):
+    key = folder / "fixture.p12"
+    env = dict(os.environ, RX_LOCAL_PIN=secrets.token_hex(24))
+    run("keytool", "-genkeypair", "-keystore", key, "-storepass:env", "RX_LOCAL_PIN",
+        "-keypass:env", "RX_LOCAL_PIN", "-alias", "fixture", "-keyalg", "RSA",
+        "-validity", "1", "-dname", "CN=Disposable Emulator", env=env)
+    return key, env
+
+
 def memory():
     summary = shell("dumpsys", "meminfo", "-s", APP)
     fields = re.search(r"TOTAL PSS:\s+(\d+).*?TOTAL RSS:\s+(\d+)", summary, re.S)
@@ -58,12 +67,8 @@ if __name__ == "__main__":
         raise RuntimeError("Expected a fresh hosted API 35 emulator")
     signer = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0/apksigner"
     with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as folder:
-        key = Path(folder) / "fixture.p12"
+        key, env = fixture_key(Path(folder))
         apk = Path(folder) / "fixture.apk"
-        env = dict(os.environ, RX_LOCAL_PIN=secrets.token_hex(24))
-        run("keytool", "-genkeypair", "-keystore", key, "-storepass:env", "RX_LOCAL_PIN",
-            "-keypass:env", "RX_LOCAL_PIN", "-alias", "fixture", "-keyalg", "RSA",
-            "-validity", "1", "-dname", "CN=Disposable Emulator", env=env)
         run(signer, "sign", "--ks", key, "--ks-pass", "env:RX_LOCAL_PIN", "--out", apk,
             "android/app/build/outputs/apk/release/app-release-unsigned.apk", env=env)
         run(signer, "verify", apk)
