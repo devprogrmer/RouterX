@@ -192,7 +192,7 @@ func TestEnrolledDecision(t *testing.T) {
 
 type reviewFixture func(*Controller,string,PairRequest) (pairview.Job,func())
 
-func exerciseEnrolledDecision(t *testing.T, operator reviewFixture) {
+func exerciseEnrolledDecision(t *testing.T, operator reviewFixture, activation ...*activationCase) {
 	withPair(t,&pairFixture{
 		prepare:func(string)[2][32]byte{return [2][32]byte{{1},{2}}},
 		run:func(c *Controller,dir,_ string,clients [2]pb.FabricClient,r PairRequest,_ []fabric.Member){
@@ -242,17 +242,27 @@ func exerciseEnrolledDecision(t *testing.T, operator reviewFixture) {
 				}
 				return lanes,nil
 			}
-			row,err:=c.completeReview(t.Context(),review,j,plan,open,func(context.Context)pairWindow{
+			measure:=func(context.Context)pairWindow{
 				w:=syntheticTrial(p,time.Now(),r.Profile,30000).window
 				w.job,w.first=j.ID(),w.last
 				return w
-			},func()pairPolicy{return p})
+			}
+            var row pairTrial
+            var q *qualification
+            if len(activation)==0 {
+                row,err=c.completeReview(t.Context(),review,j,plan,open,measure,func()pairPolicy{return p})
+            }else{
+                auth:=activation[0].configure(t,c,p)
+                q,err=auth.qualify(t.Context(),review,j,plan,open,measure)
+                if err==nil{row=q.row}
+            }
 			if err!=nil{t.Fatal(err)}
 			for range clients{if err:=<-done;err!=nil{t.Fatal(err)}}
 			if d:=plan.decide(p,time.Now(),row);d.Recommended!=r.Profile{t.Fatal(d)}
 			if _,err:=j.Reserve(1);err==nil{t.Fatal("finished job still authorized")}
             if err:=c.publishReview(t.Context(),review,plan,p,row);err==nil{t.Fatal("duplicate result")}
             if retrieve!=nil {retrieve();return}
+            if len(activation)>0{activation[0].check(t,q)}
             var passed bool
             if err:=c.db.QueryRowContext(t.Context(),`SELECT outcome='passed' AND forward_state='passed'
                 AND reverse_state='passed' AND evidence->'Window'->>'P95US'='30000' FROM rx_pair_reviews WHERE id=$1`,review.ID).Scan(&passed);err!=nil || !passed{t.Fatal("projection",err)}

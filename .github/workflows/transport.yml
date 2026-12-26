@@ -102,7 +102,14 @@ jobs:
           go mod verify
           go build -mod=readonly ./...
           go vet ./...
-          go test -race ./...
+          # Preserve test failures and publish only fixture counters on success.
+          log="$RUNNER_TEMP/control-race.log"
+          if ! go test -race -v ./... >"$log" 2>&1; then
+            cat "$log"
+            exit 1
+          fi
+          grep -E 'PAIR6 fault=|^ok[[:space:]]' "$log"
+          grep -q 'PASS: TestPairCreateRecover ' "$log"
           go test -run '^$' -fuzz '^FuzzSnapshot$' -fuzztime=15s -parallel=2 ./internal/fabric
           go test -run '^$' -fuzz '^FuzzCatalogContract$' -fuzztime=5s -parallel=2 ./internal/catalog
           go test -run '^$' -fuzz '^FuzzRequestContract$' -fuzztime=5s -parallel=2 ./internal/platform
