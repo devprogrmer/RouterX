@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.
+
 D01 verified at 66f8edc. Android 51960934665 and Transport 51960934669 passed. Assurance 51960934654 cleared the earlier dependency failure. CheckPlan and Verify passed for 106/456 entries with two receipts. See D01_COVERAGE.md. 65 engineering tasks and 8 external gates. 48 active, 17 future. W03 and D01 satisfy the J12 prerequisites. J12 unopened. E03 remains external.
 
 J11 PAIR8 verified at 135635d. Transport 51955788097 and WireGuard 51955788023 passed. All 43 cleanup checks passed. Both seeds returned 120/128 single and 128/128 with one retry. CheckPlan and Verify passed for 96/456 with two receipts. See J11_COVERAGE.md. 66 engineering tasks and 8 external gates. 49 active, 17 future. AUTO1 awaits D01 and authorization. J12 untouched.
@@ -432,7 +434,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J09 | V | 0.0.1 | PAIR6 | F03 | transport |
 | J10 | V | 0.0.1 | PAIR7 | F05 | transport |
 | J11 | V | 0.0.1 | PAIR8 | V01 | transport,wireguard |
-| J12 | N | 0.0.1 | AUTO1 | W03 | windows,android |
+| J12 | V | 0.0.1 | AUTO1 | W03 | windows,android |
 | J13 | N | 0.0.1 | AUTO2 | F02 | transport |
 | J14 | N | 0.0.1 | AUTO3 | T04 | transport |
 | J15 | N | 0.0.1 | AUTO4 | B02 | windows,android,transport |
@@ -457,7 +459,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-65 engineering tasks and 8 external gates. 48 active, 17 future.
+64 engineering tasks and 8 external gates. 47 active, 17 future.
 
 ## Acceptance evidence
 
@@ -751,3 +753,7 @@ J11 | 2026-12-26 | success | 135635d3903af1e64e81217b07e1f960ecbe4e33 | transpor
 J11 | 2026-12-26 | success | 135635d3903af1e64e81217b07e1f960ecbe4e33 | wireguard | 51955788023 | control/internal/syncer/qualification_linux_test.go | Job 160637699132 passed five isolated stacks and 43 cleanup checks including TestHostedPair, silent UDP loss, identity, MTU, NAT, saturation and matched 128-request comparisons. See J11_COVERAGE.md.
 D01 | 2026-12-26 | success | 66f8edcc364650054c0e9ddf731e2504786cc926 | transport | 51960934669 | control/internal/platform/mobile_tcp_test.go | Three hosted jobs passed. Signed Android build and TCP assignment, cross-scope proof refusal, stalled sink cleanup, server greeting and half-close on IPv4 and IPv6. Assurance 51960934654 passed after dependency remediation.
 D01 | 2026-12-26 | success | 66f8edcc364650054c0e9ddf731e2504786cc926 | android | 51960934665 | android/qualification.py | Job 160653829087 passed 14 native tests and API 35. Signed wrong APK and UDP proof refused. Server-first 512 KiB each way, both FIN orders, reset recovery, live cancellation, same-tuple direct exclusion and UDP regressions passed. Physical E03 separate. See D01_COVERAGE.md.
+J12 | 2026-12-26 | partial | eb09edfca456f2be5dd92bcb708307cf511fc6d5 | windows | 51966228197 | windows/service/qualify.ps1 | Initial profile and listener checks, lease renewal and withdrawal passed. OS cost detection and authenticated override fixture pending at this revision.
+J12 | 2026-12-26 | partial | eb09edfca456f2be5dd92bcb708307cf511fc6d5 | android | 51966228221 | android/qualification.py | Native permission, two one-action starts and companion traffic passed. Follow-up removes a repeated catalog request and checks withdrawn approval after selection.
+J12 | 2026-12-26 | success | aab3ae89436d5fb05afdc211892c7f93ce7aed00 | windows | 51969403724 | windows/service/qualify.ps1 | Job 160680606822 passed the network cost and capability matrix, denied an authenticated fixed-booking comparison, then echoed on fresh consent. Renewal, key rotation and session withdrawal passed. Installed Desktop 51969403623 confirmed booking and release.
+J12 | 2026-12-26 | success | aab3ae89436d5fb05afdc211892c7f93ce7aed00 | android | 51969403681 | android/qualification.py | Job 160680606806 passed 14 native tests, API 35 consent cancellation, stale approval refusal, two signed split-build Auto starts, waiting before game replies, companion delivery, cleanup and D01. See J12_COVERAGE.md.

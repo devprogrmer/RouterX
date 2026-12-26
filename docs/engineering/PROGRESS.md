@@ -1,5 +1,7 @@
 # Progress
 
+J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.
+
 D01 verified at 66f8edc. Android 51960934665 and Transport 51960934669 passed. Assurance 51960934654 cleared the earlier dependency failure. CheckPlan and Verify passed for 106/456 entries with two receipts. See D01_COVERAGE.md. 65 engineering tasks and 8 external gates. 48 active, 17 future. W03 and D01 satisfy the J12 prerequisites. J12 unopened. E03 remains external.
 
 J11 PAIR8 verified at 135635d. Transport 51955788097 and WireGuard 51955788023 passed. All 43 cleanup checks passed. Both seeds returned 120/128 single and 128/128 with one retry. CheckPlan and Verify passed for 96/456 with two receipts. See J11_COVERAGE.md. 66 engineering tasks and 8 external gates. 49 active, 17 future. AUTO1 awaits D01 and authorization. J12 untouched.

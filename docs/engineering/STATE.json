@@ -1,5 +1,5 @@
 {
-  "j12": "J12 AUTO1 partial at eb09edf. Windows 51966228197, Android 51966228221, Desktop 51966228110, register 51966228215 and assurance 51966228187 passed. CheckPlan passed 119/448. Pending same-revision cost, override and withdrawn approval tests. 65 engineering tasks and 8 external gates. 48 active, 17 future.",
+  "j12": "J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.",
   "j11": "J11 PAIR8 verified at 135635d. Transport 51955788097 and WireGuard 51955788023 passed. All 43 cleanup checks passed. Both seeds returned 120/128 single and 128/128 with one retry. CheckPlan and Verify passed for 96/456 with two receipts. See J11_COVERAGE.md. 66 engineering tasks and 8 external gates. 49 active, 17 future. AUTO1 awaits D01 and authorization. J12 untouched.",
   "j10": "J10 PAIR7 verified at 96063a9 in Transport 51950880690, job 160622382602. All 12 cases passed. Delivery resumed in 7.584 and 7.680 ms. Recovery took 2122.685 ms. 29/30 inputs delivered, one deliberately sent to the closed primary. All 46 pair endpoints closed. CheckPlan and Verify passed for 84/456 with one receipt. See J10_COVERAGE.md. 67 engineering tasks and 8 external gates. 50 active, 17 future. J11 untouched.",
   "j09": "J09 PAIR6 verified on 7d10620 in Transport 51946396638. All 20 hosted cases passed. All 14 candidate endpoints closed. CheckPlan and Verify passed for 76 of 448 skills. One sanitized receipt. 68 engineering tasks and 8 external gates. 51 active, 17 future. See J09_COVERAGE.md. J10 untouched.",
@@ -29,13 +29,13 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "J12 AUTO1 partial at eb09edf. Windows 51966228197, Android 51966228221, Desktop 51966228110, register 51966228215 and assurance 51966228187 passed. CheckPlan passed 119/448. Pending same-revision cost, override and withdrawn approval tests. 65 engineering tasks and 8 external gates. 48 active, 17 future.",
+  "current": "J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Complete only J12 hosted evidence and receipts. J13 requires T04 and separate authorization.",
+  "next_action": "Hold J13 pending T04 and owner authorization. No unrelated engineering.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
-  "last_test": "Windows 51966228197, Android 51966228221 and Desktop 51966228110 passed initial Auto initiation.",
+  "last_test": "J12 aab3ae8 Windows 51969403724, Android 51969403681, Desktop 51969403623, driver 51969403772, register 51969403679 and assurance 51969403632 passed.",
   "x04_prior_test": "70cb0c5 inventory 51656159075 and register 51656159025 passed. 29 drafts, 13 delivery bundles, 37 kit files, six packages. 33e28e3 failure 51655656181 reconciled by independent readback.",
   "x02_last_test": "d4e1def same-revision qualification passed. See X02_COVERAGE.md.",
   "x02_previous_run": "bae81e3 Windows 51662680182, Desktop 51662680263, Android 51662680180 passed. f3aad0a assurance 51663417009 failed SEC-2. Register 51663417017 passed.",
@@ -49,9 +49,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-26",
-  "engineering_remaining": 65,
+  "engineering_remaining": 64,
   "external_remaining": 8,
-  "active_engineering": 48,
+  "active_engineering": 47,
   "future_engineering": 17,
   "register_version": 2
 }
