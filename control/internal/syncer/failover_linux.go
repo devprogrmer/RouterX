@@ -87,21 +87,25 @@ func (p warmPair) ready(ctx context.Context, loss pathLoss, promote bool) bool {
 	if profile == loss.profile || (loss.udp && (profile == transport.Wire || profile == transport.Profile("udp"))) {
 		return false
 	}
-	live := func() bool {
-		select {
-		case <-q.inventory.revoked: return false
-		default:
-		}
-		return ctx.Err() == nil && q.authority.active.Load() == p.link &&
-			time.Now().Unix() < q.assignment.LeaseUntil && q.authority.current() == q.inventory &&
-			(!promote || q.eligible(ctx))
-	}
-	return live() && p.link.probe(ctx) == nil && q.authorized(ctx, promote) == nil && live()
+	return p.live(ctx, promote) && p.link.probe(ctx) == nil &&
+		q.authorized(ctx, promote) == nil && p.live(ctx, promote)
 }
 
-func (s *pairSession) continuous(p warmPair) bool {
+func (p warmPair) live(ctx context.Context, promote bool) bool {
+	q := p.q
+	select {
+	case <-q.inventory.revoked:
+		return false
+	default:
+	}
+	return ctx.Err() == nil && q.authority.active.Load() == p.link &&
+		time.Now().Unix() < q.assignment.LeaseUntil && q.authority.current() == q.inventory &&
+		(!promote || q.eligible(ctx))
+}
+
+func (s *pairSession) continuous(ctx context.Context, p warmPair) bool {
 	return s.binding != nil && s.pin.session != [16]byte{} && s.pin.egress.IsValid() &&
-		s.pin.egress.Port() != 0 && !s.pin.egress.Addr().IsUnspecified() && s.binding(p.link) == s.pin
+		s.pin.egress.Port() != 0 && !s.pin.egress.Addr().IsUnspecified() && s.binding(p.link) == s.pin && p.live(ctx, true)
 }
 
 // Called on trusted health rounds, never per packet. Hard failure bypasses
@@ -111,10 +115,17 @@ func (s *pairSession) update(parent context.Context, loss pathLoss) pairEvent {
 	if s.current < 0 { return reconnectPair }
 	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
 	defer cancel()
-	if s.paths[s.current].ready(ctx, loss, false) {
+	incumbent := s.paths[s.current]
+	if incumbent.ready(ctx, loss, false) {
+		// A responding endpoint is insufficient if an established mapping
+		// drifted. Do not silently adopt the new identity as the baseline.
+		if (s.binding != nil && s.binding(incumbent.link) != s.pin) || !incumbent.live(ctx, false) {
+			_ = s.Close()
+			return reconnectPair
+		}
 		if s.current == 0 || time.Now().Before(s.hold) { return heldPair }
 		primary := s.paths[0]
-		if !primary.ready(ctx, loss, true) || !s.continuous(primary) {
+		if !primary.ready(ctx, loss, true) || !s.continuous(ctx, primary) {
 			s.wins = 0
 			return heldPair
 		}
@@ -126,7 +137,7 @@ func (s *pairSession) update(parent context.Context, loss pathLoss) pairEvent {
 	s.wins = 0
 	for i, path := range s.paths {
 		if i == s.current || (i == 0 && time.Now().Before(s.hold)) { continue }
-		if path.ready(ctx, loss, true) && s.continuous(path) {
+		if path.ready(ctx, loss, true) && s.continuous(ctx, path) {
 			s.current = i
 			s.hold = time.Now().Add(pairHold)
 			return switchedPair

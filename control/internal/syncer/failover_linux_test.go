@@ -9,7 +9,7 @@ import (
 )
 
 func TestPairFailover(t *testing.T) {
-	for _, fault := range []string{"recover", "closed", "unknown", "udp", "stale", "revoked", "session", "egress", "all", "single"} {
+	for _, fault := range []string{"recover", "closed", "drift", "late-revoke", "unknown", "udp", "stale", "revoked", "session", "egress", "all", "single"} {
 		t.Run(fault, func(t *testing.T) {
 			exerciseEnrolledDecision(t, nil, &activationCase{fault: fault}, &activationCase{})
 		})
@@ -35,10 +35,13 @@ func exerciseFailover(t *testing.T, fixtures []*activationCase, q []*qualificati
 	if err != nil { t.Fatal(err) }
 	defer exit.Close()
 	pin := pairBinding{session: [16]byte{7}, egress: exit.LocalAddr().(*net.UDPAddr).AddrPort()}
+	drift := false
 	proof := func(link *activePair) pairBinding {
 		id := pin
+		if drift { id.session[0]++ }
 		if link.owner == spare.authority {
 			switch fault {
+			case "late-revoke": close(fixtures[1].revoked)
 			case "session": id.session[0]++
 			case "egress": id.egress = sink.LocalAddr().(*net.UDPAddr).AddrPort()
 			}
@@ -95,8 +98,18 @@ func exerciseFailover(t *testing.T, fixtures []*activationCase, q []*qualificati
 	}
 	start := time.Now()
 	event := pathLoss{profile: transport.Wire, udp: fault=="udp"}
+	if fault == "drift" {
+		drift = true
+		event = pathLoss{}
+	}
 	if fault == "closed" {
 		if err := s.paths[0].link.Close(); err != nil { t.Fatal(err) }
+		// Count the triggering failed send separately from packets sent
+		// after selecting the spare. Never retry a game input implicitly.
+		sent++
+		if n, e := s.paths[0].link.ends[0].Write(append(pin.session[:16:16], byte(sent))); n != 0 || e == nil {
+			t.Fatal("closed path accepted input")
+		}
 		event = pathLoss{}
 	}
 	result := s.update(ctx, event)
@@ -130,6 +143,9 @@ func exerciseFailover(t *testing.T, fixtures []*activationCase, q []*qualificati
 	} else if result != reconnectPair || s.current != -1 || s.update(ctx,pathLoss{}) != reconnectPair {
 		t.Fatal("missing terminal reconnect",result)
 	}
+	expectedLoss := 0
+	if fault == "closed" { expectedLoss = 1 }
+	if sent-received != expectedLoss { t.Fatal("unexpected packet loss") }
 	if err := s.Close(); err != nil { t.Fatal(err) }
 	c := primary.authority.controller.pairs
 	c.mu.Lock()
