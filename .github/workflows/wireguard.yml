@@ -49,6 +49,7 @@ jobs:
           wg --version
           nft --version
           go version
+          failed=0
           for stack in v4 v6 dual4 dual6 nat; do
           echo "PAIR8 stack=$stack"
           sudo unshare --net --mount --propagation private bash -euc '
@@ -68,5 +69,6 @@ jobs:
             export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_pair sslmode=disable"
             export RUNNER_ENVIRONMENT="$2" RX_PAIR_ISOLATED=1
             exec "$1" -test.v -test.timeout=120s -test.run="^TestHostedPair$"
-          ' pair3 "$RUNNER_TEMP/pair3.test" "$RUNNER_ENVIRONMENT" "$stack"
+          ' pair3 "$RUNNER_TEMP/pair3.test" "$RUNNER_ENVIRONMENT" "$stack" || failed=1
           done
+          exit "$failed"

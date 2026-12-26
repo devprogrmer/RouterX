@@ -27,8 +27,10 @@ func pairFilter(t *testing.T, nat bool) {
 		command(t, ctx, "nft", "add rule ip pair8 post udp sport 39001 udp dport 39002 snat to 192.0.2.3:39999")
 		return
 	}
-	command(t, ctx, "nft", "add chain ip pair8 out { type filter hook output priority filter; }")
-	command(t, ctx, "nft", "add rule ip pair8 out udp dport { 39001, 39002 } drop")
+	// Input loss lets local writes complete. OUTPUT would return EPERM
+	// directly to QUIC, exercising a different failure from silent loss.
+	command(t, ctx, "nft", "add chain ip pair8 incoming { type filter hook input priority filter; }")
+	command(t, ctx, "nft", "add rule ip pair8 incoming udp dport { 39001, 39002 } drop")
 }
 
 func sendPair(t *testing.T, j PairJob, lane pairLane, p []byte) {
