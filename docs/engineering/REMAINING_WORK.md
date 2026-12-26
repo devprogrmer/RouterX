@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+J14 AUTO3 verified at 4012971. Transport 51994201918 passed 51 Rust tests including matched_choices and independent_gates. CheckPlan and Verify passed for 85/456 with one receipt. See J14_COVERAGE.md. 61 engineering tasks and 8 external gates. 44 active, 17 future. J15 unopened. W03 verified, B02 and D03 partial.
+
 J13 AUTO2 verified at 44461fe. Transport 51982965308 passed with 12 simultaneous connects sharing one trial and 13 independent client echoes including reuse. Android 51982965281 and baseline register 51982965328 passed. CheckPlan and Verify passed for 109/456 entries with one Transport receipt. See J13_COVERAGE.md. 62 engineering tasks and 8 external gates. 45 active, 17 future. R01 and T04 satisfy J14 prerequisites. J14 unopened.
 
 T04 verified at eaa2a8a. Transport 51975926805, Windows 51975926662, Android 51975926826 and benchmark 51975926744 passed on one revision. CheckPlan and Verify passed for 103/456 entries with four receipts. See T04_COVERAGE.md. 63 engineering tasks and 8 external gates. 46 active, 17 future. F02 and T04 satisfy J13 prerequisites. J13 unopened.
@@ -440,7 +442,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J11 | V | 0.0.1 | PAIR8 | V01 | transport,wireguard |
 | J12 | V | 0.0.1 | AUTO1 | W03 | windows,android |
 | J13 | V | 0.0.1 | AUTO2 | F02 | transport |
-| J14 | N | 0.0.1 | AUTO3 | T04 | transport |
+| J14 | V | 0.0.1 | AUTO3 | T04 | transport |
 | J15 | N | 0.0.1 | AUTO4 | B02 | windows,android,transport |
 | J16 | N | 0.0.1 | AUTO5 | M02 | transport |
 | J17 | N | 0.0.1 | AUTO6 | U04 | desktop,android,transport |
@@ -463,7 +465,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-62 engineering tasks and 8 external gates. 45 active, 17 future.
+61 engineering tasks and 8 external gates. 44 active, 17 future.
 
 ## Acceptance evidence
 
@@ -766,3 +768,4 @@ T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | windows 
 T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | android | 51975926826 | android/qualification.py | Job 160701180186 passed 14 native tests and API 35. Wrong alternate denied. UDP sink to TLS origin 652.2 ms, 512 KiB each way, QUIC recovery with TLS stopped, disconnect and AUTO1 passed.
 T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | benchmark | 51975926744 | tools/v05_relay.py | Jobs 160701147187 and 160701147422 passed both frame baselines and four one-core relay pairs. CPU 48.5 to 48.625 us per exchange, peak 7546 to 7662 KiB, median growth zero. See T04_COVERAGE.md.
 J13 | 2026-12-26 | success | 44461fe8b876e722417e6671cd94d515cac15040 | transport | 51982965308 | control/internal/syncer/auto_linux_test.go | Job 160723561404 passed TestAutoQualification under race detection. 12 concurrent connects shared one trial with 128 returns and 13 independent echoes including reuse. Expiry, cancellation, paused authority, generation replacement and 20 limited retries passed. Zero live sockets or invitations. See J13_COVERAGE.md.
+J14 | 2026-12-26 | success | 4012971d100e80ba82a46934bd788d2b749c55bf | transport | 51994201918 | src/routing/auto.rs | Job 160759171401 passed matched_choices and independent_gates. Three paired rounds selected 90 and independent 91, preferred direct on no gain and offered direct on insufficient, stale or exhausted evidence. No activation or billing authority. See J14_COVERAGE.md.

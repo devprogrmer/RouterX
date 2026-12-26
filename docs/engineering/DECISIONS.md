@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- J14 · Require three recent non-overlapping R01 rounds and a meaningful win in each. A distinct eligible failure domain may supply standby advice. Leave assignment, user action and seat handling outside the selector.
+
 - J13 · Share bounded server measurements only within one enrolled workload, generation and policy. A cached trial cannot establish a player identity or current reachability. Recheck authority around every independent echo. Leave selection to T04 and grant no seat or activation.
 
 - T04 · Share ordered QUIC and TLS setup history across Windows v4 and offline Android tcp2. Require both signed grants and protect the alternate socket. Keep managed Android assignments, single modes, active streams and PAIR qualification separate. Report bounded setup outcomes without payloads or raw errors.
