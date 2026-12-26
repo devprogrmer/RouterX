@@ -113,18 +113,22 @@ func residuals(t *testing.T) string {
 	defer cancel()
 	return command(t,ctx,"ip","route","show","table","all")+command(t,ctx,"ip","-6","route","show","table","all")+
 		command(t,ctx,"ip","netns","list")+command(t,ctx,"wg","show","interfaces")+
-		command(t,ctx,"ss","-H","-lntu")
+		command(t,ctx,"ss","-H","-lntu")+command(t,ctx,"nft","list","tables")
 }
 
 func TestHostedPair(t *testing.T) {
 	if os.Getenv("RUNNER_ENVIRONMENT")!="github-hosted" || os.Getenv("RX_PAIR_ISOLATED")!="1" {t.Fatal("hosted namespace required")}
 	ifs,err:=net.Interfaces()
 	if err!=nil || len(ifs)!=1 || ifs[0].Name!="lo" {t.Fatal("unexpected interface")}
+	stack:=os.Getenv("RX_PAIR_STACK")
+	v6:=stack=="v6" || stack=="dual6"
 	for _,profile:=range []string{transport.Wire,transport.Profile("udp"),transport.Profile("tls")}{
+		if stack=="nat" && profile!=transport.Wire { continue }
 		t.Run(profile,func(t *testing.T){
 			before:=residuals(t)
 			var keys [2]string
 			withPair(t,&pairFixture{
+				ipv6:v6,
 				prepare:func(dir string)(pub [2][32]byte){
 					// Issue a dual-role leaf from the disposable node CA before enrollment.
 					ext:=filepath.Join(dir,"pair.ext")
@@ -144,7 +148,19 @@ func TestHostedPair(t *testing.T) {
 					r.Profile=profile
 					r.Bytes=transport.MaxPairBytes
 					base:=residuals(t)
-					for _,mode:=range []string{"success","partial","handshake","timeout","cancel","crash","controller"}{
+					modes:=[]string{"success"}
+					switch stack {
+					case "v4":
+						modes=append(modes,"partial","handshake","timeout","cancel","crash","udp-off")
+						if profile==transport.Wire {
+							modes=append(modes,"wrong-key","mtu","trace","single811","retry811","retry812","single812","saturated","recovered")
+						}
+						modes=append(modes,"controller")
+					case "v6","dual4","dual6":
+					case "nat": modes=[]string{"nat"}
+					default: t.Fatal("missing stack")
+					}
+					for _,mode:=range modes{
 						t.Run(mode,func(t *testing.T){
 							t.Cleanup(func(){
 								c.pairs.mu.Lock()
@@ -157,18 +173,45 @@ func TestHostedPair(t *testing.T) {
 							})
 							r.Until=time.Now().Add(12*time.Second)
 							j,kill:=attachBoth(t,c,clients,optIn{dir,address,"",r},mode=="crash")
+							if mode=="saturated" {
+								if _,e:=j.Reserve(r.Bytes); e!=nil {t.Fatal(e)}
+								if _,e:=j.Reserve(1); !errors.Is(e,transport.ErrPair){t.Fatal("byte cap")}
+								if other,e:=c.BeginPair(t.Context(),r); e==nil {other.Cancel();t.Fatal("slot reused")}
+								j.Cancel()
+								return
+							}
+							if mode=="nat" {pairFilter(t,true)}
 							result,err:=j.compare(func(ctx context.Context)([2]pairLane,error){
-								dst,e:=j.Reserve(16384)
+								setup:=uint32(16384)
+								if strings.HasPrefix(mode,"single") || strings.HasPrefix(mode,"retry"){setup=12288}
+								dst,e:=j.Reserve(setup)
 								requirePair(t,e)
-								if dst!=[2]netip.AddrPort{m[0].Underlay,m[1].Underlay} || dst[0].String()!="192.0.2.1:39001" || dst[1].String()!="192.0.2.2:39002"{t.Fatal("outside fixture")}
+								want:=[2]string{"192.0.2.1:39001","192.0.2.2:39002"}
+								if v6 {want=[2]string{"[2001:db8::1]:39001","[2001:db8::2]:39002"}}
+								if dst!=[2]netip.AddrPort{m[0].Underlay,m[1].Underlay} || dst[0].String()!=want[0] || dst[1].String()!=want[1]{t.Fatal("outside fixture")}
 								var lanes [2]pairLane
 								if profile==transport.Wire{
-									lanes,e=wireLanes(t,ctx,dst,m,keys,mode=="handshake")
+									local:=keys
+									if mode=="wrong-key" {
+										k,err:=ecdh.X25519().GenerateKey(rand.Reader)
+										requirePair(t,err)
+										local[1]=base64.StdEncoding.EncodeToString(k.Bytes())
+									}
+									lanes,e=wireLanes(t,ctx,dst,m,local,mode=="handshake")
 								}else{
 									lanes,e=secureLanes(t,ctx,dst,pairTLS(t,dir,j,mode=="handshake"),profile==transport.Profile("tls"))
 								}
 								if e!=nil{return lanes,e}
+								if strings.HasPrefix(mode,"single") || strings.HasPrefix(mode,"retry"){
+									measurePair(t,j,lanes,mode)
+								}
 								switch mode{
+								case "udp-off":pairFilter(t,false)
+								case "nat":
+									fields:=strings.Fields(command(t,ctx,"ip","netns","exec","rxright","wg","show","rxright","endpoints"))
+									if len(fields)!=2 || fields[1]!="192.0.2.3:39999" {t.Fatal("missing translation")}
+								case "trace":tracePair(t,j,lanes)
+								case "mtu":mtuPair(t,j,lanes)
 								case "partial":
 									send:=lanes[1].send
 									lanes[1].send=func(p []byte)error{if p[1]==3{p[1]=2};return send(p)}
@@ -186,11 +229,16 @@ func TestHostedPair(t *testing.T) {
 							})
 							t.Logf("%+v",result)
 							switch mode{
-							case "success":
+							case "udp-off":
+								if profile==transport.Profile("tls") {
+									if err!=nil || result.Payload!="complete"{t.Fatal("independent stream unavailable")}
+								} else if !result.Handshake || !result.Timeout || result.Payload!="none" {t.Fatal("UDP delivered",err)}
+							case "success","nat","recovered","trace","mtu","single811","retry811","retry812","single812":
 								if err!=nil || result.Payload!="complete" || result.Duplicates!=[2]int{}{t.Fatal("delivery",err)}
 							case "partial":
 								if err!=nil || result.Payload!="partial" || result.Delivered!=[2]int{4,3} || result.Duplicates!=[2]int{0,1}{t.Fatal("accounting",err)}
-							case "handshake":
+							case "handshake","wrong-key":
+								if mode=="wrong-key" && !result.Timeout {t.Fatal("expected unanswered handshake")}
 								if err==nil || result.Handshake || result.Payload!="not attempted"{t.Fatal("accepted wrong peer")}
 								if profile!=transport.Wire && !errors.Is(err,transport.ErrPair){t.Fatal("wrong rejection",err)}
 							case "timeout":

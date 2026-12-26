@@ -43,6 +43,28 @@ func syntheticTrial(p pairPolicy, now time.Time, profile string, delay uint32, l
 	}
 }
 
+func TestPairQualification(t *testing.T) {
+	plan, now := frozenFixture(t)
+	wire := syntheticTrial(plan.policy, now, transport.Wire, 1000)
+	quic := syntheticTrial(plan.policy, now, transport.Profile("udp"), 1000)
+	stream := syntheticTrial(plan.policy, now, transport.Profile("tls"), 1000)
+	for _, row := range []*pairTrial{&wire, &quic} {
+		row.result = pairResult{Handshake:true, Timeout:true, Payload:"none"}
+	}
+	d := plan.decide(plan.policy, now, wire, quic, stream)
+	if d.Recommended != "" || d.Reason != "inconclusive" || len(d.Rows)!=3 {
+		t.Fatal("unsafe fallback",d)
+	}
+	for _, row := range d.Rows {
+		if row.Cost != nil { t.Fatal("failed candidate ranked") }
+		t.Logf("PAIR8 no safe datagram profile=%s reason=%s",row.Profile,row.Reason)
+	}
+	wire = syntheticTrial(plan.policy, now, transport.Wire, 1000)
+	if plan.decide(plan.policy, now, wire, quic, stream).Recommended != transport.Wire {
+		t.Fatal("healthy candidate failed to recover")
+	}
+}
+
 func TestPairDecisionGates(t *testing.T) {
 	plan,now := frozenFixture(t)
 	p := plan.policy

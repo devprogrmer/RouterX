@@ -50,6 +50,7 @@ func TestPairAuthorization(t *testing.T) {
 }
 
 type pairFixture struct {
+	ipv6 bool
 	prepare func(string) [2][32]byte
 	run func(*Controller, string, string, [2]pb.FabricClient, PairRequest, []fabric.Member)
 }
@@ -109,6 +110,12 @@ func withPair(t *testing.T, fixture *pairFixture) {
 		req.Members = append(req.Members, fabric.Member{Node: node, Pool: "ci", WireKey: wire,
 			Overlay: netip.AddrFrom4([4]byte{10, 0, 0, byte(i+1)}),
 			Underlay: netip.AddrPortFrom(netip.AddrFrom4([4]byte{192,0,2,byte(i+1)}), uint16(39001+i))})
+		if fixture != nil && fixture.ipv6 {
+			req.Members[i].Underlay = [2]netip.AddrPort{
+				netip.MustParseAddrPort("[2001:db8::1]:39001"),
+				netip.MustParseAddrPort("[2001:db8::2]:39002"),
+			}[i]
+		}
 		execSQL("INSERT INTO rx_enrollment VALUES ($1,$2,$3,$4,now(),now()+interval '1 hour')", node.ID, id.key[:], wire[:], id.tls.Certificates[0].Certificate[0])
 	}
 	publish := func() fabric.Fence {
@@ -120,6 +127,7 @@ func withPair(t *testing.T, fixture *pairFixture) {
 	}
 	spec := PairRequest{From: "entry", To: "exit", Fence: publish(), Profile: transport.Wire, Family: 4, Bytes: 4096, Until: time.Now().Add(14*time.Second)}
 	if fixture != nil {
+		if fixture.ipv6 { spec.Family = 6 }
 		fixture.run(c, dir, listener.Addr().String(), clients, spec, req.Members)
 		return
 	}

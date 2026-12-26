@@ -47,11 +47,11 @@ func own(t *testing.T, ctx context.Context, c io.Closer) {
 func secureLanes(t *testing.T, ctx context.Context, dst [2]netip.AddrPort, cfg [2]*tls.Config, stream bool) ([2]pairLane,error) {
 	var lanes [2]pairLane
 	if stream {
-		listener, err := net.ListenTCP("tcp4",net.TCPAddrFromAddrPort(dst[1]))
+		listener, err := net.ListenTCP("tcp",net.TCPAddrFromAddrPort(dst[1]))
 		requirePair(t,err)
 		own(t,ctx,listener)
 		d := net.Dialer{LocalAddr:net.TCPAddrFromAddrPort(dst[0])}
-		raw, err := d.DialContext(ctx,"tcp4",dst[1].String())
+		raw, err := d.DialContext(ctx,"tcp",dst[1].String())
 		requirePair(t,err)
 		// Each row reuses the same signed port tuple. Abort only at teardown.
 		requirePair(t,raw.(*net.TCPConn).SetLinger(0))
@@ -71,7 +71,7 @@ func secureLanes(t *testing.T, ctx context.Context, dst [2]netip.AddrPort, cfg [
 	}
 	var sockets [2]*net.UDPConn
 	for i,addr:=range dst {
-		conn,err:=net.ListenUDP("udp4",net.UDPAddrFromAddrPort(addr))
+		conn,err:=net.ListenUDP("udp",net.UDPAddrFromAddrPort(addr))
 		requirePair(t,err)
 		own(t,ctx,conn)
 		sockets[i]=conn
@@ -112,6 +112,13 @@ func overlaySocket(t *testing.T, ns string, local,remote netip.Addr) *net.UDPCon
 	addr:=func(ip netip.Addr)*net.UDPAddr{return net.UDPAddrFromAddrPort(netip.AddrPortFrom(ip,39100))}
 	c,err:=net.DialUDP("udp4",addr(local),addr(remote))
 	requirePair(t,err)
+	raw,err:=c.SyscallConn()
+	requirePair(t,err)
+	var setErr error
+	requirePair(t,raw.Control(func(fd uintptr){
+		setErr=unix.SetsockoptInt(int(fd),unix.IPPROTO_IP,unix.IP_MTU_DISCOVER,unix.IP_PMTUDISC_DO)
+	}))
+	requirePair(t,setErr)
 	return c
 }
 

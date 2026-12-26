@@ -45,13 +45,28 @@ jobs:
           sudo systemctl start postgresql
           sudo -u postgres createuser --no-createdb --no-superuser --no-createrole root
           sudo -u postgres createdb -O root routerx_pair
+          uname -r
+          wg --version
+          nft --version
+          go version
+          for stack in v4 v6 dual4 dual6 nat; do
+          echo "PAIR8 stack=$stack"
           sudo unshare --net --mount --propagation private bash -euc '
             ip link set lo up
-            ip addr add 192.0.2.1/32 dev lo
-            ip addr add 192.0.2.2/32 dev lo
+            export RX_PAIR_STACK="$3"
+            if [[ "$3" != v6 ]]; then
+              ip addr add 192.0.2.1/32 dev lo
+              ip addr add 192.0.2.2/32 dev lo
+            fi
+            if [[ "$3" == nat ]]; then ip addr add 192.0.2.3/32 dev lo; fi
+            if [[ "$3" == v6 || "$3" == dual* ]]; then
+              ip -6 addr add 2001:db8::1/128 dev lo nodad
+              ip -6 addr add 2001:db8::2/128 dev lo nodad
+            fi
             mkdir -p /run/netns
             mount -t tmpfs -o mode=0700 tmpfs /run/netns
             export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_pair sslmode=disable"
             export RUNNER_ENVIRONMENT="$2" RX_PAIR_ISOLATED=1
             exec "$1" -test.v -test.timeout=120s -test.run="^TestHostedPair$"
-          ' pair3 "$RUNNER_TEMP/pair3.test" "$RUNNER_ENVIRONMENT"
+          ' pair3 "$RUNNER_TEMP/pair3.test" "$RUNNER_ENVIRONMENT" "$stack"
+          done

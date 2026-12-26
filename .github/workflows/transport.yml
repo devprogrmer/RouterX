@@ -108,7 +108,10 @@ jobs:
             cat "$log"
             exit 1
           fi
-          grep -E 'PAIR6 fault=|PAIR7 case=|^ok[[:space:]]' "$log"
+          grep -E 'PAIR6 fault=|PAIR7 case=|PAIR8 |^ok[[:space:]]' "$log"
+          for case_name in TestPairQualification TestPairAuthorization TestPairSlots TestPairDecisionGates; do
+            grep -q "PASS: $case_name " "$log"
+          done
           grep -q 'PASS: TestPairFailover ' "$log"
           grep -q 'PASS: TestPairCreateRecover ' "$log"
           go test -run '^$' -fuzz '^FuzzSnapshot$' -fuzztime=15s -parallel=2 ./internal/fabric
