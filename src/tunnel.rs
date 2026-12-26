@@ -368,12 +368,13 @@ async fn udp(c: &Connection, game: SocketAddr) -> Result<()> {
                     Err(error)=>return Err(error.into()),
                 };
                 if packet.len()>MAX_PACKET {return Err("oversize datagram".into())}
-                socket.send(&packet).await?;
+                crate::meter::upload(socket.send(&packet).await?);
             }
             len=socket.recv(&mut buf)=>{
                 let n=len?;
                 if n>MAX_PACKET {return Err("oversize reply".into())}
                 c.send_datagram(Bytes::copy_from_slice(&buf[..n]))?;
+                crate::meter::download(n);
             }
         }
     }
@@ -394,9 +395,9 @@ async fn tcp(c: &Connection, game: SocketAddr) -> Result<()> {
     let mut socket = timeout(SETUP, TcpStream::connect(game)).await??;
     socket.set_nodelay(true)?;
     let (upstream, downstream) = socket.split();
-    let upload = pump(recv, downstream, STALL);
+    let upload = crate::stream::measured(recv, downstream, STALL,crate::meter::upload);
     let download = async {
-        pump(upstream, &mut send, STALL).await?;
+        crate::stream::measured(upstream, &mut send, STALL,crate::meter::download).await?;
         if timeout(STALL, send.stopped())
             .await?
             .map_err(std::io::Error::other)?

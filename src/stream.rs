@@ -16,10 +16,15 @@ const SETUP: Duration = Duration::from_secs(5);
 pub const STALL: Duration = Duration::from_secs(15);
 
 // Each direction has its own deadline only while data or FIN is pending.
-pub async fn pump(
+pub async fn pump(from: impl AsyncRead + Unpin, to: impl AsyncWrite + Unpin, stall:Duration)->std::io::Result<()>{
+    measured(from,to,stall,|_|{}).await
+}
+
+pub(crate) async fn measured(
     mut from: impl AsyncRead + Unpin,
     mut to: impl AsyncWrite + Unpin,
     stall: Duration,
+    count:fn(usize),
 ) -> std::io::Result<()> {
     let mut buffer = [0; 8192];
     loop {
@@ -33,6 +38,7 @@ pub async fn pump(
             if written == 0 {
                 return Err(std::io::ErrorKind::WriteZero.into());
             }
+            count(written);
             pending = &pending[written..];
         }
         timeout(stall, to.flush()).await??;
@@ -105,7 +111,7 @@ async fn session(tcp: TcpStream, acceptor: TlsAcceptor, grant: &Grant) -> Result
     origin.set_nodelay(true)?;
     let (reader, writer) = tokio::io::split(player);
     let (upstream, downstream) = origin.split();
-    tokio::try_join!(pump(reader, downstream, STALL), pump(upstream, writer, STALL))?;
+    tokio::try_join!(measured(reader, downstream, STALL,crate::meter::upload), measured(upstream, writer, STALL,crate::meter::download))?;
     Ok(())
 }
 

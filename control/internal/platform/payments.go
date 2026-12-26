@@ -53,6 +53,13 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
     if _,err:=tx.ExecContext(ctx,query,v.Receipt,v.Order);err!=nil{return err}
     if !reverse || paid {
         if err:=projectPurchases(ctx,tx,account);err!=nil{return err}
+        // Retain at most the new allowance on a paid downgrade.
+        if !reverse {
+          _,err:=tx.ExecContext(ctx,`UPDATE rx_leases SET expires=clock_timestamp()
+            WHERE id IN (SELECT id FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()
+              ORDER BY expires DESC,id OFFSET (SELECT seats FROM rx_accounts WHERE id=$1))`,account)
+          if err!=nil{return err}
+        }
         if reverse{
             if _,err:=tx.ExecContext(ctx,"UPDATE rx_leases SET expires=now() WHERE account=$1 AND expires>now()",account);err!=nil{return err}
         }

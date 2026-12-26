@@ -7,6 +7,7 @@ pub mod routing;
 pub mod stream;
 pub mod selection;
 pub mod tunnel;
+pub mod meter;
 pub mod continuity;
 pub mod mobility;
 mod diversity;

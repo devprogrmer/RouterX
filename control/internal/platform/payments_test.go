@@ -10,6 +10,47 @@ import (
  "testing"
 )
 
+func TestDeviceSeatDowngrade(t *testing.T){
+ ctx:=t.Context()
+ s:=database(t)
+ pass:=token()
+ _,err:=s.register(ctx,"seat-player",pass,"",false);must(t,err)
+ session,err:=s.login(ctx,"seat-player",pass);must(t,err)
+ peers:=[][32]byte{sha256Device(),sha256Device(),sha256Device()}
+ var purchases [2]Settlement
+ var subject int64
+ must(t,s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+  subject=a.ID
+  for _,p:=range peers{
+   if e:=device(ctx,tx,a,hex.EncodeToString(p[:]),false);e!=nil{return e}
+  }
+  for i,name:=range []string{"duo","solo"}{
+   if _,e:=tx.ExecContext(ctx,"INSERT INTO rx_plans VALUES($1,90000,10,$2,true)",name,2-i);e!=nil{return e}
+   id,amount,e:=order(ctx,tx,a,name,"");if e!=nil{return e}
+   purchases[i]=Settlement{id,name,amount}
+  }
+  return nil
+ }))
+ must(t,s.applyPayment(ctx,purchases[0],false))
+ var wg sync.WaitGroup
+ for _,p:=range peers{wg.Go(func(){_,_=s.Acquire(ctx,session,p)})}
+ wg.Wait()
+ check:=func(want int){
+  t.Helper()
+  var n int
+  must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()",subject).Scan(&n))
+  if n!=want{t.Fatalf("got %d seats, want %d",n,want)}
+ }
+ check(2)
+ must(t,s.applyPayment(ctx,purchases[1],false))
+ check(1)
+ must(t,s.applyPayment(ctx,purchases[1],true))
+ check(0)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp() WHERE id=$1",subject);must(t,err)
+ if _,err=s.Acquire(ctx,session,peers[0]);err==nil{t.Fatal("expired subscription admitted")}
+ check(0)
+}
+
 func TestVerifiedPaymentsAndReversals(t *testing.T) {
  ctx:=t.Context()
  s:=database(t)

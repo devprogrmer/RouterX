@@ -8,6 +8,7 @@ import (
  "crypto/x509"
  "database/sql"
  "encoding/hex"
+ "encoding/binary"
  "encoding/json"
  "fmt"
  "io"
@@ -151,6 +152,28 @@ func TestWindowsBooking(t *testing.T) {
  liveSeats(0)
  fetch(relayClient,nil)
  third:=call('B',nil,200)
+ report:=func(c *http.Client,worker byte,up,down uint64,want int){
+  t.Helper()
+  data:=append([]byte("RXU1"),first[4:36]...)
+  data=append(data,bytes.Repeat([]byte{worker},16)...)
+  data=binary.BigEndian.AppendUint64(data,up)
+  data=binary.BigEndian.AppendUint64(data,down)
+  res,e:=c.Post(srv.URL+"/v1/relay-usage","application/octet-stream",bytes.NewReader(data))
+  must(t,e);res.Body.Close()
+  if res.StatusCode!=want{t.Fatalf("usage status %d want %d",res.StatusCode,want)}
+ }
+ report(client,1,100,100,403)
+ report(relayClient,1,10,9,204)
+ report(relayClient,1,10,9,204)
+ report(relayClient,1,3,8,204)
+ report(relayClient,2,5,7,204)
+ report(relayClient,1,11,12,204)
+ report(relayClient,1,^uint64(0),0,403)
+ var correct bool
+ must(t,s.db.QueryRowContext(ctx,`SELECT bool_and(CASE WHEN sha256(convert_to(id,'UTF8'))=$1
+ THEN received=16 AND sent=19 AND expires<=now() ELSE received=0 AND sent=0 END)
+ FROM rx_leases WHERE device=$2`,first[4:36],peer[:]).Scan(&correct))
+ if !correct{t.Fatal("usage misattributed")}
  liveSeats(1)
  call('D',second,403)
  fetch(relayClient,third)

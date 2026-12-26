@@ -8,6 +8,30 @@ use routerx_core::admission::{Budget, Sessions};
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> Result<()> {
+    #[cfg(unix)]
+    if std::env::var("ROUTERX_METER").as_deref()==Ok("1") {
+        use std::io::Write;
+        use tokio::signal::unix::{signal, SignalKind};
+        let mut stop=signal(SignalKind::terminate())?;
+        let mut tick=tokio::time::interval(std::time::Duration::from_secs(1));
+        let worker=run();
+        tokio::pin!(worker);
+        loop {
+            let result=tokio::select!{
+                r=&mut worker=>Some(r),
+                _=stop.recv()=>Some(Ok(())),
+                _=tick.tick()=>None,
+            };
+            let mut pipe=std::io::stdout().lock();
+            pipe.write_all(&routerx_core::meter::snapshot())?;
+            pipe.flush()?;
+            if let Some(r)=result{return r}
+        }
+    }
+    run().await
+}
+
+async fn run() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let addr = args.next().ok_or("expected bind address")?.parse()?;
     let dir = args.next().ok_or("expected credentials directory")?;

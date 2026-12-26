@@ -4,6 +4,7 @@ package delivery
 
 import (
 	"context"
+ "bytes"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -28,7 +29,17 @@ func Pull(dir string)([]byte,error){
 }
 
 func PullWithTag(dir string,tag *string)([]byte,error){
-	if tag!=nil{*tag=""}
+	return exchange(dir,tag,nil)
+}
+
+func Report(dir string,data []byte)error{
+ if len(data)!=68{return denied}
+ _,err:=exchange(dir,nil,data)
+ return err
+}
+
+func exchange(dir string,tag *string,usage []byte)([]byte,error){
+ if tag!=nil{*tag=""}
 	mounted:=os.Geteuid()!=0 && dir=="/run/credentials/routerx-relay.service" && dir==os.Getenv("CREDENTIALS_DIRECTORY")
 	if !mounted && !join.Private(dir){return nil,denied}
 	read:=func(name string)[]byte{
@@ -60,9 +71,19 @@ func PullWithTag(dir string,tag *string)([]byte,error){
 	defer cancel()
 	req,err:=http.NewRequestWithContext(ctx,http.MethodGet,"https://"+addr.String()+"/v1/relay-grant",nil)
 	if err!=nil{return nil,denied}
-	response,err:=client.Do(req)
+	if usage!=nil{
+  req,err=http.NewRequestWithContext(ctx,http.MethodPost,"https://"+addr.String()+"/v1/relay-usage",bytes.NewReader(usage))
+  if err!=nil{return nil,denied}
+  req.Header.Set("Content-Type","application/octet-stream")
+ }
+ response,err:=client.Do(req)
 	if err!=nil{return nil,denied}
 	defer response.Body.Close()
+ if usage!=nil{
+  if response.StatusCode==204{return nil,nil}
+  if response.StatusCode==403{return nil,Withdrawn}
+  return nil,denied
+ }
 	if response.StatusCode==403 || response.StatusCode==204{return nil,Withdrawn}
 	if response.StatusCode!=200 || response.Header.Get("Content-Type")!="application/octet-stream"{return nil,denied}
 	proof,err:=io.ReadAll(io.LimitReader(response.Body,385))

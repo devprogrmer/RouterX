@@ -85,6 +85,7 @@ func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request
 		 relay[:],selectorDigest(match),lease,[]byte(v.root),revision,proof)
 		if e!=nil{return e}
 		if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
+        if _,e=tx.ExecContext(ctx,"INSERT INTO rx_meter VALUES($1,$2,$3) ON CONFLICT DO NOTHING",relay[:],digest(lease),lease);e!=nil{return e}
 	}
 	if v.delivery!=nil && !matched{return denied}
 	return nil

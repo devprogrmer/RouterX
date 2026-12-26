@@ -107,6 +107,18 @@ CREATE TABLE IF NOT EXISTS rx_grant_delivery (
  proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 97 AND 384)
 );
 CREATE INDEX IF NOT EXISTS rx_delivery_lease ON rx_grant_delivery(lease);
+CREATE TABLE IF NOT EXISTS rx_meter (
+ relay bytea NOT NULL, reference bytea NOT NULL,
+ lease text NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,
+ PRIMARY KEY(relay,reference)
+);
+INSERT INTO rx_meter SELECT relay,sha256(convert_to(lease,'UTF8')),lease FROM rx_grant_delivery ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS rx_meter_worker (
+ relay bytea NOT NULL, reference bytea NOT NULL, worker bytea NOT NULL,
+ received bigint NOT NULL CHECK(received>=0), sent bigint NOT NULL CHECK(sent>=0),
+ PRIMARY KEY(relay,reference,worker),
+ FOREIGN KEY(relay,reference) REFERENCES rx_meter ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS rx_windows_bookings (
  lease text PRIMARY KEY REFERENCES rx_leases(id) ON DELETE CASCADE,
  offer bytea NOT NULL CHECK(octet_length(offer)=32)

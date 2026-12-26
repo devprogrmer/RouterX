@@ -183,7 +183,7 @@ async fn forward(
     loop {
         let due=playout.deadline();
         if due.is_some_and(|at|at<=std::time::Instant::now()) {
-            for data in playout.flush(std::time::Instant::now()) { socket.send(&data).await?; }
+            for data in playout.flush(std::time::Instant::now()) { crate::meter::upload(socket.send(&data).await?); }
             continue;
         }
         tokio::select! {
@@ -215,7 +215,7 @@ async fn forward(
                     }
                     playout.plain(id,data,frame.admitted,now)
                 };
-                for data in ready {socket.send(&data).await?;}
+                for data in ready {crate::meter::upload(socket.send(&data).await?);}
             }
             n=socket.recv(&mut reply)=>{
                 let n=n?;
@@ -231,9 +231,10 @@ async fn forward(
                     scheduler.configure(flow.mode,flow.class);
                     let dispatch=scheduler.schedule(&reply[..n],legs,distinct,false)?;
                     if paths[dispatch.primary].send_datagram(dispatch.packet.clone()).is_err(){
-                        if paths.len()==2 {let _=paths[1-dispatch.primary].send_datagram(dispatch.packet);}
-                    } else if let Some(repair)=dispatch.repair{
-                        let _=paths[1-dispatch.primary].send_datagram(repair);
+                        if paths.len()==2 && paths[1-dispatch.primary].send_datagram(dispatch.packet).is_ok(){crate::meter::download(n);}
+                    } else {
+                        crate::meter::download(n);
+                        if let Some(repair)=dispatch.repair{let _=paths[1-dispatch.primary].send_datagram(repair);}
                     }
                     continue;
                 }
@@ -245,6 +246,7 @@ async fn forward(
                     paths.clone_from(&live);
                 }
                 paths.retain(|p|p.send_datagram(packet.clone()).is_ok());
+                if !paths.is_empty(){crate::meter::download(n);}
             }
         }
     }

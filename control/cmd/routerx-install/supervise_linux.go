@@ -43,7 +43,9 @@ func supervise(bind,dir string) error {
 	}
 	ctx,cancel:=signal.NotifyContext(context.Background(),syscall.SIGTERM,syscall.SIGINT)
 	defer cancel()
-	var cmd *exec.Cmd
+	reports:=make(chan [68]byte,128)
+ go sendUsage(ctx,dir,reports)
+ var cmd *exec.Cmd
 	var done chan struct{}
 	var active []byte
 	var activeTag string
@@ -96,7 +98,10 @@ func supervise(bind,dir string) error {
 			if e=atomic(runtime+"/game.grant",proof,0600);e!=nil{return e}
 			child:=exec.Command(path,bind,runtime)
 			child.Env=[]string{"PATH=/usr/bin:/bin","ROUTERX_MANAGED_GAME=1"}
-			child.Stdout=os.Stdout
+			if len(tag)==66{
+                child.Env=append(child.Env,"ROUTERX_METER=1")
+                child.Stdout=newMeter(tag,reports)
+            }else{child.Stdout=os.Stdout}
 			child.Stderr=os.Stderr
 			child.SysProcAttr=&syscall.SysProcAttr{Pdeathsig:syscall.SIGTERM}
 			if e=child.Start();e!=nil{return e}

@@ -204,6 +204,14 @@ run_installer install relay "$work/good" "$GITHUB_SHA"
 [[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
 sudo ip addr add 192.0.2.1/32 dev lo
 cargo run --locked --example paid_flow -- "$work"
+# Wait for the managed worker snapshot, without replaying the game flow.
+for i in {1..40}; do
+  totals=$(sudo -u postgres psql -d routerx_platform -Atc 'SELECT sum(received),sum(sent) FROM rx_leases')
+  if [[ "$totals" == '3072|3072' ]]; then break; fi
+  sleep .25
+done
+[[ "$totals" == '3072|3072' ]]
+echo 'B02 installed relay accounted 3072 bytes each way, rejected peer contributed zero'
 original_pid=$(pgrep -P "$paid_pid" -x routerx-relay)
 python3 lab/checkout.py "$work" replace
 wait_grant(){
