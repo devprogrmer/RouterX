@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- T04 · Share ordered QUIC and TLS setup history across Windows v4 and offline Android tcp2. Require both signed grants and protect the alternate socket. Keep managed Android assignments, single modes, active streams and PAIR qualification separate. Report bounded setup outcomes without payloads or raw errors.
+
 - D01 · Terminate TCP at the Android TUN with smoltcp 0.14.0. Keep stream negotiation, flow control and forwarding in the existing authenticated Rust stack. Explicit TCP assignments require the library build, signed target and TCP proof. Older UDP profiles keep their original interpretation. A new TCP flow can retry after a failed connection without replaying application data. See [coverage](D01_COVERAGE.md).
 
 - V06 · Verify the latest native producer attempts at one main SHA through a read-only matrix. Preserve original workflow identities, require Linux packaging and pixel comparison, and keep assembly and release approval independent. See [CI coverage](V06_COVERAGE.md).

@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+T04 verified at eaa2a8a. Transport 51975926805, Windows 51975926662, Android 51975926826 and benchmark 51975926744 passed on one revision. CheckPlan and Verify passed for 103/456 entries with four receipts. See T04_COVERAGE.md. 63 engineering tasks and 8 external gates. 46 active, 17 future. F02 and T04 satisfy J13 prerequisites. J13 unopened.
+
 J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.
 
 J12 AUTO1 partial at eb09edf. Windows 51966228197, Android 51966228221, Desktop 51966228110, register 51966228215 and assurance 51966228187 passed. CheckPlan passed 119/448. Pending same-revision cost, override and withdrawn approval tests. 65 engineering tasks and 8 external gates. 48 active, 17 future.

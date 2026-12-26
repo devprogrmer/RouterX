@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+T04 verified at eaa2a8a. Transport 51975926805, Windows 51975926662, Android 51975926826 and benchmark 51975926744 passed on one revision. CheckPlan and Verify passed for 103/456 entries with four receipts. See T04_COVERAGE.md. 63 engineering tasks and 8 external gates. 46 active, 17 future. F02 and T04 satisfy J13 prerequisites. J13 unopened.
+
 J12 AUTO1 verified at aab3ae8. Windows 51969403724 and Android 51969403681 passed together. Desktop 51969403623 passed installed booking and release. CheckPlan and Verify passed for 119/448 entries with two receipts. See J12_COVERAGE.md. 64 engineering tasks and 8 external gates. 47 active, 17 future. J13 unopened. F02 verified, T04 partial. D02 separate.
 
 D01 verified at 66f8edc. Android 51960934665 and Transport 51960934669 passed. Assurance 51960934654 cleared the earlier dependency failure. CheckPlan and Verify passed for 106/456 entries with two receipts. See D01_COVERAGE.md. 65 engineering tasks and 8 external gates. 48 active, 17 future. W03 and D01 satisfy the J12 prerequisites. J12 unopened. E03 remains external.
@@ -106,7 +108,7 @@ References below identify related ledger entries and runners for existing work. 
 |---|---|---:|---:|---:|---:|
 | [Planning and governance](#a) | 1–3 · M0 | 0 | 0 | 0 | 0 |
 | [Core networking](#c) | 4 · M1A | 0 | 0 | 0 | 0 |
-| [Transport selection](#t) | 4–5 · M1A/B | 1 | 0 | 0 | 1 |
+| [Transport selection](#t) | 4–5 · M1A/B | 0 | 0 | 0 | 0 |
 | [Fabric and orchestration](#f) | 6 · M5F | 0 | 0 | 0 | 0 |
 | [Adaptive Multipath](#m) | 7 · M3A | 0 | 0 | 0 | 0 |
 | [MatchShield](#s) | 7 · M3A | 0 | 0 | 0 | 0 |
@@ -124,9 +126,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **37** | **4** | **8** | **49** |
+| **Total** | | **36** | **4** | **8** | **48** |
 
-**Engineering requires 41 packages. Production requires those 41 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 40 packages. Production requires those 40 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -166,7 +168,7 @@ Directive §§8–10, 13 · 4–5 · M1A/B · M1A-04a/b, M2-24 · L W
 | T01 | V | Unify WireGuard, QUIC DATAGRAM, adaptive datagrams and TCP relay or TLS paths behind versioned eligibility, capability and failure contracts. Test mixed peer versions, downgrade refusal and operational counters. |
 | T02 | V | Integrate a maintained authenticated native UDP adapter independent of QUIC. Prove trust, replay, payload bounds, NAT and interoperability against the approved security model. |
 | T03 | V | Extend WireGuard beyond one IPv4 peer per isolated link where eligible. Verify IPv6, roaming, rekey, firewall isolation and interoperability under churn. |
-| T04 | P | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
+| T04 | V | Implement client selection and fallback across eligible transports using measured quality, resource budgets, game requirements and peer capabilities. Test UDP blockage, recovery and active-session safety. |
 | T05 | V | Evaluate MASQUE CONNECT-UDP, conditional CONNECT-IP, trusted GRE and IP-in-IP and other credible alternatives. Record isolation, compatibility, overhead and failure comparisons before adoption. |
 
 <a id="f"></a>
@@ -459,7 +461,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-64 engineering tasks and 8 external gates. 47 active, 17 future.
+63 engineering tasks and 8 external gates. 46 active, 17 future.
 
 ## Acceptance evidence
 
@@ -757,3 +759,7 @@ J12 | 2026-12-26 | partial | eb09edfca456f2be5dd92bcb708307cf511fc6d5 | windows 
 J12 | 2026-12-26 | partial | eb09edfca456f2be5dd92bcb708307cf511fc6d5 | android | 51966228221 | android/qualification.py | Native permission, two one-action starts and companion traffic passed. Follow-up removes a repeated catalog request and checks withdrawn approval after selection.
 J12 | 2026-12-26 | success | aab3ae89436d5fb05afdc211892c7f93ce7aed00 | windows | 51969403724 | windows/service/qualify.ps1 | Job 160680606822 passed the network cost and capability matrix, denied an authenticated fixed-booking comparison, then echoed on fresh consent. Renewal, key rotation and session withdrawal passed. Installed Desktop 51969403623 confirmed booking and release.
 J12 | 2026-12-26 | success | aab3ae89436d5fb05afdc211892c7f93ce7aed00 | android | 51969403681 | android/qualification.py | Job 160680606806 passed 14 native tests, API 35 consent cancellation, stale approval refusal, two signed split-build Auto starts, waiting before game replies, companion delivery, cleanup and D01. See J12_COVERAGE.md.
+T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | transport | 51975926805 | src/selection.rs | Job 160701256703 passed 49 core tests including four selection checks for ordered fallback, stale and late evidence, resource pressure, recovery and redacted diagnostics. Native UDP and fabric comparison passed independently.
+T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | windows | 51975926662 | windows/service/examples/fixture.rs | Job 160701146933 measured third setup at 407 ms against static 1210 ms. Refusal reached no TLS origin. Active stream survived, fresh QUIC recovered and paired revocation passed.
+T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | android | 51975926826 | android/qualification.py | Job 160701180186 passed 14 native tests and API 35. Wrong alternate denied. UDP sink to TLS origin 652.2 ms, 512 KiB each way, QUIC recovery with TLS stopped, disconnect and AUTO1 passed.
+T04 | 2026-12-26 | success | eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e | benchmark | 51975926744 | tools/v05_relay.py | Jobs 160701147187 and 160701147422 passed both frame baselines and four one-core relay pairs. CPU 48.5 to 48.625 us per exchange, peak 7546 to 7662 KiB, median growth zero. See T04_COVERAGE.md.

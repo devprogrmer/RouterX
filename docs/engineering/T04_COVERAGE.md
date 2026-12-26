@@ -1,5 +1,7 @@
 # T04 · Client transport selection
 
+**V** · T04 verified at eaa2a8a. Transport 51975926805, Windows 51975926662, Android 51975926826 and benchmark 51975926744 passed on one revision. CheckPlan and Verify passed for 103/456 entries with four receipts. See T04_COVERAGE.md. 63 engineering tasks and 8 external gates. 46 active, 17 future. F02 and T04 satisfy J13 prerequisites. J13 unopened.
+
 ## Before and after
 
 | Contract | Baseline at 0380147 | T04 implementation |
@@ -25,7 +27,21 @@ Compare the third static and adaptive Windows setups on the same hosted fixture.
 
 ## Tooling
 
-CheckPlan passed for 103 of 456 catalog entries, 102 names across both Graphify installations. The separate provider and plugin review found no other applicable native engineering workflow. No local builds, scans, dependency changes, delegation or external skill scripts. Offline Graphify resolved SetupHistory, profile_bytes, connect_with and open_game_stream. Repeated extraction lacks tree_sitter_sql for 001.sql and 002.sql and partially parses android/inventory.gradle and windows/driver/stage.h. Those files are unchanged. Use source and Git for these gaps and retry when the parsers are available.
+Windows PowerShell initially misread an excerpt in the private plan. Restoring the UTF-8 byte order mark and rebinding the same plan resolved the mismatch. CheckPlan and Verify passed for 103 of 456 catalog entries, 102 names across both Graphify installations. The separate provider and plugin review found no other applicable native engineering workflow. No local builds, scans, dependency changes, delegation or external skill scripts. Offline Graphify resolved SetupHistory, profile_bytes, connect_with and open_game_stream. Repeated extraction lacks tree_sitter_sql for 001.sql and 002.sql and partially parses android/inventory.gradle and windows/driver/stage.h. Those files are unchanged. Use source and Git for these gaps and retry when the parsers are available.
+
+## Hosted evidence on eaa2a8a5e4dc938d762c322ce8a79bff15e96f5e
+
+| Suite | Observed outcome |
+|---|---|
+| [Windows 51975926662](https://github.com/devprogrmer/RouterX/actions/runs/51975926662/job/160701146933) | Second setup 1205 ms static and 1204 ms adaptive. Third setup 1210 and 407 ms, an 803 ms reduction in one paired fixture. Signed 400 ms floor held. No TLS origin on refusal. Original stream, fresh QUIC recovery and paired revocation passed. |
+| [Transport 51975926805](https://github.com/devprogrmer/RouterX/actions/runs/51975926805/job/160701256703) | 49 core tests passed, including all four selection tests. Observed quic_failed, quic_timeout_tls_ready, quic_ready and quic_timeout_tls_failed. Native UDP and fabric comparison jobs passed separately. |
+| [Benchmark 51975926744](https://github.com/devprogrmer/RouterX/actions/runs/51975926744) | Both jobs passed. Four paired one-core trials against 423c86d, 120,000 echoes per run. Median CPU per exchange 48.5 to 48.625 µs, p99 echo 162.543 to 163.871 µs, peak RSS 7546 to 7662 KiB. Zero median growth, four sockets before and after. Diverse-1148 p95 3175 to 3056 ns against the V05 pin. The separate a90c485 comparison rose from 2996 to 3175 ns under a 4045 ns ceiling. No budget changes. |
+| [Android 51975926826](https://github.com/devprogrmer/RouterX/actions/runs/51975926826/job/160701180186) | 14 native tests and API 35 passed. Wrong fallback grant rejected. First observed UDP packet to TLS origin took 652.2 ms. This host-side interval cannot establish the client timer duration. The game transferred 512 KiB each way, then exchanged data with TLS stopped. Reset, active disconnect, legacy profiles and AUTO1 passed. |
+| Other checks | Desktop 51975926825, source assurance 51975926693 and register 51975926787 passed. The source register predates the T04 acceptance update. |
+
+Earlier dcd839a passed Windows 51974684518 (403 vs 1216 ms), benchmark 51974684570, assurance 51974684501 and register 51974684534. The next push superseded Android 51974684515, Transport 51974684438 and Desktop 51974684577. None of those earlier runs count toward the four required suites. Review identified discarded setup errors and a race between final TLS delivery and fixture termination. The final implementation records bounded outcomes and waits for the next client connection before stopping TLS.
+
+The post-commit graph hook included duplicate unqualified symbols. After saving the prior graph, the offline deduplication retry changed 4763 nodes to 4762. Comparing IDs showed the two new reporting symbols and removal of three unqualified IDs. Rechecked definitions directly in the source.
 
 ## Selected skills
 
