@@ -9,10 +9,10 @@ type Booking='offer'|'checking'|'booked'|'renewed'|'denied'|'expired'|'unavailab
 export interface Catalog {stamp:string; active:string|null; booking?:Booking|null}
 
 const bookingText:Record<Booking,[string,string]>={
- offer:['Book a seat with your subscription. It renews during play and is released on disconnect.','با اشتراکتان یک جایگاه رزرو کنید. رزرو هنگام بازی تمدید می‌شود و با قطع اتصال آزاد می‌شود.'],
+ offer:['Auto · Book a seat with your subscription. It renews during play and is released on disconnect.','خودکار · با اشتراکتان یک جایگاه رزرو کنید. رزرو هنگام بازی تمدید می‌شود و با قطع اتصال آزاد می‌شود.'],
  checking:['Checking subscription and seat availability…','در حال بررسی اشتراک و ظرفیت اتصال…'],
  booked:['Seat reserved. Automatic renewal is on.','جایگاه رزرو شد. تمدید خودکار فعال است.'],
- renewed:['Seat renewed. Your game session is still active.','رزرو تمدید شد. اتصال بازی همچنان برقرار است.'],
+ renewed:['Seat renewed. This confirms your reservation only.','رزرو تمدید شد. فقط رزرو جایگاه تأیید شده است.'],
  denied:['Access denied. Check your subscription, device and available seats.','دسترسی تأیید نشد. اشتراک، دستگاه و ظرفیت اتصال را بررسی کنید.'],
  expired:['Reservation expired. Book again to reconnect.','زمان رزرو تمام شد. برای اتصال دوباره رزرو کنید.'],
  unavailable:['Booking service unavailable. Try again when you’re online.','سرویس رزرو در دسترس نیست. پس از برقراری اینترنت دوباره تلاش کنید.'],

@@ -682,7 +682,16 @@ def standalone_downloads(package,phase):
 
 def verify_pair(version, user):
     category={2:'authentication',3:'matchmaking'}[version]
-    platform.check_assignment(version)
+    # AUTO1 starts immediately. Publish the grants as soon as the platform
+    # accepts the seat, without waiting for another UI action.
+    for attempt in range(40):
+        try:
+            platform.check_assignment(version)
+            break
+        except RuntimeError as err:
+            if str(err) not in ('relay-grant returned 403','relay-grant returned 404') or attempt==39:
+                raise
+            time.sleep(.1)
     workers=[]
     for role,home in zip(('gameplay',category),servers):
         workers.append(sp.Popen(['sudo','ip','netns','exec','rxmobile','runuser','-u',user,'--',
@@ -693,10 +702,8 @@ def verify_pair(version, user):
         time.sleep(.1)
     else:
         raise RuntimeError('Companion relay setup failed')
-    screen('Boost game',[app],True)
-    if version==2:
-        screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
     screen('Waiting for game traffic',[app])
+    print(f'AUTO1 revision {version} reached waiting with one action and native consent',flush=True)
     def launch_pair():
         adb('shell','am','start','-W','-n',probe+'/.Probe','--ez','dual','true',
             '--ez','paired','true','--ez','authentication',str(version==2).lower())
@@ -750,8 +757,16 @@ def verify_catalog(user):
         screen('Choose game',[app],True)
         screen('match · ci',[app],True)
         screen(label,[app])
-        screen('Reserve seat',[app],True)
-        screen(probe,[app])
+        system=['com.android.vpndialogs','com.android.systemui','android']
+        if version==2:
+            screen('Auto connect',[app],True)
+            screen('android:id/button2',system,True)
+            screen('Connection cancelled',[app])
+            screen('Choose game',[app],True)
+            screen('match · ci',[app],True)
+        screen('Auto connect',[app],True)
+        if version==2:
+            screen('android:id/button1',system,True)
         verify_pair(version,user)
         screen('Release seat',[app],True)
         screen('Confirm release',[app],True)

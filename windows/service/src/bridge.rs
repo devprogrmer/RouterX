@@ -664,6 +664,40 @@ pub struct Session {
     cancel: Option<oneshot::Sender<()>>,
     worker: Option<thread::JoinHandle<()>>,
 }
+// A booking names one signed endpoint. An IPC profile cannot authorize
+// extra probes or redundant traffic, even when the renderer is bypassed.
+#[test]
+fn auto_booking_checks_budget_and_local_family_before_reserving() {
+    for profile in Optimization::ALL {
+        for compare in [false,true] {
+            assert_eq!(booking_budget((profile,compare)),
+                       (profile==Optimization::Automatic && !compare).then_some(0));
+        }
+    }
+    for kind in [Kind::Tcp,Kind::Udp] {
+        assert!(local_endpoint(kind,"127.0.0.1:0".parse().unwrap()));
+        assert!(local_endpoint(kind,"[::1]:0".parse().unwrap()));
+    }
+    let busy=std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    assert!(!local_endpoint(Kind::Tcp,busy.local_addr().unwrap()));
+    assert!(!local_endpoint(Kind::Udp,"0.0.0.0:0".parse().unwrap()));
+}
+
+fn booking_budget((profile,compare):(Optimization,bool))->Option<u64>{
+    if profile!=Optimization::Automatic || compare {return None}
+    // Fixed seats have no alternate lane or parity allowance.
+    Some(Optimization::LowData.ceiling())
+}
+
+fn local_endpoint(mode:Kind,addr:SocketAddr)->bool{
+    if !addr.ip().is_loopback(){return false}
+    match mode {
+        Kind::Tcp=>std::net::TcpListener::bind(addr).is_ok(),
+        Kind::Udp=>std::net::UdpSocket::bind(addr).is_ok(),
+        _=>false,
+    }
+}
+
 impl Session {
     pub fn reconcile(current: &mut Option<Self>, root: &Path, intent: &mut Option<(u32,[u8;32])>,power:&tokio::sync::watch::Receiver<bool>,profile:(Optimization,bool),channel:Option<&crate::channel::Channel>) {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
@@ -689,11 +723,27 @@ impl Session {
             return;
         }
         *current = None;
-        let Some(route) = policy else { return };
+        let Some(route) = policy else { *intent=None; return };
+        let profile=if route.booking.is_some(){
+            // Availability is a snapshot only. The real listener must still
+            // bind successfully after server authorization.
+            let reject=match booking_budget(profile) {
+                None=>Some("denied"),
+                Some(0) if local_endpoint(route.mode,route.listener)=>None,
+                Some(_)=>Some("unavailable"),
+            };
+            if let Some(reason)=reject {
+                *intent=None;
+                let _=fs::write(root.join("state/booking"),reason);
+                return;
+            }
+            (Optimization::LowData,false)
+        }else{profile};
         let dir = root.to_owned();
         let (cancel, stop) = oneshot::channel();
         let (deadline,expires)=tokio::sync::watch::channel(route.expires);
         let Some(checked) = load(root).filter(|v| *v == route) else {
+            *intent=None;
             return;
         };
         let Some(process)=channel.filter(|c|Some(c.target)==*intent).and_then(|c|c.game()) else {
@@ -711,6 +761,9 @@ impl Session {
                 cancel: Some(cancel),
                 worker: Some(worker),
             });
+        }else{
+            *intent=None;
+            if route.booking.is_some(){let _=fs::write(root.join("state/booking"),"unavailable");}
         }
     }
 }

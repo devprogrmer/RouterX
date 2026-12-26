@@ -108,6 +108,7 @@ object Signed {
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
 object Session {
     val refresh = AtomicBoolean(false)
+    var game by mutableStateOf<String?>(null)
     var phase by mutableStateOf(Phase.Idle)
     var traffic by mutableStateOf<Traffic?>(null)
     var comparison by mutableStateOf<List<Long>?>(null)
@@ -116,6 +117,7 @@ object Session {
 class GameService : VpnService() {
     private val active = AtomicBoolean(false)
     private val stopping = AtomicBoolean(false)
+    private var metered=false
     private var compare=false
     @Volatile private var approved = ""
     @Volatile private var reservation: String? = null
@@ -141,7 +143,8 @@ class GameService : VpnService() {
         }
         if (intent?.action != START || !active.compareAndSet(false,true)) return START_NOT_STICKY
         stopping.set(false)
-        compare=intent.getBooleanExtra("compare",false)
+        val selected=intent.getStringExtra("choice")
+        compare=selected==null && intent.getBooleanExtra("compare",false)
         Session.comparison=null
         Session.refresh.set(false)
         if (!registered) {
@@ -160,10 +163,28 @@ class GameService : VpnService() {
         Session.phase = Phase.Connecting
         Thread({
             val result = runCatching {
+                val choice=selected?.let { id ->
+                    check(prepare(this)==null && !stopping.get())
+                    val network=requireNotNull(connectivity.activeNetwork)
+                    val caps=requireNotNull(connectivity.getNetworkCapabilities(network))
+                    check(caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET))
+                    metered=connectivity.isActiveNetworkMetered
+                    val row=requireNotNull(Signed.choices(this)?.singleOrNull { it.id==id })
+                    check(row.signer.split(':').size==3 && row.region.isNotBlank())
+                    check(!stopping.get() && prepare(this)==null && Signed.reserve(this,row))
+                    row
+                }
                 val state = Signed.sync(this)
                 check(state > 0)
                 approved = requireNotNull(Signed.installed(this))
                 reservation = if (state == 1) Signed.reference() else null
+                if (choice!=null) {
+                    val fields=approved.split(' ')
+                    check(state==1 && reservation!=null && fields[1]==choice.pkg && fields[2]==choice.signer)
+                    check((fields[0]=="routerx/android/2")==choice.secondary.isNotEmpty())
+                }
+                check(!stopping.get())
+                Session.game=approved.split(' ')[1]
                 if (state == 1) watch.scheduleWithFixedDelay({
                     if (active.get() && !stopping.get()) {
                         val connected = Session.phase == Phase.Waiting || Session.phase == Phase.Forwarding
@@ -177,6 +198,7 @@ class GameService : VpnService() {
                 if (!active.getAndSet(false)) return@post
                 Session.comparison=null
                 Session.traffic = null
+                Session.game=null
                 Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
             }
@@ -232,7 +254,7 @@ class GameService : VpnService() {
     }
 
     // Read once per session by the native adapter, before TUN is opened.
-    fun dataSaver() = displayPrefs().getBoolean("onDemand",false)
+    fun dataSaver() = metered || displayPrefs().getBoolean("onDemand",false)
     fun compareGame() = compare && active.get() && !stopping.get()
 
     // The hosted debug APK reports stages only. No addresses, identifiers or samples.
@@ -271,6 +293,7 @@ class GameService : VpnService() {
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
         Session.comparison=null
+        Session.game=null
         watch.shutdownNow()
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         Session.traffic = null

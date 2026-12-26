@@ -90,12 +90,35 @@ class MainActivity : ComponentActivity() {
                 }
                 syncing=false
             }
-            fun connect() {
-                startForegroundService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.START).putExtra("compare",compare))
+            // Save only the opaque approval ID across system permission UI.
+            // A lost request must never fall back to another assignment.
+            var request by rememberSaveable { mutableStateOf<String?>(null) }
+            var cancelled by rememberSaveable { mutableStateOf(false) }
+            fun finishConsent(granted: Boolean) {
+                val id=request ?: return
+                request=null
+                cancelled=!granted
+                if (granted && !running) {
+                    val service=Intent(this@MainActivity,GameService::class.java)
+                        .setAction(GameService.START)
+                        .putExtra("compare",id.isEmpty() && compare)
+                    if (id.isNotEmpty()) service.putExtra("choice",id)
+                    runCatching { checkNotNull(startForegroundService(service)) }
+                        .onFailure { Session.phase=Phase.Failed }
+                }
                 compare=false
             }
             val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-                if (it.resultCode == Activity.RESULT_OK) connect() else compare=false
+                finishConsent(it.resultCode == Activity.RESULT_OK)
+            }
+            fun initiate(id: String) {
+                if (request!=null || running) return
+                cancelled=false
+                bookingFailed=false
+                request=id
+                runCatching {
+                    VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: finishConsent(true)
+                }.onFailure { request=null; compare=false; Session.phase=Phase.Failed }
             }
             fun tr(persian: String, english: String) = if (fa) persian else english
             fun categories(option: GameChoice) = when(option.secondary) {
@@ -143,19 +166,23 @@ class MainActivity : ComponentActivity() {
                                 Column {
                                     Text(choice.pkg)
                                     Text(categories(choice))
-                                    Text(tr("جایگاه تا دو دقیقه رزرو می‌شود. با اتصال بازی، رزرو تا زمان قطع اتصال تمدید می‌شود.",
-                                        "Reserve a seat for up to two minutes? Boost game renews it until you disconnect."))
+                                    Text(tr("اتصال خودکار یک جایگاه از اشتراک رزرو می‌کند و آن را هنگام بازی تمدید می‌کند. رزرو جداگانه تا دو دقیقه معتبر است.",
+                                        "Auto reserves a subscription seat and renews it during play. Reserve only to hold a seat for up to two minutes."))
                                 }
                             },
                             dismissButton={TextButton(onClick={pending=null}) { Text(tr("انصراف","Cancel")) }},
-                            confirmButton={TextButton(onClick={
+                            confirmButton={Column {
+                                Button(onClick={ pending=null; initiate(choice.id) }) {
+                                    Text(tr("اتصال خودکار","Auto connect"))
+                                }
+                                TextButton(onClick={
                                 pending=null
                                 syncing=true
                                 scope.launch {
                                     bookingFailed=!withContext(Dispatchers.IO) { Signed.reserve(applicationContext,choice) }
                                     refresh++
                                 }
-                            }) { Text(tr("رزرو جایگاه","Reserve seat")) }}
+                            }) { Text(tr("رزرو جایگاه","Reserve seat")) } }}
                         )
                     }
                     val selected=confirming
@@ -199,7 +226,8 @@ class MainActivity : ComponentActivity() {
                                 Text(tr("مسیر بازی","Game routing"),Modifier.weight(1f),style=MaterialTheme.typography.headlineMedium)
                                 TextButton(onClick={ details=true }) { Text(tr("جزئیات","Details")) }
                             }
-                            RouteCard(phase,game,fa)
+                            RouteCard(phase,Session.game ?: game,fa)
+                            if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
                             Measurements(fa)
                             if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
                                 TextButton(onClick={compare=!compare}) {
@@ -228,7 +256,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (running || syncStatus!=0) Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
-                                else VpnService.prepare(this@MainActivity)?.let { consent.launch(it) } ?: connect()
+                                else initiate("")
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
                             if (phase == Phase.Forwarding) OutlinedButton(
                                 onClick={ Session.refresh.set(true) },
