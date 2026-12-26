@@ -49,7 +49,26 @@ func TestPairAuthorization(t *testing.T) {
 	withPair(t, nil)
 }
 
+// Issue a dual-role leaf from the disposable node CA before enrollment.
+func preparePairLeaf(t *testing.T, dir string) {
+	prepareRoleLeaf(t, dir, "unrelated")
+}
+
+func prepareRoleLeaf(t *testing.T, dir, name string) {
+	t.Helper()
+	ext := filepath.Join(dir, "pair.ext")
+	if err := os.WriteFile(ext, []byte("extendedKeyUsage=clientAuth,serverAuth\nsubjectAltName=DNS:relay.routerx.test\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), "openssl", "x509", "-req", "-in", name+"/leaf.csr", "-CA", "client.crt", "-CAkey", "client.key", "-days", "1", "-extfile", ext, "-out", name+"/leaf.pem")
+	cmd.Dir = dir
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 type pairFixture struct {
+	player bool
 	advance func() fabric.Fence
 	ipv6 bool
 	prepare func(string) [2][32]byte
@@ -68,7 +87,11 @@ func withPair(t *testing.T, fixture *pairFixture) {
 			t.Fatal(err)
 		}
 	}
-	must(exec.Command("bash", "../../../lab/pki.sh", dir).Run())
+	args := []string{"../../../lab/pki.sh", dir}
+	if fixture != nil && fixture.player {
+		args = append(args, "managed")
+	}
+	must(exec.Command("bash", args...).Run())
 	keys := [2][32]byte{{1}, {2}}
 	if fixture != nil {
 		keys = fixture.prepare(dir)

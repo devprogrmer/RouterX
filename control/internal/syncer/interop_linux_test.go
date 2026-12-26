@@ -130,12 +130,7 @@ func TestHostedPair(t *testing.T) {
 			withPair(t,&pairFixture{
 				ipv6:v6,
 				prepare:func(dir string)(pub [2][32]byte){
-					// Issue a dual-role leaf from the disposable node CA before enrollment.
-					ext:=filepath.Join(dir,"pair.ext")
-					requirePair(t,os.WriteFile(ext,[]byte("extendedKeyUsage=clientAuth,serverAuth\nsubjectAltName=DNS:relay.routerx.test\n"),0600))
-					cmd:=exec.CommandContext(t.Context(),"openssl","x509","-req","-in","unrelated/leaf.csr","-CA","client.crt","-CAkey","client.key","-days","1","-extfile",ext,"-out","unrelated/leaf.pem")
-					cmd.Dir=dir
-					requirePair(t,cmd.Run())
+					preparePairLeaf(t,dir)
 					for i:=range keys{
 						k,err:=ecdh.X25519().GenerateKey(rand.Reader)
 						requirePair(t,err)
