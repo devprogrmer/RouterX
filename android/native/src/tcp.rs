@@ -13,7 +13,8 @@ use std::{
     io::{Read, Write},
     net::SocketAddr,
     pin::Pin,
-    task::{Context, Poll, Waker},
+    sync::Arc,
+    task::{Context, Poll, Wake, Waker},
     time::{Duration, Instant},
 };
 use tokio::{
@@ -158,6 +159,14 @@ async fn bridge(
     Ok(())
 }
 
+struct Ready(tokio::sync::Notify);
+
+impl Wake for Ready {
+    fn wake(self: Arc<Self>) {
+        self.0.notify_one();
+    }
+}
+
 struct Link {
     pipe: DuplexStream,
     worker: JoinHandle<Result<()>>,
@@ -176,8 +185,8 @@ impl Drop for Link {
 impl Link {
     // Poll only space already reserved in the receiving buffer. A full
     // direction leaves the other direction and all other slots runnable.
-    fn transfer(&mut self, socket: &mut Socket<'_>) -> Result<bool> {
-        let mut cx = Context::from_waker(Waker::noop());
+    fn transfer(&mut self, socket: &mut Socket<'_>, waker: &Waker) -> Result<bool> {
+        let mut cx = Context::from_waker(waker);
         if !self.done {
             if let Poll::Ready(result) =
                 std::future::Future::poll(Pin::new(&mut self.worker), &mut cx)
@@ -270,6 +279,8 @@ pub(super) async fn run(
     let mut confirmed = false;
     let mut report = false;
     let mut packet = [0; 1501];
+    let ready = Arc::new(Ready(tokio::sync::Notify::new()));
+    let waker = Waker::from(ready.clone());
     loop {
         if report || checked.is_none_or(|t: Instant| t.elapsed() >= Duration::from_millis(100)) {
             if !live(report)? {
@@ -280,7 +291,6 @@ pub(super) async fn run(
         }
         let now = Stamp::from_millis(start.elapsed().as_millis() as i64);
         iface.poll(now, &mut device, &mut sockets);
-        let mut active = false;
         for (i, h) in handles.iter().enumerate() {
             let s = sockets.get_mut::<Socket>(*h);
             let slot = &mut links[i];
@@ -295,9 +305,8 @@ pub(super) async fn run(
                 State::TimeWait if slot.as_ref().is_none_or(|link| link.done) => {
                     *slot = None;
                 }
-                State::SynReceived | State::SynSent => active = true,
+                State::SynReceived | State::SynSent => {}
                 _ => {
-                    active = true;
                     let link = slot.get_or_insert_with(|| {
                         let (pipe, remote) = tokio::io::duplex(WINDOW);
                         Link {
@@ -314,7 +323,7 @@ pub(super) async fn run(
                             last: Instant::now(),
                         }
                     });
-                    match link.transfer(s) {
+                    match link.transfer(s, &waker) {
                         Ok(true) if !confirmed => {
                             confirmed = true;
                             report = true;
@@ -332,8 +341,10 @@ pub(super) async fn run(
         if device.failed {
             return Err("tun write".into());
         }
-        let delay = if active { 4 } else { 100 };
+        // Wake on pipe readiness or TCP timers, with a service liveness ceiling.
+        let delay = iface.poll_delay(now, &sockets).map_or(100, |d| d.total_millis().min(100));
         tokio::select! {
+            _ = ready.0.notified() => {}
             _ = tokio::time::sleep(Duration::from_millis(delay)) => {}
             ready = device.file.readable() => {
                 let mut guard = ready?;
@@ -346,4 +357,23 @@ pub(super) async fn run(
             }
         }
     }
+}
+
+#[tokio::test]
+async fn idle_and_cancellation_release_a_saturated_pipe() {
+    use tokio::io::AsyncWriteExt;
+    let (mut pipe, remote) = tokio::io::duplex(WINDOW);
+    pipe.write_all(&vec![1; WINDOW]).await.unwrap();
+    assert!(timeout(Duration::from_millis(20), pipe.write_all(&[2])).await.is_err());
+    let (dropped, observed) = tokio::sync::oneshot::channel::<()>();
+    let worker = tokio::spawn(async move {
+        let _owned = (remote, dropped);
+        std::future::pending::<Result<()>>().await
+    });
+    let mut link = Link {pipe,worker,fin:true,eof:true,done:false,last:Instant::now()-IDLE};
+    let buffer = || SocketBuffer::new(vec![0; WINDOW]);
+    let mut socket = Socket::new(buffer(),buffer());
+    assert_eq!(link.transfer(&mut socket,Waker::noop()).unwrap_err().to_string(),"idle stream");
+    drop(link);
+    assert!(timeout(Duration::from_secs(1),observed).await.unwrap().is_err());
 }
