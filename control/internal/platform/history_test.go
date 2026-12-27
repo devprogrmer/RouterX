@@ -108,6 +108,7 @@ func TestHistoryDamping(t *testing.T) {
    if f!=nil || got!=baseline{t.Fatal("ineligible forecast")}
   }
   prior,e:=weight(ctx,tx,pair,0);must(t,e)
+  w.Evidence=advisor.Evidence{RouteAt:w.End,HealthAt:w.End,IncidentAt:w.End,ConfigAt:w.End,ISPAt:w.End,Participants:10,Days:3,Recent:3,PrimaryVotes:8,ReserveVotes:1,PrimaryUp:true,ReserveUp:true}
   next,e:=s.adjust(ctx,tx,owner,pair,prior.Revision,w,false);must(t,e)
   if next.Forecast==nil || next.Forecast.AtRisk!="primary" || next.Primary!=51 || next.Source!="deterministic_damped"{t.Fatal(next)}
   undo,e:=s.adjust(ctx,tx,owner,pair,next.Revision,w,true);must(t,e)

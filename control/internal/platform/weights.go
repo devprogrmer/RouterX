@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+    "encoding/json"
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/advisor"
@@ -16,6 +17,7 @@ type Weight struct {
 	Source     string
 	Confidence int
 	At         time.Time
+    Advice []advisor.Advice `json:",omitempty"`
     Forecast *Forecast `json:",omitempty"`
 }
 
@@ -59,7 +61,8 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
 		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM rx_weights WHERE at>clock_timestamp()-interval '1 minute'").Scan(&recent); err != nil || recent >= 8 || time.Since(prev.At) < time.Minute {
 			return Weight{}, denied
 		}
-		decision, err := advisor.Evaluate(ctx, s.model, w, time.Now())
+		if !w.Trusted(time.Now()) { return Weight{},denied }
+        decision, err := advisor.Evaluate(ctx, s.model, w, time.Now())
 		if err != nil || w.End < time.Now().Unix()-30 {
 			return Weight{}, denied
 		}
@@ -67,7 +70,9 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
   if err!=nil{return Weight{},err}
   decision,next.Forecast,err=anticipate(ctx,tx,pair,w,decision)
   if err!=nil || w.End<time.Now().Unix()-30{return Weight{},denied}
-		next.Primary = max(20, min(80, prev.Primary+decision.Delta))
+		next.Advice,err=advisor.Guidance(w,decision,time.Now())
+        if err!=nil {return Weight{},denied}
+        next.Primary = max(20, min(80, prev.Primary+decision.Delta))
 		next.Source = decision.Source
 		next.Confidence = decision.Confidence
 	}
@@ -78,7 +83,9 @@ func (s *Store) adjust(ctx context.Context, tx *sql.Tx, a account, pair string, 
  if !undo {
   reason,e:=advisor.Explain(w)
   if e!=nil{return Weight{},e}
-  _,e=tx.ExecContext(ctx,"INSERT INTO rx_weight_reviews(revision,prior,affected,reason) VALUES ($1,$2,$3,$4)",next.Revision,prev.Primary,reason.Path,reason.Reason)
+  details,e:=json.Marshal(next.Advice)
+  if e!=nil{return Weight{},e}
+  _,e=tx.ExecContext(ctx,"INSERT INTO rx_weight_reviews(revision,prior,affected,reason,advice) VALUES ($1,$2,$3,$4,$5::jsonb)",next.Revision,prev.Primary,reason.Path,reason.Reason,string(details))
   if e!=nil{return Weight{},e}
  }
  if undo{

@@ -118,11 +118,12 @@ func TestPlatformHTTP(t *testing.T) {
 		var result struct{Weights []struct{
 			Revision int64
 			Prior int
-			Affected, Reason string
+			Advice []advisor.Advice
+            Affected, Reason string
 		}}
 		must(t,json.Unmarshal(call("admin-overview",request{},200),&result))
 		for _,row:=range result.Weights{
-			if row.Revision==applied.Revision && row.Prior==50 && row.Affected=="reserve" && row.Reason=="median"{return}
+			if row.Revision==applied.Revision && row.Prior==50 && row.Affected=="reserve" && row.Reason=="median" && len(row.Advice)==1 && row.Advice[0].Suggestion=="prefer_primary"{return}
 		}
 		t.Fatal("expected historical review for reserve latency")
 	}

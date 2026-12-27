@@ -187,3 +187,4 @@ ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS outcome text;
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS forward_state text;
 ALTER TABLE rx_pair_reviews ADD COLUMN IF NOT EXISTS reverse_state text;
 CREATE INDEX IF NOT EXISTS rx_pair_actor ON rx_pair_reviews(actor,expires);
+ALTER TABLE rx_weight_reviews ADD COLUMN IF NOT EXISTS advice jsonb;
