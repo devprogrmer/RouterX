@@ -1,4 +1,5 @@
 pub mod admission;
+pub mod observation;
 pub mod fec;
 pub mod grant;
 pub mod ip;

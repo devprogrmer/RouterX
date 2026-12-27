@@ -177,6 +177,10 @@ fn exchange(
                 if data.starts_with(b"HTTP/1.1 204 No Content\r\n") && data.len() == i + 4 {
                     if games {
                         negotiated(&data[..i])?;
+                        routerx_core::observation::received(
+                            routerx_core::observation::Event::MobileStart,
+                            &data[..i],
+                        );
                     }
                     return Ok(None);
                 }

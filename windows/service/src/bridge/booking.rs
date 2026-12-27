@@ -103,6 +103,7 @@ fn response(raw:&[u8])->Result<&[u8],Failure>{
         if key.eq_ignore_ascii_case("content-length") && length.replace(value.trim().parse::<usize>().map_err(|_|bad)?).is_some(){return Err(bad)}
     }
     if length!=Some(body.len()) || !(133..=420).contains(&body.len()) || !body.starts_with(b"RXW1"){return Err(bad)}
+    routerx_core::observation::received(routerx_core::observation::Event::WindowsBooking,&raw[..end]);
     Ok(body)
 }
 

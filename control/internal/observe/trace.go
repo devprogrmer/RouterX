@@ -9,6 +9,7 @@ import (
  "os"
  "strconv"
  "strings"
+ "sync"
  "sync/atomic"
  "time"
 
@@ -43,6 +44,8 @@ type pipeline struct{
  done chan struct{}
  drops atomic.Uint64
  failed atomic.Uint64
+ gate sync.RWMutex
+ stopped bool
 }
 
 var active atomic.Pointer[pipeline]
@@ -76,11 +79,16 @@ func (p *pipeline) close(){
 
 // The SDK calls ExportSpans synchronously. Only enqueue immutable snapshots.
 func(p *pipeline)ExportSpans(_ context.Context,batch []sdk.ReadOnlySpan)error{
+ if !p.gate.TryRLock(){p.drops.Add(uint64(len(batch)));return nil}
+ defer p.gate.RUnlock()
+ if p.stopped{return nil}
  for _,s:=range batch{select{case p.queue<-s:default:p.drops.Add(1)}}
  return nil
 }
 func(p *pipeline)Shutdown(ctx context.Context)error{
- close(p.queue)
+ p.gate.Lock()
+ if !p.stopped{p.stopped=true;close(p.queue)}
+ p.gate.Unlock()
  select{case <-p.done:return nil;case <-ctx.Done():return ctx.Err()}
 }
 
@@ -115,6 +123,10 @@ func Ingress(op Operation,next http.HandlerFunc)http.HandlerFunc{
  return func(w http.ResponseWriter,r *http.Request){
   if active.Load()==nil{next(w,r);return}
   ctx,end:=Start(r.Context(),op)
+  if trace.SpanContextFromContext(ctx).IsSampled(){
+   w.Header().Set("Traceparent",Header(ctx))
+   w.Header().Set("Cache-Control","no-store")
+  }
   out:=&response{ResponseWriter:w}
   defer func(){end(out.code>=200 && out.code<300)}()
   next(out,r.WithContext(ctx))

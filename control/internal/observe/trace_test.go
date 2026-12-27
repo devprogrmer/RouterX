@@ -73,15 +73,34 @@ func TestPrivateIngress(t *testing.T){
  r.Header.Set("baggage","name=fixture-secret")
  r.Header.Set("traceparent","00-11111111111111111111111111111111-2222222222222222-01")
  for _,op:=range []Operation{Windows,Android}{
+  recorder:=httptest.NewRecorder()
   Ingress(op,func(w http.ResponseWriter,r *http.Request){
    if strings.Contains(Header(r.Context()),"11111111111111111111111111111111"){t.Fatal("untrusted parent")}
    http.Error(w,"fixture-secret",403)
-  })(httptest.NewRecorder(),r)
+  })(recorder,r)
+  if !strings.HasSuffix(recorder.Header().Get("Traceparent"),"-01") || recorder.Header().Get("Cache-Control")!="no-store"{t.Fatal("missing transient client correlation")}
  }
  stop()
  select{case b:=<-raw:
  if strings.Contains(b,"fixture-secret") || !strings.Contains(b,"failure"){t.Fatal("ingress redaction")}
  case <-time.After(time.Second):t.Fatal("no ingress events")}
+}
+
+func TestTraceSamplingAndFailure(t *testing.T){
+ srv:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){http.Error(w,"secret",503)}))
+ defer srv.Close()
+ half:=newPipeline(50,srv.URL)
+ count:=0
+ for i:=0;i<1000;i++{
+  parent,finish:=half.start(context.Background(),Sync)
+  child,done:=half.start(remote(context.Background(),Header(parent)),Controller)
+  if Header(child)[53:]!=Header(parent)[53:]{t.Fatal("child sampling mismatch")}
+  if strings.HasSuffix(Header(parent),"-01"){count++}
+  done(true);finish(true)
+ }
+ half.close()
+ if count<400 || count>600 || half.failed.Load()==0 || half.failed.Load()+half.drops.Load()!=uint64(count*2){t.Fatalf("sampling or failure accounting %d %d %d",count,half.failed.Load(),half.drops.Load())}
+ t.Logf("O01 sampled=%d/1000 failed=%d drops=%d",count,half.failed.Load(),half.drops.Load())
 }
 
 func BenchmarkTrace(b *testing.B){
