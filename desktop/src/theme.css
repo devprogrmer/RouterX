@@ -108,6 +108,7 @@ footer{border-top:1px solid var(--line);padding-top:16px;font-size:13px}
 .profile select:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .gameLibrary{padding:16px 22px;margin-block-end:16px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
 .gameLibrary strong{margin:0}
+.gameLibrary input[type=search]{width:100%;min-width:0;padding:8px 12px;color:inherit;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .gameLibrary p{font-size:14px;margin-block:6px;line-height:1.85}
 .choices{display:flex;flex-wrap:wrap;gap:10px;max-height:180px;overflow:auto;padding:6px}
 .choices button{flex-wrap:wrap;text-align:start;overflow-wrap:anywhere;max-width:100%;background:var(--bg)}

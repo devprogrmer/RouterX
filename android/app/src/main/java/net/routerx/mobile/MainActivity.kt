@@ -27,6 +27,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
+private fun searchKey(value: String) = value.trim().lowercase()
+    .replace('ي','ی').replace('ك','ک')
+    .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
+
+internal fun filterGames(games: List<GameChoice>, query: String): List<GameChoice> {
+    val term = searchKey(query)
+    if (term.isEmpty()) return games
+    return games.filter { option ->
+        listOf(option.game,option.region,option.pkg,option.signer.split(':').getOrNull(1).orEmpty())
+            .any { searchKey(it).contains(term) }
+    }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -139,16 +152,27 @@ class MainActivity : ComponentActivity() {
                         if (success) refresh++
                     }
                     if (choosing && !syncing && !running && games.isNotEmpty()) {
+                        var query by remember(games) { mutableStateOf("") }
+                        val results = remember(games,query) {
+                            filterGames(games,query)
+                        }
                         AlertDialog(
                             onDismissRequest={choosing=false},
                             title={Text(tr("انتخاب بازی و منطقه","Choose game and region"))},
                             text={
                                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                                    games.forEach { option ->
+                                    OutlinedTextField(value=query,onValueChange={query=it.take(96)},
+                                        singleLine=true,modifier=Modifier.fillMaxWidth(),
+                                        label={Text(tr("جست‌وجوی بازی یا منطقه","Search games or regions"))})
+                                    if (results.isEmpty()) Text(tr("نتیجه‌ای پیدا نشد.","No matches."))
+                                    results.forEach { option ->
                                         OutlinedButton(modifier=Modifier.fillMaxWidth(),onClick={pending=option;choosing=false}) {
                                             Column {
                                                 Text("${option.game} · ${option.region}")
                                                 Text(option.pkg,style=MaterialTheme.typography.bodySmall)
+                                                option.signer.split(':').getOrNull(1)?.let { version ->
+                                                    Text(tr("نسخه","Version")+" "+version,style=MaterialTheme.typography.bodySmall)
+                                                }
                                                 Text(categories(option),style=MaterialTheme.typography.bodySmall)
                                             }
                                         }

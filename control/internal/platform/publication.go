@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/devprogrmer/RouterX/control/internal/catalog"
@@ -42,6 +44,48 @@ type catalogReview struct {
 	Current, Next string
 	Games, Rules, Added, Removed int
 	Expires time.Time
+	Titles []previewTitle
+}
+
+// Project only fields needed for publication review. A title without builds
+// remains visible so a complete withdrawal cannot disappear from the diff.
+type previewTitle struct {
+	Game, Name, Revision string
+	Withdrawn bool
+	Builds []previewBuild
+}
+
+type previewBuild struct {
+	Platform, Role, Version string
+	Regions []string
+}
+
+func previewTitles(old, next *catalog.Library) []previewTitle {
+	if next == nil { return nil }
+	active := make(map[string]bool)
+	if old != nil {
+		for _, t := range old.Titles { active[t.Game] = len(t.Builds) > 0 }
+	}
+	out := make([]previewTitle, 0, len(next.Titles))
+	for _, t := range next.Titles {
+		view := previewTitle{
+			Game: t.Game, Name: t.Name, Revision: strconv.FormatUint(t.Revision, 10),
+			Withdrawn: active[t.Game] && len(t.Builds) == 0,
+			Builds: make([]previewBuild, 0, len(t.Builds)),
+		}
+		for _, b := range t.Builds {
+			view.Builds = append(view.Builds, previewBuild{b.Platform, b.Role, b.Version, b.Regions})
+		}
+		out = append(out, view)
+	}
+	slices.SortFunc(out, func(a, b previewTitle) int {
+		if a.Withdrawn != b.Withdrawn {
+			if a.Withdrawn { return -1 }
+			return 1
+		}
+		return strings.Compare(a.Game, b.Game)
+	})
+	return out
 }
 
 // Compare complete rules. A changed destination counts as removing the old
@@ -67,6 +111,7 @@ func (s *Store) reviewCatalog(ctx context.Context,session string,raw []byte)(cat
 		review.Current=strconv.FormatInt(revision,10)
 		review.Next=strconv.FormatUint(next.Version,10)
 		review.Games=gameCount(next)
+		review.Titles=previewTitles(old.Library,next.Library)
 		review.Rules=len(next.Rules)
 		review.Expires=time.Unix(next.Expires,0).UTC()
 		return nil
@@ -90,6 +135,12 @@ func (s *Store) publishCatalog(ctx context.Context,session string,raw []byte,exp
 			[]byte(v.root),int64(p.Version),time.Unix(p.Expires,0),gameCount(p),len(p.Rules),raw,expected)
 		if err!=nil{return err}
 		if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
+		prior, published := catalog.Fingerprint(current), catalog.Fingerprint(raw)
+		if _,err:=tx.ExecContext(ctx,`INSERT INTO rx_catalog_changes
+			(authority,revision,prior_revision,prior_digest,policy_digest)
+			VALUES ($1,$2,$3,$4,$5)`,[]byte(v.root),int64(p.Version),expected,prior[:],published[:]);err!=nil{
+			return err
+		}
 		revision:=strconv.FormatUint(p.Version,10)
   if err:=logOperation(ctx,tx,a.ID,"admin-catalog",request{Reason:"signed-successor"},revision);err!=nil{return err}
   return audit(ctx,tx,a.ID,a.ID,"catalog_revision_"+revision)

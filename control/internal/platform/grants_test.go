@@ -651,9 +651,35 @@ func TestNativeAdmission(t *testing.T){
   Rules:[]catalog.RuleInput{{Game:"match",Region:"ci",Application:appHex,Category:"gameplay",Transport:"udp",Target:replacement.Target}}}
  libraryRequest,e:=json.Marshal(input);must(t,e)
  library,e:=catalog.SignRequest(libraryRequest,key,lastLegacy,time.Now());must(t,e)
- _,e=s.reviewCatalog(ctx,admin,library);must(t,e)
+ preview,e:=s.reviewCatalog(ctx,admin,library);must(t,e)
+ if len(preview.Titles)!=1 || preview.Titles[0].Game!="match" || len(preview.Titles[0].Builds)!=1 ||
+    preview.Titles[0].Builds[0].Version!="1.0" || preview.Titles[0].Builds[0].Regions[0]!="ci" {
+    t.Fatal("missing approved build in operator preview")
+ }
+ encodedPreview,e:=json.Marshal(preview);must(t,e)
+ for _,private:=range []string{appHex,build.Publisher,build.ReviewSHA256,build.Image,replacement.Target.String()} {
+    if bytes.Contains(encodedPreview,[]byte(private)){t.Fatal("private catalog detail in preview")}
+ }
+ if _,e=s.reviewCatalog(ctx,session,library);e==nil{t.Fatal("player read title preview")}
+ withdrawn:=previewTitles(&catalog.Library{Titles:input.Titles},&catalog.Library{Titles:[]catalog.Title{
+     {Game:"alpha",Name:"Alpha",Revision:1,Builds:[]catalog.Build{}},
+     {Game:"match",Name:"Match",Revision:2,Builds:[]catalog.Build{}},
+ }})
+ if len(withdrawn)!=2 || !withdrawn[0].Withdrawn || withdrawn[0].Game!="match" ||
+     withdrawn[1].Withdrawn || withdrawn[0].Builds==nil {t.Fatal("withdrawal hidden by empty entries")}
  must(t,s.publishCatalog(ctx,admin,library,6))
  downgrade:=sign(8,until,replacement)
  if _,e=s.reviewCatalog(ctx,admin,downgrade);e==nil{t.Fatal("preview accepted library removal")}
  if s.publishCatalog(ctx,admin,downgrade,7)==nil{t.Fatal("publish accepted library removal")}
+ {
+ must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_catalog_changes WHERE authority=$1",[]byte(pub)).Scan(&count))
+ if count!=4 {t.Fatalf("expected exactly four committed changes, got %d",count)}
+ var before,after []byte
+ began:=time.Now()
+ must(t,s.db.QueryRowContext(ctx,"SELECT prior_digest,policy_digest FROM rx_catalog_changes WHERE authority=$1 AND revision=7",[]byte(pub)).Scan(&before,&after))
+ elapsed:=time.Since(began)
+ published:=catalog.Fingerprint(library)
+ if !bytes.Equal(before,previousHash[:]) || !bytes.Equal(after,published[:]) {t.Fatal("history detached from signed bytes")}
+ t.Logf("G01 history_rows=%d lookup_us=%d",count,elapsed.Microseconds())
+ }
 }

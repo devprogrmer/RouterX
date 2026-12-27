@@ -66,8 +66,8 @@ func BenchmarkDirectory(b *testing.B) {
             d,err:=Load(data)
             if err!=nil { b.Fatal(err) }
             b.Run("load",func(b *testing.B){
-                b.ReportMetric(float64(len(data)),"bytes/file")
                 for b.Loop(){ if _,err:=Load(data);err!=nil { b.Fatal(err) } }
+                b.ReportMetric(float64(len(data)),"bytes/file")
             })
             q:=fmt.Sprintf("fixture-%05d",n-1)
             b.Run("search",func(b *testing.B){

@@ -48,20 +48,37 @@ func clean(s string) bool {
 // Load accepts canonical JSON only, including field order. Reject duplicate
 // keys and unknown fields before publishing a complete immutable snapshot.
 func Load(raw []byte) (*Directory,error) {
-    var rows []Entry
-    if len(raw)>MaxBytes || json.Unmarshal(raw,&rows)!=nil || len(rows)==0 { return nil,invalid }
+    // Reject huge arrays of nulls or empty objects before allocating a large
+    // []Entry. Every canonical row must start with exactly this prefix.
+    raw=bytes.TrimSpace(raw)
+    if len(raw)>MaxBytes || !bytes.HasPrefix(raw,[]byte(`[{"Game":`)) { return nil,invalid }
+    // The comma and unescaped quote cannot occur together inside a JSON
+    // string. Bound the hint even for invalid input before reserving space.
+    hint:=1+bytes.Count(raw,[]byte(`},{"Game":`))
+    if hint>len(raw)/64 { return nil,invalid }
+    rows:=make([]Entry,0,hint)
+    dec:=json.NewDecoder(bytes.NewReader(raw))
+    if _,err:=dec.Token();err!=nil { return nil,invalid }
+    for dec.More() {
+        var row Entry
+        if err:=dec.Decode(&row);err!=nil || row.Game=="" || len(rows)>=hint { return nil,invalid }
+        rows=append(rows,row)
+    }
+    if len(rows)==0 { return nil,invalid }
     encoded,err:=json.Marshal(rows)
     if err!=nil || !bytes.Equal(bytes.TrimSpace(raw),encoded) { return nil,invalid }
     slices.SortFunc(rows,func(a,b Entry)int{return strings.Compare(a.Game,b.Game)})
     d:=&Directory{rows:rows,keys:make([]string,len(rows)),platforms:map[string][]int{"":nil,"windows":nil,"android":nil}}
-    seen:=map[string]bool{}
+    d.platforms[""]=make([]int,0,len(rows))
+    seen:=make(map[string]bool,2*len(rows))
     for i,r:=range rows {
         if !id.MatchString(r.Game) || i>0 && rows[i-1].Game==r.Game || r.Windows=="" && r.Android=="" { return nil,invalid }
         for _,v:=range []string{r.Name,r.Persian,r.Publisher} {
-            if !clean(v) || fold(v)=="" || strings.TrimSpace(v)!=v { return nil,invalid }
+            if !clean(v) || strings.Trim(v,"‌ ")=="" || strings.TrimSpace(v)!=v { return nil,invalid }
         }
-        if !clean(r.Developer) || !clean(r.Alias) || seen[fold(r.Name)] { return nil,invalid }
-        seen[fold(r.Name)]=true
+        name:=fold(r.Name)
+        if !clean(r.Developer) || !clean(r.Alias) || name=="" || seen[name] { return nil,invalid }
+        seen[name]=true
         for platform,source:=range map[string]string{"windows":r.Windows,"android":r.Android} {
             if source=="" { continue }
             if len(source)>320 || seen[source] || platform=="windows" && !windows.MatchString(source) ||

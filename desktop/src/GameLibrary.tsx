@@ -64,8 +64,17 @@ export function useLibrary(stamp?:string){
 }
 
 interface Props {fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
+function searchKey(value:string){
+ return value.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
+   .replace(/ي/g,'ی').replace(/ك/g,'ک')
+}
 export default function GameLibrary({fa,catalog,library,disabled}:Props){
  const {data,choice,choose,refresh}=library
+ const [query,setQuery]=useState('')
+ useEffect(()=>{setQuery('')},[data])
+ const label=fa?'جست‌وجوی بازی، نسخه یا منطقه':'Search games, versions or regions'
+ const key=searchKey(query)
+ const matches=data?.games.filter(g=>[g.game,g.version,g.regions].some(v=>searchKey(v).includes(key)))??[]
  const title=fa?'بازی‌های نصب‌شده':'Installed games'
  const message=data===undefined?(fa?'در حال بررسی بازی‌ها…':'Checking installed games…')
    :data===null?(fa?'فهرست بازی‌ها در دسترس نیست. دوباره بررسی کنید.':'Game library unavailable. Refresh to try again.')
@@ -81,8 +90,12 @@ export default function GameLibrary({fa,catalog,library,disabled}:Props){
      </button>
    </div>
    <p role="status">{message}</p>
-   {data && data.games.length>0 && <div className="choices">
-     {data.games.map(g=><button key={g.id} aria-label={[g.game,g.version,g.regions].join(' ')} aria-pressed={choice===g.id} disabled={disabled}
+   {data && data.games.length>0 && <input type="search" dir="auto" aria-label={label} placeholder={label}
+     maxLength={96} autoComplete="off" disabled={disabled} value={query}
+     onChange={event=>{choose('');setQuery(event.target.value)}}/>}
+   {data && data.games.length>0 && !matches.length && <p role="status">{fa?'نتیجه‌ای پیدا نشد.':'No matches.'}</p>}
+   {matches.length>0 && <div className="choices">
+     {matches.map(g=><button key={g.id} aria-label={[g.game,g.version,g.regions].join(' ')} aria-pressed={choice===g.id} disabled={disabled}
        onClick={()=>choose(g.id)}>
        <bdi dir="ltr">{g.game} · {g.version}</bdi>
        <small><bdi dir="ltr">{g.regions.split(',').join(', ')}</bdi></small>

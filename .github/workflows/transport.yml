@@ -115,6 +115,7 @@ jobs:
           grep -q 'PASS: TestAutoQualification ' "$log"
           grep -F 'O01 ' "$log"
           grep -F 'O02 healthy=' "$log"
+          grep -F 'G01 history_rows=' "$log"
           for test in TestISPConsentWithSignedDelivery TestISPCohorts TestMonitoringBudget TestLinkBackpressure; do
             grep -F -- "--- PASS: $test " "$log"
           done

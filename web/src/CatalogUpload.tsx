@@ -5,9 +5,44 @@ type Props={
   fa:boolean,busy:boolean,working:(busy:boolean)=>void,notify:(message:string)=>void,
   refresh:()=>Promise<void>
 }
+type Title={
+  Game:string,Name:string,Revision:string,Withdrawn:boolean,
+  Builds:{Platform:string,Role:string,Version:string,Regions:string[]}[]
+}
 type Review={
+  Titles:Title[]|null,
   Current:string,Next:string,Games:number,Rules:number,Added:number,Removed:number,
   Expires:string,body:ArrayBuffer
+}
+
+function TitleReview({titles,fa}:{titles:Title[],fa:boolean}){
+  const [query,search]=useState('')
+  const [page,go]=useState(0)
+  const needle=query.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
+  const rows=titles.filter(row=>!needle||[row.Game,row.Name,...row.Builds.flatMap(b=>
+    [b.Platform,b.Role,b.Version,...b.Regions])].some(field=>field.toLowerCase().includes(needle)))
+  const t=(f:string,e:string)=>fa?f:e
+  const size=10
+  return <section>
+    <p>{t('عنوان‌های حذف‌شده از سرویس','Withdrawn titles')} · {titles.filter(row=>row.Withdrawn).length}</p>
+    <label>{t('جست‌وجوی عنوان، نسخه یا منطقه','Search titles, versions or regions')}
+      <input type="search" dir="auto" autoComplete="off" maxLength={96} value={query}
+        onKeyDown={e=>{if(e.key==='Enter')e.preventDefault()}}
+        onChange={e=>{search(e.target.value);go(0)}}/>
+    </label>
+    {rows.length===0&&<p>{t('نتیجه‌ای پیدا نشد.','No matches.')}</p>}
+    {rows.slice(page*size,(page+1)*size).map(row=><details key={row.Game}>
+      <summary><bdi>{row.Name}</bdi> · <bdi>{row.Game}</bdi> · {t('ویرایش','Revision')} {row.Revision} · {
+        row.Withdrawn?t('لغو دسترسی','Withdrawn'):row.Builds.length===0?t('بدون نسخهٔ مجاز','No approved builds'):
+        t('تعداد نسخه‌ها','Builds')+' '+row.Builds.length}</summary>
+      {row.Builds.map((b,i)=><p key={i}><bdi dir="ltr">{b.Platform} · {b.Role} · {b.Version} · {b.Regions.join(', ')}</bdi></p>)}
+    </details>)}
+    {rows.length>size&&<div>
+      <button type="button" disabled={!page} onClick={()=>go(page-1)}>{t('قبلی','Previous')}</button>
+      <bdi>{page+1} / {Math.ceil(rows.length/size)}</bdi>
+      <button type="button" disabled={(page+1)*size>=rows.length} onClick={()=>go(page+1)}>{t('بعدی','Next')}</button>
+    </div>}
+  </section>
 }
 
 export default function CatalogUpload({fa,busy,working,notify,refresh}:Props){
@@ -17,7 +52,7 @@ export default function CatalogUpload({fa,busy,working,notify,refresh}:Props){
   const submit=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault()
     if(busy)return
-    const file=event.currentTarget.querySelector('input')?.files?.[0]
+    const file=event.currentTarget.querySelector<HTMLInputElement>('input[type=file]')?.files?.[0]
     if(!review&&(!file||file.size<=64||file.size>1048576)){
       notify(t('اندازه فایل امضاشده معتبر نیست.','Choose a signed file up to 1 MiB.'))
       return
@@ -57,6 +92,7 @@ export default function CatalogUpload({fa,busy,working,notify,refresh}:Props){
         <span>{t('قوانین افزوده','Added rules')}<strong>{review.Added}</strong></span>
         <span>{t('قوانین حذف‌شده','Removed rules')}<strong>{review.Removed}</strong></span>
       </div>
+      {review.Titles&&<TitleReview titles={review.Titles} fa={fa}/>}
       {review.Rules===0&&<p role="alert">{t('همه قوانین حذف می‌شوند. اتصال جدیدی مجاز نخواهد بود.','This withdraws every rule. No new game connections will be authorized.')}</p>}
       <p>{t('انقضا','Expires')} <bdi>{new Date(review.Expires).toLocaleString(fa?'fa-IR':'en-GB')}</bdi></p>
       <p>{t('مجوزهای فعلی تا پایان اعتبار باقی می‌مانند.','Existing grants remain valid until expiry.')}</p>

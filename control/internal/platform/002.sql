@@ -96,6 +96,18 @@ CREATE TABLE IF NOT EXISTS rx_catalog (
  rules integer NOT NULL CHECK(rules BETWEEN 0 AND 4096),
  policy bytea NOT NULL CHECK(octet_length(policy) BETWEEN 65 AND 1048576)
 );
+-- Only committed transitions are recorded. No offline review material,
+-- application inventory, destination or reusable policy is archived here.
+CREATE TABLE IF NOT EXISTS rx_catalog_changes (
+ authority bytea NOT NULL CHECK(octet_length(authority)=32),
+ revision bigint NOT NULL,
+ prior_revision bigint NOT NULL CHECK(prior_revision>0 AND prior_revision<revision),
+ prior_digest bytea NOT NULL CHECK(octet_length(prior_digest)=32),
+ policy_digest bytea NOT NULL CHECK(octet_length(policy_digest)=32),
+ recorded timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(authority,revision),
+ UNIQUE(authority,prior_revision)
+);
 -- Issuer history survives catalog archival and machine replacement.
 CREATE TABLE IF NOT EXISTS rx_issuer_history (
  authority bytea NOT NULL CHECK(octet_length(authority)=32),

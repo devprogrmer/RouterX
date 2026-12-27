@@ -1,5 +1,9 @@
 # Task registry · 0.0.1
 
+G01 · 1f0ac4c Transport 52141815579 passed 50000 synthetic rows. Bounded preallocation and file-size reporting pending new measurements. No signed title enrollment. 38 engineering tasks and 8 external gates.
+
+G01 · 1f0ac4c register 52141815543, WireGuard 52141815523 and assurance 52141815465 passed. Client filtering, signed preview and transactional history pending hosted validation. CheckPlan 78/448. 38 engineering tasks and 8 external gates.
+
 G01 · Directory expanded to 22 metadata titles. Hosted checks pending. See G01_COVERAGE.md. 38 engineering tasks and 8 external gates.
 
 G01 · 93bc4d6 baseline. Unsigned priorities only. CheckPlan 50/448. Offline reference directory and hosted qualification pending. 38 engineering tasks, 8 external gates.
