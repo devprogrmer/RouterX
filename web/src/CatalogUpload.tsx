@@ -2,12 +2,14 @@ import {FormEvent,useState} from 'react'
 import {FileCheck2,ShieldCheck,Upload} from 'lucide-react'
 
 type Props={
+  reviewer:boolean,
   fa:boolean,busy:boolean,working:(busy:boolean)=>void,notify:(message:string)=>void,
   refresh:()=>Promise<void>
 }
 type Title={
   Game:string,Name:string,Revision:string,Withdrawn:boolean,
-  Builds:{Platform:string,Role:string,Version:string,Regions:string[]}[]
+  Persian:string,Aliases:string,Approved:boolean,
+  Builds:{Platform:string,Role:string,Version:string,Regions:string[],Channel:string,Edition:string,Publisher:string}[]
 }
 type Review={
   Titles:Title[]|null,
@@ -15,12 +17,12 @@ type Review={
   Expires:string,body:ArrayBuffer
 }
 
-function TitleReview({titles,fa}:{titles:Title[],fa:boolean}){
+function TitleReview({titles,fa,decide,busy}:{titles:Title[],fa:boolean,decide?: (row:Title)=>void,busy:boolean}){
   const [query,search]=useState('')
   const [page,go]=useState(0)
   const needle=query.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
-  const rows=titles.filter(row=>!needle||[row.Game,row.Name,...row.Builds.flatMap(b=>
-    [b.Platform,b.Role,b.Version,...b.Regions])].some(field=>field.toLowerCase().includes(needle)))
+  const rows=titles.filter(row=>!needle||[row.Game,row.Name,row.Persian,row.Aliases,...row.Builds.flatMap(b=>
+    [b.Platform,b.Role,b.Version,b.Channel,b.Edition,b.Publisher,...b.Regions])].some(field=>field?.toLowerCase().includes(needle)))
   const t=(f:string,e:string)=>fa?f:e
   const size=10
   return <section>
@@ -35,7 +37,12 @@ function TitleReview({titles,fa}:{titles:Title[],fa:boolean}){
       <summary><bdi>{row.Name}</bdi> · <bdi>{row.Game}</bdi> · {t('ویرایش','Revision')} {row.Revision} · {
         row.Withdrawn?t('لغو دسترسی','Withdrawn'):row.Builds.length===0?t('بدون نسخهٔ مجاز','No approved builds'):
         t('تعداد نسخه‌ها','Builds')+' '+row.Builds.length}</summary>
-      {row.Builds.map((b,i)=><p key={i}><bdi dir="ltr">{b.Platform} · {b.Role} · {b.Version} · {b.Regions.join(', ')}</bdi></p>)}
+      <p><bdi>{row.Persian}</bdi> <bdi>{row.Aliases}</bdi></p>
+      {row.Builds.map((b,i)=><p key={i}><bdi dir="ltr">{[b.Platform,b.Channel,b.Edition,b.Publisher,b.Role,b.Version,b.Regions.join(', ')].filter(Boolean).join(' · ')}</bdi></p>)}
+      {row.Builds.length>0&&<p>{row.Approved?t('تأیید شده','Approved'):t('در انتظار بازبینی مستقل','Independent review required')}</p>}
+      {decide&&row.Builds.length>0&&<button type="button" disabled={busy} onClick={()=>decide(row)}>
+        {row.Approved?t('پس گرفتن تأیید','Withdraw approval'):t('تأیید این بازی','Approve title')}
+      </button>}
     </details>)}
     {rows.length>size&&<div>
       <button type="button" disabled={!page} onClick={()=>go(page-1)}>{t('قبلی','Previous')}</button>
@@ -45,13 +52,27 @@ function TitleReview({titles,fa}:{titles:Title[],fa:boolean}){
   </section>
 }
 
-export default function CatalogUpload({fa,busy,working,notify,refresh}:Props){
+export default function CatalogUpload({fa,busy,working,notify,refresh,reviewer}:Props){
   const [review,setReview]=useState<Review>()
   const t=(f:string,e:string)=>fa?f:e
   const reject=t('فهرست رد شد. امضا، نسخه و تاریخ انقضا را بررسی کنید.','Catalog rejected. Check signature, revision and expiry.')
+  const decide=async(row:Title)=>{
+    if(!review||busy||!reviewer)return
+    working(true)
+    try{
+      const headers={'X-RouterX':'1','Content-Type':'application/octet-stream','X-RouterX-Game':row.Game}
+      const response=await fetch('/v1/admin-catalog-'+(row.Approved?'withdraw':'approve'),{method:'POST',headers,body:review.body})
+      if(response.status!==204)throw Error()
+      setReview({...review,Titles:review.Titles?.map(t=>t.Game===row.Game?{...t,Approved:!row.Approved}:t)??null})
+      notify(t('تصمیم ثبت شد.','Decision recorded.'))
+    }catch{
+      setReview(undefined)
+      notify(t('وضعیت تأیید را دوباره بررسی کنید.','Recheck the approval status.'))
+    }finally{working(false)}
+  }
   const submit=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault()
-    if(busy)return
+    if(busy||(review&&reviewer))return
     const file=event.currentTarget.querySelector<HTMLInputElement>('input[type=file]')?.files?.[0]
     if(!review&&(!file||file.size<=64||file.size>1048576)){
       notify(t('اندازه فایل امضاشده معتبر نیست.','Choose a signed file up to 1 MiB.'))
@@ -92,14 +113,14 @@ export default function CatalogUpload({fa,busy,working,notify,refresh}:Props){
         <span>{t('قوانین افزوده','Added rules')}<strong>{review.Added}</strong></span>
         <span>{t('قوانین حذف‌شده','Removed rules')}<strong>{review.Removed}</strong></span>
       </div>
-      {review.Titles&&<TitleReview titles={review.Titles} fa={fa}/>}
+      {review.Titles&&<TitleReview titles={review.Titles} fa={fa} busy={busy} decide={reviewer?decide:undefined}/>}
       {review.Rules===0&&<p role="alert">{t('همه قوانین حذف می‌شوند. اتصال جدیدی مجاز نخواهد بود.','This withdraws every rule. No new game connections will be authorized.')}</p>}
       <p>{t('انقضا','Expires')} <bdi>{new Date(review.Expires).toLocaleString(fa?'fa-IR':'en-GB')}</bdi></p>
       <p>{t('مجوزهای فعلی تا پایان اعتبار باقی می‌مانند.','Existing grants remain valid until expiry.')}</p>
     </section>:<label>{t('فهرست امضاشده','Signed catalog')}<input type="file" accept=".signed" required disabled={busy}/></label>}
     {review&&<button type="button" disabled={busy} onClick={()=>setReview(undefined)}>{t('لغو','Cancel')}</button>}
-    <button className="primary" type="submit" disabled={busy}>{review?<ShieldCheck size={18}/>:<Upload size={18}/>}
+    {(!review||!reviewer)&&<button className="primary" type="submit" disabled={busy||review?.Titles?.some(row=>row.Builds.length>0&&!row.Approved)}>{review?<ShieldCheck size={18}/>:<Upload size={18}/>}
       {review?t('انتشار تغییرات','Publish changes'):t('بررسی امضا','Review changes')}
-    </button>
+    </button>}
   </form>
 }

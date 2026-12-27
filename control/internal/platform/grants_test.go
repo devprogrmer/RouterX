@@ -667,7 +667,41 @@ func TestNativeAdmission(t *testing.T){
  }})
  if len(withdrawn)!=2 || !withdrawn[0].Withdrawn || withdrawn[0].Game!="match" ||
      withdrawn[1].Withdrawn || withdrawn[0].Builds==nil {t.Fatal("withdrawal hidden by empty entries")}
+ if s.publishCatalog(ctx,admin,library,6)==nil || s.decideTitle(ctx,admin,library,"match",true)==nil ||
+    s.decideTitle(ctx,session,library,"match",true)==nil {t.Fatal("missing separation of duties")}
+ reviewerPass:=token()
+ _,e=s.register(ctx,"title-reviewer",reviewerPass,"",false);must(t,e)
+ reviewer,e:=s.login(ctx,"title-reviewer",reviewerPass);must(t,e)
+ grantReviewer:=func(scope string){
+  t.Helper()
+  must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+   var target int64
+   if e:=tx.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE handle='title-reviewer'").Scan(&target);e!=nil{return e}
+   return assignScope(ctx,tx,request{Target:target,Scope:scope,Code:deskCode(reviewer)})
+  }))
+ }
+ grantReviewer("catalog-review")
+ if s.decideTitle(ctx,reviewer,library,"unknown",true)==nil {t.Fatal("unknown title")}
+ must(t,s.decideTitle(ctx,reviewer,library,"match",true))
+ if s.publishCatalog(ctx,reviewer,library,6)==nil {t.Fatal("reviewer published")}
+ reviewed,e:=s.reviewCatalog(ctx,reviewer,library);must(t,e)
+ if len(reviewed.Titles)!=1 || !reviewed.Titles[0].Approved {t.Fatal("decision hidden")}
+ sibling:=input
+ sibling.Expires--
+ otherBytes,e:=json.Marshal(sibling);must(t,e)
+ otherSigned,e:=catalog.SignRequest(otherBytes,key,lastLegacy,time.Now());must(t,e)
+ if s.publishCatalog(ctx,admin,otherSigned,6)==nil {t.Fatal("reused decision on different candidate")}
+ must(t,s.decideTitle(ctx,reviewer,library,"match",false))
+ if s.publishCatalog(ctx,admin,library,6)==nil {t.Fatal("withdrawal ignored")}
+ must(t,s.decideTitle(ctx,reviewer,library,"match",true))
+ grantReviewer("revoke")
+ if s.publishCatalog(ctx,admin,library,6)==nil {t.Fatal("revoked reviewer")}
+ grantReviewer("catalog-review")
+ if s.publishCatalog(ctx,admin,library,6)==nil {t.Fatal("grant renewal revived approval")}
+ must(t,s.decideTitle(ctx,reviewer,library,"match",true))
  must(t,s.publishCatalog(ctx,admin,library,6))
+ if s.decideTitle(ctx,reviewer,library,"match",true)==nil {t.Fatal("stale title decision")}
+ grantReviewer("revoke")
  downgrade:=sign(8,until,replacement)
  if _,e=s.reviewCatalog(ctx,admin,downgrade);e==nil{t.Fatal("preview accepted library removal")}
  if s.publishCatalog(ctx,admin,downgrade,7)==nil{t.Fatal("publish accepted library removal")}

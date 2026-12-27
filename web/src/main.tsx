@@ -464,6 +464,7 @@ function App(){
  <label>{t('دسترسی یک‌ساعته','One-hour permission')}<select name="Scope">
  <option value="revoke">{t('لغو دسترسی','Revoke access')}</option>
  <option value="publisher">{t('تأیید انتشار','Release publisher')}</option>
+ <option value="catalog-review">{t('بازبینی بازی‌ها','Game reviewer')}</option>
  <option value="users">{t('حساب‌ها','Accounts')}</option><option value="subscriptions">{t('اشتراک‌ها','Subscriptions')}</option>
  <option value="devices">{t('دستگاه‌ها','Devices')}</option><option value="support">{t('پشتیبانی','Support')}</option>
  <option value="billing">{t('صورتحساب','Billing')}</option><option value="referrals">{t('معرفی دوستان','Referrals')}</option>
@@ -497,7 +498,7 @@ function App(){
  {tab==="devices"&&!admin&&<p>{t('فقط دستگاه اندرویدی خود را تأیید کنید. برای رزرو، بازی نصب‌شده و مسیر سازگار لازم است.','Approve only your own Android device. Booking requires an installed game with a matching route.')}</p>}
  {tab==="reservations"&&<p>{t('این فهرست جایگاه‌های رزروشده را در زمان آخرین به‌روزرسانی نشان می‌دهد. تخصیص رله نشانهٔ جریان ترافیک نیست. آزاد کردن جایگاه دستگاه را حذف نمی‌کند. رلهٔ آفلاین ممکن است تا انقضا فعال بماند.','Seats reserved at the last refresh. Relay assignments do not confirm active traffic. Freeing a seat keeps the device registered. An offline relay may continue until expiry.')}</p>}
  {tab==="enrollments"&&<p>{t("برای قطع دسترسی فوری، تخصیص مسیر امضاشده را نیز لغو کنید. فعال‌سازی تمدید به تأیید جداگانه نیاز دارد.","Withdraw the signed route assignment separately to remove access. Enabling renewal requires separate operator approval.")}</p>}
- {tab==='catalog'&&admin&&<CatalogUpload key={String(rows[0]?.revision)} {...{fa,busy,working,notify}} refresh={()=>load()}/>}
+ {tab==='catalog'&&admin&&<CatalogUpload key={String(rows[0]?.revision)} reviewer={account.Scope==='catalog-review'} {...{fa,busy,working,notify}} refresh={()=>load()}/>}
  {tab==='link_health'&&admin&&<div className="healthSummary">
    <div><small>{t('گزارش تازه','Fresh reports')}</small><strong>{rows.filter(row=>row.link!=='missing'&&row.link!=='stale').length} / {rows.length}</strong></div>
    <div><small>{t('دست‌دهی در ۱۵۰ ثانیه گذشته','Handshake within 150s of check')}</small><strong>{rows.filter(row=>row.link==='recent').length}</strong></div>

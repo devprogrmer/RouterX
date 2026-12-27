@@ -108,6 +108,21 @@ CREATE TABLE IF NOT EXISTS rx_catalog_changes (
  PRIMARY KEY(authority,revision),
  UNIQUE(authority,prior_revision)
 );
+-- Immutable per-title decisions, scoped to one signed candidate and one
+-- delegated grant. Session removal invalidates approval without erasing history.
+CREATE TABLE IF NOT EXISTS rx_title_decisions (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ authority bytea NOT NULL CHECK(octet_length(authority)=32),
+ policy_digest bytea NOT NULL CHECK(octet_length(policy_digest)=32),
+ game text NOT NULL CHECK(length(game) BETWEEN 1 AND 63),
+ revision bigint NOT NULL CHECK(revision>0),
+ actor bigint NOT NULL REFERENCES rx_accounts,
+ grant_id bigint NOT NULL CHECK(grant_id>0),
+ grant_until timestamptz NOT NULL,
+ approved boolean NOT NULL,
+ recorded timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE INDEX IF NOT EXISTS rx_title_latest ON rx_title_decisions(authority,policy_digest,game,id DESC);
 -- Issuer history survives catalog archival and machine replacement.
 CREATE TABLE IF NOT EXISTS rx_issuer_history (
  authority bytea NOT NULL CHECK(octet_length(authority)=32),

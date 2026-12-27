@@ -120,11 +120,10 @@ fn roots(channel:&str)->Option<&'static [&'static str]>{
 }
 
 fn fixed_volumes()->Vec<PathBuf>{
-    (b'C'..=b'Z').filter_map(|letter|{
+    (b'C'..=b'Z').filter(|&letter|{
         // SAFETY: single ASCII drive letter passed by value.
-        (unsafe{rx_fixed_drive(u16::from(letter))}!=0)
-            .then(||PathBuf::from(format!("{}:\\",char::from(letter))))
-    }).collect()
+        unsafe{rx_fixed_drive(u16::from(letter))!=0}
+    }).map(|letter|PathBuf::from(format!("{}:\\",char::from(letter)))).collect()
 }
 
 fn registered(image: &str, view: u32) -> Option<PathBuf> {

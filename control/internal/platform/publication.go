@@ -51,6 +51,8 @@ type catalogReview struct {
 // remains visible so a complete withdrawal cannot disappear from the diff.
 type previewTitle struct {
 	Game, Name, Revision string
+    Persian, Aliases string
+    Approved bool
 	Withdrawn bool
 	Builds []previewBuild
 }
@@ -58,6 +60,7 @@ type previewTitle struct {
 type previewBuild struct {
 	Platform, Role, Version string
 	Regions []string
+    Channel, Edition, Publisher string
 }
 
 func previewTitles(old, next *catalog.Library) []previewTitle {
@@ -69,12 +72,15 @@ func previewTitles(old, next *catalog.Library) []previewTitle {
 	out := make([]previewTitle, 0, len(next.Titles))
 	for _, t := range next.Titles {
 		view := previewTitle{
+            Persian:t.Persian,Aliases:t.Aliases,
 			Game: t.Game, Name: t.Name, Revision: strconv.FormatUint(t.Revision, 10),
 			Withdrawn: active[t.Game] && len(t.Builds) == 0,
 			Builds: make([]previewBuild, 0, len(t.Builds)),
 		}
 		for _, b := range t.Builds {
-			view.Builds = append(view.Builds, previewBuild{b.Platform, b.Role, b.Version, b.Regions})
+            row:=previewBuild{Platform:b.Platform,Role:b.Role,Version:b.Version,Regions:b.Regions}
+            if d:=b.Distribution;d!=nil {row.Channel,row.Edition,row.Publisher=d.Channel,d.Edition,d.Publisher}
+            view.Builds = append(view.Builds,row)
 		}
 		out = append(out, view)
 	}
@@ -94,7 +100,9 @@ func (s *Store) reviewCatalog(ctx context.Context,session string,raw []byte)(cat
 	var review catalogReview
 	v:=s.issuer
 	if v==nil{return review,denied}
-	err:=s.authorized(ctx,session,true,func(tx *sql.Tx,a account)error{
+	err:=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+        role,e:=deskScope(ctx,tx,a,session)
+        if e!=nil || (role!="owner" && role!="catalog-review"){return denied}
 		next,err:=catalog.Inspect(raw,v.root)
 		if err!=nil || next.Expires<=time.Now().Unix(){return denied}
 		var current []byte
@@ -112,6 +120,11 @@ func (s *Store) reviewCatalog(ctx context.Context,session string,raw []byte)(cat
 		review.Next=strconv.FormatUint(next.Version,10)
 		review.Games=gameCount(next)
 		review.Titles=previewTitles(old.Library,next.Library)
+        if next.Library!=nil {
+            approved,e:=titleApprovals(ctx,tx,[]byte(v.root),raw,0)
+            if e!=nil{return e}
+            for i,t:=range review.Titles { review.Titles[i].Approved=approved[t.Game] }
+        }
 		review.Rules=len(next.Rules)
 		review.Expires=time.Unix(next.Expires,0).UTC()
 		return nil
@@ -129,6 +142,14 @@ func (s *Store) publishCatalog(ctx context.Context,session string,raw []byte,exp
         if tx.QueryRowContext(ctx,"SELECT policy FROM rx_catalog WHERE authority=$1 AND revision=$2 FOR UPDATE",[]byte(v.root),expected).Scan(&current)!=nil{return denied}
         old,err:=catalog.Inspect(current,v.root)
         if err!=nil || old.Version!=uint64(expected) || !catalog.Successor(old,current,p){return denied}
+        if p.Library!=nil {
+            approved,e:=titleApprovals(ctx,tx,[]byte(v.root),raw,a.ID)
+            if e!=nil{return e}
+            for _,t:=range p.Library.Titles {
+                // Emergency removals cannot require a new grant of access.
+                if len(t.Builds)>0 && !approved[t.Game] {return denied}
+            }
+        }
         // Exclusive update serializes with admission's shared row lock.
 		result,err:=tx.ExecContext(ctx,`UPDATE rx_catalog SET revision=$2,expires=$3,games=$4,rules=$5,
 			policy=$6,updated=clock_timestamp() WHERE authority=$1 AND revision=$7 AND revision<$2 AND $3>clock_timestamp()`,
@@ -160,6 +181,15 @@ func(s *Store) uploadCatalog(w http.ResponseWriter,r *http.Request){
 	if e!=nil{w.WriteHeader(http.StatusBadRequest);return}
 	ctx,cancel:=context.WithTimeout(r.Context(),5*time.Second)
 	defer cancel()
+    if r.URL.Path=="/v1/admin-catalog-approve" || r.URL.Path=="/v1/admin-catalog-withdraw" {
+        games:=r.Header.Values("X-RouterX-Game")
+        if len(games)!=1 || s.decideTitle(ctx,c.Value,raw,games[0],r.URL.Path=="/v1/admin-catalog-approve")!=nil {
+            w.WriteHeader(http.StatusForbidden)
+            return
+        }
+        w.WriteHeader(http.StatusNoContent)
+        return
+    }
 	if r.URL.Path=="/v1/admin-catalog-preview" {
 		review,err:=s.reviewCatalog(ctx,c.Value,raw)
 		if err!=nil{w.WriteHeader(http.StatusForbidden);return}

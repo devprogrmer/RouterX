@@ -14,6 +14,8 @@ const operatorSchema = `
 CREATE TABLE IF NOT EXISTS rx_staff(
  session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
  scope text NOT NULL, until_at timestamptz NOT NULL);
+ALTER TABLE rx_staff ADD COLUMN IF NOT EXISTS grant_id bigint GENERATED ALWAYS AS IDENTITY;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_staff_grant ON rx_staff(grant_id);
 CREATE TABLE IF NOT EXISTS rx_operator_head(singleton boolean PRIMARY KEY CHECK(singleton), version bigint NOT NULL);
 INSERT INTO rx_operator_head VALUES(true,1) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS rx_operator_log(
@@ -28,6 +30,7 @@ var permissions=map[string]string{
  "admin-grant":"owner","admin-gateway":"owner",
 }
 var sections=map[string]string{
+ "catalog-review":"catalog",
  "publisher":"releases","users":"accounts","subscriptions":"accounts","devices":"devices",
  "billing":"plans discounts orders","referrals":"campaign","support":"tickets messages","audit":"journal",
 }
@@ -54,7 +57,7 @@ func assignScope(ctx context.Context,tx *sql.Tx,p request)error{
  }
  if len(p.Code)!=24{return denied}
  // Compare only a domain-separated digest derived from the session digest.
- res,err=tx.ExecContext(ctx,`INSERT INTO rx_staff SELECT digest,$1,least(expires,clock_timestamp()+interval '1 hour')
+ res,err=tx.ExecContext(ctx,`INSERT INTO rx_staff(session_digest,scope,until_at) SELECT digest,$1,least(expires,clock_timestamp()+interval '1 hour')
  FROM rx_sessions WHERE account=$2 AND expires>clock_timestamp()
  AND left(encode(sha256(convert_to('desk/','UTF8')||digest),'hex'),24)=$3`,p.Scope,id,p.Code)
  if err!=nil{return err}
@@ -87,6 +90,12 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  if op=="admin-overview"{
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
+  if err==nil && role=="catalog-review" && s.issuer!=nil {
+   var info []byte
+   err=tx.QueryRowContext(ctx,`SELECT json_build_array(json_build_object('revision',revision::text,
+     'games',games,'rules',rules,'expires',expires)) FROM rx_catalog WHERE authority=$1`,[]byte(s.issuer.root)).Scan(&info)
+   if err==nil {views["catalog"]=info}
+  }
   if err==nil&&s.releases!=nil&&(role=="owner"||role=="publisher"){
    policy:=map[string]string{"channel":s.releases.channel,"platform":"windows-x64"}
    serving,e:=currentCampaign(ctx,tx,s.releases.channel,true)
