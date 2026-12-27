@@ -1,6 +1,8 @@
 [Unit]
 Description=RouterX private fleet measurements
 After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
 Wants=network-online.target
 
 [Service]

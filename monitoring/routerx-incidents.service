@@ -1,0 +1,33 @@
+[Unit]
+Description=RouterX private observer incident delivery
+After=routerx-prometheus.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=routerx-incidents
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=monitor.pem:/etc/routerx/prometheus/monitor.pem
+LoadCredential=ca.pem:/etc/routerx/oncall/ca.pem
+LoadCredential=client0.pem:/etc/routerx/oncall/client0.pem
+LoadCredential=client0.key:/etc/routerx/oncall/client0.key
+LoadCredential=client1.pem:/etc/routerx/oncall/client1.pem
+LoadCredential=client1.key:/etc/routerx/oncall/client1.key
+ExecStart=/usr/bin/python3 -I -B /opt/routerx-observer/incidents.py
+TimeoutStartSec=12
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+TasksMax=8
+MemoryMax=64M
+CPUQuota=50%

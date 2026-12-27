@@ -1,0 +1,11 @@
+[Unit]
+Description=Evaluate RouterX observer incidents every 15 seconds
+
+[Timer]
+OnActiveSec=15s
+OnUnitActiveSec=15s
+AccuracySec=1s
+Unit=routerx-incidents.service
+
+[Install]
+WantedBy=timers.target

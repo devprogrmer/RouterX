@@ -9,6 +9,8 @@ import shutil
 import ssl
 import subprocess as sp
 import tempfile
+import time
+from incidents import inspect_source
 from threading import Thread, Event
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_ACTIONS")!="true":
@@ -170,6 +172,27 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
         if sp.check_output(["sudo","cat","/etc/routerx/prometheus/monitor.pem"])!=(work/"client/leaf.pem").read_bytes():
             raise RuntimeError("Installed certificate changed")
         print("Native Prometheus verified pinned TLS 1.3 client, no-op reapply and certificate drift refusal")
+        reasons, sample = inspect_source(time.time())
+        if not sample or "missing" in reasons:
+            raise RuntimeError("Incident bridge cannot read installed observer")
+        guard = sp.check_output(["systemctl","show","routerx-prometheus","-p","StartLimitBurst",
+                                 "-p","StartLimitIntervalUSec","-p","Restart"],text=True)
+        if not {"StartLimitBurst=3","StartLimitIntervalUSec=5min","Restart=on-failure"}.issubset(guard.splitlines()):
+            raise RuntimeError("Observer restart budget not active")
+        # Only the disposable service whose live executable and PID were verified above.
+        if pid()!=started or not started:
+            raise RuntimeError("Unexpected observer before recovery drill")
+        before=len(seen)
+        sp.run(["sudo","systemctl","kill","--signal=SIGKILL","routerx-prometheus.service"],check=True)
+        deadline=time.monotonic()+60
+        while time.monotonic()<deadline:
+            replacement=pid()
+            if replacement and replacement!=started and len(seen)>before:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("No replacement observer with a new authenticated scrape")
+        print("O03 observer recovered automatically under the three-start budget")
     finally:
         sp.run(["sudo","systemctl","disable","--now","routerx-prometheus.service"],check=False)
         server.shutdown()
