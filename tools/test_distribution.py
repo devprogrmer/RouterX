@@ -12,10 +12,27 @@ from io import BytesIO
 from zipfile import ZipFile
 from notice_policy import TERMS, assess, hash_bytes, materialize, proposal
 from verify_distribution import check_attribution, check_choices, check_drafts, private_readback
-from notice_inputs import rust_terms
+from notice_inputs import rust_terms, supplement
 
 
 class Distribution(unittest.TestCase):
+    def test_locked_go_notice(self):
+        with TemporaryDirectory() as folder:
+            row = dict(name="github.com/cespare/xxhash/v2",version="v2.3.0",ecosystem="go",
+                       texts={"LICENSE.txt":hash_bytes(b"substituted")})
+            def collect():
+                supplement({"module":row},{hash_bytes(b"substituted"):b"substituted"},{},Path(folder),False)
+            with self.assertRaisesRegex(ValueError,"xxhash attribution"):
+                collect()
+            row["texts"]["LICENSE.txt"]="f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c"
+            row["texts"]["LICENSE"]=hash_bytes(b"substituted")
+            with self.assertRaisesRegex(ValueError,"xxhash attribution"):
+                collect()
+            del row["texts"]["LICENSE"]
+            row["name"]="example.invalid/unreviewed"
+            collect()
+            self.assertIsNone(row["declaration"])
+
     def test_upstream_attribution(self):
         body = BytesIO()
         header = b"/* Copyright 2000 Example\n * Licensed under Example */"

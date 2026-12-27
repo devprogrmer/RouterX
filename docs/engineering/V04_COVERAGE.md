@@ -1,5 +1,19 @@
 # V04 compatibility qualification
 
+## G01 temporary engineering references · 2026-12-27
+
+The original approved archives disappeared from GitHub Actions. Candidate run 52157469714 passed all three platform matrices and failed on the missing comparison inputs. The owner authorized temporary replacements after provenance and compatibility review. Historical [pixel evidence](V04_PIXELS.json) and original IDs remain below. This grants no UI/UX, premium design, U07 or M6D approval.
+
+| Surface | Historical artifact | Replacement run | Replacement artifact | Screens |
+| --- | ---: | ---: | ---: | ---: |
+| Desktop | 17852032291 | 52152825457 | 17993143974 | 10 |
+| Android | 17851292870 | 52149548485 | 17993061588 | 22 |
+| Portal | 17848974616 | 52149548448 | 17992601213 | 16 |
+
+[Hosted intake](https://github.com/devprogrmer/RouterX/actions/runs/52158305821) verified the successful main producer identities, ancestor revisions, archive IDs, SHA-256 digests, bounded ZIP entries, exact PNG sets, headers, decoding and dimensions against adceee7. Contact sheets were inspected for fixture content. The portal now includes pair-en and recovery-fa. The [manifest](visual-references/2026-12-27/sources.json) records both sides and each reference PNG hash.
+
+Keep those exact three ZIPs in Git alongside the manifest. The comparator pins the approved archive hashes and revisions independently, checks ancestry, validates all entries and compares every RGBA channel against fresh hosted candidates. No automatic baseline updates, masking, tolerance or fallback to a candidate. If a copy is lost, restore the pinned bytes from Git. New references require owner approval, hosted intake and review in a new dated directory. Preserve earlier evidence.
+
 ## Before and after
 
 The starting point is 1e82c9d. V01–V03 are retained. The new fixtures change no production transport, eligibility, OS service or UI. A supported offer restricts authorization. It never grants a seat or a destination.

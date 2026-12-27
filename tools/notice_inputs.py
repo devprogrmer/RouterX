@@ -124,7 +124,17 @@ def supplement(packages, texts, origins, temp, offline):
             row["repository_revision"] = prefix.split("/")[-2]
     for row in packages.values():
         if row["ecosystem"] == "go":
-            license_body = texts.get(row["texts"].get("LICENSE"), b"")
+            # Only the reviewed, locked xxhash release uses this alternate
+            # filename. Never substitute a different text for an unknown one.
+            filename = "LICENSE"
+            if (row["name"], row["version"]) == ("github.com/cespare/xxhash/v2", "v2.3.0"):
+                filename = "LICENSE.txt"
+                if ("LICENSE" in row["texts"] or row["texts"].get(filename) !=
+                        "f566a9f97bacdaf00d9f21dd991e81dc11201c4e016c86b470799429a1c9a79c"):
+                    raise ValueError("unexpected xxhash attribution")
+            license_body = texts.get(row["texts"].get(filename), b"")
+            if license_body and hash_bytes(license_body) != row["texts"][filename]:
+                raise ValueError("changed Go attribution")
             row["declaration"] = identify(license_body)
             row["declaration_basis"] = "license text family, review exact wording"
         if row["ecosystem"] == "cargo" and row["declaration"] == "MPL-2.0":
@@ -176,9 +186,13 @@ def npm_supplements(packages, texts, lock):
                 ("@tybys/wasm-util","0.10.3"): ("toyobayashi/wasm-util","a16b188d44ae43cc91edb71996ba2b43ff0996d9"),
             }
             repo, revision = sources[name,version]
-            body = fetch("raw.githubusercontent.com",f"/{repo}/{revision}/LICENSE",2**20)
+            path = f"/{repo}/{revision}/LICENSE"
+            body = fetch("raw.githubusercontent.com",path,2**20)
+            if body is None:
+                # Retry only unavailable inputs at the exact pinned revision.
+                body = fetch("raw.githubusercontent.com",path,2**20)
             if not body or b"permission is hereby granted" not in body.lower():
-                raise ValueError("unrecognized optional license")
+                raise ValueError(f"unavailable or unrecognized optional license for {name}@{version}")
             texts[hash_bytes(body)] = body
             row["repository_revision"] = revision
             if name == "@tybys/wasm-util":
