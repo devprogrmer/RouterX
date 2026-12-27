@@ -28,7 +28,7 @@ Reviewed the checkout and directives, screened local guidance, refreshed the off
 
 Kept native controls, bilingual labels, logical direction and existing component state. Checked the hosted portal journey. No independent screen reader certification.
 
-`routerx-persian-localization-qa`, `postgresql-best-practices`, `frontend-ui-engineering`, `react-state-management`, `typescript`, `accessibility`, `web-accessibility-testing`, `internationalization-i18n`, `localization-l10n`, `persian-localization`, `persian-orthography`, `persian-translation-review`, `persian-writing`, `persian-locales`, `rtl-design`, `rtl-internationalization`, `playwright-best-practices`, `ux-writing`, `vercel-react-best-practices`, `accessibility-compliance`, `accessibility-engineering`, `best-practices`
+`routerx-persian-localization-qa`, `frontend-ui-engineering`, `react-state-management`, `typescript`, `accessibility`, `web-accessibility-testing`, `internationalization-i18n`, `localization-l10n`, `persian-localization`, `persian-orthography`, `persian-translation-review`, `persian-writing`, `persian-locales`, `rtl-design`, `rtl-internationalization`, `playwright-best-practices`, `ux-writing`, `vercel-react-best-practices`, `accessibility-compliance`, `accessibility-engineering`, `best-practices`
 
 Mapped acceptance to source, reviewed downstream callers and checked hosted positive, negative and recovery paths. Used the existing CI environments.
 
@@ -36,7 +36,7 @@ Mapped acceptance to source, reviewed downstream callers and checked hosted posi
 
 Kept the Go transaction boundary, request context, typed fields, static SQL projections, bound parameters and closed error responses.
 
-`routerx-architecture`, `api-and-interface-design`, `golang-concurrency`, `golang-context`, `golang-database`, `golang-error-handling`, `golang-safety`, `golang-security`, `postgresql-table-design`, `code-simplification`
+`routerx-architecture`, `api-and-interface-design`, `golang-concurrency`, `golang-context`, `golang-database`, `golang-error-handling`, `golang-safety`, `golang-security`, `postgresql-best-practices`, `postgresql-table-design`, `code-simplification`
 
 Reviewed role boundaries, request validation, scoped reads, redaction and misuse cases against the platform and tests.
 

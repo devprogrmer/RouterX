@@ -1,5 +1,10 @@
 # Defects
 
+- Android migration follow-up · Run 52131507150 attempt one exceeded the 60-second API 29 predecessor install timeout and missed the API 32 preference after upgrade. Unchanged retries passed. No cause established. Preserve the assertions and collect boot, foreground window and package timing data on recurrence.
+
+- H04 · A pending successor could obscure the emergency halt for the serving version. The operator can now halt that version and supersede the draft. The maximum recorded sequence survives a halt and resume. TestReleaseLifecycle covers both paths. The original hosted vet failure was an unused test import at c7a9bf0.
+- H01 · Transport 52126393181 could not parse two download declarations in the same test. Distinct bindings preserve both assertions. Transport 52127148005 exercised the phone download and the journal export.
+
 - SEC-2 resolved at d4e1def. [Assurance](https://github.com/devprogrmer/RouterX/actions/runs/51668787544) passed both scans after upgrading the paired Tauri dependencies. [X01](X01_COVERAGE.md) records the release, inventory recovery and remaining external reviews. Previous open entries below are historical. The unrelated intermittent WebView2 report stays open.
 
 - X02 at f3aad0a. Run 51663417009 resolved the public license pin and classifier history matches reported by 51662680219 and 51663190234. SEC-2 remains open for all three Desktop lockfile advisories. Desktop 51662680263 passed on attempt one at bae81e3. Keep the intermittent WebView2 startup issue open.

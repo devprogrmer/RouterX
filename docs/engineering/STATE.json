@@ -1,4 +1,8 @@
 {
+  "H04_639339839566131841": "H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.",
+  "H04_639339826595224965": "H04 c7a9bf0 Transport 52131022746 job 161197675007 failed vet due to unused test import. Removed import, covered pending draft halt, retained maximum sequence, recovery and replay checks. Assurance 52131022730 passed. Next hosted revision pending. 39 engineering tasks and 8 external gates. 22 active, 17 future.",
+  "H04_639339824630681570": "H04 bb22f3d. CheckPlan expanded to 85/456 for hosted Node fixture. WIN5 signature verification, versioned decisions, publisher controls, halt, cancel, recovery and browser race ready. Graph resolved releaseAction. Hosted validation pending. 39 engineering tasks and 8 external gates. 22 active, 17 future.",
+  "H04_639339821084981628": "H04 at bb22f3d. H01 register 52129466363 passed 105 receipts. CheckPlan 84/456. Reuse WIN5 signed release format and H01 session scopes. Isolated targeting only. No package installation. Graph dedup removed only source-less max_packet. SQL parser unavailable. 39 engineering tasks and 8 external gates. 22 active, 17 future.",
   "H01_639339816669615351": "H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.",
   "H01_639339806148041725": "H01 145071c Transport 52126393181 passed Go but Playwright rejected duplicate download declaration. Renamed it and added export field checks, scoped projections, racing credit and session revocation tests. Assurance 52126393154 and baseline register 52126393095 passed. 40 engineering tasks and 8 external gates. 23 active, 17 future.",
   "H01_639339802503475898": "H01 at 925d320. Session roles, scoped snapshots, change reasons, journal, portal and test clients ready for hosted validation. Graph found deskScope and operate. SQL unavailable, Gradle and header partial. 40 engineering tasks (23 active, 17 future), 8 external gates.",
@@ -98,10 +102,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "main",
-  "current": "H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.",
+  "current": "H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Confirm H01 hosted register before isolated H04 release management. Hold G01 and other excluded work.",
+  "next_action": "Signed WIN5 targeting, authority separation, stale promotion, interruption, cancellation, halt and rollback. Browser and PostgreSQL passed. Android companion 52131507150 passed on failed-job retry.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
   "last_test": "a4eb540 monitoring 52123725812, assurance 52123789278 and register 52123725827 passed.",
@@ -118,9 +122,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-27",
-  "engineering_remaining": 39,
+  "engineering_remaining": 38,
   "external_remaining": 8,
-  "active_engineering": 22,
+  "active_engineering": 21,
   "future_engineering": 17,
   "register_version": 2
 }

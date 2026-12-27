@@ -1,5 +1,13 @@
 # Handover · Commercial platform on main
 
+H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.
+
+H04 c7a9bf0 Transport 52131022746 job 161197675007 failed vet due to unused test import. Removed import, covered pending draft halt, retained maximum sequence, recovery and replay checks. Assurance 52131022730 passed. Next hosted revision pending. 39 engineering tasks and 8 external gates. 22 active, 17 future.
+
+H04 bb22f3d. CheckPlan expanded to 85/456 for hosted Node fixture. WIN5 signature verification, versioned decisions, publisher controls, halt, cancel, recovery and browser race ready. Graph resolved releaseAction. Hosted validation pending. 39 engineering tasks and 8 external gates. 22 active, 17 future.
+
+H04 at bb22f3d. H01 register 52129466363 passed 105 receipts. CheckPlan 84/456. Reuse WIN5 signed release format and H01 session scopes. Isolated targeting only. No package installation. Graph dedup removed only source-less max_packet. SQL parser unavailable. 39 engineering tasks and 8 external gates. 22 active, 17 future.
+
 H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.
 
 H01 145071c Transport 52126393181 passed Go but Playwright rejected duplicate download declaration. Renamed it and added export field checks, scoped projections, racing credit and session revocation tests. Assurance 52126393154 and baseline register 52126393095 passed. 40 engineering tasks and 8 external gates. 23 active, 17 future.

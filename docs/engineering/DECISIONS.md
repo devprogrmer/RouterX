@@ -1,5 +1,8 @@
 # Accepted architecture decisions
 
+- H04 · Use the existing WIN5 update and recovery envelopes for staged decisions. Keep authority pins outside the portal, require an independent session for publication, and serialize channel revisions with an append-only transition history. A halt can supersede an outstanding draft. Client trust checks and owner release gates still apply.
+- H01 · Bind one delegated role to a verified session for at most one hour. Recheck access and write audit evidence in the same PostgreSQL transaction as the domain action. Preserve separate approval paths for catalog signing, incidents and network policy.
+
 - I01–I04 · Accept only the current signed adaptive policy and matching consented cohort for a new weighted grant. Leave other reviews advisory. Keep model output confined to a validated relative preference. Restrict quarantine and recovery to an explicitly pinned egress, administrator approval and independent health checks. Existing lease protections remain authoritative.
 
 - J14 · Require three recent non-overlapping R01 rounds and a meaningful win in each. A distinct eligible failure domain may supply standby advice. Leave assignment, user action and seat handling outside the selector.

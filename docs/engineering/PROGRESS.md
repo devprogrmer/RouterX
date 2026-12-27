@@ -1,5 +1,7 @@
 # Progress
 
+H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.
+
 H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.
 
 O03 verified at a4eb540. Monitoring 52123725812, assurance 52123789278 and register 52123725827 passed. Six incident tests, installed mTLS escalation, missing key isolation, persistent retry, closure rollback and bounded observer restart. CheckPlan and Verify passed for 61 of 456 entries with one receipt. 40 engineering tasks and 8 external gates. 23 active, 17 future. See O03_COVERAGE.md.

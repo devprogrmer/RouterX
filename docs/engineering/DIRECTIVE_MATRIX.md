@@ -217,15 +217,15 @@ Work groups [U](REMAINING_WORK.md#u) · [W](REMAINING_WORK.md#w) · [D](REMAININ
 
 ## 19. Commercial platform and administration
 
-B01 through B05 are verified within the hosted store, account ingress and portal fixture scope. See [accounts](B01_AFTER.md), [seats](B02_COVERAGE.md), [gateways](B03_AFTER.md), [billing](B04_AFTER.md) and [support](B05_AFTER.md). E06 retains provider sandbox and merchant qualification. Admin functions need actionable workflows. The public commercial site remains a separate deliverable.
+B01 through B05 are verified within the hosted store, account ingress and portal fixture scope. See [accounts](B01_AFTER.md), [seats](B02_COVERAGE.md), [gateways](B03_AFTER.md), [billing](B04_AFTER.md) and [support](B05_AFTER.md). E06 retains provider sandbox and merchant qualification. [H01](H01_COVERAGE.md) verifies scoped operator management, signed catalog controls and a redacted commercial journal. [H04](H04_COVERAGE.md) verifies staged WIN5 decisions and separate publishing authority in isolated fixtures. G01 commercial title evidence, client installation and production approval remain separate. The public commercial site remains a separate deliverable.
 
 Work groups [B](REMAINING_WORK.md#b) · [H](REMAINING_WORK.md#h) · [U](REMAINING_WORK.md#u) · [I](REMAINING_WORK.md#i)
 
 | Mark | Original items |
 |---|---|
-| V | 1. User registration and authentication · 2. Secure sessions · 3. Account recovery · 4. Device registration · 5. Device authorization · 6. Subscription plans · 7. Entitlement enforcement · 8. Concurrent connection limits · 9. Session management · 10. Usage accounting · 11. Billing architecture · 12. Discount codes · 13. Referral system · 14. Notifications · 15. Support workflows |
-| N | 24. ISP intelligence · 31. Release management |
-| P | 16. User management · 17. Subscription management · 18. Device management · 19. Game catalog management · 20. Server management · 21. Infrastructure topology · 22. Tunnel monitoring · 23. Route monitoring · 25. Traffic analytics · 26. Capacity monitoring · 27. Incident management · 28. Security audit logs · 29. Automated recovery status · 30. AI Controller status · 32. Configuration versioning · 33. Role-based access control |
+| V | 1. User registration and authentication · 2. Secure sessions · 3. Account recovery · 4. Device registration · 5. Device authorization · 6. Subscription plans · 7. Entitlement enforcement · 8. Concurrent connection limits · 9. Session management · 10. Usage accounting · 11. Billing architecture · 12. Discount codes · 13. Referral system · 14. Notifications · 15. Support workflows · 16. User management · 17. Subscription management · 18. Device management · 19. Game catalog management · 31. Release management · 33. Role-based access control |
+| N | 24. ISP intelligence |
+| P | 20. Server management · 21. Infrastructure topology · 22. Tunnel monitoring · 23. Route monitoring · 25. Traffic analytics · 26. Capacity monitoring · 27. Incident management · 28. Security audit logs · 29. Automated recovery status · 30. AI Controller status · 32. Configuration versioning |
 
 ## 20. Fully automated native binary deployment
 
