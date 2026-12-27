@@ -1,5 +1,7 @@
 # Verification ledger
 
+G01 · Partial. 2260a31 Transport 52143787016, Windows 52143843327, Desktop 52143787052, Android 52143787031 and assurance 52143787056 passed. Contract corrected at e767099, register 52144189074 passed. CheckPlan and Verify 78/448. See G01_COVERAGE.md. 22 metadata IDs, zero verified commercial builds. Keep G01 open, no success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+
 G01 · 2260a31 register 52143787022 rejected missing rx_catalog_changes in IMPLEMENTATION.md. Added the contract entry without changing tests. Recheck pending. 38 engineering tasks and 8 external gates.
 
 G01 · 1f0ac4c Transport 52141815579 passed 50000 synthetic rows. Bounded preallocation and file-size reporting pending new measurements. No signed title enrollment. 38 engineering tasks and 8 external gates.
