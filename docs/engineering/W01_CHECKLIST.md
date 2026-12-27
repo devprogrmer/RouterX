@@ -1,5 +1,11 @@
 # W01 Native driver and service integration
 
+**[Final hosted audit at 99cd5ea](NATIVE_INVENTORY_AUDIT.md#final-evidence-at-99cd5ea) · Partial.** Package and rollback tests now include the service path and process loss around commit. Driver 52186626132 and Windows 52186622421 confirmed cleanup. E01 and E02 remain mandatory.
+
+**Earlier reconciliation at f6ff7c1.** The 711d3c9 evidence below is historical. [X01/X02 assurance](https://github.com/devprogrmer/RouterX/actions/runs/51668787544) resolved SEC-2 and the [P02 rehearsal](https://github.com/devprogrmer/RouterX/actions/runs/51920112686) qualified the transition. E01 and E02 are still required. See the [joint audit](NATIVE_INVENTORY_AUDIT.md).
+
+The earlier checklist isolated process exit at the readiness barrier. [Driver 52175411959](https://github.com/devprogrmer/RouterX/actions/runs/52175411959) and [service 52175408354](https://github.com/devprogrmer/RouterX/actions/runs/52175408354) repeated the package, lifecycle and cancellation checks at f6ff7c1. The installed harness observed listener cleanup before admission and after commit. Real catalog trust and loaded callouts still require E01 and E02.
+
 The scope comes from [MASTER_PLAN](../../MASTER_PLAN.md), [M2](../../ROADMAP.md),
 [M2-25](REMAINING_WORK.md), [PLAN-DRIVER §1](../../tasks/windows-driver-001.md)
 and [Windows requirements §16](../REQUIREMENTS.md). Each row covers the hosted scope stated. The register stays partial.
@@ -40,12 +46,12 @@ Selected skills were routerx-anti-cheat-compatibility, routerx-architecture, rou
 
 The separate [Source assurance run 51538122323](https://github.com/devprogrmer/RouterX/actions/runs/51538122323)
 failed on Desktop lockfile entries chrono 0.4.46, glib 0.18.5 and proc-macro-error 1.0.4.
-Resolve those dependencies in the Desktop security workstream and rerun assurance.
+The [d4e1def assurance run](https://github.com/devprogrmer/RouterX/actions/runs/51668787544) closed this dependency issue.
 No advisory was suppressed.
 
 - [ ] E01 requires an approved signed candidate. Validate publisher and kernel signing, actual image trust and the matching signed policy pin. Keep certificate procurement at the pre-release decision.
 - [ ] E02 requires authorized physical Windows 10 and 11. Verify the signed package under normal protections, successful live registration and binding, genuine redirect records and relay use, negative component and policy cases, revocation, exit around commit, unload, resource restoration and restart. Include supported games and anti-cheat compatibility. Hosted stand-ins cannot demonstrate these outcomes.
-- [ ] P02 must qualify the evidence transition before W01 closure. Keep the mixed-row lock in `tools/release_scope.py`. Require matching Native revision, applicable suites, owner evidence and exported skill receipts per success. Do not reuse Standard evidence.
+- [x] P02 qualified the evidence transition. Keep the mixed-row lock in `tools/release_scope.py`. Require matching Native revision, applicable suites, owner evidence and exported skill receipts per success. Do not reuse Standard evidence.
 
 W02 traffic isolation and W06 installer migrations retain their own criteria.
 No release, signing or hardware approval follows from this checklist.

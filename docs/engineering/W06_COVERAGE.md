@@ -1,5 +1,11 @@
 # W06 Native maintenance
 
+**[Final hosted audit at 99cd5ea](NATIVE_INVENTORY_AUDIT.md#final-evidence-at-99cd5ea) · Partial.** Desktop 52186517435 completed both repairs in 2509 and 2493 ms and reached installed IPC at 7031 ms. The previously unobserved revoked rollback now proves original exit, replacement and continued denial before restart. The worker and installer wait limits preserve failure evidence. Neither intermittent symptom has a proven cause. E01 and E02 remain mandatory.
+
+**Earlier reconciliation at f6ff7c1.** The December 24 entries below predate [P02](P02_COVERAGE.md) and SEC-2 resolution. Both are now qualified. E01 and E02 remain open. See the [joint audit](NATIVE_INVENTORY_AUDIT.md) for the later MSI repair regression.
+
+The earlier single repair verified the resulting installation. At f6ff7c1 the [two-cycle fixture](../../desktop/qualify-msi.ps1) also checks each original handle, replacement PID and restored pair. [Attempt two](https://github.com/devprogrmer/RouterX/actions/runs/52175304075/attempts/2) passed at 2520 and 2470 ms. Both workers exited by MSI return. Startup reached native IPC at 6590 ms. Duplicate UI artifacts disqualified this run for candidate assembly. The earlier startup stall and historical 1921 service-stop failure remain separate unexplained observations.
+
 **Partial, 24 December 2026.** Hosted qualification passed for the scope below. Official package trust, real kernel changes and physical recovery remain open. No signed release is available.
 
 Baseline [8e71f58](https://github.com/devprogrmer/RouterX/commit/8e71f58).
@@ -51,7 +57,7 @@ The [operator procedure](../WINDOWS_UPDATES.md) covers release preparation, auth
 
 ## Remaining gates and sequencing
 
-W06 stays partial. The [register](REMAINING_WORK.md) retains **85 engineering tasks** (68 active and 17 future) and **8 external gates**. No success entry or receipt. Follow [PLAN-DRIVER §4](../../tasks/windows-driver-001.md) next, starting with X02 privilege and trust boundaries, then X04/X05 and Z01–Z03 readiness. P02 must qualify the evidence transition before closure.
+W06 stays partial. The December 24 snapshot had 85 engineering tasks and eight external gates. See the [register](REMAINING_WORK.md) for current counts. X02 and the P02 transition have since passed. No W06 success entry or receipt.
 
 - E01 requires protected signing, applicable Microsoft submission and actual publisher and kernel-policy acceptance for the exact release and recovery bundles.
 - E02 requires authorized physical Windows 10 and 11 sessions. Qualify boot dependency ordering, fresh install, two genuine signed versions, failed setup, pending restart, interrupted upgrade, user settings, real game and anti-cheat compatibility, forwarding and complete removal under normal OS safeguards.
@@ -59,7 +65,7 @@ W06 stays partial. The [register](REMAINING_WORK.md) retains **85 engineering ta
 
 ## Governance
 
-W06 Verify passed at 7d5e09f for 37 selected skills. This is structural evidence only. Both Desktop failures remain in the register. E01, E02 and P02 remain open.
+W06 Verify passed at 7d5e09f for 37 selected skills. This is structural evidence only. Both Desktop failures remain in the register. E01 and E02 remain open. P02 has since passed.
 
 [Register 51609709341](https://github.com/devprogrmer/RouterX/actions/runs/51609709341/job/159518679769) reconciled the five W06 failure and partial entries at 896a3aa. Review remains unconfirmed because the push had no PR context.
 

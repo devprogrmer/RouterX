@@ -1,5 +1,11 @@
 # X04 redistribution and artifact evidence
 
+**[Final hosted audit at 99cd5ea](NATIVE_INVENTORY_AUDIT.md#final-evidence-at-99cd5ea) · Partial.** Inventory 52188625926 verified 44 kit files and six packages, with 29 draft readbacks and 13 delivery profiles. The 421 delivery inputs still include 26 holds. Approval remains false. E07 review, E01 final signing and E08 recipient evidence remain mandatory.
+
+**Earlier reconciliation at f6ff7c1.** See the [joint audit](NATIVE_INVENTORY_AUDIT.md) for current counts and holds. The earlier 742-record inventory and SEC-2 failure below are historical. SEC-2 passed at d4e1def. Independent redistribution approval remains open.
+
+At 2608126 the prior kit had 421 distinct delivery inputs, 395 conditional and 26 held. The [exact-version collector](../../tools/notice_inputs.py) now pins the nonstandard xxhash license filename and digest. The review still distinguishes build-only records, measured files, protected drafts and approved recipient materials.
+
 **X01 dependency refresh at d4e1def.** [Inventory](https://github.com/devprogrmer/RouterX/actions/runs/51672163951) supersedes older package counts for this revision. It verified 13 profiles with 403 distinct delivery inputs, 377 conditional and 26 on specific hold. Both Windows installer profiles now include the Rust 1.92.0 Desktop and 1.91.1 service notices. The service-only scope retains 1.91.1. Reconcile this candidate with E07 before relying on earlier commercial decisions. No change to distribution approval.
 
 ## Before implementation
@@ -128,4 +134,13 @@ c610ed900f52a87a09c7c72e9ff60f76c519aee770a35317532a0875327162e6  source-inputs.
 - Hosted jobs passed 13 package tests, 17 distribution tests, four native staging tests and five measurement comparison tests. The inventory read 84 POMs, 58 measured runtime archives and 81 supplemental Maven source archives. Of the latter, 74 yielded notices or copyright headers. For AndroidX lifecycle-common-java8 2.8.7, the independent reader downloaded both URLs and checked the pinned digest, identical bytes and two metadata entries. Other unexpected classifier matches are rejected.
 - The engineering source-input SBOM has 771 components comprising 742 package records and 29 scopes. The binary SBOM has 373 components. The checker reconciled 37 kit files, six packages and the 13 delivery profiles. A private content readback and independent public verification cover different evidence. Neither is a signed release attestation.
 - All 406 distinct delivery inputs have one or more texts. 381 have conditional proposals and 25 have specific holds. Counts overlap across profiles. An upstream standard text may still require additional attribution. Across all 742 records, 625 are conditional and 117 are held. Neither of the two missing exact texts belongs to a delivery profile. The WDK is a proprietary build input. The later wasm-util text does not establish a copyright notice for 0.10.3.
-- Both skill gates passed for 51 selections from 456 catalog files. These are structural checks. The register records partial evidence only. No success receipt or release approval. The [external decision list](X04_COMMERCIAL_REVIEW.md) identifies the E07 review, E01 signed inputs and E08 final approval still needed. SEC-2 remains a separate failed advisory gate.
+- Both skill gates passed for 51 selections from 456 catalog files. These are structural checks. The register records partial evidence only. No success receipt or release approval. The [external decision list](X04_COMMERCIAL_REVIEW.md) identifies the E07 review, E01 signed inputs and E08 final approval still needed. SEC-2 was resolved separately at d4e1def.
+
+## Kit digests at 99cd5ea
+
+From the independent hosted kit manifest for 52188625926. These identify the engineering files only.
+
+    11d86856fb9c32f5c1ae8c08107a33012297abce0b300998792a5a83487c45ff  binary.cdx.json
+    cedb6de5bbf70a48a0636de7e4460532e36806045d8d9b98624ae4835b3d2b40  provenance.json
+    8de24ac40f6cda07fe98e4e68f82756fb6a17fa940730237a3ee66eee451a2f4  redistribution.json
+    046c8a4396571630c230bf52ace1d4c9915022fcab7f2ca050a95db378552ef4  source-inputs.cdx.json

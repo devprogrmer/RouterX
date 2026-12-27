@@ -1,5 +1,11 @@
 # W02 Native traffic isolation
 
+**[Final hosted audit at 99cd5ea](NATIVE_INVENTORY_AUDIT.md#final-evidence-at-99cd5ea) · Partial.** Driver 52186626132 and Windows 52186622421 confirmed predicate readback, UDP turnover and four-gate path cancellation. Actual kernel traffic and physical isolation require E01 and E02.
+
+**Earlier reconciliation at f6ff7c1.** See the [joint audit](NATIVE_INVENTORY_AUDIT.md). The interface gap in the baseline was addressed by sampled checks. Live signed interception and physical adaptation remain open.
+
+Before the fixes, the transaction check counted conditions and UDP could retain the former proof. The [driver](https://github.com/devprogrmer/RouterX/actions/runs/52175411959) read back all five conditions for each family and the [service](https://github.com/devprogrmer/RouterX/actions/runs/52175408354) exercised proof turnover and released all four gates on path changes at f6ff7c1. See the [configured-mode matrix](NATIVE_INVENTORY_AUDIT.md#configured-mode-support-and-adapter-decision) for the limit of the game evidence.
+
 Audit baseline [c0e0573](https://github.com/devprogrmer/RouterX/commit/c0e0573).
 Scope follows [PLAN-DRIVER §2](../../tasks/windows-driver-001.md),
 [the register](REMAINING_WORK.md), [M2](../../ROADMAP.md),
@@ -39,7 +45,7 @@ implementation. **X** means externally blocked by signing or physical qualificat
 - [x] The same service run exercised real dual-stack loopback [Windows route lookups](https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getbestroute2) with injected route loss before readiness and interface or source replacement after the four listeners were ready. The group stopped, the gate inventory reached zero and retry passed. Production compares each relay's interface LUID and source before commit, at readiness, on new flow admission and at 500 ms health intervals. This is sampled detection. A transient change between checks can go unobserved. Fresh consent is required after teardown.
 - [x] The [initial service](https://github.com/devprogrmer/RouterX/actions/runs/51544212057) and [initial Desktop](https://github.com/devprogrmer/RouterX/actions/runs/51544211952) failed compilation with E0502. The correction only moved Rust ID publication past closure completion. Driver and native sources did not change. The driver evidence remains attached to its original revision.
 - [ ] E01 and E02 are required for the three X rows. Retain the P02 lock and collect applicable suites and receipts on the same candidate before closure. These partial rows do not qualify a release.
-- [ ] [Source assurance 51544675027](https://github.com/devprogrmer/RouterX/actions/runs/51544675027) remains red on separate Desktop lockfile advisories for chrono, glib and proc-macro-error. No check was suppressed.
+- [x] [Source assurance 51544675027](https://github.com/devprogrmer/RouterX/actions/runs/51544675027) failed on separate Desktop lockfile advisories for chrono, glib and proc-macro-error. [SEC-2 passed at d4e1def](https://github.com/devprogrmer/RouterX/actions/runs/51668787544). No check was suppressed.
 
 - [x] [Desktop 51544675004](https://github.com/devprogrmer/RouterX/actions/runs/51544675004/job/159301760467) at fce42df passed installed controls, tray, simulated shutdown and reboot, and route, DNS and adapter inventory checks. [Register 51544674995](https://github.com/devprogrmer/RouterX/actions/runs/51544674995) passed on this source revision.
 
@@ -70,5 +76,5 @@ Selected skills were routerx-anti-cheat-compatibility, routerx-architecture, rou
 
 WIN2 adapter alternatives remain excluded from Native interception for the
 reasons in [Windows updates](../WINDOWS_UPDATES.md). Standard and Native
-qualification remain separate. P02 prevents W02 closure until the evidence
-transition is qualified. W06 installer work is separate.
+qualification remain separate. [P02](P02_COVERAGE.md) qualified the transition.
+W02 still requires matching E01 and E02 evidence. W06 installer work is separate.
