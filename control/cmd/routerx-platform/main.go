@@ -51,16 +51,15 @@ func run() error {
 		var key []byte
 		if kind != "local" {
 			key, err = os.ReadFile(filepath.Join(dir, "provider"))
-			if err != nil {
-				return err
-			}
-		}
-		model, err = advisor.New(kind, os.Getenv("RX_MODEL_URL"), os.Getenv("RX_MODEL_NAME"), strings.TrimSpace(string(key)), os.Getenv("RX_ALLOW_EXTERNAL_INFERENCE") == "yes")
-		if err != nil {
-			return err
-		}
-	}
-	s, err := platform.Open(startup, strings.TrimSpace(string(raw)), model)
+			if err != nil { key=nil }
+        }
+        model, err = advisor.New(kind, os.Getenv("RX_MODEL_URL"), os.Getenv("RX_MODEL_NAME"), strings.TrimSpace(string(key)), os.Getenv("RX_ALLOW_EXTERNAL_INFERENCE") == "yes")
+        if err != nil {
+            fmt.Fprintln(os.Stderr,"optional provider unavailable, using deterministic policy")
+            model=nil
+        }
+    }
+    s, err := platform.Open(startup, strings.TrimSpace(string(raw)), model)
 	if err != nil {
 		return err
 	}

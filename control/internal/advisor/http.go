@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+    "sync/atomic"
 	"time"
 )
 
 type model struct {
+    retryAfter atomic.Int64
 	kind, endpoint, name, key string
 	client                    *http.Client
 }
@@ -32,6 +34,7 @@ func New(kind, endpoint, name, key string, optIn bool) (Provider, error) {
 	}
 	switch kind {
 	case "local":
+        key=""
 		if (u.Scheme != "http" && u.Scheme != "https") || (u.Hostname() != "127.0.0.1" && u.Hostname() != "::1") {
 			return nil, denied
 		}
@@ -42,12 +45,13 @@ func New(kind, endpoint, name, key string, optIn bool) (Provider, error) {
 	default:
 		return nil, denied
 	}
-	return &model{kind, endpoint, name, key, &http.Client{Timeout: 1500 * time.Millisecond,
+	return &model{kind:kind, endpoint:endpoint, name:name, key:key, client:&http.Client{Timeout: 1500 * time.Millisecond,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func (m *model) Recommend(ctx context.Context, w Window) ([]byte, error) {
-	// Never disclose cohort sizes, votes or exact observation times.
+	if time.Now().UnixNano()<m.retryAfter.Load() { return nil,denied }
+    // Never disclose cohort sizes, votes or exact observation times.
     metrics, _ := json.Marshal(struct{Primary, Reserve Sample}{w.Primary,w.Reserve})
 	prompt := "Compare two game paths. Respond only with JSON in this order: {\"delta\":3,\"confidence\":90}. Delta is a signed integer -5..5 percentage points for Primary, negative favors Reserve. Confidence is an integer 0..100. Prefer low loss, low jitter, low load, no drift and fewer failures. " + string(metrics)
 	type obj = map[string]any
@@ -80,35 +84,13 @@ func (m *model) Recommend(ctx context.Context, w Window) ([]byte, error) {
 		return nil, denied
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != 200 {
+	if resp.StatusCode==http.StatusTooManyRequests { m.retryAfter.Store(time.Now().Add(time.Minute).UnixNano()) }
+    if resp.StatusCode != 200 {
 		return nil, denied
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 16385))
 	if err != nil || len(data) > 16384 {
 		return nil, denied
 	}
-	type part struct{ Text string }
-	var out struct {
-		Choices    []struct{ Message struct{ Content string } }
-		Content    []part
-		Candidates []struct{ Content struct{ Parts []part } }
-	}
-	if json.Unmarshal(data, &out) != nil {
-		return nil, denied
-	}
-	switch m.kind {
-	case "anthropic":
-		if len(out.Content) == 1 {
-			return []byte(out.Content[0].Text), nil
-		}
-	case "gemini":
-		if len(out.Candidates) == 1 && len(out.Candidates[0].Content.Parts) == 1 {
-			return []byte(out.Candidates[0].Content.Parts[0].Text), nil
-		}
-	default:
-		if len(out.Choices) == 1 {
-			return []byte(out.Choices[0].Message.Content), nil
-		}
-	}
-	return nil, denied
+	return envelope(m.kind,data)
 }
