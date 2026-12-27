@@ -123,11 +123,7 @@ func run(args []string) error {
 	service := "routerx-" + role + ".service"
 	unitPath := filepath.Join(system, service)
 	if args[0] == "dry-run" {
-		_, _, err := verify(args,nil)
-		if err == nil {
-			fmt.Println("verified bundle for", service)
-		}
-		return err
+		return preview(args, base, service, unitPath)
 	}
 	if args[0] == "verify-backup" && role == "platform" && len(args) == 3 {
 		return verifyBackup(args[2])
@@ -258,6 +254,9 @@ func runLocked(args []string, role, base, service, unitPath string, managed, rec
 	}
 	existing, _ := os.ReadFile(exe)
 	if old == version && bytes.Equal(existing, binary) && bytes.Equal(next, before) && ctl("is-active", "--quiet", service) == nil && ctl("is-enabled", "--quiet", service) == nil {
+		if err := requirePolicy(service); err != nil {
+			return err
+		}
   if role=="platform"{return healthy(addr)}
 		return nil
 	}
@@ -323,7 +322,13 @@ func runLocked(args []string, role, base, service, unitPath string, managed, rec
 }
 
 func activate(name string) error {
-	for _, op := range [][]string{{"daemon-reload"}, {"enable", name}, {"restart", name}} {
+	if err := ctl("daemon-reload"); err != nil {
+		return err
+	}
+	if err := requirePolicy(name); err != nil {
+		return err
+	}
+	for _, op := range [][]string{{"enable", name}, {"restart", name}} {
 		if err := ctl(op...); err != nil {
 			if op[0] != "restart" {
 				return err

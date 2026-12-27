@@ -88,7 +88,7 @@ if verify_source "$work/partial" "$GITHUB_SHA";then exit 1;fi
 echo 'Complete native bundle verified and wrong revision, altered role, extra entry and signed partial set rejected'
 must_reject publish relay "$work/server/snapshot.signed"
 run_installer publish control "$work/server/snapshot.signed"
-run_installer dry-run control "$work/good" "$GITHUB_SHA"
+run_installer dry-run control "$work/good" "$GITHUB_SHA" | grep -Fx 'routerx-plan routerx-control.service revision=install unit=create'
 python3 lab/capacity.py "$installer" "$work/good"
 if sudo test -e /opt/routerx; then exit 1; fi
 must_reject install control "$work/good" 0000000000000000000000000000000000000000
@@ -98,8 +98,19 @@ must_reject install control "$work/invalid" "$GITHUB_SHA"
 cp "$work/good/routerx-control" "$work/invalid/"
 printf x >> "$work/invalid/SHA256SUMS.sig"
 must_reject install control "$work/invalid" "$GITHUB_SHA"
+policy_override=/run/systemd/system/routerx-control.service.d
+sudo mkdir "$policy_override"
+printf '[Service]\nProtectSystem=full\n' | sudo tee "$policy_override/fixture.conf" >/dev/null
+if run_installer install control "$work/good" "$GITHUB_SHA" > "$work/preactivation.log" 2>&1; then exit 1; fi
+grep -Fq 'unsafe effective service policy' "$work/preactivation.log"
+sudo test ! -L /opt/routerx/control/current
+if systemctl is-active --quiet routerx-control; then exit 1; fi
+sudo rm "$policy_override/fixture.conf"
+sudo rmdir "$policy_override"
+sudo systemctl daemon-reload
 run_installer install control "$work/good" "$GITHUB_SHA"
 check_service control
+run_installer dry-run control "$work/good" "$GITHUB_SHA" | grep -Fx 'routerx-plan routerx-control.service revision=unchanged unit=unchanged'
 sync_node
 pid=$(systemctl show -p MainPID --value routerx-control)
 run_installer install control "$work/good" "$GITHUB_SHA"
