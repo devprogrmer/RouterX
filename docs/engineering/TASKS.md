@@ -1,5 +1,41 @@
 # Task registry · 0.0.1
 
+L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.
+
+L02 0d8f225. Inventory 52110694101 accepted Transport captures but expected a single benchmark job. CheckPlan 48/448 including routerx-benchmark-integrity. Require exact two jobs, successful steps and same attempt. Reverify all receipts after new HEAD. 48 engineering (31 active, 17 future), 8 external.
+
+L02 521cbd3. Transport 52108206507 and Android 52108296335 passed. Inventory 52110275367 rejected stale 14-image list. Require both extra captures with exact set and negative tests. 48 engineering (31 active, 17 future), 8 external.
+
+L02/L03 7e51b2e. Transport 52106176574 confirmed conflicting declaration rejection after effective policy passed. Static relay admission expired before Ansible and relay exited with invalid grant. Issue at relay setup and reconcile relay first. TTL unchanged. 48 engineering (31 active, 17 future), 8 external.
+
+L01/L03 6151fc2 working tree. Transport 52104390875 passed withdrawal, retry and 32 replies, failed at preactivation. Inventory 52105457758 refused failed Transport. Monitoring 52104897686 passed 8 panels, 12 queries. Check both unit declarations and merged runtime properties. 48 engineering (31 active, 17 future), 8 external.
+
+L02 1f34f32 working tree. Inventory now includes native role and monitoring helpers plus forward and reverse SQL with hosted existence and Bash checks. CheckPlan repeated 47/448. 48 engineering (31 active, 17 future), 8 external.
+
+L02 d5dd7dd working tree. Native observer staging checks exact Grafana and Prometheus package hashes, versions and architectures before extraction. Negative pin test pending. Transport 52104390875 in progress. 48 engineering (31 active, 17 future), 8 external.
+
+L05 bcfc142 working tree. lab/enrolled-game.sh now samples link, route and firewall together with original retry budget. Negative intermediate states added. Hosted result pending. 48 engineering (31 active, 17 future), 8 external.
+
+L01-L05 bcfc142. Transport 52049310689 failed after 32 replies and two generation-four acceptances. Investigate teardown ordering with bounded joint checks. CheckPlan passed 56/47/52/45/47 of 448 respectively. 48 engineering (31 active, 17 future), 8 external. SQL parser unavailable, inspect migrations directly. Preserve local edits.
+
+L02 82795c4 Transport 52047610631 failed at relay identity drift after controller reconciliation. Keep no_log and drift rejection. Use install -m600 for relay bind and node input, lock helper packages, combine with fddc0db in next Linux run. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L03 Main 82795c4. L01 and L03 expanded CheckPlan 56/448 and 52/448. Policy, dry run and tests staged. Transport 52047610631 passed enrolled pair and network steps, native deployment pending. Earlier d3a660c Transport 52046122029 passed, recovery 500 ms and single-index replay 189 ms. Next verify native job before pushing staged Go checks. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L05 Main 98a2dc5. Transport 52046122029 in progress on d3a660c. Monitoring 52046219728, assurance 52046121976 and register 52046122030 passed. Next integrate enrolled game pair, locked Ansible roles, admin initialization, node rollback and reversible indexes. Five SQL files inspected directly due to missing parser. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L05 CheckPlan 47/448. Sixth-node bad authority and retry before managed exchanges. Next push integrated Linux fixture and review hosted evidence per task. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L04 CheckPlan 45/448. Encrypted archive, issuer comparison, index reversal and timed recovery added. No measurements yet. Next L05 topology. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L03 CheckPlan 44/448. Extended noninteractive repair, service privilege and uninstall checks. Pending hosted Linux run. Next L04 encrypted recovery. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L02 CheckPlan 47/448. Role-specific package locks and installed version verification added. Next Linux systemd fixture, L03. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L01 Bootstrap staged. Hosted invalid pin, ingress and duplicate administrator checks pending. Offline graph lacks SQL parser and partially reads Gradle and driver header. Inspect source directly. Next L02 pins. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
+L01 main 1b1c46f. CheckPlan 48/448. Audit existing deployment and add hosted protected bootstrap coverage. No new hosted results. 48 engineering tasks (31 active, 17 future), 8 external gates. Preserve preexisting Android, Windows, ledger and wireguard edits. J15-J18 and release held.
+
 B05 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. 48 engineering tasks and 8 external gates. 31 active, 17 future. B02 verified. J15-J18 and release held.
 
 B04 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. 49 engineering tasks and 8 external gates. 32 active, 17 future. B02 verified. J15-J18 and release held.

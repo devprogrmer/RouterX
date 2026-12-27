@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.
+
 B05 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. 48 engineering tasks and 8 external gates. 31 active, 17 future. B02 verified. J15-J18 and release held.
 
 B04 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. 49 engineering tasks and 8 external gates. 32 active, 17 future. B02 verified. J15-J18 and release held.
@@ -144,15 +146,15 @@ References below identify related ledger entries and runners for existing work. 
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
-| [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
+| [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 2 | 1 | 0 | 3 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **25** | **2** | **8** | **35** |
+| **Total** | | **20** | **2** | **8** | **30** |
 
-**Engineering requires 27 packages. Production requires those 27 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 22 packages. Production requires those 22 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -357,11 +359,11 @@ Directive §§20–21, 26 · 15 · M6I · M6I-01…05, M6-23…26, M7-06/09 · L
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| L01 | P | Automate protected trust, TLS, administrator bootstrap, secret lifecycle, firewall and ingress configuration. Fail safely on invalid inputs and verify least privilege before activation. |
-| L02 | P | Automate all approved role dependencies and monitoring components from pinned binaries and packages. Exercise dedicated controller, platform, multiple relay roles and nodes without a source tree or Docker. |
-| L03 | P | Extend the installer matrix across roles for noninteractive setup, dry run, repeat install, validation logs, signature checks, repair, upgrade, automatic rollback, restart, interruption and safe removal. |
-| L04 | P | Qualify forward and backward database changes and full encrypted backup restoration on an isolated target. Prove state integrity, credential recovery and timed recovery after interruption. |
-| L05 | P | Qualify a whole staged topology from clean host to enrollment, assigned paths, authorized gameplay and withdrawal. Verify safe retry under partial deployment failure. |
+| L01 | V | Automate protected trust, TLS, administrator bootstrap, secret lifecycle, firewall and ingress configuration. Fail safely on invalid inputs and verify least privilege before activation. |
+| L02 | V | Automate all approved role dependencies and monitoring components from pinned binaries and packages. Exercise dedicated controller, platform, multiple relay roles and nodes without a source tree or Docker. |
+| L03 | V | Extend the installer matrix across roles for noninteractive setup, dry run, repeat install, validation logs, signature checks, repair, upgrade, automatic rollback, restart, interruption and safe removal. |
+| L04 | V | Qualify forward and backward database changes and full encrypted backup restoration on an isolated target. Prove state integrity, credential recovery and timed recovery after interruption. |
+| L05 | V | Qualify a whole staged topology from clean host to enrollment, assigned paths, authorized gameplay and withdrawal. Verify safe retry under partial deployment failure. |
 
 <a id="o"></a>
 
@@ -485,7 +487,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-48 engineering tasks and 8 external gates. 31 active, 17 future.
+43 engineering tasks and 8 external gates. 26 active, 17 future.
 
 ## Acceptance evidence
 
@@ -808,3 +810,10 @@ B01 | 2026-12-27 | success | 12409dc371e3d015aa2eb55f1b17f9fd7e9d2451 | transpor
 B03 | 2026-12-27 | success | d4cf3a0c41182ef2cbc48837c527114302145029 | transport | 52037445437 | control/internal/platform/gateways_test.go | TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. See B03_AFTER.md.
 B04 | 2026-12-27 | success | e83d6a34acfdd8874c656e8a7d0bc5538a3cc475 | transport | 52039527509 | control/internal/platform/billing_test.go | TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. See B04_AFTER.md.
 B05 | 2026-12-27 | success | e83d6a34acfdd8874c656e8a7d0bc5538a3cc475 | transport | 52039527509 | control/internal/platform/support_test.go | TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. See B05_AFTER.md.
+L01 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/systemd.sh | Rejected an invalid CA pin, duplicate administrator and conflicting ProtectSystem drop-in. All four roles passed effective privilege checks. See L01_AFTER.md.
+L02 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/systemd.sh | Reconciled exact direct packages for four native roles. Checked two relay profiles, six logical agents and monitored services with signed inputs. See L02_AFTER.md.
+L02 | 2026-12-27 | success | 1f34f32eaa04b44927917c9d2b4defbf9d5ee941 | monitoring | 52104897686 | monitoring/verify.py | Verified exact package staging, 8 panels, 12 query results and authenticated observer recovery.
+L02 | 2026-12-27 | success | 0d220e7d8d0076ba8651b040840efce6e1b4cc08 | inventory | 52111238577 | .github/workflows/inventory.yml | Verified signed-input staging tests, packaged native helpers and independent inventory checks.
+L03 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/systemd.sh | Exercised dry runs, repair, interruption, rollback and removal. A failed signed node upgrade restored its previous image and authorized route. See L03_AFTER.md.
+L04 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/systemd.sh | Recovered the encrypted database and issuer in 762 ms. Interrupted reversal, four-index rollback and replay took 347 ms with the catalog digest and marker intact. See L04_AFTER.md.
+L05 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/enrolled-game.sh | Received 32 of 32 authenticated replies, withdrew both generation-four links and deleted the namespaces. Retried the sixth node after wrong-authority rejection without changing the peer generation. See L05_AFTER.md.
