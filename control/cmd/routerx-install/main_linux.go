@@ -2,6 +2,7 @@
 package main
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"bytes"
 	"github.com/devprogrmer/RouterX/control/internal/delivery"
 	"crypto/ed25519"
@@ -34,6 +35,7 @@ var roles = map[string][]string{
 }
 
 func main() {
+ defer observe.Enable()()
  if len(os.Args)>1 && os.Args[1]=="verify-bundle"{
   if !verifyBundle(os.Args[2:]){fmt.Fprintln(os.Stderr,"invalid signed native bundle");os.Exit(1)}
   fmt.Println("verified signed native bundle")

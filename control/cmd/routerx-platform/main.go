@@ -2,6 +2,7 @@
 package main
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"bufio"
 	"context"
 	"crypto/tls"
@@ -22,6 +23,7 @@ import (
 )
 
 func main() {
+ defer observe.Enable()()
 	if err:=run();err!=nil {
 		if errors.Is(err,platform.ErrDraining){
 			fmt.Fprintln(os.Stderr,"fabric admission paused, retry after existing leases finish")

@@ -3,6 +3,7 @@
 package delivery
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"context"
  "bytes"
 	"crypto/tls"
@@ -76,11 +77,16 @@ func exchange(dir string,tag *string,usage []byte)([]byte,error){
   if err!=nil{return nil,denied}
   req.Header.Set("Content-Type","application/octet-stream")
  }
+ traced,finish:=observe.Start(ctx,observe.Grant)
+ if usage==nil{if header:=observe.Header(traced);header!=""{req.Header.Set("traceparent",header)}}
+ // Do not export the URL, certificate, tag or usage record.
+ success:=false
+ defer func(){finish(success)}()
  response,err:=client.Do(req)
 	if err!=nil{return nil,denied}
 	defer response.Body.Close()
  if usage!=nil{
-  if response.StatusCode==204{return nil,nil}
+  if response.StatusCode==204{success=true;return nil,nil}
   if response.StatusCode==403{return nil,Withdrawn}
   return nil,denied
  }
@@ -94,5 +100,6 @@ func exchange(dir string,tag *string,usage []byte)([]byte,error){
 			if _,err:=hex.DecodeString(tags[0][1:65]);err==nil{*tag=tags[0]}
 		}
 	}
+	success=true
 	return proof,nil
 }

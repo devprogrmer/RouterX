@@ -1,6 +1,7 @@
 package main
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"github.com/devprogrmer/RouterX/control/internal/syncer"
 	"log"
 	"net"
@@ -8,6 +9,7 @@ import (
 )
 
 func main() {
+ defer observe.Enable()()
     if len(os.Args)>1 && (os.Args[1]=="windows-library" || os.Args[1]=="windows-routes" || os.Args[1]=="windows-booking") {
         if len(os.Args)!=5 {log.Fatal("usage: routerx-control windows-library|windows-routes|windows-booking INPUT PUBLIC_KEY NEW_PROJECTION < SIGNING_SEED")}
         if err:=signFile(os.Args[2],os.Args[3],os.Args[4],nil,os.Args[1]);err!=nil{log.Fatal(err)}

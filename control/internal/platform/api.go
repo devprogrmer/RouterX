@@ -1,6 +1,7 @@
 package platform
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"context"
     "bytes"
 	"database/sql"
@@ -73,14 +74,14 @@ func (s *Store) Handler() http.Handler {
 	var attempts limit
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
- mux.HandleFunc("GET /v1/mobile-start",s.mobileStart)
- mux.HandleFunc("POST /v1/mobile-start",s.mobileStart)
+ mux.HandleFunc("GET /v1/mobile-start",observe.Ingress(observe.Android,s.mobileStart))
+ mux.HandleFunc("POST /v1/mobile-start",observe.Ingress(observe.Android,s.mobileStart))
  mux.HandleFunc("GET /v1/mobile-profile",s.deliverMobile)
  mux.HandleFunc("POST /v1/mobile-profile",s.renewMobile)
  mux.HandleFunc("DELETE /v1/mobile-profile",s.releaseMobile)
  mux.HandleFunc("GET /v1/relay-grant",s.deliverGrant)
  mux.HandleFunc("POST /v1/relay-usage",s.receiveUsage)
- mux.HandleFunc("POST /v1/windows-booking",s.windowsBooking)
+ mux.HandleFunc("POST /v1/windows-booking",observe.Ingress(observe.Windows,s.windowsBooking))
  mux.HandleFunc("POST /v1/link-report",s.receiveLink)
  mux.HandleFunc("POST /v1/admin-catalog",s.uploadCatalog)
  mux.HandleFunc("POST /v1/admin-catalog-preview",s.uploadCatalog)

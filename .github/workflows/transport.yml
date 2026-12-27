@@ -113,6 +113,11 @@ jobs:
             grep -F -- "--- PASS: $controller_test " "$log"
           done
           grep -q 'PASS: TestAutoQualification ' "$log"
+          grep -F 'O01 ' "$log"
+          for test in TestTraceBoundary TestTraceIsolation TestTLSDistribution; do
+            grep -F -- "--- PASS: $test " "$log"
+          done
+          go test -run '^$' -bench '^BenchmarkTrace$' -benchmem -count=3 ./internal/observe
           for case_name in TestPairQualification TestPairAuthorization TestPairSlots TestPairDecisionGates; do
             grep -q "PASS: $case_name " "$log"
           done

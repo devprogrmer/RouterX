@@ -2,6 +2,7 @@
 package syncer
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
  "github.com/devprogrmer/RouterX/control/internal/transport"
 	"context"
 	"crypto/ed25519"
@@ -74,7 +75,7 @@ type service struct {
 	root ed25519.PublicKey
 }
 
-func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, error) {
+func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (reply *pb.Assignment, resultErr error) {
 	remote, ok := peer.FromContext(ctx)
 	if !ok {
 		return nil, status.Error(codes.Unauthenticated, "missing peer")
@@ -88,11 +89,16 @@ func (s *service) Sync(ctx context.Context, r *pb.NodeReport) (*pb.Assignment, e
 		return nil, status.Error(codes.Unauthenticated, "expired identity")
 	}
 	key := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
+ ctx=observe.Remote(ctx,metadata.ValueFromIncomingContext(ctx,"traceparent"))
+ ctx,finish:=observe.Start(ctx,observe.Controller)
+ defer func(){finish(resultErr==nil)}()
 	blob, err := fabric.ReadSnapshot(s.dir)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "snapshot unavailable")
 	}
+ _,reconciled:=observe.Start(ctx,observe.Reconcile)
 	plan, err := fabric.Reconcile(s.root, blob, r.GetNodeId(), key, fabric.Fence{}, nil, time.Now())
+ reconciled(err==nil)
  if err != nil {
 		return nil, status.Error(codes.PermissionDenied, "assignment denied")
 	}
@@ -203,9 +209,15 @@ func pull(ctx context.Context, dir, state, node, address, serverName string, lin
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	report := &pb.NodeReport{NodeId: node, Capabilities: capabilities, PairCapabilities: inventory}
+ ctx,finish:=observe.Start(ctx,observe.Sync)
+ if header:=observe.Header(ctx);header!=""{ctx=metadata.AppendToOutgoingContext(ctx,"traceparent",header)}
 	result, err := pb.NewFabricClient(conn).Sync(ctx, report, grpc.MaxCallRecvMsgSize((1<<20)+64))
+ finish(err==nil)
 	if err != nil {
 		return fabric.Plan{}, err
 	}
-	return fabric.Apply(state, id.root, result.SignedSnapshot, node, id.key, links, time.Now())
+ _,applied:=observe.Start(ctx,observe.Apply)
+ plan,err:=fabric.Apply(state,id.root,result.SignedSnapshot,node,id.key,links,time.Now())
+ applied(err==nil)
+ return plan,err
 }

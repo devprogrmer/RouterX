@@ -2,6 +2,7 @@
 // link child inside the node's dedicated Fabric namespace.
 package main
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
  "github.com/devprogrmer/RouterX/control/internal/join"
  "bytes"
  "strings"
@@ -23,6 +24,7 @@ import (
 )
 
 func main(){
+ defer observe.Enable()()
  if len(os.Args)==4 && os.Args[1]=="--announce" {
   if join.Announce(context.Background(),os.Args[2],os.Args[3])!=nil{log.Fatal("capability registration denied")}
   return

@@ -1,6 +1,12 @@
 package syncer
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
+ "net/http"
+ "io"
+ collector "go.opentelemetry.io/proto/otlp/collector/trace/v1"
+ otlp "go.opentelemetry.io/proto/otlp/trace/v1"
+ "google.golang.org/protobuf/proto"
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
@@ -90,7 +96,35 @@ func TestTLSDistribution(t *testing.T) {
     if status.Code(err)!=codes.FailedPrecondition{t.Fatal("bad version offer accepted",offer,err)}
  }
  if _,err=os.Stat(filepath.Join(state,"generation"));!os.IsNotExist(err){t.Fatal("rejected offer mutated generation")}
+ // Capture only the existing successful exchange with a disposable OTLP receiver.
+ sink,err:=net.Listen("tcp","127.0.0.1:4318")
+ if err!=nil{t.Fatal(err)}
+ received:=make(chan []*otlp.Span,4)
+ receiver:=&http.Server{Handler:http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+  body,e:=io.ReadAll(io.LimitReader(r.Body,16384))
+  var req collector.ExportTraceServiceRequest
+  if e!=nil || proto.Unmarshal(body,&req)!=nil || len(req.ResourceSpans)!=1{t.Error("OTLP request");return}
+  received<-req.ResourceSpans[0].ScopeSpans[0].Spans
+ })}
+ go receiver.Serve(sink)
+ defer receiver.Close()
+ t.Setenv("ROUTERX_TRACE_PERCENT","100")
+ stop:=observe.Enable()
  plan, err := sync("client", "entry")
+ stop()
+ seen:=map[string]*otlp.Span{}
+ timeout:=time.After(2*time.Second)
+ for len(seen)<4{
+  select{case batch:=<-received:for _,span:=range batch{seen[span.Name]=span}
+  case <-timeout:t.Fatal("incomplete trace",len(seen))}
+ }
+ root:=seen["client.sync"]
+ if root==nil || len(root.TraceId)!=16 || len(root.ParentSpanId)!=0{t.Fatal("missing client root")}
+ for name,parent:=range map[string]string{"controller.sync":"client.sync","fleet.reconcile":"controller.sync","relay.apply":"client.sync"}{
+  s:=seen[name]
+  if s==nil || seen[parent]==nil || string(s.TraceId)!=string(root.TraceId) || string(s.ParentSpanId)!=string(seen[parent].SpanId) || len(s.Attributes)!=0 || len(s.Events)!=1 || s.Events[0].Name!="success"{t.Fatal("broken trace",name)}
+ }
+ t.Log("O01 mTLS correlated four spans and four structured events")
 	if err != nil || len(plan.Establish) != 1 || plan.Establish[0].Peer != "exit" {
 		t.Fatalf("bad plan %v %v", plan, err)
 	}

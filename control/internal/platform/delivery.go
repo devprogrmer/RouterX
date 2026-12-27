@@ -1,6 +1,7 @@
 package platform
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
 	"bytes"
 	"context"
 	"crypto/ed25519"
@@ -99,6 +100,11 @@ func(s *Store)deliverGrant(w http.ResponseWriter,r *http.Request){
 	id:=sha256.Sum256(r.TLS.PeerCertificates[0].Raw)
 	q,ok:=v.delivery[id]
 	if !ok || id==s.observation.fingerprint{w.WriteHeader(403);return}
+ parent:=observe.Remote(r.Context(),r.Header.Values("traceparent"))
+ parent,finish:=observe.Start(parent,observe.Delivery)
+ success:=false
+ defer func(){finish(success)}()
+ r=r.WithContext(parent)
 	ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
 	defer cancel()
 	var proof,reference []byte
@@ -117,5 +123,6 @@ func(s *Store)deliverGrant(w http.ResponseWriter,r *http.Request){
 	w.Header().Set("ETag",`"`+hex.EncodeToString(reference)+`"`)
 	w.Header().Set("Content-Type","application/octet-stream")
 	w.Header().Set("X-Content-Type-Options","nosniff")
-	w.Write(proof)
+	_,writeErr:=w.Write(proof)
+ success=writeErr==nil
 }
