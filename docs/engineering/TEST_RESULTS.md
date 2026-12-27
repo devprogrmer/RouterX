@@ -1,5 +1,13 @@
 # Verification ledger
 
+H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.
+
+H01 145071c Transport 52126393181 passed Go but Playwright rejected duplicate download declaration. Renamed it and added export field checks, scoped projections, racing credit and session revocation tests. Assurance 52126393154 and baseline register 52126393095 passed. 40 engineering tasks and 8 external gates. 23 active, 17 future.
+
+H01 at 925d320. Session roles, scoped snapshots, change reasons, journal, portal and test clients ready for hosted validation. Graph found deskScope and operate. SQL unavailable, Gradle and header partial. 40 engineering tasks (23 active, 17 future), 8 external gates.
+
+H01 at 925d320. CheckPlan 81/456. Reuse existing administration, add scoped access, reasons and transactional history. Hosted tests pending. Offline graph refreshed, inspect SQL directly due to missing parser. Preserve preexisting edits. 40 engineering tasks (23 active, 17 future), 8 external gates.
+
 O03 verified at a4eb540. Monitoring 52123725812, assurance 52123789278 and register 52123725827 passed. Six incident tests, installed mTLS escalation, missing key isolation, persistent retry, closure rollback and bounded observer restart. CheckPlan and Verify passed for 61 of 456 entries with one receipt. 40 engineering tasks and 8 external gates. 23 active, 17 future. See O03_COVERAGE.md.
 
 

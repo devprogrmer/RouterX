@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.
+
 O03 verified at a4eb540. Monitoring 52123725812, assurance 52123789278 and register 52123725827 passed. Six incident tests, installed mTLS escalation, missing key isolation, persistent retry, closure rollback and bounded observer restart. CheckPlan and Verify passed for 61 of 456 entries with one receipt. 40 engineering tasks and 8 external gates. 23 active, 17 future. See O03_COVERAGE.md.
 
 O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.
@@ -151,16 +153,16 @@ References below identify related ledger entries and runners for existing work. 
 | [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
-| [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
+| [Admin and commercial web](#h) | 14 · M6W | 1 | 1 | 0 | 2 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 0 | 0 | 0 | 0 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **18** | **1** | **8** | **27** |
+| **Total** | | **17** | **1** | **8** | **26** |
 
-**Engineering requires 19 packages. Production requires those 19 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 18 packages. Production requires those 18 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -351,7 +353,7 @@ Directive §§18–19 · 14 · M6W · M6W-01/04, M6-18, M6O-01/02 · L M
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| H01 | P | Complete operator management of users, subscriptions, billing, referrals, support, devices and catalog publication. Verify granular permissions, reasons, version history and audit export. |
+| H01 | V | Complete operator management of users, subscriptions, billing, referrals, support, devices and catalog publication. Verify granular permissions, reasons, version history and audit export. |
 | H02 | V | Combine desired and observed topology with server operations, tunnel and route health, capacity, traffic and ISP analytics. Verify stale reports and partial outages. |
 | H03 | V | Deliver actionable incident, recovery and AI status views with authorized controls, impact preview and reversible configuration changes. |
 | H04 | N | Deliver release management with staged targeting, version promotion, halt and rollback history. Verify separation of publishing authority. |
@@ -493,7 +495,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-40 engineering tasks and 8 external gates. 23 active, 17 future.
+39 engineering tasks and 8 external gates. 22 active, 17 future.
 
 ## Acceptance evidence
 
@@ -827,3 +829,5 @@ O01 | 2026-12-27 | success | 81c1a1d9d4e19472bc294b1efd752fc625eba1d2 | transpor
 O02 | 2026-12-27 | success | 7e4e59e5c3c18f97013845ee83c824c01797b22a | transport | 52118815381 | control/internal/platform/telemetry_test.go | Verified bounded monitoring requests, 21 series, expired link cleanup and admission recovery. Signed ISP consent, deletion, withdrawal under load and PromQL objectives. See O02_COVERAGE.md.
 O02 | 2026-12-27 | success | 7e4e59e5c3c18f97013845ee83c824c01797b22a | monitoring | 52118815416 | monitoring/verify_scrape.py | Installed observer enforced label and resource budgets, recovered authenticated measurements and loaded two service objective rules. Eight Grafana panels and twelve queries passed.
 O03 | 2026-12-27 | success | a4eb5402b46f17ec887c140ca71885fb4e8d10f9 | monitoring | 52123725812 | monitoring/verify_incidents.py | Six state tests and installed mTLS delivery with correlation, stale and missing credentials, retry, rollback and resource limits. Native observer restart and fresh scrape passed. Assurance 52123789278. See O03_COVERAGE.md.
+H01 | 2026-12-27 | failure | 145071c37a29573b475fb6a3b893d20ce82bafc0 | transport | 52126393181 | web/portal.spec.ts | Browser test used a duplicate download declaration. Corrected binding and asserted downloaded journal fields.
+H01 | 2026-12-27 | success | 4f53dead6e98c225c41f27f0600075f37b92d488 | transport | 52127148005 | control/internal/platform/operators_test.go | Scoped grants, expiry, TLS revocation, credit concurrency and rollback, signed catalog and browser audit export. Source assurance 52127147852 and Android 52127147892 passed. See H01_COVERAGE.md.
