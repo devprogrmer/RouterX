@@ -59,6 +59,10 @@ fleet_lab(){
   sudo test ! -e /opt/routerx/control/.activation-pending
   sudo kill -KILL "$owner"
   if wait "$worker"; then exit 1; fi
+  # The target clears the activation journal before its final inode and
+  # listener checks. Losing the controller does not release the child's lock.
+  # Wait for the independent target to finish before replaying the lost ACK.
+  sudo flock -w 8 /run/routerx-install.lock /usr/bin/true
   [[ $(sudo readlink /opt/routerx/control/current) == "$control" ]]
   pid=$(systemctl show -p MainPID --value routerx-control)
   run_installer fleet resume "$hash" 1

@@ -238,6 +238,7 @@ sudo "$enroll/agent" "$enroll/managed" "$enroll/managed-state" auto-ci 127.0.0.1
 sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
 [[ "$(od -An -N8 -tx1 "$enroll/pair-state/generation" | tr -d '[:space:]')" == 0000000000000003 ]]
 latest=$(digest "$snapshot")
+source lab/enrolled-game.sh
 cp "$chosen" "$snapshot"
 if "$enroll/agent" "$enroll/client" "$enroll/pair-state" ci 127.0.0.1:39519 relay.routerx.test; then exit 1; fi
 sudo cmp "$enroll/pair-state/generation" "$enroll/managed-state/generation"
@@ -250,3 +251,4 @@ head -c -64 "$snapshot" | jq -e '.Generation==4 and (.Nodes|length)==2 and all(.
 issue "$live" > "$enroll/quarantine-retry"
 cmp "$snapshot" "$enroll/quarantine-retry"
 echo 'F05 live issuer quarantined both unobserved identities and returned identical bytes on retry'
+withdraw_pair

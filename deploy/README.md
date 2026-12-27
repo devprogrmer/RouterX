@@ -7,6 +7,7 @@ Pass these variables from private inventory or a protected deployment environmen
 | Variable | Required input |
 | --- | --- |
 | rx_role | platform, control, relay or node-agent |
+| rx_package_versions | Exact version strings for every package in the role's dependency list below. Supply a protected mapping from an approved signed repository snapshot. |
 | rx_revision | Approved 40-character lowercase Git revision |
 | rx_bundle | Absolute controller directory with native binaries, SHA256SUMS and detached SHA256SUMS.sig |
 | rx_identity | Absolute per-host controller directory with release.pub and a role subdirectory matching role_files in native.yml |
@@ -119,6 +120,20 @@ Enable rx_admission and rx_delivery on the platform and provision the protected 
 - delivery.peer holds the enrolled device certificate digest in lowercase hex. delivery.transport matches the signed catalog transport.
 
 Run the same native playbook after approving both roles. The installer verifies the supervisor and relay against the signed bundle. The unprivileged service polls every three seconds after each request. An active unit with no game socket is expected before admission. Confirm an actual game exchange after checkout. The grant lives under /run/routerx-relay and is discarded on withdrawal. Keep the loopback binding behind the managed network ingress. Retain the offline mode for separately provisioned relays. Never copy a grant manually into a supervised role.
+
+## Native package locks and protected initialization
+
+The platform lock includes postgresql and postgresql-client. Control and relay each require ca-certificates. The node-agent lock includes iproute2, nftables and wireguard-tools. Quote version strings in inventory. The playbook rejects missing or extra names, requests exact versions without downgrades or automatic removals and compares dpkg state before activation. Package locks cover these direct dependencies. Keep repository metadata and transitive dependencies under separate snapshot control. A hosted fixture derives disposable lock values from the runner. Those values have no deployment authority.
+
+For a fresh loopback controller, `bootstrap.sh control DNS_NAME PORT SERVER_CA_SHA256 CLIENT_CA_SHA256` expects a private root-owned /etc/routerx/inbox with server.crt, trust.der, leaf.pem, key.pem, fabric.pub and snapshot.signed, each a root-owned 0600 regular file. Obtain both pins independently. The server CA pin covers the PEM file and the client CA pin covers DER. Use the intended service network namespace. The helper validates TLS and creates a dedicated runtime nftables rule before exposing the new configuration directory. Retire the inbox through the credential custodian. Check the rule again after namespace or machine restart. Existing installations and existing firewall tables require reconciliation. Never replace existing trust silently.
+
+Use the authenticated platform executable after database migration. Run `administrator.sh ABSOLUTE_PLATFORM ABSOLUTE_DIRECTORY HANDLE` as the application database owner. The 0700 private directory holds a 0600 database descriptor. Move initial-password and initial-recovery into separate approved custody immediately. If setup is interrupted, inspect the account and protected files before retrying. The helper never overwrites either output. Do not copy these files into deployment bundles.
+
+## Recovery on an isolated target
+
+Verify the root-only custom dump with the native installer first. The optional GnuPG wrapper `vault.sh seal INPUT OUTPUT` accepts basenames inside /var/backups/routerx and one independent 32-byte random secret encoded as lowercase hexadecimal on protected stdin. Keep escrow separate from the archive and disable tracing. `vault.sh open INPUT OUTPUT` publishes a new 0600 file only after integrity verification. A separate sealed issuer seed allows a byte comparison against the protected original. The wrapper does not remove source data. Retain the verified archive and apply the approved plaintext retention policy.
+
+Restore only authenticated archives into a new isolated PostgreSQL database. Check schema, catalog and marker data before any cutover. The reversible change in reverse-indexes.sql is limited to four secondary indexes. Run against a quiesced restored database with psql error stopping enabled. Replay control/internal/platform/002.sql in one transaction to restore them. Never use this procedure to drop account data, remove a uniqueness constraint or lower a generation fence. Hosted timings exclude host replacement, external custody and physical recovery under E04.
 
 ## Controlled upgrades of installed services
 

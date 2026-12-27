@@ -167,6 +167,36 @@ run_installer install relay "$work/good" "$GITHUB_SHA"
 repair_service relay
 sudo ss -lun | grep -F '127.0.0.1:39501'
 source lab/fleet.sh
+locked_role(){
+  local role=$1 revision=$2 bundle=$3 input=$4
+  shift 4
+  local target="$work/role-$role" package version
+  mkdir -p "$target/$role"
+  cp "$work/pub" "$target/release.pub"
+  cp "$input"/* "$target/$role/"
+  printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n' > "$target/hosts"
+  printf '{}\n' > "$target/versions"
+  for package in "$@"; do
+    version=$(dpkg-query -W -f='${Version}' "$package")
+    jq --arg pkg "$package" --arg version "$version" '.[$pkg]=$version' "$target/versions" > "$target/next"
+    mv "$target/next" "$target/versions"
+  done
+  jq '{rx_package_versions:.}' "$target/versions" > "$target/lock.json"
+  /usr/bin/ansible-playbook -i "$target/hosts" deploy/native.yml -e "@$target/lock.json" \
+    -e "rx_role=$role" -e "rx_identity=$target" -e "rx_bundle=$bundle" -e "rx_revision=$revision" \
+    -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
+    -e "rx_installer_sha256=$(sha256sum "$installer" | cut -d' ' -f1)"
+  check_service "$role"
+}
+mkdir "$work/control-input" "$work/relay-input"
+cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work/control-input/"
+cp "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} "$work/relay-input/"
+echo 127.0.0.1:39500 > "$work/control-input/bind"
+echo 127.0.0.1:39501 > "$work/relay-input/bind"
+locked_role control "$next" "$work/upgrade" "$work/control-input" ca-certificates
+sync_node
+locked_role relay "$GITHUB_SHA" "$work/good" "$work/relay-input" ca-certificates
+sudo ss -lun | grep -F '127.0.0.1:39501'
 run_installer uninstall relay
 run_installer uninstall control
 for role in relay control; do
@@ -185,8 +215,9 @@ printf 'host=127.0.0.1 dbname=rx_fixture user=rx_fixture password=%s sslmode=dis
 unset dbpass
 out/routerx-platform migrate "$work/platform"
 out/routerx-platform migrate "$work/platform"
-openssl rand -hex 32 > "$work/checkout-pass"
-{ printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"
+bash deploy/administrator.sh "$PWD/out/routerx-platform" "$work/platform" operator
+if bash deploy/administrator.sh "$PWD/out/routerx-platform" "$work/platform" operator; then exit 1; fi
+mv "$work/platform/initial-password" "$work/checkout-pass"
 [[ $(stat -c %a "$work/platform/initial-recovery") == 600 ]]
 if { printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"; then exit 1; fi
 sudo install -d -m700 /etc/routerx/platform
@@ -465,14 +496,22 @@ sudo sh -c 'exec runuser -u postgres -- pg_restore --exit-on-error --no-owner --
 restored(){ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d routerx_restored -Atc "$1"; }
 [[ $(restored 'SELECT revision FROM rx_catalog') == 41 ]]
 echo "L04 encrypted restore and issuer recovery ms=$(( ($(monotonic) - started) / 1000000 ))"
+index_count(){
+  restored "SELECT count(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN ('rx_active_devices','rx_fabric_lease','rx_reports_digest','rx_delivery_lease')"
+}
+catalog_digest(){
+  restored 'SELECT row_to_json(c)::text FROM rx_catalog c ORDER BY revision' | sha256sum
+}
+prior_digest=$(catalog_digest)
+[[ $(index_count) == 4 ]]
 started=$(monotonic)
-# An explicit transaction left open at disconnect must roll back.
-restored 'BEGIN; DROP INDEX rx_active_devices;'
-[[ $(restored "SELECT to_regclass('rx_active_devices') IS NOT NULL") == t ]]
-restored 'BEGIN; DROP INDEX rx_active_devices; COMMIT;'
-[[ $(restored "SELECT to_regclass('rx_active_devices') IS NULL") == t ]]
+# Disconnect the real reverse migration immediately before its commit.
+sed '/^COMMIT;$/d' deploy/reverse-indexes.sql | sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d routerx_restored
+[[ $(index_count) == 4 ]]
+sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d routerx_restored -f - < deploy/reverse-indexes.sql
+[[ $(index_count) == 0 ]]
 sudo -u postgres psql -X -1 -v ON_ERROR_STOP=1 -d routerx_restored -f - < control/internal/platform/002.sql
-[[ $(restored "SELECT to_regclass('rx_active_devices') IS NOT NULL") == t ]]
+[[ $(index_count) == 4 && $(catalog_digest) == "$prior_digest" ]]
 [[ $(restored 'SELECT value FROM restore_marker') == 73 ]]
 echo "L04 interrupted transaction, reverse index migration and replay ms=$(( ($(monotonic) - started) / 1000000 ))"
 sudo rm "$backup" "$archive/incomplete.gpg"
@@ -496,6 +535,12 @@ sudo ip netns exec routerx-fabric runuser -u "$USER" -- "$PWD/out/routerx-contro
 owner=$!
 trap 'sudo journalctl -u routerx-node-agent --no-pager -n 40' ERR
 run_installer dry-run node-agent "$work/good" "$GITHUB_SHA"
+mkdir "$work/node-input"
+cp "$node"/rxrelay/{trust.der,leaf.pem,key.pem,wire.key,fabric.pub} "$work/node-input/"
+echo rxrelay > "$work/node-input/node.id"
+echo relay.routerx.test > "$work/node-input/tls.name"
+echo 127.0.0.1:39503 > "$work/node-input/controller"
+locked_role node-agent "$GITHUB_SHA" "$work/good" "$work/node-input" iproute2 nftables wireguard-tools
 run_installer install node-agent "$work/good" "$GITHUB_SHA"
 repair_service node-agent
 for i in {1..100}; do
@@ -507,6 +552,25 @@ if ip link show rxwg0 2>/dev/null; then exit 1;fi
 pid=$(systemctl show -p MainPID --value routerx-node-agent)
 run_installer install node-agent "$work/good" "$GITHUB_SHA"
 [[ "$pid" == "$(systemctl show -p MainPID --value routerx-node-agent)" ]]
+run_installer install node-agent "$work/upgrade" "$next"
+node_version=$(sudo readlink /opt/routerx/node-agent/current)
+[[ $node_version == "$next-"* ]]
+cp /usr/bin/false "$work/invalid/routerx-node-agent"
+sign_bundle "$work/invalid"
+if run_installer install node-agent "$work/invalid" "$GITHUB_SHA" </dev/null > "$work/node-recovery.log" 2>&1; then exit 1; fi
+[[ $(stat -c %a "$work/node-recovery.log") == 600 ]]
+grep -Fxq 'activation failed, reverting' "$work/node-recovery.log"
+grep -Fxq 'routerx-recovered routerx-node-agent.service' "$work/node-recovery.log"
+if grep -Fqf "$node/rxrelay/wire.key" "$work/node-recovery.log"; then exit 1; fi
+sudo test ! -e /opt/routerx/node-agent/.activation-pending
+[[ $(sudo readlink /opt/routerx/node-agent/current) == "$node_version" ]]
+check_service node-agent
+for _ in {1..100}; do
+  if sudo ip -n routerx-fabric route show dev rxwg0 2>/dev/null | grep -q '10.48.0.2'; then break; fi
+  sleep .15
+done
+sudo ip -n routerx-fabric route show dev rxwg0 | grep -F '10.48.0.2'
+echo 'L03 node upgrade and failed signed activation restored the authorized route'
 run_installer uninstall node-agent
 check_removed node-agent
 if sudo ip -n routerx-fabric link show rxwg0 2>/dev/null; then exit 1;fi
