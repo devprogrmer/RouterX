@@ -1,4 +1,5 @@
 {
+  "b01_commercial": "B01 Audit 2212fc1. CheckPlan 55/456. Existing HTTPS and schema v1. Add shared gRPC boundary and migration fixtures. SQL parser unavailable, inspect directly. Hosted evidence pending. 52 engineering tasks (35 active, 17 future), 8 external gates. B02 verified. J15-J18 and release held.",
   "i_controller": "The installed relay exchanged 32/32 packets in 0.264 seconds during a pending loopback inference request. Wrong certificate delivered zero. Accounting recorded 3072 bytes each way. Deterministic split returned 53. See I01_COVERAGE.md, I02_COVERAGE.md, I03_COVERAGE.md and I04_COVERAGE.md for skill names, scope, exceptions and tests. No live provider calls or production changes.",
   "i04_outage": "I04 installed outage fixture on ff68097. CheckPlan 62/448. Verify relay delivery before loopback inference deadline and retain exact accounting. 56 engineering tasks and 8 external gates.",
   "i01_cohort": "I01 follow-up on 926ab29. CheckPlan 46/448. Bind votes to signed catalog rules, reject account fields, isolate unbound reviews. Monitoring 52030027317 passed. 56 engineering tasks and 8 external gates.",

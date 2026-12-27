@@ -104,7 +104,7 @@ func (s *Store) Handler() http.Handler {
 		body, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 8192))
         dec := json.NewDecoder(bytes.NewReader(body))
 		dec.DisallowUnknownFields()
-		if ((r.PathValue("action")=="admin-quarantine" || r.PathValue("action")=="admin-recover-node") && !advisor.UniqueJSON(body)) || readErr != nil || dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF ||
+		if readErr != nil || !bytes.HasPrefix(bytes.TrimSpace(body), []byte("{")) || !advisor.UniqueJSON(body) || dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF ||
             (r.PathValue("action")=="admin-weight" && !advisor.Complete(body,input.Window)) {
 			w.WriteHeader(400)
 			return
@@ -171,7 +171,7 @@ func (s *Store) Handler() http.Handler {
 		}
 		json.NewEncoder(w).Encode(result)
 	})
-	return mux
+	return accountIngress(mux)
 }
 
 func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p request, raw string) (any, error) {

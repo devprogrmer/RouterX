@@ -1,0 +1,24 @@
+syntax = "proto3";
+package routerx.v1;
+option go_package = "github.com/devprogrmer/RouterX/control/api/routerx/v1;routerxv1";
+
+import "google/protobuf/wrappers.proto";
+
+// Bytes contain the v1 HTTPS JSON object and exact JSON response.
+// Login returns the session in initial metadata. Send authorization: Bearer <session>.
+service Accounts {
+  rpc Register(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Login(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Recover(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Logout(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Me(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc RegisterDevice(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc RevokeDevice(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Lease(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Dashboard(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc AdminRevoke(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc AdminBlock(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc CreateOrder(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc OpenTicket(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+  rpc Reply(google.protobuf.BytesValue) returns (google.protobuf.BytesValue);
+}
