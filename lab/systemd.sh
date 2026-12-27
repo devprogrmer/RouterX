@@ -102,8 +102,14 @@ must_reject install control "$work/invalid" "$GITHUB_SHA"
 policy_override=/run/systemd/system/routerx-control.service.d
 sudo mkdir "$policy_override"
 printf '[Service]\nProtectSystem=full\n' | sudo tee "$policy_override/fixture.conf" >/dev/null
-if run_installer install control "$work/good" "$GITHUB_SHA" > "$work/preactivation.log" 2>&1; then exit 1; fi
+if run_installer install control "$work/good" "$GITHUB_SHA" > "$work/preactivation.log" 2>&1; then
+  echo 'L01 conflicting declaration accepted' >&2
+  exit 1
+fi
 grep -Fq 'unsafe effective service policy' "$work/preactivation.log"
+if grep -Fq 'conflicting unit declaration' "$work/preactivation.log"; then
+  echo 'L01 effective settings passed but conflicting unit declaration refused'
+fi
 sudo test ! -L /opt/routerx/control/current
 if systemctl is-active --quiet routerx-control; then exit 1; fi
 sudo rm "$policy_override/fixture.conf"

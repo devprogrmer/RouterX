@@ -30,6 +30,27 @@ func effectivePolicy(service, output string) bool {
 		props["PrivateDevices"] == "yes"
 }
 
+// DynamicUser can imply strict protection even when a drop-in requests
+// weaker settings. Reject conflicting declarations as well as unsafe runtime
+// values. Keep the manager's unit text private (it can include Environment).
+func declaredPolicy(unit string) bool {
+	required := map[string]string{
+		"DynamicUser": "yes", "NoNewPrivileges": "yes", "ProtectSystem": "strict",
+		"ProtectHome": "yes", "PrivateDevices": "yes",
+	}
+	for _, line := range strings.Split(unit, "\n") {
+		key, value, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if want, managed := required[key]; key == "User" || (managed && strings.TrimSpace(value) != want) {
+			return false
+		}
+	}
+	return true
+}
+
 func requirePolicy(service string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -37,6 +58,13 @@ func requirePolicy(service string) error {
 		"--property=User,DynamicUser,NoNewPrivileges,ProtectSystem,ProtectHome,PrivateDevices", service).Output()
 	if err != nil || !effectivePolicy(service, string(out)) {
 		return errors.New("unsafe effective service policy")
+	}
+	unit, err := exec.CommandContext(ctx, "/usr/bin/systemctl", "--no-pager", "cat", service).Output()
+	if err != nil || len(unit) == 0 {
+		return errors.New("cannot inspect service declarations")
+	}
+	if !declaredPolicy(string(unit)) {
+		return errors.New("unsafe effective service policy: conflicting unit declaration")
 	}
 	return nil
 }
