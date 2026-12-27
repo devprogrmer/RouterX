@@ -1,5 +1,23 @@
 # Handover · Commercial platform on main
 
+O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.
+
+
+O01 81c1a1d on main. CheckPlan 70/456. Graph matches source. Transport 52115318299 passed Go stage, assurance 52115318251 green. Await full Android 52115318312, Windows 52115318268, benchmark 52115318401, Desktop 52115318302 and Transport. Superseded efa9f94 Transport and Android cancelled. Pending Verify, receipt and register. Preserve mixed record edits, WINDOWS and wireguard. 43 engineering tasks and 8 external gates. 26 active, 17 future.
+
+
+O01 efa9f94. Source assurance 52114744668 passed. Transport 52114744790 passed control stage. Rechecked 70/456 with Rust and native platforms. New one-slot receipts, sampling and failed export accounting await hosted verification. 43 engineering tasks and 8 external gates.
+
+
+O01 4e0749d. Hosted module resolution 52113762594 passed. Added private OTLP sender, gRPC and HTTP integration, pressure, privacy and timing fixtures. Source graph hook left prior report on unchanged topology, refresh explicitly. 43 engineering tasks and 8 external gates.
+
+
+O01 fe46bb8. Added read-only hosted dependency resolution. No module changes yet. 43 engineering tasks and 8 external gates.
+
+
+O01 fe46bb8. Register 52112006872 passed. CheckPlan 55/456. Existing authenticated metrics, no OTel integration. Resolve SDK on hosted Ubuntu. Offline graph incomplete for SQL, inventory.gradle and stage.h, inspect directly. 43 engineering tasks (26 active, 17 future), 8 external gates.
+
+
 L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.
 
 L02 0d8f225. Inventory 52110694101 accepted Transport captures but expected a single benchmark job. CheckPlan 48/448 including routerx-benchmark-integrity. Require exact two jobs, successful steps and same attempt. Reverify all receipts after new HEAD. 48 engineering (31 active, 17 future), 8 external.

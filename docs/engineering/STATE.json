@@ -1,4 +1,10 @@
 {
+  "O01_639339758219602607": "O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.",
+  "O01_639339750160811552": "O01 81c1a1d on main. CheckPlan 70/456. Graph matches source. Transport 52115318299 passed Go stage, assurance 52115318251 green. Await full Android 52115318312, Windows 52115318268, benchmark 52115318401, Desktop 52115318302 and Transport. Superseded efa9f94 Transport and Android cancelled. Pending Verify, receipt and register. Preserve mixed record edits, WINDOWS and wireguard. 43 engineering tasks and 8 external gates. 26 active, 17 future.",
+  "O01_639339747191479372": "O01 efa9f94. Source assurance 52114744668 passed. Transport 52114744790 passed control stage. Rechecked 70/456 with Rust and native platforms. New one-slot receipts, sampling and failed export accounting await hosted verification. 43 engineering tasks and 8 external gates.",
+  "O01_639339744299649166": "O01 4e0749d. Hosted module resolution 52113762594 passed. Added private OTLP sender, gRPC and HTTP integration, pressure, privacy and timing fixtures. Source graph hook left prior report on unchanged topology, refresh explicitly. 43 engineering tasks and 8 external gates.",
+  "O01_639339739386657331": "O01 fe46bb8. Added read-only hosted dependency resolution. No module changes yet. 43 engineering tasks and 8 external gates.",
+  "O01_639339738933419371": "O01 fe46bb8. Register 52112006872 passed. CheckPlan 55/456. Existing authenticated metrics, no OTel integration. Resolve SDK on hosted Ubuntu. Offline graph incomplete for SQL, inventory.gradle and stage.h, inspect directly. 43 engineering tasks (26 active, 17 future), 8 external gates.",
   "linux_resume_639339729972020415": "L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.",
   "linux_resume_639339726397587417": "L02 0d8f225. Inventory 52110694101 accepted Transport captures but expected a single benchmark job. CheckPlan 48/448 including routerx-benchmark-integrity. Require exact two jobs, successful steps and same attempt. Reverify all receipts after new HEAD. 48 engineering (31 active, 17 future), 8 external.",
   "linux_resume_639339723589494262": "L02 521cbd3. Transport 52108206507 and Android 52108296335 passed. Inventory 52110275367 rejected stale 14-image list. Require both extra captures with exact set and negative tests. 48 engineering (31 active, 17 future), 8 external.",
@@ -99,9 +105,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-27",
-  "engineering_remaining": 43,
+  "engineering_remaining": 42,
   "external_remaining": 8,
-  "active_engineering": 26,
+  "active_engineering": 25,
   "future_engineering": 17,
   "register_version": 2
 }
