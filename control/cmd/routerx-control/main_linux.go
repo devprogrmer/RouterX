@@ -34,8 +34,8 @@ func main() {
         return
     }
     if len(os.Args)>1 && (os.Args[1]=="windows-library" || os.Args[1]=="windows-routes" || os.Args[1]=="windows-booking") {
-        if len(os.Args)!=5 {log.Fatal("usage: routerx-control windows-library|windows-routes|windows-booking INPUT PUBLIC_KEY NEW_PROJECTION < SIGNING_SEED")}
-        if err:=signFile(os.Args[2],os.Args[3],os.Args[4],nil,os.Args[1]);err!=nil{log.Fatal(err)}
+        if len(os.Args)!=5 && (len(os.Args)!=7 || os.Args[1]=="windows-booking") {log.Fatal("usage: routerx-control windows-library|windows-routes INPUT PUBLIC_KEY NEW_PROJECTION [GAME REGION] or windows-booking INPUT PUBLIC_KEY NEW_PROJECTION < SIGNING_SEED")}
+        if err:=signFile(os.Args[2],os.Args[3],os.Args[4],os.Args[5:],os.Args[1]);err!=nil{log.Fatal(err)}
         return
     }
     if len(os.Args)>1 && os.Args[1]=="library" {

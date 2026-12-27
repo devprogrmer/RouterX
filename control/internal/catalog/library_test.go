@@ -39,6 +39,23 @@ func TestSignedLibrary(t *testing.T){
     }
     raw,err:=sign(input(),nil)
     if err!=nil{t.Fatal(err)}
+    eu,e:=WindowsSlice(raw,key,now,"arena","eu",false)
+    if e!=nil || !bytes.Contains(eu,[]byte("start.exe")) || bytes.Contains(eu,[]byte("helper.exe")) ||
+        bytes.Contains(eu,[]byte("eu,me")) || !bytes.Contains(eu,[]byte("arena game arena.exe")) {t.Fatal("regional discovery",e)}
+    euRoutes,e:=WindowsSlice(raw,key,now,"arena","eu",true)
+    if e!=nil || !bytes.Contains(euRoutes,fmt.Appendf(nil," %x\narena eu ",Fingerprint(eu))) ||
+        bytes.Contains(euRoutes,[]byte("arena me ")) || bytes.Contains(euRoutes,[]byte("race ap ")) {t.Fatal("regional binding",e)}
+    for _,out:=range [][]byte{eu,euRoutes}{
+        n:=len(out)-ed25519.SignatureSize
+        if n<=0 || !ed25519.Verify(pub,out[:n],out[n:]){t.Fatal("unsigned slice")}
+    }
+    for _,routes:=range []bool{false,true}{
+        for _,scope:=range [][2]string{{"arena","ap"},{"race","ap"},{"missing","eu"},{"arena",""},{"","eu"}}{
+            if _,e:=WindowsSlice(raw,key,now,scope[0],scope[1],routes);e==nil{t.Fatal("broadened scope",scope)}
+        }
+        if _,e:=WindowsSlice(raw,key,time.Unix(200,0),"arena","eu",routes);e==nil{t.Fatal("expired slice")}
+        if _,e:=WindowsSlice(raw[:len(raw)-1],key,now,"arena","eu",routes);e==nil{t.Fatal("truncated slice")}
+    }
     for _,channel:=range []string{"steam","epic","riot","ea","ubisoft","battle.net","rockstar","microsoft","standalone"} {
         request:=input()
         builds:=request.Titles[0].Builds

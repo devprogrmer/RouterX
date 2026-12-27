@@ -71,6 +71,13 @@ func TestReferenceCoverage(t *testing.T) {
 			report.Both++
 		}
 	}
+	// Guard the reviewed reference baseline in ordinary tests too. These
+	// minima do not imply any approved executable or commercial support.
+	if len(report.Titles) < 500 || report.Windows < 415 || report.Android < 89 || report.Both < 4 ||
+		report.Windows+report.Android-report.Both != len(report.Titles) {
+		t.Fatalf("reference coverage regressed: titles=%d windows=%d android=%d shared=%d",
+			len(report.Titles), report.Windows, report.Android, report.Both)
+	}
 	if os.Getenv("RX_CATALOG_REPORT") != "1" {
 		return
 	}

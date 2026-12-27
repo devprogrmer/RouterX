@@ -44,12 +44,36 @@ function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
     $log="$lab\$Stage.log"
     $arguments="$Action ""$lab\$Name.msi"" /qn /norestart /l*v ""$log"" $Options"
     $handle=Open-LabPackage "$lab\$Name.msi" $PackageHashes[$Name]
+    $started=Get-Date
     try {
         $process=Start-Process "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
     } finally {$handle.Dispose()}
+    $elapsed=((Get-Date)-$started).TotalMilliseconds
+    Write-Host "WIN5 MSI $Stage elapsed_ms=$([long]$elapsed)"
+    if ($process.ExitCode -and !$Rejection) {
+        # Preserve the installer verdict even if event collection is unavailable.
+        # Never emit event messages, paths, account names or MSI properties.
+        try {
+            $worker=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+            if ($worker) {
+                Write-Host "WIN5 SCM state=$($worker.State) checkpoint=$($worker.CheckPoint) wait_ms=$($worker.WaitHint) exit=$($worker.ExitCode)"
+            } else {Write-Host 'WIN5 SCM service absent'}
+            $filter=@{LogName='System';ProviderName='Service Control Manager';StartTime=$started}
+            foreach ($event in Get-WinEvent -FilterHashtable $filter -ErrorAction Stop) {
+                if ($event.Properties.Value -contains 'RouterX Game Network' -or
+                    $event.Properties.Value -contains 'RouterXService') {
+                    $offset=[long]($event.TimeCreated-$started).TotalMilliseconds
+                    Write-Host "WIN5 SCM event=$($event.Id) offset_ms=$offset"
+                }
+            }
+        } catch {Write-Host 'WIN5 SCM event diagnostics unavailable'}
+    }
     if ($process.ExitCode -and (Test-Path -LiteralPath $log)) {
         # Print only action names and numeric diagnostics, never raw MSI properties.
         foreach ($line in Get-Content -LiteralPath $log) {
+            if ($line -match '\[([0-9:.]+)\].*Executing op: ServiceControl\(Name=RouterXService,Action=(\d+)') {
+                Write-Host "WIN5 MSI service action=$($Matches[2]) at $($Matches[1])"
+            }
             if ($line -match 'Action ended [0-9:]+: (\w+)\. Return value 3') {Write-Host "MSI stopped at $($Matches[1])"}
             if ($line -match '\bError (\d{4})\b') {Write-Host "MSI error $($Matches[1])"}
         }

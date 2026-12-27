@@ -50,6 +50,14 @@ class Platform:
             raise TimeoutError('Native Android platform did not start')
         self.request('admin-plan', dict(Reason='policy',Plan='standard', Days=30, Toman=175000, Seats=1, Available=True), admin)
         self.admin = admin
+        reviewer = dict(Name='mobile-reviewer', Password=secrets.token_hex(32))
+        self.request('register', reviewer)
+        self.reviewer = self.request('login', reviewer)
+        reviewer_id = self.request('me', {}, self.reviewer)['ID']
+        code = self.request('desk-code', {}, self.reviewer)
+        head = self.request('admin-overview', {}, admin)['head'][0]['version']
+        self.request('admin-grant', dict(Target=reviewer_id, Code=code, Scope='catalog-review',
+                                         Reason='review', Version=head), admin)
         player = dict(Name='mobile-player', Password=secrets.token_hex(32))
         self.request('register', player)
         session = self.request('login', player)
@@ -240,6 +248,10 @@ class Platform:
                  self.previous,self.root,data=seed)
         raw = signed.read_bytes()
         self.request('admin-catalog',raw[:-1]+bytes([raw[-1]^1]),self.admin,revision=version-1,expected=403)
+        self.request('admin-catalog',raw,self.admin,revision=version-1,expected=403)
+        self.request('admin-catalog-approve',raw,self.admin,expected=403)
+        self.request('admin-catalog-approve',raw,self.reviewer,expected=204)
+        self.request('admin-catalog',raw,self.reviewer,revision=version-1,expected=403)
         self.request('admin-catalog',raw,self.admin,revision=version-1,expected=204)
         self.request('admin-catalog',self.previous.read_bytes(),self.admin,revision=version,expected=403)
         self.previous = signed
@@ -268,7 +280,10 @@ class Platform:
             if session:
                 headers['Cookie'] = session
             try:
-                if action=='admin-catalog':
+                if action=='admin-catalog-approve':
+                    headers.update({'Content-Type':'application/octet-stream','X-RouterX-Game':'match'})
+                    conn.request('POST','/v1/'+action,body,headers)
+                elif action=='admin-catalog':
                     headers.update({'Content-Type':'application/octet-stream','If-Match':f'"{revision}"'})
                     conn.request('POST','/v1/admin-catalog',body,headers)
                 elif action=='relay-grant':
@@ -279,7 +294,7 @@ class Platform:
                 data = response.read()
                 if response.status != expected:
                     raise RuntimeError(f'{action} returned {response.status}')
-                if action=='admin-catalog' or expected==403:
+                if action in ('admin-catalog','admin-catalog-approve') or expected==403:
                     return
                 if action=='relay-grant':
                     return data

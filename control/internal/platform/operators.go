@@ -90,6 +90,10 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  if op=="admin-overview"{
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
+  if err==nil && role=="catalog-review" && s.issuer==nil {
+   // Keep the scoped view stable without exposing another authority.
+   views["catalog"]=json.RawMessage("[]")
+  }
   if err==nil && role=="catalog-review" && s.issuer!=nil {
    var info []byte
    err=tx.QueryRowContext(ctx,`SELECT json_build_array(json_build_object('revision',revision::text,

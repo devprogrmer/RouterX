@@ -213,6 +213,10 @@ func WindowsLibrary(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,erro
     if len(key)!=ed25519.PrivateKeySize{return nil,Denied}
     p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
     if err!=nil || p.Library==nil || p.Expires<=now.Unix(){return nil,Denied}
+    return projectLibrary(p,key)
+}
+
+func projectLibrary(p Catalog,key ed25519.PrivateKey)([]byte,error){
     format:=1
     for _,t:=range p.Library.Titles {
         for _,b:=range t.Builds {
@@ -241,9 +245,45 @@ func WindowsLibrary(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,erro
 // WindowsRoutes is installed separately for the service. Bind its rows to the
 // exact signed discovery projection, including the build and region list.
 func WindowsRoutes(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,error){
-    library,err:=WindowsLibrary(raw,key,now)
-    if err!=nil{return nil,Denied}
+    if len(key)!=ed25519.PrivateKeySize{return nil,Denied}
     p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
+    if err!=nil || p.Library==nil || p.Expires<=now.Unix(){return nil,Denied}
+    return projectRoutes(p,key)
+}
+
+// WindowsSlice narrows a verified catalog before signing either projection.
+// Both commands derive the same library bytes. A missing match never falls
+// back to the full catalog, even for an otherwise valid mobile title.
+func WindowsSlice(raw []byte,key ed25519.PrivateKey,now time.Time,game,region string,routes bool)([]byte,error){
+    if len(key)!=ed25519.PrivateKeySize || !ident.MatchString(game) || !ident.MatchString(region){return nil,Denied}
+    p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
+    if err!=nil || p.Library==nil || p.Expires<=now.Unix(){return nil,Denied}
+    for _,title:=range p.Library.Titles {
+        if title.Game!=game {continue}
+        var selected []Build
+        playable:=false
+        for _,b:=range title.Builds {
+            if b.Platform!="windows" || !slices.Contains(b.Regions,region){continue}
+            b.Regions=[]string{region}
+            selected=append(selected,b)
+            playable=playable || b.Role=="game"
+        }
+        if !playable{return nil,Denied}
+        title.Builds=selected
+        p.Library.Titles=[]Title{title}
+        if !routes{return projectLibrary(p,key)}
+        rules:=p.Rules[:0]
+        for _,r:=range p.Rules {
+            if r.Game==game && r.Region==region {rules=append(rules,r)}
+        }
+        p.Rules=rules
+        return projectRoutes(p,key)
+    }
+    return nil,Denied
+}
+
+func projectRoutes(p Catalog,key ed25519.PrivateKey)([]byte,error){
+    library,err:=projectLibrary(p,key)
     if err!=nil{return nil,Denied}
     games:=make(map[string]bool)
     for _,title:=range p.Library.Titles{

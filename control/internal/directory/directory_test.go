@@ -88,7 +88,7 @@ func TestIndexedSearchMatchesScan(t *testing.T) {
 }
 
 func BenchmarkDirectory(b *testing.B) {
-    for _,n:=range []int{100,1000,5000,10000,50000} {
+    for _,n:=range []int{100,500,1000,5000,10000,50000} {
         b.Run(fmt.Sprint(n),func(b *testing.B){
             data:=fixture(n)
             d,err:=Load(data)
@@ -98,10 +98,17 @@ func BenchmarkDirectory(b *testing.B) {
                 b.ReportMetric(float64(len(data)),"bytes/file")
             })
             q:=fmt.Sprintf("fixture-%05d",n-1)
-            if n==50000 {
-                next:=bytes.Replace(data,[]byte("alias fixture-49999"),[]byte("updated alias"),1)
+            if n==500 || n==50000 {
+                next:=bytes.Replace(data,[]byte("alias "+q),[]byte("updated alias"),1)
                 patch,err:=Delta(data,next)
-                if err!=nil || len(patch)>=len(next) { b.Fatal("delta",err) }
+                if err!=nil || bytes.Equal(data,next) || len(patch)>=len(next) { b.Fatal("delta",err) }
+                b.Run("delta",func(b *testing.B){
+                    for b.Loop(){
+                        got,err:=Delta(data,next)
+                        if err!=nil || !bytes.Equal(got,patch) { b.Fatal("delta generation",err) }
+                    }
+                    b.ReportMetric(float64(len(next))/float64(len(patch)),"full/delta")
+                })
                 b.Run("apply",func(b *testing.B){
                     for b.Loop(){
                         got,err:=Apply(data,patch)

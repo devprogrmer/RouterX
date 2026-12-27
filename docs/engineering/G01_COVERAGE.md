@@ -1,5 +1,19 @@
 # G01 · International game discovery
 
+## Current G01 candidate following b5269ec
+
+Partial. The [directory](../../control/registry/directory.json) has 500 reference IDs with editorial Persian labels. Of these, 415 have a Windows store link, 89 have a Google Play link, and four have both. The [unsigned template](../../control/registry/priorities.json) expires at zero, with five suggested markets, no builds and no rules. There are zero verified commercial games. Counts and measurements below this section are historical snapshots.
+
+Store references are recorded per row. New records use factual title and publisher or listing account attribution from individual Steam and Google Play pages. Persian labels are local search terms. Some entries are older releases. A link makes no representation of continued sales, an active multiplayer service, regional licensing, publisher consent, binary identity or network compatibility. Do not import artwork, descriptions or executables from these links. Recheck distribution, publisher, vendor terms and active service before enrollment.
+
+The offline windows-library and windows-routes commands accept optional GAME REGION after the output path. Use identical input, authority, game and region for both commands. Install only a reviewed and published generation. A scoped route file binds the signed library fingerprint, retains only matching Windows game rules and cannot authorize a launcher or helper. Existing revision floors still apply. Switching scope on an enrolled device requires a new generation. This does not implement a live device updater.
+
+Android paid qualification uses a distinct session with a delegated catalog-review grant. A publisher cannot approve its own candidate. The reviewer cannot publish. Changing the signed candidate requires a fresh decision. Directory deltas remain offline reference operations only.
+
+Open work includes authenticated device synchronization and rollback across client restarts, actual launcher layouts beyond configured roots, per-build publisher and anti-cheat evidence, false-positive trials, production signing custody, physical Android devices and ISP qualification. No approval follows from store presence, benchmark results or synthetic fixtures.
+
+## Historical baseline
+
 Baseline 93bc4d6. Partial. The register requires signed discovery, international coverage, release, per-title versions and regions, verified launcher and helper identities, publisher changes and false-positive checks. The owner also requests localized metadata, operator controls, client integration and hosted scale measurements.
 
 The checked-in registry has ten unique priority IDs, five market labels, no platform declarations, builds, routes or synthetic rows. Expires zero deliberately prevents issuance. There is no deployment inventory in this checkout. Counting transient test objects as supported titles would misrepresent coverage.

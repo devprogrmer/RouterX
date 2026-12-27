@@ -48,6 +48,8 @@ POST /v1/windows-booking
 POST /v1/link-report
 POST /v1/admin-catalog
 POST /v1/admin-catalog-preview
+POST /v1/admin-catalog-approve
+POST /v1/admin-catalog-withdraw
 POST /v1/enroll
 POST /v1/renew
 POST /v1/node-capability

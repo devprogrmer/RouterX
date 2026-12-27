@@ -70,6 +70,9 @@ func TestOperatorBoundaries(t *testing.T) {
   call(root,"admin-grant",grant,true)
   view:=call(staff,"admin-overview",request{},true).(map[string]json.RawMessage)
   if len(view)!=len(strings.Fields(allowed))+1{t.Fatalf("extra view for %s",scope)}
+  if scope=="catalog-review" && (string(view["catalog"])!="[]" || view["head"]==nil) {
+   t.Fatal("unconfigured issuer must expose only an empty catalog and the operator head")
+  }
   for _,key:=range strings.Fields(allowed){if view[key]==nil{t.Fatalf("missing %s",key)}}
   call(staff,"admin-history",request{},scope=="audit")
   call(staff,"admin-grant",grant,false)
