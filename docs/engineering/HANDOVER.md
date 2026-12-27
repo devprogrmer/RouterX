@@ -1,5 +1,20 @@
 # Handover · Commercial platform on main
 
+O03 verified at a4eb540. Monitoring 52123725812, assurance 52123789278 and register 52123725827 passed. Six incident tests, installed mTLS escalation, missing key isolation, persistent retry, closure rollback and bounded observer restart. CheckPlan and Verify passed for 61 of 456 entries with one receipt. 40 engineering tasks and 8 external gates. 23 active, 17 future. See O03_COVERAGE.md.
+
+
+O03 main after 0d6c798. Missing key fallback, objective freshness and strict outbox checks added with interruption, corruption and installed limit tests. Next push monitoring files and inspect Actions. No local tests. 41 engineering tasks and 8 external gates. 24 active, 17 future.
+
+
+O03 main 0d6c798. Monitoring 52122482805, register 52122482782 and assurance 52122482755 passed. Rechecked plan 61/456. Next harden missing identity isolation and persisted replay, then run hosted monitoring. Preserve Windows, lab and engineering edits. Graph has incident worker, SQL parser absent and Gradle/header partial. 41 engineering tasks and 8 external gates. 24 active, 17 future.
+
+
+O03 fc0c724. Observer polling, fixed local mTLS delivery, escalation, persisted retries, failed resolution rollback and capped service recovery await hosted tests. Offline comparison removed only source-less max_packet. 41 engineering tasks and 8 external gates.
+
+
+O03 fc0c724. O02 register 52120956053 passed. CheckPlan 61/456. Extend existing platform and link rules with an observer-only incident relay. Preserve administrator approval for fleet changes and player notices. 41 engineering tasks and 8 external gates. 24 active, 17 future.
+
+
 O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.
 
 
