@@ -268,7 +268,10 @@ func WindowsSlice(raw []byte,key ed25519.PrivateKey,now time.Time,game,region st
             selected=append(selected,b)
             playable=playable || b.Role=="game"
         }
-        if !playable{return nil,Denied}
+        // A retired title must be able to revoke a scoped installation
+        // without exposing any other active title. Unknown or unsupported
+        // scopes on live titles still fail rather than changing scope.
+        if !playable && len(title.Builds)!=0{return nil,Denied}
         title.Builds=selected
         p.Library.Titles=[]Title{title}
         if !routes{return projectLibrary(p,key)}

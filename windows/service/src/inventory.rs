@@ -206,6 +206,7 @@ pub(crate) fn read(path:&Path, limit:u64)->Result<Vec<u8>,()> {
 
 #[derive(PartialEq)]
 struct Library {
+    paired: bool,
     key: Vec<u8>,
     revision: u64,
     raw: Vec<u8>,
@@ -214,10 +215,19 @@ struct Library {
 impl Library {
     fn load(root:&Path)->Result<Self,()> {
         let version=read(&root.join("library.version"),32)?;
+        Self::generation(root,&version)
+    }
+
+    fn generation(root:&Path,version:&[u8])->Result<Self,()> {
+        let text=std::str::from_utf8(version).map_err(|_|())?.trim();
+        let paired=text.starts_with("pair/");
+        let revision:u64=text.strip_prefix("pair/").unwrap_or(text).parse().map_err(|_|())?;
+        if paired && text!=format!("pair/{revision}"){return Err(())}
+        let name=if paired {format!("library.{revision}.signed")} else {"library.signed".to_owned()};
         let library=Self {
+            paired,revision,
             key:read(&root.join("library.pub"),32)?,
-            revision:std::str::from_utf8(&version).map_err(|_|())?.trim().parse().map_err(|_|())?,
-            raw:read(&root.join("library.signed"),1<<20)?,
+            raw:read(&root.join(name),1<<20)?,
         };
         library.floor(root,None)?;
         Ok(library)
@@ -294,7 +304,8 @@ fn routes(root:&Path,library:&Library)->Option<Routes>{
     static UPDATE:std::sync::Mutex<()>=std::sync::Mutex::new(());
     let _guard=UPDATE.lock().ok()?;
     let (until,_)=library.images()?;
-    let raw=read(&root.join("routes.signed"),1<<20).ok()?;
+    let name=if library.paired {format!("routes.{}.signed",library.revision)}else{"routes.signed".to_owned()};
+    let raw=read(&root.join(name),1<<20).ok()?;
     let (body,sig)=raw.split_at(raw.len().checked_sub(64)?);
     UnparsedPublicKey::new(&ED25519,&library.key).verify(body,sig).ok()?;
     let (header,rows)=std::str::from_utf8(body).ok()?.split_once('\n')?;
@@ -307,19 +318,42 @@ fn routes(root:&Path,library:&Library)->Option<Routes>{
     let previous=library.floor(root,Some(&stamp)).ok()?;
     if previous<library.revision{
         let stage=root.join("catalog.floor.tmp");
-        let mut file=File::create_new(&stage).ok()?;
-        file.write_all(&library.revision.to_be_bytes()).ok()?;
-        file.write_all(&library.stamp()).ok()?;
-        file.write_all(&stamp).ok()?;
-        file.sync_all().ok()?;
-        drop(file);
+        let record=[library.revision.to_be_bytes().as_slice(),&library.stamp(),&stamp].concat();
+        match File::create_new(&stage){
+            Ok(mut file)=>{
+                file.write_all(&record).ok()?;
+                file.sync_all().ok()?;
+            }
+            // Retry only an exact, complete record left by an interrupted
+            // update. Never discard an unknown or higher pending floor.
+            Err(e) if e.kind()==io::ErrorKind::AlreadyExists && read(&stage,72).ok()?==record=>{}
+            Err(_)=>return None,
+        }
         fs::rename(stage,floor).ok()?;
     }
     Some(Routes{stamp,rows:rows.to_owned()})
 }
 
+// Trusted provisioning writes immutable versioned files first, then renames
+// a complete pair/N selector to catalog.next. The service never follows a
+// supplied filename. Advance the floor before exposing the new selection.
+pub fn synchronize(root:&Path)->Option<()>{
+    let pending=root.join("catalog.next");
+    let marker=read(&pending,32).ok()?;
+    let candidate=Library::generation(root,&marker).ok()?;
+    if !candidate.paired{return None}
+    let active=root.join("library.version");
+    let bytes=read(&active,32).ok()?;
+    let text=std::str::from_utf8(&bytes).ok()?.trim();
+    let current=text.strip_prefix("pair/").unwrap_or(text).parse::<u64>().ok()?;
+    if candidate.revision<=current{return None}
+    routes(root,&candidate)?;
+    if read(&pending,32).ok()?!=marker || read(&active,32).ok()?!=bytes{return None}
+    fs::rename(pending,active).ok()
+}
+
 pub fn refresh(root:&Path){
-    if root.join("routes.signed").is_file() && let Ok(library)=Library::load(root){
+    if (root.join("routes.signed").is_file() || root.join("catalog.floor").is_file()) && let Ok(library)=Library::load(root){
         let _=routes(root,&library);
     }
 }
@@ -341,6 +375,7 @@ pub fn binding(root:&Path,profile:&Profile,route:[u8;32],game:SocketAddr,mode:Ki
         return Some(Binding{approval:(route,None),scope:None});
     }
     let library=Library::load(root).ok()?;
+    if library.paired{return None}
     Some(Binding{approval:approved(&library,profile,route)?,scope:None})
 }
 
@@ -469,6 +504,27 @@ pub(crate) mod tests {
         fs::write(root.join("routes.signed"),&old).unwrap();
         assert!(check(1000,Kind::Udp,false).is_none());
         install(9,"");
+        fs::copy(root.join("library.signed"),root.join("library.9.signed")).unwrap();
+        let staged=root.join("routes.9.signed");
+        fs::copy(root.join("routes.signed"),&staged).unwrap();
+        let valid=fs::read(&staged).unwrap();
+        install(8,&rows);
+        fs::write(root.join("catalog.next"),"pair/9").unwrap();
+        fs::write(&staged,&old).unwrap();
+        assert!(synchronize(&root).is_none());
+        assert_eq!(check(1000,Kind::Udp,false),Some(original));
+        fs::write(&staged,valid).unwrap();
+        // Simulate interruption after writing the floor, before the pointer
+        // swap. A restart cannot use 8 or require a downgrade to recover.
+        let pending=Library::generation(&root,b"pair/9").unwrap();
+        assert!(routes(&root,&pending).is_some());
+        assert!(Library::load(&root).is_err());
+        assert!(synchronize(&root).is_some());
+        assert_eq!(Library::load(&root).unwrap().revision,9);
+        assert!(check(1000,Kind::Udp,false).is_none());
+        fs::write(root.join("catalog.next"),"pair/9").unwrap();
+        assert!(synchronize(&root).is_none());
+        fs::remove_file(root.join("catalog.next")).unwrap();
         refresh(&root);
         install(8,&rows);
         assert!(Library::load(&root).is_err());
@@ -641,7 +697,7 @@ pub(crate) mod tests {
             let mut raw=format!("routerx/windows-library/1 {revision} {}\narena {role} arena.exe 1.0 {} {} eu\n",
                 now()+300,"1".repeat(64),"2".repeat(64)).into_bytes();
             raw.extend_from_slice(signer.sign(&raw).as_ref());
-            Library{revision,raw,key:signer.public_key().as_ref().to_vec()}
+            Library{paired:false,revision,raw,key:signer.public_key().as_ref().to_vec()}
         };
         let mut profile=Profile{path:PathBuf::from(r"C:\Games\Arena.exe"),expected:[0x22;32],expires:now()+120};
         let library=sign(8,"game");

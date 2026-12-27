@@ -40,9 +40,10 @@ pub(super) fn candidate(root:&Path,cert:&[u8])->Option<Route>{
     let identity=Profile::parse(&image,&issuer,now())?;
     let expires=until.parse::<u64>().ok()?;
     let installed=read(&root.join("library.version"),32).ok()?;
+    let installed=std::str::from_utf8(&installed).ok()?.trim();
     let port=port.parse::<u16>().ok()?;
     if peer!=hash(cert) || identity.expected!=pin(app)? || expires<=now() || expires>identity.expires ||
-        std::str::from_utf8(&installed).ok()?.trim()!=version || port<1024 ||
+        installed.strip_prefix("pair/").unwrap_or(installed)!=version || port<1024 ||
         !name.bytes().all(|c|c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c,b'.'|b'-')) {return None}
     let mode=match protocol{"udp"=>Kind::Udp,"tcp"=>Kind::Tcp,_=>return None};
     let game=address(target)?;

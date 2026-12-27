@@ -54,6 +54,19 @@ func TestDiscoverCommand(t *testing.T){
     args:=[]string{filepath.Join(dir,"catalog"),filepath.Join(dir,"root"),"1","eu"}
     if err=os.WriteFile(args[0],raw,0600);err!=nil{t.Fatal(err)}
     if err=os.WriteFile(args[1],pub,0600);err!=nil{t.Fatal(err)}
+    base:=catalog.Fingerprint(raw)
+    closed:=catalog.SignInput{Version:2,Expires:input.Expires,PreviousSHA256:hex.EncodeToString(base[:]),
+        Rules:[]catalog.RuleInput{},Titles:[]catalog.Title{{Game:"fixture",Name:"Fixture",Revision:2,Builds:[]catalog.Build{}}}}
+    body,err:=json.Marshal(closed)
+    if err!=nil{t.Fatal(err)}
+    target,err:=catalog.SignRequest(body,key,raw,now)
+    if err!=nil{t.Fatal(err)}
+    next,patch,staged:=filepath.Join(dir,"next"),filepath.Join(dir,"delta"),filepath.Join(dir,"staged")
+    if err=os.WriteFile(next,target,0600);err!=nil{t.Fatal(err)}
+    if err=catalogChange("catalog-delta",[]string{args[0],next,args[1],patch});err!=nil{t.Fatal(err)}
+    if err=catalogChange("catalog-apply",[]string{args[0],patch,args[1],staged});err!=nil{t.Fatal(err)}
+    if catalogChange("catalog-apply",[]string{args[0],patch,args[1],args[0]})==nil{t.Fatal("replaced base")}
+    if actual,e:=os.ReadFile(staged);e!=nil || !bytes.Equal(actual,target){t.Fatal("staged generation",e)}
     data,err:=json.Marshal(id)
     if err!=nil{t.Fatal(err)}
     var out bytes.Buffer

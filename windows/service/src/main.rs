@@ -229,6 +229,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut profile=routerx_core::fec::Optimization::Automatic;
     let mut compare=false;
     let mut channel:Option<channel::Channel>=None;
+    let mut next_catalog=std::time::Instant::now();
     let target=root.join("state/target");
     let route=root.join("state/route");
     let mut last_route="";
@@ -279,6 +280,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let _=fs::remove_file(&target);
         }
         let sleeping=*power.borrow();
+        if !sleeping && std::time::Instant::now()>=next_catalog {
+            let _=inventory::synchronize(root);
+            next_catalog=std::time::Instant::now()+Duration::from_secs(5);
+        }
         let found = if sleeping {None} else {detector.detected(root)};
         let approval=found.and_then(|pid|bridge::approval(root).map(|(id,game)|((pid,id),game)));
         if approval.is_none() && !sleeping {inventory::refresh(root);}

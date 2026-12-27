@@ -152,6 +152,13 @@ func TestSignedLibrary(t *testing.T){
     next.Rules=next.Rules[2:]
     retired,e:=sign(next,rotated)
     if e!=nil{t.Fatal(e)}
+    for _,routes:=range []bool{false,true}{
+        cleared,err:=WindowsSlice(retired,key,now,"arena","eu",routes)
+        if err!=nil || len(cleared)<=ed25519.SignatureSize{t.Fatal("withdrawal",err)}
+        body:=cleared[:len(cleared)-ed25519.SignatureSize]
+        if bytes.Count(body,[]byte("\n"))!=1 || !bytes.HasSuffix(body,[]byte("\n")) ||
+            !ed25519.Verify(pub,body,cleared[len(body):]){t.Fatal("nonempty or invalid withdrawal")}
+    }
     for _,pair:=range [][2][]byte{{raw,rotated},{rotated,retired}} {
         base,target:=pair[0],pair[1]
         patch,err:=CatalogDelta(base,target,pub,now)
