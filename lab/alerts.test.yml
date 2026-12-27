@@ -1,7 +1,29 @@
 rule_files:
   - ../deploy/link-alerts.yml
+  - ../deploy/alerts.yml
 evaluation_interval: 15s
 tests:
+  - interval: 15s
+    input_series:
+      - series: up{job="routerx-platform",instance="a"}
+        values: '_ 1+0x18 0 _'
+      - series: up{job="routerx-platform",instance="b"}
+        values: '_ 1+0x17 0 _'
+      - series: scrape_duration_seconds{job="routerx-platform",instance="a"}
+        values: '1+0x19 3 3'
+    promql_expr_test:
+      - expr: routerx:scrape_success:ratio5m
+        eval_time: 5m
+        exp_samples:
+          - labels: 'routerx:scrape_success:ratio5m{job="routerx-platform",instance="a"}'
+            value: 0.95
+          - labels: 'routerx:scrape_success:ratio5m{job="routerx-platform",instance="b"}'
+            value: 0.9
+      - expr: routerx:scrape_duration_seconds:p95_5m
+        eval_time: 5m15s
+        exp_samples:
+          - labels: 'routerx:scrape_duration_seconds:p95_5m{job="routerx-platform",instance="a"}'
+            value: 3
   - interval: 15s
     input_series:
       - series: routerx_desired_nodes{job="routerx-platform",instance="a"}

@@ -1,6 +1,7 @@
 package platform
 
 import (
+ "github.com/devprogrmer/RouterX/control/internal/observe"
  "context"
  "crypto/sha256"
  "database/sql"
@@ -144,6 +145,8 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  pin:=s.observation.fingerprint
  if pin==[32]byte{} || r.TLS==nil || len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0 ||
   sha256.Sum256(r.TLS.PeerCertificates[0].Raw)!=pin{w.WriteHeader(http.StatusForbidden);return}
+ if !s.telemetry.read.admit(w,2){return}
+ defer s.telemetry.read.leave()
  ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
  defer cancel()
  var sessions,leases,incidents,issued,atRisk,enabled int64
@@ -172,6 +175,15 @@ func (s *Store) metrics(w http.ResponseWriter,r *http.Request){
  gauge:=func(name,help string,value int64){
   fmt.Fprintf(w,"# HELP routerx_%s %s\n# TYPE routerx_%s gauge\nrouterx_%s %d\n",name,help,name,name,value)
  }
+ counter:=func(name string,v uint64){
+  fmt.Fprintf(w,"# HELP routerx_%s_total Cumulative discarded telemetry operations.\n# TYPE routerx_%s_total counter\nrouterx_%s_total %d\n",name,name,name,v)
+ }
+ drops,failed:=observe.Loss()
+ counter("trace_dropped",drops)
+ counter("trace_failed",failed)
+ counter("scrape_rejected",s.telemetry.read.rejected.Load())
+ counter("link_rejected",s.telemetry.links.rejected.Load())
+ counter("isp_rejected",s.telemetry.votes.rejected.Load()+s.telemetry.erase.rejected.Load())
  s.transportDecisions.WriteMetrics(w)
  gauge("sessions","Unexpired account sessions.",sessions)
  gauge("leases","Unexpired game seat reservations.",leases)

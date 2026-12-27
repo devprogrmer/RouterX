@@ -44,6 +44,10 @@ class Protected(BaseHTTPRequestHandler):
             return
         seen.append(self.connection.version())
         data = b"# TYPE routerx_desired_nodes gauge\nrouterx_desired_nodes 3\n"
+        data += b'routerx_sessions{player="private-fixture"} 1\n'
+        data += b'routerx_transport_decisions_total{result="compatible"} 1\n'
+        data += b'routerx_transport_decisions_total{result="private-fixture"} 1\n'
+        data += b'routerx_private_fixture 1\n'
         if withhold_metric.is_set():
             data = b"# observer deliberately has no platform reading\n"
         self.send_response(200)
@@ -103,9 +107,20 @@ with ThreadingHTTPServer(("127.0.0.1",0),Protected) as server:
         client=urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with client.open("http://127.0.0.1:9090/api/v1/rules",timeout=5) as response:
             groups=json.load(response)["data"]["groups"]
-        if {g["name"]:len(g["rules"]) for g in groups}!={"routerx-platform":5,"routerx-links":2}:
+        if {g["name"]:len(g["rules"]) for g in groups}!={"routerx-platform":5,"routerx-links":2,"routerx-monitoring-objectives":2}:
             raise RuntimeError("Incorrect loaded monitoring profile")
         print("Native Prometheus loaded five platform rules and two optional link rules")
+        with client.open("http://127.0.0.1:9090/api/v1/query?query=%7B__name__%3D~%22routerx_.%2A%22%7D",timeout=5) as response:
+            metrics=[x["metric"] for x in json.load(response)["data"]["result"]]
+        if (len(metrics)!=3 or "private" in json.dumps(metrics) or
+            {m["__name__"] for m in metrics}!={"routerx_sessions","routerx_desired_nodes","routerx_transport_decisions_total"} or
+            any(set(m)-{"__name__","result","job","instance"} for m in metrics) or
+            [m["result"] for m in metrics if "result" in m]!=["compatible"]):
+            raise RuntimeError("Unexpected telemetry dimension or lost approved series")
+        limits=sp.check_output(["systemctl","show","routerx-prometheus","-p","MemoryMax","-p","TasksMax","-p","CPUQuotaPerSecUSec"],text=True)
+        if not {"MemoryMax=536870912","TasksMax=128","CPUQuotaPerSecUSec=1s"}.issubset(limits.splitlines()):
+            raise RuntimeError("Observer resource budget absent")
+        print("O02 retained three approved series with bounded labels, CPU, memory and tasks")
         params["rx_scrape_links"]=False
         (work/"params.json").write_text(json.dumps(params))
         if "Reject configuration drift" not in deploy(False) or pid()!=started:

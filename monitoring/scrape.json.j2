@@ -12,6 +12,14 @@
     "honor_labels": false,
     "honor_timestamps": false,
     "sample_limit": 128,
+    "body_size_limit": "64KB",
+    "label_limit": 6,
+    "label_name_length_limit": 64,
+    "label_value_length_limit": 320,
+    "metric_relabel_configs": [
+      {"action":"keep","source_labels":["__name__","result"],"regex":"routerx_((sessions|leases|incidents|node_certificates|node_certificates_at_risk|node_renewals_enabled|fresh_link_reports|recent_wire_handshakes|wire_link_faults|desired_nodes|topology_expiry_timestamp_seconds|trace_dropped_total|trace_failed_total|scrape_rejected_total|link_rejected_total|isp_rejected_total);|transport_decisions_total;(compatible|missing|malformed|unsupported|downgrade))"},
+      {"action":"labelkeep","regex":"__name__|job|instance|result"}
+    ],
     "metrics_path": "/metrics",
     "tls_config": {
       "server_name": {{ rx_scrape_name | to_json }},

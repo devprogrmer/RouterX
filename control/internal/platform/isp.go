@@ -12,6 +12,7 @@ import (
     "time"
 
     "github.com/devprogrmer/RouterX/control/internal/catalog"
+    "github.com/devprogrmer/RouterX/control/internal/advisor"
 )
 
 // Coarse IR provider numbers are scoped to an access class. No free-form
@@ -165,12 +166,18 @@ func (s *Store) ispHandler() http.HandlerFunc {
             (r.Header.Get("Origin")!="" && r.Header.Get("Origin")!="https://"+r.Host) {
             w.WriteHeader(403);return
         }
+        budget,capacity:=&s.telemetry.votes,int32(3)
+        if op=="disable" || op=="erase"{budget,capacity=&s.telemetry.erase,2}
+        if !budget.admit(w,capacity){return}
+        defer budget.leave()
         if op!="disable" && op!="erase" && !requests.allow(r.RemoteAddr) {
             w.Header().Set("Retry-After","60");w.WriteHeader(429);return
         }
         var peer [32]byte
         var p ispRequest
-        input:=json.NewDecoder(http.MaxBytesReader(w,r.Body,1024))
+        raw,readErr:=io.ReadAll(http.MaxBytesReader(w,r.Body,1024))
+        if readErr!=nil || !advisor.UniqueJSON(raw) || !bytes.HasPrefix(bytes.TrimSpace(raw),[]byte("{")){w.WriteHeader(400);return}
+        input:=json.NewDecoder(bytes.NewReader(raw))
         input.DisallowUnknownFields()
         if op=="sample" || op=="advice" {
             if len(r.TLS.VerifiedChains)==0 || len(r.TLS.PeerCertificates)==0 {w.WriteHeader(403);return}

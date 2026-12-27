@@ -178,6 +178,8 @@ func TestISPConsentWithSignedDelivery(t *testing.T) {
     p:=ispRequest{Access:"fixed",Provider:1,Lease:admission.Lease.ID}
     call(device,"advice",p,403)
     call(client,"enable",struct{}{},400)
+    call(client,"enable",json.RawMessage(`{"Consent":false,"consent":true}`),400)
+    call(device,"advice",p,403)
     call(client,"enable",map[string]bool{"Consent":true},200)
     call(client,"advice",p,403)
     call(device,"sample",map[string]string{"Address":"invalid"},400)
@@ -203,7 +205,10 @@ func TestISPConsentWithSignedDelivery(t *testing.T) {
         if n!=want || total!=want {t.Fatalf("retained votes %d direction sum %d",n,total)}
     }
     count(1)
+    for range 3{if !s.telemetry.votes.enter(3){t.Fatal("unexpected admission")}}
+    call(device,"sample",p,429)
     call(client,"disable",struct{}{},200)
+    for range 3{s.telemetry.votes.leave()}
     count(0)
     call(device,"sample",p,403)
     call(client,"enable",map[string]bool{"Consent":true},200)

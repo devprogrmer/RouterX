@@ -190,9 +190,9 @@ func run() error {
 	select {
     case now:=<-cleanup.C:
         sweep,finish:=context.WithTimeout(ctx,3*time.Second)
-        err:=s.PurgeISPVotes(sweep,now)
+        err:=s.PurgeTelemetry(sweep,now)
         finish()
-        if err!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"ISP retention sweep failed")}
+        if err!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"telemetry retention sweep failed")}
 	case <-ctx.Done():
 		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
 		defer end()

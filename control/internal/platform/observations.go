@@ -22,6 +22,8 @@ func (s *Store) receiveLink(w http.ResponseWriter,r *http.Request){
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
+ if !s.telemetry.links.admit(w,3){return}
+ defer s.telemetry.links.leave()
 	var report fabric.LinkReport
 	raw,err:=io.ReadAll(http.MaxBytesReader(w,r.Body,1024))
 	if err!=nil || json.Unmarshal(raw,&report)!=nil{

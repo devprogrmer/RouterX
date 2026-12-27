@@ -33,6 +33,7 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ telemetry telemetryBudget
  gateways map[string]exchange
  controllerTarget string
  transportDecisions transport.Counters

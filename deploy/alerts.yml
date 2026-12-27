@@ -1,4 +1,11 @@
 groups:
+  - name: routerx-monitoring-objectives
+    interval: 15s
+    rules:
+      - record: routerx:scrape_success:ratio5m
+        expr: sum_over_time(up{job="routerx-platform"}[5m]) / clamp_min(count_over_time(up{job="routerx-platform"}[5m]), 20)
+      - record: routerx:scrape_duration_seconds:p95_5m
+        expr: quantile_over_time(0.95, scrape_duration_seconds{job="routerx-platform"}[5m])
   - name: routerx-platform
     interval: 15s
     rules:

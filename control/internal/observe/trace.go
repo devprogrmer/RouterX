@@ -50,6 +50,12 @@ type pipeline struct{
 
 var active atomic.Pointer[pipeline]
 
+// Loss returns aggregate platform-local counters, without trace IDs.
+func Loss()(uint64,uint64){
+ if p:=active.Load();p!=nil{return p.drops.Load(),p.failed.Load()}
+ return 0,0
+}
+
 // Enable once at service startup. Invalid settings leave export disabled.
 // Only a host-local agent can receive data. No proxy, redirects or retry.
 func Enable() func(){
