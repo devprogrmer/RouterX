@@ -169,6 +169,10 @@ must_reject dry-run platform "$work/good" "$GITHUB_SHA"
 sudo install -m600 "$work/checkout/server/issuer.seed" /etc/routerx/platform/issuer.seed
 run_installer dry-run platform "$work/good" "$GITHUB_SHA"
 echo 'X05 rejected release pin and seed reuse and unsafe credential permissions'
+# Fixture-only inference endpoint. The platform must remain independently usable.
+override=/run/systemd/system/routerx-platform.service.d
+sudo mkdir "$override"
+printf "%s\n" "[Service]" "Environment=RX_MODEL_PROVIDER=local RX_MODEL_URL=http://127.0.0.1:39548 RX_MODEL_NAME=outage" | sudo tee "$override/fixture.conf" >/dev/null
 run_installer install platform "$work/good" "$GITHUB_SHA"
 probe_platform(){
   [[ $(curl -sS --fail --max-time 5 --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 -o /dev/null -w '%{http_code}' https://relay.routerx.test:39502/health) == 204 ]]
@@ -203,7 +207,11 @@ sudo test ! -e /etc/routerx/relay/game.grant
 run_installer install relay "$work/good" "$GITHUB_SHA"
 [[ "$paid_pid" == "$(systemctl show -p MainPID --value routerx-relay)" ]]
 sudo ip addr add 192.0.2.1/32 dev lo
-cargo run --locked --example paid_flow -- "$work"
+cargo build --locked --example paid_flow
+python3 lab/checkout.py "$work" provider-outage
+sudo unlink "$override/fixture.conf"
+sudo rmdir "$override"
+sudo systemctl daemon-reload
 # Wait for the managed worker snapshot, without replaying the game flow.
 for i in {1..40}; do
   totals=$(sudo -u postgres psql -d rx_fixture -Atc 'SELECT sum(received),sum(sent) FROM rx_leases')

@@ -184,6 +184,37 @@ if sys.argv[2]=="portal-game":
     request("logout",{},session,identity="unrelated")
 elif sys.argv[2]=="setup":
     setup()
+elif sys.argv[2]=="provider-outage":
+    from concurrent.futures import ThreadPoolExecutor
+
+    admin = request("login", dict(Name="operator", Password=(work/"checkout-pass").read_text().strip()))
+    now = int(time.time())
+    path = dict(MedianMS=40, TailMS=50, JitterMS=1, LossPermille=0, LoadPct=10,
+                Samples=60, RecentFailures=0, Incidents=0, Transport=1, Drift=False)
+    evidence = dict(RouteAt=now, HealthAt=now, IncidentAt=now, ConfigAt=now, ISPAt=now,
+                    Participants=10, Days=3, Recent=7, PrimaryVotes=10, ReserveVotes=0,
+                    PrimaryUp=True, ReserveUp=True)
+    pair = dict(Pair="outage-review", Window=dict(End=now, Evidence=evidence, Primary=path,
+                Reserve=dict(path, MedianMS=110, TailMS=130)))
+    with socket.socket() as server, ThreadPoolExecutor(max_workers=1) as worker:
+        server.bind(("127.0.0.1", 39548))
+        server.listen(1)
+        server.settimeout(5)
+        pending = worker.submit(request, "admin-weight", pair, admin)
+        conn, _ = server.accept()
+        with conn:
+            conn.settimeout(2)
+            if not conn.recv(4096).startswith(b"POST "):
+                raise RuntimeError("no provider request")
+            started = time.monotonic()
+            subprocess.run(["target/debug/examples/paid_flow", work], check=True, timeout=8)
+            elapsed = time.monotonic() - started
+            if pending.done():
+                raise RuntimeError("relay flow did not finish inside provider stall")
+            result = pending.result(timeout=5)
+            if result["Source"] != "deterministic" or result["Primary"] != 53:
+                raise RuntimeError("wrong fallback")
+            print(f"I04 installed 32/32 during provider stall in {elapsed:.3f}s, deterministic weight 53")
 elif sys.argv[2]=="purchase":
     purchase()
 elif sys.argv[2]=="replace":
