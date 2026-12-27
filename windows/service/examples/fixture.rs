@@ -71,11 +71,14 @@ fn main() {
         fs::write(dir.join("library.signed"),bytes).unwrap();
         return;
     }
-    if env::args().nth(2).as_deref()==Some("inventory"){
+    if matches!(env::args().nth(2).as_deref(),Some("inventory"|"distribution"|"mismatch")){
         let observed=fs::read_to_string(dir.join("sample.obs")).unwrap();
         let fields:Vec<_>=observed.split_whitespace().collect();
         assert_eq!(fields.len(),3);
-        let mut projection=format!("routerx/windows-library/1 8 {}\nfixture game rx-g01-probe.exe {} {} {} eu,oce\n",now()+300,fields[0],fields[1],fields[2]).into_bytes();
+        let mode=env::args().nth(2).unwrap();
+        let (format,suffix)=if mode=="inventory"{(1,"")}else{(3,"\tFixture\tstandalone\tRouterX-Lab/other")};
+        let publisher=if mode=="mismatch"{"1".repeat(64)}else{fields[1].to_owned()};
+        let mut projection=format!("routerx/windows-library/{format} 8 {}\nfixture game rx-g01-probe.exe {} {publisher} {} eu,oce{suffix}\n",now()+300,fields[0],fields[2]).into_bytes();
         projection.extend_from_slice(signer.sign(&projection).as_ref());
         fs::write(dir.join("library.pub"),key).unwrap();
         fs::write(dir.join("library.version"),"8").unwrap();

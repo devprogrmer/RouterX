@@ -34,6 +34,15 @@ Copy-Item -LiteralPath $sample -Destination $installedImage
 Copy-Item -LiteralPath "$dir\fixture.exe" -Destination "$dir\rx-g01-probe.exe"
 "$($identity.Version) $($identity.Publisher) $($identity.Application)" |
     Set-Content -LiteralPath "$dir\sample.obs" -Encoding ascii
+foreach ($mode in 'distribution','mismatch') {
+    & "$dir\fixture.exe" $dir $mode
+    if ($LASTEXITCODE) {throw 'Distribution signing failed'}
+    $matchesFound = @(& $inventoryExe --installed-games)
+    if ($LASTEXITCODE -or $matchesFound.Count -ne [int]($mode -eq 'distribution')) {
+        throw "Distribution publisher check failed in $mode"
+    }
+}
+Write-Host 'Distribution signer accepted and mismatched publisher rejected'
 & "$dir\fixture.exe" $dir inventory
 if ($LASTEXITCODE) {throw 'inventory signing failed'}
 $unrelated = @(& $inventoryExe --installed-games $dir)

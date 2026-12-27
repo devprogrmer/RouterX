@@ -152,6 +152,22 @@ func TestSignedLibrary(t *testing.T){
     next.Rules=next.Rules[2:]
     retired,e:=sign(next,rotated)
     if e!=nil{t.Fatal(e)}
+    for _,pair:=range [][2][]byte{{raw,rotated},{rotated,retired}} {
+        base,target:=pair[0],pair[1]
+        patch,err:=CatalogDelta(base,target,pub,now)
+        if err!=nil{t.Fatal(err)}
+        got,err:=ApplyCatalogDelta(base,patch,pub,now)
+        if err!=nil || !bytes.Equal(got,target){t.Fatal("signed reconstruction",err)}
+        t.Logf("G01 signed full=%d patch=%d",len(target),len(patch))
+        if _,err=ApplyCatalogDelta(target,patch,pub,now);err==nil{t.Fatal("replay")}
+        if _,err=ApplyCatalogDelta(base,patch,pub,time.Unix(200,0));err==nil{t.Fatal("expired")}
+        if _,err=CatalogDelta(target,base,pub,now);err==nil{t.Fatal("rollback")}
+        for _,bad:=range [][]byte{patch[:len(patch)-1],append(bytes.Clone(patch),0),make([]byte,MaxPatch+1)}{
+            if _,err=ApplyCatalogDelta(base,bad,pub,now);err==nil{t.Fatal("invalid delta")}
+        }
+        patch[len(patch)/2]^=1
+        if _,err=ApplyCatalogDelta(base,patch,pub,now);err==nil{t.Fatal("altered delta")}
+    }
     if _,e=Discover(retired,pub,10,now,update.Identity,"eu");e==nil{t.Fatal("retired build matched")}
     raw[0]^=1
     if _,e=Discover(raw,pub,8,now,game,"eu");e==nil{t.Fatal("tampered catalog")}

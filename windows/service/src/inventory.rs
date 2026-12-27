@@ -15,10 +15,12 @@ use std::{
 unsafe extern "C" {
     fn rx_app_path(key: *const u16, view: u32, output: *mut u16, capacity: u32) -> u32;
     fn rx_fixed_drive(letter: u16) -> u32;
+    fn rx_publisher(file: std::os::windows::io::RawHandle, path:*const u16, output:*mut u8)->u32;
 }
 
 #[derive(Debug)]
 struct Build<'a> {
+    publisher:[u8;32],
     game: &'a str,
     role: &'a str,
     version: &'a str,
@@ -78,7 +80,7 @@ fn parse<'a>(raw: &'a [u8], key: &[u8], revision: u64, at: u64) -> Option<(u64, 
         if columns.next().is_some(){return None;}
         let mut f=line.split(' ');
         let (game,role,image,version)=(f.next()?,f.next()?,f.next()?,f.next()?);
-        pin(f.next()?)?;
+        let publisher=pin(f.next()?)?;
         let digest=pin(f.next()?)?;
         let regions=f.next()?;
         if f.next().is_some() || !token(game) || !matches!(role,"game"|"launcher"|"helper")
@@ -87,7 +89,7 @@ fn parse<'a>(raw: &'a [u8], key: &[u8], revision: u64, at: u64) -> Option<(u64, 
             || !image.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
             || version.is_empty() || version.len()>64 || !version.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
             || !regions.split(',').all(token) {return None;}
-        images.entry(image).or_default().insert(digest,Build{game,role,version,regions,search,location});
+        images.entry(image).or_default().insert(digest,Build{game,role,version,regions,search,location,publisher});
     }
     Some((expires,images))
 }
@@ -139,7 +141,7 @@ fn registered(image: &str, view: u32) -> Option<PathBuf> {
     path.file_name()?.to_str()?.eq_ignore_ascii_case(image).then_some(path)
 }
 
-fn measure(path:&Path)->Option<[u8;32]>{
+fn local_file(path:&Path)->Option<File>{
     let s=path.to_str()?;
     let bytes=s.as_bytes();
     if bytes.len()<4 || !bytes[0].is_ascii_alphabetic() || &bytes[1..3]!=b":\\"
@@ -150,8 +152,49 @@ fn measure(path:&Path)->Option<[u8;32]>{
     for part in parts.into_iter().rev() {
         if fs::symlink_metadata(part).ok()?.file_attributes() & 0x400 != 0 {return None;}
     }
-    let _hold=File::options().read(true).share_mode(1).open(path).ok()?;
-    hash(path).ok()
+    File::options().read(true).share_mode(1).open(path).ok()
+}
+
+fn distribution_match(path:&Path,expected:&[u8;32],publisher:&[u8;32])->bool{
+    use std::os::windows::{ffi::OsStrExt,io::AsRawHandle};
+    let Some(file)=local_file(path) else{return false};
+    if hash(path).ok().as_ref()!=Some(expected){return false}
+    let wide:Vec<_>=path.as_os_str().encode_wide().chain([0]).collect();
+    let mut actual=[0u8;32];
+    // SAFETY: the read handle, terminated name and 32 writable bytes live
+    // through the synchronous call. No pointers escape to the provider.
+    let ok=unsafe{rx_publisher(file.as_raw_handle(),wide.as_ptr(),actual.as_mut_ptr())};
+    ok==1 && &actual==publisher
+}
+
+// Launcher data supplies candidate roots only. Never enumerate a library,
+// use a network path or allow it to choose the executable or signed suffix.
+fn steam_paths(text:&str)->impl Iterator<Item=PathBuf>+'_{
+    text.lines().filter_map(|line|{
+        let value=line.trim().strip_prefix("\"path\"")?.trim().strip_prefix('"')?.strip_suffix('"')?;
+        let decoded=value.replace("\\\\","\\");
+        let (drive,tail)=decoded.split_once(":\\")?;
+        if drive.len()!=1 || !drive.as_bytes()[0].is_ascii_alphabetic() ||
+            tail.contains('/') || !relative(&tail.replace('\\',"/")) {return None}
+        Some(PathBuf::from(decoded).join(r"steamapps\common"))
+    }).take(32)
+}
+
+fn steam_libraries(volumes:&[PathBuf])->BTreeSet<PathBuf>{
+    let mut roots=BTreeSet::new();
+    let registered_dirs=(0..4).filter_map(|view|registered("steam.exe",view))
+        .filter_map(|path|path.parent().map(Path::to_owned));
+    for base in registered_dirs.chain(volumes.iter().flat_map(|v|
+        [v.join(r"Program Files (x86)\Steam"),v.join("Steam")])) {
+        let Some(file)=local_file(&base.join(r"steamapps\libraryfolders.vdf")) else{continue};
+        let mut text=String::new();
+        if file.take(262145).read_to_string(&mut text).is_err() || text.len()>262144 {continue}
+        for root in steam_paths(&text){
+            roots.insert(root);
+            if roots.len()==32{return roots}
+        }
+    }
+    roots
 }
 
 pub(crate) fn read(path:&Path, limit:u64)->Result<Vec<u8>,()> {
@@ -305,7 +348,8 @@ fn approved(library:&Library,profile:&Profile,route:[u8;32])->Option<Approval>{
     let (_,images)=library.images()?;
     let name=profile.path.file_name()?.to_str()?.to_ascii_lowercase();
     let build=images.get(name.as_str())?.get(&profile.expected)?;
-    if build.role!="game"{return None}
+    if build.role!="game" || (build.location.is_some() &&
+        !distribution_match(&profile.path,&profile.expected,&build.publisher)){return None}
     let id=selection(&library.stamp(),&profile.expected);
     Some((selection(&route,&id),Some(id)))
 }
@@ -321,22 +365,29 @@ pub fn run(desktop:bool)->Result<(),()> {
     let stamp=files.stamp();
     let mut results=BTreeSet::new();
     let volumes=std::sync::OnceLock::new();
+    let steam=std::sync::OnceLock::new();
     for (image,builds) in images {
         let candidates:BTreeSet<_>=(0..4).filter_map(|view|registered(image,view))
             .chain(dirs.iter().map(|dir|dir.join(image))).collect();
         let mut matched=HashSet::new();
         for path in candidates {
-            if let Some(hash)=measure(&path) && builds.get(&hash).is_some_and(|b|b.location.is_none()) {
+            if let Some(_hold)=local_file(&path) && let Ok(hash)=hash(&path) && builds.get(&hash).is_some_and(|b|b.location.is_none()) {
                 matched.insert(hash);
             }
         }
         for (hash,b) in &builds {
             if let Some((channel,dir))=b.location {
                 let relative_dir=dir.replace('/',"\\");
-                'volumes: for volume in volumes.get_or_init(fixed_volumes) {
+                let drives=volumes.get_or_init(fixed_volumes);
+                if channel=="steam" && steam.get_or_init(||steam_libraries(drives)).iter()
+                    .any(|base|distribution_match(&base.join(&relative_dir).join(image),hash,&b.publisher)){
+                    matched.insert(*hash);
+                    continue;
+                }
+                'volumes: for volume in drives {
                     for root in roots(channel).ok_or(())? {
                         let path=volume.join(root).join(&relative_dir).join(image);
-                        if measure(&path)==Some(*hash) {
+                        if distribution_match(&path,hash,&b.publisher) {
                             matched.insert(*hash);
                             break 'volumes;
                         }
@@ -610,6 +661,22 @@ pub(crate) mod tests {
         profile.expected[0]^=1;
         profile.path.set_file_name("other.exe");
         assert!(approved(&library,&profile,route).is_none());
+    }
+
+    #[test]
+    fn steam_hints_are_bounded_and_untrusted(){
+        let hints=r#"
+          "path"   "D:\\Other Games\\SteamLibrary"
+          "path"   "\\\\server\\share"
+          "path"   "C:\\Games\\..\\Secret"
+          "path"   "C:\\Games:stream"
+          "path"   "C:\\NUL"
+          "other"  "C:\\Games"
+        "#;
+        assert_eq!(steam_paths(hints).collect::<Vec<_>>(),[PathBuf::from(r"D:\Other Games\SteamLibrary\steamapps\common")]);
+        assert_eq!(steam_paths(&hints.repeat(40)).count(),32);
+        let exe=std::env::current_exe().unwrap();
+        assert!(!distribution_match(&exe,&hash(&exe).unwrap(),&[1;32]));
     }
 
     #[test]

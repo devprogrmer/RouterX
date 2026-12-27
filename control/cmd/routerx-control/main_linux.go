@@ -13,6 +13,11 @@ import (
 
 func main() {
  defer observe.Enable()()
+    if len(os.Args)>1 && (os.Args[1]=="catalog-delta" || os.Args[1]=="catalog-apply") {
+        if len(os.Args)!=6 { log.Fatal("usage: catalog-delta|catalog-apply BASE NEXT_OR_PATCH PUBLIC_KEY NEW_OUTPUT") }
+        if catalogChange(os.Args[1],os.Args[2:])!=nil { log.Fatal("signed catalog transition rejected") }
+        return
+    }
     if len(os.Args)>1 && (os.Args[1]=="directory-delta" || os.Args[1]=="directory-apply") {
         if len(os.Args)!=4 { log.Fatal("usage: directory-delta BASE NEXT or directory-apply BASE PATCH") }
         var err error

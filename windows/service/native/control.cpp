@@ -6,6 +6,48 @@
 #include <string>
 #include <cstring>
 #include "logon.hpp"
+#include <wincrypt.h>
+#include <wintrust.h>
+#include <softpub.h>
+
+// Inspect the leaf of the chain Windows actually accepted, never a
+// certificate selected by subject string from the embedded certificate bag.
+extern "C" DWORD rx_publisher(HANDLE file, const WCHAR* path, BYTE* output) {
+    HMODULE module=GetModuleHandleW(L"wintrust.dll");
+    if(!module) return 0;
+    auto provider=reinterpret_cast<decltype(&WTHelperProvDataFromStateData)>(
+        GetProcAddress(module,"WTHelperProvDataFromStateData"));
+    auto signer=reinterpret_cast<decltype(&WTHelperGetProvSignerFromChain)>(
+        GetProcAddress(module,"WTHelperGetProvSignerFromChain"));
+    if(!provider || !signer) return 0;
+    WINTRUST_FILE_INFO image{};
+    image.cbStruct=sizeof(image);
+    image.pcwszFilePath=path;
+    image.hFile=file;
+    WINTRUST_DATA data{};
+    data.cbStruct=sizeof(data);
+    data.dwUIChoice=WTD_UI_NONE;
+    data.fdwRevocationChecks=WTD_REVOKE_WHOLECHAIN;
+    data.dwUnionChoice=WTD_CHOICE_FILE;
+    data.pFile=&image;
+    data.dwStateAction=WTD_STATEACTION_VERIFY;
+    data.dwProvFlags=WTD_CACHE_ONLY_URL_RETRIEVAL|WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT;
+    GUID policy=WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    DWORD success=0;
+    if(WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data)==ERROR_SUCCESS) {
+        auto state=provider(data.hWVTStateData);
+        auto chain=state ? signer(state,0,FALSE,0) : nullptr;
+        if(chain && chain->csCertChain && chain->pasCertChain) {
+            auto cert=chain->pasCertChain[0].pCert;
+            DWORD size=32;
+            if(cert && CryptHashCertificate2(L"SHA256",0,nullptr,cert->pbCertEncoded,
+                cert->cbCertEncoded,output,&size) && size==32) success=1;
+        }
+    }
+    data.dwStateAction=WTD_STATEACTION_CLOSE;
+    WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data);
+    return success;
+}
 
 namespace {
 struct Owned {

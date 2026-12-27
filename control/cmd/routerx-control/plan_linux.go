@@ -66,6 +66,27 @@ func signFile(input, pin, output string, history []string, command string) error
 	}
 	if e!=nil{return fail}
 	// Stage a distinct generation. Do not silently overwrite the live plan.
+    return stageGeneration(output,signed,fail)
+}
+
+func catalogChange(command string,args []string)error{
+    base,e:=readBounded(args[0],1<<20)
+    if e!=nil{return catalog.Denied}
+    input,e:=readBounded(args[1],catalog.MaxPatch)
+    if e!=nil{return catalog.Denied}
+    root,e:=readBounded(args[2],ed25519.PublicKeySize)
+    if e!=nil{return catalog.Denied}
+    var result []byte
+    switch command {
+    case "catalog-delta": result,e=catalog.CatalogDelta(base,input,root,time.Now())
+    case "catalog-apply": result,e=catalog.ApplyCatalogDelta(base,input,root,time.Now())
+    default:return catalog.Denied
+    }
+    if e!=nil{return catalog.Denied}
+    return stageGeneration(args[3],result,catalog.Denied)
+}
+
+func stageGeneration(output string,signed []byte,fail error)error{
 	out,e:=os.OpenFile(output,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600)
 	if e!=nil{return fail}
 	if _,e=out.Write(signed);e==nil{e=out.Sync()}
