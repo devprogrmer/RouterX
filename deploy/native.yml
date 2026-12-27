@@ -27,8 +27,8 @@
          + (['health.addr'] if rx_report_links | default(false) | bool else []) }}
     node_inputs: [trust.der, fabric.pub, node.id, tls.name, controller, join-ca.pem, node-ca.pem, enroll.url]
     dependencies:
-      platform: [postgresql, postgresql-client]
-      control: [ca-certificates]
+      platform: [postgresql, postgresql-client, openssl, gpg, gpg-agent, util-linux]
+      control: [ca-certificates, openssl, nftables, util-linux]
       relay: [ca-certificates]
       node-agent: [iproute2, nftables, wireguard-tools]
     bundle_files: ["routerx-install", "routerx-{{ rx_role }}", SHA256SUMS, SHA256SUMS.sig]

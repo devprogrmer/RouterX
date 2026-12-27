@@ -30,7 +30,8 @@ sudo ip netns exec rx-bootstrap nft list chain inet routerx_control input | grep
 sudo ip netns delete rx-bootstrap
 sudo rm -r /etc/routerx/inbox
 sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} /etc/routerx/relay/
-echo 127.0.0.1:39501 | sudo tee /etc/routerx/relay/bind >/dev/null
+echo 127.0.0.1:39501 > "$work/relay.bind"
+sudo install -m600 "$work/relay.bind" /etc/routerx/relay/bind
 sign_bundle(){
   (cd "$1" && sha256sum routerx-* revision > SHA256SUMS)
   openssl pkeyutl -sign -inkey "$work/key" -rawin -in "$1/SHA256SUMS" -out "$1/SHA256SUMS.sig"
@@ -204,7 +205,7 @@ cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work
 cp "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} "$work/relay-input/"
 echo 127.0.0.1:39500 > "$work/control-input/bind"
 echo 127.0.0.1:39501 > "$work/relay-input/bind"
-locked_role control "$next" "$work/upgrade" "$work/control-input" ca-certificates
+locked_role control "$next" "$work/upgrade" "$work/control-input" ca-certificates openssl nftables util-linux
 sync_node
 locked_role relay "$GITHUB_SHA" "$work/good" "$work/relay-input" ca-certificates
 sudo ss -lun | grep -F '127.0.0.1:39501'
@@ -415,8 +416,10 @@ archive_args=()
 candidate(){
   LC_ALL=C apt-cache policy "$1" | awk '/Candidate:/ {print $2}'
 }
-printf '{"rx_package_versions":{"postgresql":"%s","postgresql-client":"%s"}}\n' \
-  "$(candidate postgresql)" "$(candidate postgresql-client)" > "$work/packages.json"
+printf '{"rx_package_versions":{"postgresql":"%s","postgresql-client":"%s","openssl":"%s","gpg":"%s","gpg-agent":"%s","util-linux":"%s"}}\n' \
+  "$(candidate postgresql)" "$(candidate postgresql-client)" \
+  "$(dpkg-query -W -f='${Version}' openssl)" "$(dpkg-query -W -f='${Version}' gpg)" \
+  "$(dpkg-query -W -f='${Version}' gpg-agent)" "$(dpkg-query -W -f='${Version}' util-linux)" > "$work/packages.json"
 deploy(){
   /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml -e "@$work/packages.json" \
     -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=${2:-$work/good}" \
@@ -535,10 +538,12 @@ mkdir "$node"
 bash lab/pki.sh "$node"
 (cd control && go run ./cmd/labwire "$node")
 sudo install -d -m700 /etc/routerx/node-agent
-sudo install -m600 "$node"/rxrelay/{trust.der,leaf.pem,key.pem,wire.key,fabric.pub} /etc/routerx/node-agent/
-printf '%s\n' rxrelay | sudo tee /etc/routerx/node-agent/node.id >/dev/null
-printf '%s\n' relay.routerx.test | sudo tee /etc/routerx/node-agent/tls.name >/dev/null
-printf '%s\n' 127.0.0.1:39503 | sudo tee /etc/routerx/node-agent/controller >/dev/null
+mkdir "$work/node-input"
+cp "$node"/rxrelay/{trust.der,leaf.pem,key.pem,wire.key,fabric.pub} "$work/node-input/"
+echo rxrelay > "$work/node-input/node.id"
+echo relay.routerx.test > "$work/node-input/tls.name"
+echo 127.0.0.1:39503 > "$work/node-input/controller"
+sudo install -m600 "$work/node-input"/* /etc/routerx/node-agent/
 must_reject dry-run node-agent "$work/good" "$GITHUB_SHA"
 sudo ip netns add routerx-fabric
 sudo ip -n routerx-fabric link set lo up
@@ -546,11 +551,6 @@ sudo ip netns exec routerx-fabric runuser -u "$USER" -- "$PWD/out/routerx-contro
 owner=$!
 trap 'sudo journalctl -u routerx-node-agent --no-pager -n 40' ERR
 run_installer dry-run node-agent "$work/good" "$GITHUB_SHA"
-mkdir "$work/node-input"
-cp "$node"/rxrelay/{trust.der,leaf.pem,key.pem,wire.key,fabric.pub} "$work/node-input/"
-echo rxrelay > "$work/node-input/node.id"
-echo relay.routerx.test > "$work/node-input/tls.name"
-echo 127.0.0.1:39503 > "$work/node-input/controller"
 locked_role node-agent "$GITHUB_SHA" "$work/good" "$work/node-input" iproute2 nftables wireguard-tools
 run_installer install node-agent "$work/good" "$GITHUB_SHA"
 repair_service node-agent
