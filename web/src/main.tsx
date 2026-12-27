@@ -26,6 +26,7 @@ const tabs={
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
+ action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
  months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
@@ -327,6 +328,7 @@ function App(){
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
    if(k==='active_until' && new Date(String(v)).getTime()<=0)return t('بدون اشتراک','No subscription')
+   if(k==='recorded'||k==='until_at')return new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB')
    if(k==='payment')return v==='reversed'?t('وجه برگشت داده شد','Reversed'):v==='paid'?t('پرداخت شد','Settled'):t('در انتظار پرداخت','Awaiting payment')
    if(k==='toman'||k==='minimum')return money(Number(v))
    if(['earned','removed','starts','ends','dispatched'].includes(k))return new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB')

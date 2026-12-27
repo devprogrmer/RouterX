@@ -28,7 +28,10 @@ func TestPlatformHTTP(t *testing.T) {
 	client.Jar, _ = cookiejar.New(nil)
 	call := func(op string, p request, code int) []byte {
 		t.Helper()
-		if permissions[op]!=""{p.Reason="review"}
+		if permissions[op]!=""{
+   p.Reason="review"
+   must(t,s.db.QueryRowContext(t.Context(),"SELECT version FROM rx_operator_head").Scan(&p.Version))
+  }
   data, _ := json.Marshal(p)
         if op=="admin-weight" && p.Name=="" {
             data,_=json.Marshal(struct{Pair string; Revision int64; Window advisor.Window}{p.Pair,p.Revision,p.Window})
@@ -67,7 +70,28 @@ func TestPlatformHTTP(t *testing.T) {
 	var me account
 	must(t, json.Unmarshal(call("me", request{}, 200), &me))
 	call("dashboard", request{}, 200)
-	call("logout", request{}, 200)
+ var staffCode string
+ must(t,json.Unmarshal(call("desk-code",request{},200),&staffCode))
+ playerJar:=client.Jar
+ client.Jar,_=cookiejar.New(nil)
+ call("login",request{Name:"operator",Password:pass},200)
+ grant:=request{Target:me.ID,Scope:"audit",Code:staffCode}
+ call("admin-grant",grant,200)
+ ownerJar:=client.Jar
+ client.Jar=playerJar
+ var auditView map[string]json.RawMessage
+ must(t,json.Unmarshal(call("admin-overview",request{},200),&auditView))
+ if len(auditView)!=2||auditView["journal"]==nil||auditView["head"]==nil{t.Fatal("excess audit access")}
+ call("admin-history",request{},200)
+ call("admin-plan",request{Plan:"unauthorized",Days:1,Seats:1,Toman:1},403)
+ call("admin-grant",grant,403)
+ client.Jar=ownerJar
+ grant.Scope="revoke"
+ call("admin-grant",grant,200)
+ call("logout",request{},200)
+ client.Jar=playerJar
+ call("admin-history",request{},403)
+ call("logout", request{}, 200)
 	call("me", request{}, 403)
 	call("login", request{Name: "operator", Password: pass}, 200)
 	call("admin-plan", request{Plan: "premium", Days: 7, Seats: 2, Toman: 120000, Available: true}, 200)

@@ -349,13 +349,18 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
   if scope!=""{
    allow:=" "+sections[scope]+" "
    for key:=range views{if !strings.Contains(allow," "+key+" "){delete(views,key)}}
+   if scope=="devices"{views["devices"]="SELECT account,encode(sha256(fingerprint),'hex') AS fingerprint,revoked FROM rx_devices ORDER BY account LIMIT 100"}
    if scope=="subscriptions"{views["accounts"]="SELECT id,handle,role,seats,active_until FROM rx_accounts WHERE role='player' AND NOT blocked ORDER BY id DESC LIMIT 100"}
    if scope=="users"{views["accounts"]="SELECT id,handle,role,blocked FROM rx_accounts WHERE role='player' ORDER BY id DESC LIMIT 100"}
    if scope=="billing"{views["orders"]="SELECT account,plan,toman,paid,reversed FROM rx_orders ORDER BY created DESC LIMIT 50"}
   }else{
    views["staff"]="SELECT account,scope,until_at FROM rx_staff JOIN rx_sessions ON digest=session_digest WHERE until_at>now() ORDER BY until_at LIMIT 100"
   }
-  views["head"]="SELECT version FROM rx_operator_head"
+  // Capture the oldest applicable version before reading any mutable view.
+  // A concurrent write then makes this snapshot stale, never newer than its contents.
+  var head int64
+  if err:=tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&head);err!=nil{return nil,err}
+  views["head"]="SELECT "+decimal(head)+"::bigint AS version"
  }
  out := map[string]json.RawMessage{}
 	for k, q := range views {

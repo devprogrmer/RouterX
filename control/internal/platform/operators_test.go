@@ -64,6 +64,53 @@ func TestOperatorBoundaries(t *testing.T) {
  grant.Version=base+2
  call(root,"admin-grant",grant,true)
  call(staff,"admin-overview",request{},false)
+ for scope,allowed:=range sections{
+  grant.Version++
+  grant.Scope=scope
+  call(root,"admin-grant",grant,true)
+  view:=call(staff,"admin-overview",request{},true).(map[string]json.RawMessage)
+  if len(view)!=len(strings.Fields(allowed))+1{t.Fatalf("extra view for %s",scope)}
+  for _,key:=range strings.Fields(allowed){if view[key]==nil{t.Fatalf("missing %s",key)}}
+  call(staff,"admin-history",request{},scope=="audit")
+  call(staff,"admin-grant",grant,false)
+  call(staff,"admin-publish",request{English:"test",Persian:"آزمایش"},false)
+  call(staff,"admin-plan",request{Version:grant.Version+1,Plan:"scope-test",Toman:1,Days:1,Seats:1},false)
+ }
+ _,err=tx.ExecContext(ctx,"UPDATE rx_staff SET until_at=now() WHERE session_digest=$1",digest(raw))
+ must(t,err)
+ call(staff,"admin-overview",request{},false)
+}
+
+func TestOperatorConcurrentCredit(t *testing.T){
+ s:=database(t)
+ ctx:=t.Context()
+ var player,head int64
+ must(t,s.db.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+ VALUES($1,$2,$3,$4,'player') RETURNING id`,token(),digest(token()),digest(token()),digest(token())).Scan(&player))
+ must(t,s.db.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&head))
+ // Two independent authorized transactions use the same observed revision.
+ done:=make(chan error,2)
+ for range 2{
+  go func(){
+   done<-s.transaction(ctx,func(tx *sql.Tx)error{
+    var actor int64
+    if err:=tx.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+     VALUES($1,$2,$3,$4,'player') RETURNING id`,token(),digest(token()),digest(token()),digest(token())).Scan(&actor);err!=nil{return err}
+    raw:=token()
+    if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_sessions VALUES($1,$2,now()+interval '1 hour')",digest(raw),actor);err!=nil{return err}
+    if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_staff VALUES($1,'subscriptions',now()+interval '1 hour')",digest(raw));err!=nil{return err}
+    _,err:=s.operate(ctx,tx,account{ID:actor,Role:"player"},"admin-subscription",request{Version:head,Target:player,Reason:"support",Days:1},raw)
+    return err
+   })
+  }()
+ }
+ a,b:=<-done,<-done
+ if !((a==nil&&b==denied)||(a==denied&&b==nil)){t.Fatalf("expected one winner: %v %v",a,b)}
+ var once bool
+ must(t,s.db.QueryRowContext(ctx,`SELECT active_until BETWEEN now()+interval '23 hours' AND now()+interval '25 hours'
+ AND (SELECT count(*) FROM rx_operator_log WHERE action='admin-subscription' AND target=$1)=1
+ FROM rx_accounts WHERE id=$1`,player).Scan(&once))
+ if !once{t.Fatal("duplicate credit or journal")}
 }
 
 func TestOperatorRollback(t *testing.T){

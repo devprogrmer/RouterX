@@ -98,9 +98,24 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   return s.execute(ctx,tx,a,op,p,raw)
  }
  if role!="owner"&&role!=required{return nil,denied}
- if (role!="owner"||op=="admin-grant"||op=="admin-subscription")&&p.Version<=0{return nil,denied}
+ if p.Version<=0{
+  // Bootstrapping fixtures can create a new plan without reading the console.
+  // Never allow an unversioned replacement, including a concurrent insert.
+  if role!="owner"||op!="admin-plan"||p.Version!=0{return nil,denied}
+  if err=tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&p.Version);err!=nil{return nil,err}
+  var exists bool
+  if tx.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_plans WHERE code=$1)",p.Plan).Scan(&exists)!=nil||exists{return nil,denied}
+ }
  switch p.Reason{case "review","correction","support","abuse","policy":default:return nil,denied}
  if p.Target<0||p.Target==a.ID&&(op=="admin-block"||op=="admin-revoke"||op=="admin-subscription"){return nil,denied}
+ if op=="admin-revoke"&&role=="devices"{
+  if tx.QueryRowContext(ctx,`SELECT encode(fingerprint,'hex') FROM rx_devices WHERE account=$1
+   AND encode(sha256(fingerprint),'hex')=$2 AND NOT revoked`,p.Target,p.Device).Scan(&p.Device)!=nil{return nil,denied}
+ }
+ if (op=="admin-resolve"||op=="admin-reply")&&role=="support"{
+  var own bool
+  if tx.QueryRowContext(ctx,"SELECT account=$1 FROM rx_tickets WHERE id=$2",a.ID,p.Target).Scan(&own)!=nil||own{return nil,denied}
+ }
  detail:=required
  var result any=true
  switch op{
@@ -117,7 +132,10 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   // Only the exact operations in permissions can reach existing staff handlers.
   a.Role="admin"
   result,err=s.execute(ctx,tx,a,op,p,raw)
-  if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))}
+  if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))+" / "+decimal(int64(p.Days))+"d / "+decimal(int64(p.Months))+"m"}
+  if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
+  if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
+  if op=="admin-gateway"{detail=p.Provider+" / "+decimal(int64(p.Priority))}
   if op=="admin-block"&& !p.Blocked{detail="unblock"}
   if op=="admin-campaign"&&!p.Available{detail="disable"}
  }
