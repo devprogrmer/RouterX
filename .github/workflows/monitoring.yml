@@ -33,9 +33,20 @@ jobs:
           echo 'deb [signed-by=/etc/apt/keyrings/routerx-grafana.gpg] https://apt.grafana.com stable main' | sudo tee /etc/apt/sources.list.d/routerx-grafana.list
           sudo apt-get -o Acquire::Retries=3 update -qq
           sudo apt-get install -y --no-install-recommends ansible-core
-          apt-get download grafana prometheus
-          dpkg-deb -x grafana_*.deb .
-          dpkg-deb -x prometheus_*.deb .
+          export LC_ALL=C
+          pins=()
+          for name in grafana prometheus; do
+            version=$(apt-cache policy "$name" | awk '/Candidate:/ {print $2}')
+            digest=$(apt-cache show "$name=$version" | awk '/^SHA256:/ {print $2}' | sort -u)
+            [[ $digest =~ ^[0-9a-f]{64}$ ]]
+            apt-get download "$name=$version"
+            pins+=("${name}"_*.deb "$version" "$digest")
+          done
+          stage="$GITHUB_WORKSPACE/monitoring/stage-packages.sh"
+          if bash "$stage" "$PWD/rejected" "${pins[@]:0:5}" "$(printf '%064d' 0)"; then exit 1; fi
+          test ! -e rejected
+          bash "$stage" "$PWD/native" "${pins[@]}"
+          mv native/usr .
           ./usr/share/grafana/bin/grafana --version
           ./usr/bin/prometheus --version
       - name: Check native dashboard provisioning
