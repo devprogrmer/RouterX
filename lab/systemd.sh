@@ -11,7 +11,6 @@ trap 'sudo journalctl -u routerx-control -u routerx-relay --no-pager -n 40' ERR
 work=$(mktemp -d)
 bash lab/pki.sh "$work"
 (cd control && go run ./cmd/labsnapshot "$work")
-"$LAB_GRANT" "$work" udp 192.0.2.1:5000
 mkdir "$work/state"
 openssl genpkey -algorithm ED25519 -out "$work/key"
 openssl pkey -in "$work/key" -pubout -outform DER | tail -c 32 > "$work/pub"
@@ -29,7 +28,6 @@ bootstrap "$(sha256sum "$work/server.crt" | cut -d' ' -f1)"
 sudo ip netns exec rx-bootstrap nft list chain inet routerx_control input | grep -F '39500 drop'
 sudo ip netns delete rx-bootstrap
 sudo rm -r /etc/routerx/inbox
-sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} /etc/routerx/relay/
 echo 127.0.0.1:39501 > "$work/relay.bind"
 sudo install -m600 "$work/relay.bind" /etc/routerx/relay/bind
 sign_bundle(){
@@ -179,6 +177,10 @@ sync_node
 sudo systemctl stop routerx-control
 run_installer install control "$work/upgrade" "$next"
 sync_node
+# Issue the one-minute admission only when the relay exercise starts.
+# Keep controller setup and its package reconciliation outside that lease.
+"$LAB_GRANT" "$work" udp 192.0.2.1:5000
+sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} /etc/routerx/relay/
 run_installer dry-run relay "$work/good" "$GITHUB_SHA"
 sudo test ! -e /opt/routerx/relay/current
 run_installer install relay "$work/good" "$GITHUB_SHA"
@@ -211,11 +213,11 @@ cp "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} "$work
 cp "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} "$work/relay-input/"
 echo 127.0.0.1:39500 > "$work/control-input/bind"
 echo 127.0.0.1:39501 > "$work/relay-input/bind"
-locked_role control "$next" "$work/upgrade" "$work/control-input" ca-certificates openssl nftables util-linux
-sync_node
 locked_role relay "$GITHUB_SHA" "$work/good" "$work/relay-input" ca-certificates
 sudo ss -lun | grep -F '127.0.0.1:39501'
 run_installer uninstall relay
+locked_role control "$next" "$work/upgrade" "$work/control-input" ca-certificates openssl nftables util-linux
+sync_node
 run_installer uninstall control
 for role in relay control; do
   check_removed "$role"
