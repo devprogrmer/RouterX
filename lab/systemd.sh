@@ -15,11 +15,21 @@ bash lab/pki.sh "$work"
 mkdir "$work/state"
 openssl genpkey -algorithm ED25519 -out "$work/key"
 openssl pkey -in "$work/key" -pubout -outform DER | tail -c 32 > "$work/pub"
-sudo install -d -m700 /etc/routerx /etc/routerx/control /etc/routerx/relay
+sudo install -d -m700 /etc/routerx /etc/routerx/inbox /etc/routerx/relay
 sudo install -m600 "$work/pub" /etc/routerx/release.pub
-sudo install -m600 "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} /etc/routerx/control/
+sudo install -m600 "$work/server.crt" "$work"/server/{trust.der,leaf.pem,key.pem,fabric.pub,snapshot.signed} /etc/routerx/inbox/
+bootstrap(){
+  sudo ip netns exec rx-bootstrap bash "$PWD/deploy/bootstrap.sh" control relay.routerx.test 39500 "$1" "$(sha256sum "$work/server/trust.der" | cut -d' ' -f1)"
+}
+sudo ip netns add rx-bootstrap
+if bootstrap "$(printf '%064d' 0)"; then exit 1; fi
+sudo test ! -e /etc/routerx/control
+[[ -z $(sudo ip netns exec rx-bootstrap nft list tables) ]]
+bootstrap "$(sha256sum "$work/server.crt" | cut -d' ' -f1)"
+sudo ip netns exec rx-bootstrap nft list chain inet routerx_control input | grep -F '39500 drop'
+sudo ip netns delete rx-bootstrap
+sudo rm -r /etc/routerx/inbox
 sudo install -m600 "$work"/server/{trust.der,leaf.der,key.der,authority.pub,game.grant} /etc/routerx/relay/
-echo 127.0.0.1:39500 | sudo tee /etc/routerx/control/bind >/dev/null
 echo 127.0.0.1:39501 | sudo tee /etc/routerx/relay/bind >/dev/null
 sign_bundle(){
   (cd "$1" && sha256sum routerx-* revision > SHA256SUMS)
@@ -30,6 +40,29 @@ sign_bundle "$work/good"
 installer="$PWD/out/routerx-install"
 run_installer(){
   sudo "$installer" "$@"
+}
+check_service(){
+  local unit="routerx-$1.service" main
+  main=$(systemctl show -p MainPID --value "$unit")
+  [[ $main =~ ^[1-9][0-9]*$ ]]
+  [[ $(systemctl show -p DynamicUser --value "$unit") == yes ]]
+  [[ $(systemctl show -p NoNewPrivileges --value "$unit") == yes ]]
+  [[ $(systemctl show -p ProtectSystem --value "$unit") == strict ]]
+  sudo awk '/^Uid:/ {ok=($2 > 0 && $3 > 0)} END {exit !ok}' "/proc/$main/status"
+  printf 'native role=%s privilege-check=passed\n' "$1"
+}
+repair_service(){
+  local role=$1
+  check_service "$role"
+  sudo systemctl stop "routerx-$role"
+  run_installer install "$role" "$work/good" "$GITHUB_SHA" </dev/null
+  check_service "$role"
+}
+check_removed(){
+  run_installer uninstall "$1"
+  sudo test ! -L "/opt/routerx/$1/current"
+  sudo test ! -e "/etc/systemd/system/routerx-$1.service"
+  if systemctl is-active --quiet "routerx-$1"; then exit 1; fi
 }
 sync_node(){
   out/routerx-node-agent "$work/client" "$work/state" ci 127.0.0.1:39500 relay.routerx.test
@@ -66,6 +99,7 @@ cp "$work/good/routerx-control" "$work/invalid/"
 printf x >> "$work/invalid/SHA256SUMS.sig"
 must_reject install control "$work/invalid" "$GITHUB_SHA"
 run_installer install control "$work/good" "$GITHUB_SHA"
+check_service control
 sync_node
 pid=$(systemctl show -p MainPID --value routerx-control)
 run_installer install control "$work/good" "$GITHUB_SHA"
@@ -127,12 +161,16 @@ sync_node
 sudo systemctl stop routerx-control
 run_installer install control "$work/upgrade" "$next"
 sync_node
+run_installer dry-run relay "$work/good" "$GITHUB_SHA"
+sudo test ! -e /opt/routerx/relay/current
 run_installer install relay "$work/good" "$GITHUB_SHA"
+repair_service relay
 sudo ss -lun | grep -F '127.0.0.1:39501'
 source lab/fleet.sh
 run_installer uninstall relay
 run_installer uninstall control
 for role in relay control; do
+  check_removed "$role"
   if systemctl is-active --quiet "routerx-$role" || sudo test -e "/etc/systemd/system/routerx-$role.service"; then exit 1; fi
   sudo test -s "/etc/routerx/$role/key.$([[ $role == control ]] && echo pem || echo der)"
 done
@@ -150,6 +188,7 @@ out/routerx-platform migrate "$work/platform"
 openssl rand -hex 32 > "$work/checkout-pass"
 { printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"
 [[ $(stat -c %a "$work/platform/initial-recovery") == 600 ]]
+if { printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"; then exit 1; fi
 sudo install -d -m700 /etc/routerx/platform
 mkdir -p "$work/checkout/server"
 bash lab/catalog.sh "$PWD/out/routerx-control" "$work/checkout"
@@ -174,6 +213,7 @@ override=/run/systemd/system/routerx-platform.service.d
 sudo mkdir "$override"
 printf "%s\n" "[Service]" "Environment=RX_MODEL_PROVIDER=local RX_MODEL_URL=http://127.0.0.1:39548 RX_MODEL_NAME=outage" | sudo tee "$override/fixture.conf" >/dev/null
 run_installer install platform "$work/good" "$GITHUB_SHA"
+repair_service platform
 probe_platform(){
   [[ $(curl -sS --fail --max-time 5 --noproxy '*' --cacert "$work/server.crt" --resolve relay.routerx.test:39502:127.0.0.1 -o /dev/null -w '%{http_code}' https://relay.routerx.test:39502/health) == 204 ]]
 }
@@ -330,8 +370,13 @@ sudo mv /etc/routerx/platform "$work/prior-platform"
 printf '[routerx]\nlocalhost ansible_connection=local ansible_python_interpreter=/usr/bin/python3\n' > "$work/inventory"
 export ANSIBLE_NOCOLOR=1 ANSIBLE_RETRY_FILES_ENABLED=False
 archive_args=()
+candidate(){
+  LC_ALL=C apt-cache policy "$1" | awk '/Candidate:/ {print $2}'
+}
+printf '{"rx_package_versions":{"postgresql":"%s","postgresql-client":"%s"}}\n' \
+  "$(candidate postgresql)" "$(candidate postgresql-client)" > "$work/packages.json"
 deploy(){
-  /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml \
+  /usr/bin/ansible-playbook -i "$work/inventory" deploy/native.yml -e "@$work/packages.json" \
     -e rx_role=platform -e rx_live_plan=true -e rx_monitoring=true -e rx_admission=true -e "rx_identity=$work/identity" -e "rx_bundle=${2:-$work/good}" \
     -e "rx_revision=$GITHUB_SHA" -e "rx_key_sha256=$(sha256sum "$work/pub" | cut -d' ' -f1)" \
     -e "rx_installer_sha256=$1" "${archive_args[@]}"
@@ -389,6 +434,27 @@ sudo ln -s "$backup" /var/backups/routerx/platform-23456.dump
 must_reject verify-backup platform /var/backups/routerx/platform-23456.dump
 must_reject verify-backup platform "$work/upgrade/revision"
 echo 'Verified archive decode and rejected truncated, symlink and foreign paths'
+archive=/var/backups/routerx
+vault(){
+  sudo bash deploy/vault.sh "$@" < "$work/escrow"
+}
+openssl rand -hex 32 > "$work/escrow"
+vault seal "${backup##*/}" platform.gpg
+sudo install -m600 /etc/routerx/platform/issuer.seed "$archive/issuer"
+vault seal issuer issuer.gpg
+sudo rm "$archive/issuer"
+sudo install -m600 "$archive/platform.gpg" "$archive/incomplete.gpg"
+sudo truncate -s -16 "$archive/incomplete.gpg"
+if vault open incomplete.gpg rejected; then exit 1; fi
+sudo test ! -e "$archive/rejected"
+monotonic(){ python3 -c 'import time; print(time.monotonic_ns())'; }
+started=$(monotonic)
+vault open issuer.gpg recovered.seed
+sudo cmp "$archive/recovered.seed" /etc/routerx/platform/issuer.seed
+sudo rm "$archive/recovered.seed"
+vault open platform.gpg restored.dump
+sudo cmp "$backup" "$archive/restored.dump"
+backup="$archive/restored.dump"
 sudo -u postgres createdb routerx_restored
 # Open the verified root-only archive before dropping privileges. A custom
 # archive reader may finish before a pipe producer writes the trailing bytes.
@@ -396,8 +462,23 @@ sudo sh -c 'exec runuser -u postgres -- pg_restore --exit-on-error --no-owner --
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT count(*) FROM rx_meter_worker') == 0 ]]
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT value FROM restore_marker') == 73 ]]
 [[ $(sudo -u postgres psql -d routerx_restored -Atc 'SELECT max(version) FROM rx_schema') == 1 ]]
+restored(){ sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d routerx_restored -Atc "$1"; }
+[[ $(restored 'SELECT revision FROM rx_catalog') == 41 ]]
+echo "L04 encrypted restore and issuer recovery ms=$(( ($(monotonic) - started) / 1000000 ))"
+started=$(monotonic)
+# An explicit transaction left open at disconnect must roll back.
+restored 'BEGIN; DROP INDEX rx_active_devices;'
+[[ $(restored "SELECT to_regclass('rx_active_devices') IS NOT NULL") == t ]]
+restored 'BEGIN; DROP INDEX rx_active_devices; COMMIT;'
+[[ $(restored "SELECT to_regclass('rx_active_devices') IS NULL") == t ]]
+sudo -u postgres psql -X -1 -v ON_ERROR_STOP=1 -d routerx_restored -f - < control/internal/platform/002.sql
+[[ $(restored "SELECT to_regclass('rx_active_devices') IS NOT NULL") == t ]]
+[[ $(restored 'SELECT value FROM restore_marker') == 73 ]]
+echo "L04 interrupted transaction, reverse index migration and replay ms=$(( ($(monotonic) - started) / 1000000 ))"
+sudo rm "$backup" "$archive/incomplete.gpg"
 run_installer uninstall platform
 echo 'Managed peer database provision, migration, TLS readiness and verified restore passed'
+check_removed platform
 # Confirm the installed agent can affect only its dedicated network namespace.
 node="$work/managed"
 mkdir "$node"
@@ -416,6 +497,7 @@ owner=$!
 trap 'sudo journalctl -u routerx-node-agent --no-pager -n 40' ERR
 run_installer dry-run node-agent "$work/good" "$GITHUB_SHA"
 run_installer install node-agent "$work/good" "$GITHUB_SHA"
+repair_service node-agent
 for i in {1..100}; do
   if sudo ip -n routerx-fabric link show rxwg0 2>/dev/null | grep -q 'mtu 1320';then break;fi
   sleep .15
@@ -426,6 +508,7 @@ pid=$(systemctl show -p MainPID --value routerx-node-agent)
 run_installer install node-agent "$work/good" "$GITHUB_SHA"
 [[ "$pid" == "$(systemctl show -p MainPID --value routerx-node-agent)" ]]
 run_installer uninstall node-agent
+check_removed node-agent
 if sudo ip -n routerx-fabric link show rxwg0 2>/dev/null; then exit 1;fi
 if sudo ip netns exec routerx-fabric nft list table inet routerx_wg 2>/dev/null; then exit 1;fi
 sudo ip netns pids routerx-fabric | xargs -r sudo kill -TERM

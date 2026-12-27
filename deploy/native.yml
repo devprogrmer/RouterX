@@ -42,6 +42,8 @@
           - ansible_facts['architecture'] == 'x86_64'
           - ansible_facts['service_mgr'] == 'systemd'
           - rx_role in role_files
+          - rx_package_versions is mapping
+          - rx_package_versions.keys() | list | sort == dependencies[rx_role] | sort
           - not (live_plan | bool) or rx_role in ['control','platform']
           - not (rx_admission | default(false) | bool) or rx_role == 'platform'
           - not (rx_grant_pull | default(false) | bool) or rx_role == 'relay'
@@ -94,6 +96,11 @@
           register: prepared
           changed_when: "'Prepared native bundle' in prepared.stdout"
           no_log: true
+    - name: Build exact package requests from the authorized role lock
+      ansible.builtin.set_fact:
+        rx_exact_packages: "{{ (rx_exact_packages | default([])) + [item + '=' + rx_package_versions[item]] }}"
+      loop: "{{ dependencies[rx_role] }}"
+      failed_when: rx_package_versions[item] is not string or rx_package_versions[item] is not regex('[0-9][A-Za-z0-9.+:~-]{0,127}', match_type='fullmatch')
     - name: Validate controller inputs before changing host
       delegate_to: localhost
       become: false
@@ -199,11 +206,21 @@
         rx_join_path: /etc/routerx/node-agent
     - name: Install native runtime dependencies
       ansible.builtin.apt:
-        name: "{{ dependencies[rx_role] }}"
+        name: "{{ rx_exact_packages }}"
+        allow_downgrade: false
+        allow_unauthenticated: false
+        fail_on_autoremove: true
         state: present
         update_cache: true
         cache_valid_time: 3600
         install_recommends: false
+    - name: Verify installed versions before activation
+      ansible.builtin.command:
+        argv: [/usr/bin/dpkg-query, -W, '--showformat=${db:Status-Status}=${Version}', "{{ item }}"]
+      loop: "{{ dependencies[rx_role] }}"
+      register: rx_installed_package
+      changed_when: false
+      failed_when: rx_installed_package.rc != 0 or rx_installed_package.stdout != 'installed=' + rx_package_versions[item]
     - name: Enable the local database for the platform profile
       ansible.builtin.systemd_service:
         name: postgresql

@@ -19,6 +19,7 @@ cleanup(){
     done
     [[ -z "$remaining" ]]
     sudo ip netns del "$ns"
+    [[ ! -e /run/netns/$ns ]]
   done
   echo "V02 drained and removed ${#names[@]} owned namespaces"
 }
@@ -80,6 +81,22 @@ start_agent(){
 }
 start_control
 for i in {1..6}; do
+  if (( i == 6 )); then
+    for _ in {1..100}; do
+      if sudo test -s "$root/node5/state/generation"; then break; fi
+      sleep .1
+    done
+    sudo test -s "$root/node5/state/generation"
+    sudo cp "$root/node5/state/generation" "$root/peer-before"
+    openssl rand 32 > "$root/node6/fabric.pub"
+    if run 6 "$RUNNER_TEMP/routerx-node-agent" "$root/node6" "$root/node6/state" node6 10.77.0.254:39519 relay.routerx.test > "$root/refusal" 2>&1; then exit 1; fi
+    grep -Fq 'assignment refused' "$root/refusal"
+    sudo test ! -e "$root/node6/state/generation"
+    if sudo ip -n "$mesh-6" link show rxwg0 2>/dev/null; then exit 1; fi
+    [[ -z $(run 6 nft list tables) ]]
+    routes=$(sudo ip -n "$mesh-6" -4 route show root 10.78.0.0/24)
+    [[ -z $routes ]]
+  fi
   cp "$root/server/fabric.pub" "$root/node$i/"
   start_agent "$i"
 done
@@ -100,6 +117,9 @@ check_mesh(){
   done
 }
 check_mesh
+sudo cmp "$root/peer-before" "$root/node5/state/generation"
+sudo cmp "$root/peer-before" "$root/node6/state/generation"
+echo 'L05 rejected wrong authority without state, retried sixth node at unchanged peer generation'
 for i in 3 4 6; do
   run "$i" python3 - "$i" <<'PY' &
 import socket, sys
