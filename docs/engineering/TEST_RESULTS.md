@@ -1,5 +1,9 @@
 # Verification ledger
 
+G01 · Directory expanded to 22 metadata titles. Hosted checks pending. See G01_COVERAGE.md. 38 engineering tasks and 8 external gates.
+
+G01 · 93bc4d6 baseline. Unsigned priorities only. CheckPlan 50/448. Offline reference directory and hosted qualification pending. 38 engineering tasks, 8 external gates.
+
 H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.
 
 H04 c7a9bf0 Transport 52131022746 job 161197675007 failed vet due to unused test import. Removed import, covered pending draft halt, retained maximum sequence, recovery and replay checks. Assurance 52131022730 passed. Next hosted revision pending. 39 engineering tasks and 8 external gates. 22 active, 17 future.

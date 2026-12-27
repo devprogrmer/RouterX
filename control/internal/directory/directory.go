@@ -1,0 +1,96 @@
+// Package directory handles public reference data only. Nothing here can
+// construct a policy, approve a build or select an endpoint.
+package directory
+
+import (
+    "bytes"
+    "encoding/json"
+    "errors"
+    "regexp"
+    "slices"
+    "strings"
+    "unicode"
+    "unicode/utf8"
+)
+
+const MaxBytes = 32 << 20
+
+type Entry struct {
+    Game, Name, Persian, Alias, Developer, Publisher, Windows, Android string
+}
+type Directory struct {
+    rows []Entry
+    keys []string
+    platforms map[string][]int
+}
+type Page struct {
+    Routable bool
+    Total int
+    Items []Entry
+}
+
+var invalid = errors.New("invalid reference directory or query")
+var id = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,62}$`)
+var windows = regexp.MustCompile(`^https://(store\.steampowered\.com/app/[1-9][0-9]*/|store\.epicgames\.com/en-US/p/[a-z0-9-]+|(playvalorant|www\.leagueoflegends)\.com/en-us/)$`)
+var android = regexp.MustCompile(`^https://play\.google\.com/store/apps/details\?id=[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$`)
+var variants = strings.NewReplacer("ك","ک","ي","ی","ى","ی","‌"," ")
+
+func fold(s string) string {
+    return strings.Join(strings.Fields(variants.Replace(strings.ToLower(s)))," ")
+}
+
+func clean(s string) bool {
+    return len(s)<=256 && utf8.ValidString(s) && strings.IndexFunc(s,func(r rune) bool {
+        return r==utf8.RuneError || (!unicode.IsPrint(r) && r!='\u200c')
+    })<0
+}
+
+// Load accepts canonical JSON only, including field order. Reject duplicate
+// keys and unknown fields before publishing a complete immutable snapshot.
+func Load(raw []byte) (*Directory,error) {
+    var rows []Entry
+    if len(raw)>MaxBytes || json.Unmarshal(raw,&rows)!=nil || len(rows)==0 { return nil,invalid }
+    encoded,err:=json.Marshal(rows)
+    if err!=nil || !bytes.Equal(bytes.TrimSpace(raw),encoded) { return nil,invalid }
+    slices.SortFunc(rows,func(a,b Entry)int{return strings.Compare(a.Game,b.Game)})
+    d:=&Directory{rows:rows,keys:make([]string,len(rows)),platforms:map[string][]int{"":nil,"windows":nil,"android":nil}}
+    seen:=map[string]bool{}
+    for i,r:=range rows {
+        if !id.MatchString(r.Game) || i>0 && rows[i-1].Game==r.Game || r.Windows=="" && r.Android=="" { return nil,invalid }
+        for _,v:=range []string{r.Name,r.Persian,r.Publisher} {
+            if !clean(v) || fold(v)=="" || strings.TrimSpace(v)!=v { return nil,invalid }
+        }
+        if !clean(r.Developer) || !clean(r.Alias) || seen[fold(r.Name)] { return nil,invalid }
+        seen[fold(r.Name)]=true
+        for platform,source:=range map[string]string{"windows":r.Windows,"android":r.Android} {
+            if source=="" { continue }
+            if len(source)>320 || seen[source] || platform=="windows" && !windows.MatchString(source) ||
+                platform=="android" && !android.MatchString(source) { return nil,invalid }
+            seen[source]=true
+            d.platforms[platform]=append(d.platforms[platform],i)
+        }
+        d.platforms[""]=append(d.platforms[""],i)
+        d.keys[i]=fold(strings.Join([]string{r.Game,r.Name,r.Persian,r.Alias,r.Developer,r.Publisher}," "))
+    }
+    return d,nil
+}
+
+func (d *Directory) Search(query,platform string,offset,limit int) (Page,error) {
+    indices,ok:=d.platforms[platform]
+    if !ok || offset<0 || limit<1 || limit>100 || !clean(query) { return Page{},invalid }
+    q:=fold(query)
+    p:=Page{Items:make([]Entry,0,min(limit,len(indices)))}
+    if q=="" {
+        p.Total=len(indices)
+        start:=min(offset,p.Total)
+        for _,i:=range indices[start:min(start+limit,p.Total)] { p.Items=append(p.Items,d.rows[i]) }
+        return p,nil
+    }
+    for _,i:=range indices {
+        if strings.Contains(d.keys[i],q) {
+            if p.Total>=offset && len(p.Items)<limit { p.Items=append(p.Items,d.rows[i]) }
+            p.Total++
+        }
+    }
+    return p,nil
+}

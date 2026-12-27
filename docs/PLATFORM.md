@@ -315,7 +315,7 @@ trusted executable does not become an approved game. Do not publish observations
 
 [Priority data](../control/registry/priorities.json) is an unsigned onboarding
 template. Version 1 intentionally expires at zero. Empty build lists grant no
-access. The ten named titles and five markets are priorities, not coverage claims.
+access. The 22 named titles and five markets are onboarding priorities only.
 Add markets as ID and Name pairs. The data defines available IDs. When the
 directory is present every build region must be listed. Keep the directory
 on subsequent releases. No code change is needed for additional titles or
