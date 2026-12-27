@@ -55,7 +55,7 @@ POST /v1/isp/{operation}
 POST /v1/{action}
 ```
 
-The action set is admin-campaign admin-expire-discount checkout admin-gateway register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
+The action set is follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
 
 **PostgreSQL 001 + 002** · [base](../control/internal/platform/001.sql) and [extensions](../control/internal/platform/002.sql) define the schema. The additive [billing migration](../control/internal/platform/billing.sql) preserves v1 day plans and uses calendar terms when months are set. Keep migration and runtime roles separate. Require an isolated restore rehearsal before incompatible changes. Never discard live orders, audit history or revocations to restore an older binary.
 
@@ -65,6 +65,7 @@ The TLS ingress also advertises v1 on the root of that version and dispatches [A
 |---|---|
 | Gateway selection and dispatch | rx_gateways rx_checkout |
 | Billing and notifications | rx_codes rx_campaign rx_rewards rx_credits rx_notices |
+| [Support and incident compensation](../control/internal/platform/support.sql) | rx_thread rx_relief rx_affected rx_relief_history |
 | Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases rx_meter rx_meter_worker |
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |

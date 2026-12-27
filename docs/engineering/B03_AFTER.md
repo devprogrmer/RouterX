@@ -4,12 +4,12 @@ The official sources below define the fixture subset. No real provider connectio
 
 | Provider | Published contract | Fixture target in TestGatewayContracts |
 |---|---|---|
-| ZarinPal | [Node SDK v4](https://github.com/ZarinPal/ZarinPal-node-SDK/tree/main/src/resources) and [SDK tests](https://github.com/ZarinPal/ZarinPal-node-SDK/blob/main/tests/ZarinPalSDK.test.ts) | IRR, authority, verify and reverse |
+| ZarinPal | [Node SDK v4](https://github.com/ZarinPal/ZarinPal-node-SDK/tree/main/src/resources), [callback](https://github.com/ZarinPal/zarinpal-php-sdk/blob/main/examples/Verify.php) and [SDK tests](https://github.com/ZarinPal/ZarinPal-node-SDK/blob/main/tests/ZarinPalSDK.test.ts) | IRR, authority, verify and reverse |
 | Zibal | [v1 gateway](https://github.com/zibalco/gateway-nodejs/blob/master/src/index.js), [callback](https://github.com/zibalco/gateway-php-sample) | IRR, trackId, verified amount and status |
 | IDPay | [v1.1 official plugin](https://github.com/idpay/idpay-woocommerce-plugin) | IRR, id, tracking number and amount |
 | NextPay | [unversioned nx](https://nextpay.org/nx/docs) | Toman, order, verified amount and refund request |
 | Vandar | [v3 IPG](https://github.com/vandarpay/docs/blob/master/ipg/index.html) | IRR, exact amount, token and factor number. Payer-added fees require manual review |
-| PayPing | [v3 official client](https://github.com/payping/plugins-woocommerce/blob/main/class-wc-gateway-payping.php) | Toman, stored payment code and reference, HTTP success |
+| PayPing | [v3 official client](https://github.com/payping/plugins-woocommerce/blob/master/class-wc-gateway-payping.php) | Toman, stored payment code and reference, HTTP success |
 | Pay.ir | [documentation location](https://pay.ir/docs) | Documentation unavailable |
 | Shaparak direct | [network](https://www.shaparak.ir/) | No verified common direct PSP contract |
 | Behpardakht Mellat | [provider](https://www.behpardakht.com/) | Documentation unavailable |

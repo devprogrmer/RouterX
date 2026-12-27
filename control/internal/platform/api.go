@@ -47,6 +47,9 @@ func (l *limit) allow(addr string) bool {
 type request struct {
  Provider, Order string
  RequestKey string
+ Diagnostic string
+ Consent bool
+ Incident, MinimumSeconds, Seconds int64
  Months, Inviter, Invited, Monthly int
  Starts, Ends time.Time
  Priority int
@@ -90,7 +93,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_checkout') IS NOT NULL AND to_regclass('rx_campaign') IS NOT NULL AND to_regclass('rx_notices') IS NOT NULL AND to_regclass('rx_relief_history') IS NOT NULL AND to_regclass('rx_affected') IS NOT NULL AND to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -202,14 +205,13 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 	case "checkout":
 		return reserveCheckout(ctx,tx,a,p.Order,p.Provider)
 	case "ticket":
-		if strings.TrimSpace(p.Text) == "" || len(p.Text) > 3000 {
-			return nil, denied
-		}
-		_, err := tx.ExecContext(ctx, "INSERT INTO rx_tickets(account,question) VALUES($1,$2)", a.ID, p.Text)
-		if err != nil {
-			return nil, err
-		}
-		return true, audit(ctx, tx, a.ID, a.ID, "ticket_opened")
+        return openTicket(ctx,tx,a,p)
+    case "follow-up":
+        return ticketAction(ctx,tx,a,op,p)
+    case "inbox":
+        return inbox(ctx,tx,a)
+    case "ack","retry-notice":
+        return deliveryAction(ctx,tx,a,p,op=="retry-notice")
 	case "dashboard":
         if a.Role=="player"{
             if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_codes VALUES($1,$2) ON CONFLICT(account) DO NOTHING",a.ID,"RX."+token()[:20]);err!=nil{return nil,err}
@@ -274,15 +276,10 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 			return nil, err
 		}
 		return true, audit(ctx, tx, a.ID, a.ID, "discount_created")
-	case "admin-reply":
-		if strings.TrimSpace(p.Text) == "" || len(p.Text) > 3000 {
-			return nil, denied
-		}
-		var subject int64
-		if err := tx.QueryRowContext(ctx, "UPDATE rx_tickets SET reply=$1 WHERE id=$2 AND reply IS NULL RETURNING account", p.Text, p.Target).Scan(&subject); err != nil {
-			return nil, denied
-		}
-		return true, audit(ctx, tx, a.ID, subject, "ticket_answered")
+    case "admin-reply","admin-resolve":
+        return ticketAction(ctx,tx,a,op,p)
+    case "admin-relief","admin-preview-relief","admin-approve-relief":
+        return relief(ctx,tx,a,op,p)
 	case "admin-block":
 		var subject int64
 		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET blocked=$1 WHERE id=$2 AND role='player' AND blocked<>$1 RETURNING id", p.Blocked, p.Target).Scan(&subject); err != nil {
@@ -310,7 +307,8 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
     ORDER BY l.expires,l.id LIMIT 100`,
   "incidents": "SELECT id,revision,en,fa,updated FROM (SELECT DISTINCT ON(id) id,revision,en,fa,updated FROM rx_incidents ORDER BY id,revision DESC) latest WHERE revision<3 OR updated>now()-interval '7 days' ORDER BY revision=3, updated DESC LIMIT 50",
 		"plans":   "SELECT code,toman,CASE WHEN months=0 THEN days END AS days,nullif(months,0) AS months,seats,available FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
-        "notices":"SELECT id,en,fa,created FROM rx_notices WHERE account=$1 ORDER BY id DESC LIMIT 100",
+        "notices":"SELECT id,en,fa,created,attempts,delivered FROM rx_notices WHERE account=$1 ORDER BY id DESC LIMIT 100",
+        "messages":`SELECT m.ticket,m.message,m.created,(m.actor<>t.account) AS staff FROM rx_thread m JOIN rx_tickets t ON t.id=m.ticket WHERE t.account=$1 OR $2 ORDER BY m.id DESC LIMIT 100`,
         "credits":"SELECT split_part(source,':',1) AS kind,seconds,earned,removed FROM rx_credits WHERE account=$1 ORDER BY earned DESC LIMIT 100",
         "referrals":"SELECT code FROM rx_codes WHERE account=$1",
 		"phone_requests":`SELECT r.reference,a.handle AS player,encode(sha256(r.public_key),'hex') AS key_hash,r.expires
@@ -323,13 +321,18 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
             CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'uncertain' ELSE 'pending' END AS en,
             CASE WHEN reversed IS NOT NULL THEN 'برگشت خورده' WHEN paid IS NOT NULL THEN 'پرداخت شده' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'نامشخص' ELSE 'در انتظار پرداخت' END AS fa
             FROM rx_checkout JOIN rx_orders ON id=sale WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50`,
-		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
+		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY resolved IS NOT NULL,id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR ($2 AND left(kind,5)<>'pair_') ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
 		"orders":  "SELECT id AS sale,account,plan,toman,discount,CASE WHEN paid IS NOT NULL THEN substr(id,1,16) END AS receipt,CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' ELSE 'pending' END AS payment,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
         views["campaign"]="SELECT enabled,starts,ends,minimum,plan,inviter,invited,monthly FROM rx_campaign"
+        views["relief"]="SELECT incident,enabled,minimum AS minimum_seconds,seconds,version,actor FROM rx_relief ORDER BY incident DESC LIMIT 100"
+        views["affected"]=`SELECT a.incident,a.account,a.version,h.seconds,a.approved,a.approved_by FROM rx_affected a JOIN rx_relief r USING(incident)
+            JOIN rx_relief_history h ON h.incident=a.incident AND h.version=a.version
+            WHERE a.approved IS NOT NULL OR (r.version=a.version AND r.enabled) ORDER BY a.incident DESC,a.account LIMIT 100`
+        views["policy_history"]="SELECT * FROM rx_relief_history ORDER BY changed DESC LIMIT 100"
         views["discounts"]="SELECT code,percent,expires FROM rx_discounts ORDER BY expires DESC LIMIT 100"
 		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"
   views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"

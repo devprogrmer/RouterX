@@ -64,11 +64,16 @@ td input{min-width:128px}
  tr{border-top:1px solid var(--line);padding-block:15px}
  td{display:grid;grid-template-columns: minmax(75px,32%) 1fr;gap:14px;padding:8px 0;border:none;text-align:end}
  td[data-field]::before{content:attr(data-field);color:var(--dim);text-align:start;text-transform:capitalize}
- td.tools{display:flex;padding:0;justify-content:end}
+ td.tools{display:flex;padding:0;justify-content:end;flex-wrap:wrap}
+ td.tools form{min-inline-size:0;max-inline-size:100%}
+ td bdi{min-inline-size:0;overflow-wrap:anywhere}
  td form{min-width:0;width:100%;margin-top:0;flex-wrap:wrap}
  td input{width:100%;min-width:0}
  td button{margin-top:8px}
 }
+.panel form select{font:inherit;min-block-size:46px;max-inline-size:100%;min-inline-size:0;padding:8px 15px;color:var(--ink);background:#141c2b;border:1px solid var(--line);border-radius:11px}
+.panel form select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.panel form label{min-inline-size:0;max-inline-size:100%}
 .networkAlert{border:1px solid #816839;background:#282116;color:#ffe1a0;white-space:normal;overflow-wrap:anywhere;max-width:100%;margin-block:14px;text-align:start}
 .networkAlert svg{flex-shrink:0}
 .panel input{max-width:100%}

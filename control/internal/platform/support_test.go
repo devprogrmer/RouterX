@@ -1,0 +1,122 @@
+package platform
+
+import (
+    "testing"
+    "time"
+)
+
+func TestSupportAndRelief(t *testing.T){
+    s:=database(t)
+    ctx:=t.Context()
+    tx,err:=s.db.BeginTx(ctx,nil)
+    must(t,err)
+    defer tx.Rollback()
+    makeActor:=func(name,role string)account{
+        var a account
+        must(t,tx.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+            VALUES($1,$2,$3,$4,$5) RETURNING id,role`,name,digest(token()),digest(token()),digest(token()),role).Scan(&a.ID,&a.Role))
+        return a
+    }
+    staff:=makeActor("support-fixture","admin")
+    player:=makeActor("support-buyer","player")
+    other:=makeActor("support-other","player")
+    run:=func(a account,op string,p request,want bool)any{
+        t.Helper()
+        v,e:=s.execute(ctx,tx,a,op,p,"")
+        if (e==nil)!=want{t.Fatalf("%s allowed=%v err=%v",op,want,e)}
+        return v
+    }
+    run(player,"ticket",request{Text:"Connection",Diagnostic:"connect_timeout"},false)
+    run(player,"ticket",request{Text:"Connection",Diagnostic:"untrusted-payload",Consent:true},false)
+    run(player,"ticket",request{Text:"Connection",Diagnostic:"connect_timeout",Consent:true},true)
+    var ticket int64
+    must(t,tx.QueryRowContext(ctx,"SELECT id FROM rx_tickets WHERE account=$1 AND diagnostic='connect_timeout'",player.ID).Scan(&ticket))
+    p:=request{Target:ticket,Text:"Please retry"}
+    run(other,"follow-up",p,false)
+    run(player,"admin-reply",p,false)
+    run(staff,"admin-resolve",p,false)
+    run(staff,"admin-reply",p,true)
+    p.Text="Still offline"
+    run(player,"follow-up",p,true)
+    run(staff,"admin-reply",request{Target:ticket,Text:"Restored"},true)
+    visible:=func(a account,want string){
+        t.Helper()
+        views,e:=snapshot(ctx,tx,a.ID,false)
+        must(t,e)
+        if string(views["messages"])==want{t.Fatal("unexpected conversation visibility")}
+    }
+    visible(player,"[]")
+    views,err:=snapshot(ctx,tx,other.ID,false)
+    must(t,err)
+    if string(views["messages"])!="[]" || string(views["tickets"])!="[]" || string(views["notices"])!="[]"{t.Fatal("foreign support data")}
+    run(staff,"admin-resolve",p,true)
+    run(staff,"admin-resolve",p,false)
+    run(player,"follow-up",p,false)
+    var id int64
+    must(t,tx.QueryRowContext(ctx,"SELECT min(id) FROM rx_notices WHERE account=$1",player.ID).Scan(&id))
+    n:=request{Target:id}
+    run(player,"ack",n,false)
+    for i:=1;i<=5;i++{
+        run(player,"inbox",request{},true)
+        run(player,"inbox",request{},true)
+        var tries int
+        must(t,tx.QueryRowContext(ctx,"SELECT attempts FROM rx_notices WHERE id=$1",id).Scan(&tries))
+        if tries!=i{t.Fatal("retry interval")}
+        _,err=tx.ExecContext(ctx,"UPDATE rx_notices SET retry_at=now() WHERE id=$1",id)
+        must(t,err)
+    }
+    run(player,"inbox",request{},true)
+    run(other,"retry-notice",n,false)
+    run(player,"retry-notice",n,true)
+    run(player,"inbox",request{},true)
+    run(other,"ack",n,false)
+    ack:=run(player,"ack",n,true)
+    if ack!=run(player,"ack",n,true){t.Fatal("ack replay")}
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_plans VALUES('relief-test',3000,2,1,true)`)
+    must(t,err)
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid)
+        VALUES($1,$2,'relief-test',3000,2,1,now()-interval '1 day')`,token(),player.ID)
+    must(t,err)
+    must(t,projectPurchases(ctx,tx,player.ID))
+    var before time.Time
+    must(t,tx.QueryRowContext(ctx,"SELECT active_until FROM rx_accounts WHERE id=$1",player.ID).Scan(&before))
+    var incident int64
+    must(t,tx.QueryRowContext(ctx,`INSERT INTO rx_incidents(revision,actor,en,fa,updated)
+        VALUES(1,$1,'Delay','تأخیر',now()-interval '1 hour') RETURNING id`,staff.ID).Scan(&incident))
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_incidents(id,revision,actor,en,fa,updated)
+        VALUES($1,2,$2,'Monitoring','پایش',now()-interval '10 minutes'),($1,3,$2,'Resolved','رفع شد',now())`,incident,staff.ID)
+    must(t,err)
+    policy:=request{Incident:incident,Target:player.ID,MinimumSeconds:3601,Seconds:420,Available:true}
+    run(staff,"admin-preview-relief",policy,false)
+    run(player,"admin-relief",policy,false)
+    run(staff,"admin-relief",policy,true)
+    run(staff,"admin-preview-relief",policy,false)
+    policy.MinimumSeconds=3600
+    run(staff,"admin-relief",policy,true)
+    policy.Target=other.ID
+    run(staff,"admin-preview-relief",policy,false)
+    policy.Target=player.ID
+    policy.Revision=2
+    run(staff,"admin-approve-relief",policy,false)
+    run(staff,"admin-preview-relief",policy,true)
+    policy.Seconds=600
+    run(staff,"admin-relief",policy,true)
+    run(staff,"admin-approve-relief",policy,false)
+    policy.Revision=3
+    run(staff,"admin-preview-relief",policy,true)
+    run(staff,"admin-approve-relief",policy,true)
+    run(staff,"admin-approve-relief",policy,false)
+    policy.Available=false
+    run(staff,"admin-relief",policy,true)
+    run(staff,"admin-preview-relief",policy,false)
+    var after time.Time
+    must(t,tx.QueryRowContext(ctx,"SELECT active_until FROM rx_accounts WHERE id=$1",player.ID).Scan(&after))
+    if after.Sub(before)!=600*time.Second{t.Fatal("wrong compensation")}
+    var total int
+    must(t,tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_notices WHERE account=$1 AND event LIKE 'incident:%'",player.ID).Scan(&total))
+    if total!=1{t.Fatal("credit notification")}
+    adminViews,e:=snapshot(ctx,tx,staff.ID,true)
+    must(t,e)
+    if string(adminViews["affected"])=="[]"{t.Fatal("lost approval history")}
+
+}

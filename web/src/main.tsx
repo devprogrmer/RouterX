@@ -14,6 +14,8 @@ type Row=Record<string,string|number|boolean|null>
 type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
+ policy_history:[History,'تاریخچه جبران اختلال','Policy history'],
+ messages:[Ticket,'گفت‌وگوها','Messages'],relief:[RadioTower,'جبران اختلال','Outage policy'],affected:[Users,'بررسی اعتبار','Credit review'],
  notices:[History,'پیام‌ها','Inbox'],credits:[Wallet,'اعتبارها','Credits'],referrals:[Users,'کد معرفی','Referral code'],
  campaign:[Users,'پاداش معرفی','Referral policy'],discounts:[Wallet,'تخفیف‌ها','Discounts'],
  gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
@@ -23,6 +25,7 @@ const tabs={
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
+ ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
  months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
@@ -64,6 +67,34 @@ function App(){
  const [data,setData]=useState<Data>({})
  const [busy,working]=useState(true)
  const [message,notify]=useState('')
+ useEffect(()=>{
+   if(tab!=='notices'||!account)return
+   let closed=false
+   let timer:number|undefined
+   let failures=0
+   const deliver=async()=>{
+     try{
+       const batch:{ID:number,English:string,Persian:string}[]=await api('inbox')
+       if(closed)return
+       const delivered=new Map<number,string>()
+       for(const item of batch){
+         if(closed)return
+         delivered.set(item.ID,await api('ack',{Target:item.ID}))
+       }
+       if(!closed&&batch.length){
+         setData(old=>({...old,notices:(old.notices||[]).map(row=>delivered.has(Number(row.id))?{...row,delivered:delivered.get(Number(row.id))!}:row)}))
+       }
+       failures=0
+       if(batch.length===20&&!closed)timer=window.setTimeout(deliver,1000)
+     }catch{
+       if(closed)return
+       if(++failures<5)timer=window.setTimeout(deliver,1000*2**failures)
+       else notify(fa?'تحویل پیام کامل نشد. صفحه را به‌روز کنید.':'Delivery interrupted. Refresh to retry.')
+     }
+   }
+   void deliver()
+   return ()=>{closed=true;window.clearTimeout(timer)}
+ },[tab,account,fa])
  const [setup,setSetup]=useState<{code:string,device:string}>()
  useEffect(()=>{
    if(!setup)return
@@ -241,6 +272,7 @@ function App(){
      form.dataset.retry??=crypto.randomUUID()
      values.RequestKey=form.dataset.retry
    }
+   if(op==='ticket')values.Consent=Boolean(values.Diagnostic)
    void action(op,values,form)
  }
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
@@ -272,6 +304,8 @@ function App(){
    if(k==='toman'||k==='minimum')return money(Number(v))
    if(['earned','removed','starts','ends','dispatched'].includes(k))return new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB')
    if(k==='kind'&&v==='referral')return t('پاداش معرفی','Referral')
+   if(k==='kind'&&v==='incident')return t('جبران اختلال','Outage credit')
+   if(['resolved','approved','delivered'].includes(k))return new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB')
    if(['at','opened','paid','reversed','created','active_until'].includes(k))return new Date(String(v)).toLocaleDateString(fa?'fa-IR':'en-GB')
    return String(v)
  }
@@ -296,7 +330,15 @@ function App(){
      if(confirm(t('تمدید گواهی این گره متوقف شود؟ گواهی فعلی تا زمان انقضا معتبر می‌ماند.','Stop renewal for this node? Its existing certificate will remain valid until expiry.')+'\n'+row.node))
        void action('admin-stop-renewal',{Name:row.node,Revision:row.renewal_version})
    }}>{t('توقف تمدید','Stop renewal')}</button>
-   if(tab==='tickets'&&admin&&!row.reply)return <form onSubmit={submit('admin-reply',{Target})}><input name="Text" required aria-label={t('پاسخ','Reply')}/><button>{t('ارسال','Send')}</button></form>
+   if(tab==='tickets'&&!row.resolved&&(admin||row.reply))return <>
+     <form onSubmit={submit(admin?'admin-reply':'follow-up',{Target})}><input name="Text" required maxLength={700} aria-label={t('پاسخ','Reply')}/><button disabled={busy}>{t('ارسال','Send')}</button></form>
+     {admin&&row.reply&&<button disabled={busy} onClick={()=>void action('admin-resolve',{Target})}>{t('پایان پشتیبانی','Resolve ticket')}</button>}
+   </>
+   if(tab==='notices'&&!row.delivered&&Number(row.attempts)>=5)return <button disabled={busy} onClick={()=>void action('retry-notice',{Target})}>{t('تلاش دوباره','Retry delivery')}</button>
+   if(tab==='relief'&&admin&&row.enabled)return <button disabled={busy} onClick={()=>void action('admin-relief',{Incident:row.incident,Available:false})}>{t('غیرفعال‌سازی','Disable policy')}</button>
+   if(tab==='affected'&&admin&&!row.approved)return <button disabled={busy} onClick={()=>{
+     if(confirm(t('این اعتبار ثبت شود؟','Apply this service credit?')))void action('admin-approve-relief',{Incident:row.incident,Target:row.account,Revision:row.version})
+   }}>{t('تأیید اعتبار','Approve credit')}</button>
    if(tab==='devices'&&!row.revoked&&(admin||row.account===account?.ID))return <>
     {!admin&&row.setup_ready===true&&<button disabled={busy} onClick={()=>void action('phone-setup',{Device:row.fingerprint})}>
      {t('دریافت فایل اتصال','Download phone setup')}
@@ -391,7 +433,21 @@ function App(){
  <label>{t('پیام عمومی انگلیسی','Public English update')}<input name="English" maxLength={240} dir="ltr" required/></label>
  <button disabled={busy} className="primary">{!editing?t('انتشار اختلال','Publish incident'):editing.revision===1?t('انتشار گزارش پایش','Publish monitoring update'):t('اعلام رفع مشکل','Publish resolution')}</button>
  {editing&&<button type="button" onClick={()=>edit(undefined)}>{t('انصراف','Cancel')}</button>}</form>}
- {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label><button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
+ {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label>
+ <label>{t('ارسال کد عیب‌یابی (اختیاری)','Share diagnostic code (optional)')}<select name="Diagnostic">
+ <option value="">{t('ارسال نشود','Do not share')}</option><option value="connect_timeout">{t('پایان مهلت اتصال','Connection timeout')}</option>
+ <option value="profile_expired">{t('پایان اعتبار نمایه','Expired profile')}</option><option value="lease_busy">{t('جایگاه اشغال است','Seat busy')}</option>
+ </select></label><p>{t('رمز، کد بازیابی یا گزارش شبکه را نفرستید.','Keep passwords, recovery codes and network logs out of your message.')}</p>
+ <button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
+ {tab==='relief'&&admin&&<form onSubmit={submit('admin-relief',{Available:true})}>
+ {input('Incident',t('شناسه اختلال رفع‌شده','Resolved incident ID'),1,Number.MAX_SAFE_INTEGER)}
+ {input('MinimumSeconds',t('حداقل مدت اختلال به ثانیه','Minimum outage seconds'),0,Number.MAX_SAFE_INTEGER)}
+ {input('Seconds',t('اعتبار به ثانیه','Credit seconds'),1,9223372036)}
+ <button disabled={busy}>{t('فعال‌سازی برای این اختلال','Enable for incident')}</button></form>}
+ {tab==='affected'&&admin&&<form onSubmit={submit('admin-preview-relief')}>
+ {input('Incident',t('شناسه اختلال','Incident ID'),1,Number.MAX_SAFE_INTEGER)}
+ {input('Target',t('شناسه حساب آسیب‌دیده','Affected account ID'),1,Number.MAX_SAFE_INTEGER)}
+ <button disabled={busy}>{t('بررسی شرایط','Preview eligibility')}</button></form>}
  {tab==='campaign'&&admin&&<>
  <form onSubmit={submit('admin-campaign',{Available:true})}>
  <label>{t('شروع به وقت محلی','Local start')}<input type="datetime-local" name="Starts" required/></label>

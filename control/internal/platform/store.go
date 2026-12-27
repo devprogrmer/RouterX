@@ -27,6 +27,8 @@ var initial string
 var incidents string
 //go:embed billing.sql
 var billing string
+//go:embed support.sql
+var support string
 var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
@@ -88,7 +90,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 			return err
 		}
 		if v == 1 {
-   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing)
+   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support)
    return err
   }
 
@@ -98,7 +100,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 		if _, err := tx.ExecContext(ctx, initial); err != nil {
 			return err
 		}
-		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing);err!=nil{return err}
+		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support);err!=nil{return err}
   _, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
 		return err
 	})
