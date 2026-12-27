@@ -1,5 +1,9 @@
 # RouterX 0.0.1 remaining work
 
+B05 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. 48 engineering tasks and 8 external gates. 31 active, 17 future. B02 verified. J15-J18 and release held.
+
+B04 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. 49 engineering tasks and 8 external gates. 32 active, 17 future. B02 verified. J15-J18 and release held.
+
 B03 verified at d4cf3a0 in Transport 52037445437. CheckPlan and Verify 58/456, one receipt. TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. 50 engineering tasks and 8 external gates. 33 active, 17 future. B02 verified. J15-J18 and release held.
 
 B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.
@@ -136,7 +140,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
-| [Commercial backend and control plane](#b) | 11 · M5C | 2 | 0 | 0 | 2 |
+| [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
@@ -146,9 +150,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **27** | **2** | **8** | **37** |
+| **Total** | | **25** | **2** | **8** | **35** |
 
-**Engineering requires 29 packages. Production requires those 29 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 27 packages. Production requires those 27 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -298,8 +302,8 @@ Directive §§7, 19, 22 · 11 · M5C · M5C-01…03/07/08, M5-28…32 · L A
 | B01 | V | Complete public API lifecycle, authenticated ingress, schema migration and backward compatibility across HTTPS and gRPC. Qualify authorization boundaries for every actor and device. |
 | B02 | V | Complete subscription renewal, expiry, seat contention and session accounting from actual relay usage. Reconcile duplicate and delayed events, withdrawals, refunds and concurrent devices. |
 | B03 | V | Implement a provider-specific Iranian payment adapter and controlled callback verification. Use fixtures for duplicate, late, mismatched, reversal and reconciliation scenarios before requesting live access. |
-| B04 | P | Complete Toman billing, discount and referral lifecycles, recovery and account notifications. Test abuse, expiry, earning, reversal and user-visible receipts. |
-| B05 | P | Complete support queues and notification delivery across the player and operator surfaces. Test resolution, retries, delivery failures and access isolation. |
+| B04 | V | Complete Toman billing, discount and referral lifecycles, recovery and account notifications. Test abuse, expiry, earning, reversal and user-visible receipts. |
+| B05 | V | Complete support queues and notification delivery across the player and operator surfaces. Test resolution, retries, delivery failures and access isolation. |
 
 <a id="i"></a>
 
@@ -481,7 +485,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-50 engineering tasks and 8 external gates. 33 active, 17 future.
+48 engineering tasks and 8 external gates. 31 active, 17 future.
 
 ## Acceptance evidence
 
@@ -802,3 +806,5 @@ I03 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transpor
 I04 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | lab/checkout.py | TestControlledRecovery passed with transaction abort, authorization, target and generation denial and recovery. Installed 32/32 in 0.264 seconds during the stall with deterministic weight 53, 3072 bytes each way and zero wrong-peer delivery. Monitoring 52030922681 passed. See I04_COVERAGE.md.
 B01 | 2026-12-27 | success | 12409dc371e3d015aa2eb55f1b17f9fd7e9d2451 | transport | 52036116807 | control/internal/platform/accounts_rpc_test.go | TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. See B01_AFTER.md.
 B03 | 2026-12-27 | success | d4cf3a0c41182ef2cbc48837c527114302145029 | transport | 52037445437 | control/internal/platform/gateways_test.go | TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. See B03_AFTER.md.
+B04 | 2026-12-27 | success | e83d6a34acfdd8874c656e8a7d0bc5538a3cc475 | transport | 52039527509 | control/internal/platform/billing_test.go | TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. See B04_AFTER.md.
+B05 | 2026-12-27 | success | e83d6a34acfdd8874c656e8a7d0bc5538a3cc475 | transport | 52039527509 | control/internal/platform/support_test.go | TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. See B05_AFTER.md.

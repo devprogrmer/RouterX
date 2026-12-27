@@ -41,10 +41,10 @@ Targets android/app, Rust core and JNI. Hosted Android and Transport plus E03.
 
 Targets control, api, web, native account flows. Hosted Transport with disposable databases, portal and native journeys. E06 for actual provider access.
 
-- [ ] PAY1 · B01–02. Register, recover, revoke devices and reconcile seats with concurrent renewal and expiry. Test stale sessions and wrong-user access across devices.
-- [ ] PAY2 · B03–04. Offer monthly, quarterly, six-month and annual terms with clear Toman totals and controlled provider unit conversion. Test duplicate, delayed, reversed and out-of-order callbacks. Reconcile one charge to one entitlement, refund and audit trail.
+- [x] PAY1 · [Coverage](../docs/engineering/B01_AFTER.md) · B01–02. Register, recover, revoke devices and reconcile seats with concurrent renewal and expiry. Test stale sessions and wrong-user access across devices.
+- [x] PAY2 · [Gateway fixtures](../docs/engineering/B03_AFTER.md) and [billing](../docs/engineering/B04_AFTER.md) · B03–04. Offer monthly, quarterly, six-month and annual terms with clear Toman totals and controlled provider unit conversion. Test duplicate, delayed, reversed and out-of-order callbacks. Reconcile one charge to one entitlement, refund and audit trail.
 - [ ] PAY3 · Trial, coupons and referrals. Enforce eligibility, one credit per eligible event, caps and reversal. Keep baseline routing quality independent of price. No invented prices or live charges.
-- [ ] PAY4 · B05. Support ticket, consented redacted diagnostics, response, notifications and compensation for confirmed outage windows. Replay a duplicate incident and confirm no duplicate credit.
+- [x] PAY4 · [Coverage](../docs/engineering/B05_AFTER.md) · B05. Support ticket, consented redacted diagnostics, response, notifications and compensation for confirmed outage windows. Replay a duplicate incident and confirm no duplicate credit.
 - [x] AI0 · [I01–04](../docs/engineering/REMAINING_WORK.md#i) at [7b40266](https://github.com/devprogrmer/RouterX/actions/runs/52032273406). Qualify existing controller requirements before later extensions. Reject stale, identifying and contradictory inputs. Test offline deterministic operation, provider timeouts, unauthorized targets, bounded actions, approval, cooldown and rollback. No AI in forwarding.
 
 ## Design and client experience · M6D after M2/M4

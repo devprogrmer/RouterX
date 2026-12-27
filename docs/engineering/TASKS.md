@@ -1,5 +1,9 @@
 # Task registry · 0.0.1
 
+B05 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestSupportAndRelief and portal.spec.ts covered scoped replies, diagnostics consent, closure, retries, incident approval and single credit. 48 engineering tasks and 8 external gates. 31 active, 17 future. B02 verified. J15-J18 and release held.
+
+B04 verified at e83d6a3 in Transport 52039527509. CheckPlan and Verify 84/456, one receipt. TestBillingLifecycle and portal.spec.ts passed calendar terms, exact Toman totals, retry and promotion rules, campaign caps, reward reversal, receipts and inbox. 49 engineering tasks and 8 external gates. 32 active, 17 future. B02 verified. J15-J18 and release held.
+
 B03 verified at d4cf3a0 in Transport 52037445437. CheckPlan and Verify 58/456, one receipt. TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. 50 engineering tasks and 8 external gates. 33 active, 17 future. B02 verified. J15-J18 and release held.
 
 B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.

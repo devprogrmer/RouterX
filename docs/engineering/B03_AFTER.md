@@ -2,7 +2,9 @@
 
 The official sources below define the fixture subset. No real provider connection, merchant credential or sandbox is installed. E06 retains all onboarding, live qualification and settlement authority. Version labels describe source routes only.
 
-| Provider | Published contract | Fixture target in TestGatewayContracts |
+The first six rows are implemented and fixture-verified for the operations shown. Each ran as a separate subtest of [TestGatewayContracts](../../control/internal/platform/gateways_test.go) in [Transport 52037445437](https://github.com/devprogrmer/RouterX/actions/runs/52037445437) on d4cf3a0. Official sandbox verification and merchant authorization are pending for all six. The remaining rows have no implemented adapter. Unavailable documentation means a usable official contract could not be established during this review.
+
+| Provider | Published contract or research location | Qualification scope |
 |---|---|---|
 | ZarinPal | [Node SDK v4](https://github.com/ZarinPal/ZarinPal-node-SDK/tree/main/src/resources), [callback](https://github.com/ZarinPal/zarinpal-php-sdk/blob/main/examples/Verify.php) and [SDK tests](https://github.com/ZarinPal/ZarinPal-node-SDK/blob/main/tests/ZarinPalSDK.test.ts) | IRR, authority, verify and reverse |
 | Zibal | [v1 gateway](https://github.com/zibalco/gateway-nodejs/blob/master/src/index.js), [callback](https://github.com/zibalco/gateway-php-sample) | IRR, trackId, verified amount and status |
@@ -18,6 +20,10 @@ The official sources below define the fixture subset. No real provider connectio
 | Pasargad | [provider](https://www.pep.co.ir/) | Documentation unavailable |
 | Sadad | [provider](https://sadadpsp.ir/) | Documentation unavailable |
 | Asan Pardakht | [provider](https://asanpardakht.ir/) | Documentation unavailable |
+
+## Refund and reconciliation limits
+
+Only the documented ZarinPal reverse and NextPay refund results have provider-specific reversal fixtures. The [Vandar refund API](https://github.com/vandarpay/docs/blob/master/refund/index.html) can acknowledge a request while settlement is pending. The available material did not establish how to authenticate the final settlement notification. The [PayPing client](https://github.com/payping/plugins-woocommerce/blob/master/class-wc-gateway-payping.php) uses a separately initialized refund service. Its status polling example did not establish a complete terminal success mapping. Do not convert a pending acknowledgement or a client return into a refund. Keep these operations disabled pending confirmation. No partial-refund entitlement rule is assumed.
 
 ## Operations
 
