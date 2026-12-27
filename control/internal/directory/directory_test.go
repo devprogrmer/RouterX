@@ -5,6 +5,7 @@ import (
     "encoding/json"
     "fmt"
     "os"
+    "reflect"
     "sync"
     "testing"
     "github.com/devprogrmer/RouterX/control/internal/catalog"
@@ -59,6 +60,31 @@ func fixture(n int) []byte {
     return data
 }
 
+func TestIndexedSearchMatchesScan(t *testing.T) {
+    var rows []Entry
+    if err:=json.Unmarshal(fixture(1027),&rows);err!=nil { t.Fatal(err) }
+    for i:=range rows {
+        if i%3!=0 { rows[i].Android=fmt.Sprintf("https://play.google.com/store/apps/details?id=com.fixture.g%d",i) }
+        if i%3==1 { rows[i].Windows="" }
+        if i%5==0 { rows[i].Alias="بازیکن‌ کوچک" }
+    }
+    data,err:=json.Marshal(rows)
+    if err!=nil { t.Fatal(err) }
+    d,err:=Load(data)
+    if err!=nil || d.words!=17 { t.Fatal("missing index",err) }
+    scan:=*d
+    scan.words=0
+    for _,q:=range []string{"","x","fi","fix","IXtuRe-01026","بازيكن  كوچك","نمونه","fixture-00063","-00064","09","publisher","missing","000 alias"} {
+        for _,platform:=range []string{"","windows","android"} {
+            for _,off:=range []int{0,7,63,1024,2000} {
+                got,e:=d.Search(q,platform,off,13)
+                want,err:=scan.Search(q,platform,off,13)
+                if e!=nil || err!=nil || !reflect.DeepEqual(got,want) { t.Fatalf("%q %s %d",q,platform,off) }
+            }
+        }
+    }
+}
+
 func BenchmarkDirectory(b *testing.B) {
     for _,n:=range []int{100,1000,5000,10000,50000} {
         b.Run(fmt.Sprint(n),func(b *testing.B){
@@ -70,6 +96,23 @@ func BenchmarkDirectory(b *testing.B) {
                 b.ReportMetric(float64(len(data)),"bytes/file")
             })
             q:=fmt.Sprintf("fixture-%05d",n-1)
+            if n==50000 {
+                next:=bytes.Replace(data,[]byte("alias fixture-49999"),[]byte("updated alias"),1)
+                patch,err:=Delta(data,next)
+                if err!=nil || len(patch)>=len(next) { b.Fatal("delta",err) }
+                b.Run("apply",func(b *testing.B){
+                    for b.Loop(){
+                        got,err:=Apply(data,patch)
+                        if err!=nil || !bytes.Equal(got,next) { b.Fatal("apply",err) }
+                    }
+                    b.ReportMetric(float64(len(patch)),"bytes/delta")
+                })
+                scan:=*d
+                scan.words=0
+                b.Run("linear",func(b *testing.B){
+                    for b.Loop(){ p,err:=scan.Search(q,"windows",0,20);if err!=nil||p.Total!=1 { b.Fatal(err) } }
+                })
+            }
             b.Run("search",func(b *testing.B){
                 for b.Loop(){ p,err:=d.Search(q,"windows",0,20);if err!=nil||p.Total!=1 { b.Fatal(err) } }
             })

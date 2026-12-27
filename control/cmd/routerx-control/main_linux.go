@@ -13,6 +13,14 @@ import (
 
 func main() {
  defer observe.Enable()()
+    if len(os.Args)>1 && (os.Args[1]=="directory-delta" || os.Args[1]=="directory-apply") {
+        if len(os.Args)!=4 { log.Fatal("usage: directory-delta BASE NEXT or directory-apply BASE PATCH") }
+        var err error
+        if os.Args[1]=="directory-delta" { err=directoryDelta(os.Args[2],os.Args[3],os.Stdout)
+        } else { err=updateDirectory(os.Args[2],os.Args[3]) }
+        if err!=nil { log.Fatal("directory operation failed; inspect current snapshot before retry") }
+        return
+    }
     if len(os.Args)>1 && os.Args[1]=="directory" {
         if len(os.Args)!=7 { log.Fatal("usage: routerx-control directory FILE QUERY PLATFORM OFFSET LIMIT") }
         offset,e1:=strconv.Atoi(os.Args[5])

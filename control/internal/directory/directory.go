@@ -6,6 +6,7 @@ import (
     "bytes"
     "encoding/json"
     "errors"
+    "math/bits"
     "regexp"
     "slices"
     "strings"
@@ -22,6 +23,8 @@ type Directory struct {
     rows []Entry
     keys []string
     platforms map[string][]int
+    grams []uint64
+    words int
 }
 type Page struct {
     Routable bool
@@ -43,6 +46,10 @@ func clean(s string) bool {
     return len(s)<=256 && utf8.ValidString(s) && strings.IndexFunc(s,func(r rune) bool {
         return r==utf8.RuneError || (!unicode.IsPrint(r) && r!='\u200c')
     })<0
+}
+
+func sortRows(rows []Entry) {
+    slices.SortFunc(rows,func(a,b Entry)int{return strings.Compare(a.Game,b.Game)})
 }
 
 // Load accepts canonical JSON only, including field order. Reject duplicate
@@ -67,7 +74,7 @@ func Load(raw []byte) (*Directory,error) {
     if len(rows)==0 { return nil,invalid }
     encoded,err:=json.Marshal(rows)
     if err!=nil || !bytes.Equal(bytes.TrimSpace(raw),encoded) { return nil,invalid }
-    slices.SortFunc(rows,func(a,b Entry)int{return strings.Compare(a.Game,b.Game)})
+    sortRows(rows)
     d:=&Directory{rows:rows,keys:make([]string,len(rows)),platforms:map[string][]int{"":nil,"windows":nil,"android":nil}}
     d.platforms[""]=make([]int,0,len(rows))
     seen:=make(map[string]bool,2*len(rows))
@@ -89,7 +96,22 @@ func Load(raw []byte) (*Directory,error) {
         d.platforms[""]=append(d.platforms[""],i)
         d.keys[i]=fold(strings.Join([]string{r.Game,r.Name,r.Persian,r.Alias,r.Developer,r.Publisher}," "))
     }
+    // At most 64 bytes per row plus one partial word per bucket. Small
+    // directories cost less to scan. Buckets only reject impossible matches.
+    if len(rows)>=512 {
+        d.words=(len(rows)+63)/64
+        d.grams=make([]uint64,512*d.words)
+        for i,key:=range d.keys {
+            for j:=2;j<len(key);j++ {
+                d.grams[gram(key,j)*d.words+i/64] |= uint64(1)<<(i%64)
+            }
+        }
+    }
     return d,nil
+}
+
+func gram(s string,end int) int {
+    return (int(s[end-2])*961+int(s[end-1])*31+int(s[end]))&511
 }
 
 func (d *Directory) Search(query,platform string,offset,limit int) (Page,error) {
@@ -101,6 +123,24 @@ func (d *Directory) Search(query,platform string,offset,limit int) (Page,error) 
         p.Total=len(indices)
         start:=min(offset,p.Total)
         for _,i:=range indices[start:min(start+limit,p.Total)] { p.Items=append(p.Items,d.rows[i]) }
+        return p,nil
+    }
+    if d.words>0 && len(q)>=3 && len(indices)>d.words {
+        for w:=0;w<d.words;w++ {
+            mask:=d.grams[gram(q,len(q)-1)*d.words+w]
+            for j:=2;j<len(q)-1 && mask!=0;j++ {
+                mask &= d.grams[gram(q,j)*d.words+w]
+            }
+            for ;mask!=0;mask &= mask-1 {
+                i:=w*64+bits.TrailingZeros64(mask)
+                r:=&d.rows[i]
+                if platform=="windows" && r.Windows=="" || platform=="android" && r.Android=="" { continue }
+                if strings.Contains(d.keys[i],q) {
+                    if p.Total>=offset && len(p.Items)<limit { p.Items=append(p.Items,*r) }
+                    p.Total++
+                }
+            }
+        }
         return p,nil
     }
     for _,i:=range indices {

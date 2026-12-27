@@ -123,6 +123,8 @@ jobs:
             grep -F -- "--- PASS: $test " "$log"
           done
           go test -run '^$' -bench '^BenchmarkDirectory$' -benchmem -benchtime=300ms ./internal/directory
+          go test -c -o "$RUNNER_TEMP/g01.test" ./internal/directory
+          /usr/bin/time -f 'G01 wall=%e user=%U system=%S cpu=%P peak_kib=%M' "$RUNNER_TEMP/g01.test" -test.run '^$' -test.bench '^BenchmarkDirectory$/^50000$/^(linear|search)$' -test.benchmem -test.benchtime=300ms -test.count=3
           go test -run '^$' -bench '^BenchmarkTrace$' -benchmem -count=3 ./internal/observe
           for case_name in TestPairQualification TestPairAuthorization TestPairSlots TestPairDecisionGates; do
             grep -q "PASS: $case_name " "$log"
