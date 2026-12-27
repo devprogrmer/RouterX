@@ -28,7 +28,7 @@ var permissions=map[string]string{
  "admin-grant":"owner","admin-gateway":"owner",
 }
 var sections=map[string]string{
- "users":"accounts","subscriptions":"accounts","devices":"devices",
+ "publisher":"releases","users":"accounts","subscriptions":"accounts","devices":"devices",
  "billing":"plans discounts orders","referrals":"campaign","support":"tickets messages","audit":"journal",
 }
 func deskCode(raw string)string{return hex.EncodeToString(digest("desk/"+string(digest(raw))))[:24]}
@@ -79,12 +79,18 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if role==""||role=="owner"{return a,nil}
   return struct{account; Scope string}{a,role},nil
  }
+ if op=="release-decision"{return s.releaseDecision(ctx,tx,a.ID,p)}
+ if op=="admin-release"{return s.releaseAction(ctx,tx,a,role,p)}
  if op=="desk-code"{return deskCode(raw),nil}
  if !strings.HasPrefix(op,"admin-"){return s.execute(ctx,tx,a,op,p,raw)}
  if role==""{return nil,denied}
  if op=="admin-overview"{
-  if role=="owner"{return s.overview(ctx,tx,a.ID)}
-  return scopedSnapshot(ctx,tx,a.ID,true,role)
+  var views map[string]json.RawMessage
+  if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
+  if err==nil&&s.releases!=nil&&(role=="owner"||role=="publisher"){
+   views["release_policy"],err=json.Marshal([]map[string]string{{"channel":s.releases.channel,"platform":"windows-x64"}})
+  }
+  return views,err
  }
  if op=="admin-history"{
   if (role!="audit"&&role!="owner")||p.Version<0{return nil,denied}

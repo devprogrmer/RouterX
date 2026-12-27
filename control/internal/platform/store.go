@@ -33,6 +33,7 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ releases *releasePolicy
  telemetry telemetryBudget
  gateways map[string]exchange
  controllerTarget string
@@ -91,7 +92,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 			return err
 		}
 		if v == 1 {
-   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema)
+   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema+"\n"+releaseSchema)
    return err
   }
 
@@ -101,7 +102,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 		if _, err := tx.ExecContext(ctx, initial); err != nil {
 			return err
 		}
-		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema);err!=nil{return err}
+		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema+"\n"+releaseSchema);err!=nil{return err}
   _, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
 		return err
 	})

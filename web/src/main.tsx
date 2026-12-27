@@ -14,6 +14,7 @@ type Row=Record<string,string|number|boolean|null>
 type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
+ releases:[ShieldCheck,'مدیریت انتشار','Releases'],
  staff:[ShieldCheck,'دسترسی همکاران','Staff access'],journal:[History,'سابقهٔ تغییرات','Change history'],
  policy_history:[History,'تاریخچه جبران اختلال','Policy history'],
  messages:[Ticket,'گفت‌وگوها','Messages'],relief:[RadioTower,'جبران اختلال','Outage policy'],affected:[Users,'بررسی اعتبار','Credit review'],
@@ -26,7 +27,7 @@ const tabs={
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
- action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
+ channel:'کانال',sequence:'شمارهٔ انتشار',previous:'نسخهٔ قبلی',author:'ثبت‌کننده',action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
  months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
@@ -306,6 +307,14 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
+ const channel=data.release_policy?.[0]?.channel
+ const release=data.releases?.find(r=>r.channel===channel)
+ const publisher=account?.Scope==='publisher'
+ const nextStep=({0:5,5:25,25:50,50:100} as Record<number,number>)[Number(release?.percent)]
+ function transition(name:string,Percent=0){
+   if(!release||!confirm(t('وضعیت انتشار این نسخه تغییر کند؟','Change rollout for this version?')+' '+release.version))return
+   void action('admin-release',{Name:name,Channel:channel,Target:release.sequence,Revision:release.revision,Reason:reason,Percent})
+ }
  const keys=Object.keys(rows[0]||{}).filter(k=>k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
@@ -430,12 +439,27 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==='releases'&&(!channel?<p>{t('سیاست انتشار تنظیم نشده است.','Release policy is not configured.')}</p>:<>
+ <p><bdi>{channel} · windows-x64</bdi> · {t('مراحل انتشار برای حساب‌های واجد شرایط','Rollout steps for eligible accounts')} <bdi dir="ltr">5% → 25% → 50% → 100%</bdi></p>
+ {!publisher&&(!release||release.state==='cancelled'||release.state==='reverted'||(release.state==='active'&&release.percent===100))&&
+ <form onSubmit={submit('admin-release',{Name:'prepare',Channel:channel,Revision:release?.revision||0,Reason:reason})}>
+ {input('Target',t('شمارهٔ انتشار امضاشده','Signed sequence'),1,Number.MAX_SAFE_INTEGER)}
+ <button disabled={busy}>{t('بررسی و ثبت نسخه','Verify and prepare')}</button></form>}
+ {release&&<div className="tools">
+ {!publisher&&release.state==='prepared'&&<button disabled={busy} onClick={()=>transition('cancel')}>{t('لغو نسخهٔ پیشنهادی','Cancel candidate')}</button>}
+ {publisher&&nextStep!=null&&(release.state==='prepared'||release.state==='active')&&<button disabled={busy} onClick={()=>transition('promote',nextStep)}>{t('انتشار برای ','Promote to ')}{nextStep}%</button>}
+ {release.state==='active'&&<button disabled={busy} onClick={()=>transition('halt')}>{t('توقف انتشار','Halt rollout')}</button>}
+ {publisher&&release.state==='halted'&&<button disabled={busy} onClick={()=>transition('resume')}>{t('ادامهٔ انتشار','Resume rollout')}</button>}
+ {publisher&&(release.state==='active'||release.state==='halted')&&<button disabled={busy} onClick={()=>transition('rollback')}>{t('بازگشت به نسخهٔ ','Roll back to ')}{release.previous}</button>}
+ </div>}
+ </>)}
  {tab==='journal'&&<button disabled={busy} onClick={()=>void exportHistory()}>{t('دریافت سابقهٔ تغییرات','Export history')}</button>}
  {tab==='staff'&&<form onSubmit={submit('admin-grant')}>
  {input('Target',t('شناسهٔ همکار','Staff account ID'),1,Number.MAX_SAFE_INTEGER)}
  <label>{t('کد نشست برای اعطای دسترسی','Session code for grant')}<input name="Code" dir="ltr" maxLength={24}/></label>
  <label>{t('دسترسی یک‌ساعته','One-hour permission')}<select name="Scope">
  <option value="revoke">{t('لغو دسترسی','Revoke access')}</option>
+ <option value="publisher">{t('تأیید انتشار','Release publisher')}</option>
  <option value="users">{t('حساب‌ها','Accounts')}</option><option value="subscriptions">{t('اشتراک‌ها','Subscriptions')}</option>
  <option value="devices">{t('دستگاه‌ها','Devices')}</option><option value="support">{t('پشتیبانی','Support')}</option>
  <option value="billing">{t('صورتحساب','Billing')}</option><option value="referrals">{t('معرفی دوستان','Referrals')}</option>

@@ -46,7 +46,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
- Scope,Reason,Code string
+ Scope,Reason,Code,Channel,Platform string
  Version int64
  Provider, Order string
  RequestKey string
@@ -96,7 +96,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_staff') IS NOT NULL AND to_regclass('rx_operator_log') IS NOT NULL AND to_regclass('rx_checkout') IS NOT NULL AND to_regclass('rx_campaign') IS NOT NULL AND to_regclass('rx_notices') IS NOT NULL AND to_regclass('rx_relief_history') IS NOT NULL AND to_regclass('rx_affected') IS NOT NULL AND to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_releases') IS NOT NULL AND to_regclass('rx_staff') IS NOT NULL AND to_regclass('rx_operator_log') IS NOT NULL AND to_regclass('rx_checkout') IS NOT NULL AND to_regclass('rx_campaign') IS NOT NULL AND to_regclass('rx_notices') IS NOT NULL AND to_regclass('rx_relief_history') IS NOT NULL AND to_regclass('rx_affected') IS NOT NULL AND to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -345,6 +345,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
 		views["weights"] = "SELECT w.revision,w.pair,r.prior,w.weight,r.affected,r.reason,r.advice,w.source,w.confidence,w.actor,w.at FROM rx_weights w LEFT JOIN rx_weight_reviews r USING(revision) ORDER BY w.revision DESC LIMIT 50"
 	}
 	if admin {
+  views["releases"]="SELECT channel,revision,sequence,version,previous,author,actor,action,state,percent,reason,recorded FROM rx_releases ORDER BY recorded DESC,revision DESC LIMIT 100"
   views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
   if scope!=""{
    allow:=" "+sections[scope]+" "

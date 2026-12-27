@@ -165,6 +165,7 @@ func run() error {
   _,e=os.Stdout.Write(policy)
   return e
  }
+ if err=s.ConfigureReleases(dir);err!=nil{return err}
  cert, err := tls.LoadX509KeyPair(filepath.Join(dir, "leaf.pem"), filepath.Join(dir, "key.pem"))
 	if err != nil {
 		return err

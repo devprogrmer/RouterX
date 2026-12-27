@@ -392,3 +392,58 @@ test('player order and support to operator and back',async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
  expect(errors).toEqual([])
 })
+
+test('separate release author and publisher with signed hosted records',async({page,browser})=>{
+ const base='https://127.0.0.1:39509'
+ const other=await browser.newContext({ignoreHTTPSErrors:true})
+ try{
+  const publisher=await other.newPage()
+  const headers={'X-RouterX':'1'}
+  const account={Name:'release_staff',Password:randomBytes(24).toString('hex')}
+  const post=async(who:typeof page,op:string,data:object={},status=200)=>{
+   const response=await who.request.post(base+'/v1/'+op,{headers,data})
+   expect(response.status()).toBe(status)
+   if(status===200)return response.json()
+   expect(await response.text()).toBe('')
+  }
+  await post(page,'login',{Name:'operator',Password:process.env.OPERATOR_PASS})
+  await post(publisher,'register',account)
+  await post(publisher,'login',account)
+  const {ID}=await post(publisher,'me')
+  const Code=await post(publisher,'desk-code')
+  const prepare={Name:'prepare',Target:21,Reason:'policy',Channel:'hosted-lab',Revision:0}
+  await post(publisher,'admin-release',prepare,403)
+  const start=async(who:typeof page)=>{
+   await who.goto(base)
+   await who.getByRole('button',{name:'English',exact:true}).click()
+   await who.getByRole('button',{name:'Releases',exact:true}).click()
+  }
+  await start(page)
+  await page.getByLabel('Signed sequence').fill('21')
+  await page.getByRole('button',{name:'Verify and prepare'}).click()
+  await expect(page.locator('tbody tr').first()).toContainText('prepared')
+  const promote={...prepare,Name:'promote',Revision:1,Percent:5}
+  await post(page,'admin-release',promote,403)
+  const {head}=await post(page,'admin-overview')
+  await post(page,'admin-grant',{Target:ID,Code,Scope:'publisher',Reason:'review',Version:head[0].version})
+  await start(publisher)
+  await expect(publisher.getByRole('button',{name:'Accounts',exact:true})).toHaveCount(0)
+  await post(publisher,'admin-release',prepare,403)
+  const act=async(name:string,state:string)=>{
+   publisher.once('dialog',dialog=>dialog.accept())
+   await publisher.getByRole('button',{name,exact:true}).click()
+   await expect(publisher.locator('tbody tr').first().locator('[data-field=state]')).toHaveText(state)
+  }
+  await act('Promote to 5%','active')
+  await post(publisher,'admin-release',promote,403)
+  const race=await Promise.all([1,2].map(()=>publisher.request.post(base+'/v1/admin-release',{headers,data:{...promote,Revision:2,Percent:25}})))
+  expect(race.map(r=>r.status()).sort()).toEqual([200,403])
+  await publisher.getByRole('button',{name:'Refresh',exact:true}).click()
+  await expect(publisher.getByRole('button',{name:'Promote to 50%'})).toBeVisible()
+  await act('Halt rollout','halted')
+  await act('Roll back to 1.0.0','reverted')
+  const result=await post(publisher,'release-decision',{Target:21,Channel:'hosted-lab',Platform:'windows-x64'})
+  expect(result.Version).toBe('1.0.0')
+  await expect(publisher.locator('tbody tr')).toHaveCount(5)
+ }finally{await other.close()}
+})

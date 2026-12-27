@@ -20,6 +20,7 @@ echo 'host=/var/run/postgresql dbname=routerx_portal sslmode=disable' > "$work/s
 export OPERATOR_PASS=$(openssl rand -hex 32)
 echo "::add-mask::$OPERATOR_PASS"
 printf 'operator\n%s\n' "$OPERATOR_PASS" | "$work/platform" bootstrap "$work/server"
+node lab/release-fixture.mjs "$work/server"
 "$work/platform" 127.0.0.1:39509 "$work/server" &
 pid=$!
 trap 'kill "$pid" || true' EXIT
