@@ -55,7 +55,7 @@ POST /v1/isp/{operation}
 POST /v1/{action}
 ```
 
-The action set is register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-plan admin-discount admin-reply admin-block.
+The action set is register recover login lease device admission logout me submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
 
 **PostgreSQL 001 + 002** · [base](../control/internal/platform/001.sql) and [extensions](../control/internal/platform/002.sql) define the schema. The two migrations are the canonical data dictionary. Keep migration and runtime roles separate. Require an isolated restore rehearsal before incompatible changes. Never discard live orders, audit history or revocations to restore an older binary.
 

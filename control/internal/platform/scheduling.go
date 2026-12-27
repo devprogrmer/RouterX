@@ -88,7 +88,8 @@ func reserveFabric(ctx context.Context,tx *sql.Tx,route fabricRoute,lease string
 	if join.AuthorizeSync(ctx,tx,plan,route.Ingress,nil)!=nil{return denied}
 	samples,err:=currentSamples(ctx,tx,raw,now)
 	if err!=nil{return err}
-	ready:=func(id string)bool{v:=samples[id];return v.link=="recent" && v.load<90}
+	if err=applyFence(ctx,tx,root[:],plan,samples);err!=nil{return err}
+    ready:=func(id string)bool{v:=samples[id];return v.link=="recent" && v.load<90}
 	if !ready(route.Ingress){return denied}
 	found:=false
 	for _,edge:=range plan.Edges{

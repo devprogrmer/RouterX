@@ -64,6 +64,7 @@ func run() error {
 		return err
 	}
 	defer s.Close()
+    s.ControllerTarget(os.Getenv("RX_CONTROLLER_TARGET"))
 	switch op {
 	case "reconcile":
 		st, err := os.Stdin.Stat()

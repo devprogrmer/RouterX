@@ -150,6 +150,7 @@ func advanceHead(ctx context.Context, tx *sql.Tx, key ed25519.PrivateKey, parent
 		var samples map[string]sample
 		if preference!=nil{
 			samples,err=currentSamples(ctx,tx,old,now)
+            if err==nil {err=applyFence(ctx,tx,root,prior,samples)}
 			if err!=nil{return nil,err}
 		}
 		req.Members=append([]fabric.Member(nil),req.Members...)
