@@ -29,9 +29,23 @@ func (s *Store) Settle(ctx context.Context, g Gateway, reference string) error {
 }
 
 func order(ctx context.Context, tx *sql.Tx, a account, code, discount string) (string, int64, error) {
+    return placeOrder(ctx,tx,a,code,discount,"")
+}
+
+func placeOrder(ctx context.Context,tx *sql.Tx,a account,code,discount,key string)(string,int64,error){
 	var amount int64
-	var days, seats int
-	if err := tx.QueryRowContext(ctx, "SELECT toman,days,seats FROM rx_plans WHERE code=$1 AND available", code).Scan(&amount, &days, &seats); err != nil {
+    if key!=""{
+        if !receiptID.MatchString(key){return "",0,denied}
+        var prior,plan,promo string
+        err:=tx.QueryRowContext(ctx,"SELECT id,toman,plan,coalesce(discount,'') FROM rx_orders WHERE account=$1 AND request_key=$2",a.ID,key).Scan(&prior,&amount,&plan,&promo)
+        if err==nil{
+            if plan!=code || promo!=discount{return "",0,denied}
+            return prior,amount,nil
+        }
+        if err!=sql.ErrNoRows{return "",0,err}
+    }
+	var days, seats, months int
+	if err := tx.QueryRowContext(ctx, "SELECT toman,days,seats,months FROM rx_plans WHERE code=$1 AND available", code).Scan(&amount, &days, &seats,&months); err != nil {
 		return "", 0, denied
 	}
 	if discount != "" {
@@ -42,7 +56,8 @@ func order(ctx context.Context, tx *sql.Tx, a account, code, discount string) (s
 		amount -= amount * percent / 100
 	}
 	id := token()
-	_, err := tx.ExecContext(ctx, "INSERT INTO rx_orders(id,account,plan,toman,days,seats) VALUES($1,$2,$3,$4,$5,$6)", id, a.ID, code, amount, days, seats)
+	_, err := tx.ExecContext(ctx, `INSERT INTO rx_orders(id,account,plan,toman,days,seats,months,discount,request_key)
+        VALUES($1,$2,$3,$4,$5,$6,$7,nullif($8,''),nullif($9,''))`, id, a.ID, code, amount, days, seats,months,discount,key)
 	return id, amount, err
 }
 

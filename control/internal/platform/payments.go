@@ -51,6 +51,7 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
         action="subscription_reversed"
     }
     if _,err:=tx.ExecContext(ctx,query,v.Receipt,v.Order);err!=nil{return err}
+    if err:=billingEvent(ctx,tx,account,sponsor,v.Order,reverse);err!=nil{return err}
     if !reverse || paid {
         if err:=projectPurchases(ctx,tx,account);err!=nil{return err}
         // Retain at most the new allowance on a paid downgrade.
@@ -77,17 +78,22 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
 // from non-reversed purchases in settlement order, preserving gaps and the
 // seat count on the last valid order. One plan day is 24 hours.
 func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
- rows,err:=tx.QueryContext(ctx,`SELECT paid,days,seats FROM rx_orders
-     WHERE account=$1 AND paid IS NOT NULL AND reversed IS NULL ORDER BY paid,id`,account)
+ rows,err:=tx.QueryContext(ctx,`SELECT paid,days::bigint*86400 AS seconds,seats,months,id FROM rx_orders
+     WHERE account=$1 AND paid IS NOT NULL AND reversed IS NULL
+     UNION ALL SELECT earned,seconds,0,0,source FROM rx_credits WHERE account=$1 AND removed IS NULL
+     ORDER BY paid,id`,account)
  if err!=nil{return err}
  defer rows.Close()
  until,seats:=time.Unix(0,0).UTC(),1
  for rows.Next(){
      var paid time.Time
-     var days int
-     if err=rows.Scan(&paid,&days,&seats);err!=nil{return err}
-     if paid.After(until){until=paid}
-     until=until.Add(time.Duration(days)*24*time.Hour)
+     var seconds int64
+     var months,allowance int
+     var source string
+     if err=rows.Scan(&paid,&seconds,&allowance,&months,&source);err!=nil{return err}
+     if paid.After(until){until=paid.UTC()}
+     if allowance!=0{seats=allowance}
+     if months>0{until=addTerm(until,months)}else{until=until.Add(time.Duration(seconds)*time.Second)}
  }
  if err=rows.Err();err!=nil{return err}
  _,err=tx.ExecContext(ctx,"UPDATE rx_accounts SET active_until=$1,seats=$2 WHERE id=$3",until,seats,account)

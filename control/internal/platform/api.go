@@ -46,6 +46,9 @@ func (l *limit) allow(addr string) bool {
 
 type request struct {
  Provider, Order string
+ RequestKey string
+ Months, Inviter, Invited, Monthly int
+ Starts, Ends time.Time
  Priority int
  Job pairview.Job
  Capabilities []string
@@ -194,7 +197,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
     case "revoke":
 		return true, device(ctx, tx, a, p.Device, op == "revoke")
 	case "order":
-		id, price, err := order(ctx, tx, a, p.Plan, p.Discount)
+		id, price, err := placeOrder(ctx, tx, a, p.Plan, p.Discount,p.RequestKey)
 		return map[string]any{"order": id, "toman": price}, err
 	case "checkout":
 		return reserveCheckout(ctx,tx,a,p.Order,p.Provider)
@@ -208,6 +211,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		}
 		return true, audit(ctx, tx, a.ID, a.ID, "ticket_opened")
 	case "dashboard":
+        if a.Role=="player"{
+            if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_codes VALUES($1,$2) ON CONFLICT(account) DO NOTHING",a.ID,"RX."+token()[:20]);err!=nil{return nil,err}
+        }
 		return snapshot(ctx, tx, a.ID, false)
 	}
 	if a.Role != "admin" {
@@ -243,12 +249,18 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
     case "admin-weight", "admin-rollback":
 		if op=="admin-weight" && !p.Window.Trusted(time.Now()) { return nil,denied }
         return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
+    case "admin-campaign":
+        return true,configureCampaign(ctx,tx,a,p)
+    case "admin-expire-discount":
+        if err:=tx.QueryRowContext(ctx,"UPDATE rx_discounts SET expires=now() WHERE code=$1 AND expires>now() RETURNING code",p.Discount).Scan(&p.Discount);err!=nil{return nil,denied}
+        return true,audit(ctx,tx,a.ID,a.ID,"discount_expired")
 	case "admin-plan":
 		if !handle.MatchString(p.Plan) {
 			return nil, denied
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO rx_plans VALUES($1,$2,$3,$4,$5)
- ON CONFLICT(code) DO UPDATE SET toman=excluded.toman,days=excluded.days,seats=excluded.seats,available=excluded.available`, p.Plan, p.Toman, p.Days, p.Seats, p.Available)
+        if p.Months!=0{p.Days=1}
+		_, err := tx.ExecContext(ctx, `INSERT INTO rx_plans(code,toman,days,seats,available,months) VALUES($1,$2,$3,$4,$5,$6)
+ ON CONFLICT(code) DO UPDATE SET toman=excluded.toman,days=excluded.days,seats=excluded.seats,available=excluded.available,months=excluded.months`, p.Plan, p.Toman, p.Days, p.Seats, p.Available,p.Months)
 		if err != nil {
 			return nil, err
 		}
@@ -297,7 +309,10 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
     FROM rx_leases l WHERE (l.account=$1 OR $2) AND l.expires>clock_timestamp()
     ORDER BY l.expires,l.id LIMIT 100`,
   "incidents": "SELECT id,revision,en,fa,updated FROM (SELECT DISTINCT ON(id) id,revision,en,fa,updated FROM rx_incidents ORDER BY id,revision DESC) latest WHERE revision<3 OR updated>now()-interval '7 days' ORDER BY revision=3, updated DESC LIMIT 50",
-		"plans":   "SELECT * FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
+		"plans":   "SELECT code,toman,CASE WHEN months=0 THEN days END AS days,nullif(months,0) AS months,seats,available FROM rx_plans WHERE available OR $2 ORDER BY toman LIMIT 50",
+        "notices":"SELECT id,en,fa,created FROM rx_notices WHERE account=$1 ORDER BY id DESC LIMIT 100",
+        "credits":"SELECT split_part(source,':',1) AS kind,seconds,earned,removed FROM rx_credits WHERE account=$1 ORDER BY earned DESC LIMIT 100",
+        "referrals":"SELECT code FROM rx_codes WHERE account=$1",
 		"phone_requests":`SELECT r.reference,a.handle AS player,encode(sha256(r.public_key),'hex') AS key_hash,r.expires
             FROM rx_phone_requests r JOIN rx_accounts a ON r.account=a.id
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
@@ -311,9 +326,11 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR ($2 AND left(kind,5)<>'pair_') ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
-		"orders":  "SELECT account,plan,toman,CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' ELSE 'pending' END AS payment,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
+		"orders":  "SELECT id AS sale,account,plan,toman,discount,CASE WHEN paid IS NOT NULL THEN substr(id,1,16) END AS receipt,CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' ELSE 'pending' END AS payment,paid,reversed,created FROM rx_orders WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50",
 	}
 	if admin {
+        views["campaign"]="SELECT enabled,starts,ends,minimum,plan,inviter,invited,monthly FROM rx_campaign"
+        views["discounts"]="SELECT code,percent,expires FROM rx_discounts ORDER BY expires DESC LIMIT 100"
 		views["enrollments"]="SELECT node,used,valid_until,renew_until,CASE WHEN renew_until>now() THEN (extract(epoch from renew_until)*1000000)::bigint END AS renewal_version FROM rx_enrollment WHERE used IS NOT NULL ORDER BY valid_until LIMIT 100"
   views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
 		views["weights"] = "SELECT w.revision,w.pair,r.prior,w.weight,r.affected,r.reason,r.advice,w.source,w.confidence,w.actor,w.at FROM rx_weights w LEFT JOIN rx_weight_reviews r USING(revision) ORDER BY w.revision DESC LIMIT 50"

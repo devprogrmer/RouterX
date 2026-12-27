@@ -25,6 +25,8 @@ var initial string
 
 //go:embed 002.sql
 var incidents string
+//go:embed billing.sql
+var billing string
 var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
@@ -86,7 +88,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 			return err
 		}
 		if v == 1 {
-   _,err:=tx.ExecContext(ctx,incidents)
+   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing)
    return err
   }
 
@@ -96,7 +98,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 		if _, err := tx.ExecContext(ctx, initial); err != nil {
 			return err
 		}
-		if _,err:=tx.ExecContext(ctx,incidents);err!=nil{return err}
+		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing);err!=nil{return err}
   _, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
 		return err
 	})
@@ -142,7 +144,9 @@ func (s *Store) register(ctx context.Context, name, password, referrer string, a
 				return denied
 			}
 		} else if referrer != "" {
-			if err := tx.QueryRowContext(ctx, "SELECT id FROM rx_accounts WHERE handle=$1 AND NOT blocked", referrer).Scan(&sponsor); err != nil {
+			if err := tx.QueryRowContext(ctx, `SELECT id FROM rx_accounts WHERE
+                (handle=$1 OR id=(SELECT account FROM rx_codes WHERE code=$1))
+                AND role='player' AND NOT blocked AND handle<>$2`, referrer,name).Scan(&sponsor); err != nil {
 				return denied
 			}
 		}

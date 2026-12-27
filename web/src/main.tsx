@@ -14,12 +14,16 @@ type Row=Record<string,string|number|boolean|null>
 type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
+ notices:[History,'پیام‌ها','Inbox'],credits:[Wallet,'اعتبارها','Credits'],referrals:[Users,'کد معرفی','Referral code'],
+ campaign:[Users,'پاداش معرفی','Referral policy'],discounts:[Wallet,'تخفیف‌ها','Discounts'],
+ gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
  phone_requests:[KeyRound,'درخواست‌های گوشی','Phone requests'],
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  reservations:[Gamepad2,'اتصال‌های بازی','Game sessions'],devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
+ months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
@@ -205,6 +209,11 @@ function App(){
        setSetup({code:result.Code,device:String(p.Device)})
        return
      }
+     if(form){
+       delete form.dataset.retry
+       const days=form.elements.namedItem('Days')
+       if(days instanceof HTMLInputElement){days.disabled=false;days.required=true}
+     }
      form?.reset()
      edit(undefined)
      if(op==='logout'){setPlayerClock(undefined);setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
@@ -225,7 +234,12 @@ function App(){
    const form=event.currentTarget
    const values:Input={...extra}
    for(const input of Array.from(form.elements)){
-     if(input instanceof HTMLInputElement && input.name)values[input.name]=input.type==='number'?input.valueAsNumber:input.value
+     if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
+     if(input instanceof HTMLSelectElement && input.name)values[input.name]=input.name==='Months'?Number(input.value):input.value
+   }
+   if(op==='order'){
+     form.dataset.retry??=crypto.randomUUID()
+     values.RequestKey=form.dataset.retry
    }
    void action(op,values,form)
  }
@@ -255,11 +269,18 @@ function App(){
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
    if(k==='active_until' && new Date(String(v)).getTime()<=0)return t('بدون اشتراک','No subscription')
    if(k==='payment')return v==='reversed'?t('وجه برگشت داده شد','Reversed'):v==='paid'?t('پرداخت شد','Settled'):t('در انتظار پرداخت','Awaiting payment')
-   if(k==='toman')return money(Number(v))
+   if(k==='toman'||k==='minimum')return money(Number(v))
+   if(['earned','removed','starts','ends','dispatched'].includes(k))return new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB')
+   if(k==='kind'&&v==='referral')return t('پاداش معرفی','Referral')
    if(['at','opened','paid','reversed','created','active_until'].includes(k))return new Date(String(v)).toLocaleDateString(fa?'fa-IR':'en-GB')
    return String(v)
  }
  function controls(row:Row){
+   if(tab==='gateways'&&admin&&row.enabled)return <button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>
+   if(tab==='discounts'&&admin)return <button disabled={busy} onClick={()=>void action('admin-expire-discount',{Discount:row.code})}>{t('پایان تخفیف','Expire discount')}</button>
+   if(tab==='orders'&&!admin&&row.payment==='pending'&&data.gateways?.length&&!data.payments?.some(p=>p.sale===row.sale))return <form onSubmit={submit('checkout',{Order:row.sale})}>
+     <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider"><option value="">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
+     <button disabled={busy}>{t('انتخاب درگاه','Choose gateway')}</button></form>
    if(tab==='phone_requests')return admin?
      <button disabled={busy} onClick={()=>void action('download-phone-key',{Pair:row.reference,Device:row.key_hash})}>{t('دریافت کلید عمومی','Download public key')}</button>:
      <button disabled={busy} onClick={()=>{
@@ -371,8 +392,26 @@ function App(){
  <button disabled={busy} className="primary">{!editing?t('انتشار اختلال','Publish incident'):editing.revision===1?t('انتشار گزارش پایش','Publish monitoring update'):t('اعلام رفع مشکل','Publish resolution')}</button>
  {editing&&<button type="button" onClick={()=>edit(undefined)}>{t('انصراف','Cancel')}</button>}</form>}
  {tab==='tickets'&&!admin&&<form onSubmit={submit('ticket')}><label>{t('پیام جدید','New request')}<input name="Text" required maxLength={700}/></label><button className="primary">{t('ارسال درخواست','Send request')}</button></form>}
+ {tab==='campaign'&&admin&&<>
+ <form onSubmit={submit('admin-campaign',{Available:true})}>
+ <label>{t('شروع به وقت محلی','Local start')}<input type="datetime-local" name="Starts" required/></label>
+ <label>{t('پایان به وقت محلی','Local end')}<input type="datetime-local" name="Ends" required/></label>
+ <label>{t('طرح مشمول (اختیاری)','Eligible plan (optional)')}<input name="Plan" dir="ltr"/></label>
+ {input('Toman',t('حداقل خرید به تومان','Minimum Toman'),1,1000000000)}
+ {input('Inviter',t('روزهای پاداش معرف','Inviter days'),0,106751)}
+ {input('Invited',t('روزهای پاداش کاربر جدید','Invitee days'),0,106751)}
+ {input('Monthly',t('سقف ماهانه برای هر معرف','Monthly limit per inviter'),1,2147483647)}
+ <button disabled={busy}>{t('ذخیره و فعال‌سازی','Save and enable')}</button></form>
+ <button disabled={busy} onClick={()=>void action('admin-campaign',{Available:false})}>{t('غیرفعال کردن پاداش','Disable rewards')}</button></>}
+ {tab==='gateways'&&admin&&<form onSubmit={submit('admin-gateway',{Available:true})}>
+ <label>{t('شناسه درگاه','Provider ID')}<input name="Provider" required dir="ltr"/></label>{input('Priority',t('اولویت','Priority'),0,2147483647)}
+ <button disabled={busy}>{t('فعال‌سازی درگاه','Enable gateway')}</button></form>}
  {tab==='plans'&&admin&&<>
  <form onSubmit={submit('admin-plan',{Available:true})}><label>{t('نام طرح','Plan code')}<input dir="ltr" name="Plan" required/></label>{input('Days',t('روز','Days'))}{input('Seats',t('اتصال هم‌زمان','Seats'),1,10)}{input('Toman',t('تومان','Toman'),1,1000000000)}
+ <label>{t('دوره','Term')}<select name="Months" onChange={e=>{
+   const days=e.currentTarget.form?.elements.namedItem('Days')
+   if(days instanceof HTMLInputElement){days.disabled=e.currentTarget.value!=='0';days.required=!days.disabled}
+ }}><option value="0">{t('بر اساس روز','Use days')}</option>{[1,3,6,12].map(n=><option key={n} value={n}>{n} {t('ماه','month(s)')}</option>)}</select></label>
  <button className="primary">{t('ذخیره طرح','Save plan')}</button></form>
  <form onSubmit={submit('admin-discount')}><label>{t('کد تخفیف','Discount code')}<input dir="ltr" name="Discount" required/></label>{input('Percent',t('درصد','Percent'),1,95)}{input('Days',t('روز','Days'))}<button>{t('ساخت تخفیف','Create discount')}</button></form></>}
  </section></section>}
