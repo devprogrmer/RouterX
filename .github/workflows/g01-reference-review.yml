@@ -6,7 +6,35 @@ permissions:
   contents: read
   actions: read
 jobs:
+  notices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - run: |
+          cd control
+          go mod download -json > "$RUNNER_TEMP/modules.json"
+          go mod verify
+          PYTHONPATH=../tools python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          from redistribution import documents,digest
+          from notice_policy import identify
+          stream=Path(os.environ["RUNNER_TEMP"],"modules.json").read_text().strip()
+          while stream:
+              m,end=json.JSONDecoder().raw_decode(stream)
+              stream=stream[end:].lstrip()
+              docs=documents(Path(m["Dir"]))
+              print(m["Path"],m["Version"],identify(docs.get("LICENSE",b"")),[(k,digest(v),identify(v)) for k,v in docs.items()])
+          PY
   inspect:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
