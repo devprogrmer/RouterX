@@ -88,7 +88,11 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
   if err==nil&&s.releases!=nil&&(role=="owner"||role=="publisher"){
-   views["release_policy"],err=json.Marshal([]map[string]string{{"channel":s.releases.channel,"platform":"windows-x64"}})
+   policy:=map[string]string{"channel":s.releases.channel,"platform":"windows-x64"}
+   serving,e:=currentCampaign(ctx,tx,s.releases.channel,true)
+   if e!=nil{return nil,e}
+   if serving.state=="active"{policy["live"]=serving.pair.Next.Version}
+   views["release_policy"],err=json.Marshal([]map[string]string{policy})
   }
   return views,err
  }

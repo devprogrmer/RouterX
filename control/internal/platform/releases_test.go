@@ -6,7 +6,6 @@ import (
  "crypto/rand"
  "crypto/rsa"
  "crypto/sha256"
- "database/sql"
  "encoding/base64"
  "encoding/hex"
  "encoding/json"
@@ -156,6 +155,24 @@ func TestReleaseLifecycle(t *testing.T){
  }
  decision(20,"1.1.0")
  decision(21,"")
+ _,e=tx.ExecContext(ctx,"SAVEPOINT pending_successor")
+ must(t,e)
+ successor:=releasePair{Prior:sign(pair.Next,"recovery",recovery),Next:record("1.2.0","22","update",update)}
+ save("22.json",successor)
+ original:=p
+ p.Name,p.Target,p.Percent,p.Revision="prepare",22,0,p.Revision+1
+ attempt(author,adminRaw,true)
+ decision(20,"1.1.0")
+ p.Name,p.Revision="halt-live",p.Revision+1
+ attempt(reviewer,raw,true)
+ decision(20,"")
+ p.Name,p.Target,p.Revision="resume",21,p.Revision+1
+ attempt(reviewer,raw,true)
+ p.Name,p.Target,p.Revision="prepare",22,p.Revision+1
+ attempt(author,adminRaw,false)
+ _,e=tx.ExecContext(ctx,"ROLLBACK TO pending_successor")
+ must(t,e)
+ p=original
  p.Revision++
  p.Percent=0
  p.Name="rollback"

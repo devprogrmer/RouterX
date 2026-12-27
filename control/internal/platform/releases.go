@@ -160,6 +160,8 @@ func (s *Store) releaseAction(ctx context.Context,tx *sql.Tx,a account,role stri
  if err!=nil||c.revision!=q.Revision{return nil,denied}
  if q.Name=="prepare"{
   if role!="owner"||q.Target<=c.sequence{return nil,denied}
+  var highest int64
+  if tx.QueryRowContext(ctx,"SELECT coalesce(max(sequence),0) FROM rx_releases WHERE channel=$1",q.Channel).Scan(&highest)!=nil||q.Target<=highest{return nil,denied}
   var pair releasePair
   if readRelease(policy.dir,decimal(q.Target)+".json",&pair)!=nil||!policy.valid(ctx,pair,q.Target){return nil,denied}
   if c.revision!=0{
@@ -180,6 +182,16 @@ func (s *Store) releaseAction(ctx context.Context,tx *sql.Tx,a account,role stri
    if !publishing||(c.state!="active"&&c.state!="prepared")||q.Percent<=c.percent||
     map[int]int{0:5,5:25,25:50,50:100}[c.percent]!=q.Percent{return nil,denied}
    c.state,c.percent="active",q.Percent
+  case "halt-live":
+   // Stop the serving build even when a newer draft exists. Supersede
+   // the draft without ever lowering the channel's sequence high-water mark.
+   if c.state!="prepared"&&c.state!="cancelled"{return nil,denied}
+   serving,e:=currentCampaign(ctx,tx,q.Channel,true)
+   if e!=nil||serving.state!="active"{return nil,denied}
+   serving.revision=c.revision
+   c=serving
+   q.Target=c.sequence
+   c.state="halted"
   case "halt":
    if c.state!="active"{return nil,denied}
    c.state="halted"

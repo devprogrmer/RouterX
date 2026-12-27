@@ -310,9 +310,12 @@ function App(){
  const channel=data.release_policy?.[0]?.channel
  const release=data.releases?.find(r=>r.channel===channel)
  const publisher=account?.Scope==='publisher'
+ const servingVersion=data.release_policy?.[0]?.live
  const nextStep=({0:5,5:25,25:50,50:100} as Record<number,number>)[Number(release?.percent)]
  function transition(name:string,Percent=0){
-   if(!release||!confirm(t('وضعیت انتشار این نسخه تغییر کند؟','Change rollout for this version?')+' '+release.version))return
+   if(!release)return
+   const question=name==='halt-live'?t('نسخهٔ پیشنهادی لغو و انتشار نسخهٔ فعال متوقف شود؟','Discard any pending candidate and halt the current rollout?')+' '+servingVersion:t('وضعیت انتشار این نسخه تغییر کند؟','Change rollout for this version?')+' '+release.version
+   if(!confirm(question))return
    void action('admin-release',{Name:name,Channel:channel,Target:release.sequence,Revision:release.revision,Reason:reason,Percent})
  }
  const keys=Object.keys(rows[0]||{}).filter(k=>k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
@@ -448,6 +451,7 @@ function App(){
  {release&&<div className="tools">
  {!publisher&&release.state==='prepared'&&<button disabled={busy} onClick={()=>transition('cancel')}>{t('لغو نسخهٔ پیشنهادی','Cancel candidate')}</button>}
  {publisher&&nextStep!=null&&(release.state==='prepared'||release.state==='active')&&<button disabled={busy} onClick={()=>transition('promote',nextStep)}>{t('انتشار برای ','Promote to ')}{nextStep}%</button>}
+ {servingVersion&&(release.state==='prepared'||release.state==='cancelled')&&<button disabled={busy} onClick={()=>transition('halt-live')}>{t('توقف انتشار نسخهٔ فعال ','Halt current rollout ')}{servingVersion}</button>}
  {release.state==='active'&&<button disabled={busy} onClick={()=>transition('halt')}>{t('توقف انتشار','Halt rollout')}</button>}
  {publisher&&release.state==='halted'&&<button disabled={busy} onClick={()=>transition('resume')}>{t('ادامهٔ انتشار','Resume rollout')}</button>}
  {publisher&&(release.state==='active'||release.state==='halted')&&<button disabled={busy} onClick={()=>transition('rollback')}>{t('بازگشت به نسخهٔ ','Roll back to ')}{release.previous}</button>}
