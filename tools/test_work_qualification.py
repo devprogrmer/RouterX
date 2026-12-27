@@ -45,6 +45,28 @@ class Candidate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.verify(assets=assets)
 
+    def test_android_parallel_provenance(self):
+        from artifact_trace import producer
+        run = self.origin | dict(path=".github/workflows/android.yml")
+        jobs, assets = [], []
+        for name, outputs in q.JOBS["android"].items():
+            steps = q.REQUIRED["android"] if name == "mobile-build" else q.STEPS[name]
+            jobs.append(self.job | dict(name=name, labels=["ubuntu-24.04"],
+                                        steps=[dict(name=s, conclusion="success") for s in steps]))
+            assets.extend(self.asset | dict(name=a) for a in outputs)
+        def verify(records):
+            return producer("android", run, dict(total_count=len(records), jobs=records))
+        self.assertEqual(verify(jobs)["name"], "mobile-build")
+        q.validate("android", "a"*40, run, jobs, assets)
+        for invalid in (jobs[:-1], jobs + jobs[-1:], jobs[:-1]+[jobs[-1] | dict(run_attempt=1)],
+                        jobs[:-1]+[jobs[-1] | dict(steps=[])]):
+            with self.assertRaises(ValueError):
+                verify(invalid)
+            with self.assertRaises(ValueError):
+                q.validate("android", "a"*40, run, invalid, assets)
+        with self.assertRaises(ValueError):
+            q.validate("android", "a"*40, run, jobs, assets[:-1])
+
     def test_platform_contract(self):
         self.assertEqual(set(q.JOBS), set().union(*q.GROUPS.values()))
         self.assertEqual(sum(map(len, q.GROUPS.values())), 12)

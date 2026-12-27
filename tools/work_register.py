@@ -7,6 +7,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 import release_scope as scope
+import android_jobs
 
 ROOT = Path("docs/engineering")
 REGISTER = ROOT / "REMAINING_WORK.md"
@@ -131,7 +132,11 @@ def hosted(run, sha, suite, outcome):
             "pixels / compare", "required",
         ]), "candidate matrix incomplete")
     records = jobs["jobs"]
-    if suite == "android" and any(j.get("name", "").startswith("migration") for j in records):
+    if suite == "android" and outcome == "success" and any(
+            j["name"] == "mobile-build" or j["name"].startswith(("qualify", "screens")) for j in records):
+        check(Counter(j["name"] for j in records) == Counter(android_jobs.JOBS.keys()),
+              "Android parallel matrix incomplete")
+    elif suite == "android" and any(j.get("name", "").startswith("migration") for j in records):
         names = Counter(j["name"] for j in records)
         if outcome == "success":
             check(names == Counter(["mobile", *(f"migration ({i})" for i in range(29, 36))]),

@@ -194,7 +194,9 @@ for component,(paths,artifact,extensions) in targets.items():
         sums.extend(value+"  native-udp/"+key for key,value in files.items())
     if component in UI_FILES:
         screen_name=UI_FILES[component][0]
-        screen=current_asset(run,job,assets,screen_name)
+        screen_job=(next(j for j in jobs["jobs"] if j["name"]=="screens")
+                    if component=="android" else job)
+        screen=current_asset(run,screen_job,assets,screen_name)
         require(0<screen["size_in_bytes"]<=64*1024**2,"oversized UI archive")
         capture=api("artifacts/"+str(screen["id"])+"/zip")
         require("sha256:"+digest(capture)==screen["digest"],"UI artifact hash mismatch")

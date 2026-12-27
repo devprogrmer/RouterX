@@ -88,6 +88,13 @@ class RegisterTests(unittest.TestCase):
         passed = build | dict(conclusion="success")
         matrix = [passed | dict(name=f"migration ({i})") for i in range(29, 36)]
         verify("success", passed, *matrix)
+        builder = passed | dict(name="mobile-build")
+        parallel = matrix + [passed | dict(name=n) for n in
+                             ("qualify (ipv4)", "qualify (ipv6)", "qualify (dual)", "screens")]
+        verify("success", builder, *parallel)
+        for invalid in ([], matrix, parallel[:-1], parallel[1:], parallel + parallel[-1:]):
+            with self.assertRaises(ValueError):
+                verify("success", builder, *invalid)
         for incomplete in ([skipped], matrix[:-1], matrix[:-1]+[matrix[0]],
                            matrix[:-1]+[matrix[-1] | dict(conclusion="skipped")]):
             with self.assertRaises(ValueError):

@@ -6,6 +6,7 @@ import re
 from hashlib import sha256
 
 from package_evidence import check_attempt, check_job, check_elf
+import android_jobs
 
 
 def require(condition, reason):
@@ -16,7 +17,19 @@ def require(condition, reason):
 def producer(component, run, page):
     jobs = page["jobs"]
     require(page["total_count"] == len(jobs), "truncated job list")
-    if component == "transport":
+    if component == "android":
+        require(Counter(j["name"] for j in jobs) == Counter(android_jobs.JOBS.keys()),
+                "unexpected Android job set")
+        for job in jobs:
+            check_attempt(run, job)
+            require(job["labels"] == ["ubuntu-24.04"] and job["runner_group_name"] == "GitHub Actions"
+                    and job["status"] == "completed" and job["conclusion"] == "success",
+                    "unqualified Android job")
+            for step in android_jobs.STEPS.get(job["name"], ()):
+                require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
+                        "missing Android evidence step")
+        job = next(j for j in jobs if j["name"] == "mobile-build")
+    elif component == "transport":
         names = ["verify", "native-udp / resolve", "fabric-comparison"]
         require(Counter(j["name"] for j in jobs) == Counter(names), "unexpected Transport job set")
         for job in jobs:

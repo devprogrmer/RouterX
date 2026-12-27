@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from package_evidence import REQUIRED, check_attempt, check_job
+import android_jobs
 
 REPO = "devprogrmer/RouterX"
 GROUPS = {
@@ -30,9 +31,10 @@ JOBS = {
     "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup")},
     "driver": {"compile": ()},
     "checkpoint": {"checkpoint": ()},
-    "android": {"mobile": ("android-ui", "android-engineering")},
+    "android": android_jobs.JOBS,
 }
 STEPS = {
+    **android_jobs.STEPS,
     "trace": ("Fast qualification policy", "Reconcile all acceptance criteria with hosted evidence"),
     "native-udp / resolve": ("Check native datagrams with short-lived runner identities",),
     "fabric-comparison": ("Measure verified setup, payload and reconvergence",),

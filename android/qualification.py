@@ -620,7 +620,11 @@ def wait_closed():
 
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
-if v6 or dual or personal or transit or tcp:
+if os.environ.get('RX_FRESH_EMULATOR') == '1':
+    installed = adb('shell','pm','list','packages').splitlines()
+    if not installed or any('package:'+p in installed for p in (probe,probe+'.other',app)):
+        raise RuntimeError('Expected a clean emulator before qualification')
+elif v6 or dual or personal or transit or tcp:
     for package in [probe,probe+'.other',app]:
         adb('uninstall',package)
 print("Qualifying per-app","TCP" if tcp else "UDP",family,len(servers),flush=True)
