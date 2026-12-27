@@ -23,6 +23,8 @@ struct Build<'a> {
     role: &'a str,
     version: &'a str,
     regions: &'a str,
+    search: Option<&'a str>,
+    location: Option<(&'a str,&'a str)>,
 }
 type Images<'a> = HashMap<&'a str, HashMap<[u8; 32], Build<'a>>>;
 
@@ -47,12 +49,33 @@ fn parse<'a>(raw: &'a [u8], key: &[u8], revision: u64, at: u64) -> Option<(u64, 
     UnparsedPublicKey::new(&ED25519,key).verify(body,sig).ok()?;
     let mut lines = std::str::from_utf8(body).ok()?.strip_suffix('\n')?.split('\n');
     let mut header=lines.next()?.split(' ');
-    if header.next()? != "routerx/windows-library/1" || header.next()? != revision.to_string() {return None;}
+    let format=match header.next()? {
+        "routerx/windows-library/1"=>1,
+        "routerx/windows-library/2"=>2,
+        "routerx/windows-library/3"=>3,
+        _=>return None,
+    };
+    if header.next()? != revision.to_string() {return None;}
     let expires=header.next()?.parse::<u64>().ok()?;
     if expires<=at || header.next().is_some(){return None;}
     let mut images=Images::new();
     let mut seen=HashSet::new();
     for line in lines {
+        let mut columns=line.split('\t');
+        let line=columns.next()?;
+        let search=if format>=2 {
+            let text=columns.next()?;
+            if text.is_empty() || text.len()>386 || text.trim()!=text || text.chars().any(char::is_control) {return None;}
+            Some(text)
+        } else {None};
+        let location=if format==3 {
+            match (columns.next()?,columns.next()?) {
+                ("-","-")=>None,
+                (channel,path) if roots(channel).is_some() && relative(path)=>Some((channel,path)),
+                _=>return None,
+            }
+        } else {None};
+        if columns.next().is_some(){return None;}
         let mut f=line.split(' ');
         let (game,role,image,version)=(f.next()?,f.next()?,f.next()?,f.next()?);
         pin(f.next()?)?;
@@ -64,9 +87,44 @@ fn parse<'a>(raw: &'a [u8], key: &[u8], revision: u64, at: u64) -> Option<(u64, 
             || !image.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
             || version.is_empty() || version.len()>64 || !version.bytes().all(|b| b.is_ascii_alphanumeric() || b"._+-".contains(&b))
             || !regions.split(',').all(token) {return None;}
-        images.entry(image).or_default().insert(digest,Build{game,role,version,regions});
+        images.entry(image).or_default().insert(digest,Build{game,role,version,regions,search,location});
     }
     Some((expires,images))
+}
+
+fn relative(path:&str)->bool{
+    path.len()<=240 && path.split('/').all(|part|{
+        let stem=part.split('.').next().unwrap_or_default().trim_end().to_ascii_lowercase();
+        part.len()<=80 && part.starts_with(|c:char|c.is_ascii_alphanumeric())
+            && !part.ends_with(['.',' '])
+            && part.bytes().all(|b|b.is_ascii_alphanumeric() || b" ._()-".contains(&b))
+            && !matches!(stem.as_str(),"con"|"prn"|"aux"|"nul")
+            && !(stem.len()==4 && (stem.starts_with("com") || stem.starts_with("lpt")) && stem.as_bytes()[3].is_ascii_digit())
+    })
+}
+
+// Fixed local roots only. Never enumerate player files or WindowsApps.
+fn roots(channel:&str)->Option<&'static [&'static str]>{
+    Some(match channel {
+        "steam"=>&[r"Program Files (x86)\Steam\steamapps\common",r"SteamLibrary\steamapps\common",r"Steam\steamapps\common"],
+        "epic"=>&[r"Program Files\Epic Games","Epic Games"],
+        "riot"=>&["Riot Games"],
+        "ea"=>&[r"Program Files\EA Games","EA Games"],
+        "ubisoft"=>&[r"Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games","Ubisoft Games"],
+        "battle.net"=>&["Program Files (x86)","Program Files","Games"],
+        "rockstar"=>&[r"Program Files\Rockstar Games","Rockstar Games"],
+        "microsoft"=>&["XboxGames"],
+        "standalone"=>&["Program Files","Program Files (x86)","Games"],
+        _=>return None,
+    })
+}
+
+fn fixed_volumes()->Vec<PathBuf>{
+    (b'C'..=b'Z').filter_map(|letter|{
+        // SAFETY: single ASCII drive letter passed by value.
+        (unsafe{rx_fixed_drive(u16::from(letter))}!=0)
+            .then(||PathBuf::from(format!("{}:\\",char::from(letter))))
+    }).collect()
 }
 
 fn registered(image: &str, view: u32) -> Option<PathBuf> {
@@ -263,26 +321,51 @@ pub fn run(desktop:bool)->Result<(),()> {
     let (until,images)=files.images().ok_or(())?;
     let stamp=files.stamp();
     let mut results=BTreeSet::new();
+    let volumes=std::sync::OnceLock::new();
     for (image,builds) in images {
         let candidates:BTreeSet<_>=(0..4).filter_map(|view|registered(image,view))
             .chain(dirs.iter().map(|dir|dir.join(image))).collect();
+        let mut matched=HashSet::new();
         for path in candidates {
-            if let Some((hash,b))=measure(&path).and_then(|d|builds.get_key_value(&d)){
+            if let Some(hash)=measure(&path) && builds.get(&hash).is_some_and(|b|b.location.is_none()) {
+                matched.insert(hash);
+            }
+        }
+        for (hash,b) in &builds {
+            if let Some((channel,dir))=b.location {
+                let relative_dir=dir.replace('/',"\\");
+                'volumes: for volume in volumes.get_or_init(fixed_volumes) {
+                    for root in roots(channel).ok_or(())? {
+                        let path=volume.join(root).join(&relative_dir).join(image);
+                        if measure(&path)==Some(*hash) {
+                            matched.insert(*hash);
+                            break 'volumes;
+                        }
+                    }
+                }
+            }
+        }
+        for hash in &matched {
+                let b=builds.get(hash).ok_or(())?;
                 if desktop {
                     if b.role!="game"{continue}
                     use std::fmt::Write as _;
                     let mut id=String::with_capacity(64);
                     for v in selection(&stamp,hash){write!(id,"{v:02x}").map_err(|_|())?;}
-                    results.insert(format!("{} {} {} {id}",b.game,b.version,b.regions));
+                    let mut row=format!("{} {} {} {id}",b.game,b.version,b.regions);
+                    if let Some(text)=b.search { row.push('\t'); row.push_str(text); }
+                    results.insert(row);
                 }else{
                     results.insert(format!("{} {} {} {}",b.game,b.role,b.version,b.regions));
                 }
-            }
         }
     }
     if now()>=until || Library::load(home)?!=files{return Err(());}
     let mut out=io::stdout().lock();
-    if desktop {writeln!(out,"rx-games/1 {} {until}",files.revision).map_err(|_|())?;}
+    if desktop {
+        let version=if files.raw.starts_with(b"routerx/windows-library/1 "){1}else{2};
+        writeln!(out,"rx-games/{version} {} {until}",files.revision).map_err(|_|())?;
+    }
     for row in results {writeln!(out,"{row}").map_err(|_|())?;}
     Ok(())
 }
@@ -541,6 +624,23 @@ pub(crate) mod tests {
         };
         let row=format!("arena game arena.exe 1.2 {} {} eu,me\n","1".repeat(64),"2".repeat(64));
         let raw=signed(&row);
+        let localized=|label:&str|{
+            let mut bytes=format!("routerx/windows-library/2 8 200\n{}\t{label}\n",row.trim_end()).into_bytes();
+            bytes.extend_from_slice(signer.sign(&bytes).as_ref());
+            bytes
+        };
+        let named=localized("Arena بازی");
+        for channel in ["steam","epic","riot","ea","ubisoft","battle.net","rockstar","microsoft","standalone"] {
+            let mut bytes=format!("routerx/windows-library/3 8 200\n{}\tArena\t{channel}\tGame/Bin\n",row.trim_end()).into_bytes();
+            bytes.extend_from_slice(signer.sign(&bytes).as_ref());
+            assert_eq!(parse(&bytes,key,8,199).unwrap().1["arena.exe"][&[0x22;32]].location,Some((channel,"Game/Bin")));
+        }
+        for bad in ["..","Test/../Other",r"C:\Oops","Game//Bin","x/COM1.txt","trailing.","/remote","NUL"] {
+            assert!(!relative(bad));
+        }
+        assert_eq!(parse(&named,key,8,199).unwrap().1["arena.exe"][&[0x22;32]].search,Some("Arena بازی"));
+        assert!(parse(&localized("a\tb"),key,8,199).is_none());
+        assert!(parse(&localized(""),key,8,199).is_none());
         let (_,images)=parse(&raw,key,8,199).unwrap();
         assert_eq!(images["arena.exe"][&[0x22;32]].regions,"eu,me");
         assert!(parse(&raw,key,8,200).is_none());

@@ -8,6 +8,10 @@ class GameFilterTest {
         val game = GameChoice("private-id","arena","eu","net.example.match","private-pin:102:private-set","",9L)
         val other = game.copy(id="other", region="me", signer="legacy")
         val choices = listOf(game,other)
+        val named = game.copy(search="Arena بازی‌کوچک Battle Zone")
+        for (query in listOf("بازي كوچك","BATTLE-ZONE")) {
+            assertEquals(listOf(named),filterGames(listOf(named,other),query))
+        }
         assertSame(choices,filterGames(choices,"  "))
         for (query in listOf(" EU ","۱۰۲","١٠٢")) {
             assertEquals(listOf(game),filterGames(choices,query))

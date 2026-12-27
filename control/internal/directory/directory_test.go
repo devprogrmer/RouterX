@@ -21,8 +21,10 @@ func TestDirectory(t *testing.T) {
     var seed catalog.SignInput
     if err != nil || json.Unmarshal(data,&seed)!=nil || len(seed.Titles)!=len(d.rows) { t.Fatal("template drift") }
     ids:=map[string]string{}
-    for _,r:=range d.rows { ids[r.Game]=r.Name }
+    labels:=map[string]Entry{}
+    for _,r:=range d.rows { ids[r.Game]=r.Name; labels[r.Game]=r }
     for _,s:=range seed.Titles {
+        if labels[s.Game].Persian!=s.Persian || labels[s.Game].Alias!=s.Aliases { t.Fatal("template labels",s.Game) }
         if ids[s.Game]!=s.Name || len(s.Builds)!=0 { t.Fatal(s.Game) }
         delete(ids,s.Game)
     }

@@ -26,6 +26,18 @@ type Title struct {
     Game, Name string
     Revision uint64
     Builds []Build
+    Persian string `json:",omitempty"`
+    Aliases string `json:",omitempty"`
+}
+
+// SearchText is display metadata. No route or selection uses it as identity.
+func (t Title) SearchText() string {
+    return strings.TrimSpace(t.Name+" "+t.Persian+" "+t.Aliases)
+}
+
+func label(s string) bool {
+    return s=="" || len(s)<=128 && strings.TrimSpace(s)==s &&
+        strings.IndexFunc(s,func(r rune)bool{return !unicode.IsPrint(r) && r!='\u200c'})<0
 }
 
 type Identity struct {
@@ -37,6 +49,41 @@ type Build struct {
     Role string
     Regions []string
     ReviewSHA256 string
+    Distribution *Distribution `json:",omitempty"`
+}
+
+// Directory is relative to an ecosystem root. It never contains an
+// executable, drive, account name from a device, or arbitrary path hint.
+type Distribution struct {
+    Channel, Edition, Publisher, Directory string
+    LauncherSHA256 string `json:",omitempty"`
+}
+
+var component = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9 ._()-]{0,79}$`)
+var reserved = regexp.MustCompile(`(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9]) *(\.|$)`)
+
+func validDistribution(b Build, builds map[string]Build) bool {
+    d:=b.Distribution
+    if d==nil { return true }
+    if !ident.MatchString(d.Edition) || !displayName(d.Publisher) { return false }
+    if b.Platform=="android" {
+        return (d.Channel=="google-play" || d.Channel=="standalone") && d.Directory=="" && d.LauncherSHA256==""
+    }
+    switch d.Channel {
+    case "steam","epic","riot","ea","ubisoft","battle.net","rockstar","microsoft","standalone":
+    default:return false
+    }
+    if len(d.Directory)>240 { return false }
+    for _,part:=range strings.Split(d.Directory,"/") {
+        if !component.MatchString(part) || strings.HasSuffix(part,".") || strings.HasSuffix(part," ") || reserved.MatchString(part) { return false }
+    }
+    if d.LauncherSHA256!="" {
+        launcher,ok:=builds[d.LauncherSHA256]
+        if !ok || b.Role=="launcher" || launcher.Platform!="windows" || launcher.Role!="launcher" ||
+            launcher.Distribution==nil || launcher.Distribution.Channel!=d.Channel || launcher.Distribution.Edition!=d.Edition {return false}
+        for _,r:=range b.Regions { if !slices.Contains(launcher.Regions,r) {return false} }
+    }
+    return true
 }
 
 type Match struct {
@@ -74,10 +121,13 @@ func validLibrary(p Catalog) bool {
     required:=map[binding]bool{}
     for _,t:=range l.Titles{
         if !ident.MatchString(t.Game) || games[t.Game] || t.Revision==0 || t.Revision>p.Version ||
-            t.Builds==nil || !displayName(t.Name){return false}
+            t.Builds==nil || !displayName(t.Name) || !label(t.Persian) || !label(t.Aliases){return false}
         games[t.Game]=true
         playable:=false
+        byArtifact:=make(map[string]Build,len(t.Builds))
+        for _,b:=range t.Builds { byArtifact[b.Application]=b }
         for _,b:=range t.Builds{
+            if !validDistribution(b,byArtifact) { return false }
             if !pin(b.Application) || apps[b.Application] || !pin(b.Publisher) || !buildVersion.MatchString(b.Version) ||
                 len(b.Regions)==0 || !pin(b.ReviewSHA256){return false}
             apps[b.Application]=true
@@ -121,15 +171,20 @@ func Successor(old Catalog,raw []byte,next Catalog)bool{
     titles:=map[string]Title{}
     // The same artifact cannot silently change its signer, platform, title
     // or role. Region-only corrections are allowed at a higher revision.
-    type owner struct{ game,role string; id Identity }
+    type owner struct{ game,role string; id Identity; distribution Distribution }
+    ownership:=func(game string,b Build)owner{
+        v:=owner{game:game,role:b.Role,id:b.Identity}
+        if b.Distribution!=nil { v.distribution=*b.Distribution }
+        return v
+    }
     owners:=map[string]owner{}
     for _,t:=range next.Library.Titles{
         titles[t.Game]=t
-        for _,b:=range t.Builds{owners[b.Application]=owner{t.Game,b.Role,b.Identity}}
+        for _,b:=range t.Builds{owners[b.Application]=ownership(t.Game,b)}
     }
     for _,prior:=range old.Library.Titles{
         for _,b:=range prior.Builds{
-            if current,exists:=owners[b.Application];exists && current!=(owner{prior.Game,b.Role,b.Identity}){return false}
+            if current,exists:=owners[b.Application];exists && current!=ownership(prior.Game,b){return false}
         }
         t,ok:=titles[prior.Game]
         if !ok || t.Revision<prior.Revision || (t.Revision==prior.Revision && !reflect.DeepEqual(prior,t)){return false}
@@ -158,12 +213,25 @@ func WindowsLibrary(raw []byte,key ed25519.PrivateKey,now time.Time)([]byte,erro
     if len(key)!=ed25519.PrivateKeySize{return nil,Denied}
     p,err:=Inspect(raw,key.Public().(ed25519.PublicKey))
     if err!=nil || p.Library==nil || p.Expires<=now.Unix(){return nil,Denied}
-    out:=fmt.Appendf(nil,"routerx/windows-library/1 %d %d\n",p.Version,p.Expires)
+    format:=1
+    for _,t:=range p.Library.Titles {
+        for _,b:=range t.Builds {
+            if b.Platform!="windows" { continue }
+            if b.Distribution!=nil { format=3 }
+            if format==1 && b.Role=="game" && (t.Persian!="" || t.Aliases!="") { format=2 }
+        }
+    }
+    out:=fmt.Appendf(nil,"routerx/windows-library/%d %d %d\n",format,p.Version,p.Expires)
     for _,title:=range p.Library.Titles{
         for _,b:=range title.Builds{
             if b.Platform!="windows"{continue}
-            // All fields have restricted ASCII alphabets in validLibrary.
-            out=fmt.Appendf(out,"%s %s %s %s %s %s %s\n",title.Game,b.Role,b.Image,b.Version,b.Publisher,b.Application,strings.Join(b.Regions,","))
+            out=fmt.Appendf(out,"%s %s %s %s %s %s %s",title.Game,b.Role,b.Image,b.Version,b.Publisher,b.Application,strings.Join(b.Regions,","))
+            if format>=2 { out=fmt.Appendf(out,"\t%s",title.SearchText()) }
+            if format==3 {
+                if d:=b.Distribution;d!=nil { out=fmt.Appendf(out,"\t%s\t%s",d.Channel,d.Directory)
+                } else { out=append(out,'\t','-','\t','-') }
+            }
+            out=append(out,'\n')
         }
     }
     if len(out)>1<<20-ed25519.SignatureSize{return nil,Denied}

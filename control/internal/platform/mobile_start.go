@@ -40,6 +40,7 @@ func mobilePermission(ctx context.Context, tx *sql.Tx, a account, id, session st
 }
 
 type mobileChoice struct {
+    Search string `json:",omitempty"`
     Game, Region, Package, Signer, ID string
     Voice bool
     Revision uint64
@@ -61,6 +62,10 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
     for _,r:=range policy.Rules {
         active[catalog.Request{Peer:peer,Application:r.Application,Game:r.Game,Region:r.Region,
             Transport:r.Transport,Category:r.Category}]=true
+    }
+    labels:=map[string]string{}
+    if policy.Library!=nil {
+        for _,t:=range policy.Library.Titles { labels[t.Game]=t.SearchText() }
     }
     var out []mobileChoice
     for q,route:=range v.mobile.routes {
@@ -88,7 +93,7 @@ func (v *issuer) choices(ctx context.Context, tx *sql.Tx, peer [32]byte, nonce [
             if automatic{fields=append(fields,"auto/1",category)}
             binding,err:=json.Marshal(fields)
             if err!=nil { return nil,err }
-            out=append(out,mobileChoice{Game:q.Game,Region:q.Region,Package:route.Package,
+            out=append(out,mobileChoice{Search:labels[q.Game],Game:q.Game,Region:q.Region,Package:route.Package,
                 Signer:identity,ID:hex.EncodeToString(digest(string(binding))),
                 Revision:revision,Secondary:category,Voice:category=="voice",selector:q})
         }
@@ -152,7 +157,9 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
         choices,err:=v.choices(ctx,tx,peer,nonce,automatic)
         if err!=nil || len(choices)==0 {return denied}
         if !post {
+            if len(choices)>1024 { return denied }
             data,err=json.Marshal(choices)
+            if len(data)>1<<20 { return denied }
             return err
         }
         for _,c:=range choices {

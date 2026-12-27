@@ -1,6 +1,7 @@
 package catalog
 
 import (
+    "bytes"
     "crypto/ed25519"
     "encoding/hex"
     "encoding/json"
@@ -26,8 +27,8 @@ func TestSignedLibrary(t *testing.T){
         return SignInput{Version:8,Expires:200,Rules:[]RuleInput{
             rule("arena","eu",game.Application),rule("arena","me",game.Application),rule("race","ap",mobile.Application),
         },Titles:[]Title{
-            {"arena","Arena",1,[]Build{{game,"game",[]string{"eu","me"},digest("review game")},{launcher,"launcher",[]string{"eu"},digest("review launcher")},{helper,"helper",[]string{"me"},digest("review helper")}}},
-            {"race","مسابقه",3,[]Build{{mobile,"game",[]string{"ap"},digest("review mobile")}}},
+            {"arena","Arena",1,[]Build{{game,"game",[]string{"eu","me"},digest("review game"),nil},{launcher,"launcher",[]string{"eu"},digest("review launcher"),nil},{helper,"helper",[]string{"me"},digest("review helper"),nil}},"",""},
+            {"race","مسابقه",3,[]Build{{mobile,"game",[]string{"ap"},digest("review mobile"),nil}},"",""},
         }}
     }
     sign:=func(p SignInput,previous []byte)([]byte,error){
@@ -38,6 +39,37 @@ func TestSignedLibrary(t *testing.T){
     }
     raw,err:=sign(input(),nil)
     if err!=nil{t.Fatal(err)}
+    for _,channel:=range []string{"steam","epic","riot","ea","ubisoft","battle.net","rockstar","microsoft","standalone"} {
+        request:=input()
+        builds:=request.Titles[0].Builds
+        builds[1].Regions=[]string{"eu","me"}
+        builds[1].Distribution=&Distribution{Channel:channel,Edition:"global",Publisher:"Studio",Directory:"Arena"}
+        builds[0].Distribution=&Distribution{Channel:channel,Edition:"global",Publisher:"Studio",Directory:"Arena/Bin",LauncherSHA256:launcher.Application}
+        signed,e:=sign(request,nil)
+        if e!=nil { t.Fatal(channel,e) }
+        projection,e:=WindowsLibrary(signed,key,now)
+        if e!=nil || !bytes.HasPrefix(projection,[]byte("routerx/windows-library/3 ")) ||
+            !bytes.Contains(projection,[]byte("\tArena\t"+channel+"\tArena/Bin\n")) { t.Fatal("wrong location",channel) }
+        builds[1].Distribution.Edition="other"
+        if _,e=sign(request,nil);e==nil { t.Fatal("cross-edition launcher") }
+        builds[1].Distribution.Edition="global"
+        for _,path:=range []string{"../other","C:/other","a/b.","a//b","NUL","Bin\tother"} {
+            builds[0].Distribution.Directory=path
+            if _,e=sign(request,nil);e==nil { t.Fatal("invalid folder",path) }
+        }
+    }
+    localized:=input()
+    localized.Titles[0].Persian="بازی‌ کوچک"
+    localized.Titles[0].Aliases="Arena Online"
+    named,err:=sign(localized,nil)
+    if err!=nil { t.Fatal(err) }
+    projected,err:=WindowsLibrary(named,key,now)
+    if err!=nil || !bytes.HasPrefix(projected,[]byte("routerx/windows-library/2 ")) ||
+        !bytes.Contains(projected,[]byte("eu,me\tArena بازی‌ کوچک Arena Online\n")) { t.Fatal("missing signed labels",err) }
+    for _,bad:=range []string{"a\tb","a\nb","a\u202eb"," leading"} {
+        localized.Titles[0].Aliases=bad
+        if _,err:=sign(localized,nil);err==nil { t.Fatal("invalid search text") }
+    }
     export,e:=WindowsLibrary(raw,key,now)
     if e!=nil{t.Fatal(e)}
     expected:=fmt.Sprintf("routerx/windows-library/1 8 200\narena game arena.exe 1.2 %s %s eu,me\narena launcher start.exe 3 %s %s eu\narena helper helper.exe 5 %s %s me\n",

@@ -48,7 +48,7 @@ test('only the current signed build can be boosted, refresh and withdrawal clear
        if(reads===3)return {expires,games:[]}
        if(reads===4)return null
        return {expires,games:[
-         {game:'arena',version:'1.0',regions:'eu,me',id:active},
+         {game:'arena',version:'1.0',regions:'eu,me',id:active,search:'Arena بازی‌کوچک Battle Zone'},
          {game:'arena',version:'1.1',regions:'oce',id:other}
        ]}
      }
@@ -63,6 +63,11 @@ test('only the current signed build can be boosted, refresh and withdrawal clear
  const game=page.getByRole('button',{name:'arena 1.0 eu,me'})
  await expect(page.getByRole('region',{name:'بازی‌های نصب‌شده'})).toBeVisible()
  const filter=page.getByRole('searchbox',{name:'جست‌وجوی بازی، نسخه یا منطقه'})
+ for(const query of ['بازي كوچك','BATTLE-ZONE']){
+   await filter.fill(query)
+   await expect(game).toBeVisible()
+   await expect(page.getByRole('button',{name:'arena 1.1 oce'})).toHaveCount(0)
+ }
  await filter.fill(' OCE ')
  await expect(game).toHaveCount(0)
  await expect(page.getByRole('button',{name:'arena 1.1 oce'})).toBeVisible()

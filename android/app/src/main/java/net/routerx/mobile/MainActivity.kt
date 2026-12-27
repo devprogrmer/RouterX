@@ -27,15 +27,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
-private fun searchKey(value: String) = value.trim().lowercase()
-    .replace('ي','ی').replace('ك','ک')
+private val separators = Regex("[\\s\u200c_-]+")
+private fun searchKey(value: String) = value.lowercase().replace(separators," ").trim()
+    .replace('ي','ی').replace('ى','ی').replace('ك','ک')
     .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
 
 internal fun filterGames(games: List<GameChoice>, query: String): List<GameChoice> {
     val term = searchKey(query)
     if (term.isEmpty()) return games
     return games.filter { option ->
-        listOf(option.game,option.region,option.pkg,option.signer.split(':').getOrNull(1).orEmpty())
+        listOf(option.game,option.region,option.pkg,option.search,option.signer.split(':').getOrNull(1).orEmpty())
             .any { searchKey(it).contains(term) }
     }
 }

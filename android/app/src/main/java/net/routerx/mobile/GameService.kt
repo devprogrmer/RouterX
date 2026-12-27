@@ -14,7 +14,8 @@ import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
 
 data class GameChoice(val id: String, val game: String, val region: String, val pkg: String,
-                      val signer: String, val secondary: String, val revision: Long)
+                      val signer: String, val secondary: String, val revision: Long,
+                      val search: String = "")
 
 object Signed {
     external fun verifyReplacement(pin: ByteArray, record: ByteArray): Boolean
@@ -88,7 +89,9 @@ object Signed {
             val signer = row.getString("Signer")
             if (!seen.getOrPut(pkg to signer) { matches(context,pkg,signer) }) null
             else GameChoice(row.getString("ID"),row.getString("Game"),row.getString("Region"),
-                pkg,signer,secondary,revision)
+                pkg,signer,secondary,revision,row.optString("Search","").also {
+                    require(it.toByteArray().size <= 386 && it.none(Char::isISOControl))
+                })
         }
         val pin = File(context.gameHome(),"catalog.pub").readBytes()
         require(pin.size == 32)

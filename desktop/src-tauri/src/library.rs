@@ -59,6 +59,7 @@ pub fn report(status: Discovery) -> Report {
 
 #[derive(Serialize)]
 pub struct Game {
+    search: Option<String>,
     game: String,
     version: String,
     regions: String,
@@ -81,20 +82,26 @@ fn parse(raw:&str, now:u64)->Option<Library>{
     if raw.len() as u64 > MAX || !raw.ends_with('\n') {return None}
     let mut rows=raw.lines();
     let mut header=rows.next()?.split(' ');
-    if header.next()? != "rx-games/1" || header.next()?.parse::<u64>().ok()?==0 {return None}
+    let localized=match header.next()? {"rx-games/1"=>false,"rx-games/2"=>true,_=>return None};
+    if header.next()?.parse::<u64>().ok()?==0 {return None}
     let expires=header.next()?.parse::<u64>().ok()?;
     if expires<=now || expires>9_007_199_254_740 || header.next().is_some(){return None}
     let token=|s:&str| !s.is_empty() && s.len()<=63 && s.bytes().all(|v|v.is_ascii_lowercase() || v.is_ascii_digit() || b"._-".contains(&v));
     let mut games=Vec::new();
     let mut seen=std::collections::HashSet::new();
     for row in rows {
+        let (row,search)=if localized {
+            let (fields,text)=row.split_once('\t')?;
+            if text.is_empty() || text.len()>386 || text.trim()!=text || text.chars().any(char::is_control) {return None}
+            (fields,Some(text.to_owned()))
+        } else {(row,None)};
         let mut f=row.split(' ');
         let (game,version,regions,id)=(f.next()?,f.next()?,f.next()?,f.next()?);
         if f.next().is_some() || !token(game) || !regions.split(',').all(token)
             || version.is_empty() || version.len()>64 || !version.bytes().all(|b|b.is_ascii_alphanumeric() || b"._+-".contains(&b))
             || id.len()!=64 || !id.bytes().all(|v|v.is_ascii_hexdigit() && !v.is_ascii_uppercase())
             || !seen.insert(id) {return None}
-        games.push(Game {game:game.into(),version:version.into(),regions:regions.into(),id:id.into()});
+        games.push(Game {search,game:game.into(),version:version.into(),regions:regions.into(),id:id.into()});
     }
     Some(Library {expires,games})
 }
@@ -136,6 +143,10 @@ fn rejects_partial_stale_or_ambiguous_inventory(){
     let header="rx-games/1 8 200\n";
     let row=format!("arena 1.2 eu,me {}\n","a".repeat(64));
     let raw=format!("{header}{row}");
+    let localized=format!("rx-games/2 8 200\n{}\tArena بازی\n",row.trim_end());
+    assert_eq!(parse(&localized,199).unwrap().games[0].search.as_deref(),Some("Arena بازی"));
+    assert!(parse(&localized.replace("Arena","A\tB"),199).is_none());
+    assert!(parse(&localized.replace("rx-games/2","rx-games/1"),199).is_none());
     assert_eq!(parse(header,199).unwrap().games.len(),0);
     assert_eq!(parse(&raw,199).unwrap().games[0].game,"arena");
     assert!(parse(&raw,200).is_none());

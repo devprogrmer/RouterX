@@ -7,6 +7,7 @@ import (
     "encoding/json"
     "io"
     "os"
+    "reflect"
     "slices"
     "strconv"
     "time"
@@ -24,6 +25,7 @@ type buildReview struct {
     VerifiedAt,ValidUntil int64
     SourceVerified,PublisherVerified,CompatibilityReviewed bool
     EvidenceSHA256 string
+    Distribution *catalog.Distribution `json:",omitempty"`
 }
 
 func checkReviews(raw []byte,dirs []string,now time.Time)error{
@@ -52,6 +54,7 @@ func checkReviews(raw []byte,dirs []string,now time.Time)error{
             canonical,err:=json.Marshal(r)
             if err!=nil || !bytes.Equal(bytes.TrimSpace(data),canonical) || r.Game!=title.Game ||
                 r.Identity!=b.Identity || r.Role!=b.Role || !slices.Equal(r.Regions,b.Regions) ||
+                !reflect.DeepEqual(r.Distribution,b.Distribution) ||
                 r.VerifiedAt<=0 || r.VerifiedAt>now.Unix() || r.ValidUntil<req.Expires ||
                 !r.SourceVerified || !r.PublisherVerified || !r.CompatibilityReviewed{return catalog.Denied}
             evidence,err:=hex.DecodeString(r.EvidenceSHA256)

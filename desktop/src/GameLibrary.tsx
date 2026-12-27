@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react'
 import {invoke} from '@tauri-apps/api/core'
 import {RefreshCw} from 'lucide-react'
 
-interface Game {game:string; version:string; regions:string; id:string}
+interface Game {game:string; version:string; regions:string; id:string; search?:string|null}
 interface Library {expires:number; games:Game[]}
 interface Result {stamp:string; data:Library|null}
 type Booking='offer'|'checking'|'booked'|'renewed'|'denied'|'expired'|'unavailable'
@@ -66,7 +66,7 @@ export function useLibrary(stamp?:string){
 interface Props {fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
 function searchKey(value:string){
  return value.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
-   .replace(/ي/g,'ی').replace(/ك/g,'ک')
+   .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c_-]+/g,' ').trim()
 }
 export default function GameLibrary({fa,catalog,library,disabled}:Props){
  const {data,choice,choose,refresh}=library
@@ -74,7 +74,7 @@ export default function GameLibrary({fa,catalog,library,disabled}:Props){
  useEffect(()=>{setQuery('')},[data])
  const label=fa?'جست‌وجوی بازی، نسخه یا منطقه':'Search games, versions or regions'
  const key=searchKey(query)
- const matches=data?.games.filter(g=>[g.game,g.version,g.regions].some(v=>searchKey(v).includes(key)))??[]
+ const matches=data?.games.filter(g=>[g.game,g.version,g.regions,g.search??''].some(v=>searchKey(v).includes(key)))??[]
  const title=fa?'بازی‌های نصب‌شده':'Installed games'
  const message=data===undefined?(fa?'در حال بررسی بازی‌ها…':'Checking installed games…')
    :data===null?(fa?'فهرست بازی‌ها در دسترس نیست. دوباره بررسی کنید.':'Game library unavailable. Refresh to try again.')
