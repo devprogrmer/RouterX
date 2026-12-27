@@ -1,0 +1,62 @@
+name: G01 temporary reference preflight
+on:
+  push:
+    branches: [codex/g01-reference-review]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends python3-pil
+      - name: Validate proposed sources against the qualified producer set
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: adceee73e0ebaa758ebc82ae008f01668a909cc2
+        run: |
+          PYTHONPATH=tools /usr/bin/python3 - <<'PY'
+          import json, hashlib, subprocess, os
+          from pathlib import Path
+          from PIL import Image
+          from package_evidence import screenshot_headers
+          from v04_visual import api, captures, decode, require
+          out=Path("reference-review")
+          out.mkdir()
+          proposals={
+              "desktop": ("desktop",52152825457,17993143974,52155133298),
+              "android": ("android",52149548485,17993061588,52155133314),
+              "portal": ("transport",52149548448,17992601213,52155133374),
+          }
+          report={}
+          for surface,(suite,run,artifact,current) in proposals.items():
+              files,source=captures(surface,run,artifact)
+              new,target=captures(surface,current)
+              subprocess.run(["git","merge-base","--is-ancestor",source["sha"],os.environ["CANDIDATE"]],check=True)
+              data=api(f"artifacts/{artifact}/zip")
+              require("sha256:"+hashlib.sha256(data).hexdigest()==source["digest"],"changed archive")
+              headers=screenshot_headers(suite,data)
+              require(files.keys()==new.keys()==headers.keys(),"capture inventory")
+              sheet=Image.new("RGB",(1440,320*((len(files)+3)//4)),"grey")
+              for i,name in enumerate(sorted(files)):
+                  image=decode(files[name])
+                  require(image.size==decode(new[name]).size,name)
+                  image.thumbnail((358,318))
+                  sheet.paste(image,(i%4*360,i//4*320))
+              sheet.save(out/(surface+".png"))
+              (out/(surface+".zip")).write_bytes(data)
+              report[surface]=dict(source=source,candidate=target,files=headers)
+              print(surface,source,len(headers))
+          (out/"sources.json").write_text(json.dumps(report,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reference-review
+          path: reference-review/
+          retention-days: 7
+          if-no-files-found: error
