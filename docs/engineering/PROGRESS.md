@@ -1,5 +1,7 @@
 # Progress
 
+O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.
+
 O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.
 
 L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.

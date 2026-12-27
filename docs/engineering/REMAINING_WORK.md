@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.
+
 O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.
 
 L01–L05 verified on hosted Ubuntu. 43 engineering tasks and 8 external gates. 26 active, 17 future. Transport 52108206507 at 521cbd3, monitoring 52104897686 at 1f34f32 and inventory 52111238577 at 0d220e7 passed. Independent CheckPlan and Verify counts were 56, 48, 52, 45 and 47 of 448. Seven receipts. E04 remains external. J15–J18 and release held.
@@ -149,14 +151,14 @@ References below identify related ledger entries and runners for existing work. 
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
-| [Observability](#o) | 15–16 · M6O | 2 | 0 | 0 | 2 |
+| [Observability](#o) | 15–16 · M6O | 1 | 0 | 0 | 1 |
 | [Security and supply chain](#x) | 16 · M6S | 1 | 0 | 0 | 1 |
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **20** | **1** | **8** | **29** |
+| **Total** | | **19** | **1** | **8** | **28** |
 
-**Engineering requires 21 packages. Production requires those 21 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 20 packages. Production requires those 20 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -376,7 +378,7 @@ Directive §§7, 19–21 · 15–16 · M6O · M6O-01/02, M6-19…23/25 · L M
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | O01 | V | Add OpenTelemetry and distributed traces with correlated structured events across client, control, relay and fleet operations. Test redaction, sampling and overhead. |
-| O02 | P | Complete retention, deletion, opt-in telemetry, cardinality limits, ingestion backpressure and service objectives. Load-test monitoring without player-identifying labels. |
+| O02 | V | Complete retention, deletion, opt-in telemetry, cardinality limits, ingestion backpressure and service objectives. Load-test monitoring without player-identifying labels. |
 | O03 | P | Connect alerts to incident delivery, correlation, escalation and bounded recovery. Test missing data, stale credentials, notification failure and restoration. |
 
 <a id="x"></a>
@@ -489,7 +491,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-42 engineering tasks and 8 external gates. 25 active, 17 future.
+41 engineering tasks and 8 external gates. 24 active, 17 future.
 
 ## Acceptance evidence
 
@@ -820,3 +822,5 @@ L03 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transpor
 L04 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/systemd.sh | Recovered the encrypted database and issuer in 762 ms. Interrupted reversal, four-index rollback and replay took 347 ms with the catalog digest and marker intact. See L04_AFTER.md.
 L05 | 2026-12-27 | success | 521cbd3975c6ad44ce271291bfac26a8c7d7885f | transport | 52108206507 | lab/enrolled-game.sh | Received 32 of 32 authenticated replies, withdrew both generation-four links and deleted the namespaces. Retried the sixth node after wrong-authority rejection without changing the peer generation. See L05_AFTER.md.
 O01 | 2026-12-27 | success | 81c1a1d9d4e19472bc294b1efd752fc625eba1d2 | transport | 52115318299 | control/internal/observe/trace_test.go | Four mTLS spans, OTLP privacy, inherited sampling and stalled export passed. Median sampled 1010 ns. Native receipt and regression companions 52115318268, 52115318312, 52115318302 and benchmark 52115318401. See O01_COVERAGE.md.
+O02 | 2026-12-27 | success | 7e4e59e5c3c18f97013845ee83c824c01797b22a | transport | 52118815381 | control/internal/platform/telemetry_test.go | Verified bounded monitoring requests, 21 series, expired link cleanup and admission recovery. Signed ISP consent, deletion, withdrawal under load and PromQL objectives. See O02_COVERAGE.md.
+O02 | 2026-12-27 | success | 7e4e59e5c3c18f97013845ee83c824c01797b22a | monitoring | 52118815416 | monitoring/verify_scrape.py | Installed observer enforced label and resource budgets, recovered authenticated measurements and loaded two service objective rules. Eight Grafana panels and twelve queries passed.

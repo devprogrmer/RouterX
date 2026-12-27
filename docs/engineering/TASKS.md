@@ -1,5 +1,17 @@
 # Task registry · 0.0.1
 
+O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.
+
+
+O02 7e4e59e. Monitoring 52118815416 passed three retained series, live CPU, task and memory limits and authenticated recovery. Transport 52118815381 passed control and promtool, network lab pending. Android 52118815367 pending. Verify after full results. 42 engineering tasks and 8 external gates. 25 active, 17 future.
+
+
+O02 f6fe1e8. CheckPlan 65/456. Reject ambiguous consent, isolate ingestion, purge link reports, constrain Prometheus and exercise load, recovery and SLOs. Graphify backup comparison removed only source-less max_packet. 42 engineering tasks and 8 external gates.
+
+
+O02 f6fe1e8. O01 register 52117546919 green. CheckPlan 65/456. Extend ISP erasure and retention, bound link and scrape pressure, test monitoring service objectives with disposable fixtures. Direct SQL inspection required. 42 engineering tasks and 8 external gates. 25 active, 17 future.
+
+
 O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.
 
 

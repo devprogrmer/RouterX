@@ -1,4 +1,8 @@
 {
+  "O02_639339775319488519": "O02 verified. 7e4e59e Transport 52118815381 and monitoring 52118815416. Healthy scrape p95 386 microseconds. Burst 62 served, 1986 rejected, recovery passed. CheckPlan and Verify 65/456, two receipts. 41 engineering tasks and 8 external gates. 24 active, 17 future. See O02_COVERAGE.md.",
+  "O02_639339771087313876": "O02 7e4e59e. Monitoring 52118815416 passed three retained series, live CPU, task and memory limits and authenticated recovery. Transport 52118815381 passed control and promtool, network lab pending. Android 52118815367 pending. Verify after full results. 42 engineering tasks and 8 external gates. 25 active, 17 future.",
+  "O02_639339764983629581": "O02 f6fe1e8. CheckPlan 65/456. Reject ambiguous consent, isolate ingestion, purge link reports, constrain Prometheus and exercise load, recovery and SLOs. Graphify backup comparison removed only source-less max_packet. 42 engineering tasks and 8 external gates.",
+  "O02_639339762857317694": "O02 f6fe1e8. O01 register 52117546919 green. CheckPlan 65/456. Extend ISP erasure and retention, bound link and scrape pressure, test monitoring service objectives with disposable fixtures. Direct SQL inspection required. 42 engineering tasks and 8 external gates. 25 active, 17 future.",
   "O01_639339758219602607": "O01 verified. 81c1a1d Transport 52115318299. Four correlated events, 518/1000 roots, 1010 ns sampled. Android, Desktop, Windows, benchmark and assurance passed. CheckPlan and Verify 70/456 with one receipt. 42 engineering tasks and 8 external gates. 25 active, 17 future. See O01_COVERAGE.md.",
   "O01_639339750160811552": "O01 81c1a1d on main. CheckPlan 70/456. Graph matches source. Transport 52115318299 passed Go stage, assurance 52115318251 green. Await full Android 52115318312, Windows 52115318268, benchmark 52115318401, Desktop 52115318302 and Transport. Superseded efa9f94 Transport and Android cancelled. Pending Verify, receipt and register. Preserve mixed record edits, WINDOWS and wireguard. 43 engineering tasks and 8 external gates. 26 active, 17 future.",
   "O01_639339747191479372": "O01 efa9f94. Source assurance 52114744668 passed. Transport 52114744790 passed control stage. Rechecked 70/456 with Rust and native platforms. New one-slot receipts, sampling and failed export accounting await hosted verification. 43 engineering tasks and 8 external gates.",
@@ -105,9 +109,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-27",
-  "engineering_remaining": 42,
+  "engineering_remaining": 41,
   "external_remaining": 8,
-  "active_engineering": 25,
+  "active_engineering": 24,
   "future_engineering": 17,
   "register_version": 2
 }
