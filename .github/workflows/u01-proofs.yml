@@ -1,0 +1,33 @@
+name: U01 concept proofs
+on:
+  push:
+    branches: [review/u01-studies]
+    paths: ['docs/design/U01.html', '.github/workflows/u01-proofs.yml']
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/design
+      - name: Render offline review boards in Chrome
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir proofs
+          for name in {Slipstream,Contour,Interval}-{dark,light}-{en,fa}; do
+            google-chrome --headless --disable-background-networking --no-first-run \
+              --window-size=1440,880 --hide-scrollbars --virtual-time-budget=2500 \
+              --screenshot="$PWD/proofs/$name.png" "file://$PWD/docs/design/U01.html#$name"
+            test -s "proofs/$name.png"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: U01-boards
+          path: proofs/*.png
+          retention-days: 7
+          if-no-files-found: error
