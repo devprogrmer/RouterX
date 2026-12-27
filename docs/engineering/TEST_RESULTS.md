@@ -1,5 +1,7 @@
 # Verification ledger
 
+G01 · 2260a31 register 52143787022 rejected missing rx_catalog_changes in IMPLEMENTATION.md. Added the contract entry without changing tests. Recheck pending. 38 engineering tasks and 8 external gates.
+
 G01 · 1f0ac4c Transport 52141815579 passed 50000 synthetic rows. Bounded preallocation and file-size reporting pending new measurements. No signed title enrollment. 38 engineering tasks and 8 external gates.
 
 G01 · 1f0ac4c register 52141815543, WireGuard 52141815523 and assurance 52141815465 passed. Client filtering, signed preview and transactional history pending hosted validation. CheckPlan 78/448. 38 engineering tasks and 8 external gates.

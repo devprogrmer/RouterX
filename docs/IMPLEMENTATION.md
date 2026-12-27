@@ -70,7 +70,7 @@ The TLS ingress also advertises v1 on the root of that version and dispatches [A
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
 | Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_pair_reviews rx_fabric_heads rx_fabric_reservations |
-| Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_issuer_history rx_grant_delivery rx_windows_bookings rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
+| Issuance and delivery | rx_enrollment rx_retired_nodes rx_node_issuers rx_node_capabilities rx_catalog rx_catalog_changes rx_issuer_history rx_grant_delivery rx_windows_bookings rx_mobile_profiles rx_mobile_starts rx_phone_setup rx_phone_requests |
 
 Issuer rotation and emergency revocation are offline platform operations. See “Issuer recovery” in [Native platform operations](PLATFORM.md). A catalog can have one current grant signer, including a revoked signer waiting for replacement. Retain all retired public pins. Never restore an old issuer or catalog head as part of binary rollback.
 
@@ -148,6 +148,8 @@ The hosted IPv4 fixture places a separate forwarding and source NAT gateway on e
 The [mapping loss contract](PROTOCOL.md) limits simultaneous path recovery for protected gameplay. The deadline lives on the flow so polling another socket cannot restart the timer. The Windows adaptive bridge propagates a terminal error out of its pump and drops its local listener and gate. For a single mobility connection, observe QUIC closure and discard the stream or datagram flow. A fresh game session requires explicit admission.
 
 ### Signed build library (G01)
+
+The additive migration creates a transition journal keyed by authority and revision. Successful publication records the exact predecessor and successor digests in the same transaction as the policy and operator audit. Each predecessor can have only one committed successor. No historical policies are reconstructed. Preview returns a nullable Titles array for legacy compatibility. Entries expose the game ID, name, revision, withdrawal flag and approved platform, role, version and region lists. See [directory and evidence](engineering/G01_COVERAGE.md) for the separate unsigned metadata workflow.
 
 The [catalog validator](../control/internal/catalog/library.go) links exact builds to existing rules. The [release procedure](PLATFORM.md) uses the offline catalog signer, admin preview and publication transaction. Legacy catalogs have no discovery capability. Discovery is a local classification and cannot mint a grant.
 
