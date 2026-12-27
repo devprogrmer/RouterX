@@ -1,5 +1,7 @@
 # Defects
 
+G01 resolved at f2f66e0. Native builds on 741dcac failed C2664 in WinVerifyTrust. The typed noninteractive window and shared Crypt32 linkage passed Windows, Desktop and driver qualification at 2608126. The earlier Fabric comparison timed out in its setup and measurement step. The unchanged check passed in Transport 52165829348.
+
 - Android migration follow-up · Run 52131507150 attempt one exceeded the 60-second API 29 predecessor install timeout and missed the API 32 preference after upgrade. Unchanged retries passed. No cause established. Preserve the assertions and collect boot, foreground window and package timing data on recurrence.
 
 - H04 · A pending successor could obscure the emergency halt for the serving version. The operator can now halt that version and supersede the draft. The maximum recorded sequence survives a halt and resume. TestReleaseLifecycle covers both paths. The original hosted vet failure was an unused test import at c7a9bf0.

@@ -1,5 +1,7 @@
 # Verification ledger
 
+G01 Partial at 26081268b9c98726a2157ee99a20bf6742edefb6. Full CI 52165896858, candidate 52167878452, inventory 52167880906 and register 52165829443 passed. Transport 52165829348, Windows 52165829477, Desktop 52165829439 and Android 52165829388 passed. 500 references, 415 Windows, 89 Android, four shared, 504 synthetic isolation cases and zero verified commercial games. CheckPlan and Verify 124/456. See G01_COVERAGE.md for signed deltas, managed pair recovery, scoped retirement, publisher checks, measurements and private title requirements. No success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates. J15 and J16 not started.
+
 G01 · Partial. 2260a31 Transport 52143787016, Windows 52143843327, Desktop 52143787052, Android 52143787031 and assurance 52143787056 passed. Contract corrected at e767099, register 52144189074 passed. CheckPlan and Verify 78/448. See G01_COVERAGE.md. 22 metadata IDs, zero verified commercial builds. Keep G01 open, no success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates.
 
 G01 · 2260a31 register 52143787022 rejected missing rx_catalog_changes in IMPLEMENTATION.md. Added the contract entry without changing tests. Recheck pending. 38 engineering tasks and 8 external gates.

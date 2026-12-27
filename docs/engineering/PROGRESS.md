@@ -1,5 +1,7 @@
 # Progress
 
+G01 Partial at 26081268b9c98726a2157ee99a20bf6742edefb6. Full CI 52165896858, candidate 52167878452, inventory 52167880906 and register 52165829443 passed. Transport 52165829348, Windows 52165829477, Desktop 52165829439 and Android 52165829388 passed. 500 references, 415 Windows, 89 Android, four shared, 504 synthetic isolation cases and zero verified commercial games. CheckPlan and Verify 124/456. See G01_COVERAGE.md for signed deltas, managed pair recovery, scoped retirement, publisher checks, measurements and private title requirements. No success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates. J15 and J16 not started.
+
 H04 verified at fabc39d. Transport 52131507117 passed. Independent publisher, signed artifacts, staged offers, halt and recovery passed. Assurance 52131507165, baseline register 52131507137 and Android 52131507150 attempt two passed. CheckPlan and Verify 85/456, one receipt. 38 engineering tasks and 8 external gates. 21 active, 17 future. See H04_COVERAGE.md.
 
 H01 verified at 4f53dea. Transport 52127148005 passed. Seven scoped roles, session revocation, contested credit, rollback and redacted portal export passed. Assurance 52127147852, Android 52127147892 and baseline register 52127147919 passed. CheckPlan and Verify 81/456, one receipt. 39 engineering tasks and 8 external gates. 22 active, 17 future. See H01_COVERAGE.md.
