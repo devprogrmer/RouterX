@@ -45,7 +45,7 @@ Targets control, api, web, native account flows. Hosted Transport with disposabl
 - [ ] PAY2 · B03–04. Offer monthly, quarterly, six-month and annual terms with clear Toman totals and controlled provider unit conversion. Test duplicate, delayed, reversed and out-of-order callbacks. Reconcile one charge to one entitlement, refund and audit trail.
 - [ ] PAY3 · Trial, coupons and referrals. Enforce eligibility, one credit per eligible event, caps and reversal. Keep baseline routing quality independent of price. No invented prices or live charges.
 - [ ] PAY4 · B05. Support ticket, consented redacted diagnostics, response, notifications and compensation for confirmed outage windows. Replay a duplicate incident and confirm no duplicate credit.
-- [ ] AI0 · I01–04. Qualify existing controller requirements before later extensions. Reject stale, identifying and contradictory inputs. Test offline deterministic operation, provider timeouts, unauthorized targets, bounded actions, approval, cooldown and rollback. No AI in forwarding.
+- [x] AI0 · [I01–04](../docs/engineering/REMAINING_WORK.md#i) at [7b40266](https://github.com/devprogrmer/RouterX/actions/runs/52032273406). Qualify existing controller requirements before later extensions. Reject stale, identifying and contradictory inputs. Test offline deterministic operation, provider timeouts, unauthorized targets, bounded actions, approval, cooldown and rollback. No AI in forwarding.
 
 ## Design and client experience · M6D after M2/M4
 

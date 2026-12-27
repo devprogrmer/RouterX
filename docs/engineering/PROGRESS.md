@@ -1,5 +1,7 @@
 # Progress
 
+I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.
+
 D05 verified at 8fb9578. Android 52022591914 passed. CheckPlan and Verify passed 103/456 with one receipt. See D05_COVERAGE.md. 56 engineering tasks and 8 external gates. 39 active, 17 future. Android D01-D05 verified. Await owner direction. J15-J18 held.
 
 D04 verified at e8c3d1e. Android 52018346847 passed. CheckPlan and Verify passed 107/456 with one receipt. See D04_COVERAGE.md. 57 engineering tasks and 8 external gates. 40 active, 17 future. Proceed to D05. J15-J18 held.

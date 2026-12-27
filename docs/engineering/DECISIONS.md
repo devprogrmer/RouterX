@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+- I01–I04 · Accept only the current signed adaptive policy and matching consented cohort for a new weighted grant. Leave other reviews advisory. Keep model output confined to a validated relative preference. Restrict quarantine and recovery to an explicitly pinned egress, administrator approval and independent health checks. Existing lease protections remain authoritative.
+
 - J14 · Require three recent non-overlapping R01 rounds and a meaningful win in each. A distinct eligible failure domain may supply standby advice. Leave assignment, user action and seat handling outside the selector.
 
 - J13 · Share bounded server measurements only within one enrolled workload, generation and policy. A cached trial cannot establish a player identity or current reachability. Recheck authority around every independent echo. Leave selection to T04 and grant no seat or activation.

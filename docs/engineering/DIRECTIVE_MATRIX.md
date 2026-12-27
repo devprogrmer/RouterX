@@ -158,15 +158,15 @@ Work groups [R](REMAINING_WORK.md#r) · [T](REMAINING_WORK.md#t) · [S](REMAININ
 
 ## 14. RouterX AI Controller
 
-Provider adapters and deterministic recommendations exist with fixtures. The verified action is bounded pair weighting. Other listed actions are potential policy capabilities. No unrestricted execution and no model dependency in forwarding. Require validated schemas, denial, authorization, audit, rate limits, rollback and deterministic failure handling. Real provider operation is unverified and paid calls are not authorized.
+[Hosted qualification at 7b40266](https://github.com/devprogrmer/RouterX/actions/runs/52032273406) covers [telemetry](I01_COVERAGE.md), [provider fixtures](I02_COVERAGE.md), [reviewed recommendations](I03_COVERAGE.md) and [controlled actions](I04_COVERAGE.md). Incident diagnosis means review codes from incident history and drift. Quarantine and recovery apply to one explicitly pinned scheduled egress. No unrestricted executor, real provider operation or paid access. The assessment remains the historical baseline.
 
 Work groups [I](REMAINING_WORK.md#i) · [R](REMAINING_WORK.md#r) · [H](REMAINING_WORK.md#h)
 
 | Mark | Original items |
 |---|---|
-| V | 16. Adjust bounded routing weights |
-| N | 11. ISP behavior · 17. Recommend transport changes · 18. Quarantine unhealthy nodes · 19. Initiate approved recovery procedures · 20. Recommend topology adjustments · 21. Recommend capacity changes · 22. Diagnose incidents |
-| P | 1. OpenAI-compatible providers · 2. Anthropic · 3. Google Gemini · 4. Local or self-hosted models · 5. Additional providers through a standardized adapter interface · 6. Network telemetry · 7. Routing degradation · 8. Protocol performance · 9. Infrastructure health · 10. Capacity · 12. Historical incidents · 13. Tunnel failures · 14. Configuration inconsistencies · 15. Recommend alternative routes |
+| V | 1. OpenAI-compatible providers · 2. Anthropic · 3. Google Gemini · 4. Local or self-hosted models · 5. Additional providers through a standardized adapter interface |
+| V | 6. Network telemetry · 7. Routing degradation · 8. Protocol performance · 9. Infrastructure health · 10. Capacity · 11. ISP behavior · 12. Historical incidents · 13. Tunnel failures · 14. Configuration inconsistencies |
+| V | 15. Recommend alternative routes · 16. Adjust bounded routing weights · 17. Recommend transport changes · 18. Quarantine unhealthy nodes · 19. Initiate approved recovery procedures · 20. Recommend topology adjustments · 21. Recommend capacity changes · 22. Diagnose incidents |
 
 ## 15. Gaming-only traffic enforcement
 

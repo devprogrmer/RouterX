@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.
+
 D05 verified at 8fb9578. Android 52022591914 passed. CheckPlan and Verify passed 103/456 with one receipt. See D05_COVERAGE.md. 56 engineering tasks and 8 external gates. 39 active, 17 future. Android D01-D05 verified. Await owner direction. J15-J18 held.
 
 D04 verified at e8c3d1e. Android 52018346847 passed. CheckPlan and Verify passed 107/456 with one receipt. See D04_COVERAGE.md. 57 engineering tasks and 8 external gates. 40 active, 17 future. Proceed to D05. J15-J18 held.
@@ -131,7 +133,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 3 | 1 | 0 | 4 |
-| [AI Controller](#i) | 12 · M5AI | 3 | 1 | 0 | 4 |
+| [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
 | [Native deployment](#l) | 15 · M6I | 5 | 0 | 0 | 5 |
@@ -140,9 +142,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **31** | **4** | **8** | **43** |
+| **Total** | | **28** | **3** | **8** | **39** |
 
-**Engineering requires 35 packages. Production requires those 35 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 31 packages. Production requires those 31 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -303,10 +305,10 @@ Directive §§14 · 12 · M5AI · M5AI-01…03, M3B-03 · L
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| I01 | P | Integrate trustworthy telemetry from routing, transport, ISP history, incidents, tunnel health, capacity and configuration drift. Reject missing, stale, conflicting and identifying data. |
-| I02 | P | Validate provider-neutral OpenAI-compatible, Anthropic, Gemini and local adapters against recorded schema, rate, timeout, malformed output and injection cases. Confirm deterministic operation offline. |
-| I03 | P | Expand bounded weight adjustments to reviewed routing, transport, incident, topology and capacity recommendations. Test confidence, operator authorization, cooldown, audit and rollback. |
-| I04 | N | Build a controlled action path for policy-approved quarantine and recovery where enabled. Enforce target allowlists and independent safety checks. Prove unavailable models cannot interrupt forwarding. |
+| I01 | V | Integrate trustworthy telemetry from routing, transport, ISP history, incidents, tunnel health, capacity and configuration drift. Reject missing, stale, conflicting and identifying data. |
+| I02 | V | Validate provider-neutral OpenAI-compatible, Anthropic, Gemini and local adapters against recorded schema, rate, timeout, malformed output and injection cases. Confirm deterministic operation offline. |
+| I03 | V | Expand bounded weight adjustments to reviewed routing, transport, incident, topology and capacity recommendations. Test confidence, operator authorization, cooldown, audit and rollback. |
+| I04 | V | Build a controlled action path for policy-approved quarantine and recovery where enabled. Enforce target allowlists and independent safety checks. Prove unavailable models cannot interrupt forwarding. |
 
 <a id="u"></a>
 
@@ -475,7 +477,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-56 engineering tasks and 8 external gates. 39 active, 17 future.
+52 engineering tasks and 8 external gates. 35 active, 17 future.
 
 ## Acceptance evidence
 
@@ -790,3 +792,7 @@ D02 | 2026-12-26 | success | 1d10f98d9e418fbcbac175446b345d7b4d87bce9 | android 
 D04 | 2026-12-26 | success | e8c3d1e139c9aad3abd66d441b9c26d6577f739a | android | 52018346847 | android/qualification.py | Job 160836618906 passed 14 native tests, Kotlin recovery checks and API 35. Mixed rebind, process death and new PID, explicit reconnect, foreground notification removal, VPN revocation and denial, Data saver, Doze retention and suspended expiry passed. Physical E03 separate. See D04_COVERAGE.md.
 D05 | 2026-12-26 | failure | cf9f2bcf51ad899a4662c894198977f32496c5f3 | android | 52022088198 | android/distribution.py | Exact release APK ABI inventory failed before migration. Added Gradle ABI filters for both supported targets and retained the strict check.
 D05 | 2026-12-26 | success | 8fb9578f86e083afdc81d2b1d91ba2eb20dcc98c | android | 52022591914 | android/distribution.py | Mobile job 160850154952 and all seven x86_64 migration jobs passed on APIs 29 through 35. APK and AAB signatures, ELF targets and alignment, interrupted install, upgrade, tamper, wrong signer and downgrade rejection, revoke, forward recovery and clean reinstall passed. E01 and E03 remain external. See D05_COVERAGE.md.
+I01 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | control/internal/platform/cohort_test.go | TestObservationContract, TestControllerCohort, TestNativeAdmission and TestPlatformHTTP passed. Verified absent, conflicting and stale inputs, consent erasure, grant pinning, identifying-field denial and authenticated browser weighting. Monitoring 52030922681 passed. See I01_COVERAGE.md.
+I02 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | control/internal/advisor/recordings_test.go | TestProviders, TestRecordedFailures and TestGuard passed across all four formats with malformed, injected, blocked, oversized, rate-limited and timed-out responses. Synthetic HTTP only. Monitoring 52030922681 passed. See I02_COVERAGE.md.
+I03 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | control/internal/advisor/guidance_test.go | TestAdviceBoundaries, TestHistoryDamping and TestPlatformHTTP passed. Reviewed five recommendation domains, confidence denials, cooldown, revision, audit retention and rollback. Monitoring 52030922681 passed. See I03_COVERAGE.md.
+I04 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | lab/checkout.py | TestControlledRecovery passed with transaction abort, authorization, target and generation denial and recovery. Installed 32/32 in 0.264 seconds during the stall with deterministic weight 53, 3072 bytes each way and zero wrong-peer delivery. Monitoring 52030922681 passed. See I04_COVERAGE.md.

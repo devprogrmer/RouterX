@@ -1,4 +1,8 @@
-# Handover · Windows packaging on main
+# Handover · AI Controller on main
+
+I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.
+
+The installed relay exchanged 32/32 packets in 0.264 seconds during a pending loopback inference request. Wrong certificate delivered zero. Accounting recorded 3072 bytes each way. Deterministic split returned 53. See I01_COVERAGE.md, I02_COVERAGE.md, I03_COVERAGE.md and I04_COVERAGE.md for skill names, scope, exceptions and tests. No live provider calls or production changes. Recommend B01 when authorized. Preserve five original edits.
 
 D05 register follow-up 9743642 passed 52027080792 with 85 receipts. CheckPlan and Verify 62/456. See D05_COVERAGE.md. Android D01-D05 verified. 56 engineering tasks and 8 external gates. 39 active, 17 future. J15-J18 held.
 
