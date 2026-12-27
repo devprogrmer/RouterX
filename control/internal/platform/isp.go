@@ -83,9 +83,9 @@ func (s *Store) ispScope(ctx context.Context,tx *sql.Tx,a account,peer [32]byte,
         if rule.Pair!="" && rule.Game==q.Game && rule.Region==q.Region && rule.Application==q.Application &&
             rule.Category==q.Category && rule.Transport==q.Transport {
             // Policy digest binds the authority, revision and complete target list.
-            scope,err:=json.Marshal(struct{Policy []byte; Rule catalog.Rule}{digest(string(policy)),rule})
-            if err!=nil{return nil,err}
-            return digest(string(scope)),nil
+            scope:=ruleScope(policy,rule)
+            if scope==nil{return nil,denied}
+            return scope,nil
         }
     }
     return nil,denied

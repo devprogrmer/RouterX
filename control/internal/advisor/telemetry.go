@@ -65,6 +65,9 @@ func UniqueJSON(data []byte) bool {
 func Complete(data []byte,w Window) bool {
     var wire map[string]any
     if !UniqueJSON(data) || json.Unmarshal(data,&wire)!=nil { return false }
+    for key:=range wire {
+        if key!="Pair" && key!="Revision" && key!="Window" {return false}
+    }
     raw,_:=json.Marshal(w)
     var expected any
     if json.Unmarshal(raw,&expected)!=nil { return false }

@@ -190,3 +190,4 @@ CREATE INDEX IF NOT EXISTS rx_pair_actor ON rx_pair_reviews(actor,expires);
 ALTER TABLE rx_weight_reviews ADD COLUMN IF NOT EXISTS advice jsonb;
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_key bytea CHECK(octet_length(controller_key)=32);
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_changed timestamptz;
+ALTER TABLE rx_weights ADD COLUMN IF NOT EXISTS controller_policy bytea CHECK(octet_length(controller_policy)=32);

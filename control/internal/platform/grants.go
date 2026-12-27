@@ -129,7 +129,7 @@ func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Cert
  lookup:=func(pair string)(int,int64,error){
   w,err:=weight(ctx,tx,pair,0)
   if err!=nil{return 0,0,err}
-  if w.Revision==0 || w.At.After(time.Now()) || time.Since(w.At)>5*time.Minute{return 50,0,nil}
+  if w.Revision==0 || !bytes.Equal(w.policy,digest(string(latest))) || w.At.After(time.Now()) || time.Since(w.At)>5*time.Minute{return 50,0,nil}
   return w.Primary,w.Revision,nil
  }
  out.Revision=uint64(revision)

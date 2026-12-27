@@ -109,7 +109,7 @@ jobs:
             exit 1
           fi
           grep -E 'PAIR6 fault=|PAIR7 case=|PAIR8 |AUTO2 |^ok[[:space:]]' "$log"
-          for controller_test in TestObservationContract TestRecordedFailures TestProviders TestGuard TestAdviceBoundaries TestHistoryDamping TestPlatformHTTP TestControlledRecovery; do
+          for controller_test in TestObservationContract TestControllerCohort TestNativeAdmission TestRecordedFailures TestProviders TestGuard TestAdviceBoundaries TestHistoryDamping TestPlatformHTTP TestControlledRecovery; do
             grep -F -- "--- PASS: $controller_test " "$log"
           done
           grep -q 'PASS: TestAutoQualification ' "$log"

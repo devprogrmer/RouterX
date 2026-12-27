@@ -158,6 +158,12 @@ func TestNativeAdmission(t *testing.T){
  var rev int64
  must(t,s.db.QueryRowContext(ctx,"INSERT INTO rx_weights(actor,pair,weight,source,confidence) SELECT id,'test-pair',65,'local',92 FROM rx_accounts WHERE handle='native-player' RETURNING revision").Scan(&rev))
  q.Transport="adaptive"
+ unbound:=call("admission",q,200)
+ if len(unbound.Grant)<96 || !bytes.HasPrefix(unbound.Grant[32:],[]byte("routerx/game/1 adaptive ")) {t.Fatal("unbound weight issued")}
+ _,err=s.db.ExecContext(ctx,"DELETE FROM rx_leases WHERE id=$1",unbound.Lease.ID)
+ must(t,err)
+ _,err=s.db.ExecContext(ctx,"UPDATE rx_weights SET controller_policy=$1 WHERE revision=$2",digest(string(policy)),rev)
+ must(t,err)
  weighted:=call("admission",q,200)
  assertPolicy:=func(a Admission, want string){
   t.Helper()

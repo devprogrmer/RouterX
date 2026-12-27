@@ -29,6 +29,9 @@ func TestPlatformHTTP(t *testing.T) {
 	call := func(op string, p request, code int) []byte {
 		t.Helper()
 		data, _ := json.Marshal(p)
+        if op=="admin-weight" && p.Name=="" {
+            data,_=json.Marshal(struct{Pair string; Revision int64; Window advisor.Window}{p.Pair,p.Revision,p.Window})
+        }
 		req, err := http.NewRequest("POST", srv.URL+"/v1/"+op, bytes.NewReader(data))
 		must(t, err)
 		req.Header.Set("X-RouterX", "1")
@@ -108,7 +111,8 @@ func TestPlatformHTTP(t *testing.T) {
 	call("admin-weight", request{Pair:"route-test",Window:w},403)
     w.Evidence=advisor.Evidence{RouteAt:w.End,HealthAt:w.End,IncidentAt:w.End,ConfigAt:w.End,ISPAt:w.End,Participants:10,Days:3,Recent:3,PrimaryVotes:8,ReserveVotes:1,PrimaryUp:true,ReserveUp:true}
     p := request{Pair: "route-test", Window: w}
-	var applied, undo Weight
+	call("admin-weight",request{Pair:p.Pair,Window:w,Name:"identifying"},400)
+    var applied, undo Weight
 	must(t, json.Unmarshal(call("admin-weight", p, 200), &applied))
 	if applied.Primary != 53 || applied.Source != "deterministic" {
 		t.Fatal(applied)
