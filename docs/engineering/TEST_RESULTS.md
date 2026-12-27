@@ -1,5 +1,7 @@
 # Verification ledger
 
+B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.
+
 I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.
 
 The installed relay exchanged 32/32 packets in 0.264 seconds during a pending loopback inference request. Wrong certificate delivered zero. Accounting recorded 3072 bytes each way. Deterministic split returned 53. See I01_COVERAGE.md, I02_COVERAGE.md, I03_COVERAGE.md and I04_COVERAGE.md for skill names, scope, exceptions and tests. No live provider calls or production changes. Transport 52030922761 skipped the installed step. The explicit dispatch ran it. Earlier Transport and Android push runs on 7f92764 and 926ab29 were superseded.

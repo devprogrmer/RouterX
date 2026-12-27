@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.
+
 I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.
 
 D05 verified at 8fb9578. Android 52022591914 passed. CheckPlan and Verify passed 103/456 with one receipt. See D05_COVERAGE.md. 56 engineering tasks and 8 external gates. 39 active, 17 future. Android D01-D05 verified. Await owner direction. J15-J18 held.
@@ -132,7 +134,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Gaming-only policy](#g) | 9–10 · M2/M4 | 1 | 0 | 0 | 1 |
 | [Windows](#w) | 9 · M2 | 3 | 0 | 0 | 3 |
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
-| [Commercial backend and control plane](#b) | 11 · M5C | 3 | 1 | 0 | 4 |
+| [Commercial backend and control plane](#b) | 11 · M5C | 2 | 1 | 0 | 3 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
 | [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
 | [Admin and commercial web](#h) | 14 · M6W | 2 | 1 | 0 | 3 |
@@ -142,9 +144,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **28** | **3** | **8** | **39** |
+| **Total** | | **27** | **3** | **8** | **38** |
 
-**Engineering requires 31 packages. Production requires those 31 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 30 packages. Production requires those 30 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -291,7 +293,7 @@ Directive §§7, 19, 22 · 11 · M5C · M5C-01…03/07/08, M5-28…32 · L A
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| B01 | P | Complete public API lifecycle, authenticated ingress, schema migration and backward compatibility across HTTPS and gRPC. Qualify authorization boundaries for every actor and device. |
+| B01 | V | Complete public API lifecycle, authenticated ingress, schema migration and backward compatibility across HTTPS and gRPC. Qualify authorization boundaries for every actor and device. |
 | B02 | V | Complete subscription renewal, expiry, seat contention and session accounting from actual relay usage. Reconcile duplicate and delayed events, withdrawals, refunds and concurrent devices. |
 | B03 | N | Implement a provider-specific Iranian payment adapter and controlled callback verification. Use fixtures for duplicate, late, mismatched, reversal and reconciliation scenarios before requesting live access. |
 | B04 | P | Complete Toman billing, discount and referral lifecycles, recovery and account notifications. Test abuse, expiry, earning, reversal and user-visible receipts. |
@@ -477,7 +479,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
 
-52 engineering tasks and 8 external gates. 35 active, 17 future.
+51 engineering tasks and 8 external gates. 34 active, 17 future.
 
 ## Acceptance evidence
 
@@ -796,3 +798,4 @@ I01 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transpor
 I02 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | control/internal/advisor/recordings_test.go | TestProviders, TestRecordedFailures and TestGuard passed across all four formats with malformed, injected, blocked, oversized, rate-limited and timed-out responses. Synthetic HTTP only. Monitoring 52030922681 passed. See I02_COVERAGE.md.
 I03 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | control/internal/advisor/guidance_test.go | TestAdviceBoundaries, TestHistoryDamping and TestPlatformHTTP passed. Reviewed five recommendation domains, confidence denials, cooldown, revision, audit retention and rollback. Monitoring 52030922681 passed. See I03_COVERAGE.md.
 I04 | 2026-12-27 | success | 7b402663f17ff22c5335e29d4cc8b9301548e3c4 | transport | 52032273406 | lab/checkout.py | TestControlledRecovery passed with transaction abort, authorization, target and generation denial and recovery. Installed 32/32 in 0.264 seconds during the stall with deterministic weight 53, 3072 bytes each way and zero wrong-peer delivery. Monitoring 52030922681 passed. See I04_COVERAGE.md.
+B01 | 2026-12-27 | success | 12409dc371e3d015aa2eb55f1b17f9fd7e9d2451 | transport | 52036116807 | control/internal/platform/accounts_rpc_test.go | TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. See B01_AFTER.md.

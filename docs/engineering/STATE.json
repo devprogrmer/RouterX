@@ -1,4 +1,5 @@
 {
+  "b01_accepted": "B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.",
   "b03_commercial": "B03 B01 12409dc Transport 52036116807 in progress. B03 CheckPlan 58/456. Six hosted fixture contracts pending, E06 external. SQL inspected directly. See B03_AFTER.md. 52 engineering tasks (35 active, 17 future), 8 external gates. B02 verified. J15-J18 and release held.",
   "b01_commercial": "B01 Audit 2212fc1. CheckPlan 55/456. Existing HTTPS and schema v1. Add shared gRPC boundary and migration fixtures. SQL parser unavailable, inspect directly. Hosted evidence pending. 52 engineering tasks (35 active, 17 future), 8 external gates. B02 verified. J15-J18 and release held.",
   "i_controller": "The installed relay exchanged 32/32 packets in 0.264 seconds during a pending loopback inference request. Wrong certificate delivered zero. Accounting recorded 3072 bytes each way. Deterministic split returned 53. See I01_COVERAGE.md, I02_COVERAGE.md, I03_COVERAGE.md and I04_COVERAGE.md for skill names, scope, exceptions and tests. No live provider calls or production changes.",
@@ -75,9 +76,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-27",
-  "engineering_remaining": 52,
+  "engineering_remaining": 51,
   "external_remaining": 8,
-  "active_engineering": 35,
+  "active_engineering": 34,
   "future_engineering": 17,
   "register_version": 2
 }
