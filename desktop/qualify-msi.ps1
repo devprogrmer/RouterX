@@ -197,10 +197,34 @@ Invoke-LabMsi upgrade candidate /i
 Assert-MigrationState 'MSI major upgrade' $next '0.0.2' $Candidate
 Invoke-LabMsi downgrade old /i 'WIN5 downgrade denied'
 Assert-MigrationState 'MSI downgrade refused' $next '0.0.2' $Candidate
-# Quarantine only the verified fixture image to force a real missing-file repair.
-Move-Item -LiteralPath "$root\routerx.exe" -Destination "$lab\missing.exe"
-Invoke-LabMsi repair candidate /fa
-Assert-MigrationState 'MSI repair' $next '0.0.2' $Candidate
+# Every cycle must succeed on its first attempt. Keep the original process
+# handle so a running service after /fa cannot mask a failed stop.
+foreach ($stage in 'repair','repair-again') {
+    $before=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+    if ($before.State -ne 'Running' -or !$before.ProcessId) {throw "Missing worker before $stage"}
+    $original=Get-Process -Id $before.ProcessId -ErrorAction Stop
+    try {
+        $null=$original.Handle
+        if ($original.Path -ne "$root\routerx-service.exe" -or
+            (Get-FileHash -LiteralPath $original.Path).Hash -ne $Candidate.ServiceHash -or
+            (Get-FileHash -LiteralPath "$root\routerx.exe").Hash -ne $Candidate.AppHash) {
+            throw "Unexpected fixture before $stage"
+        }
+        Move-Item -LiteralPath "$root\routerx.exe" -Destination "$lab\missing-$stage.exe"
+        try {
+            Invoke-LabMsi $stage candidate /fa
+        } finally {
+            Write-Host "WIN5 MSI $stage original_exited=$($original.HasExited)"
+        }
+        if (!$original.WaitForExit(5000)) {throw "Worker survived $stage"}
+        Assert-MigrationState "MSI $stage" $next '0.0.2' $Candidate
+        $after=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+        if ($after.State -ne 'Running' -or !$after.ProcessId -or $after.ProcessId -eq $before.ProcessId) {
+            throw "No replacement worker after $stage"
+        }
+        Write-Host "WIN5 MSI $stage verified replacement worker and restored payload"
+    } finally { $original.Dispose() }
+}
 Test-MsiServiceRecovery $Candidate
 Assert-MigrationState 'MSI recovery complete' $next '0.0.2' $Candidate
 Test-MigratedDeviceRoute $root $Identity
