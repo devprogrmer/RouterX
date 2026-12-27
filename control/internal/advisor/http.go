@@ -47,7 +47,8 @@ func New(kind, endpoint, name, key string, optIn bool) (Provider, error) {
 }
 
 func (m *model) Recommend(ctx context.Context, w Window) ([]byte, error) {
-	metrics, _ := json.Marshal(w)
+	// Never disclose cohort sizes, votes or exact observation times.
+    metrics, _ := json.Marshal(struct{Primary, Reserve Sample}{w.Primary,w.Reserve})
 	prompt := "Compare two game paths. Respond only with JSON in this order: {\"delta\":3,\"confidence\":90}. Delta is a signed integer -5..5 percentage points for Primary, negative favors Reserve. Confidence is an integer 0..100. Prefer low loss, low jitter, low load, no drift and fewer failures. " + string(metrics)
 	type obj = map[string]any
 	input := obj{"model": m.name, "messages": []obj{{"role": "user", "content": prompt}}}

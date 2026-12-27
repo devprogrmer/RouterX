@@ -18,6 +18,7 @@ type Sample struct {
 }
 
 type Window struct {
+    Evidence Evidence
 	End              int64
 	Primary, Reserve Sample
 }

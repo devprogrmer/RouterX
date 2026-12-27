@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+    "bytes"
 	"database/sql"
 	"encoding/json"
  "encoding/hex"
@@ -100,9 +101,11 @@ func (s *Store) Handler() http.Handler {
 			return
 		}
 		var input request
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
+		body, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 8192))
+        dec := json.NewDecoder(bytes.NewReader(body))
 		dec.DisallowUnknownFields()
-		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF {
+		if readErr != nil || dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF ||
+            (r.PathValue("action")=="admin-weight" && !advisor.Complete(body,input.Window)) {
 			w.WriteHeader(400)
 			return
 		}
@@ -226,7 +229,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
  case "admin-overview":
 		return s.overview(ctx,tx,a.ID)
 	case "admin-weight", "admin-rollback":
-		return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
+		if op=="admin-weight" && !p.Window.Trusted(time.Now()) { return nil,denied }
+        return s.adjust(ctx, tx, a, p.Pair, p.Revision, p.Window, op == "admin-rollback")
 	case "admin-plan":
 		if !handle.MatchString(p.Plan) {
 			return nil, denied

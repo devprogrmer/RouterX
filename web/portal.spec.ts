@@ -35,9 +35,11 @@ test('player order and support to operator and back',async({page})=>{
  await page.screenshot({path:'screens/fa.png',fullPage:true})
  await click('English')
  await login('operator',process.env.OPERATOR_PASS!)
- const sample={Samples:60,MedianMS:40,TailMS:55,Transport:1}
+ const sample={Samples:60,MedianMS:40,TailMS:55,Transport:1,JitterMS:0,LossPermille:0,LoadPct:0,RecentFailures:0,Incidents:0,Drift:false}
+ const End=Math.floor(Date.now()/1000)
+ const Evidence={RouteAt:End,HealthAt:End,IncidentAt:End,ConfigAt:End,ISPAt:End,Participants:10,Days:3,Recent:3,PrimaryVotes:1,ReserveVotes:8,PrimaryUp:true,ReserveUp:true}
  const decision=await page.request.post(base+'/v1/admin-weight',{headers:{'X-RouterX':'1'},data:{
-   Pair:'north-route',Window:{End:Math.floor(Date.now()/1000),Primary:{...sample,LoadPct:96},Reserve:sample}
+   Pair:'north-route',Window:{End,Evidence,Primary:{...sample,LoadPct:96},Reserve:sample}
  }})
  expect(decision.status()).toBe(200)
  expect((await decision.json()).Primary).toBe(47)

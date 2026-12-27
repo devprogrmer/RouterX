@@ -105,7 +105,9 @@ func TestPlatformHTTP(t *testing.T) {
 	call("admin-block", request{Target: me.ID, Blocked: true}, 200)
 	call("login", player, 403)
 	w := advisor.Window{End: time.Now().Unix(), Primary: advisor.Sample{Transport: 1, Samples: 100, MedianMS: 40, TailMS: 50}, Reserve: advisor.Sample{Transport: 1, Samples: 100, MedianMS: 80, TailMS: 100}}
-	p := request{Pair: "route-test", Window: w}
+	call("admin-weight", request{Pair:"route-test",Window:w},403)
+    w.Evidence=advisor.Evidence{RouteAt:w.End,HealthAt:w.End,IncidentAt:w.End,ConfigAt:w.End,ISPAt:w.End,Participants:10,Days:3,Recent:3,PrimaryVotes:8,ReserveVotes:1,PrimaryUp:true,ReserveUp:true}
+    p := request{Pair: "route-test", Window: w}
 	var applied, undo Weight
 	must(t, json.Unmarshal(call("admin-weight", p, 200), &applied))
 	if applied.Primary != 53 || applied.Source != "deterministic" {
