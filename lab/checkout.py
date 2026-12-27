@@ -99,7 +99,7 @@ def purchase():
     request("mobile-profile",expected=204)
     request("mobile-profile",identity="unrelated",expected=403)
     admin = request("login",dict(Name="operator",Password=(work/"checkout-pass").read_text().strip()))
-    request("admin-plan",dict(Plan="standard",Days=30,Toman=175000,Seats=1,Available=True),admin)
+    request("admin-plan",dict(Reason="policy",Plan="standard",Days=30,Toman=175000,Seats=1,Available=True),admin)
     account = dict(Name="hosted-player",Password=secrets.token_hex(32))
     request("register",account)
     (checkout/"player-pass").write_text(account["Password"])

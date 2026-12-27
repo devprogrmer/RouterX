@@ -28,7 +28,8 @@ func TestPlatformHTTP(t *testing.T) {
 	client.Jar, _ = cookiejar.New(nil)
 	call := func(op string, p request, code int) []byte {
 		t.Helper()
-		data, _ := json.Marshal(p)
+		if permissions[op]!=""{p.Reason="review"}
+  data, _ := json.Marshal(p)
         if op=="admin-weight" && p.Name=="" {
             data,_=json.Marshal(struct{Pair string; Revision int64; Window advisor.Window}{p.Pair,p.Revision,p.Window})
         }

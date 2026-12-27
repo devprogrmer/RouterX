@@ -90,7 +90,9 @@ func (s *Store) publishCatalog(ctx context.Context,session string,raw []byte,exp
 			[]byte(v.root),int64(p.Version),time.Unix(p.Expires,0),gameCount(p),len(p.Rules),raw,expected)
 		if err!=nil{return err}
 		if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
-		return audit(ctx,tx,a.ID,a.ID,"catalog_revision_"+strconv.FormatUint(p.Version,10))
+		revision:=strconv.FormatUint(p.Version,10)
+  if err:=logOperation(ctx,tx,a.ID,"admin-catalog",request{Reason:"signed-successor"},revision);err!=nil{return err}
+  return audit(ctx,tx,a.ID,a.ID,"catalog_revision_"+revision)
 	})
 }
 

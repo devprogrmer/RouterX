@@ -46,6 +46,8 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Scope,Reason,Code string
+ Version int64
  Provider, Order string
  RequestKey string
  Diagnostic string
@@ -94,7 +96,7 @@ func (s *Store) Handler() http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
 		defer cancel()
 		var v int
-		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_checkout') IS NOT NULL AND to_regclass('rx_campaign') IS NOT NULL AND to_regclass('rx_notices') IS NOT NULL AND to_regclass('rx_relief_history') IS NOT NULL AND to_regclass('rx_affected') IS NOT NULL AND to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
+		if err := s.db.QueryRowContext(ctx, "SELECT max(version) FROM rx_schema WHERE to_regclass('rx_staff') IS NOT NULL AND to_regclass('rx_operator_log') IS NOT NULL AND to_regclass('rx_checkout') IS NOT NULL AND to_regclass('rx_campaign') IS NOT NULL AND to_regclass('rx_notices') IS NOT NULL AND to_regclass('rx_relief_history') IS NOT NULL AND to_regclass('rx_affected') IS NOT NULL AND to_regclass('rx_isp_consent') IS NOT NULL AND to_regclass('rx_isp_votes') IS NOT NULL AND to_regclass('rx_node_capabilities') IS NOT NULL AND to_regclass('rx_phone_setup') IS NOT NULL AND to_regclass('rx_mobile_starts') IS NOT NULL AND to_regclass('rx_mobile_profiles') IS NOT NULL AND to_regclass('rx_grant_delivery') IS NOT NULL AND to_regclass('rx_windows_bookings') IS NOT NULL AND to_regclass('rx_issuer_history') IS NOT NULL AND to_regclass('rx_catalog') IS NOT NULL AND to_regclass('rx_link_reports') IS NOT NULL AND to_regclass('rx_weight_reviews') IS NOT NULL AND to_regclass('rx_incidents') IS NOT NULL AND EXISTS (SELECT FROM pg_attribute WHERE attrelid='rx_orders'::regclass AND attname='reversed' AND NOT attisdropped)").Scan(&v); err != nil || v != 1 {
 			w.WriteHeader(503)
 			return
 		}
@@ -160,9 +162,9 @@ func (s *Store) Handler() http.Handler {
  default:result,err=s.Acquire(ctx,raw,[32]byte(key))
  }
 		default:
-			err = s.authorized(ctx, raw, strings.HasPrefix(op, "admin-"), func(tx *sql.Tx, a account) error {
+			err = s.authorized(ctx, raw, false, func(tx *sql.Tx, a account) error {
 				var e error
-				result, e = s.execute(ctx, tx, a, op, input, raw)
+				result, e = s.operate(ctx, tx, a, op, input, raw)
 				return e
 			})
 		}
@@ -299,7 +301,10 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 }
 
 func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string]json.RawMessage, error) {
-	// Only fixed projections. Never return hashes, raw credentials or session tokens.
+	return scopedSnapshot(ctx,tx,id,admin,"")
+}
+func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope string)(map[string]json.RawMessage,error){
+ // Only fixed projections. Never return hashes, raw credentials or session tokens.
 	views := map[string]string{
   "reservations":`SELECT l.account, left(encode(l.device,'hex'),12) AS device,
     (SELECT count(*) FROM rx_grant_delivery d WHERE d.lease=l.id) AS assignments,
@@ -339,7 +344,20 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
   views["accounts"] = "SELECT id,handle,blocked,role,seats,active_until FROM rx_accounts ORDER BY id DESC LIMIT 100"
 		views["weights"] = "SELECT w.revision,w.pair,r.prior,w.weight,r.affected,r.reason,r.advice,w.source,w.confidence,w.actor,w.at FROM rx_weights w LEFT JOIN rx_weight_reviews r USING(revision) ORDER BY w.revision DESC LIMIT 50"
 	}
-	out := map[string]json.RawMessage{}
+	if admin {
+  views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
+  if scope!=""{
+   allow:=" "+sections[scope]+" "
+   for key:=range views{if !strings.Contains(allow," "+key+" "){delete(views,key)}}
+   if scope=="subscriptions"{views["accounts"]="SELECT id,handle,role,seats,active_until FROM rx_accounts WHERE role='player' AND NOT blocked ORDER BY id DESC LIMIT 100"}
+   if scope=="users"{views["accounts"]="SELECT id,handle,role,blocked FROM rx_accounts WHERE role='player' ORDER BY id DESC LIMIT 100"}
+   if scope=="billing"{views["orders"]="SELECT account,plan,toman,paid,reversed FROM rx_orders ORDER BY created DESC LIMIT 50"}
+  }else{
+   views["staff"]="SELECT account,scope,until_at FROM rx_staff JOIN rx_sessions ON digest=session_digest WHERE until_at>now() ORDER BY until_at LIMIT 100"
+  }
+  views["head"]="SELECT version FROM rx_operator_head"
+ }
+ out := map[string]json.RawMessage{}
 	for k, q := range views {
 		var b []byte
 		err := tx.QueryRowContext(ctx, "SELECT coalesce(json_agg(s),'[]') FROM ("+q+") s WHERE $1::bigint>0 AND $2::boolean IS NOT NULL", id, admin).Scan(&b)

@@ -9,11 +9,12 @@ import CatalogUpload from './CatalogUpload'
 import Orbit from './Orbit'
 import './theme.css'
 
-type User={ID:number,Name:string,Role:string,Until:string,Seats:number}
+type User={Scope?:string,ID:number,Name:string,Role:string,Until:string,Seats:number}
 type Row=Record<string,string|number|boolean|null>
 type Data=Record<string,Row[]>
 type Input=Record<string,unknown>
 const tabs={
+ staff:[ShieldCheck,'دسترسی همکاران','Staff access'],journal:[History,'سابقهٔ تغییرات','Change history'],
  policy_history:[History,'تاریخچه جبران اختلال','Policy history'],
  messages:[Ticket,'گفت‌وگوها','Messages'],relief:[RadioTower,'جبران اختلال','Outage policy'],affected:[Users,'بررسی اعتبار','Credit review'],
  notices:[History,'پیام‌ها','Inbox'],credits:[Wallet,'اعتبارها','Credits'],referrals:[Users,'کد معرفی','Referral code'],
@@ -108,7 +109,28 @@ function App(){
  const [recovery,show]=useState('')
  const [query,filter]=useState('')
  const [editing,edit]=useState<Row>()
- const admin=account?.Role==='admin'
+ const admin=account?.Role==='admin'||!!account?.Scope
+ const [reason,setReason]=useState('review')
+ const [desk,setDesk]=useState('')
+ const exportHistory=async()=>{
+   working(true)
+   try{
+     let Version=0
+     const output:Row[]=[]
+     for(;;){
+       const page:Row[]=await api('admin-history',{Version})
+       output.push(...page)
+       if(page.length<500)break
+       Version=Number(page[page.length-1].version)
+     }
+     const link=document.createElement('a')
+     link.href=URL.createObjectURL(new Blob([JSON.stringify(output)],{type:'application/json'}))
+     link.download='routerx-history.json'
+     link.click()
+     window.setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+   }catch{notify(t('دریافت سابقه انجام نشد','History export failed'))}
+   finally{working(false)}
+ }
  useEffect(()=>{
    document.documentElement.lang=fa?'fa':'en'
    document.documentElement.dir=fa?'rtl':'ltr'
@@ -176,7 +198,8 @@ function App(){
  },[lease])
  const load=async(fresh=false)=>{
    const user:User=await api('me')
-   const staff=user.Role==='admin'
+   const staff=user.Role==='admin'||!!user.Scope
+   setDesk('')
    let server=NaN
    const wall=Date.now(),monotonic=performance.now()
    const records:Data=await api(staff?'admin-overview':'dashboard',{},time=>{server=time})
@@ -187,13 +210,13 @@ function App(){
      setReportClock({wall,monotonic,server})
      setLease({wall:wall+ttl,monotonic:monotonic+ttl})
    }else{
-     if(staff){records.topology=[];records.link_health=[]}
+     if(staff&&!user.Scope){records.topology=[];records.link_health=[]}
      setReportClock(undefined)
      setLease(undefined)
    }
    setPlayerClock(!staff&&Number.isFinite(server)?{server,monotonic:performance.now()}:undefined)
    setData(records);setAccount(user)
-   if(fresh)select(staff?'accounts':'plans')
+   if(fresh||!records[tab])select(user.Scope?(Object.keys(tabs) as Tab[]).find(k=>records[k])||'plans':staff?'accounts':'plans')
  }
  useEffect(()=>{load(true).catch(e=>{if(e.message!=='403')notify(t('ارتباط برقرار نشد','Service unreachable'))}).finally(()=>working(false))},[])
  async function action(op:string,p:Input={},form?:HTMLFormElement){
@@ -210,7 +233,11 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
+     if(/^admin-(grant|subscription|block|revoke|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
+       p={...p,Reason:reason,Version:data.head?.[0]?.version}
+     }
      const result=await api(op,p)
+     if(op==='desk-code'){setDesk(result);return}
      if(op==='download-phone-key'){
        if(typeof result!=='string'||result.length!==124)throw Error('invalid')
        const bytes=Uint8Array.from(atob(result),c=>c.charCodeAt(0))
@@ -325,7 +352,7 @@ function App(){
      const message=t('جایگاه اتصال این دستگاه آزاد شود؟ ممکن است بازی در حال اجرا قطع شود.','Free this device’s seat? This may interrupt the current game.')
      if(confirm(message+'\n'+row.device))void action(row.account===account?.ID?'end-play':'admin-end-play',{Target:row.account,Reservation:row.reservation})
    }}>{t('آزاد کردن جایگاه','Free seat')}</button>
-   if(tab==='accounts' && row.role==='player')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
+   if(tab==='accounts' && row.role==='player'&&account?.Scope!=='subscriptions')return <button disabled={busy} onClick={()=>{if(confirm(t('وضعیت این حساب تغییر کند؟','Change access for this account?')))void action('admin-block',{Target,Blocked:!row.blocked})}}>{row.blocked?t('رفع مسدودی','Unblock'):t('مسدود کردن','Block')}</button>
    if(tab==='enrollments'&&admin&&row.renewal_version)return <button disabled={busy} onClick={()=>{
      if(confirm(t('تمدید گواهی این گره متوقف شود؟ گواهی فعلی تا زمان انقضا معتبر می‌ماند.','Stop renewal for this node? Its existing certificate will remain valid until expiry.')+'\n'+row.node))
        void action('admin-stop-renewal',{Name:row.node,Revision:row.renewal_version})
@@ -386,6 +413,14 @@ function App(){
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
  {!admin&&<p>{paid?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
+ {admin?<label>{t('دلیل تغییر','Change reason')}
+ <select value={reason} onChange={e=>setReason(e.target.value)}>
+ <option value="review">{t('بازبینی','Review')}</option><option value="support">{t('درخواست پشتیبانی','Support request')}</option>
+ <option value="abuse">{t('جلوگیری از سوءاستفاده','Abuse prevention')}</option><option value="policy">{t('تغییر سیاست','Policy change')}</option>
+ <option value="correction">{t('اصلاح اشتباه','Correction')}</option></select></label>:
+ <details><summary>{t('دسترسی همکاران','Staff access')}</summary>
+ <button disabled={busy} onClick={()=>void action('desk-code',{})}>{t('نمایش کد این نشست','Show session code')}</button>
+ {desk&&<bdi dir="ltr">{account.ID} / {desk}</bdi>}</details>}
  {active.length>0&&tab!=='incidents'&&<button className="networkAlert" onClick={()=>{select('incidents');filter('');edit(undefined)}}><RadioTower size={19}/><bdi>{String(active[0][fa?'fa':'en'])}</bdi></button>}
  <nav>{(Object.keys(tabs) as Tab[]).filter(key=>data[key]).map(key=>{
    const [Icon,f,e]=tabs[key]
@@ -393,6 +428,21 @@ function App(){
  })}</nav>
  <section className="panel"><div className="bar"><h3>{tabs[tab][fa?1:2]}{tab!=='catalog'&&' · '+visible.length}</h3>
  {tab!=='catalog'&&<input type="search" value={query} aria-label={t('جستجو','Search')} placeholder={t('جستجو در این فهرست','Filter these results')} onChange={e=>filter(e.target.value)}/>}</div>
+ {tab==='journal'&&<button disabled={busy} onClick={()=>void exportHistory()}>{t('دریافت سابقهٔ تغییرات','Export history')}</button>}
+ {tab==='staff'&&<form onSubmit={submit('admin-grant')}>
+ {input('Target',t('شناسهٔ همکار','Staff account ID'),1,Number.MAX_SAFE_INTEGER)}
+ <label>{t('کد نشست برای اعطای دسترسی','Session code for grant')}<input name="Code" dir="ltr" maxLength={24}/></label>
+ <label>{t('دسترسی یک‌ساعته','One-hour permission')}<select name="Scope">
+ <option value="revoke">{t('لغو دسترسی','Revoke access')}</option>
+ <option value="users">{t('حساب‌ها','Accounts')}</option><option value="subscriptions">{t('اشتراک‌ها','Subscriptions')}</option>
+ <option value="devices">{t('دستگاه‌ها','Devices')}</option><option value="support">{t('پشتیبانی','Support')}</option>
+ <option value="billing">{t('صورتحساب','Billing')}</option><option value="referrals">{t('معرفی دوستان','Referrals')}</option>
+ <option value="audit">{t('بازبینی تغییرات','Audit')}</option></select></label>
+ <button disabled={busy}>{t('ثبت دسترسی','Apply permission')}</button></form>}
+ {tab==='accounts'&&account.Scope!=='users'&&<form onSubmit={submit('admin-subscription')}>
+ {input('Target',t('شناسهٔ بازیکن','Player ID'),1,Number.MAX_SAFE_INTEGER)}
+ {input('Days',t('روزهای جبرانی','Credit days'),1,31)}
+ <button disabled={busy}>{t('تمدید اشتراک','Extend subscription')}</button></form>}
  {tab==="phone_requests"&&<aside className="pairing">
    <strong>{admin?t('بررسی هویت گوشی','Verify phone identity'):t('ثبت گوشی شخصی','Register a personal phone')}</strong>
    <p>{admin?t('پیش از صدور گواهی، هویت بازیکن و اثر انگشت کلید را جداگانه بررسی کنید.','Confirm the player and key fingerprint independently before issuing a certificate.'):

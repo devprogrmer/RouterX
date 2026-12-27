@@ -48,7 +48,7 @@ class Platform:
                 time.sleep(.15)
         else:
             raise TimeoutError('Native Android platform did not start')
-        self.request('admin-plan', dict(Plan='standard', Days=30, Toman=175000, Seats=1, Available=True), admin)
+        self.request('admin-plan', dict(Reason='policy',Plan='standard', Days=30, Toman=175000, Seats=1, Available=True), admin)
         self.admin = admin
         player = dict(Name='mobile-player', Password=secrets.token_hex(32))
         self.request('register', player)

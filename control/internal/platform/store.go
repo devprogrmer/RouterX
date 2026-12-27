@@ -91,7 +91,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 			return err
 		}
 		if v == 1 {
-   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support)
+   _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema)
    return err
   }
 
@@ -101,7 +101,7 @@ func (s *Store) Migrate(ctx context.Context) error {
 		if _, err := tx.ExecContext(ctx, initial); err != nil {
 			return err
 		}
-		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support);err!=nil{return err}
+		if _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema);err!=nil{return err}
   _, err := tx.ExecContext(ctx, "INSERT INTO rx_schema VALUES(1)")
 		return err
 	})

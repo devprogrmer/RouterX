@@ -1,0 +1,127 @@
+package platform
+
+import (
+ "context"
+ "database/sql"
+ "encoding/hex"
+ "encoding/json"
+ "strings"
+)
+
+// A grant belongs to one session. Cascading deletion covers logout, account
+// recovery and blocking. The short verification code is not a bearer token.
+const operatorSchema = `
+CREATE TABLE IF NOT EXISTS rx_staff(
+ session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ scope text NOT NULL, until_at timestamptz NOT NULL);
+CREATE TABLE IF NOT EXISTS rx_operator_head(singleton boolean PRIMARY KEY CHECK(singleton), version bigint NOT NULL);
+INSERT INTO rx_operator_head VALUES(true,1) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS rx_operator_log(
+ version bigint PRIMARY KEY, actor bigint NOT NULL REFERENCES rx_accounts,
+ action text NOT NULL, target bigint NOT NULL, reason text NOT NULL,
+ detail text NOT NULL, recorded timestamptz NOT NULL DEFAULT clock_timestamp());`
+
+var permissions=map[string]string{
+ "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
+ "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
+ "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
+ "admin-grant":"owner","admin-gateway":"owner",
+}
+var sections=map[string]string{
+ "users":"accounts","subscriptions":"accounts","devices":"devices",
+ "billing":"plans discounts orders","referrals":"campaign","support":"tickets messages","audit":"journal",
+}
+func deskCode(raw string)string{return hex.EncodeToString(digest("desk/"+string(digest(raw))))[:24]}
+func deskScope(ctx context.Context,tx *sql.Tx,a account,raw string)(string,error){
+ if a.Role=="admin"{return "owner",nil}
+ var role string
+ err:=tx.QueryRowContext(ctx,`SELECT scope FROM rx_staff JOIN rx_sessions ON digest=session_digest
+ WHERE account=$1 AND digest=$2 AND until_at>clock_timestamp() FOR SHARE OF rx_staff`,a.ID,digest(raw)).Scan(&role)
+ if err==sql.ErrNoRows{return "",nil}
+ if err!=nil||sections[role]==""{return "",denied}
+ return role,nil
+}
+
+func assignScope(ctx context.Context,tx *sql.Tx,p request)error{
+ if p.Target<=0|| (sections[p.Scope]==""&&p.Scope!="revoke"){return denied}
+ var id int64
+ if tx.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE id=$1 AND role='player' AND NOT blocked FOR UPDATE",p.Target).Scan(&id)!=nil{return denied}
+ res,err:=tx.ExecContext(ctx,"DELETE FROM rx_staff WHERE session_digest IN (SELECT digest FROM rx_sessions WHERE account=$1)",id)
+ if err!=nil{return err}
+ if p.Scope=="revoke"{
+  if n,e:=res.RowsAffected();e!=nil||n==0{return denied}
+  return nil
+ }
+ if len(p.Code)!=24{return denied}
+ // Compare only a domain-separated digest derived from the session digest.
+ res,err=tx.ExecContext(ctx,`INSERT INTO rx_staff SELECT digest,$1,least(expires,clock_timestamp()+interval '1 hour')
+ FROM rx_sessions WHERE account=$2 AND expires>clock_timestamp()
+ AND left(encode(sha256(convert_to('desk/','UTF8')||digest),'hex'),24)=$3`,p.Scope,id,p.Code)
+ if err!=nil{return err}
+ if n,e:=res.RowsAffected();e!=nil||n!=1{return denied}
+ return nil
+}
+
+func logOperation(ctx context.Context,tx *sql.Tx,actor int64,op string,p request,detail string)error{
+ var version int64
+ if err:=tx.QueryRowContext(ctx,`UPDATE rx_operator_head SET version=version+1
+ WHERE version=$1 OR $1=0 RETURNING version`,p.Version).Scan(&version);err!=nil{return denied}
+ _,err:=tx.ExecContext(ctx,`INSERT INTO rx_operator_log(version,actor,action,target,reason,detail)
+ VALUES($1,$2,$3,$4,$5,$6)`,version,actor,op,p.Target,p.Reason,detail)
+ return err
+}
+
+const journalFields="SELECT version,actor,action,target,reason,detail,recorded FROM rx_operator_log"
+func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p request,raw string)(any,error){
+ role,err:=deskScope(ctx,tx,a,raw)
+ if err!=nil{return nil,err}
+ if op=="me"{
+  if role==""||role=="owner"{return a,nil}
+  return struct{account; Scope string}{a,role},nil
+ }
+ if op=="desk-code"{return deskCode(raw),nil}
+ if !strings.HasPrefix(op,"admin-"){return s.execute(ctx,tx,a,op,p,raw)}
+ if role==""{return nil,denied}
+ if op=="admin-overview"{
+  if role=="owner"{return s.overview(ctx,tx,a.ID)}
+  return scopedSnapshot(ctx,tx,a.ID,true,role)
+ }
+ if op=="admin-history"{
+  if (role!="audit"&&role!="owner")||p.Version<0{return nil,denied}
+  var data json.RawMessage
+  err=tx.QueryRowContext(ctx,"SELECT coalesce(json_agg(j),'[]') FROM ("+journalFields+" WHERE version<$1 OR $1=0 ORDER BY version DESC LIMIT 500) j",p.Version).Scan(&data)
+  return data,err
+ }
+ required,managed:=permissions[op]
+ if !managed{
+  if role!="owner"{return nil,denied}
+  return s.execute(ctx,tx,a,op,p,raw)
+ }
+ if role!="owner"&&role!=required{return nil,denied}
+ if (role!="owner"||op=="admin-grant"||op=="admin-subscription")&&p.Version<=0{return nil,denied}
+ switch p.Reason{case "review","correction","support","abuse","policy":default:return nil,denied}
+ if p.Target<0||p.Target==a.ID&&(op=="admin-block"||op=="admin-revoke"||op=="admin-subscription"){return nil,denied}
+ detail:=required
+ var result any=true
+ switch op{
+ case "admin-grant":
+  detail=p.Scope
+  err=assignScope(ctx,tx,p)
+ case "admin-subscription":
+  if p.Days<1||p.Days>31{return nil,denied}
+  var until string
+  err=tx.QueryRowContext(ctx,`UPDATE rx_accounts SET active_until=greatest(active_until,now())+make_interval(days=>$1)
+   WHERE id=$2 AND role='player' AND NOT blocked RETURNING active_until::text`,p.Days,p.Target).Scan(&until)
+  detail=decimal(int64(p.Days))+" days"
+ default:
+  // Only the exact operations in permissions can reach existing staff handlers.
+  a.Role="admin"
+  result,err=s.execute(ctx,tx,a,op,p,raw)
+  if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))}
+  if op=="admin-block"&& !p.Blocked{detail="unblock"}
+  if op=="admin-campaign"&&!p.Available{detail="disable"}
+ }
+ if err!=nil{return nil,err}
+ if err=logOperation(ctx,tx,a.ID,op,p,detail);err!=nil{return nil,err}
+ return result,nil
+}
