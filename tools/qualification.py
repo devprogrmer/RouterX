@@ -24,7 +24,7 @@ JOBS = {
                   "fabric-comparison": ()},
     "benchmark": {"benchmark": ("frame-cost",), "relay": ("v05-paired-cost",)},
     "assurance": {"audit": ("source-sbom",)},
-    "monitoring": {"verify": ()},
+    "monitoring": {"verify": (), "incidents": ()},
     "wireguard": {"peers": ()},
     "fabric-bindings": {"generate": ("fabric-bindings",)},
     "windows": {"verify": ("windows-service-engineering",)},
@@ -35,6 +35,7 @@ JOBS = {
 }
 STEPS = {
     **android_jobs.STEPS,
+    "incidents": REQUIRED["monitoring-incidents"],
     "trace": ("Fast qualification policy", "Reconcile all acceptance criteria with hosted evidence"),
     "native-udp / resolve": ("Check native datagrams with short-lived runner identities",),
     "fabric-comparison": ("Measure verified setup, payload and reconvergence",),

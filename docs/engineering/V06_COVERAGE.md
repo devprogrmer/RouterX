@@ -12,6 +12,8 @@ Baseline 03a9cb6, directive §23. Acceptance 51809793352 passed. V01–V05 remai
 
 ## Operating the tiers
 
+For current main, use the [full CI coordinator](FULL_CI.md) to start missing producers and collect same-revision evidence. The manual steps below remain useful for diagnosis.
+
 1. The always-reported `trace` job on main and PRs runs `test_work_*.py` (including policy and toolchain tests) and receipt tests before hosted history reconciliation. Fast checks fail inside the existing job so no second checkout is needed. A path-filtered producer alone cannot close V06.
 2. Relevant main pushes and PRs run integration suites concurrently. A branch without a PR can use manual dispatch. The suite, event and ref identify superseded work. Manual runs have their own groups. The release gate does not cancel active candidates. A single Ubuntu package installation now supplies the Transport lab and portal. The register, Transport and Android timeouts allow for history growth and cold builds.
 3. For an engineering candidate, use main and include `[linux-binaries]` on a Transport push, or dispatch Transport. Use `gh workflow run <suite>.yml --ref main` for each missing producer below. Check the latest attempts with `gh run list --commit <full-sha>`. After all pass, run `gh workflow run qualification.yml --ref main` while the source artifacts are live. Do not advance main until the matrix finishes. Rebuild expired or failed producers at the candidate SHA and repeat the gate. Do not mix attempts. A new SHA requires new evidence.

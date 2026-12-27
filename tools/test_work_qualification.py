@@ -67,6 +67,23 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             q.validate("android", "a"*40, run, jobs, assets[:-1])
 
+    def test_monitoring_requires_both_observer_jobs(self):
+        from artifact_trace import producer
+        run = self.origin | dict(path=".github/workflows/monitoring.yml")
+        verify, incidents = [
+            self.job | dict(name=name, labels=["ubuntu-24.04"],
+                            steps=[dict(name=s, conclusion="success") for s in q.REQUIRED[contract]])
+            for name, contract in (("verify", "monitoring"), ("incidents", "monitoring-incidents"))]
+        jobs = [incidents, verify]
+        q.validate("monitoring", "a"*40, run, jobs, [])
+        self.assertEqual(producer("monitoring", run, dict(total_count=2, jobs=jobs)), verify)
+        for invalid in ([verify], [verify, verify], [verify, incidents | dict(steps=[])],
+                        [verify, incidents | dict(run_attempt=1)]):
+            with self.assertRaises(ValueError):
+                q.validate("monitoring", "a"*40, run, invalid, [])
+            with self.assertRaises(ValueError):
+                producer("monitoring", run, dict(total_count=len(invalid), jobs=invalid))
+
     def test_platform_contract(self):
         self.assertEqual(set(q.JOBS), set().union(*q.GROUPS.values()))
         self.assertEqual(sum(map(len, q.GROUPS.values())), 12)

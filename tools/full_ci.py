@@ -66,7 +66,11 @@ def reuse(name, sha, run):
     bind(name, sha, run, run["id"])
     if run["status"] != "completed":
         # A normal Transport push skips packaging. Dispatch the full suite separately.
-        return None if name == "transport" and run["event"] == "push" else run["id"]
+        if name == "transport" and run["event"] == "push":
+            message = (run.get("head_commit") or {}).get("message", "")
+            if "[linux-binaries]" not in message.lower():
+                return None
+        return run["id"]
     if run["conclusion"] != "success":
         return None
     try:
@@ -128,6 +132,12 @@ def external():
     return dict(re.findall(r"^\| (E\d\d) \| E \| ([^|\n]+) \|", register, re.M))
 
 
+def outstanding():
+    register = Path("docs/engineering/REMAINING_WORK.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| ([A-Z]\d\d) \| ([PND]) \|", register.split("## Acceptance evidence")[0], re.M)
+    return {state: sorted({key for key, value in rows if value == state}) for state in "PND"}
+
+
 def save(data):
     Path("full-ci.json").write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
@@ -138,6 +148,10 @@ def save(data):
             rid = row.get("run")
             link = f"[{rid}](https://github.com/{REPO}/actions/runs/{rid})" if rid else "—"
             print(f"| {name} | {link} | {row.get('source','—')} | {row.get('status','not run')} |", file=out)
+        print("\n### Engineering work still open\n", file=out)
+        for state, label in (("P", "Partial"), ("N", "Open"), ("D", "Deferred")):
+            ids = data["outstanding"][state]
+            print(f"- **{label} ({len(ids)})** {', '.join(ids) or '—'}", file=out)
         print("\n### External checks still open\n", file=out)
         for gate, detail in data["external"].items():
             print(f"- **{gate}** {detail}", file=out)
@@ -149,7 +163,7 @@ def main():
     require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_REF"] == "refs/heads/main"
             and os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
             and os.environ["RUNNER_ENVIRONMENT"] == "github-hosted", "manual hosted main required")
-    data = dict(revision=sha, status="incomplete", runs={}, external=external())
+    data = dict(revision=sha, status="incomplete", runs={}, external=external(), outstanding=outstanding())
     try:
         current(sha)
         batch(JOBS, sha, data["runs"], 65)

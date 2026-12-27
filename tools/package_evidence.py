@@ -129,6 +129,8 @@ REQUIRED = {
                   "Provision kernel networking tools", "Run bash lab/verify.sh", "Assemble unsigned Linux engineering builds"),
     "driver": ("Compile driver and exercise redirect policy without loading the driver",
                "Validate isolated INF and create unsigned catalog without installation"),
+    "monitoring-incidents": ("Run python3 -m unittest discover -s monitoring -p 'test_incidents.py' -v",
+                             "Run python3 monitoring/verify_incidents.py"),
     "monitoring": ("Fetch signed native monitoring packages", "Check native dashboard provisioning",
                    "Validate provisioned panels through native Grafana and Prometheus",
                    "Verify native authenticated Prometheus service"),
