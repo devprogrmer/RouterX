@@ -68,8 +68,18 @@ with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
 PY
 wait "$game"
 echo 'L05 enrolled ingress and egress delivered 32 authenticated path replies'
+pair_drained(){
+  [[ $1 == false && -z $2 && -z $3 ]]
+}
+# The actuator deletes the device before deleting its firewall table.
+# Neither this intermediate state nor a surviving route counts as withdrawal.
+if pair_drained false '' 'table inet routerx_wg' ||
+   pair_drained false '10.48.0.2' '' || pair_drained true '' ''; then
+  exit 1
+fi
+pair_drained false '' ''
 withdraw_pair(){
-  local i state routes tables
+  local i state routes tables links present
   for state in "$enroll/pair-state" "$enroll/managed-state"; do
     for _ in {1..120}; do
       if [[ $(sudo od -An -N8 -tx1 "$state/generation" | tr -d '[:space:]') == 0000000000000004 ]]; then break; fi
@@ -79,13 +89,20 @@ withdraw_pair(){
   done
   for i in 1 2; do
     for _ in {1..50}; do
-      if ! sudo ip -n "$pair-$i" link show rxwg0 2>/dev/null; then break; fi
+      links=$(sudo ip -n "$pair-$i" -j link show)
+      present=$(jq -r 'any(.[]; .ifname == "rxwg0")' <<< "$links")
+      routes=$(sudo ip -n "$pair-$i" -4 route show root 10.48.0.0/24)
+      tables=$(nsrun "$i" nft list tables)
+      if pair_drained "$present" "$routes" "$tables"; then break; fi
+      if [[ $present == false ]]; then
+        echo "L05 node $i link gone, routes=${#routes} table output=${#tables} bytes"
+      fi
       sleep .1
     done
-    if sudo ip -n "$pair-$i" link show rxwg0 2>/dev/null; then exit 1; fi
-    routes=$(sudo ip -n "$pair-$i" -4 route show root 10.48.0.0/24)
-    tables=$(nsrun "$i" nft list tables)
-    [[ -z $routes && -z $tables ]]
+    if ! pair_drained "$present" "$routes" "$tables"; then
+      echo "L05 node $i withdrawal incomplete, link=$present routes=${#routes} tables=${#tables}" >&2
+      exit 1
+    fi
   done
   pair_cleanup
   trap 'kill "$owner" || true' EXIT
