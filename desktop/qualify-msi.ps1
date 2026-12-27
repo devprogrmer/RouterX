@@ -40,6 +40,21 @@ function Open-LabPackage($Path,$Digest) {
     }
 }
 
+function Test-LabMsiResult([int]$Code,[string]$Expected,[bool]$Marker,[bool]$StopFailed) {
+    if ($StopFailed) {return $false}
+    if ($Expected) {return ($Code -eq 1603 -and $Marker)}
+    return ($Code -eq 0)
+}
+
+# A service-stop error during RemoveExistingProducts also returns 1603.
+# Even a log containing the intended marker must not conceal that failure.
+if ((Test-LabMsiResult 1603 'injected' $false $false) -or
+    (Test-LabMsiResult 1603 'injected' $true $true) -or
+    (Test-LabMsiResult 0 '' $false $true) -or
+    (Test-LabMsiResult 0 'injected' $true $false) -or
+    !(Test-LabMsiResult 1603 'injected' $true $false) -or
+    !(Test-LabMsiResult 0 '' $false $false)) {throw 'MSI result classification failed'}
+
 function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
     $log="$lab\$Stage.log"
     $arguments="$Action ""$lab\$Name.msi"" /qn /norestart /l*v ""$log"" $Options"
@@ -50,7 +65,12 @@ function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
     } finally {$handle.Dispose()}
     $elapsed=((Get-Date)-$started).TotalMilliseconds
     Write-Host "WIN5 MSI $Stage elapsed_ms=$([long]$elapsed)"
-    if ($process.ExitCode -and !$Rejection) {
+    $logged=Test-Path -LiteralPath $log -PathType Leaf
+    $marker=$logged -and $Rejection -and (Select-String -LiteralPath $log -SimpleMatch $Rejection -Quiet)
+    $stopFailed=$logged -and (Select-String -LiteralPath $log -Pattern '\bError\s+1921\b' -Quiet)
+    $accepted=$logged -and (Test-LabMsiResult $process.ExitCode $Rejection $marker $stopFailed)
+    if (!$accepted) {
+        Write-Host "WIN5 MSI $Stage exit=$($process.ExitCode) log=$logged marker=$marker stop_error=$stopFailed"
         # Preserve the installer verdict even if event collection is unavailable.
         # Never emit event messages, paths, account names or MSI properties.
         try {
@@ -68,21 +88,22 @@ function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
             }
         } catch {Write-Host 'WIN5 SCM event diagnostics unavailable'}
     }
-    if ($process.ExitCode -and (Test-Path -LiteralPath $log)) {
+    if (($process.ExitCode -or !$accepted) -and $logged) {
         # Print only action names and numeric diagnostics, never raw MSI properties.
         foreach ($line in Get-Content -LiteralPath $log) {
-            if ($line -match '\[([0-9:.]+)\].*Executing op: ServiceControl\(Name=RouterXService,Action=(\d+)') {
+            if ($line -match '\[([0-9:.]+)\].*Executing op: ServiceControl\(Name=RouterXService,.*?Action=(\d+)') {
                 Write-Host "WIN5 MSI service action=$($Matches[2]) at $($Matches[1])"
             }
             if ($line -match 'Action ended [0-9:]+: (\w+)\. Return value 3') {Write-Host "MSI stopped at $($Matches[1])"}
             if ($line -match '\bError (\d{4})\b') {Write-Host "MSI error $($Matches[1])"}
         }
     }
-    if ($Rejection) {
-        if ($process.ExitCode -ne 1603 -or !(Select-String -LiteralPath $log -SimpleMatch $Rejection -Quiet)) {
+    if (!$accepted) {
+        if (!$logged) {throw "Missing MSI log at $Stage"}
+        if ($stopFailed) {throw "MSI service stop failed at $Stage (1921), exit $($process.ExitCode)"}
+        if ($Rejection) {
             throw "Expected $Rejection at $Stage, got $($process.ExitCode)"
         }
-    } elseif ($process.ExitCode) {
         throw "MSI failed at $Stage with $($process.ExitCode)"
     }
     Write-Host "WIN5 MSI $Stage returned $($process.ExitCode) as expected"

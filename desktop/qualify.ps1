@@ -219,8 +219,17 @@ try {
         Start-Sleep -Milliseconds 200
     }
     if (!$ready) {
-        $children=@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($client.Id)")
-        Write-Host "WebView2 child count $($children.Count), native responding $($window.Responding)"
+        # Snapshot only after the fixed deadline. Never log command lines,
+        # user data paths, process IDs or details from other browser trees.
+        try {
+            $children=@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($client.Id)" -Property ProcessId -ErrorAction Stop)
+            $subprocesses=@(foreach ($browser in $children) {
+                Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($browser.ProcessId)" -Property CommandLine -ErrorAction Stop
+            })
+            $renderers=@($subprocesses | Where-Object { $_.CommandLine -match '(?:^|\s)--type=renderer(?:\s|$)' })
+            Write-Host "WebView2 child count $($children.Count), native responding $($window.Responding)"
+            Write-Host "Desktop startup browser subprocesses=$($subprocesses.Count) observed_renderers=$($renderers.Count)"
+        } catch {Write-Host 'Desktop startup process snapshot unavailable'}
         throw "Desktop missed readiness deadline ($observed)"
     }
     $client.Refresh()

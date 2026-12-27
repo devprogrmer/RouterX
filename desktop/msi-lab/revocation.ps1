@@ -80,8 +80,29 @@ try {
     Move-Item -LiteralPath "$root\routerx.exe" -Destination "$lab\revoked-missing.exe"
     Invoke-LabMsi revoked-repair candidate /fa
     Assert-RevokedInstall 'MSI repair'
-    Invoke-LabMsi revoked-rollback successor /i 'WIN5 injected migration failure' 'WIN5_ABORT=1'
-    Assert-RevokedInstall 'MSI rollback'
+    # RemoveExistingProducts must stop the outgoing worker before the
+    # injected failure. A surviving worker cannot prove rollback recovery.
+    $outgoing=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+    if ($outgoing.State -ne 'Running' -or !$outgoing.ProcessId) {throw 'No outgoing MSI worker'}
+    $original=Get-Process -Id $outgoing.ProcessId -ErrorAction Stop
+    try {
+        $null=$original.Handle
+        if ($original.Path -ne "$root\routerx-service.exe" -or
+            (Get-FileHash -LiteralPath $original.Path).Hash -ne $Candidate.ServiceHash) {
+            throw 'Unexpected outgoing MSI worker'
+        }
+        try {
+            Invoke-LabMsi revoked-rollback successor /i 'WIN5 injected migration failure' 'WIN5_ABORT=1'
+        } finally {
+            Write-Host "WIN5 MSI revoked-rollback original_exited=$($original.HasExited)"
+        }
+        if (!$original.WaitForExit(5000)) {throw 'Outgoing worker survived revoked rollback'}
+        Assert-RevokedInstall 'MSI rollback'
+        $restored=Get-CimInstance Win32_Service -Filter "Name='RouterXService'"
+        if ($restored.State -ne 'Running' -or !$restored.ProcessId -or
+            $restored.ProcessId -eq $outgoing.ProcessId) {throw 'Missing restored MSI worker'}
+        Write-Host 'WIN5 revoked rollback replaced the worker and retained denial'
+    } finally { $original.Dispose() }
     Restart-Service RouterXService -ErrorAction Stop
     Assert-RevokedInstall 'post-rollback restart'
     Invoke-LabMsi revoked-upgrade successor /i
