@@ -313,7 +313,7 @@ UI_FILES = {
         for v in ("available-fa","forwarding-en","details","light","light-fa")}),
     "transport": ("portal-ui", {v+".png" for v in ("fa","route-review","catalog-preview","catalog-preview-fa",
         "catalog","link-reports","renewal","path-fa","topology","incident","game-session-fa",
-        "order-reversed","admin","player")}),
+        "order-reversed","admin","player","pair-en","recovery-fa")}),
 }
 
 

@@ -101,6 +101,15 @@ class BinaryIdentity(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_costs(report | change, "a"*40)
 
+    def test_portal_capture_contract(self):
+        import re
+        from pathlib import Path
+        spec = Path(__file__).resolve().parents[1] / "web" / "portal.spec.ts"
+        outputs = set(re.findall(r"""path\s*:\s*['"]screens/([^'"]+\.png)['"]""",
+                                 spec.read_text(encoding="utf-8")))
+        self.assertEqual(outputs, UI_FILES["transport"][1])
+        self.assertTrue({"pair-en.png", "recovery-fa.png"} <= outputs)
+
     def test_screenshot_metadata(self):
         import struct
         import zlib
@@ -115,6 +124,10 @@ class BinaryIdentity(unittest.TestCase):
                     archive.writestr(name,image)
             return data.getvalue()
         for component,(_,names) in UI_FILES.items():
+            if component == "transport":
+                for missing in ("pair-en.png", "recovery-fa.png"):
+                    with self.assertRaises(ValueError):
+                        screenshot_headers(component,package(names - {missing},png))
             report=screenshot_headers(component,package(names,png))
             self.assertEqual(set(report),names)
             self.assertEqual({row["width"] for row in report.values()},{1})
