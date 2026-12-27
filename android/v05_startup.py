@@ -7,6 +7,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from hosted_adb import ready
+
 APP = "net.routerx.mobile"
 
 
@@ -62,6 +64,7 @@ def measure():
 
 
 if __name__ == "__main__":
+    ready(35)
     if (os.environ.get("RX_RUNNER") != "github-hosted" or shell("getprop", "ro.kernel.qemu") != "1"
             or shell("getprop", "ro.build.version.sdk") != "35" or "package:" + APP in shell("pm", "list", "packages", APP).splitlines()):
         raise RuntimeError("Expected a fresh hosted API 35 emulator")

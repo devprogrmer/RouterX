@@ -19,7 +19,14 @@ def api(route, post=False):
     args = ["gh", "api", "-H", "X-GitHub-Api-Version: 2026-03-10", BASE + "/" + route]
     if post:
         args += ["-X", "POST", "-f", "ref=main"]
-    return json.loads(subprocess.check_output(args, timeout=45))
+    try:
+        return json.loads(subprocess.check_output(args, timeout=45))
+    except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+        if post:
+            raise  # A lost response does not imply the dispatch failed.
+        print("Actions read failed, retrying once", flush=True)
+        time.sleep(2)
+        return json.loads(subprocess.check_output(args, timeout=45))
 
 
 def current(sha):
@@ -86,6 +93,8 @@ def latest(name, sha):
 
 
 def batch(names, sha, report, minutes):
+    start = time.monotonic()
+    deadline = start + 60 * minutes
     pending = set()
     for name in names:
         rid = None if name in FINAL else reuse(name, sha, latest(name, sha))
@@ -93,25 +102,38 @@ def batch(names, sha, report, minutes):
         record["run"] = rid or dispatch(name, sha)
         print(name, record, flush=True)
         pending.add(name)
-    deadline = time.monotonic() + 60 * minutes
+    heartbeat = start
     while pending:
-        require(time.monotonic() < deadline, "timed out waiting for " + ", ".join(sorted(pending)))
+        now = time.monotonic()
+        if now >= heartbeat:
+            print("Waiting", int(now - start), "seconds",
+                  {n: report[n]["run"] for n in sorted(pending)}, flush=True)
+            heartbeat = now + 120
         for name in sorted(pending):
             entry = report[name]
+            if time.monotonic() >= deadline:
+                for remaining in pending:
+                    report[remaining].update(status="timeout", reason="batch deadline")
+                raise ValueError("timed out waiting for " + ", ".join(sorted(pending)))
             run = api(f"actions/runs/{entry['run']}")
             bind(name, sha, run, entry["run"])
+            entry["observed"] = run["status"]
             if run["status"] != "completed":
                 continue
             pending.remove(name)
             entry.update(attempt=run["run_attempt"], status=run["conclusion"])
             try:
-                require(run["conclusion"] == "success", "workflow did not pass")
+                require(run["conclusion"] == "success", f"workflow result: {run['conclusion']}")
                 check(name, sha, run)
             except ValueError as exc:
                 entry.update(status="rejected", reason=str(exc))
             print(name, entry, flush=True)
+        # Do not cancel sibling producers. A subsequent coordinator can
+        # reuse them after validating the exact run, attempt and artifacts.
+        rejected = [n for n in names if report[n]["status"] == "rejected"]
+        require(not rejected, "required evidence failed: " + ", ".join(rejected))
         if pending:
-            time.sleep(40)
+            time.sleep(min(40, max(0, deadline - time.monotonic())))
     require(all(report[n]["status"] == "success" for n in names), "required evidence failed")
 
 

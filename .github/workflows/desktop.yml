@@ -111,6 +111,7 @@ jobs:
           ./image.ps1
           ./package.ps1
       - run: ./qualify.ps1
+        timeout-minutes: 12
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-engineering-nsis

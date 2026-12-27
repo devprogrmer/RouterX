@@ -63,3 +63,39 @@ class Coordinator(unittest.TestCase):
         state = json.loads(Path("docs/engineering/STATE.json").read_text(encoding="utf-8-sig"))
         self.assertEqual(len(ci.external()), state["external_remaining"])
         self.assertEqual(sum(map(len, ci.outstanding().values())), state["engineering_remaining"])
+
+    @patch("full_ci.time.sleep")
+    @patch("full_ci.latest")
+    @patch("full_ci.api")
+    def test_rejection_does_not_wait_for_another_producer(self, api, latest, sleep):
+        queued = self.run | dict(status="in_progress", conclusion=None)
+        android = queued | dict(id=20, path=".github/workflows/android.yml")
+        latest.side_effect = [queued, android]
+        api.side_effect = [android | dict(status="completed", conclusion="failure"), queued]
+        report = {}
+        with self.assertRaisesRegex(ValueError, "android"):
+            ci.batch(("transport", "android"), self.sha, report, 65)
+        sleep.assert_not_called()
+        self.assertEqual(report["android"]["status"], "rejected")
+        self.assertEqual(report["transport"]["status"], "pending")
+
+    @patch("full_ci.latest")
+    @patch("full_ci.api")
+    def test_stalled_run_keeps_identity_and_deadline(self, api, latest):
+        latest.return_value = api.return_value = self.run | dict(status="queued", conclusion=None)
+        report = {}
+        with self.assertRaisesRegex(ValueError, "transport"):
+            ci.batch(("transport",), self.sha, report, 0)
+        self.assertEqual(report["transport"]["run"], 19)
+        self.assertEqual(report["transport"]["status"], "timeout")
+        api.assert_not_called()
+
+    @patch("full_ci.time.sleep")
+    @patch("full_ci.subprocess.check_output")
+    def test_transient_read_retry_never_replays_dispatch(self, call, sleep):
+        error = ci.subprocess.TimeoutExpired("gh", 45)
+        call.side_effect = [error, b'{"id":19}', error]
+        self.assertEqual(ci.api("actions/runs/19")["id"], 19)
+        with self.assertRaises(ci.subprocess.TimeoutExpired):
+            ci.api("actions/workflows/desktop.yml/dispatches", post=True)
+        self.assertEqual(call.call_count, 3)

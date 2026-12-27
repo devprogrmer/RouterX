@@ -15,6 +15,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from apk_set import application
+from hosted_adb import ready
 
 app = 'net.routerx.mobile'
 probe = 'net.routerx.probe'
@@ -618,6 +619,7 @@ def wait_closed():
         time.sleep(.25)
     raise RuntimeError('TUN survived disconnect')
 
+ready(35)
 if os.environ.get('RX_RUNNER')!='github-hosted' or not adb('get-serialno').startswith('emulator-'):
     raise SystemExit('Isolated emulator required')
 if os.environ.get('RX_FRESH_EMULATOR') == '1':

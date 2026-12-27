@@ -12,6 +12,7 @@ import zipfile
 from pathlib import Path
 
 from v05_startup import APP, fixture_key, run, shell
+from hosted_adb import ready
 
 TOOLS = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
 SIGNER = TOOLS / "apksigner"
@@ -104,6 +105,7 @@ def installed(code, label="فارسی"):
 
 def migrate(folder):
     api = int(os.environ["RX_API"])
+    ready(api)
     require(os.environ.get("RX_RUNNER") == "github-hosted" and 29 <= api <= 35
             and shell("getprop", "ro.build.version.sdk") == str(api)
             and shell("getprop", "ro.kernel.qemu") == "1"
@@ -132,7 +134,12 @@ def migrate(folder):
     reject("", SIGNER, "verify", damaged)
 
     def install(path):
-        require("Success" in run("adb", "install", "--no-incremental", "-r", path), "Install failed")
+        # Separate the transfer from the package service's install call.
+        # Never replay a mutation with an unknown commit outcome.
+        ready(api)
+        print(f"Migration API {api} installing {path.stem}", flush=True)
+        require("Success" in run("adb", "install", "--no-streaming", "--no-incremental", "-r", path),
+                "Install failed")
 
     def uninstall():
         require("Success" in run("adb", "uninstall", APP)
@@ -175,8 +182,15 @@ def migrate(folder):
         print(f"D05 API {api} x86_64 release 1, interrupted install, 2, wrong signer, downgrade,"
               " revocation, recovery 3, uninstall and clean install passed")
     finally:
-        if APP in shell("pm", "list", "packages", APP):
-            uninstall()
+        failed = sys.exc_info()[0] is not None
+        try:
+            ready(api)
+            if APP in shell("pm", "list", "packages", APP):
+                uninstall()
+        except (RuntimeError, subprocess.SubprocessError) as error:
+            if not failed:
+                raise
+            print(f"Migration cleanup also failed: {type(error).__name__}", flush=True)
 
 
 if __name__ == "__main__":

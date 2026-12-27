@@ -56,18 +56,36 @@ if ((Test-LabMsiResult 1603 'injected' $false $false) -or
     !(Test-LabMsiResult 0 '' $false $false)) {throw 'MSI result classification failed'}
 
 function Invoke-LabMsi($Stage,$Name,$Action,$Rejection='',$Options='') {
+    Write-Host "WIN5 MSI starting $Stage"
     $log="$lab\$Stage.log"
     $arguments="$Action ""$lab\$Name.msi"" /qn /norestart /l*v ""$log"" $Options"
     $handle=Open-LabPackage "$lab\$Name.msi" $PackageHashes[$Name]
     $started=Get-Date
+    $timer=[Diagnostics.Stopwatch]::StartNew()
     try {
-        $process=Start-Process "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+        $process=Start-Process "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -PassThru -WindowStyle Hidden
+        $null=$process.Handle
+        while (!$process.WaitForExit(5000)) {
+            Write-Host "WIN5 MSI pending $Stage elapsed_ms=$($timer.ElapsedMilliseconds)"
+            try {
+                $snapshot=Get-CimInstance Win32_Service -Filter "Name='RouterXService'" -OperationTimeoutSec 3
+                if ($snapshot) {
+                    Write-Host "WIN5 pending SCM state=$($snapshot.State) checkpoint=$($snapshot.CheckPoint) wait_ms=$($snapshot.WaitHint) exit=$($snapshot.ExitCode)"
+                } else {Write-Host 'WIN5 pending SCM service absent'}
+            } catch {Write-Host 'WIN5 pending SCM snapshot unavailable'}
+            if ($timer.ElapsedMilliseconds -ge 60000) {
+                # Abort qualification, never terminate the Installer service
+                # or retry an operation with an indeterminate outcome.
+                throw "MSI deadline exceeded at $Stage"
+            }
+        }
+        if ($timer.ElapsedMilliseconds -ge 60000) {throw "MSI deadline exceeded at $Stage"}
     } finally {$handle.Dispose()}
     $elapsed=((Get-Date)-$started).TotalMilliseconds
     Write-Host "WIN5 MSI $Stage elapsed_ms=$([long]$elapsed)"
     $logged=Test-Path -LiteralPath $log -PathType Leaf
     $marker=$logged -and $Rejection -and (Select-String -LiteralPath $log -SimpleMatch $Rejection -Quiet)
-    $stopFailed=$logged -and (Select-String -LiteralPath $log -Pattern '\bError\s+1921\b' -Quiet)
+    $stopFailed=$logged -and (Select-String -LiteralPath $log -Pattern '(?:\bError\s+|Note: 1: )1921\b' -Quiet)
     $accepted=$logged -and (Test-LabMsiResult $process.ExitCode $Rejection $marker $stopFailed)
     if (!$accepted) {
         Write-Host "WIN5 MSI $Stage exit=$($process.ExitCode) log=$logged marker=$marker stop_error=$stopFailed"

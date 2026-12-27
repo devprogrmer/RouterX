@@ -1,5 +1,43 @@
+param([switch]$QualificationWorker)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
+if (!$QualificationWorker) {
+    # Keep the actual installer, UI and recovery assertions in one child.
+    # Inherit the runner's output handles so a hung stage remains visible.
+    $start=[Diagnostics.ProcessStartInfo]::new((Join-Path $PSHOME 'pwsh.exe'))
+    $start.UseShellExecute=$false
+    foreach ($arg in '-NoProfile','-NonInteractive','-File',$PSCommandPath,'-QualificationWorker') {
+        $start.ArgumentList.Add($arg)
+    }
+    function Wait-QualificationWorker($Child,[int]$LimitMs) {
+        $timer=[Diagnostics.Stopwatch]::StartNew()
+        while ($timer.ElapsedMilliseconds -lt $LimitMs) {
+            $remaining=[int][Math]::Max(1L, $LimitMs-$timer.ElapsedMilliseconds)
+            if ($Child.WaitForExit([Math]::Min(15000,$remaining))) {
+                if ($timer.ElapsedMilliseconds -ge $LimitMs) {return $false}
+                return $true
+            }
+            Write-Host "Desktop qualification pending elapsed_s=$([int]$timer.Elapsed.TotalSeconds)"
+        }
+        return $false
+    }
+    if (Wait-QualificationWorker $null 0) {throw 'Expired worker deadline accepted'}
+    $child=[Diagnostics.Process]::Start($start)
+    try {
+        if (!(Wait-QualificationWorker $child 600000)) {
+            # Only the disposable qualification process. SCM and Windows
+            # Installer remain OS-owned. Never force a service transition.
+            if (!$child.HasExited) { $child.Kill() }
+            throw 'Desktop qualification deadline exceeded. Inspect the last emitted stage.'
+        }
+        if ($child.ExitCode -ne 0) {throw "Desktop qualification failed with exit $($child.ExitCode)"}
+        if (!(Test-Path -LiteralPath 'verified/windows-inputs.json' -PathType Leaf)) {
+            throw 'Desktop worker exited before completing evidence'
+        }
+    } finally { $child.Dispose() }
+    return
+}
+Write-Host 'Desktop stage: baseline and package verification'
 $candidates=@(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)
 if ($candidates.Count -ne 1) {throw 'Expected exactly one candidate installer'}
 $installer=$candidates[0]
@@ -54,6 +92,7 @@ $new=@{
 if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}
 if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
 Assert-DriverFreeBundle $new.Installer
+Write-Host 'Desktop stage: Store and clean installation'
 & "$PSScriptRoot/qualify-store.ps1" -Payload "$prior\candidate"
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Clean candidate install failed'}
@@ -77,9 +116,11 @@ Assert-InstallationNetworkState $networkBeforeInstall 'clean removal'
 $setup=Start-Process $old.Installer -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
 if ($setup.ExitCode) {throw 'Predecessor install failed'}
 Set-Content "$dir\preserve-ci" 'preserved'
+Write-Host 'Desktop stage: Native predecessor recovery'
 & "$PSScriptRoot/installed-native.ps1" $nativeRelease $identity $networkBeforeInstall -Baseline $old
 $msiHashes=@{}
 & "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Baseline $old -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes
+Write-Host 'Desktop stage: update policy and rollback'
 . "$PSScriptRoot/qualify-update.ps1"
 $updateSigner=[Security.Cryptography.RSA]::Create(3072)
 $recoverySigner=[Security.Cryptography.RSA]::Create(3072)
@@ -197,6 +238,7 @@ for ($i=0; $i -lt 50; $i++){
 if ($i -eq 50) {throw "Service report missing after restart"}
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
 $startup=[Diagnostics.Stopwatch]::StartNew()
+Write-Host 'Desktop stage: installed startup'
 $client=Start-Process $exe -PassThru -WindowStyle Normal
 try {
     $observed='none'
@@ -293,6 +335,7 @@ for ($i=0; $i -lt 40; $i++) {
 }
 if ($i -eq 40) {throw 'Missing clean boot status'}
 Assert-FreshBoot 'simulated reboot before desktop launch'
+Write-Host 'Desktop stage: tray and removal'
 & "$PSScriptRoot/installed-tray.ps1"
 Assert-FreshBoot 'simulated reboot after desktop relaunch'
 Assert-DesktopStartupDefault
@@ -340,6 +383,7 @@ if (Get-Service RouterXService -ErrorAction SilentlyContinue) {throw 'Service su
 Write-Host 'Uninstall removed the exact desktop startup command and preserved a foreign command'
 # Terminal batch. Revocation is irreversible for this disposable profile.
 & "$PSScriptRoot/qualify-msi.ps1" -Prior $prior -Candidate $new -Network $networkBeforeInstall -Identity $identity -PackageHashes $msiHashes -Revocation
+Write-Host 'Desktop stage: Native revoked installation'
 & "$PSScriptRoot/installed-native.ps1" $nativeRelease $identity $networkBeforeInstall
 New-Item -ItemType Directory -Path verified | Out-Null
 Copy-Item -LiteralPath $installer.FullName -Destination verified
@@ -367,3 +411,4 @@ $store=Get-FileHash -LiteralPath "$env:RUNNER_TEMP\rx-store-lab\service.msix"
     fonts=$fonts
     fixtures=@{'candidate.msi'=$msiHashes.candidate.ToLowerInvariant(); 'service.msix'=$store.Hash.ToLowerInvariant()}
 } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8NoBOM verified/windows-inputs.json
+if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) {throw "Final desktop command failed: $LASTEXITCODE"}
