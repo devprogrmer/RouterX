@@ -97,6 +97,12 @@ jobs:
           /usr/bin/ansible-playbook -i inventory.example.yml deploy/native.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/configure.yml --syntax-check
           /usr/bin/ansible-playbook -i inventory.example.yml monitoring/scrape.yml --syntax-check
+          for helper in deploy/{bootstrap,administrator,reconcile,vault}.sh monitoring/stage-packages.sh; do
+            test -s "$helper"
+            bash -n "$helper"
+          done
+          test -s deploy/reverse-indexes.sql
+          test -s deploy/002.sql
           (cd .. && sha256sum --strict -c KIT.SHA256)
           (cd .. && grep -E '  (operations/|binary[.]cdx[.]json|windows[.]cdx[.]json|windows-licenses[.]json)' SHA256SUMS | sha256sum --strict -c -)
       - name: Confirm kit covers every shipped file and detects altered content

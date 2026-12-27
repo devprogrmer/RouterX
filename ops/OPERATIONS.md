@@ -125,3 +125,16 @@ Use the same measurement window on both sides. Do not assume a missing counter i
 Read the groups alongside the individual outcomes. Each group holds one cadence, payload size and request count. It separates sessions that ran direct first from sessions that ran routed first. For each order, review the outcome counts, total traffic, losses, disconnections, egress changes and the median of the paired P95 differences in microseconds. Negative values mean the routed P95 was lower. Every window contributes to totals, including complete outages. The median requires at least 100 successful replies per leg of an individual pair.
 
 An unbalanced group has different numbers of pairs in each order. An incomplete group lacks sufficient replies in at least one pair. For balanced, complete groups, opposite signs indicate that reversing the order changed which route appeared faster. Repeat measurements under matched conditions. The same sign can mean both orders were slower. Review reliability regressions separately. These descriptive comparisons do not establish causality or statistical significance.
+## Native Linux helpers
+
+Verify the kit manifest before using any helper. Run the scripts with Bash from the operations directory. See deploy/README.md for controller bootstrap, initial administrator custody and protected backup handling. The kit includes deploy/reverse-indexes.sql and its forward counterpart deploy/002.sql for isolated database recovery.
+
+On an unused amd64 observer, stage the two independently approved packages as an unprivileged user in a private parent directory. Use an absolute, absent destination and obtain both exact Debian versions and SHA-256 values separately from the packages.
+
+```bash
+bash monitoring/stage-packages.sh "$DEST" \
+  "$GRAFANA_DEB" "$GRAFANA_VERSION" "$GRAFANA_SHA256" \
+  "$PROMETHEUS_DEB" "$PROMETHEUS_VERSION" "$PROMETHEUS_SHA256"
+```
+
+Both packages must pass validation before extraction. Staging creates a package tree without starting services. Use its usr/bin directory for the pinned observer programs. Configure the local Grafana service with private credentials before provisioning dashboards.

@@ -234,8 +234,11 @@ for component,(paths,artifact,extensions) in targets.items():
 kit = {"ops/preflight.yml": "preflight.yml", "ops/compare_sessions.py": "compare_sessions.py",
        "ops/stage_native.py": "ops/stage_native.py",
        "ops/inventory.example.yml": "inventory.example.yml",
-       "ops/OPERATIONS.md": "OPERATIONS.md"}
+       "ops/OPERATIONS.md": "OPERATIONS.md",
+       "control/internal/platform/002.sql": "deploy/002.sql"}
 for path in ("monitoring/source.yaml", "monitoring/provider.yaml", "monitoring/routerx.json",
+             "monitoring/stage-packages.sh", "deploy/bootstrap.sh", "deploy/administrator.sh",
+             "deploy/reconcile.sh", "deploy/vault.sh", "deploy/reverse-indexes.sql",
              "monitoring/configure.yml", "monitoring/scrape.yml", "monitoring/scrape.json.j2",
              "monitoring/routerx-prometheus.service.j2", "deploy/native.yml", "deploy/enroll.yml", "deploy/alerts.yml",
              "deploy/link-alerts.yml", "deploy/README.md", "docs/PLATFORM.md",
