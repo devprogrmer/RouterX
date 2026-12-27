@@ -1,5 +1,7 @@
 # Verification ledger
 
+B03 verified at d4cf3a0 in Transport 52037445437. CheckPlan and Verify 58/456, one receipt. TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. 50 engineering tasks and 8 external gates. 33 active, 17 future. B02 verified. J15-J18 and release held.
+
 B01 verified at 12409dc in Transport 52036116807. CheckPlan and Verify 55/456, one receipt. TestCommercialV1 covered TLS gRPC and HTTPS sessions, recovery, role and device denial, v1 migration and replay. 51 engineering tasks and 8 external gates. 34 active, 17 future. B02 verified. J15-J18 and release held.
 
 I01–I04 verified on 7b40266. Extended Transport 52032273406, Monitoring 52030922681, Android 52030922668 and assurance 52030922667 passed. CheckPlan and Verify passed separately for 46, 36, 45 and 62 of 448 skills with four receipts. 52 engineering tasks and 8 external gates. 35 active, 17 future. J15–J18 and release remain on hold.

@@ -28,10 +28,12 @@ The official sources below define the fixture subset. No real provider connectio
 | Verification | Look up the provider, order and reference before using provider-scoped verification | Internal normalized callback boundary only. No public merchant webhooks |
 | History | Account-scoped payments with English and Persian states, settlement audit and existing order projection | Full refunds only where tested. Unconfirmed or inconsistent events never grant access |
 
-Hosted evidence pending. Provider credentials belong in isolated adapter transports. Do not send them through admin requests or store callback payloads.
+Hosted fixture checks passed. Provider credentials belong in isolated adapter transports. Do not send them through admin requests or store callback payloads.
 
 ## Skill review
 
 CheckPlan passed. Applied within the single-agent, offline inspection and hosted-only testing constraints. SQL reviewed directly because the Graphify SQL parser is unavailable.
 
 api-and-interface-design, api-security, auth-implementation-patterns, billing-automation, code-review-and-quality, constraint-driven-development, coverage-analysis, documentation-and-adrs, git-workflow-and-versioning, golang-concurrency, golang-context, golang-database, golang-error-handling, golang-observability, golang-safety, golang-security, golang-testing, graphify, incremental-implementation, internationalization-i18n, owasp-security-code-review, persian-localization, persian-orthography, planning-and-task-breakdown, postgresql-best-practices, postgresql-table-design, rate-limiting-abuse-protection, rbac-design, routerx-anti-abuse, routerx-architecture, routerx-autonomous-workflow, routerx-checkpoint, routerx-context-optimization, routerx-graphify, routerx-network-resource-exhaustion, routerx-network-testing, routerx-payment-integrity, routerx-persian-localization-qa, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-protocol-interoperability, routerx-skill-enforcement, routerx-skill-security, routerx-subscription-security, secret-serialization, secrets-management, secure-code-review, security-and-hardening, security-review, sharp-edges, source-driven-development, spec-driven-development, spec-to-code-compliance, technical-writing, test-driven-development, using-agent-skills.
+
+B03 verified at d4cf3a0 in Transport 52037445437. CheckPlan and Verify 58/456, one receipt. TestGatewayContracts and TestUncertainCheckout covered six provider contracts, callback replay, exact amounts, two reversal paths and timeout isolation. E06 pending. 50 engineering tasks and 8 external gates. 33 active, 17 future. B02 verified. J15-J18 and release held.
