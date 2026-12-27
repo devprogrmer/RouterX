@@ -4,6 +4,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import secrets
 import ssl
 import subprocess
@@ -65,22 +66,32 @@ def inspect_source(now, read=query):
                 raise ValueError("unknown alarm")
             causes.add(name)
         observed = scalar('timestamp(routerx_desired_nodes{job="routerx-platform"})')
-        if any(not -2 <= now - t <= 45 for t in (stamp, observed)):
+        duration = "routerx:scrape_duration_seconds:p95_5m"
+        success = "routerx:scrape_success:ratio5m"
+        samples = (stamp, observed, scalar(f"timestamp({duration})"), scalar(f"timestamp({success})"))
+        if any(not -2 <= now - t <= 45 for t in samples):
             causes.add("missing")
-        if scalar("routerx:scrape_duration_seconds:p95_5m") >= 2 or scalar("routerx:scrape_success:ratio5m") < 0.95:
+        if scalar(duration) >= 2 or scalar(success) < 0.95:
             causes.add("degraded")
-        return causes, min(stamp, observed)
+        return causes, min(samples)
     except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError,
             RecursionError, http.client.HTTPException):
         return causes | {"missing"}, 0
 
 
-def notify(credentials, channel, payload):
+def client_context(credentials, channel):
+    ctx = ssl.create_default_context(cafile=str(credentials / "ca.pem"))
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+    ctx.load_cert_chain(credentials / f"client{channel}.pem", credentials / f"client{channel}.key",
+                        password=lambda: b"")
+    return ctx
+
+
+def notify(ctx, channel, payload):
     """Only two local mTLS receivers. Never accept a URL or command from an alert."""
+    if ctx is None:
+        return False
     try:
-        ctx = ssl.create_default_context(cafile=str(credentials / "ca.pem"))
-        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
-        ctx.load_cert_chain(credentials / f"client{channel}.pem", credentials / f"client{channel}.key")
         conn = http.client.HTTPSConnection("localhost", 9443 + channel, timeout=1, context=ctx)
         try:
             conn.request("POST", "/v1/incidents", json.dumps(payload, sort_keys=True).encode(),
@@ -101,8 +112,37 @@ def load(path):
     if len(body) > 8192:
         raise ValueError("incident state exceeds budget")
     value = json.loads(body)
-    if not isinstance(value, dict) or set(value.get("causes", [])) - REASONS:
+    if value == {}:
+        return value
+    if not isinstance(value, dict) or set(value) != {
+            "id", "revision", "opened", "causes", "healthy", "closing",
+            "escalated", "exhausted", "outbox"}:
         raise ValueError("invalid incident state")
+    def timestamp(t):
+        return type(t) in (float, int) and 0 <= t < 1e12
+
+    causes = value["causes"]
+    revision = value["revision"]
+    if (not isinstance(value["id"], str) or not re.fullmatch("[a-f0-9]{32}", value["id"])
+            or type(revision) is not int or not 1 <= revision < 2**63
+            or not timestamp(value["opened"])
+            or value["healthy"] is not None and not timestamp(value["healthy"])
+            or any(type(value[k]) is not bool for k in ("closing", "escalated", "exhausted"))
+            or not causes or causes != sorted(REASONS.intersection(causes))
+            or not isinstance(value["outbox"], dict)):
+        raise ValueError("invalid incident metadata")
+    for channel, job in value["outbox"].items():
+        if (channel not in ("0", "1") or channel == "1" and not value["escalated"]
+                or not isinstance(job, dict) or set(job) != {"tries", "next", "body"}
+                or type(job["tries"]) is not int or not 0 <= job["tries"] <= MAX_ATTEMPTS
+                or not timestamp(job["next"]) or not isinstance(job["body"], dict)):
+            raise ValueError("invalid retry")
+        phase = job["body"].get("phase")
+        phases = ("resolved",) if value["closing"] else ("open", "updated", "reopened", "escalated")
+        if phase not in phases or job["body"] != {
+                "incident":value["id"], "key":f'{value["id"]}-{revision}-{channel}',
+                "phase":phase, "revision":revision, "opened":value["opened"], "causes":causes}:
+            raise ValueError("invalid retry payload")
     return value
 
 
@@ -200,8 +240,14 @@ def main():
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if status.returncode:
             causes.add("credential")
+    contexts = {}
+    for channel in (0, 1):
+        try:
+            contexts[channel] = client_context(creds, channel)
+        except (OSError, ValueError):
+            causes.add("credential")
     state = advance(directory / "current.json", now, causes, stamp,
-                    lambda channel, payload: notify(creds, channel, payload))
+                    lambda channel, payload: notify(contexts.get(channel), channel, payload))
     if state and state["exhausted"]:
         print("RouterX incident delivery exhausted. Check both receivers.", file=sys.stderr)
         return 1

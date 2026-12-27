@@ -149,6 +149,19 @@ try:
     execute()
     if len(calls)!=5:
         raise RuntimeError("Duplicate resolution")
+    sudo("mv",root/"client0.key",root/"held.key")
+    execute()
+    if len(calls)!=6 or calls[-1][0]!=1 or calls[-1][1]["causes"]!=["credential"]:
+        raise RuntimeError("Missing primary key blocked fallback delivery")
+    if calls[-1][1]["incident"] == incident:
+        raise RuntimeError("New fault reused a closed incident")
+    sudo("mv",root/"held.key",root/"client0.key")
+    limits = sp.check_output(["systemctl","show",unit,"-p","MemoryMax","-p","TasksMax",
+                              "-p","CPUQuotaPerSecUSec","-p","TimeoutStartUSec"],text=True)
+    if not {"MemoryMax=67108864","TasksMax=8","CPUQuotaPerSecUSec=500ms",
+            "TimeoutStartUSec=12s"} <= set(limits.splitlines()):
+        raise RuntimeError("Worker limits missing")
+    print("O03 missing key isolated, 64 MiB, 8 tasks, 50% CPU and 12s timeout verified")
     sudo("systemctl","start",timer)
     sudo("systemctl","is-active","--quiet",timer)
     print("O03 installed mTLS escalation, rejected identity, 503 retry, deduplication and two-channel recovery passed")

@@ -14,6 +14,13 @@ LoadCredential=client0.pem:/etc/routerx/oncall/client0.pem
 LoadCredential=client0.key:/etc/routerx/oncall/client0.key
 LoadCredential=client1.pem:/etc/routerx/oncall/client1.pem
 LoadCredential=client1.key:/etc/routerx/oncall/client1.key
+# Invalid defaults keep a missing file from disabling the other receiver.
+SetCredential=monitor.pem:missing
+SetCredential=ca.pem:missing
+SetCredential=client0.pem:missing
+SetCredential=client0.key:missing
+SetCredential=client1.pem:missing
+SetCredential=client1.key:missing
 ExecStart=/usr/bin/python3 -I -B /opt/routerx-observer/incidents.py
 TimeoutStartSec=12
 NoNewPrivileges=yes

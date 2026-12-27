@@ -74,6 +74,26 @@ class IncidentTest(unittest.TestCase):
         self.assertFalse(resumed["closing"])
         self.assertEqual(self.calls[-1][1]["phase"], "reopened")
 
+    def test_corrupt_retry_never_reaches_receiver(self):
+        self.refused = {0, 1}
+        state = self.tick(100, ["missing"])
+        state["outbox"]["0"]["body"]["node"] = "private"
+        self.file.write_text(json.dumps(state))
+        with self.assertRaises(ValueError):
+            self.tick(115, ["missing"])
+        self.assertEqual(len(self.calls), 2)
+
+    def test_interrupted_ack_replays_identical_body(self):
+        def interrupt(channel, payload):
+            self.calls.append((channel, payload))
+            raise InterruptedError
+
+        with self.assertRaises(InterruptedError):
+            advance(self.file, 100, {"missing"}, 0, interrupt)
+        self.tick(115, ["missing"])
+        self.assertEqual(self.calls[0], self.calls[1])
+        self.assertEqual(self.calls[2][0], 1)
+
     def test_missing_stale_degraded_and_private_labels(self):
         def read(query):
             if query.startswith("ALERTS"):
@@ -85,8 +105,12 @@ class IncidentTest(unittest.TestCase):
                   "up{job=\"routerx-platform\"}":"1",
                   "routerx:scrape_duration_seconds:p95_5m":"2.2",
                   "routerx:scrape_success:ratio5m":"0.94"}
+        for objective in ("routerx:scrape_duration_seconds:p95_5m", "routerx:scrape_success:ratio5m"):
+            values[f"timestamp({objective})"] = "99"
         causes, _ = inspect_source(100, read)
         self.assertEqual(causes, {"degraded", "RouterXWireLinkDrift"})
+        values[f"timestamp({objective})"] = "54"
+        self.assertIn("missing", inspect_source(100, read)[0])
         self.assertIn("missing", inspect_source(160, read)[0])
         self.assertIn("missing", inspect_source(100, lambda _: [])[0])
         self.assertIn("missing", inspect_source(100, lambda _: [None])[0])
