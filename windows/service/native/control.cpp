@@ -9,6 +9,7 @@
 #include <wincrypt.h>
 #include <wintrust.h>
 #include <softpub.h>
+#pragma comment(lib, "crypt32.lib")
 
 // Inspect the leaf of the chain Windows actually accepted, never a
 // certificate selected by subject string from the embedded certificate bag.
@@ -34,7 +35,8 @@ extern "C" DWORD rx_publisher(HANDLE file, const WCHAR* path, BYTE* output) {
     data.dwProvFlags=WTD_CACHE_ONLY_URL_RETRIEVAL|WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT;
     GUID policy=WINTRUST_ACTION_GENERIC_VERIFY_V2;
     DWORD success=0;
-    if(WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data)==ERROR_SUCCESS) {
+    const HWND silent=reinterpret_cast<HWND>(INVALID_HANDLE_VALUE);
+    if(WinVerifyTrust(silent,&policy,&data)==ERROR_SUCCESS) {
         auto state=provider(data.hWVTStateData);
         auto chain=state ? signer(state,0,FALSE,0) : nullptr;
         if(chain && chain->csCertChain && chain->pasCertChain) {
@@ -45,7 +47,7 @@ extern "C" DWORD rx_publisher(HANDLE file, const WCHAR* path, BYTE* output) {
         }
     }
     data.dwStateAction=WTD_STATEACTION_CLOSE;
-    WinVerifyTrust(INVALID_HANDLE_VALUE,&policy,&data);
+    WinVerifyTrust(silent,&policy,&data);
     return success;
 }
 
