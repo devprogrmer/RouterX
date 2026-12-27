@@ -45,6 +45,8 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Provider, Order string
+ Priority int
  Job pairview.Job
  Capabilities []string
  MinimumTransportVersion uint16
@@ -194,6 +196,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 	case "order":
 		id, price, err := order(ctx, tx, a, p.Plan, p.Discount)
 		return map[string]any{"order": id, "toman": price}, err
+	case "checkout":
+		return reserveCheckout(ctx,tx,a,p.Order,p.Provider)
 	case "ticket":
 		if strings.TrimSpace(p.Text) == "" || len(p.Text) > 3000 {
 			return nil, denied
@@ -210,6 +214,12 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
+	case "admin-gateway":
+        if _,ok:=processors[p.Provider];!ok || (p.Available && s.gateways[p.Provider]==nil){return nil,denied}
+        _,err:=tx.ExecContext(ctx,`INSERT INTO rx_gateways(provider,enabled,priority) VALUES($1,$2,$3)
+            ON CONFLICT(provider) DO UPDATE SET enabled=excluded.enabled,priority=excluded.priority`,p.Provider,p.Available,p.Priority)
+        if err!=nil{return nil,err}
+        return true,audit(ctx,tx,a.ID,a.ID,"gateway_policy_"+p.Provider)
 	case "admin-end-play":
         return true,endPlay(ctx,tx,a,p,true)
     case "admin-stop-renewal":
@@ -293,6 +303,11 @@ func snapshot(ctx context.Context, tx *sql.Tx, id int64, admin bool) (map[string
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
             ORDER BY r.expires LIMIT 100`,
         "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
+        "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
+        "payments": `SELECT sale,provider,dispatched,
+            CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'uncertain' ELSE 'pending' END AS en,
+            CASE WHEN reversed IS NOT NULL THEN 'برگشت خورده' WHEN paid IS NOT NULL THEN 'پرداخت شده' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'نامشخص' ELSE 'در انتظار پرداخت' END AS fa
+            FROM rx_checkout JOIN rx_orders ON id=sale WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50`,
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR ($2 AND left(kind,5)<>'pair_') ORDER BY id DESC LIMIT 50",
 		"usage":   "SELECT account,count(*) FILTER(WHERE expires>now()) AS active,sum(sent) AS sent,sum(received) AS received FROM rx_leases WHERE account=$1 OR $2 GROUP BY account ORDER BY account LIMIT 100",
