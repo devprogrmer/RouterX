@@ -134,6 +134,8 @@ REQUIRED = {
                    "Verify native authenticated Prometheus service"),
     "benchmark": ("Locked optimized harness", "Measure fixed loss matrix",
                   "Compare paired framing costs against verified revision"),
+    "benchmark-relay": ("Build both revisions with the same driver", "Compare V05 decoder costs",
+                        "Compare one-core authenticated QUIC sessions"),
     "assurance": ("Verify scanner distributions", "Check revision history without printing matched content",
                   "Source component and license inventory", "Windows target dependency inventory and advisory gate"),
 }

@@ -36,7 +36,9 @@ targets = {
                            "desktop/tsconfig.json","desktop/public/mark.svg"], "linux-x86_64-engineering-", {".gz"}),
     "driver": (["windows/driver","windows/service/native"], None, None),
     "monitoring": (["monitoring","deploy/alerts.yml","deploy/link-alerts.yml","lab/pki.sh","control/internal/platform/monitor.go"], None, None),
-    "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py"], "frame-cost", {".json"}),
+    "benchmark": (core + ["examples/packet_bench.rs","tools/compare_frames.py","tools/test_compare_frames.py",
+                          "tools/v05_echo.rs","tools/v05_relay.py","control/cmd/labgrant","control/internal/catalog",
+                          "control/go.mod","control/go.sum","lab/pki.sh"], "frame-cost", {".json"}),
     "assurance": (["**/Cargo.lock","Cargo.lock","**/Cargo.toml","Cargo.toml","**/package-lock.json","**/package.json","control/go.*","control","src","desktop","web","android","windows","lab","examples","deploy","tests","api","monitoring"], "source-sbom", {".json"}),
 }
 

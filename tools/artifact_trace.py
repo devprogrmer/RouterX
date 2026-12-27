@@ -29,6 +29,13 @@ def producer(component, run, page):
                 require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
                         "missing Android evidence step")
         job = next(j for j in jobs if j["name"] == "mobile-build")
+    elif component == "benchmark":
+        require(Counter(j["name"] for j in jobs) == Counter(["benchmark", "relay"]),
+                "unexpected benchmark job set")
+        relay = next(j for j in jobs if j["name"] == "relay")
+        check_attempt(run, relay)
+        check_job("benchmark-relay", relay, "success")
+        job = next(j for j in jobs if j["name"] == "benchmark")
     elif component == "transport":
         names = ["verify", "native-udp / resolve", "fabric-comparison"]
         require(Counter(j["name"] for j in jobs) == Counter(names), "unexpected Transport job set")

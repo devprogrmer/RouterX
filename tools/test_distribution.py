@@ -219,6 +219,21 @@ class Distribution(unittest.TestCase):
             with self.assertRaises(ValueError):
                 current_asset(run,job,group,"ui")
 
+    def test_benchmark_producer(self):
+        run = dict(run_attempt=2, id=1, head_sha="a"*40, conclusion="success")
+        def fixture(name, contract):
+            return dict(name=name, run_attempt=2, run_id=1, head_sha=run["head_sha"],
+                        labels=["ubuntu-24.04"], status="completed", conclusion="success",
+                        steps=[dict(name=n, conclusion="success") for n in REQUIRED[contract]])
+        frame = fixture("benchmark", "benchmark")
+        relay = fixture("relay", "benchmark-relay")
+        self.assertEqual(producer("benchmark", run, dict(total_count=2, jobs=[relay, frame])), frame)
+        for jobs in ([frame], [frame, frame], [frame, relay, relay],
+                     [frame, relay | dict(run_attempt=1)], [frame, relay | dict(steps=[])],
+                     [frame, relay | dict(labels=["self-hosted"])], [frame, relay | dict(conclusion="failure")]):
+            with self.assertRaises(ValueError):
+                producer("benchmark", run, dict(total_count=len(jobs), jobs=jobs))
+
     def test_windows_profile(self):
         files = {role:"a"*64 for role in "Installer App Service Uninstaller Sys Inf Cat".split()}
         good = dict(revision="rev",version="v",driverVersion="0.0.1.1",files=files,
