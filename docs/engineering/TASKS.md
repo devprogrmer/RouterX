@@ -669,3 +669,5 @@ Critique and repair covered hidden Android navigation, behind-panel targeting, P
 Offline Graphify retry still reported incomplete parsing of control/internal/platform/{001,002,billing,support}.sql and deploy/reverse-indexes.sql. Known partial sources include android/inventory.gradle and windows/driver/stage.h. Confirmed those files directly with Git and source inspection. Graph covers review.mjs. Embedded scripts in study.html and index.html require direct inspection. Recheck parser coverage on the next refresh.
 
 The hosted matrix includes 24 configurations, eight views per configuration, additional 320, 360, 390 and 412 CSS pixel home checks, interrupted connection motion and the side-by-side viewer. This covers selected scenarios, not every possible state transition.
+U01 Frame direction selected, visual acceptance pending. Branch review/u01-frame from 27f2815. Isolated proposals. CheckPlan 143/496. 38 engineering tasks, 8 external gates. No production authorization.
+Frame first integration on review/u01-frame. CheckPlan 143/496. Browser-only proposal. First hosted checks pending. U01 Partial. 38 engineering tasks and 8 external gates.

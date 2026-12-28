@@ -1,0 +1,40 @@
+// Generate a row for every catalog entry. Unreviewed titles fail closed.
+import {readFileSync as read, writeFileSync as write} from 'node:fs'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+const rows=JSON.parse(read('../../../control/registry/directory.json'))
+const permission=g=>{
+ const rules=[
+ [/Wube/i,'https://www.factorio.com/presskit','Website artwork invitation. Design study only. No commercial app grant inferred.'],
+ [/Supercell/i,'https://supercell.com/en/fan-content-policy/','Fan policy, no commercial product clearance established.'],
+ [/Epic Games/i,'https://legal.epicgames.com/epicgames/fan-art-policy','Personal fan use does not authorize this commercial use.'],
+ [/Electronic Arts/i,'https://help.ea.com/en/articles/security-and-rules/ea-content-policy/','EA commercial use excluded under the fan policy.'],
+ [/Riot Games/i,'https://www.riotgames.com/en/legal','No commercial game art permission established.'],
+ [/Ubisoft/i,'https://www.ubisoft.com/legal/export/documents/en-US-termsofuse-4.0.pdf','General terms only. Obtain title-specific permission.'],
+ [/Valve/i,'https://store.steampowered.com/legal/trademark_policy','Trademark reference, no artwork grant established.'],
+ [/Mojang/i,'https://www.minecraft.net/en-us/usage-guidelines','Usage guidelines require scope review.'],
+ [/Sandbox Interactive/i,'https://albiononline.com/terms_and_conditions','No commercial rights established from the general terms.']]
+ return rules.find(([rx])=>rx.test(g.Publisher))?.slice(1)||['','Unresolved. Official listing lead only. Seek a rights-holder grant.']
+}
+const sha=path=>createHash('sha256').update(read(path)).digest('hex')
+const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.jpg')
+const registry=rows.map(g=>{
+ const [policy,license]=permission(g)
+ const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
+ const item={id:g.Game,title:g.Name,publisher:g.Publisher,developer:g.Developer,windows_listing:g.Windows,android_listing:g.Android,policy,license,commercial:'not cleared',redistribution:'do not redistribute standalone assets',fallback:'typography'}
+ for(const kind of ['background','landscape','portrait','logo','icon','alternate']){
+ const use=allowed&&['background','landscape'].includes(kind)
+ item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false}
+ if(use)Object.assign(item[kind],{sourceSha256:raw,renderSha256:kind==='background'?scene:tile,credit:'Factorio © Wube Software Ltd'})
+ }
+ return item
+})
+assert.equal(new Set(registry.map(x=>x.id)).size,rows.length)
+assert.ok(rows.length>=500)
+assert.equal(registry.filter(x=>x.background.source).length,1)
+assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
+write('out/artwork.json',JSON.stringify(registry,null,2))
+const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
+const header=Object.keys(registry[0])
+write('out/artwork.csv','\ufeff'+header.join(',')+'\r\n'+registry.map(r=>header.map(k=>csv(typeof r[k]==='object'?r[k].status+' '+r[k].source:r[k])).join(',')).join('\r\n'))
+console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'commercial grants',0,'Wube source SHA',raw)
