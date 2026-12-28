@@ -41,13 +41,13 @@ jobs:
             await send('Runtime.enable')
             await send('Page.navigate',{url:'file://'+process.cwd()+'/docs/design/Unified/Review.html'})
             await wait(650)
-            const round=3
+            const round=4
             const click=x=>run(`document.querySelector('[data-act="${x}"]').click();true`)
             const screens=['home','library','details','servers','session','diag','history','plan','account','settings','alerts','loading','empty','offline','error']
             for(const d of ['win','phone'])for(const m of (round===1?['A']:['A','B','C']))for(const l of ['fa','en'])for(const t of (round===4?['dark','light']:[l==='fa'?'dark':'light'])){
               const name=[m,d,l,t].join('-')
               console.log(name)
-              await send('Emulation.setDeviceMetricsOverride',{width:d=='win'?1440:412,height:d=='win'?940:915,deviceScaleFactor:round<4?1:d=='win'?1.5:2,mobile:false})
+              await send('Emulation.setDeviceMetricsOverride',{width:d=='win'?1440:412,height:d=='win'?940:915,deviceScaleFactor:round<4?1:d=='win'?1.25:2,mobile:false})
               await run(`end();style='${m}';platform='${d}';lang='${l}';theme='${t}';view='home';chosen=initial()[0];region=0;recent={};sessions=[];query='';filter='all';quiet=false;power=false;auto=true;read=false;render();document.fonts.ready.then(()=>true)`)
               assert(await run("catalog.length===500&&availability(chosen)!=null"))
               async function proof(k){
@@ -71,6 +71,10 @@ jobs:
               }
               await click('go:library')
               await click('filter:installed')
+              await click('star:'+await run("initial()[1]"))
+              await click('filter:fav')
+              assert(await run("filter==='fav'"))
+              await run("favorites=new Set(['cs2','albion-online','factorio','among-us']);true")
               await click('filter:all')
               await run("$('#find').value=by(initial()[1]).Persian;$('#find').dispatchEvent(new Event('input',{bubbles:true}));true")
               await click('game:'+await run("initial()[1]"))
@@ -108,6 +112,12 @@ jobs:
                 await click('quiet')
                 await click('power')
                 assert(await run("root.classList.contains('quiet')"))
+                await click('go:alerts')
+                await click('read')
+                assert(await run("read"))
+                await send('Emulation.setDeviceMetricsOverride',{width:360,height:800,deviceScaleFactor:1,mobile:false})
+                await click('go:home')
+                assert(await run("$('main').scrollWidth<=$('main').clientWidth+1"))
               }
               await run("end();true")
             }
