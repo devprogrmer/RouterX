@@ -1170,3 +1170,5 @@ Frame 66c935a hosted 52259112640 passed all 3 jobs including operator CLI, signe
 Frame 102b139 offline-first acquisition. CheckPlan 151/504. Hosted package regression and approved-source acquisition pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
 
 Frame 91a6b70 hosted 52261412392 acquired eight files, expected regression failed on missing offline package. Integrated licensed platform packages, credits, codec fallback and offline tests pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame dff5584 hosted 52262228509 rejected unrecognized ImageMagick AVIF. Use libavif and retain WebP, public metadata discovery isolated from import. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.

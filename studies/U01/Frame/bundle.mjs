@@ -16,14 +16,16 @@ export function prepare(){
   const width=slot==='background'?2560:slot==='alternate'?1280:slot==='logo'?512:680
   function resize(w,format){
    return run('convert',['-limit','memory','160MiB','-limit','map','240MiB','-limit','disk','0','-limit','width','8192','-limit','height','8192',
-    file.endsWith('.png')?'png:-':'jpeg:-','-auto-orient','-strip','-resize',w+'x'+w+'>','-quality',format==='avif'?'65':'86','-define','heic:speed=8',format+':-'],
-    {input,timeout:45000,maxBuffer:3000000})
+    file.endsWith('.png')?'png:-':'jpeg:-','-auto-orient','-strip','-resize',w+'x'+w+'>','-quality','86',format+':-'],
+    {input,timeout:45000,maxBuffer:18000000})
   }
   function add(role,w){
    const webp=encode('webp',resize(w,'webp'))
    const record={id,slot:role,version:1,expires:expiry,...webp,credit:{file,author,license,url,digest}}
    if(role==='background'){
-    const avif=resize(w,'avif')
+    write(path+'.png',resize(w,'png24'))
+    run('avifenc',['--speed','8','--jobs','2',path+'.png',path+'.avif'],{timeout:60000})
+    const avif=read(path+'.avif')
     if(avif.toString('ascii',4,12)!=='ftypavif')throw Error('AVIF encoder missing')
     record.avif=encode('avif',avif)
    }
