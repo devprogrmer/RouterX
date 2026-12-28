@@ -140,7 +140,7 @@ function frameEvent(a,i,k){
  else if(k==='folder')change([...folders.values()][i],chosen)
  else if(a==='requestnow'){let x=value('request');if(x)requests.unshift(x);else msg=t('Enter a title.','نام بازی را بنویسید.')}
  else if(a==='scan'){clearTimeout(scanTimer);go('loading');scanTimer=setTimeout(()=>{if(page==='loading'){filter=1;selection=0;query='';back();if(page!=='games')go('games')}},900);return true}
- else if(a==='empty'){fav.clear();query='';filter=2;return open('games')}
+ else if(a==='empty'){query='∅';filter=0;return open('games')}
  else if(k==='automation'){let x=['auto','leave','open'][i],p=profile(chosen);p[x]=!p[x];if(p.auto&&p.open)p[x==='auto'?'open':'auto']=false;storeProfile(chosen,p)}
  else if(a==='simulate'){if(profile(chosen).auto&&!connected()){choose(chosen);startedByGame=true;act('connect');return true}msg=t('Automatic connection is off or already active.','اتصال خودکار خاموش یا از قبل فعال است.')}
  else if(a==='runGame'){if(phase===2){launch=!launch;if(!launch&&profile(game).leave)stop()}return open('home')}
@@ -170,6 +170,7 @@ function frameEvent(a,i,k){
  return false
 }
 root.onchange=e=>{
+ if(!e.target.matches('select'))return
  const id=e.target.id,j=Number(e.target.value)
  if(id==='sortBy')sortBy=j
  if(id==='genre')genre=j

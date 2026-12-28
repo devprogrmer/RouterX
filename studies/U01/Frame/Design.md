@@ -37,3 +37,13 @@ Use a 4 px base spacing rhythm with 8–12 px control gaps, 16–24 px group spa
 The weakest visual area remains the large number of text-only tiles. Keep the fallbacks readable until approved art is available. The charts are illustrative shapes and the topology represents a modeled network. No production telemetry, field energy, native accessibility certification or title compatibility can be inferred.
 
 4. Run 52210703929 passed the new failure and reload controls. Visual review found the same graph shape in healthy and degraded comparisons and a dim surviving path. Add a dashed direct reference on a shared scale, preserve session-specific chart inputs, emphasize the surviving path, make stale paths neutral and retain invoice IDs after subsequent orders. Extend hosted checks to all six policy caps, automatic start and exit, support text, revocation, inbox and stored preference reset.
+
+The extended hosted account journey at 7d2240a exposed text loss on blur. Restrict dropdown redraws to selects and verify that the display name, collection and escaped support draft survive submission.
+
+## Outstanding review decisions
+
+* Owner visual approval and revision-specific acceptance are pending. U01 stays Partial.
+* Commercial permissions for all 3,000 slots remain unresolved. The single contextual illustration covers two presentation sizes. No authorized independent logo, portrait, icon or alternate is included.
+* Actual Android services, desktop tray APIs, game launch, providers, billing and telemetry are outside this review. A browser display cannot qualify physical devices, OS accessibility or commercial game builds.
+* Frame timing, CPU, GPU, memory, power and live ISP budgets need native measurements. Browser load events reflect a single hosted navigation per view.
+* Inspect HTML and embedded scripts directly. Offline Graphify has incomplete SQL, Gradle and header coverage. SkillEvidence.md describes the depth of the skill review.
