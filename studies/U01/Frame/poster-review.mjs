@@ -39,8 +39,9 @@ for(const [id,file,author] of sources){
   if(!info)throw Error('No metadata')
   const meta=info.extmetadata
   const url=new URL(info.thumburl)
-  if(url.origin!=='https://upload.wikimedia.org'||!url.pathname.startsWith('/wikipedia/commons/thumb/')||!url.pathname.endsWith('.jpg'))throw Error('No JPEG still '+url.href)
+  if(url.origin!=='https://thumb.wikimedia.org'||!url.pathname.startsWith('/wikipedia/commons/thumb/')||!url.pathname.endsWith('.jpg'))throw Error('No JPEG still')
   if(meta.LicenseShortName.value!=='CC BY 3.0'||!/reviewed licenses/i.test(meta.Categories.value)||/deletion requests|license review needed/i.test(meta.Categories.value))throw Error('Review status uncertain')
+  url.search=''
   const bytes=execFileSync('curl',['--max-filesize','3000000','-fsS','--max-time','35','--retry','2','-A',headers['User-Agent'],url.href],{maxBuffer:3000000})
   if(bytes[0]!==255||bytes[1]!==216)throw Error('Unexpected image')
   const digest=createHash('sha256').update(bytes).digest('hex')

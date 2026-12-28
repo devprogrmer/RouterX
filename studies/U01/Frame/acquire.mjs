@@ -29,7 +29,10 @@ const files=[
  ["mortal-kombat-x","alternate","Sub-Zero_Mortal_Kombat_X.png","Mortal Kombat official channel","by/3.0"],
  ["royal-match","alternate","Royal_Match_main.png","Dream Games (source, individual author unspecified)","by-sa/4.0"],
  ["age-of-empires-iv-anniversary-edition","alternate","Age_of_Empires_IV_Content_Editor_Interface_001.png","Age of Empires","by/3.0"],
- ["mortal-kombat-1","background","Sub-Zero_&_Sektor_MK1.jpg","Mortal Kombat official channel","by/3.0"]
+ ["mortal-kombat-1","background","Sub-Zero_&_Sektor_MK1.jpg","Mortal Kombat official channel","by/3.0"],
+ ["space-engineers","background","Space_Engineers_1.jpg","KEEN SWH LTD","by-sa/3.0"],
+ ["space-engineers","landscape","Space_Engineers_10.jpg","KEEN SWH LTD","by-sa/3.0"],
+ ["space-engineers","alternate","Space_Engineers_11.jpg","KEEN SWH LTD","by-sa/3.0"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -59,7 +62,10 @@ const expected=[
  "67e654e69696867494c9726f8ef626e138e3b32825e37dc7cf64043e81da4c06",
  "8949a66a72119962500d27b6d18fcade650eb480a2470f31e8c6fa5e7fab2e04",
  "a80ec846ccebbc775de0a079c18cdda52a4071c63fa08c90996ecab012a3a5d0",
- "24c0fff2c4c3e521ec91b44134dace2758fbee6f326a4cd54d6a5f4e39f968ed"
+ "24c0fff2c4c3e521ec91b44134dace2758fbee6f326a4cd54d6a5f4e39f968ed",
+ "d28d0b7fc28cd71fe495235a63cbd18b63aed74c885f41c5c009d199c4d095e7",
+ "7489efd026f132bb0c3972d5c0891d9650eb27ebdbf495a64dc606c31a19c6cf",
+ "2eab63b736adfc1324ec4fa4bbbb48bba336ac773329c60b756118ee6e51efab"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
