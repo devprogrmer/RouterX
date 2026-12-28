@@ -743,3 +743,5 @@ U01 Partial. Verify JPEG stills from 52269385834 for AoE II, III and PUBG MOBILE
 U01 Partial. Source digest evidence from 52269687574. Test World of Tanks and AoE II backgrounds. Record only shipped sources in offline counts. Publisher confirmation needed for other slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Source digest evidence from 52270069895. Check two Street Fighter 6 stills, AoE III scene and separate FrameOffline evidence artifact. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Category inventory 52269574328 passed, 500 IDs, 205 categories and 399 files. Collect digests for the reviewed capsule and additional stills. Do not count extra frames as distinct slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
