@@ -142,3 +142,24 @@ jobs:
           name: StillReview
           path: source-digests.json
           if-no-files-found: error
+  category-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: changed
+        run: |
+          if ! git diff --quiet HEAD^ HEAD -- studies/U01/Frame/category-review.mjs control/registry/directory.json; then
+            echo 'review=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.review == 'true'
+        run: node studies/U01/Frame/category-review.mjs
+      - if: always() && steps.changed.outputs.review == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: CategoryReview
+          path: categories.json
+          if-no-files-found: error

@@ -731,3 +731,5 @@ U01 Partial. Hosted 52266978064 inventoried 1083 linked files for 500 IDs. Run 5
 U01 Partial. Source digest evidence from 52268136767. Include six reviewed images only. Check all encoded variants and title aliases in hosted jobs. Withhold Minecraft logo and unverified licenses. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Source digest evidence from 52268519684 for the licensed AoE IV editor still. Check rendered alternate, inspect poster metadata and Mortal Kombat 1 still. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52268922871 for Mortal Kombat 1. Review category results, JPEG availability and Space Engineers VRT files. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
