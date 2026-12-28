@@ -84,6 +84,13 @@ footer,.T footer{display:flex;flex-direction:column;gap:14px;bottom:4%;inset-inl
 .P footer{gap:6px;padding:8px 6% 23px}.P .library{margin-top:10px}.P .act{margin-top:8px}
 }
 @media(max-width:850px){nav{gap:4px}nav button,select{padding:5px 8px;font-size:13px}#app{min-height:790px}}
+.crop{position:absolute;inset:0;overflow:clip;z-index:-1;isolation:isolate}
+.I .scene{width:min(69cqw,97vh);top:45%;right:-2%}
+.I[dir=rtl] .scene{left:-2%;right:auto}
+.engine{margin-top:5vh;max-width:380px;color:var(--ink)}.engine>div{justify-content:space-between;font-weight:600}.engine svg{height:60px;width:100%;margin-bottom:8px;color:var(--a)}
+@media(min-width:851px){#app:not(.mobile) .engine{width:32cqw}}
+@container(max-width:850px){.engine{display:none}.I .scene{top:46%;width:min(102cqw,46vh);right:0}.I[dir=rtl] .scene{left:0}}
+@container(min-width:851px) and (max-width:1100px){.pick i{width:8px}.stats{gap:2cqw}.I .act{width:24cqw}}
 </style>
 <nav></nav><section id="app"></section>
 <details><summary>Font credits and licenses</summary><pre>Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
@@ -293,7 +300,7 @@ function render(focus){
  let nodes=cities().map((n,i)=>'<button data-city="'+i+'" aria-pressed="'+(i==r)+'"'+disabled+'>'+(t?'':icon(i==r?'node':'next'))+n+'</button>').join(t?'':'<i></i>')
  let stats='<div class="stats">'+[tr('Relay RTT','پینگ رله'),tr('Jitter','نوسان'),tr('Loss','اتلاف بسته')].map((n,i)=>'<div><small>'+n+'</small><b>'+(on?num([[36,49,72][r]+g,3,0][i])+(i==2?tr('%','٪'):tr(' ms',' م‌ث')):'—')+'</b></div>').join('')+'</div>'
  let picker='<div class="pick" role="group" aria-label="'+tr('Relay','رله')+'">'+nodes+'</div>'
- app.innerHTML='<div class="scene"><canvas></canvas></div><header><div class="brand">'+icon(mode)+'RouterX</div><div class="line status" role="status">'+status+'</div></header><main>'+(p?'<span class="cap">'+pick+'</span><div class="library">'+list+'</div>':'<div class="cap">'+(t?tr('Playing via ','رلهٔ بازی • ')+cities()[r]:tr('Game slot','جایگاه بازی')+' / '+num(g+1))+'</div><h1><bdi>'+games[g]+'</bdi></h1><button class="game" id="choose"'+disabled+'>'+icon(g)+pick+icon('more')+'</button>')+'</main>'+(t?picker:'')+'<footer>'+(t?'<div class="pair">'+icon('node')+cities()[r]+'</div>':picker)+stats+action+'</footer><dialog><div class="row"><strong>'+pick+'</strong><button id="close" aria-label="'+tr('Close','بستن')+'">'+icon('close')+'</button></div>'+(p?'':list)+'</dialog>'
+ app.innerHTML='<div class="crop"><div class="scene"><canvas></canvas></div></div><header><div class="brand">'+icon(mode)+'RouterX</div><div class="line status" role="status">'+status+'</div></header><main>'+(p?'<span class="cap">'+pick+'</span><div class="library">'+list+'</div>':'<div class="cap">'+(t?tr('Playing via ','رلهٔ بازی • ')+cities()[r]:tr('Game slot','جایگاه بازی')+' / '+num(g+1))+'</div><h1><bdi>'+games[g]+'</bdi></h1><button class="game" id="choose"'+disabled+'>'+icon(g)+pick+icon('more')+'</button>')+(!t&&!p?'<div class="engine"><svg viewBox="0 0 360 60" preserveAspectRatio="none"><path stroke="currentColor" opacity=".22" fill="none" d="M10 30H350 M10 30L80 8H280L350 30 M10 30L80 52H280L350 30"/><path class="signal" stroke-dasharray="'+(busy?'30 20':'none')+'" fill="none" stroke="currentColor" stroke-width="2" d="M10 30L80 '+(8+r*22)+'H280L350 30"/><g fill="currentColor"><circle cx="10" cy="30" r="5"/><rect x="174" y="'+(2+r*22)+'" width="12" height="12"/><circle cx="350" cy="30" r="5"/></g></svg><div class="row"><small>'+tr('Device','دستگاه')+'</small><small>'+cities()[r]+'</small><small>'+tr('Game','بازی')+'</small></div></div>':'')+'</main>'+(t?picker:'')+'<footer>'+(t?'<div class="pair">'+icon('node')+cities()[r]+'</div>':picker)+stats+action+'</footer><dialog><div class="row"><strong>'+pick+'</strong><button id="close" aria-label="'+tr('Close','بستن')+'">'+icon('close')+'</button></div>'+(p?'':list)+'</dialog>'
  if(t&&!mobile)$('footer').insertBefore($('#act'),$('.stats'))
  if(focus)$(focus)?.focus({preventScroll:true})
  draw()
