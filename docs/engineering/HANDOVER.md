@@ -407,3 +407,4 @@ J02 · Read-only GitHub branch review at 1ba77df found main unprotected, no requ
 
 U01 Partial · review/u01-atlas from f71edbf. Previous designs rejected. Fresh standalone studies only. CheckPlan 115/496. No acceptance. 38 engineering tasks, 8 external gates. Hosted screenshots and owner decision pending.
 872e84f run 52202491178 lacked ImageMagick. Install it on hosted Ubuntu for comparison generation. U01 Partial. 38 engineering tasks and 8 external gates.
+3949413 run 52202656514 exposed a hidden Android navigation bar, inert panel targeting, mirrored artwork and split title. Correct layout and interaction targeting and retest. CheckPlan 115/496. U01 Partial. 38 engineering tasks and 8 external gates.
