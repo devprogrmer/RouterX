@@ -1,0 +1,66 @@
+name: U01 interactive proofs
+on:
+  push:
+    branches: [review/u01-restart]
+    paths: ['docs/design/Restart.html', '.github/workflows/u01-restart.yml']
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/design
+      - name: Exercise offline sessions
+        run: |
+          mkdir proofs
+          node <<'JS'
+          const {spawn}=require('node:child_process'),assert=require('node:assert')
+          const chrome=spawn('google-chrome',['--headless','--disable-background-networking','--no-first-run','--remote-debugging-port=9333','--user-data-dir=/tmp/u01-review','about:blank'])
+          const wait=ms=>new Promise(r=>setTimeout(r,ms))
+          async function check(){
+            await wait(1800)
+            const pages=await (await fetch('http://127.0.0.1:9333/json')).json()
+            const ws=new WebSocket(pages.find(p=>p.type=='page').webSocketDebuggerUrl)
+            await new Promise(r=>ws.onopen=r)
+            let id=0,pending={}
+            ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.id)pending[m.id](m.result);if(m.method=='Runtime.exceptionThrown')console.error(m.params.exceptionDetails.exception.description)}
+            const send=(method,params={})=>new Promise(r=>{pending[++id]=r;ws.send(JSON.stringify({id,method,params}))})
+            const run=async expression=>{let m=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});assert(!m.exceptionDetails,JSON.stringify(m.exceptionDetails));return m.result.value}
+            await send('Runtime.enable')
+            await send('Page.navigate',{url:'file://'+process.cwd()+'/docs/design/Restart.html'})
+            await wait(650)
+            for(const l of ['en','fa'])for(const d of ['win','phone'])for(const m of ['I','T','P']){
+              const name=m+'-'+d+'-'+l
+              console.log(name)
+              await send('Emulation.setDeviceMetricsOverride',{width:d=='win'?1360:430,height:d=='win'?850:960,deviceScaleFactor:1,mobile:false})
+              await wait(180)
+              await run(`mode='${m}';device='${d}';lang='${l}';theme='${l}'=='en'?'dark':'light';phase='idle';g=0;r=1;render();document.fonts.ready.then(()=>true)`)
+              await wait(850)
+              async function proof(suffix){
+                let a=await send('Page.captureScreenshot',{format:'png'})
+                require('node:fs').writeFileSync('proofs/'+name+suffix+'.png',Buffer.from(a.data,'base64'))
+              }
+              await proof('')
+              assert(await run(`$('#choose')?.click();$('[data-game="2"]').click();$('[data-city="0"]').click();$('#act').click();phase=='busy'&&g==2&&r==0`))
+              if(d=='win'&&l=='en')await proof('-busy')
+              assert(await run(`$('#act').click();phase=='idle'`))
+              await run(`$('#act').click();true`)
+              await wait(2100)
+              assert(await run(`phase=='on'&&$('.game').disabled&&app.scrollWidth<=app.clientWidth`))
+              await proof('-on')
+              assert(await run(`$('#act').click();$('#lite').click();let ok=lite&&phase=='idle';$('#lite').click();ok`))
+            }
+            ws.close()
+          }
+          check().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>chrome.kill())
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: U01-restart
+          path: proofs/*.png
+          retention-days: 7
