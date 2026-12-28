@@ -5,19 +5,19 @@ import {setTimeout as wait} from 'node:timers/promises'
 // Only Commons-generated JPEG poster stills. Never retrieve a media stream.
 const sources=[
  [
-  "world-of-tanks",
-  "World_of_Tanks_-_\"I_AM\"_Light_Tank.webm",
-  "World of Tanks North America"
+  "street-fighter-6",
+  "Street_Fighter_6_-_Teaser_de_C.Viper.webm",
+  "Capcom France"
  ],
  [
-  "age-of-empires-ii-definitive-edition",
-  "Age_of_Empires_II-_DE_-_October_Update_Preview.webm",
+  "street-fighter-6-sagat",
+  "Street_Fighter_6_-_Trailer_de_sortie_de_Sagat.webm",
+  "Capcom France"
+ ],
+ [
+  "age-of-empires-iii-definitive-edition",
+  "Age_of_Empires_III-_DE_Overview-_The_Inca.webm",
   "Age of Empires"
- ],
- [
-  "mortal-kombat-11",
-  "MK11_Official_Spawn_Gameplay_Trailer.webm",
-  "Mortal Kombat official channel"
  ]
 ]
 mkdirSync('stills',{recursive:true})

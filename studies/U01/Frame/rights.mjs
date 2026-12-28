@@ -11,6 +11,9 @@ assert.equal(sourceMap.size,sources.length)
 const permission=g=>{
  if(g.Name==='Warframe')return ['https://www.warframe.com/en/contentpolicy','Noncommercial fan content only under this policy. Obtain separate commercial rights.']
  if(g.Name==='EVE Online')return ['https://developers.eveonline.com/docs/services/image-server/','Object image service. No verified license for offline game branding or promotional covers.']
+ if(g.Game==='critical-ops')return ['https://criticalopsgame.com/fan-content-policy/','Section 1.4 excludes commercial fan content. Obtain Critical Force permission for game imagery even when a player licenses a screenshot.']
+ if(g.Game==='the-finals')return ['https://www.embark-studios.com/press','Embark press and creator access does not establish a license for a GPN. A player screenshot lacks proof of publisher authorization.']
+ if(g.Game==='warface-clutch')return ['https://commons.wikimedia.org/wiki/File:Warface_logo_2020.png','The logo description cites editorial identification. Confirm rights for the current edition and commercial offline distribution.']
  const rules=[
  [/Bethesda Softworks/i,'https://bethesda.net/data/tos/en.html','Personal noncommercial service license. Obtain separate publishing rights for each title.'],
  [/Eugen Systems/i,'https://eugensystems.com/terms-of-use/','Personal service use. Reproduction and distribution need separate authorization.'],
@@ -94,6 +97,11 @@ const registry=rows.map((g,index)=>{
   item.permission=acquired.map(x=>x.slot+' '+x.credit.license).join(' | ')
   item.fallback='licensed imagery then typography'
  }
+ item.offline_slots=acquired.map(x=>x.slot).join(', ')
+ item.distinct_offline_sources=new Set(acquired.map(x=>x.credit.digest)).size
+ item.windows_offline=!!g.Windows&&acquired.length>0
+ item.android_offline=!!g.Android&&acquired.length>0
+ item.offline_status=acquired.length?'partial':'typography only'
  item.outstanding_slots=slots.filter(k=>!item[k].commercial).join(', ')
  return item
 })
@@ -115,6 +123,18 @@ summary.android=rows.filter(g=>g.Android).length
 summary.shared=rows.filter(g=>g.Windows&&g.Android).map(g=>g.Game)
 summary.commercialGrants=registry.flatMap(r=>slots.filter(k=>r[k].commercial&&r[k].grant)).length
 summary.bySlot=Object.fromEntries(slots.map(k=>[k,{study:registry.filter(r=>r[k].source&&!r[k].commercial).length,licensed:registry.filter(r=>r[k].commercial).length,unresolved:registry.filter(r=>!r[k].source).length}]))
+summary.offline={
+ titles:registry.filter(r=>r.distinct_offline_sources>0).length,
+ fullyCovered:registry.filter(r=>!r.outstanding_slots).length,
+ missingTitles:registry.filter(r=>!r.distinct_offline_sources).length,
+ windows:registry.filter(r=>r.windows_offline).length,
+ android:registry.filter(r=>r.android_offline).length,
+ uniqueSources:summary.offlineCommercialAssets,
+ slots:imports.length,missingSlots:registry.length*slots.length-imports.length
+}
+assert.equal(summary.offline.titles,summary.standaloneCommercialTitles)
+assert.equal(summary.offline.slots,summary.commercialGrants)
+assert.equal(new Set(imports.map(r=>r.id+'/'+r.slot)).size,imports.length)
 summary.uniqueImages=new Set(registry.flatMap(r=>slots.map(k=>r[k].sourceSha256)).filter(Boolean)).size
 assert.ok(registry.every(r=>r.source_to_check&&r.blocker&&r.permission&&r.next_action))
 assert.ok(registry.filter(r=>!r.listing_review.includes('pending')).length>=500)
@@ -125,7 +145,7 @@ write('out/artwork.json',JSON.stringify(registry,null,2))
 const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
 const header=Object.keys(registry[0])
 write('out/artwork.csv','\ufeff'+header.join(',')+'\r\n'+registry.map(r=>header.map(k=>csv(typeof r[k]==='object'?r[k].status+' '+r[k].source:r[k])).join(',')).join('\r\n'))
-const fields=['id','title','identity_check','download','native_display','local_cache','cdn_redistribution','outstanding_slots','blocker','provider_requirement','source_to_check','next_action']
+const fields=['id','title','publisher','developer','windows_listing','android_listing','offline_status','windows_offline','android_offline','distinct_offline_sources','offline_slots','identity_check','download','native_display','local_cache','cdn_redistribution','outstanding_slots','blocker','provider_requirement','source_to_check','next_action']
 write('out/blockers.csv','\ufeff'+fields.join(',')+'\r\n'+registry.map(r=>fields.map(k=>csv(r[k])).join(',')).join('\r\n'))
 console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'licensed slots',summary.commercialGrants,'Wube source SHA',raw)
 }

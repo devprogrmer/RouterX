@@ -35,7 +35,9 @@ const files=[
  ["space-engineers","alternate","Space_Engineers_11.jpg","KEEN SWH LTD","by-sa/3.0"],
  ["age-of-empires-iii-definitive-edition","alternate","Age_of_Empires_III-_Definitive_Edition_-_Overview.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Age_of_Empires_III-_Definitive_Edition_-_Overview.webm/1280px-Age_of_Empires_III-_Definitive_Edition_-_Overview.webm.jpg"],
  ["age-of-empires-ii-definitive-edition","alternate","Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm/1280px-Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm.jpg"],
- ["pubg-mobile","background","PUBG_MOBILE_-_Erangel's_New_Imagination_Plaza.webm","PUBG MOBILE","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm/1280px-PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm.jpg"]
+ ["pubg-mobile","background","PUBG_MOBILE_-_Erangel's_New_Imagination_Plaza.webm","PUBG MOBILE","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm/1280px-PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm.jpg"],
+ ["world-of-tanks","background","World_of_Tanks_-_\"I_AM\"_Light_Tank.webm","World of Tanks North America","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/World_of_Tanks_-_%22I_AM%22_Light_Tank.webm/1280px-World_of_Tanks_-_%22I_AM%22_Light_Tank.webm.jpg"],
+ ["age-of-empires-ii-definitive-edition","background","Age_of_Empires_II-_DE_-_October_Update_Preview.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Age_of_Empires_II-_DE_-_October_Update_Preview.webm/1280px-Age_of_Empires_II-_DE_-_October_Update_Preview.webm.jpg"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -71,7 +73,9 @@ const expected=[
  "2eab63b736adfc1324ec4fa4bbbb48bba336ac773329c60b756118ee6e51efab",
  "5c8bd181f0849764744fcadb48b71e03f0936f7b2a31131777fbeb2ae90f9621",
  "05baf08cc3c78266e837c466f06a5cf39b4d8f9427d0928a12ab9b722e4e65d3",
- "1b5c78b53b71a726d48d0eb1fc4ec7d71b50b57db1c8184b4d438f463b0f2f30"
+ "1b5c78b53b71a726d48d0eb1fc4ec7d71b50b57db1c8184b4d438f463b0f2f30",
+ "c97e176e98a81b1efcabba3bc0c77339ab6d4f0b3542505211eec4fd5b2ef26c",
+ "29f8b8e09ba43073b14ba64423dd9c2cb156e34fe68d6875168f542dbe66f8df"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms,still] of files){
