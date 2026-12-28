@@ -195,6 +195,62 @@ h1{font-size:29px}h2{font-size:20px}.route .group{font-size:12px}
 .hero .subtle{padding-inline:6px}
 .toolbar .actions{gap:4px}
 }
+
+main:focus-visible{outline:none}
+main:focus-visible .page{box-shadow:inset 0 2px var(--accent)}
+.columns .stack>.server{border-top:0}
+.columns .stack>.server+.server{margin-top:-7px}
+.entry .group>bdi{justify-self:start}
+.entry .group .mark{flex:none}
+:lang(fa) .metric strong{letter-spacing:normal}
+button.switch:hover:not(:disabled){background:transparent}
+button.switch:focus-visible{border-radius:8px}
+progress{appearance:none;overflow:hidden;background:var(--line);border:0;border-radius:4px}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--accent)}
+.record{padding:18px 0}
+.record summary{padding:8px 0}
+.record .entry{border:none}
+.preferences .center,.center{max-width:480px}
+.preferences .center svg,.center>svg{width:42px;height:42px;color:var(--accent)}
+.preferences .center button svg,.center button svg{width:22px;height:22px}
+.toolbar .icon.highlight{position:relative}
+.toolbar .icon.highlight:after{content:'';position:absolute;inset-inline-end:9px;top:10px;width:6px;height:6px;background:var(--accent);border:2px solid var(--bg);border-radius:100%}
+.toolbar .icon,.entry .icon{min-width:44px}
+.toolbar .logo:hover,.logo:hover{color:inherit;background:transparent}
+.toolbar .subtle:hover{color:var(--ink)}
+#review select{color:#f5f5f5}
+#review select:hover{background:#464b55}
+#clock{font-variant-numeric:tabular-nums;min-width:76px;text-align:center}
+.shell [role="switch"]:focus-visible{outline-offset:0}
+@container(max-width:890px){
+.icon,.toolbar .icon,.entry .icon{width:48px;min-width:48px;min-height:48px}
+.toolbar .actions{gap:0}
+.entry>.flex{min-height:48px}
+.actions,.between{row-gap:12px}
+.server small{font-size:13px}
+.server{padding-block:10px;gap:8px}
+.routing .panel details{padding-block:6px}
+.routing .panel .primary{min-width:110px}
+.seg button{min-height:48px}
+.metric strong{overflow-wrap:anywhere}
+.panel .feature img{align-self:center}
+.preferences .entry{gap:12px}
+.preferences .entry>strong{overflow-wrap:anywhere}
+.stack h1,.page h1{overflow-wrap:anywhere}
+.bottom .navlink{font-size:12px}
+}
+@container(max-width:369px){
+.hero .between:last-child{display:grid;grid-template-columns:1fr}
+.hero .primary,.hero .subtle{width:100%}
+.hero .server{flex-wrap:wrap}
+.server .flag{width:22px;height:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr}
+.entry>.flex{gap:4px}
+.entry .group>bdi{font-size:14px}
+.toolbar .logo{font-size:19px;gap:4px}
+.toolbar .logo svg{width:27px}
+}
 </style>
 <div id="review"></div><div id="root"></div><div id="licenses"><details><summary>Font credits and licenses</summary><pre>Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
@@ -395,7 +451,7 @@ const paths={
 A:'M1 4h12l4 4-8 9H4l8-9H1zM14 15l4 5h5l-6-8zM18 5l2 2 3-3h-4z',
 B:'M3 4h6l12 16h-6zM3 20l5-7m8-2 5-7M11 4h4',
 C:'M2 4h11v5H7v5H2zM22 20H11v-5h6v-5h5zM3 21 21 3',
-alerts:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0',plan:'M3 5h18v14H3zM3 10h18M6 15h4',info:'M12 11v6M12 7v1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',servers:'M3 5h18v5H3zM3 14h18v5H3zM7 7h1m-1 9h1',diag:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M6 10h2l2-3 2 6 2-3',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+offline:'M2 3l20 18M3 9q2-2 4-2m4-2q6-1 10 4M6 13l4-2m6 0 2 2M9 17q3-3 6 0M12 20v1',alerts:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0',plan:'M3 5h18v14H3zM3 10h18M6 15h4',info:'M12 11v6M12 7v1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',servers:'M3 5h18v5H3zM3 14h18v5H3zM7 7h1m-1 9h1',diag:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M6 10h2l2-3 2 6 2-3',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
 library:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
 session:'M2 12h5l3-8 4 16 3-8h5',history:'M4 9a9 9 0 1 1 0 7M4 4v5h5m3-2v6l4 2',
 account:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21c0-9 16-9 16 0',
@@ -416,7 +472,7 @@ const initial=()=>platform=='win'?['factorio','cs2','dota-2','valorant']:['albio
 const recents=()=>recent[platform]||initial(),installed=()=>initial().slice(0,3)
 const sample=()=>L('Illustrative data','داده‌های نمونه'),unverified=()=>L('Compatibility unverified','سازگاری تأیید نشده است')
 const locked=()=>['busy','on','recover'].includes(stage),active=()=>stage=='on'
-const status=()=>'<span role="status" class="status '+stage+'">'+({off:L('Disconnected','متصل نیست'),busy:L('Connecting…','در حال اتصال…'),on:L('Connected','متصل'),lost:L('Connection lost','اتصال قطع شد'),recover:L('Reconnecting…','اتصال دوباره…')})[stage]+'</span>'
+const status=()=>'<span role="status" class="status '+stage+'">'+({off:L('Disconnected','متصل نیست'),busy:L('Connecting…','در حال اتصال…'),on:L('Connected','متصل'),lost:L('Connection lost','اتصال قطع شد'),recover:L('Reconnecting…','در حال اتصال مجدد…')})[stage]+'</span>'
 const city=i=>[L('Automatic','خودکار'),L('Frankfurt','فرانکفورت'),L('Amsterdam','آمستردام'),L('Paris','پاریس'),L('Tokyo','توکیو')][i]
 const ping=i=>[0,46,57,63,null][i],server=()=>region||1,code=i=>'<bdi>'+['','DE 01','NL 03','FR 02','JP 01'][i]+'</bdi>'
 function flag(i){
@@ -437,7 +493,7 @@ function route(){
  return '<div class="route '+(locked()&&!active()?'pending':'')+'">'+[['device',device()],['relay',city(server())],['game',L('Game','بازی')]].map(([i,v])=>'<div class="group">'+icon(i)+'<b>'+v+'</b></div>').join('<i></i>')+'</div>'
 }
 function card(detail=false){
- return '<div class="panel hero"><div class="stack"><div class="between"><div class="cap">'+(detail?names().details:L('Quick play','شروع سریع'))+'</div>'+star(chosen)+'</div><div class="group"><h1>'+name(chosen)+'</h1><small><bdi>'+both(chosen)+'</bdi> · '+unverified()+'</small></div>'+serverButton()+'<div class="between">'+connect()+btn(detail?'go:library':'game:'+chosen,(detail?names().library:names().details)+icon('arrow'),'subtle')+'</div></div>'+(chosen=='factorio'?feature():'<div class="feature secondary"><div class="stack flex"><h3>'+L('Selected route','مسیر انتخابی')+'</h3>'+route()+'<small>'+L('Preview only. No game traffic is routed.','این پیش‌نمایش ترافیک بازی را هدایت نمی‌کند.')+'</small></div></div>')+'</div>'
+ return '<div class="panel hero"><div class="stack"><div class="between"><div class="cap">'+(detail?names().details:L('Quick play','شروع سریع'))+'</div>'+star(chosen)+'</div><div class="group"><h1>'+name(chosen)+'</h1><small><bdi>'+both(chosen)+'</bdi> · '+unverified()+'</small></div>'+serverButton()+'<div class="between">'+connect()+btn(detail?'go:library':'game:'+chosen,(detail?names().library:names().details)+icon('arrow'),'subtle')+'</div></div>'+(chosen=='factorio'?feature():'<div class="feature secondary"><div class="stack flex"><h3>'+L('Selected route','مسیر انتخابی')+'</h3>'+route()+'<small>'+L('Only a simulation. No traffic is routed.','این اتصال شبیه‌سازی شده است و ترافیکی منتقل نمی‌شود.')+'</small></div></div>')+'</div>'
 }
 function home(){
  return card()+'<div class="columns"><div class="stack"><div class="between"><h2>'+names().recent+'</h2>'+btn('go:library',names().all+icon('arrow'),'highlight')+'</div><div class="list">'+recents().map(gameRow).join('')+'</div></div><div class="stack"><div class="between"><h2>'+names().servers+'</h2>'+btn('go:servers',L('Compare','مقایسه')+icon('arrow'),'highlight')+'</div>'+[1,2,3].map(serverRow).join('')+'<small>'+sample()+' · '+L('No live probes','بدون اندازه‌گیری زنده')+'</small></div></div>'
@@ -461,7 +517,7 @@ function serverRow(i){
  return btn('server:'+i,flag(i)+'<span class="group flex">'+city(i)+'<small>'+code(i)+' · '+[null,L('Recommended','پیشنهادی'),L('Available','در دسترس'),L('Busy','پرترافیک'),L('Offline','خارج از دسترس')][i]+'</small></span>'+(i!=4?'<span class="meter"><i style="width:'+ping(i)+'%"></i></span>'+ms(ping(i)):'—')+(server()==i?icon('check'):'<span style="width:21px"></span>'),'server '+(server()==i?'highlight':''),'',i==4||locked())
 }
 function servers(){return '<div class="between"><h1>'+names().servers+'</h1>'+status()+'</div><div class="columns routing"><div class="stack">'+btn('server:0',icon('relay')+city(0)+(region?'':icon('check')),'btn', '',locked())+[1,2,3,4].map(serverRow).join('')+'</div><div class="panel stack"><h2>'+name(chosen)+'</h2>'+route()+'<p>'+(locked()?L('Disconnect to switch relays.','برای تغییر رله ابتدا اتصال را قطع کنید.'):L('Automatic selects the available relay with the lowest sample ping.','در حالت خودکار، رلهٔ در دسترس با کمترین پینگ نمونه انتخاب می‌شود.'))+'</p>'+connect()+advanced()+'</div></div>'}
-function advanced(){return '<details><summary>'+L('Advanced','گزینه‌های پیشرفته')+'</summary>'+toggle('auto',L('Automatic recovery','اتصال مجدد خودکار'),auto)+toggle('fail',L('Fail next attempt','شبیه‌سازی خطا در تلاش بعدی'),fail)+'</details>'}
+function advanced(){return '<details><summary>'+L('Advanced','گزینه‌های پیشرفته')+'</summary>'+toggle('auto',L('Automatic recovery','بازیابی خودکار اتصال'),auto)+toggle('fail',L('Simulate next attempt failing','شبیه‌سازی خطا در تلاش بعدی'),fail)+'</details>'}
 
 function duration(t){return '<bdi>'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>x.toLocaleString(lang=='fa'?'fa-IR':'en-US',{minimumIntegerDigits:2})).join(':')+'</bdi>'}
 function stats(){
@@ -470,22 +526,22 @@ function stats(){
 }
 function session(){
  return '<div class="between"><div class="group">'+status()+'<h1>'+name(chosen)+'</h1></div><div class="actions"><strong id="clock">'+(active()?duration(elapsed()):'')+'</strong>'+connect()+'</div></div>'+route()+
- (stage=='lost'?'<p role="alert" class="note">'+L('The relay did not respond. Retry or select another server.','رله پاسخ نداد. دوباره تلاش کنید یا سرور دیگری انتخاب کنید.')+'</p>'+serverButton():active()?stats():locked()?'<progress style="width:100%" value="1" max="3"></progress><p id="step">'+L('Checking relay…','در حال بررسی رله…')+'</p>':serverButton())+
+ (stage=='lost'?'<p role="alert" class="note">'+L('The relay did not respond. Retry or select another server.','رله پاسخ نداد. دوباره تلاش کنید یا سرور دیگری انتخاب کنید.')+'</p>'+serverButton():active()?stats():locked()?'<progress aria-label="'+L('Connection progress','پیشرفت اتصال')+'" style="width:100%" value="1" max="3"></progress><p id="step">'+(stage=='recover'?L('Relay interrupted. Retrying automatically…','ارتباط با رله قطع شد. تلاش مجدد خودکار…'):L('Checking relay…','در حال بررسی رله…'))+'</p>':serverButton())+
  '<div class="actions">'+btn('go:diag',icon('diag')+names().diag,'btn')+(active()?btn('lost',L('Simulate interruption','شبیه‌سازی قطعی'),'subtle'):btn('go:library',names().library,'subtle'))+'</div>'+advanced()
 }
 function toggle(k,title,value){return pair(title,'<button data-act="'+k+'" class="switch" role="switch" aria-label="'+title+'" aria-checked="'+value+'"><span></span></button>')}
 function utility(){
  let title='<div class="stack preferences"><h1>'+names()[view]+'</h1>',end='</div>'
- if(view=='history')return title+(sessions.length?sessions.map(([id,i,t,stop])=>'<div class="entry between"><div class="group">'+name(id)+'<small>'+city(i)+' · '+(stop?L('Interrupted','قطع ناگهانی'):L('Ended','پایان‌یافته'))+'</small></div>'+duration(t)+ms(ping(i))+'</div>').join(''):'<p>'+L('Completed sessions will appear here.','پس از پایان اتصال، سابقهٔ آن اینجا نمایش داده می‌شود.')+'</p>'+btn('go:home',names().home,'btn'))+end
- if(view=='diag')return title+'<p>'+L('Inspect this simulation without sending any data.','وضعیت شبیه‌سازی را بدون ارسال داده بررسی کنید.')+'</p>'+btn('check',L('Run diagnostics','شروع بررسی'),'primary')+(diagnosed?pair(L('Relay','رله'),city(server()))+pair(names().session,status())+pair(L('Network probe','آزمایش شبکه'),L('Unavailable in preview','در پیش‌نمایش در دسترس نیست'))+'<p>'+L('If connection fails, try another available relay.','اگر اتصال برقرار نشد، رلهٔ دیگری را امتحان کنید.')+'</p>':'')+btn('go:session',names().session,'btn')+end
- if(view=='plan')return title+'<div class="panel stack"><strong class="large">'+n(18)+L(' days remaining',' روز باقی مانده')+'</strong><progress class="quota" max="30" value="18"></progress><small>'+n(18)+L(' of 30 days',' روز از ۳۰ روز')+'</small><p>'+L('Example subscription. No payment or renewal.','اشتراک نمونه است. پرداخت و تمدید انجام نمی‌شود.')+'</p>'+btn('go:account',names().account,'btn')+'</div>'+end
- if(view=='account')return title+pair(L('Profile','نمایهٔ کاربری'),L('Demo account','حساب آزمایشی'))+pair(L('Devices','دستگاه‌ها'),device()+' · '+L('Preview','پیش‌نمایش'))+['plan','settings','diag','history'].map(k=>btn('go:'+k,icon(k)+'<span class="flex">'+names()[k]+'</span>'+icon('arrow'),'preflink')).join('')+end
- if(view=='alerts')return title+(read?'<p>'+L('No unread notifications.','اعلان خوانده‌نشده‌ای ندارید.')+'</p>':'<p class="note">'+L('Your sample plan has 18 days left.','۱۸ روز از اشتراک نمونه باقی مانده است.')+'</p>'+btn('read',L('Mark as read','علامت‌گذاری به‌عنوان خوانده‌شده'),'btn'))+btn('go:plan',names().plan,'btn')+end
+ if(view=='history')return title+(sessions.length?'<p>'+sample()+' · '+L('This preview only','فقط در این پیش‌نمایش')+'</p>'+sessions.map(([id,i,t,stop],idx)=>'<details class="record" '+(!idx?'open':'')+'><summary>'+name(id)+' · '+city(i)+' · '+duration(t)+'</summary>'+pair(L('Result','نتیجه'),stop?L('Interrupted','قطع ناگهانی'):L('Ended','پایان‌یافته'))+pair(L('Direct ping','پینگ مستقیم'),ms(52))+pair(L('Relay ping','پینگ رله'),ms(ping(i)))+pair(L('Jitter','نوسان پینگ'),ms(2))+pair(L('Packet loss','اتلاف بسته'),n(0)+L('%','٪'))+'</details>').join(''):'<div class="center stack">'+icon('history')+'<h2>'+L('No sessions yet','هنوز اتصالی ثبت نشده است')+'</h2><p>'+L('After disconnecting, compare route latency and duration here.','پس از قطع اتصال، پینگ مسیرها و مدت اتصال را اینجا مقایسه کنید.')+'</p>'+btn('go:home',L('Choose a game','انتخاب بازی'),'btn')+'</div>')+end
+ if(view=='diag')return title+'<div class="panel stack"><div class="between"><h2>'+name(chosen)+'</h2>'+status()+'</div>'+route()+'<p>'+L('Inspect this simulation without sending any data.','وضعیت شبیه‌سازی را بدون ارسال داده بررسی کنید.')+'</p>'+btn('check',(diagnosed?icon('check')+L('Run again','بررسی دوباره'):L('Run diagnostics','شروع بررسی')),'primary')+(diagnosed?pair(L('Relay','رله'),city(server()))+pair(names().session,status())+pair(L('Network probe','آزمایش شبکه'),L('Unavailable in preview','در پیش‌نمایش در دسترس نیست'))+'<p>'+L('If connection fails, try another available relay.','اگر اتصال برقرار نشد، رلهٔ دیگری را امتحان کنید.')+'</p>':'')+'</div><div class="actions">'+btn('go:session',names().session,'btn')+btn('go:servers',names().servers,'btn')+'</div>'+end
+ if(view=='plan')return title+'<div class="panel stack"><strong class="large">'+n(18)+L(' days remaining',' روز باقی مانده')+'</strong><progress aria-label="'+names().plan+'" class="quota" max="30" value="18"></progress><small>'+n(18)+L(' of 30 days',' روز از ۳۰ روز')+'</small><p>'+L('Example subscription. No payment or renewal.','اشتراک نمونه است. پرداخت و تمدید انجام نمی‌شود.')+'</p>'+btn('go:account',names().account,'btn')+'</div>'+end
+ if(view=='account')return title+pair(L('Profile','نمایهٔ کاربری'),L('Demo account','حساب آزمایشی'))+pair(L('Devices','دستگاه‌ها'),'<bdi>'+device()+'</bdi> · '+L('Preview','پیش‌نمایش'))+['plan','settings','diag','history'].map(k=>btn('go:'+k,icon(k)+'<span class="flex">'+names()[k]+'</span>'+icon('arrow'),'preflink')).join('')+end
+ if(view=='alerts')return title+(read?'<p>'+L('No unread notifications.','اعلان خوانده‌نشده‌ای ندارید.')+'</p>':'<div class="panel stack"><div class="row">'+icon('plan')+'<h3>'+names().plan+'</h3></div><p>'+L('Your sample plan has 18 days left.','۱۸ روز از اشتراک نمونه باقی مانده است.')+'</p>'+btn('read',L('Mark as read','خواندم'),'btn')+'</div>')+btn('go:plan',names().plan,'btn')+end
  return title+pair(L('Language','زبان'),btn('lang',fa?'English':'فارسی','btn'))+pair(L('Theme','ظاهر'),btn('theme',theme=='dark'?L('Dark','تیره'):L('Light','روشن'),'btn'))+toggle('quiet',L('Reduce motion','کاهش حرکت'),quiet)+toggle('power',L('Low power','کم‌مصرف'),power)+advanced()+end
 }
 function empty(kind){
- let [a,b]=({empty:[L('No games found','بازی‌ای پیدا نشد'),L('Clear search and filters.','جست‌وجو و فیلترها را پاک کنید.')],offline:[L('Offline','اتصال اینترنت برقرار نیست'),L('Check your connection, then try again.','اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.')],loading:[L('Loading games…','در حال دریافت فهرست بازی‌ها…'),L('Waiting for the catalog.','در انتظار فهرست بازی‌ها.')],error:[L('Catalog unavailable','فهرست در دسترس نیست'),L('Your favorites are preserved.','بازی‌های محبوبتان حفظ شده‌اند.')]})[kind]
- return '<div class="stack center">'+icon(kind=='loading'?'session':'info')+'<h2>'+a+'</h2><p>'+b+'</p>'+btn('reset',kind=='empty'?L('Clear filters','پاک کردن فیلترها'):kind=='loading'?L('Cancel','لغو'):L('Retry','تلاش دوباره'),'primary')+'</div>'
+ let [a,b]=({empty:[L('No games found','بازی‌ای پیدا نشد'),L('Clear search and filters.','جست‌وجو و فیلترها را پاک کنید.')],offline:[L('Offline','اتصال اینترنت برقرار نیست'),L('Check your connection, then try again.','اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.')],loading:[L('Loading games…','در حال دریافت بازی‌ها…'),L('Waiting for the catalog.','در انتظار فهرست بازی‌ها.')],error:[L('Catalog unavailable','فهرست در دسترس نیست'),L('Your favorites are preserved.','بازی‌های محبوبتان حفظ شده‌اند.')]})[kind]
+ return '<div class="stack center">'+icon(({loading:'session',empty:'search',offline:'offline',error:'info'})[kind])+'<h2>'+a+'</h2><p>'+b+'</p>'+btn('reset',kind=='empty'?L('Clear filters','پاک کردن فیلترها'):kind=='loading'?L('Cancel','لغو'):L('Retry','تلاش دوباره'),'primary')+'</div>'
 }
 function elapsed(){return start?Math.floor((Date.now()-start)/1000):0}
 function end(next='off'){
@@ -511,7 +567,7 @@ document.onvisibilitychange=timers
 function render(focus='',preserve=false){
  fa=lang=='fa';document.documentElement.lang=lang
  const y=$('main')?.scrollTop||0
- $('#review').innerHTML=['Vector','Ember','Grid'].map((t,i)=>btn('style:'+'ABC'[i],t,style=='ABC'[i]?'active':'')).join('')+'<select id="device" aria-label="Platform"><option value="win">Windows</option><option value="phone" '+(platform=='phone'?'selected':'')+'>Android</option></select>'+btn('lang',fa?'English':'فارسی')+btn('theme',theme=='dark'?L('Light','روشن'):L('Dark','تیره'))+'<select id="scenario" aria-label="State">'+['normal','loading','empty','offline','error'].map((v,i)=>'<option value="'+v+'" '+(view==v?'selected':'')+'>'+L(['Preview','Loading','Empty','Offline','Error'][i],['پیش‌نمایش','در حال بارگیری','خالی','آفلاین','خطا'][i])+'</option>').join('')+'</select><small>'+L('Simulation · sample data','شبیه‌سازی · داده‌های نمونه')+'</small>'
+ $('#review').innerHTML=['Vector','Ember','Grid'].map((t,i)=>btn('style:'+'ABC'[i],t,style=='ABC'[i]?'active':'')).join('')+'<select id="device" aria-label="'+L('Platform','پلتفرم')+'"><option value="win">Windows</option><option value="phone" '+(platform=='phone'?'selected':'')+'>Android</option></select>'+btn('lang',fa?'English':'فارسی')+btn('theme',theme=='dark'?L('Light','روشن'):L('Dark','تیره'))+'<select id="scenario" aria-label="'+L('Preview state','وضعیت پیش‌نمایش')+'">'+['normal','loading','empty','offline','error'].map((v,i)=>'<option value="'+v+'" '+(view==v?'selected':'')+'>'+L(['Preview','Loading','Empty','Offline','Error'][i],['پیش‌نمایش','در حال بارگیری','خالی','آفلاین','خطا'][i])+'</option>').join('')+'</select><small>'+L('Simulation · sample data','شبیه‌سازی · داده‌های نمونه')+'</small>'
  root.dir=fa?'rtl':'ltr';root.className=[style,theme,platform,quiet||power?'quiet':'fx'].join(' ')
  let link=k=>btn('go:'+k,icon(k)+'<span>'+names()[k]+'</span>','navlink '+(view==k||view=='details'&&k=='library'?'active':''),names()[k])
  let logo=btn('go:home',icon(style,style=='A')+'<b>RouterX</b>','logo','RouterX')
@@ -520,8 +576,15 @@ function render(focus='',preserve=false){
  let content=({home,library,details,servers,session})[view]?.()??(names()[view]?utility():empty(view))
  root.innerHTML='<div class="shell">'+header+'<main><div class="page">'+(notice?'<p class="note" role="alert">'+notice+'</p>':'')+content+'</div></main><nav class="bottom">'+links.slice(0,4).concat('account').map(link).join('')+'</nav></div>'
  if($('#find'))$('#find').value=query
+ root.querySelectorAll('nav .active').forEach(el=>el.setAttribute('aria-current','page'))
+ document.querySelectorAll('.seg button,#review button[data-act^="style"],.fav').forEach(el=>el.setAttribute('aria-pressed',el.classList.contains('active')))
+ $('main').tabIndex=-1
  if(preserve)$('main').scrollTop=y
- if(focus)Array.from(document.querySelectorAll('[data-act="'+focus+'"]')).find(el=>el.offsetWidth)?.focus({preventScroll:true})
+ if(focus){
+ const controls=Array.from(document.querySelectorAll('[data-act="'+focus+'"]'))
+ const target=focus.startsWith('go:')||focus.startsWith('game:')?$('main'):controls.find(el=>el.offsetWidth&&!el.disabled)
+ ;(target||$('main')).focus({preventScroll:true})
+ }
  timers()
 }
 document.onclick=e=>{
@@ -546,7 +609,7 @@ document.onclick=e=>{
  else{if(chosen!=v){chosen=v;region=0;stage='off'}view=a=='game'?'details':'session';if(a=='quick')begin()}}
  if(a=='connect'){view='session';begin()}
  if(a=='lost'){end('lost');if(auto)begin(true)}
- render(act,keep)
+ render(act,keep);if(b.closest('header')&&v=='library')$('#find')?.focus()
 }
 document.onchange=e=>{let t=e.target
  if(t.id=='device'){end();platform=t.value;chosen=initial()[0];region=0;view='home';query='';filter='all'}
