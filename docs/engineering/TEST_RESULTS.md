@@ -1210,3 +1210,5 @@ U01 Partial. 39e49a0 passed 52270389913. Automatic review withheld supplemental 
 U01 Partial. Reviewed individual revisions in 52271594305 against VRT ticket IDs, exact Xbox source T1Ua2SVUhYw and Innersloth review. Hold three files without equivalent proof. Verify supplementary renders separately from primary slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Final three supplemental candidates individually reconciled at Commons revisions 868912428, 1185821498 and 1113667798. GSC and CCP VRT permissions and Northwood source review documented. Verify offline rendering and package sizes. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Recover bced658 run 52272335001 pinned list mismatch using three SHA-256 entries from hosted 52271031988. U01-Expansion plan 151/504 structural pass. Private catalog and hosted checks pending. 38 engineering (21 active, 17 future), 8 external gates.

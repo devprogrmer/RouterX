@@ -168,7 +168,10 @@ const expected=[
  "ad6deb367861784a4eb38113a788599492336c911bf6f1c0800edae8b158f0a6",
  "d4d75730795d0b2e0b8528cdf19c51c5d7f2564a1b580576dc34f2d3ed03b995",
  "efda3ff0358e9ceeedc6bd05ab69a37139de8202a964d4171f104e6e02e35d48",
- "c28acdf681d1711b240a96977407d190cad2c9d755b137b36338a0df551b9505"
+ "c28acdf681d1711b240a96977407d190cad2c9d755b137b36338a0df551b9505",
+ "95c00a0c3c4d625db9a05458e727da0e97090cd151eaa4be578b5869af6149d6",
+ "847b5c6eb96edaab12efd9d8d87473735bd065fc7a7193b288064d3b21d0723d",
+ "5b4f7feebaa9fdf7f97d1919fc9b8fedd9200b5288a859d97a2bca78d87c95b4"
 ]
 if(files.length!==expected.length||new Set(files.map(([id,slot])=>id+'/'+slot)).size!==files.length)throw Error('Invalid pinned image list')
 const acquisitions=[]
