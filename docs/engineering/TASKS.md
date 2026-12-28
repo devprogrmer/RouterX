@@ -753,3 +753,5 @@ U01 Partial. Reviewed individual revisions in 52271594305 against VRT ticket IDs
 U01 Partial. Final three supplemental candidates individually reconciled at Commons revisions 868912428, 1185821498 and 1113667798. GSC and CCP VRT permissions and Northwood source review documented. Verify offline rendering and package sizes. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Recover bced658 run 52272335001 pinned list mismatch using three SHA-256 entries from hosted 52271031988. U01-Expansion plan 151/504 structural pass. Private catalog and hosted checks pending. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Offline library, virtualized grid and private sync under hosted fixture review. Private files excluded. 38 engineering (21 active, 17 future), 8 external gates.
