@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 5d99a1f958952ffc836f8e83aba458c42e3d64b6
+          ref: b802d34477da1fe231458798a40d8089ae5568d2
           path: baseline
           sparse-checkout: studies/U01/Frame
           persist-credentials: false
@@ -44,10 +44,48 @@ jobs:
             studies/U01/Frame/out/*.md
             studies/U01/Frame/out/*.json
             studies/U01/Frame/out/*.csv
+            studies/U01/Frame/out/*.ps1
           if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: FrameCaptures
           path: studies/U01/Frame/out/*.png
+          if-no-files-found: error
+  shell:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise documented Shell API on disposable Windows fixture
+        shell: powershell
+        run: ./studies/U01/Frame/FrameIcons.ps1 -HostedCheck
+  package-manager:
+    needs: review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: Frame
+          path: studies/U01/Frame/out
+      - name: Prepare consent-enabled offline review APK
+        run: |
+          bash studies/U01/Frame/android-study.sh
+          sudo chown "$(id -u)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash studies/U01/Frame/android-study.sh hosted
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Frame-Android-Offline-Review
+          path: studies/U01/Frame/out/Frame-study.apk
           if-no-files-found: error

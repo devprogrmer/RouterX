@@ -13,7 +13,7 @@ h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1,h2{font:800 clamp(32px,4.4vw,82px)
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.lite *,.paused *{animation:none!important;transition:none!important}
 /*FRAME*/
 </style><body><main id="root"></main><noscript>Enable JavaScript to interact with this RouterX study.</noscript><script>
-const art='ART_URL',thumb='THUMB_URL',q=new URLSearchParams(location.search),kind='A',mobile=matchMedia('(max-width:820px)'),android=q.has('os')?q.get('os')==='android':mobile.matches
+const q=new URLSearchParams(location.search),kind='A',mobile=matchMedia('(max-width:820px)'),android=q.has('os')?q.get('os')==='android':mobile.matches
 const catalog=/*CATALOG*/[].filter(row=>row[android?2:1])
 const preferred=android?'Albion Online':'Factorio'
 let slowConsent=false,fa=q.get('lang')==='fa',light=q.has('light'),page='home',stack=[],game=catalog.find(([name])=>name===preferred)?.[0]??catalog[0][0],route=3,mode=0,region=0,phase=0,plan=30,days=12,access=true,signed=true,alert=true,query='',filter=0,msg='',timer,elapsed=0,records=[],report,diagnosed=false,tog={shield:true,detect:true,notify:true},fav=new Set([game]),other=true,paired=false,paid=false,discount=false,selection=0
@@ -88,7 +88,7 @@ let selectionGame=0,receipt=0
 function draw(focus=false){
 document.documentElement.dir=fa?'rtl':'ltr';document.documentElement.lang=fa?'fa':'en'
 document.body.className=kind+(light?' light':'')+(tog.lite||tog.low||tog.power||(tog.gamepower&&connected())?' lite':'')+(connected()?' online':'')+([1,4].includes(phase)?' busy':'')
-document.body.style.setProperty('--scene',tog.noart||game!=='Factorio'?'none':'url('+art+')')
+document.body.style.setProperty('--scene',artwork.get(game,'background')?'url('+artwork.get(game,'background')+')':'none')
 if(connected()||document.hidden)document.body.classList.add('paused')
 const active=document.activeElement, action=active?.dataset.a
 const tabOffset=root.querySelector('.tabs')?.scrollLeft||0
@@ -150,6 +150,7 @@ document.querySelector('[data-a="'+prev+'"]')?.focus({preventScroll:true});if(do
 }
 root.onclick=e=>{let b=e.target.closest('button');if(b)act(b.dataset.a)}
 root.addEventListener('error',event=>{
+ if(event.target.matches?.('.deviceIcon')){event.target.remove();return}
  if(event.target.matches?.('.cover img')){
   event.target.parentElement.classList.remove('photo')
   event.target.remove()
@@ -158,5 +159,5 @@ root.addEventListener('error',event=>{
 root.oninput=e=>{if(e.target.id==='search'){query=e.target.value;selection=0;document.getElementById('results').innerHTML=list()}}
 document.onkeydown=e=>{if(e.altKey&&!android&&shortcut<2&&e.code===['KeyB','KeyJ'][shortcut]&&!e.target.matches('input,textarea,select')){e.preventDefault();act('connect');return}if(e.key==='Escape'&&page!=='home')back();if(kind==='C'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-5]$/.test(e.key)&&!e.target.matches('input,textarea'))go(['home','games','route','stats','more'][Number(e.key)-1])}
 document.onvisibilitychange=()=>document.body.classList.toggle('paused',document.hidden||connected())
-draw()
+const ready=loadArtwork()
 </script></body></html>

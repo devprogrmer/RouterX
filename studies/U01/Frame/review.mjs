@@ -1,4 +1,6 @@
 import './rights.mjs'
+import {widgets,sources} from './sources.mjs'
+import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
 import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync} from 'node:fs'
 import {execFileSync as run} from 'node:child_process'
@@ -14,7 +16,23 @@ const fonts=['manrope','source-sans-3','source-serif-4','vazirmatn','barlow-cond
  return "@font-face{font-family:'"+name+"';font-weight:"+(i<4?'100 900':i===4?'800':'500')+";src:url(data:font/woff2;base64,"+read(dir+'/files/'+fn,'base64')+")}"
 }).join('')
 function pack(src){return src.replace('/*CATALOG*/[]',()=>JSON.stringify(data).replaceAll('<','\\u003c')).replace('/*FONTS*/',fonts).replace('ART_URL','data:image/jpeg;base64,'+read('/tmp/scene.jpg','base64')).replace('THUMB_URL','data:image/jpeg;base64,'+read('/tmp/tile.jpg','base64'))}
-const html=pack(read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('frame.js','utf8')))
+const assets=['background','landscape'].map((slot,i)=>{
+ const bytes=read(i?'/tmp/tile.jpg':'/tmp/scene.jpg')
+ return {slot,id:'factorio',version:1,expires:Number.MAX_SAFE_INTEGER,bytes:bytes.toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')}
+})
+const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('resolver.js','utf8')+'\n'+read('frame.js','utf8'))
+const html=pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)).replace('/*STEAM*/[]',()=>JSON.stringify(widgets.map(({id,app})=>[id,app]))))
+for(const os of ['Android','Windows']){
+ const native=pack(source.replace('/*DEVICE*/false','true').replace(/android=q\.has\('os'\).*?mobile\.matches/,'android='+(os==='Android'))
+   .replace('/*APPROVED*/[]','[]')
+   .replace(/<a href="https:\/\/www\.factorio\.com\/".*?<\/a>/,'Factorio')
+   .replace('<meta charset="utf-8">',`<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">`))
+ assert.ok(native.includes('/*DEVICE_ICONS*/[]'))
+ write('out/'+os+'Local.html',native)
+}
+write('out/devices.json',JSON.stringify(sources))
+const fileHash=f=>createHash('sha256').update(read('out/'+f)).digest('hex')
+write('out/FrameIcons.ps1',read('FrameIcons.ps1','utf8').replace('TEMPLATE_SHA',fileHash('WindowsLocal.html')).replace('DIRECTORY_SHA',fileHash('devices.json')))
 write('out/Frame.html',html)
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
@@ -52,10 +70,10 @@ await Promise.all([false,true].map(async mobile=>{
  const page=await browser.newPage({viewport:mobile?{width:412,height:915}:{width:1440,height:940},deviceScaleFactor:mobile?3:1.5,hasTouch:mobile,reducedMotion:'reduce'})
  page.on('pageerror',e=>{errors.push(key+' '+e);console.error(e)})
  page.setDefaultTimeout(4000)
- const open=async f=>{await page.goto('file://'+resolve('out/'+f+'.html')+'?lang='+lang+(light?'&light':''));await page.evaluate(()=>document.fonts.ready)}
+ const open=async f=>{await page.goto('file://'+resolve('out/'+f+'.html')+'?lang='+lang+(light?'&light':''));await page.evaluate(()=>Promise.all([document.fonts.ready,typeof ready==='undefined'?null:ready]))}
  const click=async a=>page.locator('[data-a="'+a+'"]:visible:not([inert] *)').first().click()
  const snap=async (suffix='')=>{
- await page.evaluate(()=>document.fonts.ready);await page.mouse.move(0,0);await page.waitForTimeout(100)
+ await page.evaluate(()=>Promise.all([document.fonts.ready,typeof ready==='undefined'?null:ready]));await page.mouse.move(0,0);await page.waitForTimeout(100)
  const overflow=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('button,h1,h2,.sheet,header,.plot')].filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+4).map(x=>x.textContent.slice(0,26))])
  if(overflow[0]>1||overflow.length>1) errors.push([key,suffix,overflow])
  await page.screenshot({path:'out/'+key+suffix+'.png',animations:'disabled'})
@@ -190,12 +208,33 @@ await Promise.all([false,true].map(async mobile=>{
  await click('allow');await page.waitForFunction(()=>phase===2,null,{timeout:4000})
  await click('connect')
  assert.equal(await page.evaluate(()=>recent[0]),suggestedName)
- await page.reload();await page.evaluate(()=>document.fonts.ready)
+ await page.reload();await page.evaluate(()=>Promise.all([document.fonts.ready,typeof ready==='undefined'?null:ready]))
  await auditScreens(page,key)
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
  await page.close()
  }
 }))
+const local=await browser.newPage()
+await local.goto('file://'+resolve('out/WindowsLocal.html'))
+await local.evaluate(()=>ready)
+assert.deepEqual(await local.evaluate(()=>[android,localOnly,storeId('Counter-Strike 2'),artwork.cache.size]),[false,true,'',0])
+assert.deepEqual(await local.evaluate(async()=>{
+ // A blank, non-game test fixture never assigned to a real title or saved.
+ const test=new Artwork(['fixture'])
+ const c=document.createElement('canvas')
+ c.width=c.height=2
+ const bytes=c.toDataURL().split(',')[1]
+ const digest=await crypto.subtle.digest('SHA-256',Uint8Array.from(atob(bytes),c=>c.charCodeAt(0)))
+ const sha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+ const record={id:'fixture',slot:'icon',version:1,expires:Date.now()+10000,bytes,sha256}
+ const results=[]
+ for(const patch of [{id:'foreign'},{slot:'logo'},{expires:1},{sha256:'bad'},{},{},{version:2}]){
+  results.push(await test.put({...record,...patch},'local'))
+ }
+ test.revoke('local/fixture/icon',3)
+ return [...results,test.cache.size,await test.put({...record,version:2},'local')]
+}),[false,false,false,false,true,false,true,0,false])
+await local.close()
 const viewer=await browser.newPage()
 await viewer.goto('file://'+resolve('out/index.html'))
 await viewer.selectOption('#choice','AF')
@@ -208,6 +247,22 @@ await viewer.close()
 const motion=await browser.newPage({reducedMotion:'no-preference',viewport:{width:1280,height:800}})
 motion.on('pageerror',e=>errors.push('motion '+e))
 await motion.goto('file://'+resolve('out/Frame.html'))
+await motion.evaluate(()=>ready)
+assert.deepEqual(await motion.evaluate(async()=>{
+ const wrong={...approvedAssets[0],slot:'logo',sha256:'0'.repeat(64)}
+ approvedAssets.push(wrong)
+ const bad=await artwork.put(wrong,'study')
+ const replay=await artwork.put(approvedAssets[0],'study')
+ return [artwork.cache.size,bad,replay,storeId('Counter-Strike 2')]
+}),[2,false,false,'730'])
+await motion.route('https://store.steampowered.com/**',r=>r.abort())
+await motion.locator('[data-a=games]:visible').first().click()
+assert.equal(await motion.locator('.steamSlot').count(),0)
+await motion.locator('[data-a=storeView]').click()
+assert.ok(await motion.locator('.steamSlot iframe[src="https://store.steampowered.com/widget/730/"]').count())
+await motion.locator('[data-a=storeView]').click()
+assert.equal(await motion.locator('.steamSlot').count(),0)
+await motion.locator('.sheet [data-a=home]').click()
 const primary=motion.locator('[data-a=connect]').first()
 await primary.click()
 assert.equal(await motion.locator('.hero').evaluate(el=>getComputedStyle(el,'::before').animationName),'none')
