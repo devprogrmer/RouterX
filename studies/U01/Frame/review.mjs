@@ -1,5 +1,5 @@
 const nativeOnly=process.argv.includes('--local')
-if(!nativeOnly)await import('./rights.mjs')
+import {confirmed} from './widget-check.mjs'
 import {widgets,sources} from './sources.mjs'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
@@ -22,7 +22,7 @@ const assets=nativeOnly?[]:['background','landscape'].map((slot,i)=>{
  return {slot,id:'factorio',version:1,expires:Number.MAX_SAFE_INTEGER,bytes:bytes.toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')}
 })
 const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('resolver.js','utf8')+'\n'+read('frame.js','utf8'))
-const html=pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)).replace('/*STEAM*/[]',()=>JSON.stringify(widgets.map(({id,app})=>[id,app]))))
+const buildPage=items=>pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)).replace('/*STEAM*/[]',()=>JSON.stringify(items.map(({id,app})=>[id,app]))))
 for(const os of ['Android','Windows']){
  const native=pack(source.replace('/*DEVICE*/false','true').replace(/android=q\.has\('os'\).*?mobile\.matches/,'android='+(os==='Android'))
    .replace('/*APPROVED*/[]','[]')
@@ -35,11 +35,17 @@ write('out/devices.json',JSON.stringify(sources))
 const fileHash=f=>createHash('sha256').update(read('out/'+f)).digest('hex')
 write('out/FrameIcons.ps1',read('FrameIcons.ps1','utf8').replace('TEMPLATE_SHA',fileHash('WindowsLocal.html')).replace('DIRECTORY_SHA',fileHash('devices.json')))
 if(nativeOnly)process.exit(0)
+const browser=await chromium.launch()
+write('out/Frame.html',buildPage(widgets))
+const displayed=await confirmed(browser)
+assert.ok(displayed.size>=403 && displayed.size<=widgets.length)
+const html=buildPage(widgets.filter(({app})=>displayed.has(app)))
 write('out/Frame.html',html)
+write('out/display-ids.json',JSON.stringify([...displayed]))
+await import('./rights.mjs')
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
 for(const f of readdirSync('.').filter(x=>x.endsWith('.md')||x==='index.html'))copyFileSync(f,'out/'+f)
-const browser=await chromium.launch()
 const errors=[],timing=[],repeats=[],screens=[]
 const inventory=['home',...new Set([...html.matchAll(/case '([a-z]+)':/g)].map(m=>m[1]))]
 async function auditScreens(browserPage,key){

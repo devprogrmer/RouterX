@@ -39,6 +39,7 @@ const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
 const slots=['background','landscape','portrait','logo','icon','alternate']
 import {sources as deviceSources,widgetURL} from './sources.mjs'
+const displayed=new Set(JSON.parse(read('out/display-ids.json')))
 const registry=rows.map((g,index)=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
@@ -46,7 +47,9 @@ const registry=rows.map((g,index)=>{
  const src=deviceSources[index]
  assert.equal(src.id,g.Game)
  item.local_icon=[src.windows?'Windows Shell, explicit executable selection':'',src.pkg?'Android PackageManager, exact query '+src.pkg:''].filter(Boolean).join(' | ')
- item.remote_display=src.app?widgetURL(src.app):'No eligible embed identified'
+ item.remote_display=displayed.has(src.app)?widgetURL(src.app):'No confirmed embed'
+ item.online_status=src.app?(displayed.has(src.app)?'Steam web capsule only':'No matching capsule decoded for '+src.app+'. Confirm a purchasable offer for this edition or request publisher art.'):
+  src.pkg&&!src.windows?'Google Play listing only. Consent and visible installation required for OS icon.':g.Game==='fortnite'?'Epic product tooling does not establish a third-party artwork grant.':'Riot developer registration and product review required for developer assets.'
  item.cache_scope='Native icon in private review only. No Steam asset cache. Wube study bytes only for Factorio.'
  item.title_search=Object.hasOwn(titleSources,g.Game)?'searched':'pending'
  item.media_lead=Object.hasOwn(titleSources,g.Game)?titleSources[g.Game]:''
@@ -78,6 +81,9 @@ assert.ok(rows.length>=500)
 assert.equal(registry.filter(x=>x.background.source).length,1)
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
 const summary={titles:rows.length,listings:sources.length,titleSearches:registry.filter(r=>r.title_search==='searched').length,mediaLeads:registry.filter(r=>r.media_lead).length,additionalLeads:registry.filter(r=>r.media_lead||r.publisher_lead||r.policy||r.press).length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
+summary.remoteSteamCapsules=registry.filter(g=>g.remote_display.startsWith('https://')).length
+summary.withoutConfirmedWebCapsule=rows.length-summary.remoteSteamCapsules
+summary.standaloneCommercialTitles=registry.filter(g=>slots.some(slot=>g[slot].commercial&&g[slot].grant)).length
 summary.windows=rows.filter(g=>g.Windows).length
 summary.android=rows.filter(g=>g.Android).length
 summary.shared=rows.filter(g=>g.Windows&&g.Android).map(g=>g.Game)

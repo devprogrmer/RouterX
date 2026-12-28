@@ -1,0 +1,2478 @@
+{
+  "revision": "628fed3947aba68bd60e48591684afeb8fd2f317",
+  "displayed": 403,
+  "observations": [
+    {
+      "id": "cs2",
+      "app": "730",
+      "url": "https://store.steampowered.com/widget/730/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dota-2",
+      "app": "570",
+      "url": "https://store.steampowered.com/widget/570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "pubg",
+      "app": "578080",
+      "url": "https://store.steampowered.com/widget/578080/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "apex-legends",
+      "app": "1172470",
+      "url": "https://store.steampowered.com/widget/1172470/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty",
+      "app": "1938090",
+      "url": "https://store.steampowered.com/widget/1938090/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "rainbow-six-siege",
+      "app": "359550",
+      "url": "https://store.steampowered.com/widget/359550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "overwatch-2",
+      "app": "2357570",
+      "url": "https://store.steampowered.com/widget/2357570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "albion-online",
+      "app": "761890",
+      "url": "https://store.steampowered.com/widget/761890/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "forza-horizon-5",
+      "app": "1551360",
+      "url": "https://store.steampowered.com/widget/1551360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "street-fighter-6",
+      "app": "1364780",
+      "url": "https://store.steampowered.com/widget/1364780/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "rust",
+      "app": "252490",
+      "url": "https://store.steampowered.com/widget/252490/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "valheim",
+      "app": "892970",
+      "url": "https://store.steampowered.com/widget/892970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "deep-rock-galactic",
+      "app": "548430",
+      "url": "https://store.steampowered.com/widget/548430/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "war-thunder",
+      "app": "236390",
+      "url": "https://store.steampowered.com/widget/236390/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warframe",
+      "app": "230410",
+      "url": "https://store.steampowered.com/widget/230410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "destiny-2",
+      "app": "1085660",
+      "url": "https://store.steampowered.com/widget/1085660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "rocket-league",
+      "app": "252950",
+      "url": "https://store.steampowered.com/widget/252950/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "unturned",
+      "app": "304930",
+      "url": "https://store.steampowered.com/widget/304930/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "left-4-dead-2",
+      "app": "550",
+      "url": "https://store.steampowered.com/widget/550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "grand-theft-auto-v-legacy",
+      "app": "271590",
+      "url": "https://store.steampowered.com/widget/271590/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "dead-by-daylight",
+      "app": "381210",
+      "url": "https://store.steampowered.com/widget/381210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "team-fortress-2",
+      "app": "440",
+      "url": "https://store.steampowered.com/widget/440/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "garrys-mod",
+      "app": "4000",
+      "url": "https://store.steampowered.com/widget/4000/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "terraria",
+      "app": "105600",
+      "url": "https://store.steampowered.com/widget/105600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dont-starve-together",
+      "app": "322330",
+      "url": "https://store.steampowered.com/widget/322330/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "stardew-valley",
+      "app": "413150",
+      "url": "https://store.steampowered.com/widget/413150/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "brawlhalla",
+      "app": "291550",
+      "url": "https://store.steampowered.com/widget/291550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "phasmophobia",
+      "app": "739630",
+      "url": "https://store.steampowered.com/widget/739630/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "red-dead-redemption-2",
+      "app": "1174180",
+      "url": "https://store.steampowered.com/widget/1174180/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "elden-ring",
+      "app": "1245620",
+      "url": "https://store.steampowered.com/widget/1245620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "payday-2",
+      "app": "218620",
+      "url": "https://store.steampowered.com/widget/218620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "euro-truck-simulator-2",
+      "app": "227300",
+      "url": "https://store.steampowered.com/widget/227300/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "project-zomboid",
+      "app": "108600",
+      "url": "https://store.steampowered.com/widget/108600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ark-survival-evolved",
+      "app": "346110",
+      "url": "https://store.steampowered.com/widget/346110/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sea-of-thieves-2026-edition",
+      "app": "1172620",
+      "url": "https://store.steampowered.com/widget/1172620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-finals",
+      "app": "2073850",
+      "url": "https://store.steampowered.com/widget/2073850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "monster-hunter-world",
+      "app": "582010",
+      "url": "https://store.steampowered.com/widget/582010/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "bloons-td-6",
+      "app": "960090",
+      "url": "https://store.steampowered.com/widget/960090/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-binding-of-isaac-rebirth",
+      "app": "250900",
+      "url": "https://store.steampowered.com/widget/250900/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "path-of-exile",
+      "app": "238960",
+      "url": "https://store.steampowered.com/widget/238960/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "path-of-exile-2",
+      "app": "2694490",
+      "url": "https://store.steampowered.com/widget/2694490/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-elder-scrolls-online",
+      "app": "306130",
+      "url": "https://store.steampowered.com/widget/306130/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "final-fantasy-xiv-online",
+      "app": "39210",
+      "url": "https://store.steampowered.com/widget/39210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "guild-wars-2",
+      "app": "1284210",
+      "url": "https://store.steampowered.com/widget/1284210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "paladins",
+      "app": "444090",
+      "url": "https://store.steampowered.com/widget/444090/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "helldivers-2",
+      "app": "553850",
+      "url": "https://store.steampowered.com/widget/553850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "lethal-company",
+      "app": "1966720",
+      "url": "https://store.steampowered.com/widget/1966720/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "palworld",
+      "app": "1623730",
+      "url": "https://store.steampowered.com/widget/1623730/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "among-us",
+      "app": "945360",
+      "url": "https://store.steampowered.com/widget/945360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dayz",
+      "app": "221100",
+      "url": "https://store.steampowered.com/widget/221100/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "squad",
+      "app": "393380",
+      "url": "https://store.steampowered.com/widget/393380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "hearts-of-iron-iv",
+      "app": "394360",
+      "url": "https://store.steampowered.com/widget/394360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "europa-universalis-iv",
+      "app": "236850",
+      "url": "https://store.steampowered.com/widget/236850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "grim-dawn",
+      "app": "219990",
+      "url": "https://store.steampowered.com/widget/219990/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "djmax-respect-v",
+      "app": "960170",
+      "url": "https://store.steampowered.com/widget/960170/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "risk-of-rain-2",
+      "app": "632360",
+      "url": "https://store.steampowered.com/widget/632360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "black-squad",
+      "app": "550650",
+      "url": "https://store.steampowered.com/widget/550650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battlefield-v",
+      "app": "1238810",
+      "url": "https://store.steampowered.com/widget/1238810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battlefield-1",
+      "app": "1238840",
+      "url": "https://store.steampowered.com/widget/1238840/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battlefield-2042",
+      "app": "1517290",
+      "url": "https://store.steampowered.com/widget/1517290/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sons-of-the-forest",
+      "app": "1326470",
+      "url": "https://store.steampowered.com/widget/1326470/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-forest",
+      "app": "242760",
+      "url": "https://store.steampowered.com/widget/242760/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "halo-infinite",
+      "app": "1240440",
+      "url": "https://store.steampowered.com/widget/1240440/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "naraka-bladepoint",
+      "app": "1203220",
+      "url": "https://store.steampowered.com/widget/1203220/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "conan-exiles-enhanced",
+      "app": "440900",
+      "url": "https://store.steampowered.com/widget/440900/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "no-mans-sky",
+      "app": "275850",
+      "url": "https://store.steampowered.com/widget/275850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "baldurs-gate-3",
+      "app": "1086940",
+      "url": "https://store.steampowered.com/widget/1086940/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "portal-2",
+      "app": "620",
+      "url": "https://store.steampowered.com/widget/620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "half-life",
+      "app": "70",
+      "url": "https://store.steampowered.com/widget/70/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "left-4-dead",
+      "app": "500",
+      "url": "https://store.steampowered.com/widget/500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "alien-swarm",
+      "app": "630",
+      "url": "https://store.steampowered.com/widget/630/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dark-souls-remastered",
+      "app": "570940",
+      "url": "https://store.steampowered.com/widget/570940/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dark-souls-iii",
+      "app": "374320",
+      "url": "https://store.steampowered.com/widget/374320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dark-souls-ii",
+      "app": "236430",
+      "url": "https://store.steampowered.com/widget/236430/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "armored-core-vi-fires-of-rubicon",
+      "app": "1888160",
+      "url": "https://store.steampowered.com/widget/1888160/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "monster-hunter-rise",
+      "app": "1446780",
+      "url": "https://store.steampowered.com/widget/1446780/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "monster-hunter-wilds",
+      "app": "2246340",
+      "url": "https://store.steampowered.com/widget/2246340/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "resident-evil-5",
+      "app": "21690",
+      "url": "https://store.steampowered.com/widget/21690/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "resident-evil-6",
+      "app": "221040",
+      "url": "https://store.steampowered.com/widget/221040/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "attack-on-titan-2-a-o-t-2",
+      "app": "601050",
+      "url": "https://store.steampowered.com/widget/601050/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "street-fighter-v",
+      "app": "310950",
+      "url": "https://store.steampowered.com/widget/310950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dragon-ball-fighterz",
+      "app": "678950",
+      "url": "https://store.steampowered.com/widget/678950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tekken-7",
+      "app": "389730",
+      "url": "https://store.steampowered.com/widget/389730/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tekken-8",
+      "app": "1778820",
+      "url": "https://store.steampowered.com/widget/1778820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mortal-kombat-11",
+      "app": "976310",
+      "url": "https://store.steampowered.com/widget/976310/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mortal-kombat-1",
+      "app": "1971870",
+      "url": "https://store.steampowered.com/widget/1971870/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mortal-kombat-x",
+      "app": "307780",
+      "url": "https://store.steampowered.com/widget/307780/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tom-clancys-ghost-recon-wildlands",
+      "app": "460930",
+      "url": "https://store.steampowered.com/widget/460930/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tom-clancys-ghost-recon-breakpoint",
+      "app": "2231380",
+      "url": "https://store.steampowered.com/widget/2231380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "stellaris",
+      "app": "281990",
+      "url": "https://store.steampowered.com/widget/281990/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "crusader-kings-iii",
+      "app": "1158310",
+      "url": "https://store.steampowered.com/widget/1158310/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "crusader-kings-ii",
+      "app": "203770",
+      "url": "https://store.steampowered.com/widget/203770/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "victoria-3",
+      "app": "529340",
+      "url": "https://store.steampowered.com/widget/529340/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-v",
+      "app": "8930",
+      "url": "https://store.steampowered.com/widget/8930/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-vi",
+      "app": "289070",
+      "url": "https://store.steampowered.com/widget/289070/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-vii",
+      "app": "1295660",
+      "url": "https://store.steampowered.com/widget/1295660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wingspan",
+      "app": "1054490",
+      "url": "https://store.steampowered.com/widget/1054490/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-empires-ii-definitive-edition",
+      "app": "813780",
+      "url": "https://store.steampowered.com/widget/813780/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-empires-iv-anniversary-edition",
+      "app": "1466860",
+      "url": "https://store.steampowered.com/widget/1466860/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-empires-iii-definitive-edition",
+      "app": "933110",
+      "url": "https://store.steampowered.com/widget/933110/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-empires-definitive-edition",
+      "app": "1017900",
+      "url": "https://store.steampowered.com/widget/1017900/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "men-of-war-assault-squad-2",
+      "app": "244450",
+      "url": "https://store.steampowered.com/widget/244450/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "company-of-heroes-2",
+      "app": "231430",
+      "url": "https://store.steampowered.com/widget/231430/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "company-of-heroes-3",
+      "app": "1677280",
+      "url": "https://store.steampowered.com/widget/1677280/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "company-of-heroes",
+      "app": "228200",
+      "url": "https://store.steampowered.com/widget/228200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-warhammer-ii",
+      "app": "594570",
+      "url": "https://store.steampowered.com/widget/594570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-warhammer",
+      "app": "364360",
+      "url": "https://store.steampowered.com/widget/364360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-warhammer-iii",
+      "app": "1142710",
+      "url": "https://store.steampowered.com/widget/1142710/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-three-kingdoms",
+      "app": "779340",
+      "url": "https://store.steampowered.com/widget/779340/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-rome-ii-emperor-edition",
+      "app": "214950",
+      "url": "https://store.steampowered.com/widget/214950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-shogun-2",
+      "app": "34330",
+      "url": "https://store.steampowered.com/widget/34330/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "mount-blade-warband",
+      "app": "48700",
+      "url": "https://store.steampowered.com/widget/48700/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mount-blade-ii-bannerlord",
+      "app": "261550",
+      "url": "https://store.steampowered.com/widget/261550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "enshrouded",
+      "app": "1203620",
+      "url": "https://store.steampowered.com/widget/1203620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "raft",
+      "app": "648800",
+      "url": "https://store.steampowered.com/widget/648800/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-planet-crafter",
+      "app": "1284190",
+      "url": "https://store.steampowered.com/widget/1284190/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "satisfactory",
+      "app": "526870",
+      "url": "https://store.steampowered.com/widget/526870/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "factorio",
+      "app": "427520",
+      "url": "https://store.steampowered.com/widget/427520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "hell-let-loose",
+      "app": "686810",
+      "url": "https://store.steampowered.com/widget/686810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "insurgency-sandstorm",
+      "app": "581320",
+      "url": "https://store.steampowered.com/widget/581320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "insurgency",
+      "app": "222880",
+      "url": "https://store.steampowered.com/widget/222880/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "squad-44",
+      "app": "736220",
+      "url": "https://store.steampowered.com/widget/736220/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "arma-3",
+      "app": "107410",
+      "url": "https://store.steampowered.com/widget/107410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "space-engineers",
+      "app": "244850",
+      "url": "https://store.steampowered.com/widget/244850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "7-days-to-die",
+      "app": "251570",
+      "url": "https://store.steampowered.com/widget/251570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ark-survival-ascended",
+      "app": "2399830",
+      "url": "https://store.steampowered.com/widget/2399830/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "payday-3",
+      "app": "1272080",
+      "url": "https://store.steampowered.com/widget/1272080/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-vermintide-2",
+      "app": "552500",
+      "url": "https://store.steampowered.com/widget/552500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-darktide",
+      "app": "1361210",
+      "url": "https://store.steampowered.com/widget/1361210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "halo-the-master-chief-collection",
+      "app": "976730",
+      "url": "https://store.steampowered.com/widget/976730/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "forza-motorsport",
+      "app": "2440510",
+      "url": "https://store.steampowered.com/widget/2440510/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "microsoft-flight-simulator-2020-40th-anniversary-edition",
+      "app": "1250410",
+      "url": "https://store.steampowered.com/widget/1250410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "microsoft-flight-simulator-2024",
+      "app": "2537590",
+      "url": "https://store.steampowered.com/widget/2537590/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battlefield-4",
+      "app": "1238860",
+      "url": "https://store.steampowered.com/widget/1238860/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battlefield-3",
+      "app": "1238820",
+      "url": "https://store.steampowered.com/widget/1238820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-wars-battlefront-ii",
+      "app": "1237950",
+      "url": "https://store.steampowered.com/widget/1237950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "titanfall-2",
+      "app": "1237970",
+      "url": "https://store.steampowered.com/widget/1237970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "a-way-out",
+      "app": "1222700",
+      "url": "https://store.steampowered.com/widget/1222700/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "it-takes-two",
+      "app": "1426210",
+      "url": "https://store.steampowered.com/widget/1426210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "predator-hunting-grounds",
+      "app": "1556200",
+      "url": "https://store.steampowered.com/widget/1556200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-unbound",
+      "app": "1846380",
+      "url": "https://store.steampowered.com/widget/1846380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-heat",
+      "app": "1222680",
+      "url": "https://store.steampowered.com/widget/1222680/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-payback",
+      "app": "1262580",
+      "url": "https://store.steampowered.com/widget/1262580/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed",
+      "app": "1262540",
+      "url": "https://store.steampowered.com/widget/1262540/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mass-effect-andromeda-deluxe-edition",
+      "app": "1238000",
+      "url": "https://store.steampowered.com/widget/1238000/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "divinity-original-sin-2-definitive-edition",
+      "app": "435150",
+      "url": "https://store.steampowered.com/widget/435150/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "divinity-original-sin-enhanced-edition",
+      "app": "373420",
+      "url": "https://store.steampowered.com/widget/373420/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "last-epoch",
+      "app": "899770",
+      "url": "https://store.steampowered.com/widget/899770/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "diablo-iv",
+      "app": "2344520",
+      "url": "https://store.steampowered.com/widget/2344520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "black-desert",
+      "app": "582660",
+      "url": "https://store.steampowered.com/widget/582660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-lord-of-the-rings-online",
+      "app": "212500",
+      "url": "https://store.steampowered.com/widget/212500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "eve-online",
+      "app": "8500",
+      "url": "https://store.steampowered.com/widget/8500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "runescape",
+      "app": "1343400",
+      "url": "https://store.steampowered.com/widget/1343400/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "old-school-runescape",
+      "app": "1343370",
+      "url": "https://store.steampowered.com/widget/1343370/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tower-of-fantasy",
+      "app": "2064650",
+      "url": "https://store.steampowered.com/widget/2064650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "vrchat",
+      "app": "438100",
+      "url": "https://store.steampowered.com/widget/438100/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "smite",
+      "app": "386360",
+      "url": "https://store.steampowered.com/widget/386360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "smite-2",
+      "app": "2437170",
+      "url": "https://store.steampowered.com/widget/2437170/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "world-of-tanks-blitz",
+      "app": "444200",
+      "url": "https://store.steampowered.com/widget/444200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "world-of-tanks",
+      "app": "1407200",
+      "url": "https://store.steampowered.com/widget/1407200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "world-of-warships",
+      "app": "552990",
+      "url": "https://store.steampowered.com/widget/552990/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "crossout-remastered",
+      "app": "386180",
+      "url": "https://store.steampowered.com/widget/386180/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "earth-defense-force-4-1-the-shadow-of-new-despair",
+      "app": "410320",
+      "url": "https://store.steampowered.com/widget/410320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "earth-defense-force-5",
+      "app": "1007040",
+      "url": "https://store.steampowered.com/widget/1007040/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "earth-defense-force-6",
+      "app": "2291060",
+      "url": "https://store.steampowered.com/widget/2291060/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-first-descendant",
+      "app": "2074920",
+      "url": "https://store.steampowered.com/widget/2074920/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "marvel-rivals",
+      "app": "2767030",
+      "url": "https://store.steampowered.com/widget/2767030/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ghost-of-tsushima-directors-cut",
+      "app": "2215430",
+      "url": "https://store.steampowered.com/widget/2215430/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "team-fortress-classic",
+      "app": "20",
+      "url": "https://store.steampowered.com/widget/20/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "day-of-defeat",
+      "app": "30",
+      "url": "https://store.steampowered.com/widget/30/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "deathmatch-classic",
+      "app": "40",
+      "url": "https://store.steampowered.com/widget/40/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "half-life-opposing-force",
+      "app": "50",
+      "url": "https://store.steampowered.com/widget/50/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ricochet",
+      "app": "60",
+      "url": "https://store.steampowered.com/widget/60/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "half-life-2-deathmatch",
+      "app": "320",
+      "url": "https://store.steampowered.com/widget/320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "half-life-deathmatch-source",
+      "app": "360",
+      "url": "https://store.steampowered.com/widget/360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "beat-saber",
+      "app": "620980",
+      "url": "https://store.steampowered.com/widget/620980/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dying-light",
+      "app": "239140",
+      "url": "https://store.steampowered.com/widget/239140/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dying-light-2-stay-human-reloaded-edition",
+      "app": "534380",
+      "url": "https://store.steampowered.com/widget/534380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "borderlands-the-pre-sequel",
+      "app": "261640",
+      "url": "https://store.steampowered.com/widget/261640/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "borderlands-2",
+      "app": "49520",
+      "url": "https://store.steampowered.com/widget/49520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "borderlands-game-of-the-year",
+      "app": "8980",
+      "url": "https://store.steampowered.com/widget/8980/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "borderlands-3",
+      "app": "397540",
+      "url": "https://store.steampowered.com/widget/397540/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tiny-tinas-wonderlands",
+      "app": "1286680",
+      "url": "https://store.steampowered.com/widget/1286680/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-wars-empire-at-war-gold-pack",
+      "app": "32470",
+      "url": "https://store.steampowered.com/widget/32470/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-wars-battlefront-ii-classic-2005",
+      "app": "6060",
+      "url": "https://store.steampowered.com/widget/6060/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-wars-battlefront",
+      "app": "1237980",
+      "url": "https://store.steampowered.com/widget/1237980/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "doom",
+      "app": "379720",
+      "url": "https://store.steampowered.com/widget/379720/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "doom-eternal",
+      "app": "782330",
+      "url": "https://store.steampowered.com/widget/782330/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "quake",
+      "app": "2310",
+      "url": "https://store.steampowered.com/widget/2310/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "quake-ii",
+      "app": "2320",
+      "url": "https://store.steampowered.com/widget/2320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "quake-live",
+      "app": "282440",
+      "url": "https://store.steampowered.com/widget/282440/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "quake-champions",
+      "app": "611500",
+      "url": "https://store.steampowered.com/widget/611500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "double-action-boogaloo",
+      "app": "317360",
+      "url": "https://store.steampowered.com/widget/317360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "doom-3",
+      "app": "9050",
+      "url": "https://store.steampowered.com/widget/9050/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "call-of-duty-modern-warfare-2-2009",
+      "app": "10180",
+      "url": "https://store.steampowered.com/widget/10180/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-4-modern-warfare-2007",
+      "app": "7940",
+      "url": "https://store.steampowered.com/widget/7940/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-black-ops",
+      "app": "42700",
+      "url": "https://store.steampowered.com/widget/42700/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-black-ops-ii",
+      "app": "202970",
+      "url": "https://store.steampowered.com/widget/202970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-world-at-war",
+      "app": "10090",
+      "url": "https://store.steampowered.com/widget/10090/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-modern-warfare-3-2011",
+      "app": "115300",
+      "url": "https://store.steampowered.com/widget/115300/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "call-of-duty-advanced-warfare-gold-edition",
+      "app": "209650",
+      "url": "https://store.steampowered.com/widget/209650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-black-ops-iii",
+      "app": "311210",
+      "url": "https://store.steampowered.com/widget/311210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-wwii",
+      "app": "476620",
+      "url": "https://store.steampowered.com/widget/476620/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "call-of-duty-modern-warfare",
+      "app": "2000950",
+      "url": "https://store.steampowered.com/widget/2000950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-vanguard",
+      "app": "1985820",
+      "url": "https://store.steampowered.com/widget/1985820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-black-ops-cold-war",
+      "app": "1985810",
+      "url": "https://store.steampowered.com/widget/1985810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "arc-raiders",
+      "app": "1808500",
+      "url": "https://store.steampowered.com/widget/1808500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "project-winter",
+      "app": "774861",
+      "url": "https://store.steampowered.com/widget/774861/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dirt-5",
+      "app": "1038250",
+      "url": "https://store.steampowered.com/widget/1038250/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dirt-rally-2-0",
+      "app": "690790",
+      "url": "https://store.steampowered.com/widget/690790/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "assetto-corsa",
+      "app": "244210",
+      "url": "https://store.steampowered.com/widget/244210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "assetto-corsa-competizione",
+      "app": "805550",
+      "url": "https://store.steampowered.com/widget/805550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "raceroom-racing-experience",
+      "app": "211500",
+      "url": "https://store.steampowered.com/widget/211500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-most-wanted",
+      "app": "1262560",
+      "url": "https://store.steampowered.com/widget/1262560/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-rivals",
+      "app": "1262600",
+      "url": "https://store.steampowered.com/widget/1262600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "need-for-speed-hot-pursuit-remastered",
+      "app": "1328660",
+      "url": "https://store.steampowered.com/widget/1328660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "f1-24",
+      "app": "2488620",
+      "url": "https://store.steampowered.com/widget/2488620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "f1-25",
+      "app": "3059520",
+      "url": "https://store.steampowered.com/widget/3059520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ea-sports-fc-25",
+      "app": "2669320",
+      "url": "https://store.steampowered.com/widget/2669320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ea-sports-fc-26",
+      "app": "3405690",
+      "url": "https://store.steampowered.com/widget/3405690/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "efootball",
+      "app": "1665460",
+      "url": "https://store.steampowered.com/widget/1665460/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "football-manager-2024",
+      "app": "2252570",
+      "url": "https://store.steampowered.com/widget/2252570/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "ready-or-not",
+      "app": "1144200",
+      "url": "https://store.steampowered.com/widget/1144200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "fallout-76",
+      "app": "1151340",
+      "url": "https://store.steampowered.com/widget/1151340/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "besiege",
+      "app": "346010",
+      "url": "https://store.steampowered.com/widget/346010/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "scrap-mechanic",
+      "app": "387990",
+      "url": "https://store.steampowered.com/widget/387990/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "far-cry-5",
+      "app": "552520",
+      "url": "https://store.steampowered.com/widget/552520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "far-cry-6",
+      "app": "2369390",
+      "url": "https://store.steampowered.com/widget/2369390/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "far-cry-new-dawn",
+      "app": "939960",
+      "url": "https://store.steampowered.com/widget/939960/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "far-cry-4",
+      "app": "298110",
+      "url": "https://store.steampowered.com/widget/298110/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tom-clancys-the-division",
+      "app": "365590",
+      "url": "https://store.steampowered.com/widget/365590/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tom-clancys-the-division-2",
+      "app": "2221490",
+      "url": "https://store.steampowered.com/widget/2221490/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "for-honor",
+      "app": "304390",
+      "url": "https://store.steampowered.com/widget/304390/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "verdun",
+      "app": "242860",
+      "url": "https://store.steampowered.com/widget/242860/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "day-of-infamy",
+      "app": "447820",
+      "url": "https://store.steampowered.com/widget/447820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "isonzo",
+      "app": "1556790",
+      "url": "https://store.steampowered.com/widget/1556790/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "rising-storm-2-vietnam",
+      "app": "418460",
+      "url": "https://store.steampowered.com/widget/418460/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "red-orchestra-2-heroes-of-stalingrad-with-rising-storm",
+      "app": "35450",
+      "url": "https://store.steampowered.com/widget/35450/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wild-hearts",
+      "app": "1938010",
+      "url": "https://store.steampowered.com/widget/1938010/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-infinite-warfare",
+      "app": "292730",
+      "url": "https://store.steampowered.com/widget/292730/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "trove",
+      "app": "304050",
+      "url": "https://store.steampowered.com/widget/304050/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "vindictus",
+      "app": "212160",
+      "url": "https://store.steampowered.com/widget/212160/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dc-universe-online",
+      "app": "24200",
+      "url": "https://store.steampowered.com/widget/24200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-trek-online",
+      "app": "9900",
+      "url": "https://store.steampowered.com/widget/9900/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "plants-vs-zombies-garden-warfare-2-deluxe-edition",
+      "app": "1922560",
+      "url": "https://store.steampowered.com/widget/1922560/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "yu-gi-oh-duel-links",
+      "app": "601510",
+      "url": "https://store.steampowered.com/widget/601510/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "yu-gi-oh-master-duel",
+      "app": "1449850",
+      "url": "https://store.steampowered.com/widget/1449850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "gwent-the-witcher-card-game",
+      "app": "1284410",
+      "url": "https://store.steampowered.com/widget/1284410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-iv",
+      "app": "3900",
+      "url": "https://store.steampowered.com/widget/3900/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-beyond-earth",
+      "app": "65980",
+      "url": "https://store.steampowered.com/widget/65980/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sid-meiers-civilization-iv-colonization",
+      "app": "16810",
+      "url": "https://store.steampowered.com/widget/16810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-wonders-iii",
+      "app": "226840",
+      "url": "https://store.steampowered.com/widget/226840/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-wonders-planetfall",
+      "app": "718850",
+      "url": "https://store.steampowered.com/widget/718850/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-wonders-4",
+      "app": "1669000",
+      "url": "https://store.steampowered.com/widget/1669000/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "endless-legend",
+      "app": "289130",
+      "url": "https://store.steampowered.com/widget/289130/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "endless-space-2",
+      "app": "392110",
+      "url": "https://store.steampowered.com/widget/392110/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "humankind",
+      "app": "1124300",
+      "url": "https://store.steampowered.com/widget/1124300/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-to-arms-gates-of-hell-ostfront",
+      "app": "400750",
+      "url": "https://store.steampowered.com/widget/400750/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-rogue-trader",
+      "app": "2186680",
+      "url": "https://store.steampowered.com/widget/2186680/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tropico-6",
+      "app": "492720",
+      "url": "https://store.steampowered.com/widget/492720/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "tropico-5",
+      "app": "245620",
+      "url": "https://store.steampowered.com/widget/245620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "prison-architect",
+      "app": "233450",
+      "url": "https://store.steampowered.com/widget/233450/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "deathloop",
+      "app": "1252330",
+      "url": "https://store.steampowered.com/widget/1252330/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wolfenstein-youngblood",
+      "app": "1056960",
+      "url": "https://store.steampowered.com/widget/1056960/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "astroneer",
+      "app": "361420",
+      "url": "https://store.steampowered.com/widget/361420/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "meet-your-maker",
+      "app": "1194810",
+      "url": "https://store.steampowered.com/widget/1194810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "hunt-showdown-1896",
+      "app": "594650",
+      "url": "https://store.steampowered.com/widget/594650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "remnant-ii",
+      "app": "1282100",
+      "url": "https://store.steampowered.com/widget/1282100/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "remnant-from-the-ashes",
+      "app": "617290",
+      "url": "https://store.steampowered.com/widget/617290/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dinkum",
+      "app": "1062520",
+      "url": "https://store.steampowered.com/widget/1062520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "farming-simulator-22",
+      "app": "1248130",
+      "url": "https://store.steampowered.com/widget/1248130/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "farming-simulator-25",
+      "app": "2300320",
+      "url": "https://store.steampowered.com/widget/2300320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "farming-simulator-19",
+      "app": "787860",
+      "url": "https://store.steampowered.com/widget/787860/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "farming-simulator-17",
+      "app": "447020",
+      "url": "https://store.steampowered.com/widget/447020/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "american-truck-simulator",
+      "app": "270880",
+      "url": "https://store.steampowered.com/widget/270880/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "snowrunner",
+      "app": "1465360",
+      "url": "https://store.steampowered.com/widget/1465360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mudrunner",
+      "app": "675010",
+      "url": "https://store.steampowered.com/widget/675010/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "motor-town-behind-the-wheel",
+      "app": "1369670",
+      "url": "https://store.steampowered.com/widget/1369670/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sas-zombie-assault-4",
+      "app": "678800",
+      "url": "https://store.steampowered.com/widget/678800/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "deadlock",
+      "app": "1422450",
+      "url": "https://store.steampowered.com/widget/1422450/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "scp-secret-laboratory",
+      "app": "700330",
+      "url": "https://store.steampowered.com/widget/700330/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "no-more-room-in-hell",
+      "app": "224260",
+      "url": "https://store.steampowered.com/widget/224260/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "miscreated",
+      "app": "299740",
+      "url": "https://store.steampowered.com/widget/299740/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "scum",
+      "app": "513710",
+      "url": "https://store.steampowered.com/widget/513710/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "worms-reloaded",
+      "app": "22600",
+      "url": "https://store.steampowered.com/widget/22600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "worms-w-m-d",
+      "app": "327030",
+      "url": "https://store.steampowered.com/widget/327030/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "worms-world-party-remastered",
+      "app": "270910",
+      "url": "https://store.steampowered.com/widget/270910/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "worms-armageddon",
+      "app": "217200",
+      "url": "https://store.steampowered.com/widget/217200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "worms-ultimate-mayhem",
+      "app": "70600",
+      "url": "https://store.steampowered.com/widget/70600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "duck-game",
+      "app": "312530",
+      "url": "https://store.steampowered.com/widget/312530/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "speedrunners",
+      "app": "207140",
+      "url": "https://store.steampowered.com/widget/207140/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "northgard-definitive-edition",
+      "app": "466560",
+      "url": "https://store.steampowered.com/widget/466560/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "crab-champions",
+      "app": "774801",
+      "url": "https://store.steampowered.com/widget/774801/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "gunfire-reborn",
+      "app": "1217060",
+      "url": "https://store.steampowered.com/widget/1217060/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "roboquest",
+      "app": "692890",
+      "url": "https://store.steampowered.com/widget/692890/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "risk-of-rain-returns",
+      "app": "1337520",
+      "url": "https://store.steampowered.com/widget/1337520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "risk-of-rain-2013",
+      "app": "248820",
+      "url": "https://store.steampowered.com/widget/248820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "foundry",
+      "app": "983870",
+      "url": "https://store.steampowered.com/widget/983870/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "stationeers",
+      "app": "544550",
+      "url": "https://store.steampowered.com/widget/544550/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "empyrion-galactic-survival",
+      "app": "383120",
+      "url": "https://store.steampowered.com/widget/383120/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "starbound",
+      "app": "211820",
+      "url": "https://store.steampowered.com/widget/211820/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "core-keeper",
+      "app": "1621690",
+      "url": "https://store.steampowered.com/widget/1621690/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "portal-knights",
+      "app": "374040",
+      "url": "https://store.steampowered.com/widget/374040/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "elite-dangerous",
+      "app": "359320",
+      "url": "https://store.steampowered.com/widget/359320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "black-mesa",
+      "app": "362890",
+      "url": "https://store.steampowered.com/widget/362890/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "thehunter-call-of-the-wild",
+      "app": "518790",
+      "url": "https://store.steampowered.com/widget/518790/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "way-of-the-hunter",
+      "app": "1288320",
+      "url": "https://store.steampowered.com/widget/1288320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "fishing-planet",
+      "app": "380600",
+      "url": "https://store.steampowered.com/widget/380600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "atlas",
+      "app": "834910",
+      "url": "https://store.steampowered.com/widget/834910/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "goose-goose-duck",
+      "app": "1568590",
+      "url": "https://store.steampowered.com/widget/1568590/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "content-warning",
+      "app": "2881650",
+      "url": "https://store.steampowered.com/widget/2881650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "r-e-p-o",
+      "app": "3241660",
+      "url": "https://store.steampowered.com/widget/3241660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "peak",
+      "app": "3527290",
+      "url": "https://store.steampowered.com/widget/3527290/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "plateup",
+      "app": "1599600",
+      "url": "https://store.steampowered.com/widget/1599600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "overcooked-2",
+      "app": "728880",
+      "url": "https://store.steampowered.com/widget/728880/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "battleblock-theater",
+      "app": "238460",
+      "url": "https://store.steampowered.com/widget/238460/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "castle-crashers",
+      "app": "204360",
+      "url": "https://store.steampowered.com/widget/204360/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "the-outlast-trials",
+      "app": "1304930",
+      "url": "https://store.steampowered.com/widget/1304930/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sker-ritual",
+      "app": "1492070",
+      "url": "https://store.steampowered.com/widget/1492070/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "crab-game",
+      "app": "1782210",
+      "url": "https://store.steampowered.com/widget/1782210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "human-fall-flat",
+      "app": "477160",
+      "url": "https://store.steampowered.com/widget/477160/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "monopoly-plus",
+      "app": "562810",
+      "url": "https://store.steampowered.com/widget/562810/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "uno",
+      "app": "470220",
+      "url": "https://store.steampowered.com/widget/470220/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "schedule-i",
+      "app": "3164500",
+      "url": "https://store.steampowered.com/widget/3164500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "party-animals",
+      "app": "1260320",
+      "url": "https://store.steampowered.com/widget/1260320/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "stick-fight-the-game",
+      "app": "674940",
+      "url": "https://store.steampowered.com/widget/674940/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warface-clutch",
+      "app": "291480",
+      "url": "https://store.steampowered.com/widget/291480/",
+      "result": "unconfirmed"
+    },
+    {
+      "id": "gtfo",
+      "app": "493520",
+      "url": "https://store.steampowered.com/widget/493520/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-ghosts",
+      "app": "209160",
+      "url": "https://store.steampowered.com/widget/209160/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-2003",
+      "app": "2620",
+      "url": "https://store.steampowered.com/widget/2620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "call-of-duty-2",
+      "app": "2630",
+      "url": "https://store.steampowered.com/widget/2630/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "arma-2",
+      "app": "33910",
+      "url": "https://store.steampowered.com/widget/33910/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "arma-reforger",
+      "app": "1874880",
+      "url": "https://store.steampowered.com/widget/1874880/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-dawn-of-war-ii-anniversary-edition-classic",
+      "app": "15620",
+      "url": "https://store.steampowered.com/widget/15620/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-dawn-of-war-anniversary-edition-classic",
+      "app": "4570",
+      "url": "https://store.steampowered.com/widget/4570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-space-marine-anniversary-edition",
+      "app": "55150",
+      "url": "https://store.steampowered.com/widget/55150/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "command-conquer-remastered-collection",
+      "app": "1213210",
+      "url": "https://store.steampowered.com/widget/1213210/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "command-conquer-red-alert-3",
+      "app": "17480",
+      "url": "https://store.steampowered.com/widget/17480/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "command-conquer-3-tiberium-wars",
+      "app": "24790",
+      "url": "https://store.steampowered.com/widget/24790/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "supreme-commander",
+      "app": "9350",
+      "url": "https://store.steampowered.com/widget/9350/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "supreme-commander-2",
+      "app": "40100",
+      "url": "https://store.steampowered.com/widget/40100/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "age-of-mythology-retold",
+      "app": "1934680",
+      "url": "https://store.steampowered.com/widget/1934680/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warno",
+      "app": "1611600",
+      "url": "https://store.steampowered.com/widget/1611600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "steel-division-2",
+      "app": "919640",
+      "url": "https://store.steampowered.com/widget/919640/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "steel-division-normandy-44",
+      "app": "572410",
+      "url": "https://store.steampowered.com/widget/572410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wargame-red-dragon",
+      "app": "251060",
+      "url": "https://store.steampowered.com/widget/251060/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wargame-airland-battle",
+      "app": "222750",
+      "url": "https://store.steampowered.com/widget/222750/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wargame-european-escalation",
+      "app": "58610",
+      "url": "https://store.steampowered.com/widget/58610/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sins-of-a-solar-empire-rebellion",
+      "app": "204880",
+      "url": "https://store.steampowered.com/widget/204880/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sins-of-a-solar-empire-ii",
+      "app": "1575940",
+      "url": "https://store.steampowered.com/widget/1575940/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-medieval-ii-definitive-edition",
+      "app": "4700",
+      "url": "https://store.steampowered.com/widget/4700/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-empire-definitive-edition",
+      "app": "10500",
+      "url": "https://store.steampowered.com/widget/10500/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-napoleon-definitive-edition",
+      "app": "34030",
+      "url": "https://store.steampowered.com/widget/34030/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-attila",
+      "app": "325610",
+      "url": "https://store.steampowered.com/widget/325610/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "a-total-war-saga-thrones-of-britannia",
+      "app": "712100",
+      "url": "https://store.steampowered.com/widget/712100/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-rome-remastered",
+      "app": "885970",
+      "url": "https://store.steampowered.com/widget/885970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "a-total-war-saga-troy",
+      "app": "1099410",
+      "url": "https://store.steampowered.com/widget/1099410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "total-war-pharaoh",
+      "app": "1937780",
+      "url": "https://store.steampowered.com/widget/1937780/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-40-000-gladius-relics-of-war",
+      "app": "489630",
+      "url": "https://store.steampowered.com/widget/489630/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "hearts-of-iron-iii",
+      "app": "25890",
+      "url": "https://store.steampowered.com/widget/25890/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "victoria-ii",
+      "app": "42960",
+      "url": "https://store.steampowered.com/widget/42960/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "baldurs-gate-enhanced-edition",
+      "app": "228280",
+      "url": "https://store.steampowered.com/widget/228280/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "baldurs-gate-ii-enhanced-edition",
+      "app": "257350",
+      "url": "https://store.steampowered.com/widget/257350/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "neverwinter-nights-enhanced-edition",
+      "app": "704450",
+      "url": "https://store.steampowered.com/widget/704450/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "devour",
+      "app": "1274570",
+      "url": "https://store.steampowered.com/widget/1274570/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "escape-the-backrooms",
+      "app": "1943950",
+      "url": "https://store.steampowered.com/widget/1943950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "green-hell",
+      "app": "815370",
+      "url": "https://store.steampowered.com/widget/815370/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "v-rising",
+      "app": "1604030",
+      "url": "https://store.steampowered.com/widget/1604030/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sniper-elite-5",
+      "app": "1029690",
+      "url": "https://store.steampowered.com/widget/1029690/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "sniper-elite-4",
+      "app": "312660",
+      "url": "https://store.steampowered.com/widget/312660/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "zombie-army-trilogy",
+      "app": "301640",
+      "url": "https://store.steampowered.com/widget/301640/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "zombie-army-4-dead-war",
+      "app": "694280",
+      "url": "https://store.steampowered.com/widget/694280/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "strange-brigade",
+      "app": "312670",
+      "url": "https://store.steampowered.com/widget/312670/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "warhammer-end-times-vermintide",
+      "app": "235540",
+      "url": "https://store.steampowered.com/widget/235540/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dune-spice-wars",
+      "app": "1605220",
+      "url": "https://store.steampowered.com/widget/1605220/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "medieval-dynasty",
+      "app": "1129580",
+      "url": "https://store.steampowered.com/widget/1129580/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "returnal",
+      "app": "1649240",
+      "url": "https://store.steampowered.com/widget/1649240/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "starship-troopers-extermination",
+      "app": "1268750",
+      "url": "https://store.steampowered.com/widget/1268750/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "helldivers-dive-harder-edition",
+      "app": "394510",
+      "url": "https://store.steampowered.com/widget/394510/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "planetside-2",
+      "app": "218230",
+      "url": "https://store.steampowered.com/widget/218230/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "back-4-blood",
+      "app": "924970",
+      "url": "https://store.steampowered.com/widget/924970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dead-island-definitive-edition",
+      "app": "383150",
+      "url": "https://store.steampowered.com/widget/383150/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dead-island-2",
+      "app": "934700",
+      "url": "https://store.steampowered.com/widget/934700/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "world-war-z",
+      "app": "699130",
+      "url": "https://store.steampowered.com/widget/699130/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "split-fiction",
+      "app": "2001120",
+      "url": "https://store.steampowered.com/widget/2001120/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "once-human",
+      "app": "2139460",
+      "url": "https://store.steampowered.com/widget/2139460/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dirty-bomb",
+      "app": "333930",
+      "url": "https://store.steampowered.com/widget/333930/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "stay-out",
+      "app": "1180380",
+      "url": "https://store.steampowered.com/widget/1180380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "assassins-creed-unity",
+      "app": "289650",
+      "url": "https://store.steampowered.com/widget/289650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "anno-1800",
+      "app": "916440",
+      "url": "https://store.steampowered.com/widget/916440/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "cossacks-3",
+      "app": "333420",
+      "url": "https://store.steampowered.com/widget/333420/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "guilty-gear-strive",
+      "app": "1384160",
+      "url": "https://store.steampowered.com/widget/1384160/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "blazblue-centralfiction",
+      "app": "586140",
+      "url": "https://store.steampowered.com/widget/586140/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "ultra-street-fighter-iv",
+      "app": "45760",
+      "url": "https://store.steampowered.com/widget/45760/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dragon-ball-xenoverse-2",
+      "app": "454650",
+      "url": "https://store.steampowered.com/widget/454650/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dragon-ball-sparking-zero",
+      "app": "1790600",
+      "url": "https://store.steampowered.com/widget/1790600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "nioh-2-the-complete-edition",
+      "app": "1325200",
+      "url": "https://store.steampowered.com/widget/1325200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "nioh-complete-edition",
+      "app": "485510",
+      "url": "https://store.steampowered.com/widget/485510/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wo-long-fallen-dynasty",
+      "app": "1448440",
+      "url": "https://store.steampowered.com/widget/1448440/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "risk-global-domination",
+      "app": "1128810",
+      "url": "https://store.steampowered.com/widget/1128810/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "aliens-fireteam-elite",
+      "app": "1549970",
+      "url": "https://store.steampowered.com/widget/1549970/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "state-of-decay-2-juggernaut-edition",
+      "app": "495420",
+      "url": "https://store.steampowered.com/widget/495420/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "iracing",
+      "app": "266410",
+      "url": "https://store.steampowered.com/widget/266410/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "automobilista-2",
+      "app": "1066890",
+      "url": "https://store.steampowered.com/widget/1066890/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "rfactor-2",
+      "app": "365960",
+      "url": "https://store.steampowered.com/widget/365960/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wreckfest",
+      "app": "228380",
+      "url": "https://store.steampowered.com/widget/228380/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "neverwinter",
+      "app": "109600",
+      "url": "https://store.steampowered.com/widget/109600/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "dungeons-dragons-online",
+      "app": "206480",
+      "url": "https://store.steampowered.com/widget/206480/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "mabinogi",
+      "app": "212200",
+      "url": "https://store.steampowered.com/widget/212200/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "star-conflict",
+      "app": "212070",
+      "url": "https://store.steampowered.com/widget/212070/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "wartales",
+      "app": "1527950",
+      "url": "https://store.steampowered.com/widget/1527950/",
+      "result": "visible capsule"
+    },
+    {
+      "id": "bleach-brave-souls",
+      "app": "1201240",
+      "url": "https://store.steampowered.com/widget/1201240/",
+      "result": "visible capsule"
+    }
+  ]
+}

@@ -64,6 +64,19 @@ async function loadArtwork(){
   }
  }))
  draw()
+ if(localOnly&&artwork.cache.size){
+  const expire=()=>{
+   let changed=false,delay=Infinity
+   for(const [key,entry] of artwork.cache){
+    const remaining=entry.expires-Date.now()
+    if(remaining<=0){artwork.cache.delete(key);changed=true}
+    else delay=Math.min(delay,remaining)
+   }
+   if(changed)draw()
+   if(Number.isFinite(delay))setTimeout(expire,Math.min(delay,2147483647))
+  }
+  expire()
+ }
 }
 const gameIcon=name=>{
  const url=artwork.get(name,'icon')
@@ -83,6 +96,7 @@ function storeCard(name){
 function storeAction(name){
  if(localOnly||android||tog.noart||(name&&!storeId(name)))return ''
  const active=name?storeTitle===name:storeView
- return btn(name?'showStore':'storeView',active?t('Hide Steam','پنهان کردن استیم'):t('Show Steam artwork online','نمایش آنلاین تصاویر استیم'),'','aria-pressed="'+active+'"')+
+ const count=name?'':' · '+n(steamIds.size)
+ return btn(name?'showStore':'storeView',active?t('Hide Steam','پنهان کردن استیم'):t('Show Steam artwork online','نمایش آنلاین تصاویر استیم')+count,'','aria-pressed="'+active+'"')+
  (active?'': '<small class="providerNotice">'+t('Loads official store panels. Steam receives your IP and the game IDs shown.','با بارگذاری پنل فروشگاه، استیم نشانی اینترنتی شما و شناسهٔ بازی‌های نمایش‌داده‌شده را دریافت می‌کند.')+'</small>')
 }
