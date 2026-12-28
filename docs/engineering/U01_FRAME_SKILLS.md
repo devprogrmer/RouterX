@@ -164,3 +164,19 @@ The local fingerprint was unchanged on rediscovery. Review included the project 
 | android-performance-observability | Limit emulator statements to the existing isolated study. Real power and thermal measurements remain open. | [android-study.sh](../../studies/U01/Frame/android-study.sh) |
 | performance-profiler | Record JS heap and layout-inclusive samples. Separate them from decoding, GPU cost and working set. | [library-test.mjs](../../studies/U01/Frame/library-test.mjs) |
 | test-driven-development | Retain the empty-filter regression and add independent shelf, navigation, consent and unavailable-selection checks. | [library-test.mjs](../../studies/U01/Frame/library-test.mjs) |
+
+## U01-Multi · additional review
+
+The prior 151 selections above remain in scope for the inherited study. Discovery and CheckPlan ran again after tracing the P02 overlay. The expanded plan and structural Verify cover 186 of 504 local entries. The provider catalog was considered separately. No third-party execution, outside publication of private data, native implementation, installation, scans or live traffic tests. The 318 exclusions cover unrelated products, stacks, services and workflows. External playbooks and incompatible platform steps were excluded in favor of local source review and hosted fixtures. The gate checks evidence shape only.
+
+| Added guidance | Application |
+|---|---|
+| routerx-anti-abuse, routerx-anti-ddos, routerx-network-resource-exhaustion, rate-limiting-abuse-protection, api-security, api-security-review | J37 and J40 define capacity, abuse controls and a separate Direct boundary. The hosted simulation proves only the sample ceiling. |
+| routerx-network-leak-prevention, routerx-network-testing, routerx-packet-analysis, routerx-windows-driver-security, routerx-release-regression, routerx-disaster-recovery | J38, J39 and J43 require negative ownership, interference, cleanup, crash and forced recovery fixtures. See the [queue](../../tasks/todo.md). |
+| routerx-protocol-engine, routerx-protocol-interoperability, routerx-tunnel-fabric, routerx-congestion-control, network-performance | J36 and J40 preserve signed scope, bounded per-child queues and shared resource budgets. No new transport or protocol change. |
+| golang-concurrency, golang-context, golang-security, kotlin-concurrency-and-flow, rust-concurrency, rust-networking, rust-review, rust-security | Trace platform reservation and worker lifetime, Android service ownership, grant renewal and process-wide counters in [source reconciliation](U01_MULTI.md). Independently test cancellation and ID reuse before production. |
+| architecture-decision-records, auth-implementation-patterns, security-model, security-requirement-extraction, security-threat-model, spec-to-code-compliance, threat-mitigation-mapping | Separate simulation from eligibility, signed consent and authorization. Document the threat of attributing late reports to a new child and require reconciliation in J41. |
+| planning-and-task-breakdown, modern-python, python-testing-patterns | Extend [release scope](../../tools/release_scope.py), the migration and transition fixtures and [planning tests](../../tools/test_work_planning.py). Preserve historical receipts and reject missing predecessors and mixed revisions. |
+
+The retained design, accessibility, Persian and gaming UX guidance applies to the shared Sessions dialog, focus restoration, isolated names and metrics, warm accent, compact navigation and limited rendering work. The [matrix](U01_FRAME_MATRIX.md) records hosted checks and remaining visual gates. Offline Graphify continued to omit five SQL files due to missing tree_sitter_sql. Reviewed the lease schema directly and used Git/source inspection for templates, shell scripts and incomplete language coverage. Recheck parser coverage on the next authorized environment update.
+

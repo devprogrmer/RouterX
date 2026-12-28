@@ -1,5 +1,8 @@
 # Task registry · 0.0.1
 
+U01 Frame · Partial. 08f8043ce52d10748c16e2ef4dbded3d92bf87c7, all seven jobs passed in 52391969072. Library 162058543329 covered 148 visual captures and offline mixed-session journeys. Register 52391351741 at 78f4172 passed with eight new open children J36–J43. 46 engineering tasks and 8 external gates. 29 active, 17 future. U01-Multi CheckPlan and structural Verify 186/504. See U01_FRAME_MATRIX.md, U01_MULTI.md and U01_FRAME_SKILLS.md. Owner visual approval pending. No production routing, success receipt, merge, U02 or release.
+
+
 U01 Partial · J36–J43 registered for multi-entry routing. 46 engineering tasks and 8 external gates. 29 active, 17 future. See [scope and checks](U01_MULTI.md). 9a6f326 run 52389739624 exposed a hidden Library link during active simulation and a stale virtual title node. Recheck pending.
 
 W01 W02 W06 X04 remain Partial at 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed. Full CI 52186515765, candidate 52188623267 and inventory 52188625926 passed. Driver 52186626132, Windows 52186622421, Desktop 52186517435 and Android 52186515501 passed. CheckPlan and Verify passed for 45, 48, 40 and 56 of 448 respectively. See NATIVE_INVENTORY_AUDIT.md. E01 and E02 block Native acceptance. X04 requires E07 decisions, E01 signed files and E08 distribution evidence. No success receipts. Next collect protected evidence for the same candidate or investigate any recurrence. 38 engineering tasks and 8 external gates. 21 active, 17 future.

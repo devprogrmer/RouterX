@@ -61,3 +61,10 @@ The production-independent variables live in [polish.css](../../studies/U01/Fram
 | Disconnected | Timing ends, simulated report becomes available for completed sessions | Reconnect or change the selection |
 
 The selection summary never grants transport access. All example latency, repair, throughput, route and account values remain simulated. [Screen crosswalk](U01_FRAME_SCREENS.md) · [Hosted evidence and critique](U01_FRAME_REVIEW.md) · [Skill decisions](U01_FRAME_SKILLS.md)
+
+## Simultaneous selection · U01-Multi
+
+Home retains one focused scene. The simulation count opens Sessions, also reachable from the Library footer. The shared modal uses the current theme, native focus handling, a 560 px maximum width and a scrollable 90 dvh surface. A title, route and state line precede the per-entry details. A numeric duration and traffic line is isolated from right-to-left labels. The muted secondary layer contains server and policy settings, simulated failure and group controls. Avoid moving these settings into the cinematic scene. The focused hero action uses Connect and Disconnect. The manager adds Connect all and Disconnect all. Direct is explicitly labeled as outside the tunnel.
+
+Keep official plates inside their bounds. Use the actual background or screenshot for a full-bleed scene and contain a cover-only fallback. A dark screen blend lifts low values more than high values. Preserve the existing text gradient on the reading side. Title cards without media use restrained stable tints, a short edge accent and balanced text. Suppress unavailable image elements. A missing asset does not authorize fabrication or a cross-platform listing.
+

@@ -30,3 +30,8 @@ This crosswalk covers the private FramePreview entry point. It supersedes the ol
 The design goal is to select a game, choose a region and understand the next action without opening an analytics dashboard. [ExitLag’s route selection guide](https://www.exitlag.com/blog/games-reduce-lag-high-ping/) informed the short path. [Steam’s library overview](https://store.steampowered.com/libraryupdate/?l=english) informed recent and saved access. [Discord’s mobile layout notes](https://support.discord.com/hc/hi-in/articles/12654190110999-New-Mobile-App-Layout) informed persistent destinations and contextual search. These are interaction references. No artwork, metrics, visual identity or commercial eligibility is inferred from them.
 
 The browser proposal does not implement U02–U08, J15–J18, a release, a production service or native visual approval. No acceptance row or receipt. See the [register](REMAINING_WORK.md) for authoritative scope.
+
+## Simultaneous selection
+
+For the updated journey and detailed evidence use the [U01 matrix](U01_FRAME_MATRIX.md). Select another game to add it and focus its scene. Existing games stay selected. The footer summary filters the shelf, while Sessions manages per-entry preferences and simulated connections. Load example on Windows to review the four configured entries. Application-only selections work without selecting a game. Use the manager to disconnect, edit a profile, reconnect, name a group or recover a failed entry. Reload clears simulated connections and retains platform-scoped selections. No new production consent is implied.
+
