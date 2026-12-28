@@ -477,3 +477,5 @@ Frame 8cf5230 hosted 52263264421 missing AVIF utility after workflow edit. Resto
 Frame 8a3802a run 52263532953 captured five additional source hashes. Include War Robots and verbatim Cossacks 3 with GNU FDL. Check PUBG MOBILE source independently. Browser offline steps passed before expansion. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
 
 Frame 8a3802a run 52263532953 passed including 500 metadata queries. 90926d1 source-review 52263875591 captured PUBG MOBILE logo hash and Android passed. Final platform archives and licensing report pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+U01 Partial. Frame 65cf41e run 52264494268 passed. Preserve nine-title baseline. Inspect linked file licenses across 500 games before adding any source. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
