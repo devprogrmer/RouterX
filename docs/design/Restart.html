@@ -12,7 +12,7 @@ nav{min-height:60px;justify-content:center;flex-wrap:wrap;padding:6px 12px;font-
 nav button,select{background:#29292f;border-radius:6px;padding:8px 12px;min-height:42px}
 nav button[aria-pressed=true]{background:#e8e8ed;color:#15151a}nav small{color:#c5c5ce}
 #app{position:relative;isolation:isolate;overflow:hidden;height:max(680px,calc(100svh - 60px));container-type:inline-size;--ink:#fff;--bg:#101012;--a:#ff6527;color:var(--ink);background:var(--bg);margin:auto}
-#app.mobile{max-width:430px;height:max(780px,calc(100svh - 60px));box-shadow:0 10px 60px #0006}
+#app.mobile{max-width:430px;height:max(760px,calc(100svh - 60px));box-shadow:0 10px 60px #0006}
 header,footer{position:absolute;inset-inline:5%;justify-content:space-between;z-index:3}
 header{top:5%}footer{bottom:5%}.brand{font-weight:700;font-size:24px;letter-spacing:-1.3px;gap:9px;direction:ltr}
 svg{width:24px;height:24px;flex:none;vertical-align:middle}.brand svg{width:41px;height:35px;color:var(--a)}
@@ -32,7 +32,7 @@ h1 bdi{font-family:'Space Grotesk';letter-spacing:-.06em;display:inline-block}
 .pick button[aria-pressed=true]{color:var(--a)}
 .pick i{width:30px;height:1px;background:currentColor;opacity:.45}
 [dir=rtl] .next{transform:scaleX(-1)}
-.I.light{--bg:#ecebe6;--ink:#191a1c;--a:#c83900}
+#app.I.light{--bg:#ecebe6;--ink:#191a1c;--a:#c83900}
 .I .act{color:white;background:#cf3900;clip-path:polygon(0 0,100% 0,100% 75%,94% 100%,0 100%);justify-content:space-between;width:min(32cqw,420px)}
 .I:not(.light) .act{background:#ff6327;color:#110d0b}
 .I .scene{width:min(77cqw,114vh);aspect-ratio:1;inset-inline-end:-7%;top:49%;transform:translateY(-50%)}
@@ -83,7 +83,7 @@ footer,.T footer{display:flex;flex-direction:column;gap:14px;bottom:4%;inset-inl
 .P main{inset-inline:6%;width:88%;top:auto;bottom:30%}.P .game{padding:6px 12px;font-size:17px}.P .game svg:first-child{width:29px;height:29px}
 .P footer{gap:6px;padding:8px 6% 23px}.P .library{margin-top:10px}.P .act{margin-top:8px}
 }
-@media(max-width:850px){nav{gap:4px}nav button,select{padding:5px 8px;font-size:13px}#app{min-height:790px}}
+@media(max-width:850px){nav{gap:4px}nav button,select{padding:5px 8px;font-size:13px}#app,#app.mobile{height:max(740px,calc(100svh - 108px))}}
 .crop{position:absolute;inset:0;overflow:clip;z-index:-1;isolation:isolate}
 .I .scene{width:min(69cqw,97vh);top:45%;right:-2%}
 .I[dir=rtl] .scene{left:-2%;right:auto}
@@ -91,6 +91,12 @@ footer,.T footer{display:flex;flex-direction:column;gap:14px;bottom:4%;inset-inl
 @media(min-width:851px){#app:not(.mobile) .engine{width:32cqw}}
 @container(max-width:850px){.engine{display:none}.I .scene{top:46%;width:min(102cqw,46vh);right:0}.I[dir=rtl] .scene{left:0}}
 @container(min-width:851px) and (max-width:1100px){.pick i{width:8px}.stats{gap:2cqw}.I .act{width:24cqw}}
+.P.light .act{color:white}.P .game bdi{font-family:'Space Grotesk',sans-serif}
+.P header{background:linear-gradient(#1b103ac9,transparent);inset:0 0 auto;padding:3% 5% 5%}
+.P[dir=rtl] .crop{transform:scaleX(-1)}
+.T.light .game,.T.light main{text-shadow:0 1px 5px #002244}
+@container(max-width:850px){.P header{padding:6% 6% 8%}.P main{bottom:calc(218px + 2%)}.I .scene{top:48%}.I footer{bottom:3%}}
+@container(max-width:850px){[dir=rtl] .stats b{font-size:14px}}
 </style>
 <nav></nav><section id="app"></section>
 <details><summary>Font credits and licenses</summary><pre>Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
@@ -298,7 +304,7 @@ function render(focus){
  let action='<button class="act" id="act">'+icon(idle?'power':on?'stop':'close')+(busy?tr('Cancel','لغو'):on?tr('Disconnect','قطع اتصال'):tr('Connect','اتصال'))+'</button>'
  let list=games.map((n,i)=>'<button class="game" data-game="'+i+'" aria-pressed="'+(i==g)+'"'+disabled+'>'+icon(i)+'<bdi>'+n+'</bdi><span>'+(i==g?icon('node'):'')+'</span></button>').join('')
  let nodes=cities().map((n,i)=>'<button data-city="'+i+'" aria-pressed="'+(i==r)+'"'+disabled+'>'+(t?'':icon(i==r?'node':'next'))+n+'</button>').join(t?'':'<i></i>')
- let stats='<div class="stats">'+[tr('Relay RTT','پینگ رله'),tr('Jitter','نوسان'),tr('Loss','اتلاف بسته')].map((n,i)=>'<div><small>'+n+'</small><b>'+(on?num([[36,49,72][r]+g,3,0][i])+(i==2?tr('%','٪'):tr(' ms',' م‌ث')):'—')+'</b></div>').join('')+'</div>'
+ let stats='<div class="stats">'+[tr('Relay RTT','پینگ رله'),tr('Jitter','نوسان'),tr('Loss','اتلاف بسته')].map((n,i)=>'<div><small>'+n+'</small><b>'+(on?num([[36,49,72][r]+g,3,0][i])+(i==2?tr('%','٪'):tr(' ms',' میلی‌ثانیه')):'—')+'</b></div>').join('')+'</div>'
  let picker='<div class="pick" role="group" aria-label="'+tr('Relay','رله')+'">'+nodes+'</div>'
  app.innerHTML='<div class="crop"><div class="scene"><canvas></canvas></div></div><header><div class="brand">'+icon(mode)+'RouterX</div><div class="line status" role="status">'+status+'</div></header><main>'+(p?'<span class="cap">'+pick+'</span><div class="library">'+list+'</div>':'<div class="cap">'+(t?tr('Relay • ','رلهٔ بازی • ')+cities()[r]:tr('Game slot','جایگاه بازی')+' / '+num(g+1))+'</div><h1><bdi>'+games[g]+'</bdi></h1><button class="game" id="choose"'+disabled+'>'+icon(g)+pick+icon('more')+'</button>')+(!t&&!p?'<div class="engine"><svg viewBox="0 0 360 60" preserveAspectRatio="none"><path stroke="currentColor" opacity=".22" fill="none" d="M10 30H350 M10 30L80 8H280L350 30 M10 30L80 52H280L350 30"/><path class="signal" stroke-dasharray="'+(busy?'30 20':'none')+'" fill="none" stroke="currentColor" stroke-width="2" d="M10 30L80 '+(8+r*22)+'H280L350 30"/><g fill="currentColor"><circle cx="10" cy="30" r="5"/><rect x="174" y="'+(2+r*22)+'" width="12" height="12"/><circle cx="350" cy="30" r="5"/></g></svg><div class="row"><small>'+tr('Device','دستگاه')+'</small><small>'+cities()[r]+'</small><small>'+tr('Game','بازی')+'</small></div></div>':'')+'</main>'+(t?picker:'')+'<footer>'+(t?'<div class="pair">'+icon('node')+cities()[r]+'</div>':picker)+stats+action+'</footer><dialog><div class="row"><strong>'+pick+'</strong><button id="close" aria-label="'+tr('Close','بستن')+'">'+icon('close')+'</button></div>'+(p?'':list)+'</dialog>'
  if(t&&!mobile)$('footer').insertBefore($('#act'),$('.stats'))
@@ -401,8 +407,8 @@ function draw(){
  pts.forEach(([x,y],i)=>{
  let el=$('[data-city="'+i+'"]');el.style.left=x+'px';el.style.top=(y+40)+'px'
  let d='M'+origin+' Q'+(origin[0]+x)/2+','+(y-H*(i==1?.18:.29))+' '+x+','+y
- if(i==r)beam(d,'#a5ffff',2)
- else{c.strokeStyle='#cfffff77';c.lineWidth=1;c.setLineDash([3,5]);c.stroke(new Path2D(d))}
+ if(i==r)beam(d,light?'#073764':'#a5ffff',2)
+ else{c.strokeStyle=light?'#143f6c99':'#cfffff77';c.lineWidth=1;c.setLineDash([3,5]);c.stroke(new Path2D(d))}
  glow(x,y,32,i==r?'#8dffffcd':'#7daaff66')
  })
  dot(...origin,5,'white');glow(...origin,26,'#a5ffff99')
@@ -415,7 +421,7 @@ function draw(){
  for(let i=0;i<90;i++)rect(rand()*w|0,rand()*base|0,1,1,'#ffefd2')
  let radius=mobile?33:51
  for(let i=-radius;i<radius;i++){let a=Math.round(Math.sqrt(radius**2-i*i));if(i<9||i%6>1)rect(sunX-a,base-radius-13+i,2*a,1,'#fff4bb')}
- for(let i=0;i<49;i++){let x=rand()*w|0,z=rand()*base*.8|0;for(let j=0;j<4;j++)rect(x+(rand()*22|0),z+j,rand()*36|0,1,'#ffb39988')}
+ for(let i=0;i<49;i++){let x=rand()*w|0,z=(.24+rand()*.63)*base|0;for(let j=0;j<4;j++)rect(x+(rand()*22|0),z+j,rand()*36|0,1,'#ffb39988')}
  for(let d=0;d<3;d++)for(let i=0;i<w;i++){
  let k=Math.round((13+7*Math.sin(i/15+d)+6*Math.cos(i/8)+rand()*3)*(3-d))
  rect(i,base-k,1,k,['#bf5777','#834575','#4b3163'][d])}
