@@ -41,7 +41,7 @@ jobs:
             await send('Runtime.enable')
             await send('Page.navigate',{url:'file://'+process.cwd()+'/docs/design/Unified/Review.html'})
             await wait(650)
-            const round=1
+            const round=2
             const click=x=>run(`document.querySelector('[data-act="${x}"]').click();true`)
             const screens=['home','library','details','servers','session','diag','history','plan','account','settings','alerts','loading','empty','offline','error']
             for(const d of ['win','phone'])for(const m of (round===1?['A']:['A','B','C']))for(const l of ['fa','en'])for(const t of (round===4?['dark','light']:[l==='fa'?'dark':'light'])){

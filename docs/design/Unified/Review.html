@@ -117,6 +117,84 @@ main{flex:1}.page{padding:20px 18px 36px;gap:20px}
 h1{font-size:29px}h2{font-size:20px}.route .group{font-size:12px}
 }
 @media(max-width:890px){#root,#root.phone{height:calc(100dvh - 96px);min-height:520px}#review{padding:4px;min-height:96px;gap:4px}#review button,#review select{padding:0 6px;font-size:12px}#review small{font-size:11px}}
+
+.preferences{max-width:780px;width:100%;margin-inline:auto;gap:12px}
+.preferences h1{margin-bottom:14px}.preflink{border-bottom:1px solid var(--line);min-height:56px;justify-content:flex-start}
+.preferences .primary,.preferences>.btn{justify-self:start}
+.switch{width:50px;height:48px;position:relative}
+.switch:before{content:'';position:absolute;inset:12px 1px;border-radius:20px;background:var(--muted)}
+.switch span{width:18px;height:18px;position:absolute;inset-inline-start:4px;border-radius:100%;background:var(--bg);transition:transform .18s ease-out}
+.switch[aria-checked=true]:before{background:var(--accent)}
+.switch[aria-checked=true] span{transform:translateX(24px)}
+.switch:dir(rtl)[aria-checked=true] span{transform:translateX(-24px)}
+.quota,progress{accent-color:var(--accent);width:100%;height:8px}
+.entry .group>bdi{justify-self:start;font-size:16px;font-weight:650}
+.entry .group{gap:0}.entry .mark img{border-radius:4px}
+.entry .group small{color:var(--muted)}
+.list .entry:hover{background:var(--hover)}
+.entry .flex:hover{background:transparent}
+.hero h1{font-size:clamp(35px,3.8cqw,56px);overflow-wrap:anywhere;letter-spacing:-.05em}
+.hero h1 bdi{letter-spacing:-.045em;line-height:1.13}
+.hero .primary{min-width:200px}
+.hero .cap{color:var(--accent)}
+.hero .feature.art{position:relative;perspective:850px}
+.art img{transition:transform .36s ease-out}
+@media(hover:hover){.fx .art img:hover{transform:rotateY(-6deg) translateY(-4px)}}
+.hero .art img{width:52%;max-width:198px}
+.hero .feature{gap:18px}
+.hero .feature a{font-size:13px;text-underline-offset:4px}
+.hero .stack{gap:12px}
+.hero .server{padding-block:11px}
+.hero .between:first-child{min-height:42px}
+.hero .server strong{font-size:17px}
+.panel{box-shadow:inset 0 0 0 1px var(--line)}
+.toolbar .actions{gap:12px}
+.navlink.active{box-shadow:inset 3px 0 var(--accent)}
+.navlink.active:dir(rtl){box-shadow:inset -3px 0 var(--accent)}
+.B .logo b{letter-spacing:-1.9px;font-style:italic}
+.B .primary,.B .navlink{border-radius:36px}
+.B .navlink.active{box-shadow:none}
+.B .hero .art img{order:2}
+.B .feature{border:none}
+.B .hero h1 bdi{font-family:Georgia,serif;font-weight:500;letter-spacing:-.05em}
+.B .hero{background:linear-gradient(110deg,var(--panel) 46%,color-mix(in srgb,var(--panel),var(--accent) 10%))}
+.C .logo b{font-size:19px;text-transform:uppercase;letter-spacing:.015em}
+.C .navlink,.C .mark{border-radius:4px}
+.C .hero{border-top:2px solid var(--accent)}
+.C .cap,.C .server bdi{font-family:Consolas,monospace}
+.C:lang(fa) .cap{font-family:Vazirmatn}
+.C .hero h1 bdi{font-weight:600;letter-spacing:-.025em}
+.C .entry{padding-block:7px}.C .hero .feature{border-inline-start:1px dashed var(--line)}
+@container(min-width:891px){
+.page{padding-top:24px;gap:22px}
+.hero{padding:20px 30px;grid-template-columns:1.3fr 1fr}
+.hero .feature{padding-inline-start:26px}
+.hero .feature p{font-size:15px}
+.hero>.stack{gap:8px}
+.hero h1{line-height:1.12}
+.columns .stack{gap:12px}
+.columns .server{border-top:0}
+}
+@container(max-width:890px){
+.bottom .navlink.active{box-shadow:none;background:transparent}
+.hero .primary{min-width:118px}
+.hero h1{font-size:30px}
+.hero .feature.secondary{display:none}
+.hero .between:first-child{min-height:0}
+.hero .feature.art{padding-top:12px}.hero .art img{width:76px}.hero .feature.art p{font-size:13px}.hero .feature.art .stack{gap:3px}
+.hero .feature.art .cap,.hero .feature.art small{display:none}
+.hero .server strong{font-size:15px}.hero .server{gap:8px}
+.seg{justify-content:space-between;gap:0}.seg button{padding-inline:7px;font-size:14px}
+.routing .panel{grid-row:1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.routing .panel .route,.routing .panel p{display:none}
+.routing .panel details{grid-column:1/-1;padding:4px 0;border:none}
+.routing .panel h2{font-size:18px;overflow-wrap:anywhere}
+.routing .meter{display:none}
+.routing .server{gap:9px}
+.routing .stack{gap:8px}
+.hero .subtle{padding-inline:6px}
+.toolbar .actions{gap:4px}
+}
 </style>
 <div id="review"></div><div id="root"></div><div id="licenses"><details><summary>Font credits and licenses</summary><pre>Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
 
@@ -314,10 +392,10 @@ let [style='A',platform='win',lang='fa',theme='dark',view='home']=location.hash.
 let chosen=platform=='win'?'factorio':'albion-online',stage='off',region=0,filter='all',query='',sessions=[],timer,tick,start=0,recent={},favorites=new Set(['cs2','albion-online','factorio','among-us']),limit=16,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches,power=false,auto=true,diagnosed=false,read=false,fail=false,fa,notice=''
 const L=(en,ir)=>lang=='fa'?ir:en,n=x=>x.toLocaleString(lang=='fa'?'fa-IR':'en-US'),ms=x=>n(x)+L(' ms',' میلی‌ثانیه')
 const paths={
-A:'M2 5h12l4 4-4 4H8l-5 6m8-6 6 6h5M4 9h8M19 5h3',
-B:'M4 5h8l8 14h-8zM4 19l4-7M16 12l4-7',
-C:'M3 4h6v6H3zM15 14h6v6h-6zM4 20 20 4M14 4h6v6',
-alerts:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0',plan:'M3 5h18v14H3zM3 10h18M6 15h4',info:'M12 11v6M12 7v1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',diag:'M3 11h4l3-7 4 16 3-9h4M3 18h4',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+A:'M1 4h12l4 4-8 9H4l8-9H1zM14 15l4 5h5l-6-8zM18 5l2 2 3-3h-4z',
+B:'M3 4h6l12 16h-6zM3 20l5-7m8-2 5-7M11 4h4',
+C:'M2 4h11v5H7v5H2zM22 20H11v-5h6v-5h5zM3 21 21 3',
+alerts:'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20q2 2 4 0',plan:'M3 5h18v14H3zM3 10h18M6 15h4',info:'M12 11v6M12 7v1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',servers:'M3 5h18v5H3zM3 14h18v5H3zM7 7h1m-1 9h1',diag:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15l6 6M6 10h2l2-3 2 6 2-3',home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
 library:'M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zM14 15h7v6h-7z',
 session:'M2 12h5l3-8 4 16 3-8h5',history:'M4 9a9 9 0 1 1 0 7M4 4v5h5m3-2v6l4 2',
 account:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21c0-9 16-9 16 0',
@@ -331,7 +409,7 @@ check:'M4 13l5 5L20 6',back:'M21 12H4m7-7-7 7 7 7'}
 function icon(i,fill=false){return '<svg class="'+(i=='back'||i=='arrow'?'arrow':'glyph-'+i)+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>'}
 
 function btn(a,t,c='',label='',dis=false){return '<button data-act="'+a+'" class="'+c+'" '+(label?'aria-label="'+label+'" title="'+label+'"':'')+(dis?' disabled':'')+'>'+t+'</button>'}
-const names=()=>({home:L('Home','خانه'),library:L('Library','بازی‌ها'),session:L('Session','اتصال'),servers:L('Servers','سرورها'),history:L('History','سوابق'),account:L('Account','حساب'),settings:L('Settings','تنظیمات'),all:L('All games','همهٔ بازی‌ها'),fav:L('Favorites','محبوب‌ها'),recent:L('Recently played','بازی‌های اخیر'),installed:L('Installed','نصب‌شده‌ها'),details:L('Game details','جزئیات بازی'),diag:L('Diagnostics','عیب‌یابی'),plan:L('Subscription','اشتراک'),alerts:L('Notifications','اعلان‌ها')})
+const names=()=>({home:L('Home','خانه'),library:L('Library','بازی‌ها'),session:L('Session','اتصال'),servers:L('Servers','سرورها'),history:L('History','سوابق'),account:L('Account','حساب'),settings:L('Settings','تنظیمات'),all:L('All games','همهٔ بازی‌ها'),fav:L('Favorites','محبوب‌ها'),recent:L('Recently played','بازی‌های اخیر'),installed:L('Installed','نصب‌شده'),details:L('Game details','جزئیات بازی'),diag:L('Diagnostics','عیب‌یابی'),plan:L('Subscription','اشتراک'),alerts:L('Notifications','اعلان‌ها')})
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const name=id=>'<bdi>'+esc(by(id).Name)+'</bdi>',device=()=>platform=='win'?'Windows':'Android',availability=id=>by(id)[device()],both=id=>['Windows','Android'].filter(k=>by(id)[k]).join(' · ')
 const initial=()=>platform=='win'?['factorio','cs2','dota-2','valorant']:['albion-online','pubg-mobile','among-us','brawl-stars']
@@ -351,15 +429,15 @@ function serverButton(){
  let i=server()
  return btn('go:servers',flag(i)+'<div class="group flex"><strong>'+city(i)+' · '+code(i)+'</strong><small>'+(region?L('Manual selection','انتخاب دستی'):L('Automatic · recommended','خودکار · پیشنهادی'))+'</small></div><b>'+ms(ping(i))+'</b>'+icon('arrow'),'server')
 }
-function feature(){return '<div class="feature"><img src="Factorio.png" width="370" height="525" style="height:auto" alt="Factorio"><div class="stack"><div class="cap">'+L('Spotlight','معرفی بازی')+'</div><h2><bdi>Factorio</bdi></h2><p>'+L('Build factories and automate production with friends.','با دوستانتان کارخانه بسازید و تولید را خودکار کنید.')+'</p><small>Windows</small><a target="_blank" rel="noreferrer" href="https://www.factorio.com/">Wube Software ↗</a></div></div>'}
+function feature(){return '<div class="feature art"><img src="Factorio.png" width="370" height="525" style="height:auto" alt="Factorio"><div class="stack"><div class="cap">'+L('Game spotlight','معرفی بازی')+'</div><p>'+L('Build factories and automate production with friends.','با دوستانتان کارخانه بسازید و تولید را خودکار کنید.')+'</p><small>Windows</small><a target="_blank" rel="noreferrer" href="https://www.factorio.com/">Wube Software ↗</a></div></div>'}
 function gameRow(id){
- return '<div class="entry">'+btn('game:'+id,'<span class="mark">'+icon('game')+'</span><span class="group flex">'+name(id)+'<small><bdi>'+both(id)+'</bdi>'+(installed().includes(id)?' · '+names().installed:'')+'</small></span>','flex')+star(id)+btn('quick:'+id,icon('play'),'icon',L('Connect to ','اتصال به ')+esc(by(id).Name),locked())+'</div>'
+ return '<div class="entry">'+btn('game:'+id,'<span class="mark">'+(id=='factorio'?'<img src="Factorio.png" width="30" height="42" alt="">':icon(installed().includes(id)?'device':'game'))+'</span><span class="group flex">'+name(id)+'<small><bdi>'+both(id)+'</bdi>'+(installed().includes(id)?' · '+names().installed:'')+'</small></span>','flex')+star(id)+btn('quick:'+id,icon('play'),'icon',L('Connect to ','اتصال به ')+esc(by(id).Name),locked())+'</div>'
 }
 function route(){
  return '<div class="route '+(locked()&&!active()?'pending':'')+'">'+[['device',device()],['relay',city(server())],['game',L('Game','بازی')]].map(([i,v])=>'<div class="group">'+icon(i)+'<b>'+v+'</b></div>').join('<i></i>')+'</div>'
 }
 function card(detail=false){
- return '<div class="panel hero"><div class="stack"><div class="between">'+status()+star(chosen)+'</div><div class="group"><h1>'+name(chosen)+'</h1><small><bdi>'+both(chosen)+'</bdi> · '+unverified()+'</small></div>'+serverButton()+'<div class="between">'+connect()+btn(detail?'go:library':'game:'+chosen,(detail?names().library:names().details)+icon('arrow'),'subtle')+'</div></div>'+(chosen=='factorio'?feature():'<div class="feature"><div class="stack flex"><h3>'+L('Selected route','مسیر انتخابی')+'</h3>'+route()+'<small>'+L('Preview only. No game traffic is routed.','این پیش‌نمایش ترافیک بازی را هدایت نمی‌کند.')+'</small></div></div>')+'</div>'
+ return '<div class="panel hero"><div class="stack"><div class="between"><div class="cap">'+(detail?names().details:L('Quick play','شروع سریع'))+'</div>'+star(chosen)+'</div><div class="group"><h1>'+name(chosen)+'</h1><small><bdi>'+both(chosen)+'</bdi> · '+unverified()+'</small></div>'+serverButton()+'<div class="between">'+connect()+btn(detail?'go:library':'game:'+chosen,(detail?names().library:names().details)+icon('arrow'),'subtle')+'</div></div>'+(chosen=='factorio'?feature():'<div class="feature secondary"><div class="stack flex"><h3>'+L('Selected route','مسیر انتخابی')+'</h3>'+route()+'<small>'+L('Preview only. No game traffic is routed.','این پیش‌نمایش ترافیک بازی را هدایت نمی‌کند.')+'</small></div></div>')+'</div>'
 }
 function home(){
  return card()+'<div class="columns"><div class="stack"><div class="between"><h2>'+names().recent+'</h2>'+btn('go:library',names().all+icon('arrow'),'highlight')+'</div><div class="list">'+recents().map(gameRow).join('')+'</div></div><div class="stack"><div class="between"><h2>'+names().servers+'</h2>'+btn('go:servers',L('Compare','مقایسه')+icon('arrow'),'highlight')+'</div>'+[1,2,3].map(serverRow).join('')+'<small>'+sample()+' · '+L('No live probes','بدون اندازه‌گیری زنده')+'</small></div></div>'
@@ -373,7 +451,7 @@ function results(){
  ids=ids.filter(id=>key([by(id).Name,by(id).Persian,by(id).Alias,by(id).Publisher].join(' ')).includes(key(query)))
  return ids.length?'<small>'+n(ids.length)+' · '+unverified()+'</small>'+ids.slice(0,limit).map(gameRow).join('')+(ids.length>limit?btn('more',L('Show more','نمایش بیشتر'),'btn'):''):empty('empty')
 }
-function library(){return '<div class="stack"><div class="between"><h1>'+names().library+'</h1><small>'+device()+' · '+L('Install status is simulated','وضعیت نصب شبیه‌سازی شده است')+'</small></div><label class="search">'+icon('search')+'<input type="search" id="find" placeholder="'+L('Search games or publishers','جست‌وجوی بازی یا ناشر')+'" aria-label="'+L('Search','جست‌وجو')+'"></label><div class="seg">'+['all','installed','fav','recent'].map(k=>btn('filter:'+k,names()[k],filter==k?'active':'')).join('')+'</div><div class="list" id="results">'+results()+'</div></div>'}
+function library(){return '<div class="stack"><div class="between"><h1>'+names().library+'</h1><small>'+device()+' · '+L('Install status is simulated','وضعیت نصب شبیه‌سازی شده است')+'</small></div><label class="search">'+icon('search')+'<input type="search" id="find" placeholder="'+L('Search games or publishers','جست‌وجوی بازی یا ناشر')+'" aria-label="'+L('Search','جست‌وجو')+'"></label><div class="seg">'+['all','installed','fav','recent'].map(k=>btn('filter:'+k,({all:L('All','همه'),recent:L('Recent','اخیر')})[k]||names()[k],filter==k?'active':'')).join('')+'</div><div class="list" id="results">'+results()+'</div></div>'}
 function pair(label,value){return '<div class="between entry"><span class="muted">'+label+'</span><strong>'+value+'</strong></div>'}
 function details(){
  let x=by(chosen)
@@ -382,7 +460,7 @@ function details(){
 function serverRow(i){
  return btn('server:'+i,flag(i)+'<span class="group flex">'+city(i)+'<small>'+code(i)+' · '+[null,L('Recommended','پیشنهادی'),L('Available','در دسترس'),L('Busy','پرترافیک'),L('Offline','خارج از دسترس')][i]+'</small></span>'+(i!=4?'<span class="meter"><i style="width:'+ping(i)+'%"></i></span>'+ms(ping(i)):'—')+(server()==i?icon('check'):'<span style="width:21px"></span>'),'server '+(server()==i?'highlight':''),'',i==4||locked())
 }
-function servers(){return '<div class="between"><h1>'+names().servers+'</h1>'+status()+'</div><div class="columns"><div class="stack">'+btn('server:0',icon('relay')+city(0)+(region?'':icon('check')),'btn', '',locked())+[1,2,3,4].map(serverRow).join('')+'</div><div class="panel stack"><h2>'+name(chosen)+'</h2>'+route()+'<p>'+(locked()?L('Disconnect to switch relays.','برای تغییر رله ابتدا اتصال را قطع کنید.'):L('Automatic selects the available relay with the lowest sample ping.','در حالت خودکار، رلهٔ در دسترس با کمترین پینگ نمونه انتخاب می‌شود.'))+'</p>'+connect()+advanced()+'</div></div>'}
+function servers(){return '<div class="between"><h1>'+names().servers+'</h1>'+status()+'</div><div class="columns routing"><div class="stack">'+btn('server:0',icon('relay')+city(0)+(region?'':icon('check')),'btn', '',locked())+[1,2,3,4].map(serverRow).join('')+'</div><div class="panel stack"><h2>'+name(chosen)+'</h2>'+route()+'<p>'+(locked()?L('Disconnect to switch relays.','برای تغییر رله ابتدا اتصال را قطع کنید.'):L('Automatic selects the available relay with the lowest sample ping.','در حالت خودکار، رلهٔ در دسترس با کمترین پینگ نمونه انتخاب می‌شود.'))+'</p>'+connect()+advanced()+'</div></div>'}
 function advanced(){return '<details><summary>'+L('Advanced','گزینه‌های پیشرفته')+'</summary>'+toggle('auto',L('Automatic recovery','اتصال مجدد خودکار'),auto)+toggle('fail',L('Fail next attempt','شبیه‌سازی خطا در تلاش بعدی'),fail)+'</details>'}
 
 function duration(t){return '<bdi>'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>x.toLocaleString(lang=='fa'?'fa-IR':'en-US',{minimumIntegerDigits:2})).join(':')+'</bdi>'}
@@ -395,13 +473,13 @@ function session(){
  (stage=='lost'?'<p role="alert" class="note">'+L('The relay did not respond. Retry or select another server.','رله پاسخ نداد. دوباره تلاش کنید یا سرور دیگری انتخاب کنید.')+'</p>'+serverButton():active()?stats():locked()?'<progress style="width:100%" value="1" max="3"></progress><p id="step">'+L('Checking relay…','در حال بررسی رله…')+'</p>':serverButton())+
  '<div class="actions">'+btn('go:diag',icon('diag')+names().diag,'btn')+(active()?btn('lost',L('Simulate interruption','شبیه‌سازی قطعی'),'subtle'):btn('go:library',names().library,'subtle'))+'</div>'+advanced()
 }
-function toggle(k,title,value){return pair(title,btn(k,value?L('On','روشن'):L('Off','خاموش'),'btn '+(value?'highlight':''),title))}
+function toggle(k,title,value){return pair(title,'<button data-act="'+k+'" class="switch" role="switch" aria-label="'+title+'" aria-checked="'+value+'"><span></span></button>')}
 function utility(){
- let title='<div class="stack"><h1>'+names()[view]+'</h1>',end='</div>'
+ let title='<div class="stack preferences"><h1>'+names()[view]+'</h1>',end='</div>'
  if(view=='history')return title+(sessions.length?sessions.map(([id,i,t,stop])=>'<div class="entry between"><div class="group">'+name(id)+'<small>'+city(i)+' · '+(stop?L('Interrupted','قطع ناگهانی'):L('Ended','پایان‌یافته'))+'</small></div>'+duration(t)+ms(ping(i))+'</div>').join(''):'<p>'+L('Completed sessions will appear here.','پس از پایان اتصال، سابقهٔ آن اینجا نمایش داده می‌شود.')+'</p>'+btn('go:home',names().home,'btn'))+end
  if(view=='diag')return title+'<p>'+L('Inspect this simulation without sending any data.','وضعیت شبیه‌سازی را بدون ارسال داده بررسی کنید.')+'</p>'+btn('check',L('Run diagnostics','شروع بررسی'),'primary')+(diagnosed?pair(L('Relay','رله'),city(server()))+pair(names().session,status())+pair(L('Network probe','آزمایش شبکه'),L('Unavailable in preview','در پیش‌نمایش در دسترس نیست'))+'<p>'+L('If connection fails, try another available relay.','اگر اتصال برقرار نشد، رلهٔ دیگری را امتحان کنید.')+'</p>':'')+btn('go:session',names().session,'btn')+end
- if(view=='plan')return title+'<div class="panel stack"><strong class="large">'+n(18)+L(' days remaining',' روز باقی مانده')+'</strong><p>'+L('Example subscription. No payment or renewal.','اشتراک نمونه است. پرداخت و تمدید انجام نمی‌شود.')+'</p>'+btn('go:account',names().account,'btn')+'</div>'+end
- if(view=='account')return title+pair(L('Profile','نمایه'),L('Demo account','حساب آزمایشی'))+pair(L('Devices','دستگاه‌ها'),device()+' · '+L('Preview','پیش‌نمایش'))+['plan','settings','diag','history'].map(k=>btn('go:'+k,icon(k)+names()[k]+icon('arrow'),'btn')).join('')+end
+ if(view=='plan')return title+'<div class="panel stack"><strong class="large">'+n(18)+L(' days remaining',' روز باقی مانده')+'</strong><progress class="quota" max="30" value="18"></progress><small>'+n(18)+L(' of 30 days',' روز از ۳۰ روز')+'</small><p>'+L('Example subscription. No payment or renewal.','اشتراک نمونه است. پرداخت و تمدید انجام نمی‌شود.')+'</p>'+btn('go:account',names().account,'btn')+'</div>'+end
+ if(view=='account')return title+pair(L('Profile','نمایهٔ کاربری'),L('Demo account','حساب آزمایشی'))+pair(L('Devices','دستگاه‌ها'),device()+' · '+L('Preview','پیش‌نمایش'))+['plan','settings','diag','history'].map(k=>btn('go:'+k,icon(k)+'<span class="flex">'+names()[k]+'</span>'+icon('arrow'),'preflink')).join('')+end
  if(view=='alerts')return title+(read?'<p>'+L('No unread notifications.','اعلان خوانده‌نشده‌ای ندارید.')+'</p>':'<p class="note">'+L('Your sample plan has 18 days left.','۱۸ روز از اشتراک نمونه باقی مانده است.')+'</p>'+btn('read',L('Mark as read','علامت‌گذاری به‌عنوان خوانده‌شده'),'btn'))+btn('go:plan',names().plan,'btn')+end
  return title+pair(L('Language','زبان'),btn('lang',fa?'English':'فارسی','btn'))+pair(L('Theme','ظاهر'),btn('theme',theme=='dark'?L('Dark','تیره'):L('Light','روشن'),'btn'))+toggle('quiet',L('Reduce motion','کاهش حرکت'),quiet)+toggle('power',L('Low power','کم‌مصرف'),power)+advanced()+end
 }
@@ -436,7 +514,7 @@ function render(focus='',preserve=false){
  $('#review').innerHTML=['Vector','Ember','Grid'].map((t,i)=>btn('style:'+'ABC'[i],t,style=='ABC'[i]?'active':'')).join('')+'<select id="device" aria-label="Platform"><option value="win">Windows</option><option value="phone" '+(platform=='phone'?'selected':'')+'>Android</option></select>'+btn('lang',fa?'English':'فارسی')+btn('theme',theme=='dark'?L('Light','روشن'):L('Dark','تیره'))+'<select id="scenario" aria-label="State">'+['normal','loading','empty','offline','error'].map((v,i)=>'<option value="'+v+'" '+(view==v?'selected':'')+'>'+L(['Preview','Loading','Empty','Offline','Error'][i],['پیش‌نمایش','در حال بارگیری','خالی','آفلاین','خطا'][i])+'</option>').join('')+'</select><small>'+L('Simulation · sample data','شبیه‌سازی · داده‌های نمونه')+'</small>'
  root.dir=fa?'rtl':'ltr';root.className=[style,theme,platform,quiet||power?'quiet':'fx'].join(' ')
  let link=k=>btn('go:'+k,icon(k)+'<span>'+names()[k]+'</span>','navlink '+(view==k||view=='details'&&k=='library'?'active':''),names()[k])
- let logo=btn('go:home',icon(style)+'<b>RouterX</b>','logo','RouterX')
+ let logo=btn('go:home',icon(style,style=='A')+'<b>RouterX</b>','logo','RouterX')
  let links=['home','library','servers','session','history','diag']
  const header='<aside>'+logo+'<nav class="nav">'+links.map(link).join('')+'</nav><nav class="nav">'+['plan','settings','account'].map(link).join('')+'</nav></aside><header class="toolbar">'+logo+'<h2>'+(names()[view]||'RouterX')+'</h2><div class="actions">'+btn('go:library',icon('search'),'icon',names().library)+btn('go:alerts',icon('alerts'),'icon '+(!read?'highlight':''),names().alerts)+btn('go:settings',icon('settings'),'icon mobile',names().settings)+btn('go:session',status(),'subtle wide')+'</div></header>'
  let content=({home,library,details,servers,session})[view]?.()??(names()[view]?utility():empty(view))
@@ -457,7 +535,7 @@ document.onclick=e=>{
  if(a=='power')power=!power
  if(a=='quiet')quiet=!quiet
  if(a=='check')diagnosed=true
- if(a=='auto'||a=='fail'){if(a=='auto')auto=!auto;else fail=!fail;b.textContent=(a=='auto'?auto:fail)?L('On','روشن'):L('Off','خاموش');b.classList.toggle('highlight',a=='auto'?auto:fail);return}
+ if(a=='auto'||a=='fail'){if(a=='auto')auto=!auto;else fail=!fail;b.setAttribute('aria-checked',a=='auto'?auto:fail);return}
  if(a=='server'&&!locked()){region=+v;keep=true;diagnosed=false}
  if(a=='star'){if(favorites.has(v))favorites.delete(v);else favorites.add(v);keep=true}
  if(a=='filter'){filter=v;limit=16}
