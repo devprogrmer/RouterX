@@ -41,3 +41,32 @@ The [earlier study record](../Skills.md) covers 115 retained skills at matching 
 The unslop and hallmark reviews keep color concentrated in the hero, action and selected path. Impeccable and design-taste-frontend informed the removal of repeated dashboard panels. The Windows comparison exposed title breaks and the mobile review exposed diagram legibility. The gpt-taste font shortlist yielded to the selected Manrope and Vazirmatn pairing. The 21st service requires an external component workflow outside the standalone study. No game art generation or third-party interface imports. The Persian writing, locale, translation, orthography, localization and RTL reviews inform the duration labels, isolated names, mirrored navigation and stale-state copy. Motion and performance review extends suppression to pseudo-elements. Playwright checks browser journeys and captures, with separate physical gates.
 
 See frame.html, frame.js, frame.css, review.mjs, rights.mjs, Design.md and Coverage.md. Structural verification does not confer owner approval.
+
+## Frame continuation
+
+Current Discover found 496 entries. Eight duplicate account aliases disappeared. The 146 selected IDs retain matching hashes. The 31 decisions above and the 115 individual rows in [Skills](../Skills.md) remain the evidence index. Apply the following replacements for earlier concepts and expanded checks. Review the current frame.html, frame.js, frame.css and review.mjs for the carried controls. Prior multi-concept claims are historical.
+
+| Skill | Frame decision and evidence |
+|---|---|
+| routerx-autonomous-workflow | One worktree on review/u01-frame. The comparison checkout is pinned to 5d99a1f. |
+| routerx-premium-design | The hero and command bar stay in place. Shelf uses text plates for missing art. |
+| brand-identity | Home and mini retain the same RouterX mark. Missing covers do not invent brand assets. |
+| brand-strategy | The game remains primary and simulated state stays visible above the action. |
+| creative-direction | A single Frame shell carries Shelf, Sounding and Vector. The current game border echoes the primary action. |
+| gpt-taste | Preserve the approved Latin family and Vazirmatn for Persian. Reduce tracking compression on cover names. |
+| impeccable | Remove the redundant platform selector and put scope next to the result count. |
+| logo-design | The RouterX mark remains independent. No synthetic publisher logos. |
+| product-design | One catalog drives discovery, profile and connection actions. |
+| web-design | Responsive Shelf changes from a full grid to two columns and then one. |
+| unslop | One label line and one title anchor per plate. Actions align below the plate. |
+| hallmark | Hover lifts via transform and is suppressed for reduced motion and touch. |
+| accessibility | Space toggles a favorite without dropping keyboard focus. Selected game uses aria-current. |
+| persian-orthography | Normalize Arabic letter variants and half-space only in matching, preserving displayed names. |
+| rtl-design | Logical placement preserves reading order and each English name uses bdi. |
+| license-auditor | rights.mjs separates source discovery, contextual display and commercial grant per slot. |
+| performance-optimization | Catalog positions and normalized search terms are indexed once. List mode omits thumbnails. |
+| code-review-security | Restored profiles resolve through platform-local IDs. Title attributes escape quotation marks. |
+| playwright-visual-regression | Compare the previous Frame library and current Shelf under the same hosted font and viewport settings. |
+| web-accessibility-testing | auditScreens checks screen headings, labels, entry focus, horizontal fit and document direction. |
+
+The matrix is private. These are implementation decisions, not certification of every external reference or physical accessibility.

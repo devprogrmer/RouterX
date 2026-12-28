@@ -18,8 +18,9 @@ const line=(a,b)=>'<div class="line"><span>'+a+'</span><b>'+b+'</b></div>'
 const switcher=(a,s,pressed,i)=>btn(a,icon(i),'','aria-label="'+esc(s).replaceAll('"','&quot;')+'" aria-pressed="'+pressed+'" title="'+esc(s).replaceAll('"','&quot;')+'"')
 const pick=(id,label,arr,index)=>'<select id="'+id+'" aria-label="'+label+'">'+arr.map((x,i)=>'<option value="'+i+'" '+(i===index?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'
 const tag=x=>'<span class="pill">'+x+'</span>', propose=()=>t('Design proposal · simulated','طرح پیشنهادی · شبیه‌سازی')
-const findGame=x=>catalog.findIndex(g=>g[0]===x), available=x=>installed.includes(x)&&tog.detect
-function labels(){return {...originalLabels(),home:t('Home','خانه'),games:t('Library','کتابخانه'),route:t('Multipath','چندمسیری'),stats:t('Network','شبکه'),region:t('Servers','سرورها'),mode:t('Connection policy','سیاست اتصال'),game:t('Game profile','نمایهٔ بازی'),requests:t('Request a game','درخواست بازی'),collections:t('Collections','مجموعه‌ها'),health:t('Network health','سلامت شبکه'),ai:t('AI insights','پیشنهاد هوشمند'),behavior:t('Automation','اتصال خودکار'),edit:t('Edit profile','ویرایش نمایه'),payments:t('Payments & invoices','پرداخت‌ها و صورتحساب‌ها'),referrals:t('Invite friends','دعوت دوستان'),service:t('Service status','وضعیت سرویس'),tray:t('Tray preview','پیش‌نمایش سینی سیستم'),shortcuts:t('Keyboard shortcuts','میان‌برهای صفحه‌کلید'),launch:t('Game launch','اجرای بازی'),inbox:t('Support history','سابقهٔ پشتیبانی'),setup:t('Phone setup','راه‌اندازی گوشی'),artwork:t('Artwork','تصاویر بازی‌ها'),loading:t('Checking catalog','بررسی فهرست'),guide:t('Get started','شروع کار')}}
+const positions=new Map(catalog.map(([name],i)=>[name,i]))
+const findGame=x=>positions.get(x)??-1, available=x=>installed.includes(x)&&tog.detect
+function labels(){return {...originalLabels(),home:t('Home','خانه'),games:t('Library','کتابخانه'),route:t('Multipath','چندمسیری'),stats:t('Network','شبکه'),region:t('Servers','سرورها'),mode:t('Connection policy','سیاست اتصال'),game:t('Game profile','نمایهٔ بازی'),requests:t('Request a game','درخواست بازی'),collections:t('Collections','مجموعه‌ها'),health:t('Network health','سلامت شبکه'),ai:t('AI insights','پیشنهاد هوشمند'),behavior:t('Automation','اتصال خودکار'),edit:t('Edit profile','ویرایش نمایه'),payments:t('Payments & invoices','پرداخت‌ها و صورتحساب‌ها'),referrals:t('Invite friends','دعوت دوستان'),service:t('Service status','وضعیت سرویس'),tray:t('Tray preview','پیش‌نمایش سینی سیستم'),shortcuts:t('Keyboard shortcuts','میان‌برهای صفحه‌کلید'),launch:t('Game launch','اجرای بازی'),inbox:t('Support history','سابقهٔ پشتیبانی'),setup:t('Phone setup','راه‌اندازی گوشی'),artwork:t('Artwork','تصاویر بازی‌ها'),loading:t('Checking catalog','بررسی فهرست')}}
 function renderStudy(){
  const l=labels(),panel=page==='home'?'':sheet(),pr=profile(game)
  const cls=game==='Factorio'&&!tog.noart?'':' sceneFallback'
@@ -42,17 +43,18 @@ function library(){
  '<div id="results">'+list()+'</div>'
 }
 const fold=s=>s.normalize('NFKC').toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]+/g,'')
+const searchIndex=new Map(catalog.map(([name,,,alias])=>[name,[fold(name),fold(alias)]]))
 function list(){
  const needle=fold(query)
- const entries=catalog.filter(([x,w,a,alias])=>(!genre||genre===category(x))&&(!filter||[available(x),fav.has(x),pins.has(x),recent.includes(x),folders.get(group)?.has(x),available(x)&&x!==game&&!recent.includes(x)][filter-1])&&(fold(x).includes(needle)||fold(alias).includes(needle)))
+ const entries=catalog.filter(([x])=>(!genre||genre===category(x))&&(!filter||[available(x),fav.has(x),pins.has(x),recent.includes(x),folders.get(group)?.has(x),available(x)&&x!==game&&!recent.includes(x)][filter-1])&&(!needle||searchIndex.get(x).some(term=>term.includes(needle))))
  const rank=x=>recent.includes(x)?recent.indexOf(x):1000
  entries.sort(([a],[b])=>sortBy===1?a.localeCompare(b):sortBy===2?rank(a)-rank(b):Number(pins.has(b))-Number(pins.has(a))||Number(available(b))-Number(available(a)))
  const count=entries.length
  return '<div class="summary"><p role="status">'+bi(android?'Android':'Windows')+' · '+n(count)+' / '+n(catalog.length)+'</p>'+btn('scan',t('Scan device','بررسی دستگاه')+icon('next'))+'</div>'+
  (count?'<div class="'+(listMode?'listview':'shelf')+'">'+entries.slice(0,selection+20).map(([x,w,a])=>{
- const i=findGame(x),has=x==='Factorio'&&!tog.noart,able=available(x),platforms=[w?'Windows':'',a?'Android':''].filter(Boolean).join(' + ')
+ const i=findGame(x),has=!listMode&&x==='Factorio'&&!tog.noart,able=available(x),platforms=[w?'Windows':'',a?'Android':''].filter(Boolean).join(' + ')
  const hue=[202,164,18,267,340,43,224][i%7]
- return '<article style="--h:'+hue+'" aria-label="'+esc(x).replaceAll('"','&quot;')+'" class="'+(game===x?'current':'')+'">'+btn('game'+i,(has?'<img loading="lazy" decoding="async" width="640" height="360" src="'+thumb+'" alt="">':'')+'<small dir="ltr">'+platforms+'</small>'+bi(x),'cover'+(has?' photo':''),game===x?'aria-current="true"':'')+'<footer><small>'+(able?t('Detected · demo','نمونهٔ نصب‌شده'):t('Unverified','تأییدنشده'))+'</small>'+switcher('pin'+i,t('Pin','سنجاق')+' · '+x,pins.has(x),'pin')+switcher('star'+i,t('Favorite','محبوب')+' · '+x,fav.has(x),'star')+(able?ib('quick'+i,'go',t('Quick connect','اتصال سریع')):ib('game'+i,'next',t('Details','جزئیات')))+'</footer></article>'
+ return '<article style="--h:'+hue+'" aria-label="'+esc(x).replaceAll('"','&quot;')+'" class="'+(game===x?'current':'')+'">'+btn('game'+i,(has?'<img loading="lazy" decoding="async" width="640" height="360" src="'+thumb+'" alt="">':'')+'<small dir="ltr">'+platforms+'</small>'+bi(x),'cover'+(has?' photo':''),game===x?'aria-current="true"':'')+'<footer><small>'+(able?t('Detected · demo','نمونهٔ نصب‌شده'):t('Unverified','تأییدنشده'))+'</small>'+switcher('pin'+i,t('Pin','سنجاق')+' · '+x,pins.has(x),'pin')+switcher('star'+i,t('Favorite','محبوب')+' · '+x,fav.has(x),'star')+(able?ib('quick'+i,'go',t('Quick connect','اتصال سریع')+' · '+esc(x).replaceAll('"','&quot;')):ib('game'+i,'next',t('Details','جزئیات')+' · '+esc(x).replaceAll('"','&quot;')))+'</footer></article>'
  }).join('')+'</div>'+(count>selection+20?btn('load',t('Show more','نمایش بیشتر')):''):para(t('No matches. Choose another filter or request a game.','بازی‌ای پیدا نشد. فیلتر را تغییر دهید یا درخواست بازی ثبت کنید.'))+btn('resetfilters',t('Clear filters','حذف فیلترها')))
 }
 function gamePage(){
@@ -142,7 +144,7 @@ function frameEvent(a,i,k){
  else if(a==='make'){let x=value('newgroup');if(x){if(!folders.has(x))folders.set(x,new Set());folders.get(x).add(chosen);group=x;msg=t('Added','اضافه شد')}else msg=t('Name the collection.','نام مجموعه را بنویسید.')}
  else if(k==='folder')change([...folders.values()][i],chosen)
  else if(a==='requestnow'){let x=value('request');if(x)requests.unshift(x);else msg=t('Enter a title.','نام بازی را بنویسید.')}
- else if(a==='scan'){clearTimeout(scanTimer);go('loading');scanTimer=setTimeout(()=>{if(page==='loading'){filter=1;selection=0;query='';back();if(page!=='games')go('games')}},900);return true}
+ else if(a==='scan'){clearTimeout(scanTimer);go('loading');scanTimer=setTimeout(()=>{if(page==='loading'){filter=1;selection=genre=0;query='';back();if(page!=='games')go('games')}},900);return true}
  else if(a==='empty'){query='∅';filter=0;return open('games')}
  else if(k==='automation'){let x=['auto','leave','open'][i],p=profile(chosen);p[x]=!p[x];if(p.auto&&p.open)p[x==='auto'?'open':'auto']=false;storeProfile(chosen,p)}
  else if(a==='simulate'){if(profile(chosen).auto&&!connected()){choose(chosen);startedByGame=true;act('connect');return true}msg=t('Automatic connection is off or already active.','اتصال خودکار خاموش یا از قبل فعال است.')}

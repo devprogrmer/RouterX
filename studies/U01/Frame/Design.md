@@ -47,3 +47,9 @@ The extended hosted account journey at 7d2240a exposed text loss on blur. Restri
 * Actual Android services, desktop tray APIs, game launch, providers, billing and telemetry are outside this review. A browser display cannot qualify physical devices, OS accessibility or commercial game builds.
 * Frame timing, CPU, GPU, memory, power and live ISP budgets need native measurements. Browser load events reflect a single hosted navigation per view.
 * Inspect HTML and embedded scripts directly. Offline Graphify has incomplete SQL, Gradle and header coverage. SkillEvidence.md describes the depth of the skill review.
+
+## Platform Shelf revision
+
+The device sets the catalog before any search, suggestion or preference lookup. Totals follow registry flags. Both platform labels appear for shared games. Suggested means detected titles outside recent play and the current selection. The fixture never sends activity to a service. Persian search accepts Arabic Yeh and Kaf and ignores spacing variations. The results count is announced separately from the control list.
+
+The selected plate has a contrasting border and aria-current. Title plates keep names readable without imitating game marks. Only the approved study image has a photo layer. Each standalone document embeds one hero and one tile for reuse by the browser cache. The grid requests lazy async decoding, the list omits the image and a failed thumbnail returns to the type plate. Embedded bytes travel with the file even when unused. Persistent image caching is outside this offline proposal.

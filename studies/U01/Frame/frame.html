@@ -149,6 +149,12 @@ let draft=document.getElementById('question')?.value;draw();if(draft&&document.g
 document.querySelector('[data-a="'+prev+'"]')?.focus({preventScroll:true});if(document.querySelector('.sheet'))document.querySelector('.sheet').scrollTop=scroll
 }
 root.onclick=e=>{let b=e.target.closest('button');if(b)act(b.dataset.a)}
+root.addEventListener('error',event=>{
+ if(event.target.matches?.('.cover img')){
+  event.target.parentElement.classList.remove('photo')
+  event.target.remove()
+ }
+},true)
 root.oninput=e=>{if(e.target.id==='search'){query=e.target.value;selection=0;document.getElementById('results').innerHTML=list()}}
 document.onkeydown=e=>{if(e.altKey&&!android&&shortcut<2&&e.code===['KeyB','KeyJ'][shortcut]&&!e.target.matches('input,textarea,select')){e.preventDefault();act('connect');return}if(e.key==='Escape'&&page!=='home')back();if(kind==='C'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&/^[1-5]$/.test(e.key)&&!e.target.matches('input,textarea'))go(['home','games','route','stats','more'][Number(e.key)-1])}
 document.onvisibilitychange=()=>document.body.classList.toggle('paused',document.hidden||connected())

@@ -9,6 +9,8 @@ const publisherSources=JSON.parse(read('publisher-review.json'))
 const sourceMap=new Map(sources.map(s=>[s.url,s]))
 assert.equal(sourceMap.size,sources.length)
 const permission=g=>{
+ if(g.Name==='Warframe')return ['https://www.warframe.com/en/contentpolicy','Noncommercial fan content only under this policy. Obtain separate commercial rights.']
+ if(g.Name==='EVE Online')return ['https://developers.eveonline.com/docs/services/image-server/','Object image service. No verified license for offline game branding or promotional covers.']
  const rules=[
  [/Activision/i,'https://www.activision.com/en/legal/terms-of-use','No product-specific redistribution grant established.'],
  [/Paradox Interactive/i,'https://www.paradoxinteractive.com/contact','Press access on request. Commercial clearance unresolved.'],

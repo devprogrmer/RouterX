@@ -12,7 +12,7 @@ Status describes the existing capability at the stated layer. **Verified** means
 | Installed game identities, publisher verification | Library → Detected | Partial | G01, windows/service/src/inventory.rs, ApkSet.kt. No commercial title verified |
 | Game, launcher, helper and download separation | Profile → Automation | Verified | G03 in hosted fixtures. No process access in this preview |
 | Search by English, Persian and alias, game and region choices | Library, Servers | Implemented | desktop/src/GameLibrary.tsx, MainActivity.kt |
-| Cross-platform browsing, genre, sort, tile and list modes | Library → Filters | Planned | U02/U03, editorial genre subset only |
+| Platform-scoped browsing, genre, sort, tile and list modes | Library → Filters | Planned | U02/U03, editorial genre subset only |
 | Pin, favorite, recent, collections, requests | Library and Profile | Planned | Local tab only. Requests are drafts |
 | Licensed hero, tile, portrait, icon, logo and variants | Home, Library, Menu → Artwork | Partial | U06 and X04. See artwork.json. No inferred rights |
 | Publisher approval, caching, refresh, asset rollback | Artwork design document | Planned | Proposed operator flow only. No ingest service |
@@ -72,7 +72,7 @@ The production data path remains signed game identity → consent and entitlemen
 | Owner requirement | Control and behavior | Evidence boundary |
 |---|---|---|
 | Frame | Home → game title, latency, subscription, alerts, launch | Partial. Cinematic scene for Factorio only. Direct and selected times are matched examples |
-| Shelf | Library → installed, pinned, favorite, recent, collections, search, platform, genre, sort, grid/list, requests | Planned. Titles and aliases from registry, detection and editable collections simulated |
+| Shelf | Library → installed, pinned, favorite, recent, collections, search, platform-specific suggestions, genre, sort, grid/list, requests | Planned. Titles and aliases from registry, detection and editable collections simulated |
 | Sounding | Multipath → select A or B, strategy, pair, shield, compare, recover | Planned UI. M01–04 and S01–04 cover only the underlying register scope |
 | Vector | Servers → city selection, load, saved filter. Settings → appearance, gameplay, permissions, shell | Planned. No live server health or provisioning |
 | Automatic / Lowest latency / Maximum stability | Policy → adaptive caps of 35%, 5%, 35% | Verified M04 reference. Selecting a policy enables Multipath in the study |
@@ -87,3 +87,7 @@ The production data path remains signed game identity → consent and entitlemen
 | Failure and first use | Demo → first run, denied, expired, offline, limit, loading, empty, lost exit | Planned. No real login, payment or platform requests |
 
 The integrated player controls are proposals. Browser evidence cannot promote U02–U08, native routing, commercial rights or external gates. Full register counts remain 88 V, 17 P, 4 N and 17 deferred, plus eight external gates.
+
+### Screen audit
+
+The hosted review enumerates the distinct screen cases in the current HTML and script plus Home. It renders each in the two languages and themes, excluding Windows tray and shortcuts on Android and phone setup on Windows. The synthetic report uses a two-minute session. The output in screens.json records localized headings, control counts and issues. Direct rendering checks presentation and focus separately from the interactive journeys. It cannot prove backend integration, every state permutation or assistive technology behavior.

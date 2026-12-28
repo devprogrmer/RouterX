@@ -20,7 +20,31 @@ const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
 for(const f of readdirSync('.').filter(x=>x.endsWith('.md')||x==='index.html'))copyFileSync(f,'out/'+f)
 const browser=await chromium.launch()
-const errors=[],timing=[],repeats=[]
+const errors=[],timing=[],repeats=[],screens=[]
+const inventory=['home',...new Set([...html.matchAll(/case '([a-z]+)':/g)].map(m=>m[1]))]
+async function auditScreens(browserPage,key){
+ const findings=await browserPage.evaluate(ids=>{
+  report={game,region,route,outages,jitter:jitter(),loss:loss(route),tail:tail(route),recovered:repairs(),diff:calcDirect()-lat(),lat:lat(),sec:120}
+  return ids.filter(id=>android?!['tray','shortcuts'].includes(id):id!=='setup').map(id=>{
+   go(id)
+   const view=root.querySelector(id==='home'?'.desk':'.sheet')
+   const heading=view.querySelector('h1,h2')
+   const controls=[...view.querySelectorAll('button,input,select,textarea,a')].filter(el=>el.getClientRects().length)
+   const issues=[]
+   if(!heading?.textContent.trim()||heading.textContent==='undefined')issues.push('missing heading')
+   if(id!=='home'&&heading!==document.activeElement)issues.push('entry focus')
+   if(document.documentElement.dir!==(fa?'rtl':'ltr'))issues.push('direction')
+   if(view.scrollWidth>view.clientWidth+3)issues.push('horizontal overflow')
+   for(const el of controls){
+    if(!(el.getAttribute('aria-label')||el.textContent.trim()||el.labels?.[0]?.textContent.trim()))issues.push('unnamed '+(el.dataset.a||el.id))
+    if(el.tagName==='BUTTON'&&el.scrollWidth>el.clientWidth+4)issues.push('clipped '+el.dataset.a)
+   }
+   return {id,title:heading?.textContent,controls:controls.length,issues}
+  })
+ },inventory)
+ screens.push({key,findings})
+ for(const {id,issues} of findings)if(issues.length){errors.push(key+' '+id+' '+issues.join(', '));console.error(errors.at(-1))}
+}
 try{
 await Promise.all([false,true].map(async mobile=>{
  for(const lang of ['en','fa'])for(const light of [false,true]){
@@ -68,7 +92,20 @@ await Promise.all([false,true].map(async mobile=>{
  assert.ok(check.common.every(Boolean))
  assert.ok(check.views[6].length>0)
  assert.ok([...check.views.flat(),...check.search].every(name=>supported.some(row=>row[0]===name)))
+ const favorite=page.locator('#results [data-a^=star]').first()
+ const pressed=await favorite.getAttribute('aria-pressed')
+ await favorite.focus();await page.keyboard.press('Space')
+ assert.equal(await favorite.evaluate(el=>el===document.activeElement),true)
+ assert.notEqual(await favorite.getAttribute('aria-pressed'),pressed)
+ await page.keyboard.press('Space')
+ assert.equal(await favorite.getAttribute('aria-pressed'),pressed)
+ if(!mobile){
+  const photo=page.locator('.cover.photo img')
+  await photo.evaluate(img=>img.dispatchEvent(new Event('error')))
+  assert.equal(await page.locator('.cover.photo').count(),0)
+ }
  await click('layout');await snap('-list')
+ assert.equal(await page.locator('.listview img').count(),0)
  await page.fill('#search','No title called this');await click('resetfilters');await click('filter1')
  await page.locator('#results .cover').first().click();await snap('-profile')
  await click('collections');await page.fill('#newgroup','Weekend');await click('make');assert.ok(await page.evaluate(()=>folders.get('Weekend')?.has(chosen)));await click('back')
@@ -137,6 +174,7 @@ await Promise.all([false,true].map(async mobile=>{
  await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
  await page.evaluate(()=>sessionStorage.setItem(profileKey,'{'))
  await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
+ await auditScreens(page,key)
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
  await page.close()
  }
@@ -221,5 +259,6 @@ for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const th
  mont(['-profile','-account','-settings'],'-controls')
 }
 }finally{await browser.close()}
+write('out/screens.json',JSON.stringify({inventory,screens},null,2))
 write('out/review.json',JSON.stringify({revision:process.env.GITHUB_SHA,errors,loadEventMs:timing,sequentialNavigation:repeats,frameBytes:Buffer.byteLength(html),method:'Chromium file navigation loadEventEnd, one parallel sample and five sequential navigations per view. No native performance inference.'},null,2))
 assert.deepEqual(errors,[])
