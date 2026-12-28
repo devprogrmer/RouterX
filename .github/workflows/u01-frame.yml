@@ -32,7 +32,9 @@ jobs:
           echo '50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec  /tmp/scene.png' | sha256sum --check
           convert /tmp/scene.png -resize 2200x -quality 89 /tmp/scene.jpg
           convert /tmp/scene.png -resize 640x -quality 84 /tmp/tile.jpg
+      - run: node acquire.mjs
       - run: node review.mjs
+      - run: node offline-test.mjs
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -75,6 +77,7 @@ jobs:
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
           mkdir out
           node review.mjs --local
+          node offline-test.mjs
       - name: Prepare consent-enabled offline review APK
         run: |
           bash studies/U01/Frame/android-study.sh
