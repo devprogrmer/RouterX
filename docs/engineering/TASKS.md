@@ -683,3 +683,5 @@ U01 Frame · review/u01-frame 23e07a8 hosted 52212375078 passed, same HTML as da
 U01 Frame from 5d99a1f. Platform catalog, Shelf and licensing matrix await hosted review. CheckPlan 146/496. Offline Graphify indexes Frame, five unrelated platform and deploy SQL parses remain incomplete. Inspect SQL directly before related work and retry extraction. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
 
 Frame 1cf3145 hosted 52250319343 passed catalog and comparison checks. Expanded screen audit, visible filters and focus and image fallback checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 25ec2df hosted 52251001643 passed 372 renders across 48 screens. Verify structural 146/496. Expanded publisher sources and Persian search to Suggested, pin, consent, recent journey pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.

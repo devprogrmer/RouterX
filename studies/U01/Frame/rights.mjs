@@ -12,6 +12,14 @@ const permission=g=>{
  if(g.Name==='Warframe')return ['https://www.warframe.com/en/contentpolicy','Noncommercial fan content only under this policy. Obtain separate commercial rights.']
  if(g.Name==='EVE Online')return ['https://developers.eveonline.com/docs/services/image-server/','Object image service. No verified license for offline game branding or promotional covers.']
  const rules=[
+ [/Bethesda Softworks/i,'https://bethesda.net/data/tos/en.html','Personal noncommercial service license. Obtain separate publishing rights for each title.'],
+ [/Eugen Systems/i,'https://eugensystems.com/terms-of-use/','Personal service use. Reproduction and distribution need separate authorization.'],
+ [/Team17/i,'https://www.team17.com/press-and-creator-hub','Press and creator kits. Verify specific title availability and obtain commercial app permission.'],
+ [/Rebellion/i,'https://rebellion.com/press-contact/','Use the Marketing or Press enquiry channel for a kit and written license. No approval on file.'],
+ [/Bohemia Interactive/i,'https://www.bohemia.net/en/community/game-content-usage-rules','Check title EULA and separately licensed content. Community sharing rules do not establish this grant.'],
+ [/Bandai Namco Entertainment/i,'https://legal.bandainamcoent.co.jp/terms/?lang=en','Software terms provide no verified cover or brand license for this use. Confirm applicable regional rights holder.'],
+ [/Capcom/i,'https://www.capcomusa.com/video-policy/','Video monetization exceptions do not establish in-app artwork permission.'],
+ [/\bSEGA\b/i,'https://support.sega.com/hc/en-gb/articles/44194402112529-STREAMING-GUIDELINES','Streaming guidelines concern gameplay videos. Obtain an app-specific agreement covering third-party rights.'],
  [/Activision/i,'https://www.activision.com/en/legal/terms-of-use','No product-specific redistribution grant established.'],
  [/Paradox Interactive/i,'https://www.paradoxinteractive.com/contact','Press access on request. Commercial clearance unresolved.'],
  [/Xbox Game Studios/i,'https://www.xbox.com/en-US/Developers/Rules','Fan usage rules do not establish commercial app permission.'],
@@ -49,8 +57,9 @@ const registry=rows.map(g=>{
  item.providers='https://api-docs.igdb.com/ | https://rawg.io/apidocs'
  item.blocker=policy?license:item.media_lead?'Title lead lacks a verified commercial redistribution license.':item.publisher_lead?'Publisher lead only. No verified asset match or title license.':'No verified press source beyond storefront research. No image license attached.'
  item.source_to_check=item.press||item.media_lead||item.publisher_lead||policy||g.Windows||g.Android
+ if(!policy)item.license=item.blocker
  item.permission='Commercial display, local caching, resizing, offline bundling, territories, attribution, duration and revocation. Include trademark approval for logos and icons.'
- item.next_action=(item.press||item.media_lead?'Verify edition and asset terms with ':item.publisher_lead?'Obtain the title media kit from ':'Identify the licensor via the listing for ')+(g.Publisher||g.Developer||g.Name)+' for '+g.Name+' on '+[g.Windows&&'Windows',g.Android&&'Android'].filter(Boolean).join(' and ')+'. Record written scope per slot before importing.'
+ item.next_action=(policy?'Confirm policy applicability and request a per-title commercial grant from ':item.press||item.media_lead?'Verify edition and asset terms with ':item.publisher_lead?'Obtain the title media kit from ':'Identify the licensor via the listing for ')+(g.Publisher||g.Developer||g.Name)+' for '+g.Name+' on '+[g.Windows&&'Windows',g.Android&&'Android'].filter(Boolean).join(' and ')+'. Record written scope per slot before importing.'
  for(const kind of slots){
  const use=allowed&&['background','landscape'].includes(kind)
  item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.source_to_check}

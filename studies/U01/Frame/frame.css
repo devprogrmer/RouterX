@@ -190,7 +190,7 @@ body.A{--pad:18px}.A .top{padding:8px 14px;gap:2px}.A .top nav,.A .desktopOnly{d
 .A .shelf .cover bdi{letter-spacing:-.025em;line-height:1.22}
 @media(max-width:600px){
  .A .sheet[data-view=games] .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
- .A .sheet[data-view=games] .tabs button{padding:4px 1px;justify-content:center;white-space:normal;font-size:13px;overflow-wrap:anywhere;line-height:1.4}
+ .A .sheet[data-view=games] .tabs button{padding:4px 1px;min-height:48px;justify-content:center;text-align:center;white-space:normal;font-size:13px;overflow-wrap:anywhere;line-height:1.4}
  .A .sheet[data-view=games] .tabs button:last-child svg{display:none}
 }
 @media(max-width:389px){.A .sheet[data-view=games] .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
