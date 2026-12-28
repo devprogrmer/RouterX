@@ -82,3 +82,7 @@ The matrix is private. These are implementation decisions, not certification of 
 | android-permissions-security | Generate explicit queries from Google Play identifiers. No broad package visibility permission. |
 | license-auditor | Artwork.md separates local presentation, store embeds, retention and redistribution. |
 | performance-optimization | Browser decodes at most four records concurrently, avoids duplicate slots, lazy-loads images and store panels. |
+
+## Standalone artwork revision
+
+U01 CheckPlan selected 148 of 504 files. The earlier panel decisions above are superseded. Applied routerx-gaming-ux and routerx-premium-design to the existing Frame cards and game selection. Applied routerx-secure-update and code-review-security to signature, expiry, replay and corruption handling. Applied license-auditor to independent native, cache and redistribution fields. Applied performance-optimization to capped demand loading and two sizes per approved slot. Applied playwright-best-practices to hosted offline, withdrawal and comparison checks. Prior study entries retain their original scope. No imports from generators, installer runs, local tests or production publication. Offline Graphify includes startDelivery and operator.mjs. SQL parser unavailable and prior inventory.gradle and stage.h coverage partial. Source and Git review remain authoritative.

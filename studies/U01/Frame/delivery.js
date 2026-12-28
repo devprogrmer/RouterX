@@ -9,6 +9,26 @@ async function startDelivery({root:base,key}){
  const bucket=await caches.open('frame-media-v1')
  const pointer=base+'manifest.json'
  let current,active=new Map(),busy=false,expiry
+ // Coalesce updates and preserve focus/selection during network refreshes.
+ let queued=false
+ function repaint(){
+  if(queued)return
+  queued=true
+  requestAnimationFrame(()=>{
+   queued=false
+   const focused=document.activeElement,field=focused?.id
+   const selection=field==='search'?[focused.selectionStart,focused.selectionEnd]:null
+   const top=root.querySelector('.sheet')?.scrollTop
+   draw()
+   if(selection){
+    const search=document.getElementById('search')
+    search?.focus({preventScroll:true})
+    search?.setSelectionRange(...selection)
+   }
+   const sheet=root.querySelector('.sheet')
+   if(sheet&&top!==undefined)sheet.scrollTop=top
+  })
+ }
  const pending=new Set(),failed=new Set()
  async function readBounded(response,limit){
   if(!response?.ok||!response.body)throw Error('Unavailable')
@@ -36,6 +56,7 @@ async function startDelivery({root:base,key}){
   const manifest=JSON.parse(body),{version,entries,until}=manifest
   if(!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(until)||entries.length>3000)throw Error('Manifest')
   if(current&&version<=current.version)return
+  if(until>Date.now()+86400000)throw Error('Excess lifetime')
   const next=new Map(),keep=new Set([pointer])
   for(const {id,slot,cache,variants} of entries){
    if(!/^[a-z0-9_-]+$/i.test(id)||!['background','portrait','landscape','icon','logo','alternate'].includes(slot)||typeof cache!=='boolean'||variants.length!==2)throw Error('Invalid record')
@@ -60,10 +81,10 @@ async function startDelivery({root:base,key}){
   if(until>Date.now())expiry=setTimeout(()=>{
    for(const k of active.keys())remove(k)
    active.clear()
-   draw()
+   repaint()
    purge(new Set([pointer])).catch(()=>{})
   },Math.min(until-Date.now(),86400000))
-  draw()
+  repaint()
   await purge(keep)
  }
  async function purge(keep){
@@ -83,11 +104,10 @@ async function startDelivery({root:base,key}){
     bitmap.close()
     if(!valid())return
     if(cache&&!local){
-     await bucket.put(url,new Response(blob))
+     await bucket.put(url,new Response(blob)).catch(()=>{})
      if(!valid()){await bucket.delete(url);return}
     }
     artwork.cache.set(k,{url:URL.createObjectURL(blob),expires:until,sha})
-    draw()
     return
    }catch{if(local)await bucket.delete(url)}
   }
@@ -97,12 +117,12 @@ async function startDelivery({root:base,key}){
   const item=active.get(k)
   if(!item||item.until<=Date.now()||pending.has(k)||failed.has(k)||pending.size>=4)return
   pending.add(k)
-  load(k,item).catch(()=>failed.add(k)).finally(()=>{pending.delete(k);draw()})
+  load(k,item).catch(()=>failed.add(k)).finally(()=>{pending.delete(k);repaint()})
  }
  async function refresh(){
   if(busy)return
   busy=true
-  try{await install(await request(pointer),true);failed.clear();draw()}catch{}finally{busy=false}
+  try{await install(await request(pointer),true);failed.clear();repaint()}catch{}finally{busy=false}
  }
  try{await install(await bucket.match(pointer),false)}catch{}
  await refresh()

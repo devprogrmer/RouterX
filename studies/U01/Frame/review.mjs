@@ -43,6 +43,8 @@ await import('./rights.mjs')
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
 for(const f of readdirSync('.').filter(x=>x.endsWith('.md')||x==='index.html'))copyFileSync(f,'out/'+f)
+const transportTest=await import('./delivery-test.mjs')
+await transportTest.exercise(browser)
 const errors=[],timing=[],repeats=[],screens=[]
 const inventory=['home',...new Set([...html.matchAll(/case '([a-z]+)':/g)].map(m=>m[1]))]
 async function auditScreens(browserPage,key){
@@ -240,7 +242,6 @@ assert.deepEqual(await local.evaluate(async()=>{
  return [...results,test.cache.size,await test.put({...record,version:2},'local')]
 }),[false,false,false,false,true,false,true,0,false])
 await local.close()
-await (await import('./delivery-test.mjs')).exercise(browser)
 for(const [os,count] of [['windows',415],['android',89]]){
  const libraryPage=await browser.newPage()
  const external=[]
@@ -251,12 +252,18 @@ for(const [os,count] of [['windows',415],['android',89]]){
  assert.deepEqual(external,[])
  await libraryPage.close()
 }
+for(const image of readdirSync('out').filter(file=>file.endsWith('-library.png'))){
+ run('convert',['out/'+image,'-resize','1440x1440>','-quality','90','out/'+image.replace('.png','.jpg')])
+}
 const viewer=await browser.newPage()
 await viewer.goto('file://'+resolve('out/index.html'))
 await viewer.selectOption('#choice','AF')
 await viewer.selectOption('#device','Android')
 await viewer.selectOption('#language','fa')
-await viewer.frameLocator('iframe').last().locator('html[dir=rtl] .recents').waitFor({timeout:4500})
+assert.equal(await viewer.locator('iframe').count(),0)
+assert.equal(await viewer.locator('main img').count(),2)
+await viewer.locator('main img').last().evaluate(img=>img.decode())
+assert.match(await viewer.locator('main a').last().getAttribute('href'),/Frame.html\?os=android&lang=fa/)
 await viewer.click('#gray')
 assert.equal(await viewer.locator('main').evaluate(el=>getComputedStyle(el).filter),'grayscale(1)')
 await viewer.close()

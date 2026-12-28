@@ -1,6 +1,6 @@
 import {upload,approve,publish} from './operator.mjs'
 import {generateKeyPairSync} from 'node:crypto'
-import {mkdtempSync,readFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -20,6 +20,21 @@ export async function exercise(browser){
  const issue=(records,version)=>publish(records,version,until,dir,root,op.publicKey,review.publicKey,release.privateKey)
  assert.throws(()=>issue([{...record,reviewer:draft.operator}],1))
  const first=issue([record],1)
+ // Exercise private file handoff separately from API tests.
+ const file=(name,bytes)=>{
+  const path=dir+'/'+name
+  writeFileSync(path,bytes,{mode:0o600})
+  return path
+ }
+ const invoke=job=>execFileSync(process.execPath,['artwork-cli.mjs',file('job',JSON.stringify(job))])
+ const priv=(name,pair)=>file(name,pair.privateKey.export({format:'pem',type:'pkcs8'}))
+ const pub=(name,pair)=>file(name,pair.publicKey.export({format:'pem',type:'spki'}))
+ const operator=pub('operator.pub',op),reviewer=pub('reviewer.pub',review)
+ const pending=dir+'/pending',approved=dir+'/approved'
+ invoke({action:'upload',privateKey:priv('op',op),input:file('blank.png',pixel),grant:file('grant',JSON.stringify(grant)),staging:dir,output:pending})
+ invoke({action:'approve',privateKey:priv('review',review),operator,draft:pending,output:approved})
+ invoke({action:'publish',privateKey:priv('release',release),operator,reviewer,approvals:[approved],version:1,until,staging:dir,origin:dir+'/preview'})
+ assert.equal(JSON.parse(readFileSync(dir+'/preview/manifest.json')).body,first.body)
  assert.throws(()=>issue([record],1))
  const page=await browser.newPage()
  let manifest=first,hits=0,broken=false

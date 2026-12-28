@@ -455,3 +455,7 @@ Frame 7710358 hosted 52255852660 in review. Reconciled three public Steam redire
 U01 Frame artwork at f2f9082 hosted 52256224020 and widget baseline 52254004829. 406 web panels, 94 unresolved, one contextual background. No verified physical game icons, standalone logos or redistribution grants. Shell and Android fixtures passed. Structural CheckPlan and Verify 148/496. Final approval pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
 
 Frame f956dd1 rejected storefront study. Replace with rights-controlled standalone media. CheckPlan 148/504. Hosted checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 10eeb60 run 52258491963 Shell and PackageManager passed. Browser pending. Added operator file handoff and removed comparison frames. No commercial grants. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 10eeb60 hosted 52258491963 passed review, Shell and PackageManager. CLI and comparison changes pending rerun. Graphify SQL unavailable, inventory.gradle and stage.h partial. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
