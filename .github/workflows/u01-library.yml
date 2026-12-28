@@ -1,0 +1,84 @@
+name: U01 library proofs
+on:
+  push:
+    branches: [review/u01-library]
+    paths: ['docs/design/Library/Review.html', '.github/workflows/u01-library.yml']
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/design
+      - name: Exercise offline sessions
+        run: |
+          mkdir proofs
+          node <<'JS'
+          const {spawn}=require('node:child_process'),assert=require('node:assert')
+          const chrome=spawn('google-chrome',['--headless','--disable-background-networking','--no-first-run','--remote-debugging-port=9333','--user-data-dir=/tmp/u01-review','about:blank'])
+          const wait=ms=>new Promise(r=>setTimeout(r,ms))
+          async function check(){
+            let pages=[]
+            for(let attempt=0;attempt<60&&!pages.some(p=>p.type=='page');attempt++){
+              await wait(350)
+              try { pages=await (await fetch('http://127.0.0.1:9333/json')).json() } catch(e){if(attempt==59)throw e}
+            }
+            const ws=new WebSocket(pages.find(p=>p.type=='page').webSocketDebuggerUrl)
+            await new Promise(r=>ws.onopen=r)
+            let id=0,pending={}
+            ws.onmessage=e=>{let m=JSON.parse(e.data);if(m.id)pending[m.id](m.result);if(m.method=='Runtime.exceptionThrown')console.error(m.params.exceptionDetails.exception.description)}
+            const send=(method,params={})=>new Promise(r=>{pending[++id]=r;ws.send(JSON.stringify({id,method,params}))})
+            const run=async expression=>{let m=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});assert(!m.exceptionDetails,JSON.stringify(m.exceptionDetails));return m.result.value}
+            await send('Runtime.enable')
+            await send('Page.navigate',{url:'file://'+process.cwd()+'/docs/design/Library/Review.html'})
+            await wait(650)
+            for(const d of ['win','phone'])for(const m of ['A','B','C'])for(const l of ['en','fa']){
+              let name=m+'-'+d+'-'+l
+              console.log(name)
+              await send('Emulation.setDeviceMetricsOverride',{width:d=='win'?1440:412,height:d=='win'?940:915,deviceScaleFactor:d=='win'?1:2,mobile:false})
+              await wait(240)
+              await run(`style='${m}';platform='${d}';lang='${l}';theme='${l}'=='en'?'dark':'light';view='home';stage='off';chosen=0;region=0;recent=[0,1,3];query='';filter='all';render();document.fonts.ready.then(()=>true)`)
+              async function proof(suffix){
+                await wait(390)
+                let a=await send('Page.captureScreenshot',{format:'jpeg',quality:92})
+                require('node:fs').writeFileSync('proofs/'+name+'-'+suffix+'.jpg',Buffer.from(a.data,'base64'))
+              }
+              await proof('home')
+              const click=x=>run(`document.querySelector('[data-act="${x}"]').click();true`)
+              await click('go:library')
+              await proof('library')
+              await click('game:1')
+              await proof('details')
+              await click('connect')
+              assert(await run("stage=='busy'"))
+              await click('connect')
+              assert(await run("stage=='off'"))
+              await click('connect')
+              await wait(2150)
+              assert(await run("stage=='on'&&chosen==1"))
+              await proof('session')
+              await click('lost')
+              assert(await run("stage=='lost'&&sessions.length>0"))
+              await click('go:history')
+              await click('go:account')
+              await click('go:settings')
+              await click('quiet')
+              await click('quiet')
+              await click('go:diag')
+              await click('check')
+              assert(await run("diagnosed"))
+            }
+            ws.close()
+          }
+          check().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>chrome.kill())
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: U01-library
+          path: proofs/*.jpg
+          retention-days: 7
