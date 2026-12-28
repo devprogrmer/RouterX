@@ -110,7 +110,7 @@ const Sessions=(()=>{
  function describe({selected,active,tunnels,direct},t){
   const pair=(label,n)=>label+' '+n.toLocaleString(t('en','fa'))
   return [pair(t('Selected','انتخاب‌شده'),selected),pair(t('Active','فعال'),active),
-   pair(t('Tunneled','تونلی'),tunnels),pair(t('Direct','مستقیم'),direct)].join(' · ')
+   pair(t('Tunneled','با تونل'),tunnels),pair(t('Direct','مستقیم'),direct)].join(' · ')
  }
  function panel(s,os,t,save,done,update,focusOnly){
   const map=live.get(os), d=document.createElement('dialog')
@@ -140,7 +140,7 @@ const Sessions=(()=>{
     s.regions[id]=[1,4,1,0][i]
     s.modes[id]=s.servers[id]=s.paths[id]=0
    })
-   message=t('Example loaded. Connect all to begin.','نمونه آماده است. برای شروع، «اتصال همه» را بزنید.')
+   message=t('Example loaded. Choose Connect All to begin.','نمونه آماده است. برای شروع، «اتصال همه» را بزنید.')
    draw()
   }
   let focusRequested=false,message='',meters=[],draft='',opened=new Set()

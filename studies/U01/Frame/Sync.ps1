@@ -53,7 +53,7 @@ foreach($root in $Roots){
    $mismatch=($location.Name -in 'Windows','Android' -and $location.Name -ne $os) -or
     ($folder.Name -match '^x\d+-mobile$' -and $os -ne 'Android') -or
     ($folder.Name -match '^x\d+-win$' -and $os -ne 'Windows')
-   if(!$row -or $mismatch -or ($doc.title -and $doc.title -ne $row.name -and $doc.title -notin $row.alias)){
+   if(!$row -or $row.$os -ne $true -or $mismatch -or ($os -eq 'Android' -and $row.androidStore -and $row.androidStore -cne $doc.store) -or ($doc.title -and $doc.title -ne $row.name -and $doc.title -notin $row.alias)){
     $holds.Add([pscustomobject]@{id=$id;name=$row.name;title=$doc.title;platform=$os;file=$uri;record=$path})
     continue
    }

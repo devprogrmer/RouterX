@@ -100,6 +100,7 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   await page.click('#home')
   await page.waitForSelector('.hero')
   await capture('home')
+  assert.equal(await page.locator('.bar [data-a=group]').textContent(),lang==='fa'?'اتصال همه (۳)':'Connect All (3)')
   if(width===320)assert.ok(await page.evaluate(()=>[...document.querySelectorAll('.desk [data-a=more]')].every(b=>b.getBoundingClientRect().bottom<=innerHeight+1)),'Visible compact navigation')
   if(width===1440||width===390){
    for(const [phase,label] of [[1,'connecting'],[2,'connected'],[3,'failover'],[4,'recovery'],[6,'offline']]){

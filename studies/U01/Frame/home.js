@@ -98,9 +98,14 @@ function updateHomeCount(){
  const {active,selected,tunnels,direct}=Sessions.counts(saved,platform)
  const label=Sessions.describe({active,selected,tunnels,direct},t)
  Object.assign(text.dataset,{active,selected,tunnels,direct})
+ const group=root.querySelector('.bar [data-a=group]')
+ if(group){
+  group.textContent=active===selected?t('Manage sessions','مدیریت نشست‌ها'):Sessions.command(selected,t)
+  group.title=label
+ }
  text.title=label
  text.setAttribute('aria-label',t('Simulation','شبیه‌سازی')+' · '+label)
- text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+(fa?'فعال '+n(active)+' از '+n(selected):n(active)+'/'+n(selected))+(text.dataset.paths||'')
+ text.textContent=(innerWidth<=370?'':t('Simulation · ','شبیه‌سازی · '))+(fa?n(active)+' از '+n(selected)+' فعال':n(active)+'/'+n(selected)+' active')+(text.dataset.paths||'')
 }
 window.addEventListener('frame-recovered',e=>{
  if(e.detail!==platform)return
@@ -174,8 +179,6 @@ function decorateHome(){
  if(power&&(totals.selected>1||!saved.game&&saved.apps.length)){
   power.dataset.a='group'
   power.setAttribute('aria-haspopup','dialog')
-  power.textContent=totals.active===totals.selected?t('Manage sessions','مدیریت نشست‌ها'):Sessions.command(totals.selected,t)
-  power.title=Sessions.describe(totals,t)
  }else if(power&&saved.game&&!connected()&&signed&&days&&phase<5&&!slow){
   power.lastChild.textContent=Sessions.command(1,t)
  }
