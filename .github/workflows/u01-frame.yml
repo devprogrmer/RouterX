@@ -150,6 +150,12 @@ jobs:
           name: PosterReview
           path: stills/
           if-no-files-found: error
+      - run: node studies/U01/Frame/source-review.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PermissionReview
+          path: source-review.json
+          if-no-files-found: error
       - run: node studies/U01/Frame/source-digests.mjs
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
