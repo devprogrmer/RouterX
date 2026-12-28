@@ -1,5 +1,5 @@
 const nativeOnly=process.argv.includes('--local')
-import {confirmed} from './widget-check.mjs'
+import {confirmed,panels} from './widget-check.mjs'
 import {widgets,sources} from './sources.mjs'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
@@ -36,11 +36,12 @@ const fileHash=f=>createHash('sha256').update(read('out/'+f)).digest('hex')
 write('out/FrameIcons.ps1',read('FrameIcons.ps1','utf8').replace('TEMPLATE_SHA',fileHash('WindowsLocal.html')).replace('DIRECTORY_SHA',fileHash('devices.json')))
 if(nativeOnly)process.exit(0)
 const browser=await chromium.launch()
-write('out/Frame.html',buildPage(widgets))
+write('out/Frame.html',buildPage(panels))
 const displayed=await confirmed(browser)
 assert.ok(displayed.size>=403 && displayed.size<=widgets.length)
-const html=buildPage(widgets.filter(({app})=>displayed.has(app)))
+const html=buildPage(panels.filter(({app})=>displayed.has(app)))
 write('out/Frame.html',html)
+write('out/Library.html',html.replace('const ready=loadArtwork()', "const ready=loadArtwork().then(()=>go('games'))"))
 write('out/display-ids.json',JSON.stringify([...displayed]))
 await import('./rights.mjs')
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
@@ -243,6 +244,16 @@ assert.deepEqual(await local.evaluate(async()=>{
  return [...results,test.cache.size,await test.put({...record,version:2},'local')]
 }),[false,false,false,false,true,false,true,0,false])
 await local.close()
+for(const [os,count] of [['windows',415],['android',89]]){
+ const libraryPage=await browser.newPage()
+ const external=[]
+ libraryPage.on('request',req=>{if(req.url().startsWith('https:'))external.push(req.url())})
+ await libraryPage.goto('file://'+resolve('out/Library.html')+'?os='+os)
+ await libraryPage.evaluate(()=>ready)
+ assert.deepEqual(await libraryPage.evaluate(()=>[page,catalog.length,catalog.filter(row=>storeId(row[0])).length]),['games',count,os==='windows'?displayed.size:0])
+ assert.deepEqual(external,[])
+ await libraryPage.close()
+}
 const viewer=await browser.newPage()
 await viewer.goto('file://'+resolve('out/index.html'))
 await viewer.selectOption('#choice','AF')

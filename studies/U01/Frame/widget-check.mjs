@@ -3,6 +3,12 @@ import {readFileSync as read, writeFileSync as write} from 'node:fs'
 import {resolve} from 'node:path'
 import {widgets,widgetURL} from './sources.mjs'
 
+// Store-confirmed redirects, scoped to offer display. Registry identity is unchanged.
+const unavailable=new Set(['252950','271590','9050','2252570','562810','291480'])
+const offers=new Map([['115300','42680'],['476620','476600'],['34330','201270']])
+export const offerId=app=>offers.get(app)||app
+export const panels=widgets.map(item=>({...item,app:offerId(item.app)}))
+assert.equal(new Set(panels.map(x=>x.app)).size,widgets.length)
 // A measured public display is distinct from a standalone asset grant.
 export async function confirmed(browser){
  const prior=JSON.parse(read('widget-review.json'))
@@ -16,6 +22,7 @@ export async function confirmed(browser){
  }
  const checked=new Set(prior.observations.filter(o=>o.result==='visible capsule').map(o=>o.app))
  assert.equal(checked.size,403)
+ for(const app of unavailable)assert.equal(byApp.get(app)?.result,'unconfirmed')
  const page=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:'reduce'})
  const evidence=[]
  try{
@@ -25,7 +32,7 @@ export async function confirmed(browser){
   await page.evaluate(()=>ready)
   await page.locator('[data-a=games]:visible').first().click()
   // Render the library and opt in for a single title at a time.
-  for(const {id,name,app} of widgets.filter(x=>!checked.has(x.app)||x.app==='730')){
+  for(const {id,name,app} of panels.filter(x=>!unavailable.has(x.app)&&(!checked.has(x.app)||x.app==='730'))){
    if(limited)break
    await page.fill('#search',name)
    await page.locator('article').filter({has:page.getByText(name,{exact:true})}).first().locator('.cover').click({timeout:3000})

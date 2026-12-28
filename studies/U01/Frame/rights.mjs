@@ -39,6 +39,9 @@ const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
 const slots=['background','landscape','portrait','logo','icon','alternate']
 import {sources as deviceSources,widgetURL} from './sources.mjs'
+import {offerId} from './widget-check.mjs'
+const retired=new Set(['9050','2252570','562810','291480'])
+const unlisted=new Set(['252950','271590'])
 const displayed=new Set(JSON.parse(read('out/display-ids.json')))
 const registry=rows.map((g,index)=>{
  const [policy,license]=permission(g)
@@ -47,8 +50,12 @@ const registry=rows.map((g,index)=>{
  const src=deviceSources[index]
  assert.equal(src.id,g.Game)
  item.local_icon=[src.windows?'Windows Shell, explicit executable selection':'',src.pkg?'Android PackageManager, exact query '+src.pkg:''].filter(Boolean).join(' | ')
- item.remote_display=displayed.has(src.app)?widgetURL(src.app):'No confirmed embed'
- item.online_status=src.app?(displayed.has(src.app)?'Steam web capsule only':'No matching capsule decoded for '+src.app+'. Confirm a purchasable offer for this edition or request publisher art.'):
+ const offer=offerId(src.app)
+ item.store_offer=offer?'https://store.steampowered.com/app/'+offer+'/':''
+ item.remote_display=displayed.has(offer)?widgetURL(offer):'No confirmed embed'
+ item.online_status=unlisted.has(offer)?'Unlisted at publisher request. No matching capsule decoded. Verify future offer or request press rights.':
+  retired.has(offer)?'No longer available on Steam. Obtain an edition-specific grant or use a local installed icon.':
+  src.app?(displayed.has(offer)?'Steam web capsule only':'No matching capsule decoded for '+src.app+'. Confirm a purchasable offer for this edition or request publisher art.'):
   src.pkg&&!src.windows?'Google Play listing only. Consent and visible installation required for OS icon.':g.Game==='fortnite'?'Epic product tooling does not establish a third-party artwork grant.':'Riot developer registration and product review required for developer assets.'
  item.cache_scope='Native icon in private review only. No Steam asset cache. Wube study bytes only for Factorio.'
  item.title_search=Object.hasOwn(titleSources,g.Game)?'searched':'pending'
