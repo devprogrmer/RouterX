@@ -37,7 +37,10 @@ const files=[
  ["age-of-empires-ii-definitive-edition","alternate","Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm/1280px-Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm.jpg"],
  ["pubg-mobile","background","PUBG_MOBILE_-_Erangel's_New_Imagination_Plaza.webm","PUBG MOBILE","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm/1280px-PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm.jpg"],
  ["world-of-tanks","background","World_of_Tanks_-_\"I_AM\"_Light_Tank.webm","World of Tanks North America","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/World_of_Tanks_-_%22I_AM%22_Light_Tank.webm/1280px-World_of_Tanks_-_%22I_AM%22_Light_Tank.webm.jpg"],
- ["age-of-empires-ii-definitive-edition","background","Age_of_Empires_II-_DE_-_October_Update_Preview.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Age_of_Empires_II-_DE_-_October_Update_Preview.webm/1280px-Age_of_Empires_II-_DE_-_October_Update_Preview.webm.jpg"]
+ ["age-of-empires-ii-definitive-edition","background","Age_of_Empires_II-_DE_-_October_Update_Preview.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Age_of_Empires_II-_DE_-_October_Update_Preview.webm/1280px-Age_of_Empires_II-_DE_-_October_Update_Preview.webm.jpg"],
+ ["street-fighter-6","background","Street_Fighter_6_-_Teaser_de_C.Viper.webm","Capcom France","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Street_Fighter_6_-_Teaser_de_C.Viper.webm/1280px-Street_Fighter_6_-_Teaser_de_C.Viper.webm.jpg"],
+ ["street-fighter-6","alternate","Street_Fighter_6_-_Trailer_de_sortie_de_Sagat.webm","Capcom France","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Street_Fighter_6_-_Trailer_de_sortie_de_Sagat.webm/1280px-Street_Fighter_6_-_Trailer_de_sortie_de_Sagat.webm.jpg"],
+ ["age-of-empires-iii-definitive-edition","background","Age_of_Empires_III-_DE_Overview-_The_Inca.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Age_of_Empires_III-_DE_Overview-_The_Inca.webm/1280px-Age_of_Empires_III-_DE_Overview-_The_Inca.webm.jpg"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -75,7 +78,10 @@ const expected=[
  "05baf08cc3c78266e837c466f06a5cf39b4d8f9427d0928a12ab9b722e4e65d3",
  "1b5c78b53b71a726d48d0eb1fc4ec7d71b50b57db1c8184b4d438f463b0f2f30",
  "c97e176e98a81b1efcabba3bc0c77339ab6d4f0b3542505211eec4fd5b2ef26c",
- "29f8b8e09ba43073b14ba64423dd9c2cb156e34fe68d6875168f542dbe66f8df"
+ "29f8b8e09ba43073b14ba64423dd9c2cb156e34fe68d6875168f542dbe66f8df",
+ "912df1f44b5ba254c3d89b7c2393b9a2fdde72338cfd386c6d1eeedee21990aa",
+ "c51093f0ed1475776ba6015c97a018abdfb8ba59008d28d81f1b7f287f6a37ca",
+ "616f4f340c77ff5a54bf482655bb03e3079bb9333831e936d593648e66b441d2"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms,still] of files){

@@ -1200,3 +1200,5 @@ U01 Partial. Category job 52269179391 failed at registry path, retry module-rela
 U01 Partial. Verify JPEG stills from 52269385834 for AoE II, III and PUBG MOBILE. Alias review 52268519684 passed with 1328 distinct file references, 463 article matches, 37 unmatched IDs. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Source digest evidence from 52269687574. Test World of Tanks and AoE II backgrounds. Record only shipped sources in offline counts. Publisher confirmation needed for other slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52270069895. Check two Street Fighter 6 stills, AoE III scene and separate FrameOffline evidence artifact. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.

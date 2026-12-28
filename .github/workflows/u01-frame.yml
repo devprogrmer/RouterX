@@ -65,6 +65,21 @@ jobs:
           name: FrameCaptures
           path: studies/U01/Frame/out/*.png
           if-no-files-found: error
+      - name: Save separate offline previews and licensing evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FrameOffline
+          if-no-files-found: error
+          path: |
+            studies/U01/Frame/out/*-Frame.zip
+            studies/U01/Frame/out/*Local.html
+            studies/U01/Frame/out/*-offline-*.jpg
+            studies/U01/Frame/out/offline.json
+            studies/U01/Frame/out/coverage.json
+            studies/U01/Frame/out/artwork.json
+            studies/U01/Frame/out/blockers.csv
+            studies/U01/Frame/out/packages.txt
+            studies/U01/Frame/out/Artwork.md
   shell:
     runs-on: windows-2022
     timeout-minutes: 8
