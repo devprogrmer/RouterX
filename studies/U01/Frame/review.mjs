@@ -102,6 +102,8 @@ await Promise.all([false,true].map(async mobile=>{
   assert.equal(await page.getAttribute('[data-a=automation'+(idx?2:1)+']','aria-pressed'),'false')
   await click('home')
  }
+ await page.evaluate(()=>sessionStorage.setItem(profileKey,JSON.stringify([[catalog[0][4],{region:-1,mode:6,route:8,auto:true,open:true,leave:false}]])))
+ await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
  await page.evaluate(()=>sessionStorage.setItem(profileKey,'{'))
  await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
@@ -117,9 +119,24 @@ await viewer.frameLocator('iframe').last().locator('html[dir=rtl] .recents').wai
 await viewer.click('#gray')
 assert.equal(await viewer.locator('main').evaluate(el=>getComputedStyle(el).filter),'grayscale(1)')
 await viewer.close()
+const motion=await browser.newPage({reducedMotion:'no-preference',viewport:{width:1280,height:800}})
+await motion.goto('file://'+resolve('out/Frame.html'))
+const primary=motion.locator('[data-a=connect]').first()
+await primary.click()
+assert.equal(await motion.locator('.hero').evaluate(el=>getComputedStyle(el,'::before').animationName),'none')
+await primary.click()
+await motion.waitForTimeout(1200)
+assert.equal(await motion.evaluate(()=>phase),0)
+await motion.keyboard.press('Alt+b')
+await motion.waitForFunction(()=>phase===2,null,{timeout:4000})
+await motion.keyboard.press('Alt+b')
+await motion.emulateMedia({reducedMotion:'reduce'})
+assert.equal(await motion.locator('.hero').evaluate(el=>getComputedStyle(el,'::before').animationName),'none')
+await motion.close()
 for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const theme of ['dark','light']){
  const key=[os,lang,theme].join('-')
  const mont=(parts,name)=>{const imgs=parts.map(x=>'out/'+key+x+'.png');if(imgs.every(x=>readdirSync('out').includes(x.slice(4))))run('montage',[...imgs,'-tile',parts.length+'x1','-geometry',os==='Android'?'390x920+5+5':'760x510+5+5','-background','#777','out/'+key+name+'.jpg'])}
+ mont(['-network','-degraded'],'-analytics')
  mont(['-primary','-backup','-stale'],'-failures')
  mont(['-before',''],'-comparison')
  mont(['-library','-paths'],'-explore')

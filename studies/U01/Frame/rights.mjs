@@ -3,6 +3,10 @@ import {readFileSync as read, writeFileSync as write} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const rows=JSON.parse(read('../../../control/registry/directory.json'))
+const sources=JSON.parse(read('listing-review.json'))
+const publisherSources=JSON.parse(read('publisher-review.json'))
+const sourceMap=new Map(sources.map(s=>[s.url,s]))
+assert.equal(sourceMap.size,sources.length)
 const permission=g=>{
  const rules=[
  [/Activision/i,'https://www.activision.com/en/legal/terms-of-use','No product-specific redistribution grant established.'],
@@ -26,9 +30,16 @@ const registry=rows.map(g=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
  const item={id:g.Game,title:g.Name,publisher:g.Publisher,developer:g.Developer,windows_listing:g.Windows,android_listing:g.Android,policy,license,press:g.Game==='albion-online'?'https://albiononline.com/presskit':g.Game==='factorio'?'https://www.factorio.com/presskit':'',commercial:'not cleared',redistribution:'do not redistribute standalone assets',fallback:'typography'}
+ item.publisher_lead=Object.hasOwn(publisherSources,g.Publisher)?publisherSources[g.Publisher]:''
+ item.publisher_review=Object.hasOwn(publisherSources,g.Publisher)?'searched, no commercial grant verified':'pending search'
+ item.listing_review=[g.Windows,g.Android].filter(Boolean).map(url=>{
+  const hit=sourceMap.get(url)
+  return hit?.id===g.Game?hit.status+' · '+hit.title:'pending review'
+ }).join(' | ')
+ item.next_action='Confirm rightsholder, title, slot, territory, transformations, expiry and offline redistribution before use'
  for(const kind of ['background','landscape','portrait','logo','icon','alternate']){
  const use=allowed&&['background','landscape'].includes(kind)
- item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false}
+ item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.publisher_lead||policy||g.Windows||g.Android}
  if(use)Object.assign(item[kind],{sourceSha256:raw,renderSha256:kind==='background'?scene:tile,credit:'Factorio © Wube Software Ltd'})
  }
  return item
@@ -37,6 +48,9 @@ assert.equal(new Set(registry.map(x=>x.id)).size,rows.length)
 assert.ok(rows.length>=500)
 assert.equal(registry.filter(x=>x.background.source).length,1)
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
+const summary={titles:rows.length,listings:sources.length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
+assert.equal(summary.unreviewed,0)
+write('out/coverage.json',JSON.stringify(summary,null,2))
 write('out/artwork.json',JSON.stringify(registry,null,2))
 const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
 const header=Object.keys(registry[0])
