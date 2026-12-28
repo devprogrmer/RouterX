@@ -24,12 +24,19 @@ function tools(){return '<div class="tools">'+btn('lang',fa?'EN':'فا','','aria
 function nav(m=false){return '<nav class="'+(m?'dock mobileOnly':'')+'">'+(!m&&kind==='B'?logo(true):'')+(m&&kind==='B'?['games','stats','more']:['home','games','route','stats','more']).map((k,i)=>btn(k,(m&&kind==='C'?'<small>'+n(i+1)+'</small>':m||kind==='B'?icon(k):'')+labels()[k],'',page===k?'aria-current="page"':'')).join('')+'</nav>'}
 function connect(){let stop=connected();return btn('connect',icon(stop?'stop':'go')+(stop?t('Disconnect','قطع اتصال'):!signed?labels().login:!days?t('Renew plan','تمدید اشتراک'):phase>=5?t('Resolve','رفع مشکل'):slow&&route?t('Review route','بررسی مسیر'):route===0?t('Use direct','اتصال مستقیم'):t('Boost game','بهبود اتصال'))+(kind==='C'?'<span class="stripe"></span>':''),'cta')}
 function metrics(v=valid()?lat():null,j=jitter(),l=loss(route)){return '<div class="metrics">'+[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')].map((x,i)=>'<div><small>'+x+'</small><b>'+(v?[ms(v),ms(j),pct(l)][i]:'—')+'</b></div>').join('')+'</div>'}
-function chart(){return '<svg class="graph" viewBox="0 0 500 125" role="img" aria-label="'+t('Illustrative latency trace','نمودار نمونهٔ تأخیر')+'"><path stroke="currentColor" opacity=".3" d="M0 20H500M0 60H500M0 100H500"/><path stroke-width="3" stroke="currentColor" fill="none" d="M0 80 20 85 40 77 60 80 80 53 100 72 120 77 140 70 160 72 180 65 200 67 220 78 240 76 260 30 280 60 300 62 320 79 340 78 360 73 380 78 400 56 420 63 440 65 460 72 480 70 500 73"/></svg>'}
+function chart(center=lat(),direct=calcDirect(),spread=tail(route)){
+ // Illustrative trace only. Keep the direct comparison on the same scale.
+ const offsets=[0,-1,2,0,1,6,2,0,-1,0,2,1,-1,0,3,12,4,0,1,0,-1,0,4,1,0]
+ const y=v=>Math.round(114-v)
+ const points=offsets.map((v,i)=>[i*20+10,y(center+v*spread/12)].join(',')).join(' ')
+ const baseline=y(direct)
+ return '<svg class="graph" viewBox="0 0 500 125" role="img" aria-label="'+t('Illustrative latency trace','نمودار نمونهٔ تأخیر')+'"><path stroke="currentColor" opacity=".14" d="M10 14H490M10 54H490M10 94H490"/><path stroke="currentColor" opacity=".7" stroke-width="2" stroke-dasharray="7 6" d="M10 '+baseline+'H490"/><polyline stroke-width="3.5" stroke-linejoin="round" stroke="currentColor" fill="none" points="'+points+'"/></svg><div class="legend">'+t('Dashed · direct','خط‌چین · مستقیم')+' '+ms(direct)+'</div>'
+}
 const toggle=(k,x)=>btn('toggle-'+k,'<span class="label">'+x+'</span><span class="track" aria-hidden="true"></span>','row toggle','aria-pressed="'+!!tog[k]+'"'),field=(id,label,ph='')=>'<label>'+label+'<input autocomplete="off" id="'+id+'" placeholder="'+ph+'"></label>'
 let observation=0
 function networkView(){
- const l=labels(),names=[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')],unit=i=>valid()?[ms(lat()),ms(jitter()),pct(loss(route))][i]:'—',summary=row('scenario',state(),sample()),modeLink=route>=3?row('mode',modes()[mode],pct(limits[mode]),t('Repair limit','سقف ترافیک بازیابی')):'',details=row('route',routes()[route],regions()[region],route>=3?(paired?t('Two links','دو اتصال'):t('Shared access link','یک اتصال مشترک')):'')+modeLink,links=['analysis','usage','history','diag'],caption=t('Comparison endpoint · synthetic samples','مقصد مقایسه · داده‌های آزمایشی'),period=t('Latency · 60 s sample','تأخیر · نمونهٔ ۶۰ ثانیه‌ای'),empty=para(t('No fresh measurements','دادهٔ تازه‌ای در دسترس نیست'))
- if(kind==='A')return '<div class="readout">'+micro(period)+'<strong>'+unit(0)+'</strong>'+(valid()?chart():empty)+'<div class="flex spread">'+names.slice(1).map((x,i)=>'<span>'+x+' · '+unit(i+1)+'</span>').join('')+'</div></div>'+para(caption)+summary+details+links.map(k=>row(k,l[k])).join('')+connect()
+ const l=labels(),names=[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')],unit=i=>valid()?[ms(lat()),ms(jitter()),pct(loss(route))][i]:'—',summary=row('scenario',state(),sample()),modeLink=route>=3?row('mode',modes()[mode],pct(limits[mode]),t('Repair limit','سقف ترافیک بازیابی')):'',details=row('route',routes()[route],regions()[region],route>=3?(paired?t('Two links','دو اتصال'):t('Shared access link','یک اتصال مشترک')):'')+modeLink,links=['analysis','health','ai','history','usage','diag'],caption=t('Comparison endpoint · synthetic samples','مقصد مقایسه · داده‌های آزمایشی'),period=t('Latency · 60 s sample','تأخیر · نمونهٔ ۶۰ ثانیه‌ای'),empty=para(t('No fresh measurements','دادهٔ تازه‌ای در دسترس نیست'))
+ if(kind==='A')return '<div class="readout">'+micro(period)+'<strong>'+unit(0)+'</strong>'+(valid()?chart():empty)+'<div class="flex spread">'+names.slice(1).map((x,i)=>'<span>'+x+' · '+unit(i+1)+'</span>').join('')+'</div></div>'+advice()+para(caption)+summary+details+links.map(k=>row(k,l[k])).join('')+connect()
  }
 function identityView(){
  const l=labels(),keys=['devices','sessions','usage','alerts','privacy','support'],left=n(days)+' '+t('days left','روز باقی مانده'),user=t('Demo player','بازیکن آزمایشی'),logout=btn('logout',t('Sign out','خروج از حساب'))
@@ -55,7 +62,7 @@ case 'analysis':return (slow&&!connected()&&route?cta('acceptSlow',t('Keep slowe
 case 'usage':return head(t('Completed sessions','اتصال‌های پایان‌یافته'))+para(n(records.length)+' · '+n(records.reduce((s,x)=>s+x.sec*24,0))+t(' KB · simulated',' کیلوبایت · آزمایشی'))+menu('history','sub')
 case 'sessions':return (connected()?head(bi(game))+para(status())+connect():para(t('No active sessions.','اتصال فعالی ندارید.')))+menu('devices','history')
 case 'history':return records.length?records.map((x,i)=>row('report'+i,bi(x.game),ms(x.lat),duration(x.sec))).join(''):para(t('Disconnect after a session to see its report here.','پس از قطع اتصال، گزارش را اینجا می‌بینید.'))+cta('home',l.home)
-case 'report':return head(bi(report.game))+para(regions()[report.region]+' · '+routes()[report.route]+' · '+duration(report.sec))+metrics(report.lat,report.jitter,report.loss)+chart()+para(t('Sample traffic','ترافیک نمونه')+' · '+n(report.sec*24)+t(' KB',' کیلوبایت'))+menu('diag')
+case 'report':return head(bi(report.game))+para(regions()[report.region]+' · '+routes()[report.route]+' · '+duration(report.sec))+metrics(report.lat,report.jitter,report.loss)+chart(report.lat,report.lat+report.diff,report.tail)+para(t('Sample traffic','ترافیک نمونه')+' · '+n(report.sec*24)+t(' KB',' کیلوبایت'))+menu('diag')
 case 'diag':return para(state())+para([t('Check the service and game profile locally.','سرویس و نمایهٔ بازی را روی دستگاه بررسی کنید.'),t('The exit changed. A new match may be necessary.','خروجی تغییر کرد. شاید لازم باشد بازی را دوباره شروع کنید.'),t('Restore internet access, then retry.','اینترنت را وصل کنید و دوباره تلاش کنید.'),t('Review routing permission.','مجوز مسیریابی را بررسی کنید.'),t('Refresh the comparison before connecting.','پیش از اتصال، مقایسه را به‌روز کنید.'),t('Remove another device first.','ابتدا یک دستگاه دیگر را حذف کنید.'),t('Restart the local service.','سرویس محلی را دوباره راه‌اندازی کنید.')][Math.max(0,phase-4)])+(phase===9?menu('devices'):'')+cta('check',t('Run checks','اجرای بررسی‌ها'))+(diagnosed?para(t('Profile matched · comparison refreshed · demo','نمایه مطابق است · مقایسه تازه شد · آزمایشی'))+cta('home',l.home):'')+menu('support')
 case 'account':return identityView()
 case 'sub':return plans()
@@ -86,15 +93,15 @@ if(focus){window.scrollTo(0,0);(document.getElementById('title')||root.querySele
 }
 function go(k){if(k==='home')stack=[];else if(page!==k)stack.push(page);page=k;msg='';draw(true)}
 function back(){page=stack.pop()||'home';msg='';draw(true)}
-function stop(){clearTimeout(timer);if(connected()&&elapsed)records.unshift({game,region,route,outages,jitter:jitter(),loss:loss(route),tail:tail(route),recovered:repairs(),diff:calcDirect()-lat(),lat:lat(),sec:Math.max(1,Math.round((Date.now()-elapsed)/1000))});elapsed=phase=outages=0;slowConsent=false;launch=false;failed=-1}
-function start(){phase=1;go('home');timer=setTimeout(()=>{phase=2;elapsed=Date.now();launch=profile(game).open;recent=[game,...recent.filter(x=>x!==game)].slice(0,8);draw()},1050)}
+function stop(){clearTimeout(timer);if(connected()&&elapsed)records.unshift({game,region,route,outages,jitter:jitter(),loss:loss(route),tail:tail(route),recovered:repairs(),diff:calcDirect()-lat(),lat:lat(),sec:Math.max(1,Math.round((Date.now()-elapsed)/1000))});elapsed=phase=outages=0;startedByGame=false;slowConsent=false;launch=false;failed=-1}
+function start(){phase=1;go('home');timer=setTimeout(()=>{phase=2;elapsed=Date.now();launch=startedByGame||profile(game).open;startedByGame=false;recent=[game,...recent.filter(x=>x!==game)].slice(0,8);draw()},1050)}
 function act(a){
 let i=Number(a.match(/\d+$/)?.[0]),k=a.replace(/\d+$/,''),prev=document.activeElement?.dataset.a,scroll=document.querySelector('.sheet')?.scrollTop||0;msg=''
 if(frameEvent(a,i,k))return
 if(a==='back')return back()
 if(a==='connect'){if(connected()){stop();return go('home')}if(!signed)return go('login');if(!tog.detect)return go('settings');if(!days)return go('sub');if(phase>=5)return go('diag');if(slow&&route&&page!=='analysis')return go('analysis');if(!access||android&&!tog.allowed){slowConsent=slow&&page==='analysis';return go('consent')};return start()}
 if(a==='allow'){access=tog.allowed=true;if(phase===7)phase=0;if(slowConsent&&slow&&signed&&days&&tog.detect&&phase===0){slowConsent=false;return start()}return act('connect')}
-if(a==='deny'){access=false;phase=7;return go('home')}
+if(a==='deny'){access=false;startedByGame=false;phase=7;return go('home')}
 if(a==='theme')light=!light
 else if(a==='lang')fa=!fa
 else if(a==='logout'){stop();signed=false;stack=[];page='account';return go('login')}

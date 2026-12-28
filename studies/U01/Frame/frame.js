@@ -61,7 +61,7 @@ function gamePage(){
 }
 function mapView(){
  const l=labels(),multi=route>=3,i=multi?pathIndex:0,missing=!valid()||i===failed,sample=v=>missing?'—':v
- const shape=(d,j)=>'<path d="'+d+'" stroke="'+(i===j?'var(--hot)':'currentColor')+'" opacity="'+(failed===j?'.25':i===j?'1':'.55')+'" stroke-width="4" '+(j?'stroke-dasharray="9 8"':'')+' fill="none"/>'
+ const shape=(d,j)=>'<path d="'+d+'" stroke="'+(valid()&&(phase===3?j!==failed:i===j)?'var(--hot)':'currentColor')+'" opacity="'+(failed===j?'.25':!valid()?'.35':phase===3||i===j?'1':'.55')+'" stroke-width="4" '+(j?'stroke-dasharray="9 8"':'')+' fill="none"/>'
  const point=(x,y,name)=>'<circle cx="'+x+'" cy="'+y+'" r="13" fill="var(--surface)" stroke="var(--hot)" stroke-width="3"/><text x="'+x+'" y="'+(y<90?y-24:y+40)+'" text-anchor="middle">'+name+'</text>'
  let flow='<svg class="topology" viewBox="0 0 580 286" aria-hidden="true">'+shape(multi?'M65 136C170 136 160 60 290 60S410 136 505 136':'M65 136H505',0)+(multi?shape('M65 136C170 136 160 222 290 222S410 136 505 136',1):'')+point(65,136,t('Device','دستگاه'))+point(505,136,regions()[region])+(multi?point(290,60,'A · '+(failed===0?'—':val(lat())))+point(290,222,'B · '+(failed===1?'—':val(pathLatency(1)))):route===2?point(220,136,'A')+point(360,136,'B'):route?point(290,136,'A'):'')+'</svg>'
  const compare=line(t('Direct','مستقیم'),val(calcDirect()))+line(t('Selected route','مسیر انتخابی'),val(lat()))+line(t('Repair cap','سقف بازیابی'),multi?pct(limits[mode]):'—')
@@ -84,16 +84,20 @@ function content(){
  case 'launch':return head(bi(game))+para(t('Launch simulation only. Requires an approved launcher.','فقط شبیه‌سازی است. اجرا به راه‌انداز تأییدشده نیاز دارد.'))+cta('runGame',launch?t('Simulate exit','شبیه‌سازی خروج'):t('Simulate launch','شبیه‌سازی اجرا'))
  case 'route':return mapView()
  case 'region':return btn('onlystars',icon('star')+t(showSaved?'All servers':'Saved servers',showSaved?'همهٔ سرورها':'سرورهای ذخیره‌شده'))+regions().map((x,i)=>showSaved&&!servers.has(i)?'':'<div class="line">'+btn('region'+i,'<span>'+flags[i]+' '+x+'<small>'+cityNames()[i]+' · '+(valid()?[recommend()?t('Recommended','پیشنهادی'):t('Available','در دسترس'),t('Available','در دسترس'),t('Busy','شلوغ'),t('Available','در دسترس')][i]:'—')+'</small></span><b>'+val(estimate(3,i))+'<small>'+t('Load ','بار ')+(valid()?pct([37,54,88,49][i]):'—')+'</small></b>','city','aria-pressed="'+(region===i)+'"')+switcher('server'+i,t('Save server','ذخیرهٔ سرور'),servers.has(i),'star')+'</div>').join('')+(showSaved&&!servers.size?para(t('No saved servers.','سروری ذخیره نشده است.')):'')+para(t('Illustrative city samples for Multipath. Disconnect before switching.','نمونهٔ چندمسیری برای شهرها. قبل از تغییر، اتصال را قطع کنید.'))
- case 'stats':return advice()+originalContent()+links('health','ai')
+ case 'stats':return originalContent()
  case 'health':return (advice()||para(valid()?t('Low jitter in this sample. Compare again if the access network changes.','در این نمونه نوسان کم است. با تغییر شبکه دوباره مقایسه کنید.'):t('No current observations. Run diagnostics.','دادهٔ تازه نداریم. عیب‌یابی کنید.')))+metrics()+line(t('Direct baseline','مبنای مستقیم'),val(calcDirect()))+line(t('Route P95','صدک ۹۵ مسیر'),val(lat()+tail(route)))+line(t('Provider data','دادهٔ اپراتور'),tog.isp?t('Insufficient samples','دادهٔ ناکافی'):t('Off','خاموش'))+links('diag','analysis','ai')
  case 'ai':return para(t('Optional local example. No provider receives your game or network data.','نمونهٔ محلی و اختیاری است. داده‌های بازی یا شبکه برای ارائه‌دهنده ارسال نمی‌شود.'))+toggle('ai',t('Allow sample insights','اجازهٔ نمایش پیشنهاد نمونه'))+(tog.ai&&(!valid()||slow||phase===3)?advice()+links('route'):tog.ai&&valid()?head(t('Keep a second path ready','مسیر دوم را آماده نگه دارید'))+para(t('Moderate confidence. The sample has burst loss and limited history. One shared link cannot protect against an access outage.','اطمینان متوسط. نمونه اتلاف پیاپی دارد و سابقه کم است. دو مسیر روی یک اتصال از قطع شبکه جلوگیری نمی‌کنند.'))+links('route'):para(t('Automatic scoring remains available without AI.','ارزیابی خودکار بدون هوش مصنوعی هم در دسترس است.')))+links('privacy')
  case 'report':return originalContent()+line(t('Median','میانه'),ms(report.lat))+line(t('95th percentile','صدک ۹۵'),ms(report.lat+report.tail))+line(t('99th percentile','صدک ۹۹'),ms(report.lat+report.tail+7))+line(t('Interruptions','وقفه‌ها'),n(report.outages))+line(t('Recovered packets','بسته‌های بازیابی‌شده'),n(report.recovered))+line(t('Against direct','در مقایسه با مسیر مستقیم'),ms(Math.abs(report.diff))+' '+(report.diff>0?t('lower','کمتر'):report.diff<0?t('higher','بیشتر'):t('difference','اختلاف')))+para(t('Illustrative comparison only.','این مقایسه صرفاً نمونه است.'))
  case 'more':return links('account','region','health','ai','history','settings','alerts','service','support','artwork','welcome','scenario')
  case 'account':return !signed?originalContent():'<div class="member"><div class="flex spread">'+icon('account')+btn('edit',l.edit)+'</div>'+head(displayName?esc(displayName):t('Demo player','بازیکن آزمایشی'))+btn('sub',l.sub+' · '+n(days)+' '+t('days left','روز باقی مانده')+icon('next'))+'</div>'+links('payments','referrals','usage')+section(t('Access','دسترسی'))+links('devices','sessions','setup','privacy')+section(t('Help and updates','پشتیبانی و اطلاع‌رسانی'))+links('alerts','support','inbox','service')+btn('logout',t('Sign out','خروج از حساب'))
  case 'edit':return para(t('Use a fictional display name.','از نام نمایشی ساختگی استفاده کنید.'))+field('display',t('Display name','نام نمایشی'))+cta('rename',t('Save','ذخیره'))
- case 'payments':return (invoices.length?invoices.map((x,i)=>row('invoice'+i,bi('RX-'+(100+i)),toman(x.total),n(x.term)+' '+t('days','روز'))).join(''):para(t('No invoices yet.','هنوز صورتحسابی ندارید.')))+links('sub')
+ case 'receipt':{
+ const bill=invoices[invoiceIndex]
+ return !bill?originalContent():head(t('Payment approved · demo','پرداخت آزمایشی تأیید شد'))+line(t('Invoice','صورتحساب'),bi('RX-'+bill.id))+line(t('Plan length','مدت اشتراک'),n(bill.term)+t(' days',' روز'))+line(t('Total','مبلغ کل'),toman(bill.total))+line(t('Balance after payment','مانده پس از پرداخت'),n(bill.days)+t(' days',' روز'))+cta('home',l.home)
+ }
+ case 'payments':return (invoices.length?invoices.map((x,i)=>row('invoice'+i,bi('RX-'+x.id),toman(x.total),n(x.term)+' '+t('days','روز'))).join(''):para(t('No invoices yet.','هنوز صورتحسابی ندارید.')))+links('sub')
  case 'referrals':return head(bi('RX-DEMO'))+para(t('Invite a friend with this code. Rewards require a settled order.','دوستتان را با این کد دعوت کنید. پاداش پس از تسویهٔ سفارش ثبت می‌شود.'))+line(t('Earned credit','اعتبار دریافتی'),toman(0))+line(t('Pending','در انتظار'),n(1))
- case 'service':return ['RouterX',l.region,l.sub,l.support].map((x,i)=>line(x,phase===6?t('Unknown','نامشخص'):phase===10&&!i?t('Unavailable','دور از دسترس'):t('Operational · demo','فعال · نمونه'))).join('')+links('diag')
+ case 'service':return ['RouterX',l.region,l.sub,l.support].map((x,i)=>line(x,phase===6||phase===8?t('Unknown','نامشخص'):phase===10&&!i?t('Unavailable','دور از دسترس'):t('Operational · demo','فعال · نمونه'))).join('')+links('diag')
  case 'inbox':return (tickets.length?tickets.map((x,i)=>row('thread'+i,bi('RX-'+(14+i)),t('Local draft','پیش‌نویس'))).join(''):para(t('No requests.','درخواستی ندارید.')))+links('support')
  case 'support':return originalContent()+links('inbox')
  case 'ticket':return head(bi('RX-'+(14+thread)))+para(t('Draft · nothing sent','پیش‌نویس · ارسال نشده'))+(tickets[thread]||[]).map(x=>para(esc(x))).join('')+field('reply',t('Follow up','پیگیری'))+btn('respond',t('Add reply','افزودن پاسخ'))+links('inbox')
@@ -108,10 +112,10 @@ function content(){
  default:return originalContent()
  }
 }
-let thread=0,slow=false,scanTimer
+let invoiceIndex=0,thread=0,slow=false,scanTimer
 function choose(x){
  const p=profile(x)
- if(game!==x){access=false;tog.allowed=false}
+ if(game!==x){startedByGame=false;access=false;tog.allowed=false}
  game=chosen=x;route=p.route;region=p.region;mode=p.mode
 }
 function frameEvent(a,i,k){
@@ -120,7 +124,8 @@ function frameEvent(a,i,k){
  const warn=()=>{msg=t('Disconnect before changing this setting.','ابتدا اتصال را قطع کنید.')}
  const done=()=>{draw();return true}
  const open=k=>{go(k);return true}
- if(a==='forget'){profiles.clear();try{sessionStorage.removeItem(profileKey)}catch{persisted=false}if(!connected())choose(game);return open('home')}
+ if(a==='forget'){if(connected()){warn();return done()}profiles.clear();try{sessionStorage.removeItem(profileKey)}catch{persisted=false}if(!connected())choose(game);return open('home')}
+ if(page==='consent'&&a!=='allow')startedByGame=false
  if(a==='current'||k==='game'){chosen=a==='current'?game:catalog[i][0];return open('game')}
  if(a==='select'||k==='quick'||k==='recent'){
  if(connected()){return open('stats')}
@@ -137,15 +142,15 @@ function frameEvent(a,i,k){
  else if(a==='scan'){clearTimeout(scanTimer);go('loading');scanTimer=setTimeout(()=>{if(page==='loading'){filter=1;selection=0;query='';back();if(page!=='games')go('games')}},900);return true}
  else if(a==='empty'){fav.clear();query='';filter=2;return open('games')}
  else if(k==='automation'){let x=['auto','leave','open'][i],p=profile(chosen);p[x]=!p[x];if(p.auto&&p.open)p[x==='auto'?'open':'auto']=false;storeProfile(chosen,p)}
- else if(a==='simulate'){if(profile(chosen).auto&&!connected()){choose(chosen);act('connect');return true}msg=t('Automatic connection is off or already active.','اتصال خودکار خاموش یا از قبل فعال است.')}
+ else if(a==='simulate'){if(profile(chosen).auto&&!connected()){choose(chosen);startedByGame=true;act('connect');return true}msg=t('Automatic connection is off or already active.','اتصال خودکار خاموش یا از قبل فعال است.')}
  else if(a==='runGame'){if(phase===2){launch=!launch;if(!launch&&profile(game).leave)stop()}return open('home')}
  else if(k==='path')pathIndex=i
  else if(a==='strategy'){if(connected())warn();else standby=!standby}
  else if(a==='onlystars')showSaved=!showSaved
  else if(k==='server')change(servers,i)
  else if(a==='rename'){if(value('display')){displayName=value('display');back();return true}msg=t('Enter a name.','نامی بنویسید.')}
- else if(a==='pay'&&signed){invoices.unshift({term:plan,total:amount()});return false}
- else if(k==='invoice'){receipt=invoices[i].total;return open('receipt')}
+ else if(a==='pay'&&signed){invoiceIndex=0;invoices.unshift({id:100+invoices.length,term:plan,total:amount(),days:days+plan});return false}
+ else if(k==='invoice'){receipt=invoices[i].total;invoiceIndex=i;return open('receipt')}
  else if(a==='send'&&value('question')){thread=tickets.push([value('question')])-1;return open('ticket')}
  else if(a==='respond'){if(value('reply'))tickets[thread].push(value('reply'));else msg=t('Enter a reply.','پاسخ را بنویسید.')}
  else if(k==='thread'){thread=i;return open('ticket')}
@@ -176,7 +181,7 @@ root.onchange=e=>{
  selection=0;draw();document.getElementById(id)?.focus()
 }
 // The same endpoint and sample must back every comparison.
-let failed=-1
+let failed=-1,startedByGame=false
 const duration=s=>n(s)+t(s===1?' second':' seconds',' ثانیه')
 const estimate=(r,city=region)=>[64,48,53,42,42][r]+delta[city]+(slow&&r?31:0)+(r>=3&&failed===0?8:0)
 const pathLatency=i=>estimate(3)-(failed===0?8:0)+8*i
@@ -187,8 +192,10 @@ const repairs=()=>route>=3&&limits[mode]&&phase===2?12:0
 const recommend=()=>valid()&&!slow&&phase!==3&&route!==0
 function advice(){
  if(phase===4)return para(t('Rechecking both paths…','در حال بررسی دوبارهٔ هر دو مسیر…'))
+ if(!valid()&&page==='stats')return ''
  if(!valid())return para(t('No fresh comparison. Run diagnostics before choosing a route.','دادهٔ تازه‌ای برای مقایسه نداریم. پیش از انتخاب مسیر، عیب‌یابی کنید.'))+row('diag',labels().diag)
  if(phase===3)return para(failed===0?t('A failed. B carries traffic through the same exit.','مسیر A قطع شد. ترافیک از مسیر B با همان خروجی می‌گذرد.'):t('B failed. A is carrying traffic alone.','مسیر B قطع شد. ترافیک فقط از مسیر A می‌گذرد.'))
+ if(slow&&page==='stats')return para(t('Direct has the lowest latency in this sample.','در این نمونه مسیر مستقیم کمترین تأخیر را دارد.'))
  if(slow)return para(t('Direct has the lowest latency in this sample.','در این نمونه مسیر مستقیم کمترین تأخیر را دارد.'))+line(routes()[0],ms(calcDirect()))+line(routes()[3],ms(estimate(3)))
  return ''
 }

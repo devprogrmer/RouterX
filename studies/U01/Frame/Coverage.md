@@ -66,3 +66,24 @@ Status describes the existing capability at the stated layer. **Verified** means
 ### Interpretation
 
 The production data path remains signed game identity → consent and entitlement → eligible route → Rust session → bounded telemetry. A UI choice cannot bypass any stage. The work register, rather than a screenshot, is authoritative for verification. Read docs/engineering/REMAINING_WORK.md for the exact acceptance revisions and MASTER_PLAN.md, docs/REQUIREMENTS.md §§ 6–19 and 27, ROADMAP.md and RELEASE_GATES.md for scope. The current review covers the player-facing capability groups. It does not claim exhaustive operation-level coverage or all error permutations.
+
+## Frame interaction reconciliation
+
+| Owner requirement | Control and behavior | Evidence boundary |
+|---|---|---|
+| Frame | Home → game title, latency, subscription, alerts, launch | Partial. Cinematic scene for Factorio only. Direct and selected times are matched examples |
+| Shelf | Library → installed, pinned, favorite, recent, collections, search, platform, genre, sort, grid/list, requests | Planned. Titles and aliases from registry, detection and editable collections simulated |
+| Sounding | Multipath → select A or B, strategy, pair, shield, compare, recover | Planned UI. M01–04 and S01–04 cover only the underlying register scope |
+| Vector | Servers → city selection, load, saved filter. Settings → appearance, gameplay, permissions, shell | Planned. No live server health or provisioning |
+| Automatic / Lowest latency / Maximum stability | Policy → adaptive caps of 35%, 5%, 35% | Verified M04 reference. Selecting a policy enables Multipath in the study |
+| Competitive / Balanced / Low data | Policy → adaptive caps of 25%, 15%, 0% | Verified M04 reference. No observed bandwidth implied |
+| Game preferences | Detected title → region, policy, auto-connect, disconnect on exit, launch after connection | Planned. Session storage reload, scoped by title ID and platform. Opposing startup actions exclude each other |
+| Route degradation | Demo → slower route, Network → analysis, Direct or keep slower route | Planned UI. The degraded Multipath sample is 9 ms above direct. Switching is explicit |
+| Stale or missing data | Demo → stale, offline, service failure. Network → checks | Planned. Suppress current metrics and AI advice until recovery. Stored reports retain their previous samples |
+| Primary / backup interruption | Demo → failed path → Multipath → inspect survivor → Restore | Planned. Failed path metrics absent, unchanged exit. Exit loss and reconnection are separate scenarios |
+| AI and ISP | Network → AI insights, Health, Privacy | Planned. Local opt-in, limited confidence, stale fallback, separate ISP toggle |
+| Analytics | Network → direct baseline and synthetic trace. History → per-session tails, volume, recovery, loss and signed difference | Partial U04. Fixtures only |
+| Account | Account → edit, payments, referral, seats, devices, support and privacy. Menu → service and alerts | Planned UI. Receipts freeze sample order details. No financial or identity operation |
+| Failure and first use | Demo → first run, denied, expired, offline, limit, loading, empty, lost exit | Planned. No real login, payment or platform requests |
+
+The integrated player controls are proposals. Browser evidence cannot promote U02–U08, native routing, commercial rights or external gates. Full register counts remain 88 V, 17 P, 4 N and 17 deferred, plus eight external gates.
