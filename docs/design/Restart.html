@@ -300,7 +300,7 @@ function render(focus){
  let nodes=cities().map((n,i)=>'<button data-city="'+i+'" aria-pressed="'+(i==r)+'"'+disabled+'>'+(t?'':icon(i==r?'node':'next'))+n+'</button>').join(t?'':'<i></i>')
  let stats='<div class="stats">'+[tr('Relay RTT','پینگ رله'),tr('Jitter','نوسان'),tr('Loss','اتلاف بسته')].map((n,i)=>'<div><small>'+n+'</small><b>'+(on?num([[36,49,72][r]+g,3,0][i])+(i==2?tr('%','٪'):tr(' ms',' م‌ث')):'—')+'</b></div>').join('')+'</div>'
  let picker='<div class="pick" role="group" aria-label="'+tr('Relay','رله')+'">'+nodes+'</div>'
- app.innerHTML='<div class="crop"><div class="scene"><canvas></canvas></div></div><header><div class="brand">'+icon(mode)+'RouterX</div><div class="line status" role="status">'+status+'</div></header><main>'+(p?'<span class="cap">'+pick+'</span><div class="library">'+list+'</div>':'<div class="cap">'+(t?tr('Playing via ','رلهٔ بازی • ')+cities()[r]:tr('Game slot','جایگاه بازی')+' / '+num(g+1))+'</div><h1><bdi>'+games[g]+'</bdi></h1><button class="game" id="choose"'+disabled+'>'+icon(g)+pick+icon('more')+'</button>')+(!t&&!p?'<div class="engine"><svg viewBox="0 0 360 60" preserveAspectRatio="none"><path stroke="currentColor" opacity=".22" fill="none" d="M10 30H350 M10 30L80 8H280L350 30 M10 30L80 52H280L350 30"/><path class="signal" stroke-dasharray="'+(busy?'30 20':'none')+'" fill="none" stroke="currentColor" stroke-width="2" d="M10 30L80 '+(8+r*22)+'H280L350 30"/><g fill="currentColor"><circle cx="10" cy="30" r="5"/><rect x="174" y="'+(2+r*22)+'" width="12" height="12"/><circle cx="350" cy="30" r="5"/></g></svg><div class="row"><small>'+tr('Device','دستگاه')+'</small><small>'+cities()[r]+'</small><small>'+tr('Game','بازی')+'</small></div></div>':'')+'</main>'+(t?picker:'')+'<footer>'+(t?'<div class="pair">'+icon('node')+cities()[r]+'</div>':picker)+stats+action+'</footer><dialog><div class="row"><strong>'+pick+'</strong><button id="close" aria-label="'+tr('Close','بستن')+'">'+icon('close')+'</button></div>'+(p?'':list)+'</dialog>'
+ app.innerHTML='<div class="crop"><div class="scene"><canvas></canvas></div></div><header><div class="brand">'+icon(mode)+'RouterX</div><div class="line status" role="status">'+status+'</div></header><main>'+(p?'<span class="cap">'+pick+'</span><div class="library">'+list+'</div>':'<div class="cap">'+(t?tr('Relay • ','رلهٔ بازی • ')+cities()[r]:tr('Game slot','جایگاه بازی')+' / '+num(g+1))+'</div><h1><bdi>'+games[g]+'</bdi></h1><button class="game" id="choose"'+disabled+'>'+icon(g)+pick+icon('more')+'</button>')+(!t&&!p?'<div class="engine"><svg viewBox="0 0 360 60" preserveAspectRatio="none"><path stroke="currentColor" opacity=".22" fill="none" d="M10 30H350 M10 30L80 8H280L350 30 M10 30L80 52H280L350 30"/><path class="signal" stroke-dasharray="'+(busy?'30 20':'none')+'" fill="none" stroke="currentColor" stroke-width="2" d="M10 30L80 '+(8+r*22)+'H280L350 30"/><g fill="currentColor"><circle cx="10" cy="30" r="5"/><rect x="174" y="'+(2+r*22)+'" width="12" height="12"/><circle cx="350" cy="30" r="5"/></g></svg><div class="row"><small>'+tr('Device','دستگاه')+'</small><small>'+cities()[r]+'</small><small>'+tr('Game','بازی')+'</small></div></div>':'')+'</main>'+(t?picker:'')+'<footer>'+(t?'<div class="pair">'+icon('node')+cities()[r]+'</div>':picker)+stats+action+'</footer><dialog><div class="row"><strong>'+pick+'</strong><button id="close" aria-label="'+tr('Close','بستن')+'">'+icon('close')+'</button></div>'+(p?'':list)+'</dialog>'
  if(t&&!mobile)$('footer').insertBefore($('#act'),$('.stats'))
  if(focus)$(focus)?.focus({preventScroll:true})
  draw()
@@ -352,7 +352,9 @@ function draw(){
  let count=[26,19,32][g]
  for(let i=0;i<count;i++){
  let a=tau*i/count,b=a+tau/count*.95,L=(Math.cos(a+2.25)+1)*.5
- let A=polar(a,281),B=polar(b,281),C=polar(b+.56,131),D=polar(a+.48,131),E=polar(a+.18,230)
+ // Project different axial depths along the tilted shaft, with a long focal length.
+ let project=(angle,radius,z)=>{let [x,y]=polar(angle,radius),depth=z*.79-x*.613,f=2600/(2600-depth);return [(x-z*.776)*f,y*f]}
+ let A=project(a,265,0),B=project(b,265,0),C=project(b+.56,125,24),D=project(a+.48,125,24),E=project(a+.18,221,14)
  let shade=grad(c.createLinearGradient(...A,...C),['#0b0b0c','rgb('+[55+L*150,57+L*150,63+L*150]+')','#26282e','#07080a'])
  poly([A,B,C,D,E],shade);poly([A,E,D],L>.6?'#ebedf2':'#72747c',1.8);poly([B,C,D],'#07080ac0')
  if(i%(4-r)==0)poly([A,E],hot,3)
@@ -376,7 +378,7 @@ function draw(){
  }
  if(mode=='T'){
  const y=H*.55
- rect(0,0,W,H,grad(c.createLinearGradient(0,0,0,H),light?['#154585','#408ebf','#b2efff','#185488','#061936']:['#020714','#071636','#164280','#081531','#020917']))
+ rect(0,0,W,H,grad(c.createLinearGradient(0,0,0,H),light?['#103463','#296897','#b2efff','#185488','#061936']:['#020714','#071636','#164280','#081531','#020917']))
  for(let i=0;i<(lite?180:1250);i++)dot(rand()*W,rand()*H*.64,rand()**5*1.35+.15,'#efffffaa')
  glow(W*.73,y-44,W*.41,light?'#ffffdd9a':'#3989ff88')
  let R=W*(mobile?1.06:.93),cy=y+R
@@ -395,7 +397,7 @@ function draw(){
  ctx.putImageData(im,0,0);glow(W*.72,y+R*.025,W*.19,'#ebffffec');c.drawImage(map,0,y,W,H*.45)
  rect(0,y,W,H*.45,grad(c.createLinearGradient(0,y,0,H),['#04112900','#03122f55','#021126']))
  const pts=[.17,.5,.83].map((u,i)=>[W*u,H*(mobile?.535:.59)+[.065,0,.065][i]*H])
- let origin=[W*.39,H*.77]
+ let origin=[W*.39,H*(mobile?.736:.77)]
  pts.forEach(([x,y],i)=>{
  let el=$('[data-city="'+i+'"]');el.style.left=x+'px';el.style.top=(y+40)+'px'
  let d='M'+origin+' Q'+(origin[0]+x)/2+','+(y-H*(i==1?.18:.29))+' '+x+','+y

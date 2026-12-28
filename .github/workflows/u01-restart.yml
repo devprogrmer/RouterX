@@ -45,6 +45,10 @@ jobs:
                 require('node:fs').writeFileSync('proofs/'+name+suffix+'.png',Buffer.from(a.data,'base64'))
               }
               await proof('')
+              await run("$('#theme').click();true")
+              await wait(400)
+              await proof('-alternate')
+              await run("$('#theme').click();true")
               assert(await run(`$('#choose')?.click();$('[data-game="2"]').click();$('[data-city="0"]').click();$('#act').click();phase=='busy'&&g==2&&r==0`))
               if(d=='win'&&l=='en')await proof('-busy')
               assert(await run(`$('#act').click();phase=='idle'`))
@@ -52,7 +56,7 @@ jobs:
               await wait(2100)
               assert(await run(`phase=='on'&&$('.game').disabled&&app.scrollWidth<=app.clientWidth`))
               await proof('-on')
-              assert(await run(`$('#act').click();$('#lite').click();let ok=lite&&phase=='idle';$('#lite').click();ok`))
+              assert(await run(`$('#act').click();$('#lite').click();var ok=lite&&phase=='idle';$('#lite').click();ok`))
             }
             ws.close()
           }
