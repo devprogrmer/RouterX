@@ -59,11 +59,12 @@ function goLibrary(filter='',edit=''){
 function homeAction(a){
  if(a==='sessions'){
   rememberHome()
+  clearTimeout(timer)
   Sessions.panel(saved,platform,t,()=>FrameStore.save(platform,saved,fa,light),()=>{
    clearTimeout(timer)
    restoreHome()
    draw()
-  })
+  },updateHomeCount)
   return true
  }
  if(a==='connect'&&!connected()){
@@ -88,6 +89,20 @@ function homeImage(r,slots){
  img.alt='';img.decoding='async';img.onerror=()=>img.remove();img.src=a.url
  return img
 }
+function updateHomeCount(){
+ const text=root.querySelector('.sample[data-a=sessions]')
+ if(!text)return
+ const {active,selected,tunnels,direct}=Sessions.counts(saved,platform)
+ const label=t('Active sessions','نشست‌های فعال')+' '+n(active)+' · '+t('Selected','انتخاب‌شده')+' '+n(selected)+' · '+t('Tunnels','تونل')+' '+n(tunnels)+' · '+t('Direct','مستقیم')+' '+n(direct)
+ text.title=label
+ text.setAttribute('aria-label',t('Simulation','شبیه‌سازی')+' · '+label)
+ text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+n(active)+'/'+n(selected)+(text.dataset.paths||'')
+}
+window.addEventListener('frame-recovered',e=>{
+ if(e.detail!==platform)return
+ if(document.querySelector('.sessions'))updateHomeCount()
+ else {restoreHome();draw()}
+})
 function decorateHome(){
  rememberHome()
  syncClock()
@@ -160,8 +175,9 @@ function decorateHome(){
   text.dataset.a='sessions'
   text.className='sample'
   text.setAttribute('aria-label',t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))
-  text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+n(simulations.size)+'/'+n(Sessions.ids(saved).length)+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
+  text.dataset.paths=(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
   statusNode.append(text,document.createElement('time'))
+  updateHomeCount()
   tickFrame()
  }
  const regionButton=root.querySelector('.bar [data-a=region]')
@@ -193,6 +209,6 @@ function syncClock(){
  if(connected()&&elapsed&&!document.hidden&&page==='home'){tickFrame();clock=setInterval(tickFrame,1000)}
 }
 document.addEventListener('visibilitychange',syncClock)
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.replace(location.href)})
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();goLibrary('search')}})
 restoreHome()

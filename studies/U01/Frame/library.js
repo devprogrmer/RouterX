@@ -123,6 +123,11 @@ function refresh(reset=true){
  $('#suggest').replaceChildren(...(q?matches.slice(0,6).map(r=>r.name):state.searches).map(v=>Object.assign(make('option',''),{value:v})))
  $('output').textContent=num(matches.length)+' '+t('titles','عنوان')
  $('#moreFilters').classList.toggle('filtered',!!f||!!order)
+ updateSelection()
+ if(reset)viewport.scrollTop=0
+ layout()
+}
+function updateSelection(){
  const chosen=Sessions.ids(state).map(id=>byId.get(id)).filter(Boolean)
  $('#session').replaceChildren()
  $('#session').dir='ltr'
@@ -139,12 +144,12 @@ function refresh(reset=true){
  if(chosen.length>3)$('#session').append(make('span','+'+num(chosen.length-3)))
  if(!chosen.length)$('#session').dir='auto'
  if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
- $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.live.get(os.value).size)
+ $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.counts(state,os.value).active)
+ $('#connect').title=t('Active sessions / selected','نشست‌های فعال / انتخاب‌شده')+' · '+num(Sessions.counts(state,os.value).active)+' / '+num(chosen.length)
  $('#connect').disabled=false
  $('#reviewHome').hidden=!state.game
- if(reset)viewport.scrollTop=0
- layout()
 }
+window.addEventListener('frame-recovered',e=>{if(e.detail===os.value)updateSelection()})
 function layout(){
  grid.classList.toggle("compact",state.list)
  cols=Math.max(1,Math.floor((viewport.clientWidth+12)/(innerWidth<=700?145:212)))
@@ -197,7 +202,11 @@ function paint(){
   star.dataset.focus='fav-'+r.id
   star.setAttribute('aria-label',t('Favorite ','محبوب ')+r.name)
   star.setAttribute('aria-pressed',state.fav.includes(r.id))
-  star.onclick=()=>{flip(state.fav,r.id);save();refresh(false)}
+  star.onclick=()=>{
+   flip(state.fav,r.id);save();refresh(false)
+   const target=grid.querySelector('[data-focus="'+CSS.escape(star.dataset.focus)+'"]')
+   ;(target||search).focus({preventScroll:true})
+  }
   card.append(open,star)
   return card
  })
@@ -276,7 +285,7 @@ function inspect(r){
 $('#close').onclick=()=>modal.close()
 $('#lang').onclick=()=>{fa=!fa;localize();save()}
 $('#connect').onclick=()=>{
- Sessions.panel(state,os.value,t,save,()=>refresh(false))
+ Sessions.panel(state,os.value,t,save,()=>refresh(false),updateSelection)
 }
 $('#session').onclick=()=>{search.value='';kind.selectedIndex=0;filter.selectedIndex=state.game||state.apps.length?4:0;refresh();save()}
 function openFrame(id,page='home'){
@@ -311,7 +320,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()})
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.replace(location.href)})
 for(const el of [kind,filter,sort,search])el.oninput=()=>refresh()
 let pending
 viewport.onscroll=()=>{if(!pending)pending=requestAnimationFrame(()=>{pending=0;paint()})}

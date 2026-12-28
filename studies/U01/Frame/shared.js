@@ -58,6 +58,7 @@ const Sessions=(()=>{
     }
    }catch{}
   }
+  recover(os)
   return s
  }
  function persist(){
@@ -78,7 +79,30 @@ const Sessions=(()=>{
   }else if(r.cat)s.apps.push(id)
   else focus(s,id)
  }
- function panel(s,os,t,save,done){
+ function counts(s,os){
+  const list=ids(s),map=live.get(os)
+  const on=list.filter(id=>map.get(id)?.status==='on')
+  const direct=on.filter(id=>s.prefs[id]===1).length
+  return {active:on.length,tunnels:on.length-direct,direct,selected:list.length}
+ }
+ // Retry belongs to the platform session, even while the dialog is closed.
+ const timers=new Map()
+ function recover(os){
+  clearTimeout(timers.get(os))
+  let next=Infinity,changed=false
+  for(const entry of live.get(os).values()){
+   if(entry.status!=='retry')continue
+   const remaining=entry.start+1500-Date.now()
+   if(remaining>0)next=Math.min(next,remaining)
+   else {entry.status='on';changed=true}
+  }
+  if(next<Infinity)timers.set(os,setTimeout(()=>recover(os),next))
+  if(changed){
+   persist()
+   window.dispatchEvent(new CustomEvent('frame-recovered',{detail:os}))
+  }
+ }
+ function panel(s,os,t,save,done,update){
   const map=live.get(os), d=document.createElement('dialog')
   d.className='sessions'
   d.setAttribute('aria-label',t('Sessions','نشست‌ها'))
@@ -122,17 +146,14 @@ const Sessions=(()=>{
   }
   function tick(){
    if(document.hidden)return
-   let changed=false
    for(const [id,m] of meters){
     const x=map.get(id)
     if(!x)continue
     const age=Math.max(0,Date.now()-x.start)
-    if(x.status==='retry'&&age>=1500){x.status='on';changed=true}
     const sec=Math.floor(age/1000)
     const latency=24+id.length+(s.regions[id]||0)*6+(s.servers[id]||0)*2
     m.textContent=x.status==='on'?[num(latency)+' ms',num(sec*(8+id.length))+' KB',num(Math.floor(sec/60))+':'+num(sec%60).padStart(2,t('0','۰'))].join('   ·   '):'—'
    }
-   if(changed)draw()
   }
   function draw(){
    const current=document.activeElement?.dataset.session
@@ -141,7 +162,16 @@ const Sessions=(()=>{
    meters=[]
    const top=node('div'),tools=node('div'),footer=node('div')
    top.className=tools.className=footer.className='sessionTools'
-   top.append(node('strong',t('Sessions','نشست‌ها')+' · '+num(list.length)),button(t('Close','بستن'),()=>d.close(),'close'))
+   const totals=counts(s,os)
+   const summary=node('div',[
+    t('Selected','انتخاب‌شده')+' '+num(totals.selected),
+    t('Tunnels','تونل فعال')+' '+num(totals.tunnels),
+    t('Direct','مستقیم')+' '+num(totals.direct)
+   ].join('   ·   '))
+   summary.className='sessionCounts'
+   Object.assign(summary.dataset,totals)
+   summary.setAttribute('aria-live','polite')
+   top.append(node('strong',t('Active sessions','نشست‌های فعال')+' · '+num(totals.active)),button(t('Close','بستن'),()=>d.close(),'close'))
    const all=button(t('Connect all','اتصال همه'),()=>{message='';list.forEach(start);draw()},'all')
    all.className='sessionGold'
    all.disabled=!list.some(id=>!map.has(id)||map.get(id).status==='down')
@@ -151,13 +181,20 @@ const Sessions=(()=>{
    if(demo.every(Boolean))tools.append(button(t('Load example','بارگذاری نمونه'),example,'example'))
    const notice=node('p',message)
    notice.setAttribute('role','status')
-   d.replaceChildren(top,node('p',t('Simulation only · No traffic is routed. Sample plan allows four tunnels. Direct uses no relay. Multipath needs two compatible links.','فقط شبیه‌سازی است. ترافیکی منتقل نمی‌شود. سقف طرح نمونه چهار تونل است. اتصال مستقیم واسطه ندارد. چندمسیری به دو اتصال سازگار نیاز دارد.')),tools,notice)
+   d.replaceChildren(top,summary,node('p',t('Simulation only · No traffic is routed. Sample plan allows four tunnels. Direct uses no relay. Multipath needs two compatible links.','فقط شبیه‌سازی است. ترافیکی منتقل نمی‌شود. سقف طرح نمونه چهار تونل است. اتصال مستقیم واسطه ندارد. چندمسیری به دو اتصال سازگار نیاز دارد.')),tools,notice)
    for(const id of list){
     const r=FrameStore.index.get(id),x=map.get(id),row=node('section'),line=node('div')
     row.dataset.entry=id
     line.className='sessionTools'
     const art=FrameStore.slot(r,os,['icon','logo'])
-    if(art){const img=new Image();img.alt='';img.onerror=()=>img.remove();img.src=art.url;line.append(img)}
+    const mark=node('span',Array.from(r.name.trim())[0])
+    mark.className='sessionMark'
+    mark.setAttribute('aria-hidden','true')
+    if(art&&(!art.w||art.w>=16)){
+     const img=new Image()
+     img.alt='';img.onload=()=>mark.replaceChildren(img);img.src=art.url
+    }
+    line.append(mark)
     const name=node('bdi',r.name)
     const active=x&&x.status!=='down'
     const action=button(active?t('Disconnect','قطع اتصال'):x?t('Reconnect','اتصال دوباره'):t('Connect','اتصال'),()=>{
@@ -165,6 +202,7 @@ const Sessions=(()=>{
      if(active)map.delete(id);else start(id)
      draw()
     },'power-'+id)
+    action.setAttribute('aria-label',action.textContent+' · '+r.name)
     line.append(name,action)
     const info=node('div',[status[x?.status||'off'],routes[s.prefs[id]||0],direct(id)?'':cities[s.regions[id]||0]+(s.servers[id]?' · '+['','A','B'][s.servers[id]]:'')].filter(Boolean).join(' · '))
     info.className=x?.status||'off'
@@ -221,12 +259,14 @@ const Sessions=(()=>{
     },'load-'+i),button(t('Delete','حذف'),()=>{s.groups.splice(i,1);draw()},'delete-'+i))
     d.append(line)
    })
-   save();persist();tick();d.scrollTop=topOffset
+   save();persist();update();recover(os);tick();d.scrollTop=topOffset
    if(current)d.querySelector('[data-session="'+CSS.escape(current)+'"]')?.focus({preventScroll:true})
   }
+  const refresh=e=>{if(e.detail===os)draw()}
+  window.addEventListener('frame-recovered',refresh)
   const interval=setInterval(tick,500)
-  d.onclose=()=>{clearInterval(interval);d.remove();done()}
+  d.onclose=()=>{clearInterval(interval);window.removeEventListener('frame-recovered',refresh);d.remove();done()}
   draw();d.showModal()
  }
- return {restore,focus,toggle,ids,live,panel,persist}
+ return {counts,restore,focus,toggle,ids,live,panel,persist}
 })()

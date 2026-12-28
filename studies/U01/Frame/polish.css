@@ -376,3 +376,40 @@ body .sessions .sessionTools button{min-height:46px}
  .A .hero .status:has(time:not(:empty)){flex-wrap:wrap}
 }
 
+
+/* A dedicated category row keeps both controls off the artwork. */
+body:not(.A) #grid:not(.compact) .card{padding-block-start:52px}
+body:not(.A) #grid:not(.compact) .card small{position:absolute;inset:0;inset-inline:12px 54px;height:52px;display:flex;align-items:center;margin:0;color:var(--muted);overflow-wrap:anywhere;line-height:1.25;overflow:hidden}
+body:not(.A) #grid:not(.compact) .star{top:4px;inset-inline:auto 4px;width:44px;height:44px;min-height:44px;background:transparent;color:var(--muted)}
+body:not(.A) #grid:not(.compact) .star:is(:hover,[aria-pressed=true]){color:var(--gold);background:var(--tile)}
+body:not(.A) #grid:not(.compact) .card[aria-pressed=true]:after{display:none}
+body:not(.A) #grid:not(.compact) .card img.logo{position:relative;inset:auto!important;align-self:center;flex:1;min-height:0;object-position:center;margin-block:4px 12px}
+body:not(.A) #grid:not(.compact) .card img{object-fit:contain;object-position:center}
+body:not(.A) #grid.compact .card{padding-inline-end:62px}
+.A .recents img{object-fit:contain}
+.A .hero .status button.sample{color:white;background:#10110ee8}
+.A.light .hero .status button.sample{color:#191a18;background:#fffefaed}
+body dialog.sessions{width:min(94vw,620px);font-family:inherit}
+.sessions .sessionCounts{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.6}
+.sessions .sessionMark{width:36px;height:36px;background:var(--tile);border-radius:8px;display:grid;place-items:center;color:var(--ink);font-weight:800}
+.sessions .sessionMark img{width:32px;height:32px;object-fit:contain;border-radius:6px}
+.sessions section .sessionTools{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px}
+.sessions section .sessionTools bdi{min-width:0;font-weight:750}
+.sessions section{margin:8px 0;padding-top:8px}
+.sessions section>:is(.on,.off,.retry,.down,.meter,details){margin-inline-start:48px}
+.sessions .meter{font-size:13px;line-height:1.6}
+.sessions summary{min-height:44px;padding-block:10px}
+.sessions section select{min-width:0;max-width:100%}
+.sessions :focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.sessions .sessionGold:focus-visible{outline-offset:3px}
+@media(max-width:480px){
+ body dialog.sessions{font-size:14px;padding:12px}
+ .sessions section>:is(.on,.off,.retry,.down,.meter,details){margin-inline-start:0}
+ .sessions section .sessionTools{gap:8px}
+ .sessions section .sessionTools bdi{font-size:15px}
+ .sessions .sessionTools button{padding-inline:8px}
+ .sessions .sessionCounts,.sessions p{font-size:13px}
+}
+@media(forced-colors:active){
+ #grid .card[aria-pressed=true],.sessions :focus-visible{outline:3px solid Highlight}
+}
