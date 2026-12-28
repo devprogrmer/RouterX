@@ -65,6 +65,7 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   await page.click('#connect')
   await page.click('[data-session=all]')
   await capture('sessions')
+  assert.equal(await page.locator('[data-session=all]').textContent(),lang==='fa'?'اتصال همه (۳)':'Connect All (3)')
   assert.ok(await page.locator('.sessions').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
   await page.click('[data-session=off]')
   await page.click('[data-session=close]')

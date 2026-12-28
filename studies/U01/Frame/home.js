@@ -59,14 +59,14 @@ function goLibrary(filter='',edit=''){
  location.href='?library&os='+platform.toLowerCase()+'&filter='+filter+'&edit='+encodeURIComponent(edit)
 }
 function homeAction(a){
- if(a==='sessions'){
+ if(a==='sessions'||a==='group'){
   rememberHome()
   clearTimeout(timer)
   Sessions.panel(saved,platform,t,()=>FrameStore.save(platform,saved,fa,light),()=>{
    clearTimeout(timer)
    restoreHome()
    draw()
-  },updateHomeCount)
+  },updateHomeCount,()=>act('connect'))
   return true
  }
  if(a==='connect'&&!connected()){
@@ -96,10 +96,11 @@ function updateHomeCount(){
  const text=root.querySelector('.sample[data-a=sessions]')
  if(!text)return
  const {active,selected,tunnels,direct}=Sessions.counts(saved,platform)
- const label=t('Active sessions','نشست‌های فعال')+' '+n(active)+' · '+t('Selected','انتخاب‌شده')+' '+n(selected)+' · '+t('Tunnels','تونل')+' '+n(tunnels)+' · '+t('Direct','مستقیم')+' '+n(direct)
+ const label=Sessions.describe({active,selected,tunnels,direct},t)
+ Object.assign(text.dataset,{active,selected,tunnels,direct})
  text.title=label
  text.setAttribute('aria-label',t('Simulation','شبیه‌سازی')+' · '+label)
- text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+n(active)+'/'+n(selected)+(text.dataset.paths||'')
+ text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+(fa?'فعال '+n(active)+' از '+n(selected):n(active)+'/'+n(selected))+(text.dataset.paths||'')
 }
 window.addEventListener('frame-recovered',e=>{
  if(e.detail!==platform)return
@@ -109,6 +110,8 @@ window.addEventListener('frame-recovered',e=>{
 function decorateHome(){
  rememberHome()
  syncClock()
+ const theme=root.querySelector('.top [data-a=theme] svg')
+ if(theme)theme.innerHTML='<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16" fill="currentColor"/>'
  const hero=root.querySelector('.hero')
  if(!hero)return
  hero.dataset.phase=phase
@@ -164,8 +167,17 @@ function decorateHome(){
   hero.style.setProperty('--scene','none')
   hero.querySelector('.imprint')?.remove()
   hero.querySelectorAll('[data-a=fav],[data-a=stats]').forEach(node=>node.remove())
-  const power=root.querySelector('.bar [data-a=connect]')
-  if(power){power.textContent=t('Sessions','نشست‌ها');power.dataset.a='sessions'}
+  hero.querySelectorAll('.quality').forEach(node=>node.remove())
+ }
+ const power=root.querySelector('.bar [data-a=connect]')
+ const totals=Sessions.counts(saved,platform)
+ if(power&&(totals.selected>1||!saved.game&&saved.apps.length)){
+  power.dataset.a='group'
+  power.setAttribute('aria-haspopup','dialog')
+  power.textContent=totals.active===totals.selected?t('Manage sessions','مدیریت نشست‌ها'):Sessions.command(totals.selected,t)
+  power.title=Sessions.describe(totals,t)
+ }else if(power&&saved.game&&!connected()&&signed&&days&&phase<5&&!slow){
+  power.lastChild.textContent=Sessions.command(1,t)
  }
  const pathHealth=root.querySelector('.bar [data-a=health]')
  if(pathHealth&&connected()&&route>=3){

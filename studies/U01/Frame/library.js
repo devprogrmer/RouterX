@@ -94,7 +94,7 @@ function switchPlatform(){
 }
 function refresh(reset=true){
  const q=fold(search.value), phon=/[آ-ی]/.test(q)?sounds(q):'', group=kind.selectedIndex-1, f=filter.selectedIndex
- matches=catalog.filter(r=>(r[os.value]||art(r).length)&&(group<0||r.cat===group||group===10&&r.cat)&&(!q||r.keys.some(k=>k.includes(q))||phon.length>=3&&r.sound.includes(phon))&&
+ matches=catalog.filter(r=>FrameStore.visible(r,os.value)&&(group<0||r.cat===group||group===10&&r.cat)&&(!q||r.keys.some(k=>k.includes(q))||phon.length>=3&&r.sound.includes(phon))&&
  (!f||(f===1?state.fav.includes(r.id):f===2?state.recent.includes(r.id):f===3?state.installed.includes(r.id):f===4?selected(r):f===5?art(r).length:f===6?!art(r).length:state.pins.includes(r.id))))
  if(q){
   const rank=r=>r.keys.includes(q)?0:r.keys.some(k=>k.startsWith(q))?1:r.keys.some(k=>k.includes(q))?2:3
@@ -153,8 +153,11 @@ function updateSelection(){
  if(chosen.length>3)$('#session').append(make('span','+'+num(chosen.length-3)))
  if(!chosen.length)$('#session').dir='auto'
  if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
- $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.counts(state,os.value).active)
- $('#connect').title=t('Active sessions / selected','نشست‌های فعال / انتخاب‌شده')+' · '+num(Sessions.counts(state,os.value).active)+' / '+num(chosen.length)
+ const totals=Sessions.counts(state,os.value)
+ Object.assign($('#connect').dataset,totals)
+ $('#connect').setAttribute('aria-haspopup','dialog')
+ $('#connect').textContent=totals.selected&&!totals.active?Sessions.command(totals.selected,t):t('Sessions','نشست‌ها')+' · '+num(totals.active)
+ $('#connect').title=Sessions.describe(Sessions.counts(state,os.value),t)
  $('#connect').setAttribute('aria-label',$('#connect').textContent+' · '+$('#connect').title)
  $('#connect').disabled=false
  $('#reviewHome').hidden=!state.game
@@ -195,7 +198,7 @@ function paint(){
  grid.style.top=row*height+'px'
  let nodesPainted=0
  const nodes=matches.slice(row*cols,(row+Math.ceil(viewport.clientHeight/height)+3)*cols).map(r=>{
-  const card=make('article',''),open=make('button',''),star=make('button',state.fav.includes(r.id)?'★':'☆')
+  const card=make('article',''),open=make('button',''),star=make('button','')
   open.className='card'
   open.style.setProperty('--tone',String([...r.id].reduce((h,c)=>(h*31+c.codePointAt(0))%360,0)))
   open.dataset.focus=r.id
@@ -208,6 +211,7 @@ function paint(){
   open.title=r.name
   open.dir=fa?'rtl':'ltr'
   open.onclick=()=>inspect(r)
+  star.replaceChildren(symbol('star'))
   star.className='star'
   star.dataset.focus='fav-'+r.id
   star.setAttribute('aria-label',t('Favorite ','محبوب ')+r.name)
@@ -231,6 +235,7 @@ function paint(){
  }
 }
 function inspect(r){
+ if(!FrameStore.visible(r,os.value))return
  if(search.value.trim()){state.searches=[...new Set([search.value.trim(),...state.searches])].slice(0,6);save()}
  $('h2').textContent=r.name
  const gallery=make('div','')

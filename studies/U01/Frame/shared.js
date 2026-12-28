@@ -1,7 +1,7 @@
 // Only IDs and simulator choices persist. Never restore a live session or consent.
 const FrameStore=(()=>{
  const key=os=>'frame.library.v1.'+os
- const visible=(r,os)=>Boolean(r?.[os]||media[r?.id]?.some(a=>a.os===os))
+ const visible=(r,os)=>(os==='Windows'||os==='Android')&&r?.[os]===true
  const index=new Map(frameRecords.map(r=>[r.id,r]))
  const pref=(name,fallback)=>{try{return localStorage.getItem('frame.'+name)??fallback}catch{return fallback}}
  function load(os){
@@ -24,6 +24,7 @@ const FrameStore=(()=>{
   }catch{return false}
  }
  const slot=(r,os,order)=>{
+  if(!visible(r,os))return
   const files=media[r?.id]?.filter(a=>(a.os===os||a.brand===true&&a.slot==='icon'&&r.cat>0)&&/^file:\/\/\/[^"'<>\r\n]+$/i.test(a.url))||[]
   for(const key of order){const item=files.find(a=>a.slot===key&&a.eligible!==false&&(!a.w||!a.h||(key==='portrait'?a.w/a.h<1.12:key==='background'||key.startsWith('screen-')?a.w/a.h>=1.15:true)));if(item)return item}
  }
@@ -71,6 +72,7 @@ const Sessions=(()=>{
   s.games=games
  }
  function toggle(s,os,r){
+  if(!FrameStore.visible(r,os))return
   const id=r.id
   if(ids(s).includes(id)){
    live.get(os).delete(id)
@@ -102,7 +104,15 @@ const Sessions=(()=>{
    window.dispatchEvent(new CustomEvent('frame-recovered',{detail:os}))
   }
  }
- function panel(s,os,t,save,done,update){
+ function command(count,t){
+  return count>1?t('Connect All','اتصال همه')+' ('+count.toLocaleString(t('en','fa'))+')':t('Connect','اتصال')
+ }
+ function describe({selected,active,tunnels,direct},t){
+  const pair=(label,n)=>label+' '+n.toLocaleString(t('en','fa'))
+  return [pair(t('Selected','انتخاب‌شده'),selected),pair(t('Active','فعال'),active),
+   pair(t('Tunneled','تونلی'),tunnels),pair(t('Direct','مستقیم'),direct)].join(' · ')
+ }
+ function panel(s,os,t,save,done,update,focusOnly){
   const map=live.get(os), d=document.createElement('dialog')
   d.className='sessions'
   d.setAttribute('aria-label',t('Sessions','نشست‌ها'))
@@ -133,7 +143,7 @@ const Sessions=(()=>{
    message=t('Example loaded. Connect all to begin.','نمونه آماده است. برای شروع، «اتصال همه» را بزنید.')
    draw()
   }
-  let message='',meters=[],draft='',opened=new Set()
+  let focusRequested=false,message='',meters=[],draft='',opened=new Set()
   function start(id){
    const prev=map.get(id)
    if(prev&&prev.status!=='down')return
@@ -165,21 +175,17 @@ const Sessions=(()=>{
    const top=node('div'),tools=node('div'),footer=node('div')
    top.className=tools.className=footer.className='sessionTools'
    const totals=counts(s,os)
-   const summary=node('div',[
-    t('Selected','انتخاب‌شده')+' '+num(totals.selected),
-    t('Tunnels','تونل فعال')+' '+num(totals.tunnels),
-    t('Direct','مستقیم')+' '+num(totals.direct)
-   ].join('   ·   '))
+   const summary=node('div',describe(totals,t))
    summary.className='sessionCounts'
    Object.assign(summary.dataset,totals)
    summary.setAttribute('aria-live','polite')
    top.append(node('strong',t('Active sessions','نشست‌های فعال')+' · '+num(totals.active)),button(t('Close','بستن'),()=>d.close(),'close'))
-   const all=button(t('Connect all','اتصال همه'),()=>{message='';list.forEach(start);draw()},'all')
+   const all=button(command(list.length,t),()=>{message='';list.forEach(start);draw()},'all')
    all.className='sessionGold'
    all.disabled=!list.some(id=>!map.has(id)||map.get(id).status==='down')
    const off=button(t('Disconnect all','قطع همه'),()=>{message='';map.clear();draw()},'off')
    off.disabled=!map.size
-   tools.append(all,off)
+   if(list.length>1)tools.append(all,off)
    if(demo.every(Boolean))tools.append(button(t('Load example','بارگذاری نمونه'),example,'example'))
    const notice=node('p',message)
    notice.setAttribute('role','status')
@@ -204,10 +210,20 @@ const Sessions=(()=>{
      if(active)map.delete(id);else start(id)
      draw()
     },'power-'+id)
+    if(list.length===1){
+     action.className='sessionGold'
+     action.dataset.session=active?'off':'all'
+    }
     action.setAttribute('aria-label',action.textContent+' · '+r.name)
     line.append(name,action)
     const info=node('div',[status[x?.status||'off'],routes[s.prefs[id]||0],direct(id)?'':cities[s.regions[id]||0]+(s.servers[id]?' · '+['','A','B'][s.servers[id]]:'')].filter(Boolean).join(' · '))
     info.className=x?.status||'off'
+    const glyph=node('span',({on:'✓',down:'!',retry:'↻',off:'○'})[info.className]+' ')
+    glyph.setAttribute('aria-hidden','true')
+    info.prepend(glyph)
+    if(focusOnly&&id===s.game&&!x&&list.length>1){
+     action.onclick=()=>{focusRequested=true;d.close()}
+    }
     const meter=node('bdi')
     meter.dir='ltr';meter.className='meter'
     if(x)meters.push([id,meter])
@@ -271,8 +287,8 @@ const Sessions=(()=>{
   const refresh=e=>{if(e.detail===os)draw()}
   window.addEventListener('frame-recovered',refresh)
   const interval=setInterval(tick,500)
-  d.onclose=()=>{clearInterval(interval);window.removeEventListener('frame-recovered',refresh);d.remove();done()}
+  d.onclose=()=>{clearInterval(interval);window.removeEventListener('frame-recovered',refresh);d.remove();done();if(focusRequested)focusOnly()}
   draw();d.showModal()
  }
- return {counts,restore,focus,toggle,ids,live,panel,persist}
+ return {command,describe,counts,restore,focus,toggle,ids,live,panel,persist}
 })()

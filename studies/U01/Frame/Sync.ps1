@@ -78,7 +78,7 @@ $records|Export-Csv "$PSScriptRoot/provenance.csv"
 $rows=Get-Content "$PSScriptRoot/entries.json" -Raw -Encoding utf8|ConvertFrom-Json
 & {foreach($r in $rows){
  foreach($os in 'Windows','Android'){
-  if(!$r.$os -and $os -notin @($media[$r.id].os)){continue}
+  if($r.$os -ne $true){continue}
   $slots=@($media[$r.id]|Where-Object {$_.os -eq $os}|ForEach-Object {$_.slot})
   $missing=@('portrait','cover','logo','icon','background','screen-01','screen-02','screen-03'|Where-Object {$_ -notin $slots})
   if($missing){[pscustomobject]@{Id=$r.id;Name=$r.name;Platform=$os;Available=$slots.Count;Missing=$missing -join '|'}}

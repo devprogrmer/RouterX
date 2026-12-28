@@ -425,3 +425,28 @@ body dialog.sessions{width:min(94vw,620px);font-family:inherit}
  .sessions section .meter:has(+details[open]){grid-column:1/-1}
  .sessions section details[open]{min-width:0}
 }
+
+/* Frame review uses the same glyph scale and hit areas on both surfaces. */
+.A .top .tools button:is([data-a=lang],[data-a=theme]),header :is(#theme,#lang){min-width:44px;min-height:44px;padding-inline:6px;font-weight:700}
+.A .top [data-a=theme] svg,.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.star{display:grid;place-items:center;padding:0}
+.star[aria-pressed=true] svg{fill:currentColor}
+#grid:not(.compact) .card:not(:has(img)) bdi{line-height:1.35;letter-spacing:-.015em;overflow-wrap:anywhere}
+#grid:dir(rtl) .card bdi{letter-spacing:normal}
+.sessions .on{color:#70dfb0}
+.sessions .down{color:#ffaaa3}
+.sessions .retry{color:#ffd27c}
+.light .sessions .on{color:#086345}
+.light .sessions .down{color:#a12727}
+.light .sessions .retry{color:#785000}
+.sessions :is(.on,.down,.retry,.off) span{display:inline-block;min-width:1.35em;font-weight:800}
+.sessions .sessionCounts{font-variant-numeric:tabular-nums;text-wrap:balance}
+.sessions p:empty,.sessions .sessionTools:empty{display:none}
+@media(max-width:480px){
+ .sessions>.sessionTools:has(.sessionGold){justify-content:start;gap:6px}
+ .sessions>.sessionTools :is([data-session=all],[data-session=off]){flex:1}
+ .sessions>.sessionTools [data-session=example]{width:100%}
+ .sessions section .sessionTools bdi{line-height:1.4;text-wrap:balance}
+ .A .bar [data-a=group]{font-size:14px;line-height:1.35;padding-inline:8px;white-space:normal}
+ body footer #connect{flex-shrink:0;max-width:48%;line-height:1.35;white-space:normal}
+}
