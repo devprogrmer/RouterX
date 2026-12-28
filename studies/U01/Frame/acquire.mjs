@@ -32,7 +32,10 @@ const files=[
  ["mortal-kombat-1","background","Sub-Zero_&_Sektor_MK1.jpg","Mortal Kombat official channel","by/3.0"],
  ["space-engineers","background","Space_Engineers_1.jpg","KEEN SWH LTD","by-sa/3.0"],
  ["space-engineers","landscape","Space_Engineers_10.jpg","KEEN SWH LTD","by-sa/3.0"],
- ["space-engineers","alternate","Space_Engineers_11.jpg","KEEN SWH LTD","by-sa/3.0"]
+ ["space-engineers","alternate","Space_Engineers_11.jpg","KEEN SWH LTD","by-sa/3.0"],
+ ["age-of-empires-iii-definitive-edition","alternate","Age_of_Empires_III-_Definitive_Edition_-_Overview.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Age_of_Empires_III-_Definitive_Edition_-_Overview.webm/1280px-Age_of_Empires_III-_Definitive_Edition_-_Overview.webm.jpg"],
+ ["age-of-empires-ii-definitive-edition","alternate","Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm","Age of Empires","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm/1280px-Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm.jpg"],
+ ["pubg-mobile","background","PUBG_MOBILE_-_Erangel's_New_Imagination_Plaza.webm","PUBG MOBILE","by/3.0","https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm/1280px-PUBG_MOBILE_-_Erangel%27s_New_Imagination_Plaza.webm.jpg"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -65,14 +68,17 @@ const expected=[
  "24c0fff2c4c3e521ec91b44134dace2758fbee6f326a4cd54d6a5f4e39f968ed",
  "d28d0b7fc28cd71fe495235a63cbd18b63aed74c885f41c5c009d199c4d095e7",
  "7489efd026f132bb0c3972d5c0891d9650eb27ebdbf495a64dc606c31a19c6cf",
- "2eab63b736adfc1324ec4fa4bbbb48bba336ac773329c60b756118ee6e51efab"
+ "2eab63b736adfc1324ec4fa4bbbb48bba336ac773329c60b756118ee6e51efab",
+ "5c8bd181f0849764744fcadb48b71e03f0936f7b2a31131777fbeb2ae90f9621",
+ "05baf08cc3c78266e837c466f06a5cf39b4d8f9427d0928a12ab9b722e4e65d3",
+ "1b5c78b53b71a726d48d0eb1fc4ec7d71b50b57db1c8184b4d438f463b0f2f30"
 ]
 const acquisitions=[]
-for(const [id,slot,file,author,terms] of files){
+for(const [id,slot,file,author,terms,still] of files){
  if(!titles.some(t=>t.Game===id))throw Error('Missing registry match')
  // Wikimedia uses MD5 path prefixes. Integrity is checked separately with SHA-256.
  const prefix=createHash('md5').update(file).digest('hex')
- const url='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
+ const url=still||'https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
  await new Promise(resolve=>setTimeout(resolve,1300))
  const bytes=execFileSync('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',url],{maxBuffer:12000000})
  const digest=sha(bytes)

@@ -5,24 +5,19 @@ import {setTimeout as wait} from 'node:timers/promises'
 // Only Commons-generated JPEG poster stills. Never retrieve a media stream.
 const sources=[
  [
-  "age-of-empires-iii-definitive-edition",
-  "Age_of_Empires_III-_Definitive_Edition_-_Overview.webm",
-  "Age of Empires"
- ],
- [
-  "age-of-empires-ii-definitive-edition",
-  "Age_of_Empires_II-_Definitive_Edition_-_Available_Now.webm",
-  "Age of Empires"
- ],
- [
   "world-of-tanks",
   "World_of_Tanks_-_\"I_AM\"_Light_Tank.webm",
   "World of Tanks North America"
  ],
  [
-  "pubg-mobile",
-  "PUBG_MOBILE_-_Erangel's_New_Imagination_Plaza.webm",
-  "PUBG MOBILE"
+  "age-of-empires-ii-definitive-edition",
+  "Age_of_Empires_II-_DE_-_October_Update_Preview.webm",
+  "Age of Empires"
+ ],
+ [
+  "mortal-kombat-11",
+  "MK11_Official_Spawn_Gameplay_Trailer.webm",
+  "Mortal Kombat official channel"
  ]
 ]
 mkdirSync('stills',{recursive:true})
@@ -40,7 +35,7 @@ for(const [id,file,author] of sources){
   const meta=info.extmetadata
   const url=new URL(info.thumburl)
   if(url.origin!=='https://thumb.wikimedia.org'||!url.pathname.startsWith('/wikipedia/commons/thumb/')||!url.pathname.endsWith('.jpg'))throw Error('No JPEG still')
-  if(meta.LicenseShortName.value!=='CC BY 3.0'||!/reviewed licenses/i.test(meta.Categories.value)||/deletion requests|license review needed/i.test(meta.Categories.value))throw Error('Review status uncertain')
+  if(meta.LicenseShortName.value!=='CC BY 3.0'||!/reviewed licenses|License reviewed by YouTubeReviewBot/i.test(meta.Categories.value)||/deletion requests|license review needed/i.test(meta.Categories.value))throw Error('Review status uncertain')
   url.search=''
   const bytes=execFileSync('curl',['--max-filesize','3000000','-fsS','--max-time','35','--retry','2','-A',headers['User-Agent'],url.href],{maxBuffer:3000000})
   if(bytes[0]!==255||bytes[1]!==216)throw Error('Unexpected image')
