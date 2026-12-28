@@ -6,6 +6,15 @@ on:
 permissions:
   contents: read
 jobs:
+  source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node acquire.mjs
+        working-directory: studies/U01/Frame
   review:
     timeout-minutes: 14
     runs-on: ubuntu-24.04
@@ -26,12 +35,13 @@ jobs:
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
           ./node_modules/.bin/playwright install chromium --only-shell
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends imagemagick
+          sudo apt-get install -y --no-install-recommends imagemagick libavif-bin librsvg2-bin
           mkdir out
           curl -fsSL --retry 3 https://cdn.factorio.com/assets/img/artwork/crash-site.png -o /tmp/scene.png
           echo '50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec  /tmp/scene.png' | sha256sum --check
           convert /tmp/scene.png -resize 2200x -quality 89 /tmp/scene.jpg
           convert /tmp/scene.png -resize 640x -quality 84 /tmp/tile.jpg
+      - run: node discover-media.mjs
       - run: node acquire.mjs
       - run: node review.mjs --local
       - run: node offline-test.mjs
@@ -78,7 +88,7 @@ jobs:
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
           mkdir out
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends imagemagick
+          sudo apt-get install -y --no-install-recommends imagemagick libavif-bin librsvg2-bin
           node acquire.mjs
           node review.mjs --local
           node offline-test.mjs --static
