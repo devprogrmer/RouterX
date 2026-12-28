@@ -86,6 +86,7 @@ function switchPlatform(){
  const preset=params.get('filter')
  if(preset==='7'||preset==='1'){kind.selectedIndex=0;search.value='';filter.selectedIndex=+preset}
  refresh();viewport.scrollTop=top
+ search.disabled=false
  if(preset==='search')search.focus()
  const edit=byId.get(params.get('edit'))
  if(edit&&FrameStore.visible(edit,os.value))inspect(edit)
