@@ -19,7 +19,7 @@ write('out/Frame.html',html)
 write('out/Before.html',pack(read('../study.html','utf8')))
 for(const f of readdirSync('.').filter(x=>x.endsWith('.md')||x==='index.html'))copyFileSync(f,'out/'+f)
 const browser=await chromium.launch()
-const errors=[],timing=[]
+const errors=[],timing=[],repeats=[]
 try{
 await Promise.all([false,true].map(async mobile=>{
  for(const lang of ['en','fa'])for(const light of [false,true]){
@@ -163,6 +163,21 @@ assert.ok((await motion.locator('.sheet').innerText()).includes('RX-100'))
 await press('home');await press('account');await press('privacy');await press('forget')
 assert.equal(await motion.evaluate(()=>sessionStorage.getItem(profileKey)),null)
 await motion.close()
+// Sequential repeat navigation in the same context. No claim about native startup or frame rate.
+for(const mobile of [false,true])for(const lang of ['en','fa'])for(const light of [false,true]){
+ const key=[mobile?'Android':'Windows',lang,light?'light':'dark'].join('-')
+ const page=await browser.newPage({viewport:mobile?{width:412,height:915}:{width:1440,height:940},deviceScaleFactor:mobile?3:1.5,hasTouch:mobile,reducedMotion:'reduce'})
+ const times=[]
+ for(let sample=0;sample<5;sample++){
+  await page.goto('file://'+resolve('out/Frame.html')+'?lang='+lang+(light?'&light':''))
+  await page.waitForFunction(()=>performance.getEntriesByType('navigation')[0]?.loadEventEnd>0,null,{timeout:10000})
+  const value=await page.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd)
+  assert.ok(Number.isFinite(value)&&value>0)
+  times.push(value)
+ }
+ repeats.push({key,loadEventMs:times,medianMs:[...times].sort((a,b)=>a-b)[2]})
+ await page.close()
+}
 for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const theme of ['dark','light']){
  const key=[os,lang,theme].join('-')
  const mont=(parts,name)=>{const imgs=parts.map(x=>'out/'+key+x+'.png');if(imgs.every(x=>readdirSync('out').includes(x.slice(4))))run('montage',[...imgs,'-tile',parts.length+'x1','-geometry',os==='Android'?'390x920+5+5':'760x510+5+5','-background','#777','out/'+key+name+'.jpg'])}
@@ -174,5 +189,5 @@ for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const th
  mont(['-profile','-account','-settings'],'-controls')
 }
 }finally{await browser.close()}
-write('out/review.json',JSON.stringify({revision:process.env.GITHUB_SHA,errors,loadEventMs:timing},null,2))
+write('out/review.json',JSON.stringify({revision:process.env.GITHUB_SHA,errors,loadEventMs:timing,sequentialNavigation:repeats,frameBytes:Buffer.byteLength(html),method:'Chromium file navigation loadEventEnd, one parallel sample and five sequential navigations per view. No native performance inference.'},null,2))
 assert.deepEqual(errors,[])
