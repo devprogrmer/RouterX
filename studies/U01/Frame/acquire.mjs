@@ -82,7 +82,10 @@ const files=[
  ["minecraft","extra-23","Screenshot_of_a_player_mining_for_diamonds_in_Minecraft.png","Xbox México","by/3.0"],
  ["minecraft","extra-24","Xbox_Masterclass_Redstone_circuits_(cropped).png","Xbox México","by/3.0"],
  ["minecraft","extra-25","Xbox_Masterclass_Redstone_circuits.png","Xbox México","by/3.0"],
- ["among-us","extra-1","Among_Us_hats_cosmetics.jpg","Innersloth","by/3.0"]
+ ["among-us","extra-1","Among_Us_hats_cosmetics.jpg","Innersloth","by/3.0"],
+ ["scp-secret-laboratory","portrait","Capsule_of_SCP_Secret_Laboratory_(library_600x900_2x).jpg","Northwood Studios","by-sa/3.0"],
+ ["cossacks-3","extra-2","Cossacks_3_screenshot_2.jpg","GSC Game World","GFDL"],
+ ["eve-online","extra-4","PodInSpaceAlongsideWreck.png","CCP Games","by-sa/3.0"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[

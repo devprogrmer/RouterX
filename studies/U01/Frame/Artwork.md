@@ -160,3 +160,6 @@ Each profile keeps its existing primary roles. Additional stills count separatel
 | [Xbox_Masterclass_Redstone_circuits_(cropped).png](https://commons.wikimedia.org/w/index.php?oldid=1267905806) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
 | [Xbox_Masterclass_Redstone_circuits.png](https://commons.wikimedia.org/w/index.php?oldid=1261945516) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
 | [Among_Us_hats_cosmetics.jpg](https://commons.wikimedia.org/w/index.php?oldid=1323506347) | Innersloth | CC BY 3.0 | Innersloth P9nqtnKCfsc, 2025-09-17 |
+| [Cossacks 3 screenshot 2](https://commons.wikimedia.org/w/index.php?oldid=868912428) | GSC Game World | GFDL 1.2 or later | VRT 2009020610021884, original JPEG |
+| [PodInSpaceAlongsideWreck](https://commons.wikimedia.org/w/index.php?oldid=1185821498) | CCP Games | CC BY-SA 3.0 | VRT 2006120410017423, license migration |
+| [SCP Secret Laboratory library capsule](https://commons.wikimedia.org/w/index.php?oldid=1113667798) | Northwood Studios | CC BY-SA 3.0 | Commons reviewer confirmed the scpslgame.com source on 30 May 2024 |
