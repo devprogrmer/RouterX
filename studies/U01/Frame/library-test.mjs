@@ -286,6 +286,13 @@ assert.deepEqual(await multi.evaluate(()=>Sessions.ids(state).map(id=>[id,state.
 await press('all')
 await multi.setViewportSize({width:1440,height:1080})
 await multi.waitForFunction(()=>[...document.querySelectorAll('.meter')].every(el=>!el.textContent.includes('0 KB')))
+await multi.locator('.sessions').evaluate(d=>d.scrollTop=0)
+assert.ok(await multi.locator('.sessions').evaluate(d=>{
+ const rect=d.getBoundingClientRect()
+ return d.querySelector('strong').getBoundingClientRect().top>=rect.top&&
+  d.querySelector('[data-entry=music] .on').getBoundingClientRect().bottom<=rect.bottom&&
+  !d.querySelector('[data-entry=chat] .sessionMark img')
+}))
 await multi.screenshot({path:'example.png'})
 await checkCounts(4,3,1)
 await multi.setViewportSize({width:320,height:700})

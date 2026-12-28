@@ -194,7 +194,7 @@ const Sessions=(()=>{
     mark.setAttribute('aria-hidden','true')
     if(art&&(!art.w||art.w>=16)){
      const img=new Image()
-     img.alt='';img.onload=()=>mark.replaceChildren(img);img.src=art.url
+     img.alt='';img.onload=()=>{if(img.naturalWidth>=16&&img.naturalHeight>=16)mark.replaceChildren(img)};img.src=art.url
     }
     line.append(mark)
     const name=node('bdi',r.name)

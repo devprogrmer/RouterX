@@ -390,6 +390,7 @@ body:not(.A) #grid.compact .card{padding-inline-end:62px}
 .A .hero .status button.sample{color:white;background:#10110ee8}
 .A.light .hero .status button.sample{color:#191a18;background:#fffefaed}
 body dialog.sessions{width:min(94vw,620px);font-family:inherit}
+.sessions strong{letter-spacing:normal}
 .sessions .sessionCounts{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);line-height:1.6}
 .sessions .sessionMark{width:36px;height:36px;background:var(--tile);border-radius:8px;display:grid;place-items:center;color:var(--ink);font-weight:800}
 .sessions .sessionMark img{width:32px;height:32px;object-fit:contain;border-radius:6px}
@@ -417,7 +418,7 @@ body dialog.sessions{width:min(94vw,620px);font-family:inherit}
 #session .chosenCount{flex:none;color:var(--muted);font-size:13px;font-weight:650}
 @media(max-width:700px){#session .chosenCount{flex-basis:100%;text-align:center;font-size:12px}}
 @media(min-width:560px){
- .sessions section{display:grid;grid-template-columns:1fr auto;column-gap:12px}
+ .sessions section{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}
  .sessions section>*{grid-column:1/-1}
  .sessions section .meter{grid-column:1;align-self:center}
  .sessions section details:not([open]){grid-column:2;margin-inline:0}

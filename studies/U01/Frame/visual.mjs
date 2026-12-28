@@ -108,8 +108,11 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   }
   if(width===1440||width===390){
    await page.evaluate(()=>act('case0'))
-   for(const panel of ['route','stats','region','more']){
-    await page.evaluate(k=>go(k),panel)
+   for(const panel of ['route','stats','region','more','diag','history','report','account','sub','devices','settings','alerts','support','welcome']){
+    await page.evaluate(k=>k==='report'?act('report0'):go(k),panel)
+    await page.waitForSelector('[data-view="'+panel+'"]')
+    assert.equal(await page.locator('html').getAttribute('dir'),lang==='fa'?'rtl':'ltr')
+    assert.equal(await page.locator('body.light').count(),Number(theme==='light'))
     await capture(panel)
    }
   }

@@ -121,7 +121,7 @@ function refresh(reset=true){
  }
  for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',i===(!f?group===0?1:group===10?2:group===-1?0:-1:({1:3,7:4,2:5})[f]))
  $('#suggest').replaceChildren(...(q?matches.slice(0,6).map(r=>r.name):state.searches).map(v=>Object.assign(make('option',''),{value:v})))
- $('output').textContent=num(matches.length)+' '+t('titles','عنوان')
+ $('output').textContent=num(matches.length)+' '+t(matches.length===1?'title':'titles','عنوان')
  $('#moreFilters').classList.toggle('filtered',!!f||!!order)
  updateSelection()
  if(reset)viewport.scrollTop=0
@@ -142,7 +142,11 @@ function updateSelection(){
   const icon=FrameStore.slot(r,os.value,['icon','portrait'])
   const item=make('span','')
   item.className='selectedItem'
-  if(icon)item.append(image(icon))
+  if(icon){
+   const img=image(icon)
+   img.onload=()=>{if(img.naturalWidth<16||img.naturalHeight<16)img.remove()}
+   item.append(img)
+  }
   item.append(make('bdi',r.name))
   $('#session').append(item)
  }
