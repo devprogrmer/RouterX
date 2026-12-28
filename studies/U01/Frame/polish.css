@@ -413,3 +413,14 @@ body dialog.sessions{width:min(94vw,620px);font-family:inherit}
 @media(forced-colors:active){
  #grid .card[aria-pressed=true],.sessions :focus-visible{outline:3px solid Highlight}
 }
+
+#session .chosenCount{flex:none;color:var(--muted);font-size:13px;font-weight:650}
+@media(max-width:700px){#session .chosenCount{flex-basis:100%;text-align:center;font-size:12px}}
+@media(min-width:560px){
+ .sessions section{display:grid;grid-template-columns:1fr auto;column-gap:12px}
+ .sessions section>*{grid-column:1/-1}
+ .sessions section .meter{grid-column:1;align-self:center}
+ .sessions section details:not([open]){grid-column:2;margin-inline:0}
+ .sessions section .meter:has(+details[open]){grid-column:1/-1}
+ .sessions section details[open]{min-width:0}
+}

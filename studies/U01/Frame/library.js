@@ -130,10 +130,15 @@ function refresh(reset=true){
 function updateSelection(){
  const chosen=Sessions.ids(state).map(id=>byId.get(id)).filter(Boolean)
  $('#session').replaceChildren()
- $('#session').dir='ltr'
+ $('#session').dir=fa?'rtl':'ltr'
+ if(chosen.length){
+  const label=make('small',t('Selected','انتخاب‌شده')+' · '+num(chosen.length))
+  label.className='chosenCount'
+  $('#session').append(label)
+ }
  $('#session').classList.toggle('many',chosen.length>1)
  for(const r of chosen.slice(0,3)){
-  if($('#session').children.length)$('#session').append(make('span','+'))
+  if($('#session').children.length>1)$('#session').append(make('span','+'))
   const icon=FrameStore.slot(r,os.value,['icon','portrait'])
   const item=make('span','')
   item.className='selectedItem'
@@ -146,6 +151,7 @@ function updateSelection(){
  if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
  $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.counts(state,os.value).active)
  $('#connect').title=t('Active sessions / selected','نشست‌های فعال / انتخاب‌شده')+' · '+num(Sessions.counts(state,os.value).active)+' / '+num(chosen.length)
+ $('#connect').setAttribute('aria-label',$('#connect').textContent+' · '+$('#connect').title)
  $('#connect').disabled=false
  $('#reviewHome').hidden=!state.game
 }
@@ -306,6 +312,7 @@ $('#theme').onclick=()=>{light=!light;localize();save()}
 $('#view').onclick=()=>{state.list=!state.list;localize();save()}
 $('#moreFilters').onclick=()=>$('#moreFilters').setAttribute('aria-expanded',$('nav').classList.toggle('expanded'))
 window.addEventListener('keydown',e=>{
+ if(document.querySelector('.sessions[open]'))return
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();modal.close();search.focus();search.select()}
  if(e.key==='Escape'&&!modal.open&&document.activeElement===search){search.value='';refresh();save()}
  const steps={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:fa?1:-1,ArrowRight:fa?-1:1}

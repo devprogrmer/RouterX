@@ -157,6 +157,8 @@ const Sessions=(()=>{
   }
   function draw(){
    const current=document.activeElement?.dataset.session
+   const typing=document.activeElement===d.querySelector('input')&&d.querySelector('input')
+   const caret=typing&&[typing.selectionStart,typing.selectionEnd]
    const topOffset=d.scrollTop
    const list=ids(s)
    meters=[]
@@ -181,7 +183,7 @@ const Sessions=(()=>{
    if(demo.every(Boolean))tools.append(button(t('Load example','بارگذاری نمونه'),example,'example'))
    const notice=node('p',message)
    notice.setAttribute('role','status')
-   d.replaceChildren(top,summary,node('p',t('Simulation only · No traffic is routed. Sample plan allows four tunnels. Direct uses no relay. Multipath needs two compatible links.','فقط شبیه‌سازی است. ترافیکی منتقل نمی‌شود. سقف طرح نمونه چهار تونل است. اتصال مستقیم واسطه ندارد. چندمسیری به دو اتصال سازگار نیاز دارد.')),tools,notice)
+   d.replaceChildren(top,summary,node('p',t('Simulation only · No traffic routed. Four tunnel slots. Direct uses none. Multipath requires two compatible links.','شبیه‌سازی است و ترافیکی منتقل نمی‌شود. اتصال مستقیم از سهمیهٔ چهار تونل کم نمی‌کند. چندمسیری به دو ارتباط سازگار نیاز دارد.')),tools,notice)
    for(const id of list){
     const r=FrameStore.index.get(id),x=map.get(id),row=node('section'),line=node('div')
     row.dataset.entry=id
@@ -260,7 +262,11 @@ const Sessions=(()=>{
     d.append(line)
    })
    save();persist();update();recover(os);tick();d.scrollTop=topOffset
-   if(current)d.querySelector('[data-session="'+CSS.escape(current)+'"]')?.focus({preventScroll:true})
+   if(typing){input.focus({preventScroll:true});input.setSelectionRange(...caret)}
+   if(current){
+    const target=d.querySelector('[data-session="'+CSS.escape(current)+'"]:enabled')
+    ;(target||top.querySelector('button')).focus({preventScroll:true})
+   }
   }
   const refresh=e=>{if(e.detail===os)draw()}
   window.addEventListener('frame-recovered',refresh)

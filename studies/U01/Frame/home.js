@@ -30,14 +30,16 @@ function rememberHome(){
  const id=nameIds.get(game)
  if(saved.game&&saved.game!==id)access=tog.allowed=false
  if(saved.game!==id)autoCity=!saved.regions[id]
- if(game!==focusBefore||phase===2){
+ // A degraded path still carries the focused entry. Offline and failed scenarios do not.
+ const carrying=phase>=2&&phase<=4&&elapsed
+ if(game!==focusBefore||carrying){
   Sessions.focus(saved,id)
   focusBefore=game
  }
- if(phase===2&&elapsed){
+ if(carrying){
   simulations.set(id,{status:'on',start:elapsed})
   synced=true
- }else if(!phase&&synced){
+ }else if(synced){
   simulations.delete(id);synced=false
  }
  if(saved.game===id)saved.paths[id]=Number(standby)
@@ -71,6 +73,7 @@ function homeAction(a){
   const id=nameIds.get(game)
   if(simulations.has(id)||route&&[...simulations.keys()].filter(x=>saved.prefs[x]!==1).length>=4||!saved.game&&saved.apps.length)return homeAction('sessions')
  }
+ if(a==='forget'&&simulations.size)return homeAction('sessions')
  if(a==='forget'&&!connected()){saved.modes={};saved.regions={};saved.prefs={};autoCity=true}
  if(a==='games'){goLibrary();return true}
  if(a==='organize'){if(connected())go('stats');else{filter=5;go('games')}return true}
@@ -210,5 +213,5 @@ function syncClock(){
 }
 document.addEventListener('visibilitychange',syncClock)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.replace(location.href)})
-window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();goLibrary('search')}})
+window.addEventListener('keydown',e=>{if(!document.querySelector('.sessions[open]')&&(e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();goLibrary('search')}})
 restoreHome()
