@@ -1,3 +1,4 @@
+import './private-frame.mjs'
 import {chromium} from 'playwright'
 import {readFileSync as read,writeFileSync as write,mkdirSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
@@ -8,9 +9,9 @@ const rows=JSON.parse(read('../../../control/registry/directory.json')).map(r=>(
 rows.push({name:'Discord',alias:['دیسکورد'],cat:3,id:'chat',Windows:true,Android:true})
 for(let i=0;i<3200;i++)rows.push({name:'Fixture '+i,id:'f'+i,cat:i%10,alias:[],Windows:true,Android:true})
 write('entries.json',JSON.stringify(rows))
-write('catalog.js','const catalog='+JSON.stringify(rows))
+write('catalog.js','const frameRecords='+JSON.stringify(rows))
 write('links.json','{"fixture":"chat"}')
-const dir='scratch/games/fixture/'
+const dir='scratch/games/fixture/Windows/'
 mkdirSync(dir,{recursive:true})
 const sync=()=>execFileSync('pwsh',['-NoProfile','-File','Sync.ps1','-Roots','scratch'])
 function add(slot){
@@ -81,8 +82,15 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Andro
   assert.equal(await page.locator('.card').count(),0)
  }
  assert.deepEqual(errors,[])
+ await page.click('#home')
+ await page.waitForSelector('.hero')
+ assert.deepEqual(errors,[])
+ await page.locator('.hero [data-a="games"]').first().click()
+ await page.waitForSelector('#grid article')
+ assert.deepEqual(errors,[])
  await page.close()
 }
 console.log(JSON.stringify(results))
 write('metrics.json',JSON.stringify(results,null,2))
 await browser.close()
+

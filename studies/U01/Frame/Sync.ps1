@@ -17,10 +17,12 @@ foreach($root in $Roots){
   $id=$index[$folder.Name]
   if(!$id){continue}
   $brand=$folder.Name.EndsWith('-brand')
-  $path=Join-Path $folder.FullName ($brand ? 'brand.json' : 'download-record.json')
+  $locations=@($folder)+@(Get-ChildItem -LiteralPath $folder.FullName -Directory|Where-Object {$_.Name -in 'Windows','Android' -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)})
+  foreach($location in $locations){
+  $path=Join-Path $location.FullName ($brand ? 'brand.json' : 'download-record.json')
   if(!(Test-Path -LiteralPath $path)){continue}
   try{$doc=Get-Content -LiteralPath $path -Raw -Encoding utf8|ConvertFrom-Json -AsHashtable}catch{continue}
-  foreach($file in Get-ChildItem -LiteralPath $folder.FullName -File){
+  foreach($file in Get-ChildItem -LiteralPath $location.FullName -File){
    if($file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Name -notmatch '^(cover|portrait|logo|icon|preview|background|screen-\d+)\.(png|jpe?g|webp|ico)$'){continue}
    $slot=$file.BaseName
    $entry=if($brand){$doc}else{$doc.images.Values|Where-Object {$_.file -eq $file.Name}|Select-Object -First 1}
@@ -42,6 +44,7 @@ foreach($root in $Roots){
   }
  }
 }
+}
 if(!$records.Count){throw 'No recorded media'}
 $records|Export-Csv "$PSScriptRoot/provenance.csv"
 $rows=Get-Content "$PSScriptRoot/entries.json" -Raw -Encoding utf8|ConvertFrom-Json
@@ -55,6 +58,7 @@ $rows=Get-Content "$PSScriptRoot/entries.json" -Raw -Encoding utf8|ConvertFrom-J
 }}|Export-Csv "$PSScriptRoot/missing.csv"
 ('const media='+($media|ConvertTo-Json -Depth 6 -Compress))|Set-Content "$PSScriptRoot/media.js.new" -Encoding utf8
 [IO.File]::Move("$PSScriptRoot/media.js.new","$PSScriptRoot/media.js",$true)
+
 
 
 

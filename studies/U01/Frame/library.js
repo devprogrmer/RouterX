@@ -13,6 +13,7 @@ function sounds(s){
   .replace(/[bcdfghjklmnpqrstvwxyz]/g,c=>'بکدفگهجکلمنپقرستووسیز'['bcdfghjklmnpqrstvwxyz'.indexOf(c)])
   .replace(/[aeiouآایوئءع]/g,'').replace(/[صث]/g,'س').replace(/ق/g,'ک').replace(/(.)\1+/g,'$1')
 }
+const catalog=frameRecords
 const byId=new Map(catalog.map(r=>[r.id,r]))
 for(const r of catalog){r.keys=[r.name,...r.alias].map(fold);r.sound=sounds(r.name)}
 const art=r=>media[r.id]?.filter(a=>!a.os||a.os===os.value)||[]
@@ -34,6 +35,7 @@ function localize(){
  $('h1').textContent=t('Library','کتابخانه')
  $('#status').textContent=t('Frame · Private simulation','فریم · شبیه‌سازی خصوصی')
  $('#lang').textContent=t('فارسی','English')
+ $('#home').title=t('Frame home','خانهٔ فریم')
  os.setAttribute('aria-label',t('Platform','سکو'))
  $('#close').setAttribute('aria-label',t('Close','بستن'))
  search.placeholder=t('Search titles and aliases','جست‌وجوی نام یا نام دیگر')
@@ -68,7 +70,7 @@ function refresh(reset=true){
  layout()
 }
 function layout(){
- cols=Math.max(1,Math.floor((viewport.clientWidth+12)/(innerWidth<=700?156:212)))
+ cols=Math.max(1,Math.floor((viewport.clientWidth+12)/(innerWidth<=700?145:212)))
  height=Math.max(185,Math.min(290,Math.round(viewport.clientWidth/cols*1.1)))
  grid.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
  grid.style.gridAutoRows=height+'px'
@@ -148,6 +150,11 @@ function inspect(r){
  actions.className='row'
  actions.append(toggle,installed)
  details.replaceChildren(gallery,make('p',t(categories,persian)[r.cat]+' · '+os.value+' · '+t('Review only','فقط برای بررسی')),label,actions)
+ if(!r.cat){
+  const home=make('button',t('View in Frame','نمایش در فریم'))
+  home.onclick=()=>openFrame(r.id)
+  actions.append(home)
+ }
  if(files.length>1){
   const next=make('button',t('Next image','تصویر بعدی'))
   let index=0
@@ -164,10 +171,17 @@ $('#connect').onclick=()=>{
  save();refresh(false)
 }
 $('#session').onclick=()=>{search.value='';kind.selectedIndex=0;filter.selectedIndex=state.game||state.apps.length?4:0;refresh()}
+function openFrame(id){
+ const params=new URLSearchParams({os:os.value.toLowerCase(),lang:t('en','fa'),id:id||'',policy:state.prefs[id]||0})
+ location.href='FramePreview.html?'+params
+}
+$('#home').onclick=()=>openFrame(state.game)
 os.onchange=switchPlatform
 for(const el of [kind,filter,sort,search])el.oninput=()=>refresh()
 viewport.onscroll=()=>requestAnimationFrame(paint)
 new ResizeObserver(layout).observe(viewport)
 switchPlatform()
+
+
 
 

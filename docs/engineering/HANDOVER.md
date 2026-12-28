@@ -513,3 +513,5 @@ U01 Partial. Offline library, virtualized grid and private sync under hosted fix
 U01 Partial. Hosted 52367000245 exposed a CSV serialization failure. Explicit provenance objects, unchanged-file reuse and Persian search added. 38 engineering (21 active, 17 future), 8 external gates.
 
 U01 Partial. Hosted 52367723868 exposed a null URI for Unix paths. Require absolute file URI generation for both hosts. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52368021543 library passed. Nested platform artwork and private Frame navigation awaiting hosted round trip. 38 engineering (21 active, 17 future), 8 external gates.

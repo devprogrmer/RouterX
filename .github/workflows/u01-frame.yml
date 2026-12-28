@@ -205,3 +205,4 @@ jobs:
           path: |
             studies/U01/Frame/*.png
             studies/U01/Frame/metrics.json
+            studies/U01/Frame/FramePreview.html

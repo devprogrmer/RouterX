@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#151615;color:#f7f6f2;font:16px/1.45 Manrope,"Segoe UI",Tahoma,sans-serif;color-scheme:dark;--gold:#ffbe52;--line:#393a37;--muted:#bcbbb5}
 main{height:100dvh;display:flex;flex-direction:column;padding:0 clamp(16px,5vw,100px);max-width:1800px;margin:auto}
-header,section,footer,nav,.row{display:flex;align-items:center;gap:12px}header{min-height:76px;border-bottom:1px solid var(--line)}strong{font-size:23px;letter-spacing:-1px}em{color:var(--gold);font-style:normal}small,label{color:var(--muted)}.end{margin-inline-start:auto}
+header,section,footer,nav,.row{display:flex;align-items:center;gap:12px}header{min-height:76px;border-bottom:1px solid var(--line)}#home{border:0;background:none;padding:0}strong{font-size:23px;letter-spacing:-1px}em{color:var(--gold);font-style:normal}small,label{color:var(--muted)}.end{margin-inline-start:auto}
 button,select,input{font:inherit;color:inherit;background:#232422;border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 12px;min-width:0}
 button,select{cursor:pointer}button:hover,select:hover{border-color:var(--gold)}:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 section{margin:24px 0 16px;flex-wrap:wrap}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:0}html:lang(fa) *{letter-spacing:normal}
@@ -26,7 +26,7 @@ dialog::backdrop{background:#070807bd}h2{margin:0;overflow-wrap:anywhere}dialog 
 @media(max-width:700px){header{min-height:60px}header small{display:none}section{margin:10px 0;gap:8px}input{width:100%;order:3}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px}#kind{grid-column:span 2}output{position:absolute;inset-block-start:81px;inset-inline-end:18px}footer{min-height:65px;font-size:14px;gap:6px}.gold{padding:0 13px}#grid{gap:0 10px;inset-inline:0}select,button{padding:0 8px}}
 </style>
 <main>
-<header><strong dir="ltr">Router<em>X</em></strong><small id="status"></small><select class="end" id="os"><option>Windows</option><option>Android</option></select><button id="lang"></button></header>
+<header><button id="home" dir="ltr"><strong>Router<em>X</em></strong></button><small id="status"></small><select class="end" id="os"><option>Windows</option><option>Android</option></select><button id="lang"></button></header>
 <section><h1></h1><input type="search" dir="auto" id="search" maxlength="160"></section>
 <nav><select id="kind"></select><select id="filter"></select><select id="sort"></select><output class="end" aria-live="polite"></output></nav>
 <div id="scroll" tabindex="0"><div id="space"></div><div id="grid"></div></div>
@@ -34,3 +34,4 @@ dialog::backdrop{background:#070807bd}h2{margin:0;overflow-wrap:anywhere}dialog 
 </main>
 <dialog><div class="row"><h2></h2><button class="end" id="close">×</button></div><div id="details"></div></dialog>
 <script src="catalog.js"></script><script src="media.js"></script><script src="library.js"></script></html>
+
