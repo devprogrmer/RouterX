@@ -411,3 +411,15 @@ U01 Partial · review/u01-atlas from f71edbf. Previous designs rejected. Fresh s
 a4e8a7a run 52203516516 passed 24 cases. Second critique found mobile connection status hidden, redundant controls, and a static index. Add in-place folds, path context and narrow and viewer checks. See studies/U01/Skills.md. U01 Partial. 38 engineering tasks and 8 external gates.
 43349a5 run 52204124368 failed 390px header overflow. Adjust Fold mark, compact controls, align library clipping. Test each width in both themes plus motion cancellation. CheckPlan and structural Verify passed for 115/496 before this refinement. U01 Partial. 38 engineering tasks and 8 external gates.
 3a98446 run 52204563045 passed narrow widths and motion cancellation. Critique found similar phone analytics. Differentiate network comparison, account and plan controls. Recheck all combinations. U01 Partial. 38 engineering tasks and 8 external gates.
+
+## U01 exploration · aa1cc56
+
+U01 remains Partial. All previous explorations rejected. Isolated branch review/u01-atlas, baseline f71edbf. Interactive design review only. No owner approval, success receipt, merge, product changes or release. 38 engineering tasks remain (21 active, 17 future) and 8 external gates.
+
+Passed at aa1cc569db319c348ebf6f1bd85106fa522ca5ec in [52204880203](https://github.com/devprogrmer/RouterX/actions/runs/52204880203). The hosted Chromium matrix covers Frame, Sounding and Fold at Windows and Android dimensions in Persian and English, light and dark. See studies/U01/README.md, Skills.md, review.mjs and the Atlas and Captures artifacts. CheckPlan and structural Verify passed for 115/496 on the study revision. Full manual coverage of every instruction and reference remains unproven. No native device, real network, real game, payment, assistive technology or performance qualification. No prior design implementation imported.
+
+Critique and repair covered hidden Android navigation, behind-panel targeting, Persian title wrapping, mirrored artwork, stale shared-link context, invisible mobile status, phone overflow, and similarities in secondary pages. Current limitations include sparse licensed artwork, dense phone labels and the reading cost of vertical tabs. The next decision is an owner design review, with no production interface work authorized.
+
+Offline Graphify retry still reported incomplete parsing of control/internal/platform/{001,002,billing,support}.sql and deploy/reverse-indexes.sql. Known partial sources include android/inventory.gradle and windows/driver/stage.h. Confirmed those files directly with Git and source inspection. Graph covers review.mjs. Embedded scripts in study.html and index.html require direct inspection. Recheck parser coverage on the next refresh.
+
+The hosted matrix includes 24 configurations, eight views per configuration, additional 320, 360, 390 and 412 CSS pixel home checks, interrupted connection motion and the side-by-side viewer. This covers selected scenarios, not every possible state transition.
