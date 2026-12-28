@@ -38,7 +38,8 @@ const expected=[
  "007ab902beb19cec1ea5f4349784796d5bdc705ef7f17d000e63f1925416dacd",
  "c7dd2bcc8af20e3d7f55e86d1feddba029a969d88d2b18f3a5a207ad7a1f6b74",
  "d4c531d59d26554d8d656304a680b58eb3c2963c330358418cd24728f38d28a0",
- "91ce404e2db0dd41ce3b5957f2a8adb4c1ddd124350cc84f41a624925b0f0b6e"
+ "91ce404e2db0dd41ce3b5957f2a8adb4c1ddd124350cc84f41a624925b0f0b6e",
+ "aeeda85d25cd0d9169255e35ede89c3c55abf6b909e8cff7c4b467248c580952"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
@@ -46,12 +47,9 @@ for(const [id,slot,file,author,terms] of files){
  // Wikimedia uses MD5 path prefixes. Integrity is checked separately with SHA-256.
  const prefix=createHash('md5').update(file).digest('hex')
  const url='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
+ await new Promise(resolve=>setTimeout(resolve,1300))
  const bytes=execFileSync('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',url],{maxBuffer:12000000})
  const digest=sha(bytes)
- if(!expected[acquisitions.length]){
-  console.log('Candidate only',id,slot,digest,bytes.length)
-  continue
- }
  if(digest!==expected[acquisitions.length])throw Error('Source changed: '+id+' '+slot)
  console.log('Acquired',id,slot,digest,bytes.length)
  const path='/tmp/'+id+'-'+slot

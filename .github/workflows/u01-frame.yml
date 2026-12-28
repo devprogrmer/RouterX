@@ -6,15 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  source-review:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - run: node acquire.mjs
-        working-directory: studies/U01/Frame
   review:
     timeout-minutes: 14
     runs-on: ubuntu-24.04
@@ -46,6 +37,14 @@ jobs:
       - run: node review.mjs --local
       - run: node offline-test.mjs
       - run: node review.mjs
+      - name: Assemble offline review archives
+        run: |
+          cd out
+          zip -9 Windows-Frame.zip WindowsLocal.html Windows-package.json FrameIcons.ps1 devices.json *LICENSE.txt GFDL-1.3.txt Artwork.md
+          zip -9 Android-Frame.zip AndroidLocal.html Android-package.json *LICENSE.txt Artwork.md
+          unzip -tq Windows-Frame.zip
+          unzip -tq Android-Frame.zip
+          sha256sum *-Frame.zip > packages.txt
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -53,6 +52,7 @@ jobs:
           path: |
             studies/U01/Frame/out/*.jpg
             studies/U01/Frame/out/*.html
+            studies/U01/Frame/out/*.zip
             studies/U01/Frame/out/*.txt
             studies/U01/Frame/out/*.md
             studies/U01/Frame/out/*.json

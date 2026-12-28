@@ -64,7 +64,9 @@ const registry=rows.map((g,index)=>{
   g.Windows?.includes('store.steampowered.com')?'https://steamcommunity.com/dev/apiterms':g.Windows?policy||g.Windows:'',
   g.Android?'https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images':''
  ].filter(Boolean).join(' | ')
- item.providers='https://api-docs.igdb.com/ | https://rawg.io/apidocs'
+ item.providers='https://api-docs.igdb.com/ | https://rawg.io/apidocs | https://www.mobygames.com/info/api/'
+ item.provider_requirement=/Riot Games/i.test(g.Publisher)?'Riot developer registration, product review and game-specific rights.':/Supercell/i.test(g.Publisher)?'Commercial permission outside ordinary fan terms.':'Direct written asset permission or a verified open license. No API key alone resolves this.'
+ item.identity_check=[g.Name,g.Publisher||g.Developer,g.Windows&&'Windows',g.Android&&'Android'].filter(Boolean).join(' / ')
  item.blocker=policy?license:item.media_lead?'Title lead lacks a verified commercial redistribution license.':item.publisher_lead?'Publisher lead only. No verified asset match or title license.':'No verified press source beyond storefront research. No image license attached.'
  item.source_to_check=item.press||item.media_lead||item.publisher_lead||policy||g.Windows||g.Android
  if(!policy)item.license=item.blocker
@@ -82,12 +84,17 @@ const registry=rows.map((g,index)=>{
  }
  if(acquired.length){
   const scope=acquired.map(x=>x.slot).join(', ')
-  item.download=item.native_display=item.local_cache=item.cdn_redistribution=item.redistribution=item.commercial='Subject to individual CC terms only for '+scope
-  item.blocker='Attribution, source links, notice of changes and applicable ShareAlike required. Trademark and unrelated asset permissions separate.'
+  const verbatim=acquired.some(x=>x.credit.verbatim)
+  item.license=verbatim?'GFDL 1.2 or later. Original JPEGs with notices and full license.':'See per-image Creative Commons credits and license links.'
+  item.provider_requirement='No key for listed licensed files. Obtain new permissions for other slots.'
+  item.source_to_check=acquired[0].credit.url
+  item.download=item.native_display=item.local_cache=item.cdn_redistribution=item.redistribution=item.commercial='Subject to individual file terms only for '+scope
+  item.blocker=verbatim?'Unmodified images with full GNU FDL and copyright notices. Other assets require separate permission.':'Attribution, source links, notice of changes and applicable ShareAlike required. Trademark and unrelated asset permissions separate.'
   item.next_action='Check remaining slots and territorial brand use with '+(item.publisher||item.developer||item.title)+'. No endorsement or platform-specific screenshot claim.'
   item.permission=acquired.map(x=>x.slot+' '+x.credit.license).join(' | ')
   item.fallback='licensed imagery then typography'
  }
+ item.outstanding_slots=slots.filter(k=>!item[k].commercial).join(', ')
  return item
 })
 assert.equal(new Set(registry.map(x=>x.id)).size,rows.length)
@@ -96,9 +103,11 @@ assert.equal(registry.filter(x=>x.background.source).length,1+imports.filter(x=>
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
 const summary={titles:rows.length,listings:sources.length,titleSearches:registry.filter(r=>r.title_search==='searched').length,mediaLeads:registry.filter(r=>r.media_lead).length,additionalLeads:registry.filter(r=>r.media_lead||r.publisher_lead||r.policy||r.press).length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
 summary.commercialUnresolved=registry.filter(g=>g.native_display==='unresolved').length
-summary.offlineStudyRenditions=2
+summary.offlineStudyRenditions=summary.studySlots-imports.length
+summary.titlesWithOpenSlots=registry.filter(g=>g.outstanding_slots).length
 summary.offlineCommercialAssets=new Set(imports.map(x=>x.credit.digest)).size
-summary.officialCovers=imports.filter(x=>x.slot==='cover').length
+summary.officialCovers=imports.filter(x=>x.slot==='cover'&&x.id==='rocket-league').length
+summary.promoCovers=imports.filter(x=>x.slot==='cover'&&x.id==='war-robots').length
 summary.officialLogos=imports.filter(x=>x.slot==='logo').length
 summary.standaloneCommercialTitles=registry.filter(g=>slots.some(slot=>g[slot].commercial&&g[slot].grant)).length
 summary.windows=rows.filter(g=>g.Windows).length
@@ -116,5 +125,7 @@ write('out/artwork.json',JSON.stringify(registry,null,2))
 const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
 const header=Object.keys(registry[0])
 write('out/artwork.csv','\ufeff'+header.join(',')+'\r\n'+registry.map(r=>header.map(k=>csv(typeof r[k]==='object'?r[k].status+' '+r[k].source:r[k])).join(',')).join('\r\n'))
+const fields=['id','title','identity_check','download','native_display','local_cache','cdn_redistribution','outstanding_slots','blocker','provider_requirement','source_to_check','next_action']
+write('out/blockers.csv','\ufeff'+fields.join(',')+'\r\n'+registry.map(r=>fields.map(k=>csv(r[k])).join(',')).join('\r\n'))
 console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'licensed slots',summary.commercialGrants,'Wube source SHA',raw)
 }

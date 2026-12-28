@@ -96,7 +96,8 @@ function cardArt(name){
 function gameMedia(name){
  const images=['background','logo','cover','portrait','landscape','alternate'].map(slot=>{
   const url=artwork.get(name,slot)
-  return url?'<img data-slot="'+slot+'" class="'+(slot==='cover'?'officialCover':slot)+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
+  const backing=nameIds.get(name)==='pubg-mobile'&&slot==='logo'?' style="background:#eee;padding:8px"':''
+  return url?'<img '+backing+' data-slot="'+slot+'" class="'+(slot==='cover'?'officialCover':slot)+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
  }).join('')
  const id=nameIds.get(name)
  const caption=id==='factorio'&&artwork.get(name,'alternate')?t('Additional screenshot · Space Age expansion','تصویر تکمیلی · بستهٔ الحاقی عصر فضا'):
