@@ -425,3 +425,4 @@ Offline Graphify retry still reported incomplete parsing of control/internal/pla
 The hosted matrix includes 24 configurations, eight views per configuration, additional 320, 360, 390 and 412 CSS pixel home checks, interrupted connection motion and the side-by-side viewer. This covers selected scenarios, not every possible state transition.
 U01 Frame direction selected, visual acceptance pending. Branch review/u01-frame from 27f2815. Isolated proposals. CheckPlan 143/496. 38 engineering tasks, 8 external gates. No production authorization.
 Frame first integration on review/u01-frame. CheckPlan 143/496. Browser-only proposal. First hosted checks pending. U01 Partial. 38 engineering tasks and 8 external gates.
+Round 1 after 1ad2e61 hosted 52207535891 passed. Screenshots revealed small mobile game type, crowded reports and sparse library view. Corrected and added narrow checks. U01 Partial. 38 engineering tasks and 8 external gates.

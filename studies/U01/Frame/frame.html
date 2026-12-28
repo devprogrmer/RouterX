@@ -25,7 +25,7 @@ function nav(m=false){return '<nav class="'+(m?'dock mobileOnly':'')+'">'+(!m&&k
 function connect(){let stop=connected();return btn('connect',icon(stop?'stop':'go')+(stop?t('Disconnect','قطع اتصال'):!signed?labels().login:!days?t('Renew plan','تمدید اشتراک'):phase>=5?t('Resolve','رفع مشکل'):route===0?t('Use direct','اتصال مستقیم'):t('Boost game','بهبود اتصال'))+(kind==='C'?'<span class="stripe"></span>':''),'cta')}
 function metrics(v=valid()?lat():null){return '<div class="metrics">'+[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')].map((x,i)=>'<div><small>'+x+'</small><b>'+(v?[ms(v),ms(3),pct(.2)][i]:'—')+'</b></div>').join('')+'</div>'}
 function chart(){return '<svg class="graph" viewBox="0 0 500 125" role="img" aria-label="'+t('Sample latency over 60 seconds','نمونهٔ تأخیر در ۶۰ ثانیه')+'"><path stroke="currentColor" opacity=".3" d="M0 20H500M0 60H500M0 100H500"/><path stroke-width="3" stroke="currentColor" fill="none" d="M0 80 20 85 40 77 60 80 80 53 100 72 120 77 140 70 160 72 180 65 200 67 220 78 240 76 260 30 280 60 300 62 320 79 340 78 360 73 380 78 400 56 420 63 440 65 460 72 480 70 500 73"/></svg>'}
-const toggle=(k,x)=>row('toggle-'+k,x,tog[k]?t('On','روشن'):t('Off','خاموش'),'',!!tog[k]),field=(id,label,ph='')=>'<label>'+label+'<input autocomplete="off" id="'+id+'" placeholder="'+ph+'"></label>'
+const toggle=(k,x)=>btn('toggle-'+k,'<span class="label">'+x+'</span><span class="track" aria-hidden="true"></span>','row toggle','aria-pressed="'+!!tog[k]+'"'),field=(id,label,ph='')=>'<label>'+label+'<input autocomplete="off" id="'+id+'" placeholder="'+ph+'"></label>'
 let observation=0
 function networkView(){
  const l=labels(),names=[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')],unit=i=>valid()?[ms(lat()),ms(3),pct(.2)][i]:'—',summary=row('scenario',state(),sample()),modeLink=route>=3?row('mode',modes()[mode],pct(limits[mode]),t('Repair limit','سقف ترافیک بازیابی')):'',details=row('route',routes()[route],regions()[region],route>=3?(paired?t('Two links','دو اتصال'):t('Shared access link','یک اتصال مشترک')):'')+modeLink,links=['analysis','usage','history','diag'],caption=t('Comparison endpoint · synthetic samples','مقصد مقایسه · داده‌های آزمایشی'),period=t('Last 60 seconds','۶۰ ثانیهٔ گذشته'),empty=para(t('No fresh measurements','دادهٔ تازه‌ای در دسترس نیست'))
@@ -78,7 +78,7 @@ let selectionGame=0,receipt=0
 /*LOGIC*/
 function draw(focus=false){
 document.documentElement.dir=fa?'rtl':'ltr';document.documentElement.lang=fa?'fa':'en'
-document.body.className=kind+(light?' light':'')+(tog.lite||tog.low||tog.power?' lite':'')+(connected()?' online':'')+([1,4].includes(phase)?' busy':'')
+document.body.className=kind+(light?' light':'')+(tog.lite||tog.low||tog.power||(tog.gamepower&&connected())?' lite':'')+(connected()?' online':'')+([1,4].includes(phase)?' busy':'')
 document.body.style.setProperty('--scene','url('+art+')')
 if(connected()||document.hidden)document.body.classList.add('paused')
 root.innerHTML=renderStudy()

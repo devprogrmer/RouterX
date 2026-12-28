@@ -5,6 +5,9 @@ import assert from 'node:assert/strict'
 const rows=JSON.parse(read('../../../control/registry/directory.json'))
 const permission=g=>{
  const rules=[
+ [/Activision/i,'https://www.activision.com/en/legal/terms-of-use','No product-specific redistribution grant established.'],
+ [/Paradox Interactive/i,'https://www.paradoxinteractive.com/contact','Press access on request. Commercial clearance unresolved.'],
+ [/Xbox Game Studios/i,'https://www.xbox.com/en-US/Developers/Rules','Fan usage rules do not establish commercial app permission.'],
  [/Wube/i,'https://www.factorio.com/presskit','Website artwork invitation. Design study only. No commercial app grant inferred.'],
  [/Supercell/i,'https://supercell.com/en/fan-content-policy/','Fan policy, no commercial product clearance established.'],
  [/Epic Games/i,'https://legal.epicgames.com/epicgames/fan-art-policy','Personal fan use does not authorize this commercial use.'],
@@ -18,10 +21,11 @@ const permission=g=>{
 }
 const sha=path=>createHash('sha256').update(read(path)).digest('hex')
 const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.jpg')
+assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
 const registry=rows.map(g=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
- const item={id:g.Game,title:g.Name,publisher:g.Publisher,developer:g.Developer,windows_listing:g.Windows,android_listing:g.Android,policy,license,commercial:'not cleared',redistribution:'do not redistribute standalone assets',fallback:'typography'}
+ const item={id:g.Game,title:g.Name,publisher:g.Publisher,developer:g.Developer,windows_listing:g.Windows,android_listing:g.Android,policy,license,press:g.Game==='albion-online'?'https://albiononline.com/presskit':g.Game==='factorio'?'https://www.factorio.com/presskit':'',commercial:'not cleared',redistribution:'do not redistribute standalone assets',fallback:'typography'}
  for(const kind of ['background','landscape','portrait','logo','icon','alternate']){
  const use=allowed&&['background','landscape'].includes(kind)
  item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false}

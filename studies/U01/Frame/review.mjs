@@ -45,7 +45,7 @@ await Promise.all([false,true].map(async mobile=>{
  await click('collections');await page.fill('#newgroup','Weekend');await click('make');await click('back')
  await click('behavior');await click('automation0');await click('back');await click('select')
  await click('region');await snap('-servers');await click('server1');await click('region1')
- await click('route');await click('path1');await click('strategy');await snap('-paths');await click('mode');await snap('-policies');await click('mode5');await click('home')
+ await click('route');await click('strategy');await click('path1');await page.locator('.sheet').evaluate(el=>el.scrollTop=0);await snap('-paths');await click('mode');await snap('-policies');await click('mode5');await click('home')
  await click('connect');if(mobile)await click('allow')
  await page.waitForFunction(()=>phase===2);await snap('-connected');await click('connect')
  await click('stats');await snap('-network');await click('history');await click('report0');await snap('-report');await click('home')
@@ -55,11 +55,28 @@ await Promise.all([false,true].map(async mobile=>{
  assert.equal(await page.evaluate(()=>days),102);await click('home')
  await click('more');await click('settings');await snap('-settings');await click('home')
  await click('scenario');await click('case6');await click('connect');await snap('-recovery');await click('check');await click('home')
+ if(mobile){
+ for(const width of [320,360,390]){await page.setViewportSize({width,height:800});for(const screen of ['home','games','route','region','account']){
+ if(screen!=='home')await click(screen)
+ const ov=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('header,.sheet,.cover,.top,.plot,.bar,button')].filter(e=>e.clientWidth&&e.scrollWidth-e.clientWidth>5).map(e=>e.textContent.slice(0,20))])
+ if(ov[0]>1||ov.length>1)errors.push([key,screen,width,ov])
+ if(screen!=='home')await click('home')
+ }}
+ }
  if(!mobile){await click('mini');await snap('-mini');await click('expand')}
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
  await page.close()
  }
 }))
+const viewer=await browser.newPage()
+await viewer.goto('file://'+resolve('out/index.html'))
+await viewer.selectOption('#choice','AF')
+await viewer.selectOption('#device','Android')
+await viewer.selectOption('#language','fa')
+await viewer.frameLocator('iframe').last().locator('html[dir=rtl] .recents').waitFor({timeout:4500})
+await viewer.click('#gray')
+assert.equal(await viewer.locator('main').evaluate(el=>getComputedStyle(el).filter),'grayscale(1)')
+await viewer.close()
 for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const theme of ['dark','light']){
  const key=[os,lang,theme].join('-')
  const mont=(parts,name)=>{const imgs=parts.map(x=>'out/'+key+x+'.png');if(imgs.every(x=>readdirSync('out').includes(x.slice(4))))run('montage',[...imgs,'-tile',parts.length+'x1','-geometry',os==='Android'?'390x920+5+5':'760x510+5+5','-background','#777','out/'+key+name+'.jpg'])}

@@ -23,6 +23,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends imagemagick
           mkdir out
           curl -fsSL --retry 3 https://cdn.factorio.com/assets/img/artwork/crash-site.png -o /tmp/scene.png
+          echo '50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec  /tmp/scene.png' | sha256sum --check
           convert /tmp/scene.png -resize 2200x -quality 89 /tmp/scene.jpg
           convert /tmp/scene.png -resize 640x -quality 84 /tmp/tile.jpg
       - run: node review.mjs
@@ -37,8 +38,6 @@ jobs:
             studies/U01/Frame/out/*.md
             studies/U01/Frame/out/*.json
             studies/U01/Frame/out/*.csv
-            studies/U01/Frame/out/*-dark.png
-            studies/U01/Frame/out/*-light.png
           if-no-files-found: error
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
