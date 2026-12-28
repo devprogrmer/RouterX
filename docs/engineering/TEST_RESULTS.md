@@ -1083,3 +1083,5 @@ J01 (P03) · Added private checked-plan binding and disposable hosted lifecycle 
 J01 · J01 2cc0d1e register 50704808956 failed matching wrapped error text after correct empty-selection rejection. Retry using the first diagnostic sentence.
 
 J02 · Read-only GitHub branch review at 1ba77df found main unprotected, no required contexts, no effective branch rules and no PR associated with that commit. tools/review_status.py reports aggregate evidence only. Hosted tests pending. No settings changed. 91 engineering tasks and 8 external gates. 74 active, 17 future.
+
+U01 Partial · review/u01-atlas from f71edbf. Previous designs rejected. Fresh standalone studies only. CheckPlan 115/496. No acceptance. 38 engineering tasks, 8 external gates. Hosted screenshots and owner decision pending.
