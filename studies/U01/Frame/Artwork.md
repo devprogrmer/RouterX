@@ -31,3 +31,14 @@ On Android use [narrow package visibility](https://developer.android.com/trainin
 The second pass searched each of the 500 listing names for official game media, press kits, logos and key art. media-review.json includes every ID. Of those, 105 have a candidate media, press or usage page retained for investigation. The rest have no additional title search result retained. Some leads are shared across games or concern another platform. See coverage.json for the union with publisher and policy leads. These are discovery records. No asset was downloaded by this search, no private terms were obtained and none of these links automatically enables an image.
 
 For example, the [VALORANT media collection](https://playvalorant.com/en-us/media/) links to [Riot’s project policy](https://www.riotgames.com/en/legal). No applicable commercial exception has been demonstrated. The [Warframe creator program](https://www.warframe.com/en/community/creators) and [Supercell media center](https://supercell.com/en/media-center/) are additional leads. Before using any asset, check game, edition, platform, use, modification, expiration, trademark and commercial distribution conditions. In artwork.json each slot records the lead separately from the authorized source. A null grant means no written grant on file.
+
+## Provider review for every registry row
+
+The operator CSV identifies the applicable store, title or publisher lead, blocker, required scope and next action. Candidate links can be mismatched. A publisher label identifies where to start verification, not the owner of every right. This pass applies the following provider decisions to the existing research. Individual licenses remain outstanding.
+
+- [Steam Web API](https://steamcommunity.com/dev/apiterms) covers identified applications and Steam Data. No registered integration or licensed offline artwork feed was supplied. Store CDN URLs are insufficient.
+- [Google Play edits.images](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images) manages listing images within a publisher edit. No authorized publisher edit access or sublicense was supplied.
+- [IGDB](https://api-docs.igdb.com/) offers commercial partnerships. Obtain the agreement including image use and offline rights. [RAWG](https://rawg.io/apidocs) requires an API key and has usage and attribution conditions. No approved account, applicable plan or evidence of publisher-origin offline rights was available. Community uploads lack verified publisher provenance.
+- [Albion](https://albiononline.com/presskit) offers a kit. Confirm commercial in-product rights separately for both platforms. [Wube](https://www.factorio.com/support/press-kit) requests a game link, included in Windows artwork credits. Press-only archives are excluded.
+
+No outreach, purchases or third-party account access. The title-level searches are prior discovery evidence. This review does not certify exhaustive license review of every lead.

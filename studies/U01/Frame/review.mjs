@@ -16,7 +16,8 @@ const fonts=['manrope','source-sans-3','source-serif-4','vazirmatn','barlow-cond
 function pack(src){return src.replace('/*CATALOG*/[]',()=>JSON.stringify(data).replaceAll('<','\\u003c')).replace('/*FONTS*/',fonts).replace('ART_URL','data:image/jpeg;base64,'+read('/tmp/scene.jpg','base64')).replace('THUMB_URL','data:image/jpeg;base64,'+read('/tmp/tile.jpg','base64'))}
 const html=pack(read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('frame.js','utf8')))
 write('out/Frame.html',html)
-write('out/Before.html',pack(read('../study.html','utf8')))
+const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
+write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
 for(const f of readdirSync('.').filter(x=>x.endsWith('.md')||x==='index.html'))copyFileSync(f,'out/'+f)
 const browser=await chromium.launch()
 const errors=[],timing=[],repeats=[]
@@ -36,10 +37,38 @@ await Promise.all([false,true].map(async mobile=>{
  await page.screenshot({path:'out/'+key+suffix+'.png',animations:'disabled'})
  }
  try{
- await open('Before');await snap('-before');await open('Frame');await snap()
+ await open('Before');await snap('-before');await click('games');await snap('-old-library');await open('Frame');await snap()
  timing.push([key,await page.evaluate(()=>performance.getEntriesByType('navigation')[0].loadEventEnd)])
  console.log(key)
- await click('games');await snap('-library');await click('layout');await snap('-list')
+ const supported=data.filter(row=>row[mobile?2:1])
+ assert.equal(supported.length,mobile?89:415)
+ assert.equal(supported.filter(row=>row[1]&&row[2]).length,4)
+ assert.deepEqual(await page.evaluate(()=>catalog),supported)
+ const foreign=data.find(row=>!row[mobile?2:1])
+ await click('games');await snap('-library');
+ const check=await page.evaluate(([foreign,shared])=>{
+  const before={filter,query,selection,group}
+  const name=foreign[0]
+  fav.add(name);pins.add(name);recent.push(name);group='fixture';folders.set(group,new Set([name]))
+  const names=()=>{
+   const div=document.createElement('div')
+   div.innerHTML=list()
+   return [...div.querySelectorAll('article')].map(a=>a.getAttribute('aria-label'))
+  }
+  selection=catalog.length
+  const views=sets().map((_,i)=>{filter=i;return names()})
+  filter=0;query=name
+  const search=names()
+  const common=shared.map(x=>{query=x;return names().includes(x)})
+  fav.delete(name);pins.delete(name);recent.pop();folders.delete(group)
+  ;({filter,query,selection,group}=before)
+  return {views,search,common}
+ },[foreign,supported.filter(row=>row[1]&&row[2]).map(row=>row[0])])
+ assert.deepEqual(check.views[0].sort(),supported.map(row=>row[0]).sort())
+ assert.ok(check.common.every(Boolean))
+ assert.ok(check.views[6].length>0)
+ assert.ok([...check.views.flat(),...check.search].every(name=>supported.some(row=>row[0]===name)))
+ await click('layout');await snap('-list')
  await page.fill('#search','No title called this');await click('resetfilters');await click('filter1')
  await page.locator('#results .cover').first().click();await snap('-profile')
  await click('collections');await page.fill('#newgroup','Weekend');await click('make');assert.ok(await page.evaluate(()=>folders.get('Weekend')?.has(chosen)));await click('back')
@@ -103,6 +132,8 @@ await Promise.all([false,true].map(async mobile=>{
   await click('home')
  }
  await page.evaluate(()=>sessionStorage.setItem(profileKey,JSON.stringify([[catalog[0][4],{region:-1,mode:6,route:8,auto:true,open:true,leave:false}]])))
+ await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
+ await page.evaluate(id=>sessionStorage.setItem(profileKey,JSON.stringify([[id,profile(game)]])),foreign[4])
  await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
  await page.evaluate(()=>sessionStorage.setItem(profileKey,'{'))
  await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
@@ -184,6 +215,7 @@ for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const th
  mont(['-network','-degraded'],'-analytics')
  mont(['-primary','-backup','-stale'],'-failures')
  mont(['-before',''],'-comparison')
+ mont(['-old-library','-library'],'-shelf')
  mont(['-library','-paths'],'-explore')
  mont(['-servers','-insights','-report'],'-details')
  mont(['-profile','-account','-settings'],'-controls')

@@ -147,3 +147,39 @@ body.A{--pad:18px}.A .top{padding:8px 14px;gap:2px}.A .top nav,.A .desktopOnly{d
 .A .legend{font-size:14px;line-height:1.5;margin:0 0 12px;font-variant-numeric:tabular-nums}
 .A .readout .graph{display:block;margin:0;width:100%;height:auto}
 .A .sheet[data-view=stats] .readout{margin-bottom:16px}
+
+/* Shelf. Title plates use only type and interface color. */
+.A .sheet{scroll-padding-block:90px 16px}
+.A .shelfTools{grid-template-columns:2fr 1fr 1fr auto}
+.A .shelfTools>*{min-width:0}
+.A .shelf article{display:flex;flex-direction:column;justify-content:space-between}
+.A .shelf .cover{flex:1;min-height:clamp(170px,14vw,224px);border-radius:12px;color:#fff}
+.A .shelf .cover:not(.photo){
+ background:radial-gradient(ellipse at 86% 0%,hsl(var(--h) 56% 43% / .78),transparent 65%),
+ linear-gradient(155deg,hsl(var(--h) 38% 25%),hsl(var(--h) 32% 9%) 88%);
+ border-color:#ffffff30
+}
+.A .shelf .cover:not(.photo)::before{
+ content:"";position:absolute;inset:0;z-index:-1;
+ background:repeating-radial-gradient(ellipse 66% 120% at 108% -12%,transparent 0 11px,#ffffff20 12px,transparent 13px);
+ mask-image:linear-gradient(190deg,black,transparent 76%)
+}
+.A .shelf article:nth-child(even) .cover::before{transform:scaleX(-1)}
+.A .shelf .cover small{opacity:1;letter-spacing:.04em;text-shadow:0 1px 4px #000}
+.A .shelf .cover bdi{text-shadow:0 2px 6px #0006}
+.A .shelf .current .cover{border:2px solid var(--hot)}
+.A .listview .current{box-shadow:inset 0 -2px var(--hot)}
+.A .listview .cover{min-width:0}
+.A .listview .cover:hover{transform:none;color:var(--hot)}
+.A .sheet :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.A .sheet .tabs :focus-visible{outline-offset:-3px}
+.A .shelf article footer button,.A .listview article footer button{min-width:44px;min-height:44px}
+@media(max-width:1020px){
+ .A .shelfTools{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+ .A .shelfTools select:last-of-type{grid-column:span 2}
+ .A .shelf .cover{min-height:174px}
+}
+@media(max-width:359px){.A .shelf{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce),(hover:none){.A .cover:hover{transform:none}}
+.A.lite .cover:hover{transform:none}
+@media(forced-colors:active){.A .shelf .cover{border:1px solid ButtonText}.A .current .cover{outline:2px solid Highlight}}

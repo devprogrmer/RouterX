@@ -27,6 +27,7 @@ const permission=g=>{
 const sha=path=>createHash('sha256').update(read(path)).digest('hex')
 const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.jpg')
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
+const slots=['background','landscape','portrait','logo','icon','alternate']
 const registry=rows.map(g=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
@@ -39,10 +40,18 @@ const registry=rows.map(g=>{
   const hit=sourceMap.get(url)
   return hit?.id===g.Game?hit.status+' · '+hit.title:'pending review'
  }).join(' | ')
- item.next_action='Confirm rightsholder, title, slot, territory, transformations, expiry and offline redistribution before use'
- for(const kind of ['background','landscape','portrait','logo','icon','alternate']){
+ item.store_review=[
+  g.Windows?.includes('store.steampowered.com')?'https://steamcommunity.com/dev/apiterms':g.Windows?policy||g.Windows:'',
+  g.Android?'https://developers.google.com/android-publisher/api-ref/rest/v3/edits.images':''
+ ].filter(Boolean).join(' | ')
+ item.providers='https://api-docs.igdb.com/ | https://rawg.io/apidocs'
+ item.blocker=policy?license:item.media_lead?'Title lead lacks a verified commercial redistribution license.':item.publisher_lead?'Publisher lead only. No verified asset match or title license.':'No verified press source beyond storefront research. No image license attached.'
+ item.source_to_check=item.press||item.media_lead||item.publisher_lead||policy||g.Windows||g.Android
+ item.permission='Commercial display, local caching, resizing, offline bundling, territories, attribution, duration and revocation. Include trademark approval for logos and icons.'
+ item.next_action=(item.press||item.media_lead?'Verify edition and asset terms with ':item.publisher_lead?'Obtain the title media kit from ':'Identify the licensor via the listing for ')+(g.Publisher||g.Developer||g.Name)+' for '+g.Name+' on '+[g.Windows&&'Windows',g.Android&&'Android'].filter(Boolean).join(' and ')+'. Record written scope per slot before importing.'
+ for(const kind of slots){
  const use=allowed&&['background','landscape'].includes(kind)
- item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.media_lead||item.publisher_lead||policy||g.Windows||g.Android}
+ item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.source_to_check}
  if(use)Object.assign(item[kind],{sourceSha256:raw,renderSha256:kind==='background'?scene:tile,credit:'Factorio © Wube Software Ltd'})
  }
  return item
@@ -52,6 +61,13 @@ assert.ok(rows.length>=500)
 assert.equal(registry.filter(x=>x.background.source).length,1)
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
 const summary={titles:rows.length,listings:sources.length,titleSearches:registry.filter(r=>r.title_search==='searched').length,mediaLeads:registry.filter(r=>r.media_lead).length,additionalLeads:registry.filter(r=>r.media_lead||r.publisher_lead||r.policy||r.press).length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
+summary.windows=rows.filter(g=>g.Windows).length
+summary.android=rows.filter(g=>g.Android).length
+summary.shared=rows.filter(g=>g.Windows&&g.Android).map(g=>g.Game)
+summary.commercialGrants=registry.flatMap(r=>slots.filter(k=>r[k].commercial&&r[k].grant)).length
+summary.bySlot=Object.fromEntries(slots.map(k=>[k,{study:registry.filter(r=>r[k].source).length,unresolved:registry.filter(r=>!r[k].source).length}]))
+summary.uniqueImages=new Set(registry.flatMap(r=>slots.map(k=>r[k].sourceSha256)).filter(Boolean)).size
+assert.ok(registry.every(r=>r.source_to_check&&r.blocker&&r.permission&&r.next_action))
 assert.equal(summary.unreviewed,0)
 assert.equal(summary.titleSearches,rows.length)
 assert.ok(registry.every(r=>!r.media_lead||new URL(r.media_lead).protocol==='https:'))

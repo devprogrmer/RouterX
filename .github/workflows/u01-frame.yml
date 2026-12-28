@@ -16,6 +16,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 5d99a1f958952ffc836f8e83aba458c42e3d64b6
+          path: baseline
+          sparse-checkout: studies/U01/Frame
+          persist-credentials: false
       - run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
           ./node_modules/.bin/playwright install chromium --only-shell
