@@ -1,5 +1,6 @@
 // Category metadata only. Unrelated names, derivatives and file rights need human review.
-import {titles} from './sources.mjs'
+import {readFileSync} from 'node:fs'
+const titles=JSON.parse(readFileSync(new URL('../../../control/registry/directory.json',import.meta.url)))
 import {writeFileSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 // Registry names may include storefront editions, stylized case and platform suffixes.
@@ -76,4 +77,3 @@ for(let i=0;i<files.length;i+=30){
  save()
 }
 console.log('Category candidates',files.length)
-
