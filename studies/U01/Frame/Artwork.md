@@ -101,9 +101,8 @@ Android: Frame-study.apk is an isolated disposable review build. The consent pro
 
 Only the named frames are covered. Keep the original credit and license link with each WebP or AVIF rendition. No trademark license or endorsement is inferred.
 
-* Xbox México released [Xbox Masterclass](https://commons.wikimedia.org/wiki/File:Xbox_Masterclass_–_TIPS_y_consejos_para_ser_un_experto_en_Minecraft.webm) under CC BY 3.0, confirmed on 12 October 2025. The Nether and Husk files identify that same source, as does the key-art source for the Minecraft logo. The Nether still also has its own 4 October review.
+* Xbox México released [Xbox Masterclass](https://commons.wikimedia.org/wiki/File:Xbox_Masterclass_–_TIPS_y_consejos_para_ser_un_experto_en_Minecraft.webm) under CC BY 3.0, confirmed on 12 October 2025. The Nether and Husk files identify that same source. Hold the separate Minecraft logo pending clearance. The Nether still also has its own 4 October review.
 * Innersloth cosmetics and banana cat stills have individual CC BY 3.0 reviews on 17 September and 11 June 2025. These are game images, not launcher icons.
 * Dream Games Royal Match main and level 1300 screenshots each carry archived Wikimedia VRT permission and CC BY-SA 4.0. No individual artist is named. Share converted versions on the same terms.
 * Both Mortal Kombat X character stills cite [the announcement trailer](https://commons.wikimedia.org/wiki/File:Who%27s_Next_-_Official_Mortal_Kombat_X_Announce_Trailer.webm), reviewed 19 May 2024 under CC BY 3.0. No audio or video is included.
 * Withhold the other Age of Empires and Halo candidate stills from the digest batch pending independent source license confirmation. Hash collection alone conveys no rights.
-

@@ -1186,3 +1186,5 @@ Frame 8a3802a run 52263532953 passed including 500 metadata queries. 90926d1 sou
 U01 Partial. Frame 65cf41e run 52264494268 passed. Preserve nine-title baseline. Inspect linked file licenses across 500 games before adding any source. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Hosted 52266978064 inventoried 1083 linked files for 500 IDs. Run 52267543469 supplied source hashes. Include only Minecraft stills from the confirmed Xbox Masterclass source. Other candidates held. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52268136767. Include six reviewed images only. Check all encoded variants and title aliases in hosted jobs. Withhold Minecraft logo and unverified licenses. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.

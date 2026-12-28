@@ -102,7 +102,7 @@ function gameMedia(name){
  const id=nameIds.get(name)
  const caption=id==='factorio'&&artwork.get(name,'alternate')?t('Additional screenshot · Space Age expansion','تصویر تکمیلی · بستهٔ الحاقی عصر فضا'):
   id==='age-of-empires-iv-anniversary-edition'?t('Original game concept art · 2021','طرح مفهومی بازی اصلی · ۲۰۲۱'):
-  id==='minecraft'?t('Xbox México · The End','ایکس‌باکس مکزیک · اِند'):''
+  id==='minecraft'?t('Xbox México · Minecraft','ایکس‌باکس مکزیک · ماینکرفت'):''
  return images?'<div class="gameMedia">'+images+'</div>'+(caption?para(caption):'')+artCredits(name):''
 }
 const gfdlText=/*LICENSE_TEXT*/null

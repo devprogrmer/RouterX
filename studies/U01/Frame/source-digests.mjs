@@ -3,15 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {writeFileSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 // Only named Commons stills. No third-party markup, video or audio.
-const files=[
- "Among_Us_skins_cosmetics.jpg",
- "Banana_cat_character_in_Among_Us.jpg",
- "Minecraft_Logo_(higher_quality).png",
- "Royal_Match_Level_1300_Bonus_Level.png",
- "Scorpion_Mortal_Kombat_X.png",
- "Sub-Zero_Mortal_Kombat_X.png",
- "Royal_Match_main.png"
-]
+const files=["Age_of_Empires_IV_Content_Editor_Interface_001.png"]
 const results={}
 for(const file of files){
  await wait(1500)

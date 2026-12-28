@@ -57,6 +57,32 @@ for(const os of ['Windows','Android']){
    assert.ok(restart.visible)
    metrics.samples.push({cold,restart,heapBytes:memory.usedSize,decodedRGBAEstimate:decodedRGBA})
    if(!trial){
+    // Exercise both codecs even when the browser normally prefers AVIF.
+    metrics.renders=await p.evaluate(async()=>{
+     const results=[]
+     const canvas=document.createElement('canvas')
+     canvas.width=canvas.height=64
+     const ctx=canvas.getContext('2d',{willReadFrequently:true})
+     for(const item of approvedAssets){
+      for(const variant of [item,item.avif].filter(Boolean)){
+       const {bytes,format,sha256}=variant
+       const binary=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))
+       const digest=await crypto.subtle.digest('SHA-256',binary)
+       if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==sha256)throw Error('Incorrect image hash')
+       const image=new Image()
+       image.src='data:image/'+format+';base64,'+bytes
+       await image.decode()
+       ctx.clearRect(0,0,64,64)
+       ctx.drawImage(image,0,0,64,64)
+       const pixels=ctx.getImageData(0,0,64,64).data
+       if(!pixels.some((v,i)=>i%4===3&&v))throw Error('Empty image '+item.id)
+       results.push({id:item.id,slot:item.slot,format,sha256,width:image.naturalWidth,height:image.naturalHeight})
+      }
+     }
+     return results
+    })
+    assert.deepEqual(metrics.renders.map(r=>r.sha256),info.images.flatMap(r=>[r.sha256,r.avif].filter(Boolean)))
+
     const snap=key=>p.screenshot({path:'out/'+os+'-offline-'+key+'.jpg',quality:90,animations:'disabled'})
     await snap('home')
     await p.evaluate(()=>go('games'))

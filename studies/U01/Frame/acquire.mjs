@@ -21,7 +21,13 @@ const files=[
  ['cossacks-3','alternate','Cossacks_3_screenshot_4.jpg','GSC Game World','GFDL'],
  ['pubg-mobile','logo','PUBG_Mobile_simple_logo_black.png','PUBG MOBILE · Krafton / Level Infinite / LightSpeed Studios','by/3.0'],
  ["minecraft","portrait","Minecraft_-_Husk.jpg","Xbox México","by/3.0"],
- ["minecraft","alternate","Screenshot_from_the_Minecraft_Nether.png","Xbox México","by/3.0"]
+ ["minecraft","alternate","Screenshot_from_the_Minecraft_Nether.png","Xbox México","by/3.0"],
+ ["among-us","alternate","Among_Us_skins_cosmetics.jpg","Innersloth","by/3.0"],
+ ["among-us","portrait","Banana_cat_character_in_Among_Us.jpg","Innersloth","by/3.0"],
+ ["royal-match","portrait","Royal_Match_Level_1300_Bonus_Level.png","Dream Games (source, individual author unspecified)","by-sa/4.0"],
+ ["mortal-kombat-x","landscape","Scorpion_Mortal_Kombat_X.png","Mortal Kombat official channel","by/3.0"],
+ ["mortal-kombat-x","alternate","Sub-Zero_Mortal_Kombat_X.png","Mortal Kombat official channel","by/3.0"],
+ ["royal-match","alternate","Royal_Match_main.png","Dream Games (source, individual author unspecified)","by-sa/4.0"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -43,7 +49,13 @@ const expected=[
  "91ce404e2db0dd41ce3b5957f2a8adb4c1ddd124350cc84f41a624925b0f0b6e",
  "aeeda85d25cd0d9169255e35ede89c3c55abf6b909e8cff7c4b467248c580952",
  "fdac5685285775fcd4166fca66304ba38ff5aba4cbca84d7e181617fdc5cbd91",
- "2f9f032c64d8814de91fea2556ca471d1cef1459d36b8b522db6bca83f7ad167"
+ "2f9f032c64d8814de91fea2556ca471d1cef1459d36b8b522db6bca83f7ad167",
+ "3f6832d341923d8f59606cefd6fd3a9aeba020d57192a1eb7379a527996aa89c",
+ "4f57c3b51a6d48cf58107045e7b3a1697328bf0932bc1a0076cb7cf0b438fc01",
+ "acb842c50837b07a00487584f051cd323b059dd17cbffb8202d1b2623377b428",
+ "01ab2e8eb3a74a8abeb163a3f1ef7104d721a50b08df9a04b3e0c6d0ce66227f",
+ "67e654e69696867494c9726f8ef626e138e3b32825e37dc7cf64043e81da4c06",
+ "8949a66a72119962500d27b6d18fcade650eb480a2470f31e8c6fa5e7fab2e04"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
