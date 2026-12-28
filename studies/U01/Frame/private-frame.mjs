@@ -14,6 +14,7 @@ function privateScene(name){
 }
 `
 const html=read('frame.html')
+ .replace("t('Boost game','بهبود اتصال')","t('Connect','اتصال')")
  .replace('<title>',head+'<title>')
  .replace("android=q.has('os')?q.get('os')==='android':mobile.matches","android=q.has('os')?q.get('os')==='android':FrameStore.pref('os',mobile.matches?'Android':'Windows')==='Android'")
  .replace("fa=q.get('lang')==='fa',light=q.has('light')","fa=FrameStore.pref('lang','en')==='fa',light=FrameStore.pref('theme','dark')==='light'")
@@ -26,9 +27,9 @@ const html=read('frame.html')
  .replace("const scene=artwork.get(","const scene=privateScene(page==='game'?chosen:game)||artwork.get(")
  .replace('function content(){',`function content(){
  if(page==='consent'){
-  const apps=saved.apps.map(id=>bi(FrameStore.index.get(id).name)).join(' · ')
+  const apps=[...saved.games,...saved.apps].map(id=>bi(FrameStore.index.get(id).name)).join(' · ')
   return head(bi(game))+para(t('Simulate this game only. No traffic will be routed.','فقط اتصال این بازی شبیه‌سازی می‌شود. هیچ ترافیکی مسیریابی نمی‌شود.'))+
-   (apps?para(t('Selected separately · preferences only','برنامه‌های همراه · فقط تنظیمات')+'<br>'+apps):'')+
+   (apps?para(t('Managed separately in Sessions','مدیریت جداگانه در نشست‌ها')+'<br>'+apps):'')+
    cta('allow',t('Allow simulation','اجازهٔ شبیه‌سازی'))+btn('deny',t('Cancel','انصراف'))
  }
 `)

@@ -62,6 +62,12 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   },{os,lang,theme})
   await page.reload()
   await capture('library')
+  await page.click('#connect')
+  await page.click('[data-session=all]')
+  await capture('sessions')
+  assert.ok(await page.locator('.sessions').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+  await page.click('[data-session=off]')
+  await page.click('[data-session=close]')
   if(width>=1024){
    const fit=await page.evaluate(()=>{
     const key=document.querySelector('.find kbd').getBoundingClientRect()

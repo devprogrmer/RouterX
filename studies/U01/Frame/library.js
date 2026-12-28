@@ -17,7 +17,7 @@ const catalog=frameRecords
 const byId=new Map(catalog.map(r=>[r.id,r]))
 for(const r of catalog){r.keys=[r.name,...r.alias].map(fold);r.sound=sounds(r.name)}
 const art=r=>media[r.id]?.filter(a=>!a.os||a.os===os.value)||[]
-const selected=r=>state.game===r.id||state.apps.includes(r.id)
+const selected=r=>Sessions.ids(state).includes(r.id)
 function symbol(key){
  const template=document.getElementById('symbol-'+key)
  return template?.firstElementChild.cloneNode(true)
@@ -120,11 +120,11 @@ function refresh(reset=true){
  $('#suggest').replaceChildren(...(q?matches.slice(0,6).map(r=>r.name):state.searches).map(v=>Object.assign(make('option',''),{value:v})))
  $('output').textContent=num(matches.length)+' '+t('titles','عنوان')
  $('#moreFilters').classList.toggle('filtered',!!f||!!order)
- const chosen=[state.game,...state.apps].filter(Boolean).map(id=>byId.get(id)).filter(Boolean)
+ const chosen=Sessions.ids(state).map(id=>byId.get(id)).filter(Boolean)
  $('#session').replaceChildren()
  $('#session').dir='ltr'
  $('#session').classList.toggle('many',chosen.length>1)
- for(const r of chosen){
+ for(const r of chosen.slice(0,3)){
   if($('#session').children.length)$('#session').append(make('span','+'))
   const icon=FrameStore.slot(r,os.value,['icon','portrait'])
   const item=make('span','')
@@ -133,10 +133,11 @@ function refresh(reset=true){
   item.append(make('bdi',r.name))
   $('#session').append(item)
  }
+ if(chosen.length>3)$('#session').append(make('span','+'+num(chosen.length-3)))
  if(!chosen.length)$('#session').dir='auto'
  if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
- $('#connect').textContent=running?t('End demo','پایان آزمایش'):t('Simulate','شبیه‌سازی')
- $('#connect').disabled=!state.game&&!state.apps.length
+ $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.live.get(os.value).size)
+ $('#connect').disabled=!chosen.length&&!state.groups.length
  $('#reviewHome').hidden=!state.game
  if(reset)viewport.scrollTop=0
  layout()
@@ -178,10 +179,11 @@ function paint(){
  const nodes=matches.slice(row*cols,(row+Math.ceil(viewport.clientHeight/height)+3)*cols).map(r=>{
   const card=make('article',''),open=make('button',''),star=make('button',state.fav.includes(r.id)?'★':'☆')
   open.className='card'
+  open.style.setProperty('--tone',String([...r.id].reduce((h,c)=>(h*31+c.codePointAt(0))%360,0)))
   open.dataset.focus=r.id
   open.setAttribute('aria-pressed',selected(r))
   const cover=FrameStore.slot(r,os.value,r.cat?['icon','logo','portrait','cover']:['portrait','cover','icon','logo','background','screen-01','preview'])
-  if(cover){const img=image(cover);if(row===0&&nodesPainted++<cols*2)img.loading='eager';open.append(img)}
+  if(cover){const img=image(cover);img.dataset.slot=cover.slot;if(row===0&&nodesPainted++<cols*2)img.loading='eager';open.append(img)}
   open.append(make('small',(state.pins.includes(r.id)?'◆ ':'')+t(categories,persian)[r.cat]),make('bdi',r.name))
   open.classList.toggle('longName',r.name.length>31)
   open.classList.toggle('wideWord',r.name.split(/\s+/).some(word=>word.length>=12))
@@ -231,8 +233,7 @@ function inspect(r){
  const toggle=make('button',selected(r)?t('Remove','حذف'):r.cat?t('Add companion','افزودن برنامه'):t('Select game','انتخاب بازی'))
  toggle.className='gold'
  toggle.onclick=()=>{
-  if(r.cat)flip(state.apps,r.id)
-  else state.game=selected(r)?null:r.id
+  Sessions.toggle(state,os.value,r)
   running=false
   modal.close();save();refresh(false)
  }
@@ -266,18 +267,17 @@ function inspect(r){
   next.onclick=()=>gallery.children[++index%files.length].scrollIntoView({block:'nearest',inline:'start'})
   gallery.after(next)
  }
+ if(Sessions.live.get(os.value).has(r.id))for(const field of details.querySelectorAll('select'))field.disabled=true
  modal.showModal()
 }
 $('#close').onclick=()=>modal.close()
 $('#lang').onclick=()=>{fa=!fa;localize();save()}
 $('#connect').onclick=()=>{
- running=!running
- if(running)state.recent=[...new Set([state.game,...state.apps,...state.recent].filter(Boolean))].slice(0,100)
- save();refresh(false)
+ Sessions.panel(state,os.value,t,save,()=>refresh(false))
 }
 $('#session').onclick=()=>{search.value='';kind.selectedIndex=0;filter.selectedIndex=state.game||state.apps.length?4:0;refresh();save()}
 function openFrame(id,page='home'){
- if(id)state.game=id
+ if(id&&id!==state.game)Sessions.focus(state,id)
  save()
  location.href='FramePreview.html?os='+os.value.toLowerCase()+'&page='+page
 }

@@ -1,6 +1,8 @@
 const saved=FrameStore.load(platform)
 const namesFor=ids=>ids.map(id=>FrameStore.index.get(id)?.name).filter(name=>nameIds.has(name))
 const routeIds=[4,0,3,1,2]
+const simulations=Sessions.live.get(platform)
+let focusBefore='',synced=false
 let autoCity=true,lastWrite=''
 function restoreHome(){
  access=false
@@ -9,7 +11,13 @@ function restoreHome(){
   if(!(id in saved.prefs||id in saved.modes||id in saved.regions||name===game))continue
   profiles.set(name,{...profile(name),mode:saved.modes[id]||0,region:Math.max(0,(saved.regions[id]||0)-1),route:routeIds[saved.prefs[id]||0]})
  }
- choose(game)
+ choose(saved.game?FrameStore.index.get(saved.game).name:game)
+ focusBefore=game
+ standby=saved.paths[nameIds.get(game)]===1
+ const active=simulations.get(nameIds.get(game))
+ phase=active?.status==='on'?2:0
+ elapsed=phase?active.start:0
+ synced=!!phase
  autoCity=!saved.regions[nameIds.get(game)]
  fav.clear()
  for(const name of namesFor(saved.fav))fav.add(name)
@@ -22,11 +30,21 @@ function rememberHome(){
  const id=nameIds.get(game)
  if(saved.game&&saved.game!==id)access=tog.allowed=false
  if(saved.game!==id)autoCity=!saved.regions[id]
- saved.game=id
+ if(game!==focusBefore||phase===2){
+  Sessions.focus(saved,id)
+  focusBefore=game
+ }
+ if(phase===2&&elapsed){
+  simulations.set(id,{status:'on',start:elapsed})
+  synced=true
+ }else if(!phase&&synced){
+  simulations.delete(id);synced=false
+ }
+ if(saved.game===id)saved.paths[id]=Number(standby)
  for(const [field,set] of [['pins',pins],['fav',fav]]){
   saved[field]=saved[field].filter(x=>FrameStore.index.get(x)?.cat).concat([...set].map(n=>nameIds.get(n)))
  }
- if(phase===2)saved.recent=[...new Set([id,...saved.apps,...saved.recent])].slice(0,100)
+ if(phase===2)saved.recent=[...new Set([id,...saved.recent])].slice(0,100)
  const check=JSON.stringify([saved,fa,light])
  if(check!==lastWrite){
   if(FrameStore.save(platform,saved,fa,light))lastWrite=check
@@ -34,11 +52,24 @@ function rememberHome(){
  }
 }
 function goLibrary(filter='',edit=''){
- if(connected()){go('stats');return}
+ Sessions.persist()
  rememberHome()
  location.href='?library&os='+platform.toLowerCase()+'&filter='+filter+'&edit='+encodeURIComponent(edit)
 }
 function homeAction(a){
+ if(a==='sessions'){
+  rememberHome()
+  Sessions.panel(saved,platform,t,()=>FrameStore.save(platform,saved,fa,light),()=>{
+   clearTimeout(timer)
+   restoreHome()
+   draw()
+  })
+  return true
+ }
+ if(a==='connect'&&!connected()){
+  const id=nameIds.get(game)
+  if(simulations.has(id)||route&&[...simulations.keys()].filter(x=>saved.prefs[x]!==1).length>=4||!saved.game&&saved.apps.length)return homeAction('sessions')
+ }
  if(a==='forget'&&!connected()){saved.modes={};saved.regions={};saved.prefs={};autoCity=true}
  if(a==='games'){goLibrary();return true}
  if(a==='organize'){if(connected())go('stats');else{filter=5;go('games')}return true}
@@ -75,6 +106,7 @@ function decorateHome(){
  const scene=FrameStore.slot(r,platform,['background','screen-01','cover'])
  if(scene&&!tog.noart){
   hero.style.setProperty('--scene','url("'+scene.url+'")')
+  hero.classList.toggle('plate',scene.slot==='cover')
   hero.classList.remove('sceneFallback')
   hero.querySelector('.imprint')?.remove()
  }
@@ -88,7 +120,7 @@ function decorateHome(){
  }
  const stack=document.createElement('div')
  stack.className='companions'
- for(const id of saved.apps){
+ for(const id of [...saved.games,...saved.apps].slice(0,3)){
   const app=FrameStore.index.get(id),item=document.createElement('button')
   item.dataset.a='companion-'+id
   const img=homeImage(app,['icon','logo'])
@@ -117,9 +149,10 @@ function decorateHome(){
  }
  const statusNode=hero.querySelector('.status')
  if(statusNode){
-  const text=document.createElement('span')
+  const text=document.createElement('button')
+  text.dataset.a='sessions'
   text.className='sample'
-  text.textContent=t('Simulation','شبیه‌سازی')+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
+  text.textContent=t('Simulation · Sessions','شبیه‌سازی · نشست‌ها')+' '+n(simulations.size)+'/'+n(Sessions.ids(saved).length)+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
   statusNode.append(text,document.createElement('time'))
   tickFrame()
  }
