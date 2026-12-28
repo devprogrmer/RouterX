@@ -122,6 +122,7 @@ const Sessions=(()=>{
   }
   function draw(){
    const current=document.activeElement?.dataset.session
+   const topOffset=d.scrollTop
    const list=ids(s)
    meters=[]
    const top=node('div'),tools=node('div'),footer=node('div')
@@ -205,7 +206,7 @@ const Sessions=(()=>{
     },'load-'+i),button(t('Delete','حذف'),()=>{s.groups.splice(i,1);draw()},'delete-'+i))
     d.append(line)
    })
-   save();persist();tick()
+   save();persist();tick();d.scrollTop=topOffset
    if(current)d.querySelector('[data-session="'+CSS.escape(current)+'"]')?.focus({preventScroll:true})
   }
   const interval=setInterval(tick,500)

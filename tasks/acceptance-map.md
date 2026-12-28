@@ -1,6 +1,6 @@
 # P02 planning crosswalk
 
-The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 54 references comprise 37 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. At d2d0ced the original 99 IDs comprised 34 verified, 57 open engineering packages and 8 external gates. See [P02 accounting](../docs/engineering/P02_COVERAGE.md) for the combined 134 IDs. An extension of a verified package needs independent evidence under a new ID.
+The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 62 references comprise 45 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. At d2d0ced the original 99 IDs comprised 34 verified, 57 open engineering packages and 8 external gates. See [P02 accounting](../docs/engineering/P02_COVERAGE.md) for the combined 134 IDs. An extension of a verified package needs independent evidence under a new ID.
 
 ## PLAN-001 · 0.0.1
 
@@ -49,6 +49,21 @@ T04 remains client selection in src and transports. Measure UDP blockage, fallba
 | AUTO5 | M02 S01 src | Validate replacement, suppress flapping and clean up on disconnect. |
 | AUTO6 | U04 H02 H03 desktop, android and web | Explain both languages, reject stale success and support cancellation. |
 | AUTO7 | V06 Z03 .github/workflows | Match Windows, Android, Transport and operator evidence. Hold promotion on inconsistent results. Preserve E02–05. |
+
+## Simultaneous routing · 0.0.1
+
+See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay adds eight open obligations, bringing the register to 142 IDs.
+
+| Reference | Owner and dependencies | Acceptance suites |
+|---|---|---|
+| MULTI1 | J36 · G01 | Identity and authorization · windows,android,transport |
+| MULTI2 | J37 · B02, J36 | Capacity and lifecycle · transport |
+| MULTI3 | J38 · W01, W02, J37 | Windows interception · windows,driver,desktop |
+| MULTI4 | J39 · D03, J37 | Android attribution · android,transport |
+| MULTI5 | J40 · T04, M02, J37 | Core and relay isolation · transport,windows,android |
+| MULTI6 | J41 · B02, J37, J40 | Usage reconciliation · transport |
+| MULTI7 | J42 · U04, J38, J39, J40 | Consent and client lifecycle · desktop,android,transport |
+| MULTI8 | J43 · V06, J41, J42 | Integrated qualification · windows,driver,desktop,android,transport,benchmark |
 
 ## Later versions
 

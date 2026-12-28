@@ -14,7 +14,7 @@ class PlanningTests(unittest.TestCase):
         now, later = queue.split("## Extensions ·")
         active, future = mapping.split("## Later versions")
         # Only the reference columns confer coverage. Mentions in prose don't count.
-        for source, table, column, size in ((now, active, 1, 37), (later, future, 2, 17)):
+        for source, table, column, size in ((now, active, 1, 45), (later, future, 2, 17)):
             expected = re.findall(r"^- \[[ xX]\] (\w+) ·", source, re.M)
             self.assertEqual(len(expected), size)
             self.assertEqual(len(set(expected)), size)
@@ -44,4 +44,16 @@ class PlanningTests(unittest.TestCase):
                 self.assertNotEqual(changed, current)
                 with self.assertRaisesRegex(ValueError, key):
                     work.criteria(changed)
+
+
+    def test_multi_requires_child_proofs_and_matching_revisions(self):
+        evidence = {k: {s: "a" for s in work.suites_for(k).split()}
+                    for k in scope.MULTI_PREDECESSORS}
+        scope.validate_evidence(set(evidence), evidence)
+        for missing in ("J36", "J37", "J38", "J39", "J40", "J41", "J42"):
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                scope.validate_evidence(set(evidence) - {missing}, evidence)
+        evidence["J43"]["android"] = "b"
+        with self.assertRaises(ValueError):
+            scope.validate_evidence(set(evidence), evidence)
 

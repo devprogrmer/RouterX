@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U01 Partial · J36–J43 registered for multi-entry routing. 46 engineering tasks and 8 external gates. 29 active, 17 future. See [scope and checks](U01_MULTI.md). 9a6f326 run 52389739624 exposed a hidden Library link during active simulation and a stale virtual title node. Recheck pending.
+
 U01 Partial. Frame source 0da71bbf085bddbd7b5dfb23773553a3ee9bedc3 passed all seven jobs in 52385602957 including Library 162036898283 with 132 captures. Reviewed Home and Library across both languages and themes. Hosted CS2, Discord and Spotify retained independent choices. U01-Polish CheckPlan and structural Verify passed for 151/504. See [U01_FRAME_REVIEW.md](U01_FRAME_REVIEW.md), U01_FRAME_SCREENS.md, U01_FRAME_SYSTEM.md and U01_FRAME_SKILLS.md. Owner approval, native qualification, private image identity and rights remain open. No acceptance, receipt, routing, merge or later phase. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 U01 Partial. Source 63d4c85e121fb6f8ca34b9c3e4f410f8e62c33c0. Frame run 52369654954 passed all seven jobs including library 161982245159. Private catalog snapshot 2841 game and 183 application review IDs including all 500 originals. Platform, OCR, identity and rights review remain provisional. 151/504 structural CheckPlan and Verify. No promotion or routing. 38 engineering tasks (21 active, 17 future), 8 external gates.
@@ -504,8 +506,16 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J33 | D | 2.0.0 | PORT1 | G01 | transport |
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
+| J36 | N | 0.0.1 | MULTI1 | G01 | windows,android,transport |
+| J37 | N | 0.0.1 | MULTI2 | B02 | transport |
+| J38 | N | 0.0.1 | MULTI3 | W02 | windows,driver,desktop |
+| J39 | N | 0.0.1 | MULTI4 | D03 | android,transport |
+| J40 | N | 0.0.1 | MULTI5 | T04 | transport,windows,android |
+| J41 | N | 0.0.1 | MULTI6 | B02 | transport |
+| J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
+| J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
 
-38 engineering tasks and 8 external gates. 21 active, 17 future.
+46 engineering tasks and 8 external gates. 29 active, 17 future.
 
 ## Acceptance evidence
 

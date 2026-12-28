@@ -134,9 +134,9 @@
     "Physical device and Iranian ISP trials"
   ],
   "updated_at": "2026-12-27",
-  "engineering_remaining": 38,
+  "engineering_remaining": 46,
   "external_remaining": 8,
-  "active_engineering": 21,
+  "active_engineering": 29,
   "future_engineering": 17,
   "register_version": 2
 }

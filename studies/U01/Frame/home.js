@@ -138,10 +138,7 @@ function decorateHome(){
   quality.querySelector('b').prepend(Object.assign(document.createElement('small'),{textContent:t('Selected','انتخابی')}))
  }
  const switchGame=hero.querySelector('.heroActions [data-a=games]')
- if(connected()&&switchGame){
-  switchGame.hidden=true
-  switchGame.style.display='none'
- }
+ if(switchGame)switchGame.lastChild.textContent=t('Library','کتابخانه')
  const pathHealth=root.querySelector('.bar [data-a=health]')
  if(pathHealth&&connected()&&route>=3){
   pathHealth.textContent=phase===3?(failed===0?t('Backup active','مسیر پشتیبان فعال است'):t('Primary active','مسیر اصلی فعال است')):

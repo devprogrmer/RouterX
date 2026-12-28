@@ -78,7 +78,8 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   }
   if(width===1920){
    const title=page.locator('.card bdi').filter({hasText:'PUBG: BATTLEGROUNDS'}).first()
-   await title.scrollIntoViewIfNeeded()
+   await title.evaluate(el=>el.scrollIntoView({block:'nearest'}))
+   await page.waitForFunction(()=>first===Math.max(0,Math.floor(viewport.scrollTop/height)-1))
    assert.ok(await title.evaluate(node=>{
     const word=document.createRange()
     word.setStart(node.firstChild,node.textContent.indexOf('BATTLEGROUNDS'))
