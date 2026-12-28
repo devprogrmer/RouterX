@@ -70,6 +70,14 @@ h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1,h2{font:800 clamp(32px,4.4vw,82px)
 @media(max-width:365px){.C .desk>header .logo svg{display:none}.C .desk>header>.logo{font-size:21px}.C .desk>header>button .ico,.B .canvas header .flex>button .ico{display:none}.C .desk>header{padding-inline:6px;gap:0}.B .canvas header .flex{gap:0}.B .canvas header .logo{font-size:16px}.A .tools button{min-width:48px}}
 @media(max-width:820px){.C .sheet{max-height:calc(100dvh - 66px)}.C .desk>header{min-height:66px}.B .overview text,.B .map text{font-size:28px}.B .canvas h1{line-height:1.2}}
 .A .hero h1{letter-spacing:-.06em}.A .hero button[data-a=fav][aria-pressed=true] svg{fill:currentColor}
+.A .readout,.A .member{padding:24px;border-radius:20px;background:var(--ink);color:var(--bg)}.A .readout strong{font:800 clamp(38px,4.6vw,78px) var(--body);display:block;letter-spacing:-.04em}.A .readout .graph{color:inherit}.A .member>.ico{width:44px;height:44px}.A .member button{padding:0}.A .member h3{margin-top:12px;font-size:30px}
+.B .sheet .content:has(.measure),.B .sheet .content:has(.profile),.B .sheet[data-view=sub] .content{display:grid;grid-template-columns:1.3fr 1fr;gap:4%}.B .sheet .content:has(.measure)>*,.B .sheet .content:has(.profile)>*,.B .sheet[data-view=sub] .content>*{grid-column:auto;min-width:0}
+.B .profile h3{font:500 36px var(--display)}.B .profile,.B .sheet[data-view=sub] aside{padding:24px;background:var(--tint);align-self:start}
+.chooseMetric,.pills,.tickets{display:flex;margin-block:20px;gap:6px}.chooseMetric button,.pills button,.tickets button{flex:1;min-width:0;padding:8px 4px;flex-direction:column;gap:6px}.chooseMetric button{border-bottom:2px solid var(--line);font-size:14px}.chooseMetric b{font:500 clamp(20px,2vw,34px) var(--display)}.chooseMetric b:lang(fa){font-size:16px}.chooseMetric [aria-pressed=true]{color:var(--hot);border-color:currentColor;background:var(--tint)}
+.pills{border-radius:16px;background:var(--tint);padding:4px}.pills [aria-pressed=true],.tickets [aria-pressed=true]{background:var(--hot);color:var(--on)}.quote{font:750 clamp(28px,3vw,54px) var(--display);overflow-wrap:anywhere}
+.C .reading{display:grid;grid-template-columns:20% 1fr 33%;align-items:center;gap:8px;border-block-end:1px dashed;padding:14px 0}.reading .graph{height:60px}.reading b{text-align:end;font:800 30px var(--display)}.reading b:lang(fa){font-size:19px}.jump{display:grid;grid-template-columns:1fr 1fr;border:1px solid}.jump button{border:1px solid;justify-content:space-between;font-weight:bold}.jump button:hover{background:var(--ink);color:var(--bg)}.stubUser{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.stubUser button{font:800 36px var(--display);color:var(--hot)}
+.tickets button{border:2px solid;padding-block:22px}.tickets strong{font:800 40px var(--display)}.tickets span{border-top:1px dashed;padding-top:14px}
+@media(max-width:820px){.B .sheet .content:has(.measure),.B .sheet .content:has(.profile),.B .sheet[data-view=sub] .content{display:block}.B .sheet[data-view=sub] aside{margin-top:20px}.chooseMetric{margin:12px 0}.B .measure .graph{margin:0}.C .reading{grid-template-columns:24% 1fr 35%;font-size:13px}.reading b{font-size:22px}.reading b:lang(fa){font-size:15px}.jump button{padding:8px;font-size:14px}.tickets{flex-direction:column}.tickets button{flex-direction:row;justify-content:space-between;padding:18px 12px}.tickets strong{font-size:26px}.tickets span{padding:0;border:0}.stubUser button{font-size:26px}.A .readout{padding:18px}.A .readout .flex{font-size:14px}}
 </style><body><main id="root"></main><noscript>Enable JavaScript to interact with this RouterX study.</noscript><script>
 const catalog=/*CATALOG*/[], art='ART_URL',q=new URLSearchParams(location.search),kind=q.get('c')||'A',mobile=matchMedia('(max-width:820px)'),android=q.has('os')?q.get('os')==='android':mobile.matches
 let fa=q.get('lang')==='fa',light=q.has('light'),page='home',stack=[],game=android?'Albion Online':'Factorio',route=3,mode=0,region=0,phase=0,plan=30,days=12,access=true,signed=true,alert=true,query='',filter=0,msg='',timer,elapsed=0,records=[],report,diagnosed=false,tog={shield:true,detect:true,notify:true},fav=new Set([game]),other=true,paired=false,paid=false,discount=false,selection=0
@@ -99,6 +107,31 @@ return subset.slice(0,selection+20).map(([x])=>row('game'+games.findIndex(g=>g[0
 }
 function chart(){return '<svg class="graph" viewBox="0 0 500 125" role="img" aria-label="'+t('Sample latency over 60 seconds','نمونهٔ تأخیر در ۶۰ ثانیه')+'"><path stroke="currentColor" opacity=".3" d="M0 20H500M0 60H500M0 100H500"/><path stroke-width="3" stroke="currentColor" fill="none" d="M0 80 20 85 40 77 60 80 80 53 100 72 120 77 140 70 160 72 180 65 200 67 220 78 240 76 260 30 280 60 300 62 320 79 340 78 360 73 380 78 400 56 420 63 440 65 460 72 480 70 500 73"/></svg>'}
 const toggle=(k,x)=>row('toggle-'+k,x,tog[k]?t('On','روشن'):t('Off','خاموش'),'',!!tog[k]),field=(id,label,ph='')=>'<label>'+label+'<input autocomplete="off" id="'+id+'" placeholder="'+ph+'"></label>'
+let observation=0
+function networkView(){
+ const l=labels(),names=[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Loss','اتلاف بسته')],unit=i=>valid()?[ms(lat()),ms(3),pct(.2)][i]:'—',summary=row('scenario',state(),sample()),modeLink=route>=3?row('mode',modes()[mode],pct(limits[mode]),t('Repair limit','سقف ترافیک بازیابی')):'',details=row('route',routes()[route],regions()[region],route>=3?(paired?t('Two links','دو اتصال'):t('Shared access link','یک اتصال مشترک')):'')+modeLink,links=['analysis','usage','history','diag'],caption=t('Comparison endpoint · synthetic samples','مقصد مقایسه · داده‌های آزمایشی'),period=t('Last 60 seconds','۶۰ ثانیهٔ گذشته'),empty=para(t('No fresh measurements','دادهٔ تازه‌ای در دسترس نیست'))
+ if(kind==='A')return '<div class="readout">'+micro(period)+'<strong>'+unit(0)+'</strong>'+(valid()?chart():empty)+'<div class="flex spread">'+names.slice(1).map((x,i)=>'<span>'+x+' · '+unit(i+1)+'</span>').join('')+'</div></div>'+para(caption)+summary+details+links.map(k=>row(k,l[k])).join('')+connect()
+ if(kind==='B')return '<section class="measure">'+summary+'<div class="chooseMetric">'+names.map((x,i)=>btn('metric'+i,'<span>'+x+'</span><b>'+unit(i)+'</b>','','aria-pressed="'+(observation===i)+'"')).join('')+'</div>'+head(names[observation]+' · '+period)+(valid()?trend(observation):empty)+para(caption)+'</section><section class="observations">'+details+links.map(k=>row(k,l[k])).join('')+connect()+'</section>'
+ return '<section class="stripChart">'+micro(period)+names.map((x,i)=>'<div class="reading"><span>'+x+'</span>'+(valid()?trend(i):'<span>—</span>')+'<b>'+unit(i)+'</b></div>').join('')+para(caption)+'</section><div class="jump">'+links.map(k=>btn(k,l[k]+icon('next'))).join('')+'</div>'+summary+details+connect()
+}
+function trend(i){
+ const points=[[73,81,62,69,67,82,72,49,46,74,63,76,80,74,66,34,73,81,62,66],[88,73,87,68,59,80,39,47,45,79,61,73,93,82,59,80,60,79,62,90],[96,96,96,96,96,72,96,96,96,96,96,50,96,96,96,96,96,96,96,83]][i]
+ return '<svg class="graph" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="none"><path d="M0 25H400M0 60H400M0 96H400" opacity=".22" stroke="currentColor"/><polyline fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke" points="'+points.map((v,j)=>j*21+','+v).join(' ')+'"/></svg>'
+}
+function identityView(){
+ const l=labels(),keys=['devices','sessions','usage','alerts','privacy','support'],left=n(days)+' '+t('days left','روز باقی مانده'),user=t('Demo player','بازیکن آزمایشی'),logout=btn('logout',t('Sign out','خروج از حساب'))
+ if(!signed)return ['login','register','recover'].map(k=>row(k,l[k])).join('')
+ if(kind==='A')return '<div class="member">'+icon('account')+head(user)+btn('sub',l.sub+' · '+left+icon('next'))+'</div>'+keys.map(k=>row(k,l[k])).join('')+logout
+ if(kind==='B')return '<div class="profile">'+head(user)+para(android?'Android':'Windows')+row('sub',l.sub,left)+logout+'</div><div>'+keys.map(k=>row(k,l[k])).join('')+'</div>'
+ return '<div class="stubUser">'+micro(user)+btn('sub',left+icon('next'))+'</div><div class="jump">'+keys.map(k=>btn(k,l[k]+icon('next'))).join('')+'</div>'+logout
+}
+function plans(){
+ const l=labels(),lead=head(n(days)+' '+t('days left','روز باقی مانده'))+para(t('One simultaneous session · 2 devices','یک اتصال هم‌زمان · ۲ دستگاه')),after=cta('bill',t('Review order','بررسی سفارش'))+row('referral',t('Referral code','کد دعوت'),bi('RX-DEMO'))+(paid?row('receipt',l.receipt):'')
+ const span=x=>n(x)+t(' days',' روز'),options=[30,90,365]
+ if(kind==='A')return lead+'<div class="pills">'+options.map((x,i)=>btn('plan'+i,span(x),'','aria-pressed="'+(plan===x)+'"')).join('')+'</div><div class="quote">'+toman(amount())+'</div>'+after
+ if(kind==='B')return '<section>'+lead+options.map((x,i)=>row('plan'+i,span(x),toman(x*3000),'',plan===x)).join('')+'</section><aside>'+head(t('Order summary','خلاصهٔ سفارش'))+para(span(plan))+'<div class="quote">'+toman(amount())+'</div>'+after+'</aside>'
+ return lead+'<div class="tickets">'+options.map((x,i)=>btn('plan'+i,'<strong>'+span(x)+'</strong><span>'+toman(x*3000)+'</span>','','aria-pressed="'+(plan===x)+'"')).join('')+'</div>'+after
+}
 function content(){
 let l=labels(),menu=(...keys)=>keys.map(k=>row(k,l[k])).join(''),on=t('Enabled','فعال'),choose=t('Choose this game','انتخاب بازی'),privacy=t('Demo only. Do not enter personal information.','این نسخه آزمایشی است. اطلاعات شخصی وارد نکنید.'),price=toman(amount()),date=t('days left','روز باقی مانده'),active=connected()?para(t('Disconnect to change the game or route.','برای تغییر بازی یا مسیر، اتصال را قطع کنید.'))+connect():''
 switch(page){
@@ -109,17 +142,17 @@ case 'region':return active+regions().map((x,i)=>row('region'+i,x,valid()?ms(lat
 case 'route':return active+(kind==='B'?'<div class="overview">'+topo()+'</div>':'')+row('region',l.region,regions()[region])+head(t('Compare paths','مقایسهٔ مسیرها'))+routes().map((x,i)=>row('route'+i,x,valid()?ms([64,48,53,42,42][i]+[0,6,9,12][region]):'—',[t('No relay','بدون واسطه'),t('One entry','یک ورودی'),t('Two relays in sequence','دو واسطهٔ پیاپی'),t('Two paths to the same exit','دو مسیر با خروجی مشترک'),t('Scores loss, jitter and delay','بر اساس اتلاف، نوسان و تأخیر')][i],route===i)).join('')+para(t('Sample round trips to a comparison endpoint, not game-server ping.','زمان رفت‌وبرگشت تا مقصد مقایسه است و پینگ سرور بازی نیست.'))+menu('mode','pair')+toggle('shield',t('MatchShield · lock exit','MatchShield · تثبیت خروجی'))+cta('home',t('Done','تمام'))
 case 'mode':return active+para(t('Maximum extra traffic for packet repair. Selecting a mode enables Multipath.','سقف ترافیک اضافی برای بازیابی بسته‌ها. انتخاب هر حالت، چندمسیری را فعال می‌کند.'))+modes().map((x,i)=>row('mode'+i,x,pct(limits[i]),'',route>=3&&mode===i)).join('')
 case 'pair':return active+para(t('Two routes may share one provider. Add an independent link for redundancy. Mobile data may cost extra.','ممکن است هر دو مسیر از یک اپراتور باشند. برای پشتیبان، اتصال مستقلی اضافه کنید. مصرف اینترنت همراه ممکن است هزینه داشته باشد.'))+row('pairing',android?t('Wi-Fi + mobile data','وای‌فای و اینترنت همراه'):t('Ethernet + Wi-Fi','کابل شبکه و وای‌فای'),paired?on:'','',paired)
-case 'stats':return row('scenario',state(),sample())+head(t('Last 60 seconds','۶۰ ثانیهٔ گذشته'))+metrics()+(valid()?chart():para(t('No fresh measurements','دادهٔ تازه‌ای در دسترس نیست')))+para(t('Comparison endpoint · synthetic samples','مقصد مقایسه · داده‌های آزمایشی'))+row('route',routes()[route],regions()[region],route>=3?(paired?t('Two links','دو اتصال'):t('Shared access link','یک اتصال مشترک')):'')+(route>=3?row('mode',modes()[mode],pct(limits[mode]),t('Repair limit','سقف ترافیک بازیابی')):'')+menu('analysis','usage','history','diag')+connect()
+case 'stats':return networkView()
 case 'analysis':return para(t('Synthetic round trips to the same endpoint.','زمان رفت‌وبرگشت آزمایشی تا مقصد یکسان.'))+(!valid()?menu('diag'):head(regions()[region])+[0,1,2,3].map(i=>{let v=[64,48,53,42][i]+[0,6,9,12][region];return row('route'+i,routes()[i],ms(v),bi('P95')+' '+ms(v+[24,16,19,12][i])+' · '+t('Loss ','اتلاف ')+pct([1.3,.8,.5,.2][i]),route===i)}).join('')+head(t('Why this path?','چرا این مسیر؟'))+para(t('Two paths reduce burst loss in this example. Paths sharing a link may fail together. Automatic transport uses QUIC here.','در این نمونه دو مسیر اتلاف پیاپی بسته‌ها را کمتر می‌کنند. مسیرهای روی یک اتصال ممکن است با هم قطع شوند. پروتکل خودکار اینجا QUIC است.'))+para(tog.isp?t('Too few ISP samples for a reliable recommendation.','برای پیشنهاد مطمئن، دادهٔ اپراتور کافی نیست.'):t('ISP recommendations are off.','پیشنهاد بر اساس اپراتور خاموش است.'))+menu('privacy'))
 case 'usage':return head(t('Completed sessions','اتصال‌های پایان‌یافته'))+para(n(records.length)+' · '+n(records.reduce((s,x)=>s+x.sec*24,0))+t(' KB · simulated',' کیلوبایت · آزمایشی'))+menu('history','sub')
 case 'sessions':return (connected()?head(bi(game))+para(status())+connect():para(t('No active sessions.','اتصال فعالی ندارید.')))+menu('devices','history')
 case 'history':return records.length?records.map((x,i)=>row('report'+i,bi(x.game),ms(x.lat),n(x.sec)+t(' seconds',' ثانیه'))).join(''):para(t('Disconnect after a session to see its report here.','پس از قطع اتصال، گزارش را اینجا می‌بینید.'))+cta('home',l.home)
 case 'report':return head(bi(report.game))+para(regions()[report.region]+' · '+routes()[report.route]+' · '+n(report.sec)+t(' seconds',' ثانیه'))+metrics(report.lat)+chart()+para(t('Sample traffic','ترافیک نمونه')+' · '+n(report.sec*24)+t(' KB',' کیلوبایت'))+menu('diag')
 case 'diag':return para(state())+para([t('Check the service and game profile locally.','سرویس و نمایهٔ بازی را روی دستگاه بررسی کنید.'),t('The exit changed. A new match may be necessary.','خروجی تغییر کرد. شاید لازم باشد بازی را دوباره شروع کنید.'),t('Restore internet access, then retry.','اینترنت را وصل کنید و دوباره تلاش کنید.'),t('Review routing permission.','مجوز مسیریابی را بررسی کنید.'),t('Refresh the comparison before connecting.','پیش از اتصال، مقایسه را به‌روز کنید.'),t('Remove another device first.','ابتدا یک دستگاه دیگر را حذف کنید.'),t('Restart the local service.','سرویس محلی را دوباره راه‌اندازی کنید.')][Math.max(0,phase-4)])+(phase===9?menu('devices'):'')+cta('check',t('Run checks','اجرای بررسی‌ها'))+(diagnosed?para(t('Profile matched · comparison refreshed · demo','نمایه مطابق است · مقایسه تازه شد · آزمایشی'))+cta('home',l.home):'')+menu('support')
-case 'account':return signed?head(t('Demo player','بازیکن آزمایشی'))+row('sub',l.sub,n(days)+' '+date)+menu('devices','sessions','usage','alerts','privacy','support')+btn('logout',t('Sign out','خروج از حساب')):menu('login','register','recover')
-case 'sub':return head(n(days)+' '+date)+para(t('One simultaneous session · 2 devices','یک اتصال هم‌زمان · ۲ دستگاه'))+opts('plan',[30,90,365].map(x=>n(x)+t(' days',' روز')+' · '+toman(x*3000)),[30,90,365].indexOf(plan))+cta('bill',t('Review order','بررسی سفارش'))+row('referral',t('Referral code','کد دعوت'),bi('RX-DEMO'))+(paid?menu('receipt'):'')
+case 'account':return identityView()
+case 'sub':return plans()
 case 'bill':return para(t('Simulated checkout. No charge.','پرداخت آزمایشی است. مبلغی کسر نمی‌شود.'))+field('promo',t('Discount code','کد تخفیف'),'DEMO')+btn('apply',t('Apply','اعمال'))+head(price)+cta('pay',t('Simulate payment','شبیه‌سازی پرداخت'))+btn('decline',t('Simulate failure','شبیه‌سازی خطا'))
-case 'receipt':return head(t('Payment approved · demo','پرداخت آزمایشی تأیید شد'))+para(receipt+' · '+n(days)+' '+date)+cta('home',l.home)
+case 'receipt':return head(t('Payment approved · demo','پرداخت آزمایشی تأیید شد'))+para(toman(receipt)+' · '+n(days)+' '+date)+cta('home',l.home)
 case 'devices':return head(android?'Android':'Windows')+para(t('This device','این دستگاه'))+(other?row('confirm',android?'Windows':'Android',t('Revoke','لغو دسترسی')):btn('add',t('Authorize demo device','تأیید دستگاه آزمایشی')))+menu('pair')
 case 'confirm':return para(t('End the other session and remove its access?','اتصال دستگاه دیگر قطع و دسترسی آن لغو شود؟'))+cta('revoke',t('Revoke access','لغو دسترسی'))+btn('back',t('Cancel','انصراف'))
 case 'alerts':return para(alert?n(days)+' '+t('days left on your plan','روز از اشتراک شما باقی مانده است.'):t('All caught up','اعلان تازه‌ای ندارید'))+(alert?btn('read',t('Mark as read','خواندم')):'')+toggle('notify',t('Connection updates','تغییر وضعیت اتصال'))
@@ -133,7 +166,7 @@ case 'consent':return head(bi(game))+para(android?t('Android VPN permission · o
 case 'scenario':return para(t('Synthetic states only. Selecting a case ends the current simulation.','این وضعیت‌ها آزمایشی‌اند. انتخاب هر مورد شبیه‌سازی فعلی را پایان می‌دهد.'))+[t('Ready','آماده'),t('Connecting','در حال اتصال'),t('Connected','متصل'),t('One path failed','قطع یک مسیر'),t('Reconnecting','اتصال دوباره'),t('Exit lost','قطع خروجی'),t('Offline','آفلاین'),t('Permission denied','رد مجوز'),t('Stale data','دادهٔ قدیمی'),t('Device limit','سقف دستگاه‌ها'),t('Service failure','خطای سرویس'),t('Expired plan','پایان اشتراک'),t('First run','اولین اجرا')].map((x,i)=>row('case'+i,x)).join('')
 }}
 function sheet(){return '<section data-view="'+page+'" class="sheet stage" aria-labelledby="title"><header>'+btn('back',t('Back','بازگشت'))+micro(sample())+ib('home','close',t('Close','بستن'))+'</header><h2 tabindex="-1" id="title">'+labels()[page]+'</h2><div class="content">'+content()+'</div><output role="status">'+msg+'</output></section>'}
-let selectionGame=0,receipt=''
+let selectionGame=0,receipt=0
 function draw(focus=false){
 document.documentElement.dir=fa?'rtl':'ltr';document.documentElement.lang=fa?'fa':'en'
 document.body.className=kind+(light?' light':'')+(tog.lite||tog.low||tog.power?' lite':'')+(connected()?' online':'')+([1,4].includes(phase)?' busy':'')
@@ -153,7 +186,7 @@ if(a==='allow'){access=tog.allowed=true;return start()}
 if(a==='deny'){access=false;phase=7;return go('home')}
 if(a==='theme')light=!light
 else if(a==='lang')fa=!fa
-else if(a==='logout'){stop();signed=false;return go('login')}
+else if(a==='logout'){stop();signed=false;stack=[];page='account';return go('login')}
 else if(a==='auth'){signed=true;return go('home')}
 else if(a==='check'){if(phase===9&&other)return go('devices');if(phase===7)return go('consent');diagnosed=true;if(phase>=5)phase=0}
 else if(a==='clear')records=[]
@@ -161,7 +194,7 @@ else if(a==='read')alert=false
 else if(a==='revoke'){other=false;if(phase===9)phase=0;return back()}
 else if(a==='add')other=true
 else if(a==='apply'){discount=document.getElementById('promo').value.trim().toUpperCase()==='DEMO';msg=discount?t('10% off','۱۰٪ تخفیف'):t('Invalid code','کد معتبر نیست')}
-else if(a==='pay'){if(!signed)return go('login');paid=true;days+=plan;receipt=toman(amount());discount=false;alert=false;page='account';stack=[];return go('receipt')}
+else if(a==='pay'){if(!signed)return go('login');paid=true;days+=plan;receipt=amount();discount=false;alert=false;page='account';stack=[];return go('receipt')}
 else if(a==='decline')msg=t('Payment failed. Retry or go back.','پرداخت ناموفق بود. دوباره تلاش کنید یا برگردید.')
 else if(a==='referral')msg=t('Share RX-DEMO to invite a friend.','برای دعوت، کد RX-DEMO را به دوستتان بدهید.')
 else if(a==='send'){if(document.getElementById('question').value.trim())return go('ticket');msg=t('Describe the issue first.','ابتدا مشکل را بنویسید.')}
@@ -172,7 +205,8 @@ else if(a==='select'){game=games[selectionGame][0];access=false;tog.allowed=fals
 else if(a.startsWith('toggle-')){let key=a.slice(7);if(key==='shield'&&connected())return go('stats');tog[key]=!tog[key]}
 else if(a==='pairing'){if(connected())return go('stats');paired=!paired}
 else if(!Number.isNaN(i)){
-if(k==='case'){stop();alert=true;diagnosed=false;phase=i<11?i:0;days=i===11?0:12;other=true;signed=i!==12;access=i!==7;if(i===3)route=3;if(connected())elapsed=Date.now();if(i===1||i===4)timer=setTimeout(()=>{phase=2;draw()},2200);return go(i===12?'welcome':'home')}
+if(k==='case'){stop();alert=true;discount=false;diagnosed=false;phase=i<11?i:0;days=i===11?0:12;other=true;signed=i!==12;access=i!==7;if(i===3)route=3;if(connected())elapsed=Date.now();if(i===1||i===4)timer=setTimeout(()=>{phase=2;draw()},2200);return go(i===12?'welcome':'home')}
+if(k==='metric')observation=i
 if(k==='filter'){filter=i;selection=0;query=''}
 if(k==='game'){selectionGame=i;return go('game')}
 if(k==='report'){report=records[i];return go('report')}

@@ -42,10 +42,10 @@ await Promise.all([...'ABC'].map(async c=>{
  await click('region');await click('region1');await click('route');await click('route4');await snap('-route');await click('mode');await click('mode5');await click('home');assert.deepEqual(await page.evaluate(()=>[region,mode,route]),[1,5,3])
  await click('connect');if(mobile)await click('allow')
  await page.waitForFunction(()=>phase===2);await snap('-connected')
- await click('connect');await click('stats');await snap('-network');await click('history');await click('report0');await click('home')
+ await click('connect');await click('stats');if(c==='B'){await click('metric1');assert.equal(await page.evaluate(()=>observation),1)}await snap('-network');await click('history');await click('report0');await click('home')
  await click('games');await snap('-library');await page.locator('#search').fill(mobile?'Albion':'Counter-Strike');await page.locator('#results button').first().click();await click('select')
  await click('connect');await click('deny');await click('connect');await click('check');await click('allow');await click('connect')
- await click('more');await click('account');await click('sub');await click('plan1');await click('bill');await page.fill('#promo','DEMO');await click('apply');await click('decline');await click('pay');assert.equal(await page.evaluate(()=>days),102);await click('home')
+ await click('more');await click('account');await snap('-account');await click('sub');await click('plan1');await click('bill');await page.fill('#promo','DEMO');await click('apply');await click('decline');await click('pay');assert.equal(await page.evaluate(()=>days),102);await click('home')
  await click('more');await click('support');await page.fill('#question','Demo');await click('toggle-logs');await click('send');await click('home')
  await click('account');await click('devices');await click('confirm');await click('revoke');assert.equal(await page.evaluate(()=>other),false);await click('home')
  await click('scenario');await click('case3');await click('connect');await click('scenario');await click('case6');await click('connect');await snap('-recovery');await click('check');await click('home')
@@ -93,7 +93,7 @@ for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const th
  const key=[os,lang,theme].join('-')
  const imgs=[...'ABC'].map(c=>'out/'+c+'-'+key+'.png')
  run('montage',[...imgs,'-tile','3x1','-geometry',os==='Android'?'390x920+6+6':'600x490+6+6','-background','#888','out/'+key+'.jpg'])
- if(lang==='fa'&&theme==='dark')for(const s of ['route','library','network','subscription']){
+ if(lang==='fa'&&theme==='dark')for(const s of ['route','library','network','subscription','account']){
  const screens=imgs.map(x=>x.replace('.png','-'+s+'.png'))
  run('montage',[...screens,'-tile','3x1','-geometry',os==='Android'?'350x880+4+4':'550x450+4+4','-background','#888','out/'+key+'-'+s+'.jpg'])
  }
