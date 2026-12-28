@@ -10,7 +10,10 @@ const files=[
  ['scp-secret-laboratory','landscape','Official_screenshot_of_SCP_Secret_Laboratory_(Ss_76b264a002307f4b5b78b97078bb065eca7d209a.jpg','Northwood Studios','by-sa/3.0'],
  ['scp-secret-laboratory','logo','SCP_Secret_Laboratory_logo.png','Northwood Studios','by-sa/3.0'],
  ['minecraft','background','Screenshot_from_the_Minecraft_End.png','Xbox México','by/3.0'],
- ['factorio','alternate','Factorio_Space_Age_Gleba_Screenshot.jpg','Wube Software','by-sa/4.0']
+ ['factorio','alternate','Factorio_Space_Age_Gleba_Screenshot.jpg','Wube Software','by-sa/4.0'],
+ ['rocket-league','cover','Rocket_League_coverart.jpg','Psyonix Studios','by-sa/4.0'],
+ ['rocket-league','logo','Rocket_League_logo.svg','Psyonix, Inc.','by-sa/4.0'],
+ ['age-of-empires-iv-anniversary-edition','background','Offizielle_Concept_Art_von_Age_of_Empires_IV.png','Age of Empires','by/3.0']
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -31,6 +34,10 @@ for(const [id,slot,file,author,terms] of files){
  const url='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
  const bytes=execFileSync('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',url],{maxBuffer:12000000})
  const digest=sha(bytes)
+ if(!expected[acquisitions.length]){
+  console.log('Candidate only',id,slot,digest,bytes.length)
+  continue
+ }
  if(digest!==expected[acquisitions.length])throw Error('Source changed: '+id+' '+slot)
  console.log('Acquired',id,slot,digest,bytes.length)
  const path='/tmp/'+id+'-'+slot
