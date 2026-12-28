@@ -1,6 +1,6 @@
-U01 Final pending from 5db1a51. Audit count refresh, simulation recovery and compact artwork. CheckPlan 188/496. 46 engineering (29 active, 17 future), 8 external gates.
-
 # Task registry · 0.0.1
+
+U01 Frame · Partial. Source 79109560358a908cb4571e7daede5e518771b52d on review/u01-frame. Hosted run 52398024668 passed all seven jobs. Library 162079056305 passed 228 captures, 12 counter checks and simulated journeys. CheckPlan and structural Verify passed for U01-Final, 188 of 496. See U01_FRAME_MATRIX.md for the decision, U01_FRAME_SKILLS.md for constraints and U01_MULTI.md for J36–J43. Await explicit visual approval. No acceptance receipt, merge, U02, deployment or production networking change. 46 engineering tasks remain (29 active, 17 future) and 8 external gates.
 
 U01 Frame · Partial. 08f8043ce52d10748c16e2ef4dbded3d92bf87c7, all seven jobs passed in 52391969072. Library 162058543329 covered 148 visual captures and offline mixed-session journeys. Register 52391351741 at 78f4172 passed with eight new open children J36–J43. 46 engineering tasks and 8 external gates. 29 active, 17 future. U01-Multi CheckPlan and structural Verify 186/504. See U01_FRAME_MATRIX.md, U01_MULTI.md and U01_FRAME_SKILLS.md. Owner visual approval pending. No production routing, success receipt, merge, U02 or release.
 
