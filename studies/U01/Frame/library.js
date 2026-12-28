@@ -62,6 +62,7 @@ function localize(){
  $('#status').textContent=state.unavailable?t('Some titles unavailable','برخی عنوان‌ها در دسترس نیستند'):''
  $('#lang').textContent=t('فا','EN')
  $('#lang').setAttribute('aria-label',t('فارسی','English'))
+ $('#lang').after($('#theme'))
  $('#home').title=t('Frame home','خانهٔ فریم')
  os.setAttribute('aria-label',t('Platform','پلتفرم'))
  $('#close').setAttribute('aria-label',t('Close','بستن'))
@@ -137,7 +138,7 @@ function refresh(reset=true){
  if(!chosen.length)$('#session').dir='auto'
  if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
  $('#connect').textContent=t('Sessions','نشست‌ها')+' · '+num(Sessions.live.get(os.value).size)
- $('#connect').disabled=!chosen.length&&!state.groups.length
+ $('#connect').disabled=false
  $('#reviewHome').hidden=!state.game
  if(reset)viewport.scrollTop=0
  layout()

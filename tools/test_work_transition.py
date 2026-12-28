@@ -150,13 +150,15 @@ class TransitionTests(unittest.TestCase):
         rows = {k: ("group", "criterion", "V") for k in set.union(*scope.DEPENDS.values())}
         evidence = {k: {s: SHA for s in work.suites_for(k).split()}
                     for k in scope.DEPENDS.keys() | {"T04"}}
-        self.assertEqual(scope.transition(rows, evidence, {}), set())
-        for key in rows:
+        rows.update(self.rows)
+        evidence.update(self.suites)
+        self.assertEqual(scope.transition(rows, evidence, self.reviews), scope.MIXED)
+        for key in set.union(*scope.DEPENDS.values()):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                scope.transition(rows | {key: ("group", "criterion", "P")}, evidence, {})
-        for key in list(scope.DEPENDS)[:-1]:
+                scope.transition(rows | {key: ("group", "criterion", "P")}, evidence, self.reviews)
+        for key in scope.DEPENDS.keys() - {"J18", "J43"}:
             with self.subTest(key=key), self.assertRaises(ValueError):
-                scope.transition(rows, {k: v for k, v in evidence.items() if k != key}, {})
+                scope.transition(rows, {k: v for k, v in evidence.items() if k != key}, self.reviews)
 
     def test_dependencies_and_catalog(self):
         scope.catalog()

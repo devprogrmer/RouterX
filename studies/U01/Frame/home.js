@@ -139,6 +139,16 @@ function decorateHome(){
  }
  const switchGame=hero.querySelector('.heroActions [data-a=games]')
  if(switchGame)switchGame.lastChild.textContent=t('Library','کتابخانه')
+ if(!saved.game&&saved.apps.length&&title){
+  title.classList.remove('branded')
+  title.dataset.a='sessions'
+  title.textContent=t('Applications','برنامه‌ها')
+  hero.style.setProperty('--scene','none')
+  hero.querySelector('.imprint')?.remove()
+  hero.querySelectorAll('[data-a=fav],[data-a=stats]').forEach(node=>node.remove())
+  const power=root.querySelector('.bar [data-a=connect]')
+  if(power){power.textContent=t('Sessions','نشست‌ها');power.dataset.a='sessions'}
+ }
  const pathHealth=root.querySelector('.bar [data-a=health]')
  if(pathHealth&&connected()&&route>=3){
   pathHealth.textContent=phase===3?(failed===0?t('Backup active','مسیر پشتیبان فعال است'):t('Primary active','مسیر اصلی فعال است')):
@@ -149,7 +159,8 @@ function decorateHome(){
   const text=document.createElement('button')
   text.dataset.a='sessions'
   text.className='sample'
-  text.textContent=t('Simulation · Sessions','شبیه‌سازی · نشست‌ها')+' '+n(simulations.size)+'/'+n(Sessions.ids(saved).length)+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
+  text.setAttribute('aria-label',t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))
+  text.textContent=(innerWidth<=370?t('Demo','نمونه'):t('Simulation · Sessions','شبیه‌سازی · نشست‌ها'))+' '+n(simulations.size)+'/'+n(Sessions.ids(saved).length)+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
   statusNode.append(text,document.createElement('time'))
   tickFrame()
  }

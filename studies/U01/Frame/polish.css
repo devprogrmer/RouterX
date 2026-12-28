@@ -351,3 +351,28 @@ body dialog.sessions{box-sizing:border-box;width:min(94vw,560px);max-width:94vw;
 .sessions .down,.sessions [role=status]{font-weight:750}
 @media(max-width:700px){body #connect{font-size:13px;padding:4px 8px}.A .hero .status{gap:5px}.A .hero .status button.sample{font-size:12px;padding:2px 6px}}
 
+
+/* Keep complete covers and their embedded lettering above the caption. */
+#grid:not(.compact) .card:has(img:not(.logo)){background:var(--tile)}
+#grid:not(.compact) .card:has(img:not(.logo)):before{display:none}
+#grid:not(.compact) .card:has(img:not(.logo)) :is(bdi,small){color:var(--ink)}
+#grid:not(.compact) .card img:not(.logo){inset:0;width:100%;height:100%;position:relative;min-height:0;flex:1;align-self:center;margin-bottom:8px}
+#grid:not(.compact) .card:has(img:not(.logo)) bdi,#grid:not(.compact) .card:has(img:not(.logo)) small{flex-shrink:0}
+body .sessions .sessionGold,body .sessions .sessionGold:hover,body:not(.A) footer #connect{background:var(--gold);color:var(--paper);border-radius:24px}
+body .sessions .sessionGold:disabled{background:var(--tile);color:var(--ink)}
+body .sessions .sessionTools button{min-height:46px}
+.A .hero:before{background-color:#171715;background-blend-mode:screen;filter:contrast(1.05) brightness(1.03)}
+.A .hero.plate:before{background-blend-mode:normal}
+.A .hero time:empty{display:none}
+@media(max-width:370px){
+ .A .hero .status{font-size:13px;gap:6px}
+ .A .hero .status button.sample{min-width:82px}
+ .A .hero{gap:6px;padding-block:6px}
+ .A .hero .companions{margin-bottom:5px}
+ .A .hero .heroActions button[data-a=games]{font-size:13px}
+ .A .hero .heroActions .quality{font-size:13px}
+ .A .hero h1,.A .hero h1.long{margin:4px 0 8px}
+ .A .hero .heroActions button[data-a=stats]{padding-inline:3px}
+ .A .hero .status:has(time:not(:empty)){flex-wrap:wrap}
+}
+

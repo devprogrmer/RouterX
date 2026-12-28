@@ -95,6 +95,20 @@ const Sessions=(()=>{
   const cities=t(['Automatic','Frankfurt','Istanbul','Dubai','Amsterdam'],['خودکار','فرانکفورت','استانبول','دبی','آمستردام'])
   const status={on:t('Connected','متصل'),down:t('Failed','قطع شده'),retry:t('Reconnecting…','اتصال دوباره…'),off:t('Disconnected','قطع')}
   const direct=id=>s.prefs[id]===1
+  const demo=['Counter-Strike 2','VALORANT','Discord','Spotify'].map(name=>
+   frameRecords.find(r=>r.name===name&&FrameStore.visible(r,os))?.id)
+  function example(){
+   if(map.size){message=t('Disconnect before loading the example.','ابتدا اتصال‌ها را قطع کنید.');draw();return}
+   const [first,second,...apps]=demo
+   s.game=first;s.games=[second];s.apps=apps
+   demo.forEach((id,i)=>{
+    s.prefs[id]=[2,0,3,1][i]
+    s.regions[id]=[1,4,1,0][i]
+    s.modes[id]=s.servers[id]=s.paths[id]=0
+   })
+   message=t('Example loaded. Connect all to begin.','نمونه آماده است. برای شروع، «اتصال همه» را بزنید.')
+   draw()
+  }
   let message='',meters=[],draft='',opened=new Set()
   function start(id){
    const prev=map.get(id)
@@ -130,10 +144,11 @@ const Sessions=(()=>{
    top.append(node('strong',t('Sessions','نشست‌ها')+' · '+num(list.length)),button(t('Close','بستن'),()=>d.close(),'close'))
    const all=button(t('Connect all','اتصال همه'),()=>{message='';list.forEach(start);draw()},'all')
    all.className='sessionGold'
-   all.disabled=!list.length
+   all.disabled=!list.some(id=>!map.has(id)||map.get(id).status==='down')
    const off=button(t('Disconnect all','قطع همه'),()=>{message='';map.clear();draw()},'off')
    off.disabled=!map.size
    tools.append(all,off)
+   if(demo.every(Boolean))tools.append(button(t('Load example','بارگذاری نمونه'),example,'example'))
    const notice=node('p',message)
    notice.setAttribute('role','status')
    d.replaceChildren(top,node('p',t('Simulation only · No traffic is routed. Sample plan allows four tunnels. Direct uses no relay. Multipath needs two compatible links.','فقط شبیه‌سازی است. ترافیکی منتقل نمی‌شود. سقف طرح نمونه چهار تونل است. اتصال مستقیم واسطه ندارد. چندمسیری به دو اتصال سازگار نیاز دارد.')),tools,notice)
@@ -174,7 +189,7 @@ const Sessions=(()=>{
      field.append(select);detail.append(field)
     }
     row.append(line,info,meter,detail)
-    if(x?.status==='on')row.append(button(t('Simulate failure','شبیه‌سازی اختلال'),()=>{x.status='down';draw()},'fail-'+id))
+    if(x?.status==='on')detail.append(button(t('Simulate failure','شبیه‌سازی اختلال'),()=>{x.status='down';draw()},'fail-'+id))
     if(x?.status==='down')row.append(button(t('Disconnect','قطع اتصال'),()=>{map.delete(id);draw()},'stop-'+id))
     d.append(row)
    }

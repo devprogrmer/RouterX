@@ -81,7 +81,7 @@ jobs:
             studies/U01/Frame/out/packages.txt
             studies/U01/Frame/out/Artwork.md
   shell:
-    runs-on: windows-2022
+    runs-on: windows-2025
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
