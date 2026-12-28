@@ -19,7 +19,9 @@ const files=[
  ['cossacks-3','background','Cossacks_3_screenshot_5.jpg','GSC Game World','GFDL'],
  ['cossacks-3','landscape','Cossacks_3_screenshot_3.jpg','GSC Game World','GFDL'],
  ['cossacks-3','alternate','Cossacks_3_screenshot_4.jpg','GSC Game World','GFDL'],
- ['pubg-mobile','logo','PUBG_Mobile_simple_logo_black.png','PUBG MOBILE · Krafton / Level Infinite / LightSpeed Studios','by/3.0']
+ ['pubg-mobile','logo','PUBG_Mobile_simple_logo_black.png','PUBG MOBILE · Krafton / Level Infinite / LightSpeed Studios','by/3.0'],
+ ["minecraft","portrait","Minecraft_-_Husk.jpg","Xbox México","by/3.0"],
+ ["minecraft","alternate","Screenshot_from_the_Minecraft_Nether.png","Xbox México","by/3.0"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -39,7 +41,9 @@ const expected=[
  "c7dd2bcc8af20e3d7f55e86d1feddba029a969d88d2b18f3a5a207ad7a1f6b74",
  "d4c531d59d26554d8d656304a680b58eb3c2963c330358418cd24728f38d28a0",
  "91ce404e2db0dd41ce3b5957f2a8adb4c1ddd124350cc84f41a624925b0f0b6e",
- "aeeda85d25cd0d9169255e35ede89c3c55abf6b909e8cff7c4b467248c580952"
+ "aeeda85d25cd0d9169255e35ede89c3c55abf6b909e8cff7c4b467248c580952",
+ "fdac5685285775fcd4166fca66304ba38ff5aba4cbca84d7e181617fdc5cbd91",
+ "2f9f032c64d8814de91fea2556ca471d1cef1459d36b8b522db6bca83f7ad167"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){

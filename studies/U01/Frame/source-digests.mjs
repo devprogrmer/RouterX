@@ -4,16 +4,13 @@ import {writeFileSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 // Only named Commons stills. No third-party markup, video or audio.
 const files=[
- "Logo_Age_of_Empires_II_Definitive_Edition.png",
- "GUI_während_Spiel_Age_of_Empires_II_Definitive_Edition.png",
- "Age_of_Empires_III_-_Definitive_Edition,_ausgebautes_Dorf.png",
- "Age_of_Empires_III_-_Definitive_Edition,_ein_befestigtes_Fort.png",
- "GUI_während_Spiel_Age_of_Empires_IV.png",
- "Minecraft_-_Husk.jpg",
- "Screenshot_from_the_Minecraft_Nether.png",
- "Halo_MCC_banner.jpg",
- "Halo_4_gameplay.jpg",
- "Halo_4_-_Master_Chief.jpg"
+ "Among_Us_skins_cosmetics.jpg",
+ "Banana_cat_character_in_Among_Us.jpg",
+ "Minecraft_Logo_(higher_quality).png",
+ "Royal_Match_Level_1300_Bonus_Level.png",
+ "Scorpion_Mortal_Kombat_X.png",
+ "Sub-Zero_Mortal_Kombat_X.png",
+ "Royal_Match_main.png"
 ]
 const results={}
 for(const file of files){
