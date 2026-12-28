@@ -22,8 +22,11 @@ jobs:
           const chrome=spawn('google-chrome',['--headless','--disable-background-networking','--no-first-run','--remote-debugging-port=9333','--user-data-dir=/tmp/u01-review','about:blank'])
           const wait=ms=>new Promise(r=>setTimeout(r,ms))
           async function check(){
-            await wait(1800)
-            const pages=await (await fetch('http://127.0.0.1:9333/json')).json()
+            let pages=[]
+            for(let attempt=0;attempt<60&&!pages.some(p=>p.type=='page');attempt++){
+              await wait(350)
+              try { pages=await (await fetch('http://127.0.0.1:9333/json')).json() } catch(e){if(attempt==59)throw e}
+            }
             const ws=new WebSocket(pages.find(p=>p.type=='page').webSocketDebuggerUrl)
             await new Promise(r=>ws.onopen=r)
             let id=0,pending={}
@@ -53,9 +56,9 @@ jobs:
               if(d=='win'&&l=='en')await proof('-busy')
               assert(await run(`$('#act').click();phase=='idle'`))
               await run(`$('#act').click();true`)
-              await wait(2100)
+              await wait(2300)
               assert(await run(`phase=='on'&&$('.game').disabled&&app.scrollWidth<=app.clientWidth`))
-              await proof('-on')
+              await wait(350);await proof('-on')
               assert(await run(`$('#act').click();$('#lite').click();var ok=lite&&phase=='idle';$('#lite').click();ok`))
             }
             ws.close()
