@@ -523,3 +523,7 @@ Resume from the private library folder with Library.html, FramePreview.html, cat
 U01 Partial. Unify Frame profiles and navigation and capture the first visual pass. Hosted review pending. U01-Polish CheckPlan 151/504. 38 engineering (21 active, 17 future), 8 external gates.
 
 U01 Partial. Refine compact navigation and media readiness and exercise three-title consent journeys. Hosted review pending. U01-Polish CheckPlan 151/504. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Recovered the full Frame brief at f8c73ce. 52379291974 passed six jobs and rendered 56 frames, Library timed out on a correctly restored empty filter. 52379992605 passed all seven, including three-title simulation and 72 captures. CheckPlan 151/504. Correct tab mappings, unfinished private media editor, mixed-direction lists, light contrast and compact hierarchy next. No promotion. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Third Frame pass in progress after inspecting c18501d and f8c73ce. Shared navigation, shelf fixes, exact alias priority, consent, RTL selection, responsive contrast, cache and media review. Private manifest refreshed outside Git. U01-Polish CheckPlan passed 151/504. Hosted regression pending. 38 engineering tasks (21 active, 17 future), 8 external gates.

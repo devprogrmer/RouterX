@@ -57,10 +57,10 @@ input::placeholder{color:var(--muted)}
 body:not(.A) nav{gap:6px;border-top:1px solid var(--line);padding:8px 0;font-size:14px}
 body:not(.A) nav select{padding-inline:6px}
 body:not(.A) .card{text-align:start;border-radius:10px;border:none;justify-content:flex-end;align-items:start}
-body:not(.A) .card img{position:absolute;inset:0}
-body:not(.A) .card bdi,body:not(.A) .card:not(:has(img)) bdi{position:relative;inset:auto;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;padding:0;margin:0 14px 14px;font-size:clamp(15px,1.3vw,21px);line-height:1.36;letter-spacing:-.02em;text-wrap:pretty;overflow-wrap:break-word;max-width:calc(100% - 28px);font-weight:750}
+body:not(.A) .card img{position:absolute;inset:0;object-position:50% 32%}
+body:not(.A) .card bdi,body:not(.A) .card:not(:has(img)) bdi{position:relative;background:none;inset:auto;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;padding:0;margin:0 14px 14px;font-size:clamp(15px,1.3vw,21px);line-height:1.36;letter-spacing:-.02em;text-wrap:pretty;overflow-wrap:break-word;max-width:calc(100% - 28px);font-weight:750}
 body:not(.A) .card small{position:relative;margin:0 14px 5px;font-size:12px;line-height:1.55}
-.card:has(img:not(.logo)):before{content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,#090a09fa,transparent 76%)}
+.card:has(img:not(.logo)):before{content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(0deg,#080908fa,#080908c7 28%,transparent 73%)}
 body:not(.A) .card:has(img:not(.logo)) :is(bdi,small){color:white;z-index:1}
 body:not(.A) .card[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}
 body:not(.A) .card[aria-pressed=true]:after{content:'✓';position:absolute;top:14px;left:14px;background:var(--gold);color:var(--paper);border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
@@ -123,9 +123,107 @@ body:not(.A) dialog select{border:1px solid var(--line)}
  #os{max-width:86px}
  .A .hero{padding-block:10px 15px;gap:14px;min-height:278px}
  .A .hero h1{margin:6px 0 12px}
- .A .hero .companions button,.A .hero .heroActions button{min-height:44px}
+ .A .hero .companions button,.A .hero .heroActions button{min-height:48px}
  .A .hero .heroActions{gap:4px}
  .A .hero .heroActions button[data-a=stats]{padding-inline:6px}
  .A .hero .heroActions button[data-a=games] .ico{display:none}
 }
 
+
+/* The Library carries the same destinations and the same five glyphs as Home. */
+#dest{display:flex;gap:4px;margin-inline:auto;align-items:center}
+#dest button{min-height:48px;padding-inline:16px;border:0;border-radius:32px;font-weight:650}
+#dest button[aria-current]{background:var(--ink);color:var(--paper)}
+#dest svg,.find svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#dest svg{display:none}
+#os{margin-inline-start:0}
+#status:empty{display:none}
+.find{position:relative;width:min(460px,50%);margin-inline-start:auto}
+.find svg,.find kbd{position:absolute;inset-inline-start:16px;top:50%;transform:translateY(-50%);pointer-events:none}
+.find kbd{inset-inline:auto 18px;font:650 12px Manrope}
+body:not(.A) .find input{width:100%;padding-inline:48px 66px}
+body:not(.A) select option{background:var(--tile);color:var(--ink)}
+body:not(.A) .card{transition:background .16s var(--ease)}
+body:not(.A) .card:has(img.logo) img{padding:3px;inset:19% auto auto 15%!important}
+body:not(.A) .card:not(:has(img)){justify-content:center;align-items:flex-start;padding-top:22px}
+body:not(.A) .card:not(:has(img)) small{color:var(--muted)}
+body:not(.A) .card:not(:has(img)) bdi{font-size:clamp(17px,1.56vw,24px);letter-spacing:-.03em;line-height:1.26;max-height:none;text-wrap:balance}
+body:not(.A) .card[aria-pressed=true]:after{z-index:2;inset-inline-start:12px;inset-inline-end:auto;background:#ffbe52;color:#19160f}
+body:not(.A) .star{inset-inline:auto 6px}
+body:not(.A) .card:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+body:not(.A) .card:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+body:not(.A) :is(.star,.gold):hover{background:var(--ink);color:var(--paper)}
+body:not(.A) button:disabled{opacity:.55;cursor:default}
+body:not(.A) #grid.compact .card{padding-block:0;min-height:80px;text-align:start}
+body:not(.A) #grid.compact .card :is(bdi,small){background:none;font-size:15px;line-height:1.3;letter-spacing:normal;color:var(--ink);margin:0;max-width:100%}
+body:not(.A) #grid.compact .card small{color:var(--muted);font-size:12px;-webkit-line-clamp:1;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+body:not(.A) #grid.compact .card:not(:has(img)){padding-inline-start:44px}
+body:not(.A) #grid.compact .card:after{top:26px;inset-inline-start:8px}
+body:not(.A) #grid.compact .card img.logo{inset:13px auto auto 10px!important}
+body:not(.A) #grid.compact:dir(rtl) .card img.logo{inset:13px 10px auto auto!important}
+#reviewHome{font-weight:750;color:var(--gold);padding-inline:4px}
+#session{justify-content:center;justify-content:safe center}
+#session img{flex:none}
+.empty{grid-column:1/-1;text-align:center;padding:32px 0}
+#moreFilters.filtered{color:var(--gold)}
+dialog h2{flex:1;min-width:0}
+.A .hero h1 .csMark img{background:#e5ba70;border-radius:4px;padding-inline:15px;max-height:115px}
+.A .hero .quality small{display:block;color:#e0e0da;font-size:11px;letter-spacing:0;text-transform:none;font-weight:550}
+.A .hero .quality b,.A .hero .quality span{line-height:1.3}
+.A .hero .heroActions button[data-a=stats]{background:#090b0dc9;border-color:transparent;padding-inline:18px;border-radius:10px}
+.A .hero .status{width:fit-content}
+.A .hero[data-phase="3"] .signal,.A .hero[data-phase="4"] .signal{color:#ffbe52}
+.A .hero:is([data-phase="5"],[data-phase="6"],[data-phase="7"]) .signal{color:#ffa894}
+.A .hero .companions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.A .hero .companions button{flex:none;min-height:48px}
+.A .hero .companions img{width:24px;height:24px}
+.A .bar strong{white-space:nowrap}
+.A .hero button:active,body:not(.A) button:active{opacity:.82}
+@media(min-width:821px) and (max-width:1120px){
+ #dest button,.A .top nav button{padding-inline:8px;font-size:14px}
+ body:not(.A) header{gap:4px}
+ .A .bar{gap:12px}
+ .A .bar strong{font-size:16px}
+ .A .bar .cta{min-width:160px;padding-inline:16px}
+}
+@media(max-width:920px){
+ body:not(.A) main{padding-block-end:66px}
+ #dest{position:fixed;inset:auto 0 0;z-index:4;gap:0;background:var(--paper);border-top:1px solid var(--line);padding:6px 4px max(6px,env(safe-area-inset-bottom))}
+ #dest button{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-size:12px;min-height:52px;padding:4px;border-radius:10px}
+ #dest svg{display:block}
+ #os{margin-inline-start:auto}
+ #reviewHome,.find kbd{display:none}
+ body:not(.A) .find input{padding-inline-end:12px}
+ body:not(.A) :is(button,select){min-height:48px}
+ .star{width:48px}
+ body:not(.A) .card:not(:has(img)) bdi{font-size:17px}
+}
+@media(max-width:700px){
+ .find{width:100%}
+ #tabs{gap:15px}
+ body:not(.A) .card bdi{font-size:15px}
+ body:not(.A) footer{min-height:60px}
+ .A .hero .heroActions button[data-a=stats]{padding-inline:8px}
+ .A .hero .heroActions .quality small{font-size:11px}
+ .A .hero .heroActions{gap:6px}
+ .A .hero .status{gap:7px}
+ .A .hero .sample{padding-inline-start:7px;font-size:12px}
+ .A .hero .companions button{padding-inline:10px}
+ .A .hero .heroActions button[data-a=games] .ico{display:none}
+ .A .bar strong{font-size:15px}
+}
+@media(max-width:370px){
+ #tabs{font-size:13px}
+ #dest button{font-size:11px}
+ .A .hero .heroActions button[data-a=stats]{padding-inline:4px}
+ .A .hero .heroActions button[data-a=games]{padding-inline:5px}
+ .A .bar button small{font-size:10px}
+}
+@media(max-height:560px){
+ body:not(.A) main{min-height:550px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .A:not(.lite):not(.paused) .sheet{animation:appear .16s var(--ease)}
+ dialog[open]{animation:appear .16s var(--ease)}
+ @keyframes appear{from{opacity:0;transform:translateY(6px)}}
+}

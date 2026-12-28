@@ -33,8 +33,8 @@ const browser=await chromium.launch()
 const base=pathToFileURL('FramePreview.html').href
 for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windows',1024,768],['Android',320,676],['Android',460,956],['Windows',1920,1080]]){
  for(const lang of ['en','fa'])for(const theme of ['dark','light']){
-  if(![1440,390].includes(width)&&(theme==='light'||lang==='fa'))continue
-  const page=await browser.newPage({offline:true,viewport:{width,height},reducedMotion:'reduce'})
+  if(![1440,390].includes(width)&&theme==='light')continue
+  const page=await browser.newPage({deviceScaleFactor:width===390?2:1,offline:true,viewport:{width,height},reducedMotion:'reduce'})
   const errors=[]
   page.setDefaultTimeout(6000)
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
@@ -43,6 +43,12 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   const name='shots/'+width+'-'+lang+'-'+theme+'-'
   async function capture(label){
    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight).map(im=>im.decode()))})
+   await page.evaluate(async()=>{
+    const scene=document.querySelector('.hero')?.style.getPropertyValue('--scene')
+    if(scene?.startsWith('url("')){const im=new Image();im.src=scene.slice(5,-2);await im.decode()}
+    const pending=[...document.querySelectorAll('.card img')].filter(el=>el.getBoundingClientRect().top<innerHeight)
+    await Promise.all(pending.map(img=>img.decode()))
+   })
    await page.waitForTimeout(140)
    await page.screenshot({path:name+label+'.jpg',quality:92})
    assert.deepEqual(errors,[])
@@ -68,9 +74,16 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   await page.waitForSelector('.hero')
   await capture('home')
   if(width===1440||width===390){
-   for(const [phase,label] of [[2,'connected'],[3,'failover'],[4,'recovery'],[6,'offline']]){
+   for(const [phase,label] of [[1,'connecting'],[2,'connected'],[3,'failover'],[4,'recovery'],[6,'offline']]){
     await page.evaluate(i=>act('case'+i),phase)
     await capture(label)
+   }
+  }
+  if(width===1440||width===390){
+   await page.evaluate(()=>act('case0'))
+   for(const panel of ['route','stats','region','more']){
+    await page.evaluate(k=>go(k),panel)
+    await capture(panel)
    }
   }
   await page.close()

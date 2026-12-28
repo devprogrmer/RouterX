@@ -5,11 +5,11 @@ const head=read('Library.html').match(/<meta http-equiv=.*?>/)[0].replace("scrip
 const bridge=`
 const platform=android?'Android':'Windows'
 const listed=r=>r[platform]||media[r.id]?.some(a=>a.os===platform)
-const picked=frameRecords.find(r=>r.id===FrameStore.load(platform).game&&!r.cat&&listed(r))
+const picked=FrameStore.index.get(FrameStore.load(platform).game)
 
 function privateScene(name){
  const id=nameIds.get(name)
- const url=media[id]?.find(a=>a.os===platform&&a.slot==='background')?.url
+ const url=FrameStore.slot(FrameStore.index.get(id),platform,['background','screen-01','cover'])?.url
  return url?.startsWith('file:///')?url:null
 }
 `
@@ -24,6 +24,14 @@ const html=read('frame.html')
  .replace('const catalog=/*CATALOG*/[]',()=>bridge+'const catalog=frameRecords.filter(r=>!r.cat&&listed(r)).map(r=>[r.name,true,true,r.alias.join(" "),r.id])')
  .replace("const preferred=android?'Albion Online':'Factorio'","const preferred=picked?.name||(android?'Albion Online':'Factorio')")
  .replace("const scene=artwork.get(","const scene=privateScene(page==='game'?chosen:game)||artwork.get(")
+ .replace('function content(){',`function content(){
+ if(page==='consent'){
+  const apps=saved.apps.map(id=>bi(FrameStore.index.get(id).name)).join(' · ')
+  return head(bi(game))+para(t('Simulate this game only. No traffic will be routed.','فقط اتصال این بازی شبیه‌سازی می‌شود. هیچ ترافیکی مسیریابی نمی‌شود.'))+
+   (apps?para(t('Selected separately · preferences only','برنامه‌های همراه · فقط تنظیمات')+'<br>'+apps):'')+
+   cta('allow',t('Allow simulation','اجازهٔ شبیه‌سازی'))+btn('deny',t('Cancel','انصراف'))
+ }
+`)
  .replace('function act(a){',`function act(a){
  if(homeAction(a))return
 `)
@@ -31,7 +39,8 @@ const html=read('frame.html')
  .replace('profiles.set(name,p)',`profiles.set(name,p)
  const id=nameIds.get(name)
  saved.modes[id]=p.mode;saved.prefs[id]=routeIds.indexOf(p.route)
- saved.regions[id]=name===game&&autoCity?0:p.region+1`)
+ saved.regions[id]=name===game?(autoCity?0:p.region+1):(saved.regions[id]||0)`)
+ .replace("if(id==='homeRegion')p.region=j;", "if(id==='homeRegion'){p.region=j;if(chosen===game)autoCity=false;saved.regions[nameIds.get(chosen)]=j+1}")
  .replace('root.innerHTML=renderStudy()', 'root.innerHTML=renderStudy();decorateHome()')
  .replace('const ready=loadArtwork()',()=>read('home.js')+'\nconst ready=loadArtwork()')
 const fonts=['manrope','vazirmatn'].map((f,i)=>{
@@ -44,7 +53,12 @@ const fonts=['manrope','vazirmatn'].map((f,i)=>{
 }).join('')
 // Select between two trusted static review documents at the same local file URL.
 // Catalog strings never enter the document parser.
-const library=read('Library.html').replace('<style>','<style>'+fonts).replace('<link rel="stylesheet" href="polish.css">',()=>'<style>'+read('polish.css')+'</style>')
+const glyphs=['home','games','route','stats','more'].map(key=>{
+ const d=html.match(new RegExp(key+":'([Mm][0-9 .a-zA-Z,-]+)'"))?.[1]
+ if(!d)throw Error('Missing Frame glyph '+key)
+ return '<span id="symbol-'+key+'"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg></span>'
+}).join('')
+const library=read('Library.html').replace('<main>','<div hidden id="symbols">'+glyphs+'</div><main>').replace('<style>','<style>'+fonts).replace('<link rel="stylesheet" href="polish.css">',()=>'<style>'+read('polish.css')+'</style>')
 const home=html.replace('<style>','<style>'+fonts)
 const literal=page=>JSON.stringify(page).replaceAll('<','\\u003c')
 writeFileSync('FramePreview.html','<!doctype html><meta charset="utf-8">'+head+'<script>document.write(new URLSearchParams(location.search).has("library")?'+literal(library)+':'+literal(home)+')</script>')

@@ -26,11 +26,11 @@ dialog::backdrop{background:#070807bd}h2{margin:0;overflow-wrap:anywhere}dialog 
 @media(max-width:700px){header{min-height:60px}header small{display:none}section{margin:10px 0;gap:8px}input{width:100%;order:3}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px}#kind{grid-column:span 2}output{position:absolute;inset-block-start:81px;inset-inline-end:18px}footer{min-height:65px;font-size:14px;gap:6px}.gold{padding:0 13px}#grid{gap:0 10px;inset-inline:0}select,button{padding:0 8px}}
 </style><link rel="stylesheet" href="polish.css">
 <main>
-<header><button id="home" dir="ltr"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 6h23L7 34H0l12-20H2zm28 0h9L29 21l9 13H27l-8-12z"/></svg><strong>RouterX</strong></button><small id="status"></small><select class="end" id="os"><option>Windows</option><option>Android</option></select><button id="theme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16" fill="currentColor"/></svg></button><button id="lang"></button></header>
-<section><h1></h1><input type="search" dir="auto" id="search" maxlength="160" list="suggest"><datalist id="suggest"></datalist></section>
+<header><button id="home" dir="ltr"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 6h23L7 34H0l12-20H2zm28 0h9L29 21l9 13H27l-8-12z"/></svg><strong>RouterX</strong></button><div id="dest"></div><small role="status" id="status"></small><select class="end" id="os"><option>Windows</option><option>Android</option></select><button id="theme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16" fill="currentColor"/></svg></button><button id="lang"></button></header>
+<section><h1></h1><label class="find"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" dir="auto" id="search" maxlength="160" list="suggest"><kbd dir="ltr">Ctrl K</kbd></label><datalist id="suggest"></datalist></section>
 <div id="tabs"></div><nav><select id="kind"></select><select id="filter"></select><select id="sort"></select><button id="moreFilters"></button><button id="view"></button><output class="end" aria-live="polite"></output></nav>
 <div id="scroll" tabindex="0"><div id="space"></div><div id="grid"></div></div>
-<footer><button id="session"></button><button id="connect" class="gold"></button></footer>
+<footer><button id="reviewHome"></button><button id="session"></button><button id="connect" class="gold"></button></footer>
 </main>
-<dialog><div class="row"><h2></h2><button class="end" id="close">×</button></div><div id="details"></div></dialog>
+<dialog aria-labelledby="detail-title"><div class="row"><h2 dir="auto" id="detail-title"></h2><button class="end" id="close">×</button></div><div id="details"></div></dialog>
 <script src="catalog.js"></script><script src="media.js"></script><script src="shared.js"></script><script src="library.js"></script></html>

@@ -6,7 +6,7 @@ function restoreHome(){
  access=false
  tog.allowed=false
  for(const [name,id] of nameIds){
-  if(!(id in saved.prefs||id in saved.modes||id in saved.regions))continue
+  if(!(id in saved.prefs||id in saved.modes||id in saved.regions||name===game))continue
   profiles.set(name,{...profile(name),mode:saved.modes[id]||0,region:Math.max(0,(saved.regions[id]||0)-1),route:routeIds[saved.prefs[id]||0]})
  }
  choose(game)
@@ -14,7 +14,9 @@ function restoreHome(){
  fav.clear()
  for(const name of namesFor(saved.fav))fav.add(name)
  pins=new Set(namesFor(saved.pins))
- recent=[...new Set([...namesFor(saved.recent),...recent])].slice(0,8)
+ recent=namesFor(saved.recent).slice(0,8)
+ const target=q.get('page')
+ if(['route','stats','more'].includes(target))page=target
 }
 function rememberHome(){
  const id=nameIds.get(game)
@@ -35,6 +37,7 @@ function goLibrary(filter='',edit=''){
 function homeAction(a){
  if(a==='forget'&&!connected()){saved.modes={};saved.regions={};saved.prefs={};autoCity=true}
  if(a==='games'){goLibrary();return true}
+ if(a==='allow'&&page!=='consent')return false
  if(a==='favorites'||a==='pinned'){goLibrary(a==='favorites'?1:7);return true}
  if(a.startsWith('companion-')){goLibrary('',a.slice(10));return true}
  if(a==='automaticCity'&&!connected()){
@@ -52,8 +55,12 @@ function homeImage(r,slots){
 }
 function decorateHome(){
  rememberHome()
+ syncClock()
  const hero=root.querySelector('.hero')
  if(!hero)return
+ hero.dataset.phase=phase
+ const recents=root.querySelector('.recents>small')
+ if(recents&&!recent.some(n=>n!==game))recents.hidden=true
  if(saved.unavailable){hero.querySelector('.status').append(document.createTextNode(t('Selection unavailable','انتخاب قبلی در دسترس نیست')))}
  const r=FrameStore.index.get(nameIds.get(game))
  const scene=FrameStore.slot(r,platform,['background','screen-01','cover'])
@@ -66,7 +73,7 @@ function decorateHome(){
  if(title&&!tog.noart){
   const mark=homeImage(r,['logo'])
   if(mark){
-   mark.onload=()=>{if(mark.naturalWidth>=150&&mark.naturalHeight>=36)title.classList.add('branded')}
+   mark.onload=()=>{if(mark.naturalWidth>=150&&mark.naturalHeight>=36){title.classList.add('branded');title.classList.toggle('csMark',r.id==='cs2')}}
    title.prepend(mark)
   }
  }
@@ -82,18 +89,29 @@ function decorateHome(){
   stack.append(item)
  }
  if(stack.children.length)title.closest('h1').after(stack)
+ const quality=hero.querySelector('.quality')
+ if(quality&&valid()&&route){
+  const direct=quality.querySelector('span')
+  direct?.prepend(Object.assign(document.createElement('small'),{textContent:t('Direct','مستقیم')}))
+  quality.querySelector('b').prepend(Object.assign(document.createElement('small'),{textContent:t('Selected','انتخابی')}))
+ }
+ const pathHealth=root.querySelector('.bar [data-a=health]')
+ if(pathHealth&&connected()&&route>=3){
+  pathHealth.textContent=phase===3?(failed===0?t('Backup active','مسیر پشتیبان فعال است'):t('Primary active','مسیر اصلی فعال است')):
+   phase===2?(standby?t('Backup ready','مسیر پشتیبان آماده است'):t('Both paths active','هر دو مسیر فعال‌اند')):t('Checking…','در حال بررسی…')
+ }
  const statusNode=hero.querySelector('.status')
  if(statusNode){
   const text=document.createElement('span')
   text.className='sample'
-  text.textContent=t('Simulation','شبیه‌سازی')+(connected()&&route>=3?' · '+(phase===4?t('Checking paths','بررسی مسیرها'):phase===3?t('1 of 2 paths','۱ مسیر از ۲ مسیر'):t('2 paths','۲ مسیر')):'')
+  text.textContent=t('Simulation','شبیه‌سازی')+(phase===2&&route>=3?' · '+(standby?t('1 active path','۱ مسیر فعال'):t('2 active paths','۲ مسیر فعال')):phase===3?' · '+(failed===0?t('Backup','پشتیبان'):t('Primary','اصلی')):'')
   statusNode.append(text,document.createElement('time'))
   tickFrame()
  }
  const regionButton=root.querySelector('.bar [data-a=region]')
  if(regionButton){
   const label=regionButton.querySelector('small')
-  label.textContent=autoCity?t('Automatic','خودکار'):t('Manual','دستی')
+  label.textContent=autoCity?(recommend()?t('Auto · recommended','خودکار · پیشنهادی'):t('Automatic','خودکار')):t('Manual','دستی')
   regionButton.querySelector('strong').prepend(flags[region]+' ')
  }
  const list=root.querySelector('.recents')
@@ -103,7 +121,7 @@ function decorateHome(){
    const thumb=homeImage(record,['icon','portrait','cover','screen-01','background','preview'])
    if(thumb&&!tog.noart)node.querySelector('.dot')?.replaceWith(thumb)
   }
-  list.insertAdjacentHTML('beforeend',btn('favorites',icon('star')+t('Favorites','محبوب‌ها'))+btn('pinned',icon('pin')+t('Pinned','سنجاق‌شده‌ها')))
+  list.insertAdjacentHTML('beforeend',btn('favorites',icon('star')+t('Favorites','علاقه‌مندی‌ها'))+btn('pinned',icon('pin')+t('Pinned','سنجاق‌شده‌ها')))
  }
 }
 function tickFrame(){
@@ -113,7 +131,12 @@ function tickFrame(){
  node.dir='ltr'
  node.textContent=[Math.floor(seconds/60),seconds%60].map(v=>v.toLocaleString(fa?'fa-IR':'en-US',{minimumIntegerDigits:2,useGrouping:false})).join(':')
 }
-setInterval(tickFrame,1000)
+let clock
+function syncClock(){
+ clearInterval(clock)
+ if(connected()&&elapsed&&!document.hidden&&page==='home'){tickFrame();clock=setInterval(tickFrame,1000)}
+}
+document.addEventListener('visibilitychange',syncClock)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();goLibrary('search')}})
 restoreHome()
