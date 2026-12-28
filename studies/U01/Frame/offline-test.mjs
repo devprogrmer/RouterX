@@ -60,6 +60,12 @@ for(const os of ['Windows','Android']){
     const snap=key=>p.screenshot({path:'out/'+os+'-offline-'+key+'.jpg',quality:90,animations:'disabled'})
     await snap('home')
     await p.evaluate(()=>go('games'))
+    const cards=await p.locator('article .cover.photo img:not(.deviceIcon)').evaluateAll(async images=>{
+     for(const image of images){await image.decode();if(!image.naturalWidth)throw Error('Missing card')}
+     return images.length
+    })
+    assert.equal(cards,info.titles)
+    await p.waitForTimeout(150)
     await snap('library')
     for(const id of new Set(info.images.map(x=>x.id))){
      const name=sources.find(x=>x.id===id).name
@@ -73,6 +79,10 @@ for(const os of ['Windows','Android']){
      })
      assert.deepEqual(shown.sort(),expected.map(i=>i.slot).sort())
      if(shown.includes('background'))assert.ok(await p.evaluate(()=>document.body.style.getPropertyValue('--scene').includes(artwork.get(chosen,'background'))))
+     if(id==='cossacks-3'){
+      assert.ok(await p.locator('.sheet pre').textContent().then(s=>/GNU Free Documentation License/i.test(s)))
+      assert.ok(info.images.filter(r=>r.id===id).every(r=>r.credit.digest===r.sha256))
+     }
      await snap(id)
      await p.evaluate(()=>go('games'))
     }

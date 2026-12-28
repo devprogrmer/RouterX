@@ -18,7 +18,8 @@ const files=[
  ['war-robots','logo','War_Robots_logo.png','War Robots [WR]','by/3.0'],
  ['cossacks-3','background','Cossacks_3_screenshot_5.jpg','GSC Game World','GFDL'],
  ['cossacks-3','landscape','Cossacks_3_screenshot_3.jpg','GSC Game World','GFDL'],
- ['cossacks-3','alternate','Cossacks_3_screenshot_4.jpg','GSC Game World','GFDL']
+ ['cossacks-3','alternate','Cossacks_3_screenshot_4.jpg','GSC Game World','GFDL'],
+ ['pubg-mobile','logo','PUBG_Mobile_simple_logo_black.png','PUBG MOBILE · Krafton / Level Infinite / LightSpeed Studios','by/3.0']
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -32,7 +33,12 @@ const expected=[
  "2ec62177d3f24d3ce291d913b2c27a5c4430fbc5efbfd8bd41868a460f100cdd",
  "90896a7ff60d6008661753f18c925aa0fcd9b76eaaf58e230c95ae3ec15581d6",
  "a29bc2741dc1fcf00f47b8a09c787a3222b3e32c5de2e6ffe3b4be8c9a4af406",
- "6a4705e8d42cad67233cc0e6a82e66e7a7c68c66359aebeb8aaa4a69e64000e5"
+ "6a4705e8d42cad67233cc0e6a82e66e7a7c68c66359aebeb8aaa4a69e64000e5",
+ "3057941fc1fdab1f5a6924e50aed1f3937b4734e831bb4386a46e892c2c7f0f5",
+ "007ab902beb19cec1ea5f4349784796d5bdc705ef7f17d000e63f1925416dacd",
+ "c7dd2bcc8af20e3d7f55e86d1feddba029a969d88d2b18f3a5a207ad7a1f6b74",
+ "d4c531d59d26554d8d656304a680b58eb3c2963c330358418cd24728f38d28a0",
+ "91ce404e2db0dd41ce3b5957f2a8adb4c1ddd124350cc84f41a624925b0f0b6e"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
@@ -50,6 +56,6 @@ for(const [id,slot,file,author,terms] of files){
  console.log('Acquired',id,slot,digest,bytes.length)
  const path='/tmp/'+id+'-'+slot
  write(path,bytes)
- acquisitions.push({id,slot,file,author,license:'https://creativecommons.org/licenses/'+terms+'/',url:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file),path,digest})
+ acquisitions.push({id,slot,file,author,license:terms==='GFDL'?'https://www.gnu.org/licenses/fdl-1.3.html':'https://creativecommons.org/licenses/'+terms+'/',url:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file),path,digest})
 }
 write('/tmp/acquired.json',JSON.stringify(acquisitions))

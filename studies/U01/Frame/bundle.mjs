@@ -13,8 +13,13 @@ export function prepare(){
  for(const {id,slot,file,author,license,url,path,digest} of JSON.parse(read('/tmp/acquired.json'))){
   const input=read(path)
   if(sha(input)!==digest||!catalog.has(id))throw Error('Source changed')
+  if(id==='cossacks-3'){
+   // An independent unmodified JPEG document. Its complete license travels with it.
+   records.push({id,slot,version:1,expires:expiry,...encode('jpeg',input),credit:{file,author,license,url,digest,verbatim:true}})
+   continue
+  }
   const width=slot==='background'?2560:slot==='alternate'?1280:slot==='logo'?512:slot==='cover'?1024:680
-  // A single digest-pinned SVG is rasterized via stdin with no external base URI.
+  // The digest-pinned SVG is rasterized via stdin with no external base URI.
   const svg=file.endsWith('.svg')
   const raster=svg?run('rsvg-convert',['--width','512'],{input,timeout:5000,maxBuffer:3000000}):input
   function resize(w,format){
@@ -35,6 +40,7 @@ export function prepare(){
    records.push(record)
   }
   add(slot,width)
+  if(id==='war-robots'&&slot==='cover')add('background',1920)
   if(slot==='background'&&(id==='minecraft'||id.startsWith('age-of-empires-iv-')))add('landscape',680)
  }
  return records

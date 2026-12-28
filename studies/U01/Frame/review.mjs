@@ -24,7 +24,10 @@ const assets=nativeOnly?[]:['background','landscape'].map((slot,i)=>{
  return {slot,id:'factorio',version:1,expires:Number.MAX_SAFE_INTEGER,bytes:bytes.toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')}
 })
 assets.push(...commons)
-const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('delivery.js','utf8')+'\n'+read('resolver.js','utf8')+'\n'+read('frame.js','utf8'))
+const gfdl=read('/usr/share/common-licenses/GFDL-1.3','utf8')
+assert.ok(/GNU Free Documentation License/i.test(gfdl))
+write('out/GFDL-1.3.txt',gfdl)
+const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('delivery.js','utf8')+'\n'+read('resolver.js','utf8').replace('/*LICENSE_TEXT*/null',()=>JSON.stringify(gfdl).replaceAll('<','\\u003c'))+'\n'+read('frame.js','utf8'))
 const buildPage=()=>pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)))
 for(const os of ['Android','Windows']){
  const records=platform([...commons,...released],os)

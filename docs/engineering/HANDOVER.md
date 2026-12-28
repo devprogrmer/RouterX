@@ -473,3 +473,5 @@ Frame c67bc59 run 52262486334 offline test step passed, full review in progress.
 Frame c67bc59 run 52262486334 offline browser checks and 500 metadata queries. Android readiness failed. Await decoded background. 747fa82 hosted 52262833705 source-review captured three additional hashes. Full checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
 
 Frame 8cf5230 hosted 52263264421 missing AVIF utility after workflow edit. Restore libavif, include librsvg, recheck public metadata and inspect licensed Cossacks and War Robots candidates. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 8a3802a run 52263532953 captured five additional source hashes. Include War Robots and verbatim Cossacks 3 with GNU FDL. Check PUBG MOBILE source independently. Browser offline steps passed before expansion. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.

@@ -91,7 +91,7 @@ const gameIcon=name=>{
 
 function cardArt(name){
  const slots=matchMedia('(max-width:540px)').matches?['portrait','landscape']:['landscape','portrait']
- return artwork.get(name,'cover')||artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'logo')
+ return artwork.get(name,'cover')||artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'alternate')||artwork.get(name,'logo')
 }
 function gameMedia(name){
  const images=['background','logo','cover','portrait','landscape','alternate'].map(slot=>{
@@ -104,6 +104,7 @@ function gameMedia(name){
   id==='minecraft'?t('Xbox México · The End','ایکس‌باکس مکزیک · اِند'):''
  return images?'<div class="gameMedia">'+images+'</div>'+(caption?para(caption):'')+artCredits(name):''
 }
+const gfdlText=/*LICENSE_TEXT*/null
 function artCredits(name){
  const files=new Map()
  for(const {id,credit} of approvedAssets){
@@ -112,6 +113,7 @@ function artCredits(name){
  if(!files.size)return ''
  const link=url=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(url)+'</a>'
  return '<details style="overflow-wrap:anywhere"><summary>'+t('Image credits and licenses','منابع و مجوز تصاویر')+'</summary>'+
- para(t('Resized and converted to WebP or AVIF. Each image keeps its source license. No endorsement.','تصاویر با تغییر اندازه و قالب، تحت مجوز اصلی خود نمایش داده می‌شوند.'))+
+ para(t('CC images resized and converted to WebP or AVIF. Each keeps its source license. No endorsement.','تصاویر کریتیو کامنز با تغییر اندازه و قالب، تحت مجوز اصلی خود نمایش داده می‌شوند.'))+
+ ([...files.values()].some(c=>c.verbatim)?'<p dir="ltr">Unmodified Cossacks 3 screenshots © GSC Game World. Permission is granted to copy, distribute and/or modify these documents under the terms of the GNU Free Documentation License, Version 1.2 or any later version published by the Free Software Foundation, with no Invariant Sections, no Front-Cover Texts, and no Back-Cover Texts.</p><details><summary>GNU Free Documentation License 1.3</summary><pre dir="ltr" style="white-space:pre-wrap">'+esc(gfdlText)+'</pre></details>':'')+
  [...files.values()].map(c=>'<p dir="ltr">'+esc(c.file.replaceAll('_',' '))+' · © '+esc(c.author)+'<br>'+link(c.url)+'<br>'+link(c.license)+'</p>').join('')+'</details>'
 }
