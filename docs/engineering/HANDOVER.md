@@ -441,3 +441,5 @@ Frame 1cf3145 hosted 52250319343 passed catalog and comparison checks. Expanded 
 Frame 25ec2df hosted 52251001643 passed 372 renders across 48 screens. Verify structural 146/496. Expanded publisher sources and Persian search to Suggested, pin, consent, recent journey pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
 
 U01 Frame only. Tested 2c78a538ce5cf52a707bb9318b645e207f7a8123 hosted 52251586370 passed 372 renders across 48 screens. Platform scope 415 Windows, 89 Android, four shared. CheckPlan and Verify structural 146/496. Explicit final approval and commercial rights outstanding. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame artwork from b802d34. CheckPlan 148/496 for isolated native icons, rights and web display. Public widget display check pending. No third-party image export. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.

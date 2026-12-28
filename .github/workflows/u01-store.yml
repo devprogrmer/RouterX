@@ -1,0 +1,28 @@
+name: U01 Steam widget display
+on:
+  push:
+    branches: [review/u01-frame]
+    paths: ['studies/U01/Frame/widgets.mjs','studies/U01/Frame/sources.mjs','.github/workflows/u01-store.yml']
+permissions:
+  contents: read
+jobs:
+  store:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: studies/U01/Frame
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1
+          ./node_modules/.bin/playwright install chromium --only-shell
+          node widgets.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: SteamWidgetCoverage
+          path: studies/U01/Frame/widget-results.json
+          if-no-files-found: error
