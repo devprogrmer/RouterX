@@ -7,7 +7,7 @@ import {sources} from './sources.mjs'
 
 const hash=b=>createHash('sha256').update(b).digest('hex')
 const check=ok=>{if(!ok)throw Error('Artwork policy rejected')}
-const slots=['portrait','landscape','background','logo','icon','alternate']
+const slots=['portrait','landscape','background','logo','icon','cover','alternate']
 const enc={dsaEncoding:'ieee-p1363'}
 function stamp(body,key){
  return sign('sha256',Buffer.from(body),{key,...enc}).toString('base64')

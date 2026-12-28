@@ -24,7 +24,10 @@ const expected=[
  "c2dafb2754c4c8270c1c895be0cfb244b40e71cc898ca4912eaa80ac3dbf8d15",
  "52b6f356920a0f2e03e42b0285a9149ec9bc82465da89715489af9f17f72d37b",
  "5b9e75e6c19803b8b70250f3c4b1686d3a7d56e0b58ccce476843a50e97b8ffa",
- "2ec62177d3f24d3ce291d913b2c27a5c4430fbc5efbfd8bd41868a460f100cdd"
+ "2ec62177d3f24d3ce291d913b2c27a5c4430fbc5efbfd8bd41868a460f100cdd",
+ "90896a7ff60d6008661753f18c925aa0fcd9b76eaaf58e230c95ae3ec15581d6",
+ "a29bc2741dc1fcf00f47b8a09c787a3222b3e32c5de2e6ffe3b4be8c9a4af406",
+ "6a4705e8d42cad67233cc0e6a82e66e7a7c68c66359aebeb8aaa4a69e64000e5"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
@@ -34,10 +37,6 @@ for(const [id,slot,file,author,terms] of files){
  const url='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
  const bytes=execFileSync('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',url],{maxBuffer:12000000})
  const digest=sha(bytes)
- if(!expected[acquisitions.length]){
-  console.log('Candidate only',id,slot,digest,bytes.length)
-  continue
- }
  if(digest!==expected[acquisitions.length])throw Error('Source changed: '+id+' '+slot)
  console.log('Acquired',id,slot,digest,bytes.length)
  const path='/tmp/'+id+'-'+slot

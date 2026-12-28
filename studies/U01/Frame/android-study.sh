@@ -49,6 +49,7 @@ if [[ ${1:-} == hosted ]]; then
     fi
     sleep 1
   done
+  adb logcat -d -s FrameCheck:I
   echo "Android icon or view check incomplete"
   exit 1
 else

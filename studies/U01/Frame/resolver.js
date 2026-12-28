@@ -12,7 +12,7 @@ class Artwork {
  async put(record,origin,variant=false){
   const {id,slot,version,expires}=record
   const {sha256,bytes,format:codec}=variant?record.avif:record
-  if(!this.ids.has(id)||!['icon','landscape','portrait','background','logo','alternate'].includes(slot))return false
+  if(!this.ids.has(id)||!['icon','landscape','portrait','background','logo','cover','alternate'].includes(slot))return false
   if(origin==='local'&&(!localOnly||slot!=='icon'))return false
   if(origin==='study'&&!approvedAssets.includes(record))return false
   if(!['local','study'].includes(origin)||!Number.isSafeInteger(version)||version<1)return false
@@ -91,14 +91,18 @@ const gameIcon=name=>{
 
 function cardArt(name){
  const slots=matchMedia('(max-width:540px)').matches?['portrait','landscape']:['landscape','portrait']
- return artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'logo')
+ return artwork.get(name,'cover')||artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'logo')
 }
 function gameMedia(name){
- const images=['background','logo','portrait','landscape','alternate'].map(slot=>{
+ const images=['background','logo','cover','portrait','landscape','alternate'].map(slot=>{
   const url=artwork.get(name,slot)
-  return url?'<img class="'+slot+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
+  return url?'<img data-slot="'+slot+'" class="'+(slot==='cover'?'officialCover':slot)+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
  }).join('')
- return images?'<div class="gameMedia">'+images+'</div>'+artCredits(name):''
+ const id=nameIds.get(name)
+ const caption=id==='factorio'&&artwork.get(name,'alternate')?t('Additional screenshot · Space Age expansion','تصویر تکمیلی · بستهٔ الحاقی عصر فضا'):
+  id==='age-of-empires-iv-anniversary-edition'?t('Original game concept art · 2021','طرح مفهومی بازی اصلی · ۲۰۲۱'):
+  id==='minecraft'?t('Xbox México · The End','ایکس‌باکس مکزیک · اِند'):''
+ return images?'<div class="gameMedia">'+images+'</div>'+(caption?para(caption):'')+artCredits(name):''
 }
 function artCredits(name){
  const files=new Map()

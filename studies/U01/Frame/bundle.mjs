@@ -13,11 +13,14 @@ export function prepare(){
  for(const {id,slot,file,author,license,url,path,digest} of JSON.parse(read('/tmp/acquired.json'))){
   const input=read(path)
   if(sha(input)!==digest||!catalog.has(id))throw Error('Source changed')
-  const width=slot==='background'?2560:slot==='alternate'?1280:slot==='logo'?512:680
+  const width=slot==='background'?2560:slot==='alternate'?1280:slot==='logo'?512:slot==='cover'?1024:680
+  // A single digest-pinned SVG is rasterized via stdin with no external base URI.
+  const svg=file.endsWith('.svg')
+  const raster=svg?run('rsvg-convert',['--width','512'],{input,timeout:5000,maxBuffer:3000000}):input
   function resize(w,format){
    return run('convert',['-limit','memory','160MiB','-limit','map','240MiB','-limit','disk','0','-limit','width','8192','-limit','height','8192',
-    file.endsWith('.png')?'png:-':'jpeg:-','-auto-orient','-strip','-resize',w+'x'+w+'>','-quality','86',format+':-'],
-    {input,timeout:45000,maxBuffer:18000000})
+    svg||file.endsWith('.png')?'png:-':'jpeg:-','-auto-orient','-strip','-resize',w+'x'+w+'>','-quality','86',format+':-'],
+    {input:raster,timeout:45000,maxBuffer:18000000})
   }
   function add(role,w){
    const webp=encode('webp',resize(w,'webp'))
@@ -32,7 +35,7 @@ export function prepare(){
    records.push(record)
   }
   add(slot,width)
-  if(slot==='background'&&id==='minecraft')add('landscape',680)
+  if(slot==='background'&&(id==='minecraft'||id.startsWith('age-of-empires-iv-')))add('landscape',680)
  }
  return records
 }

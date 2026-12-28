@@ -54,12 +54,12 @@ async function startDelivery({root:base,key}){
   const {body,signature}=JSON.parse(raw)
   if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,decode(signature),new TextEncoder().encode(body)))throw Error('Signature')
   const manifest=JSON.parse(body),{version,entries,until}=manifest
-  if(!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(until)||entries.length>3000)throw Error('Manifest')
+  if(!Number.isSafeInteger(version)||version<1||!Number.isSafeInteger(until)||entries.length>7000)throw Error('Manifest')
   if(current&&version<=current.version)return
   if(until>Date.now()+86400000)throw Error('Excess lifetime')
   const next=new Map(),keep=new Set([pointer])
   for(const {id,slot,cache,variants} of entries){
-   if(!/^[a-z0-9_-]+$/i.test(id)||!['background','portrait','landscape','icon','logo','alternate'].includes(slot)||typeof cache!=='boolean'||variants.length!==2)throw Error('Invalid record')
+   if(!/^[a-z0-9_-]+$/i.test(id)||!['background','portrait','landscape','icon','logo','cover','alternate'].includes(slot)||typeof cache!=='boolean'||variants.length!==2)throw Error('Invalid record')
    for(const v of variants)if(!/^[a-f0-9]{64}$/.test(v.sha)||!Number.isSafeInteger(v.size)||v.size<1||v.size>4000000)throw Error('Invalid object')
    if(!artwork.ids.has(id)||until<=Date.now())continue
    const k='managed/'+id+'/'+slot

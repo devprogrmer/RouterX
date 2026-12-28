@@ -30,8 +30,7 @@ public final class FrameActivity extends Activity {
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return true; }
             @Override public void onPageFinished(WebView w, String url) {
-                if (HOSTED) w.evaluateJavascript("document.querySelector('.desk')!==null && android && localOnly && catalog.length>=89",
-                    value -> { if ("true".equals(value)) android.util.Log.i("FrameCheck","offline view ready"); });
+                if (HOSTED) checkArtwork(w, 0);
             }
         });
         if (HOSTED) { load(true); return; }
@@ -44,6 +43,19 @@ public final class FrameActivity extends Activity {
             .setPositiveButton(fa ? "بررسی" : "Check", (d, w) -> load(true))
             .setNegativeButton(fa ? "رد شدن" : "Skip", (d, w) -> d.dismiss())
             .show();
+    }
+
+    // onPageFinished can precede Web Crypto verification and asynchronous image decoding.
+    private void checkArtwork(WebView w, int attempt) {
+        if (isDestroyed() || isFinishing()) return;
+        w.evaluateJavascript("typeof artwork!=='undefined' && android && localOnly && catalog.length>=89 && "+
+            "document.querySelector('.desk')!==null && !!artwork.get('Minecraft','background') && "+
+            "document.body.style.getPropertyValue('--scene').includes(artwork.get('Minecraft','background'))",
+            value -> {
+                if ("true".equals(value)) android.util.Log.i("FrameCheck","offline view ready with artwork");
+                else if (attempt < 80) w.postDelayed(() -> checkArtwork(w, attempt + 1), 250);
+                else android.util.Log.i("FrameCheck","offline artwork readiness timed out");
+            });
     }
 
     private String asset(String name) throws IOException {

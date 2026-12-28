@@ -37,7 +37,7 @@ const permission=g=>{
 const sha=path=>createHash('sha256').update(read(path)).digest('hex')
 const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.jpg')
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
-const slots=['background','landscape','portrait','logo','icon','alternate']
+const slots=['background','landscape','portrait','logo','icon','cover','alternate']
 import {sources as deviceSources} from './sources.mjs'
 export function register(imports){
 const registry=rows.map((g,index)=>{
@@ -98,7 +98,7 @@ const summary={titles:rows.length,listings:sources.length,titleSearches:registry
 summary.commercialUnresolved=registry.filter(g=>g.native_display==='unresolved').length
 summary.offlineStudyRenditions=2
 summary.offlineCommercialAssets=new Set(imports.map(x=>x.credit.digest)).size
-summary.officialCovers=0
+summary.officialCovers=imports.filter(x=>x.slot==='cover').length
 summary.officialLogos=imports.filter(x=>x.slot==='logo').length
 summary.standaloneCommercialTitles=registry.filter(g=>slots.some(slot=>g[slot].commercial&&g[slot].grant)).length
 summary.windows=rows.filter(g=>g.Windows).length

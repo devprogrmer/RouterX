@@ -69,7 +69,7 @@ for(const os of ['Windows','Android']){
      const shown=await p.evaluate(async()=>{
       const images=[...document.querySelectorAll('.gameMedia img')]
       for(const img of images){img.loading='eager';await img.decode()}
-      return images.map(i=>i.className)
+      return images.map(i=>i.dataset.slot)
      })
      assert.deepEqual(shown.sort(),expected.map(i=>i.slot).sort())
      if(shown.includes('background'))assert.ok(await p.evaluate(()=>document.body.style.getPropertyValue('--scene').includes(artwork.get(chosen,'background'))))
@@ -81,6 +81,14 @@ for(const os of ['Windows','Android']){
      window.fixture=item
      artwork.cache.clear()
      artwork.revisions.clear()
+     item.avif.bytes='broken'
+    })
+    await p.evaluate(()=>loadArtwork())
+    assert.ok(await p.evaluate(()=>artwork.get(game,'background').startsWith('data:image/webp;')))
+    await p.evaluate(()=>{
+     artwork.cache.clear()
+     artwork.revisions.clear()
+     const item=window.fixture
      item.bytes='broken'
      if(item.avif)item.avif.bytes='broken'
     })
