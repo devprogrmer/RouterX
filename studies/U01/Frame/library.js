@@ -184,6 +184,7 @@ function paint(){
   if(cover){const img=image(cover);if(row===0&&nodesPainted++<cols*2)img.loading='eager';open.append(img)}
   open.append(make('small',(state.pins.includes(r.id)?'◆ ':'')+t(categories,persian)[r.cat]),make('bdi',r.name))
   open.classList.toggle('longName',r.name.length>31)
+  open.classList.toggle('wideWord',r.name.split(/\s+/).some(word=>word.length>=12))
   open.title=r.name
   open.dir=fa?'rtl':'ltr'
   open.onclick=()=>inspect(r)

@@ -62,6 +62,25 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   },{os,lang,theme})
   await page.reload()
   await capture('library')
+  if(width>=1024){
+   const fit=await page.evaluate(()=>{
+    const key=document.querySelector('.find kbd').getBoundingClientRect()
+    const icon=document.querySelector('.find svg').getBoundingClientRect()
+    return document.dir==='rtl'?key.right<icon.left:icon.right<key.left
+   })
+   assert.ok(fit,'Keyboard hint must be at the opposite end from the search glyph')
+  }
+  if(width===1920){
+   const title=page.locator('.card bdi').filter({hasText:'PUBG: BATTLEGROUNDS'}).first()
+   await title.scrollIntoViewIfNeeded()
+   assert.ok(await title.evaluate(node=>{
+    const word=document.createRange()
+    word.setStart(node.firstChild,node.textContent.indexOf('BATTLEGROUNDS'))
+    word.setEnd(node.firstChild,node.textContent.length)
+    return Math.max(...[...word.getClientRects()].map(r=>r.top))-Math.min(...[...word.getClientRects()].map(r=>r.top))<1
+   }),'Unbroken fallback title at full desktop width')
+   await page.locator('#scroll').evaluate(el=>el.scrollTop=0)
+  }
   assert.ok(await page.locator('.card img').first().evaluate(i=>i.naturalWidth>0))
   if(width===390||width===1440){
    await page.click('#view');await capture('list');await page.click('#view')

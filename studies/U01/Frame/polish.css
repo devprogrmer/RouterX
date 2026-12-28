@@ -301,3 +301,18 @@ body:not(.A) .card[aria-pressed=true]:focus-visible{outline-color:var(--ink);out
  button:focus-visible{outline:3px solid Highlight!important}
  button[aria-pressed=true],button[aria-current]{border:2px solid Highlight!important}
 }
+
+/* Follow the field's language for affordances, even when a query starts with Latin text. */
+.find:dir(rtl) input:placeholder-shown{direction:rtl}
+.find:dir(ltr) input:placeholder-shown{direction:ltr}
+.find:dir(rtl) input:not(:placeholder-shown),.find:dir(ltr) input:not(:placeholder-shown){padding-inline:48px}
+.find:has(input:not(:placeholder-shown)) kbd{display:none}
+#grid article{container-type:inline-size}
+body:not(.A) #grid:not(.compact) .card.wideWord bdi{font-size:clamp(13px,8cqi,20px);letter-spacing:-.02em}
+body:not(.A) #grid:not(.compact) .card.wideWord.longName bdi{font-size:clamp(13px,8cqi,17px)}
+#close{min-width:48px;font-size:22px}
+@media(max-width:370px){
+ body:not(.A) dialog{padding:14px}
+ body:not(.A) dialog .row{gap:6px;margin-block-end:10px}
+ body:not(.A) dialog h2{font-size:20px}
+}
