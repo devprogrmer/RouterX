@@ -29,10 +29,11 @@ const browser=await chromium.launch()
 const results=[]
 for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Android',320,640]]){
  const page=await browser.newPage({viewport:{width,height},offline:true})
+ page.on('pageerror',console.error);page.setDefaultTimeout(6000)
  const errors=[]
  page.on('pageerror',e=>errors.push(String(e)))
  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
- const url=pathToFileURL('Library.html').href+(os==='Android'?'?android':'')
+ const url=pathToFileURL('FramePreview.html').href+'?library&os='+os.toLowerCase()
  await page.goto(url)
  assert.deepEqual(errors,[])
  const count=await page.locator('.card').count()
@@ -63,7 +64,7 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Andro
  await page.fill('#search','ديسكورد')
  assert.equal(await page.locator('.card').count(),1)
  await page.click('.card')
- await page.selectOption('dialog select',{index:2})
+ await page.locator('dialog select').first().selectOption({index:2})
  await page.click('dialog .gold')
  await page.click('#connect')
  await page.click('#session')
@@ -75,7 +76,7 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Andro
   assert.equal(await page.locator('.card').count(),2)
   await page.getByText('Discord',{exact:true}).first().click()
   assert.equal(await page.locator('figure').count(),2)
-  assert.equal(await page.locator('dialog select').evaluate(e=>e.selectedIndex),2)
+  assert.equal(await page.locator('dialog select').first().evaluate(e=>e.selectedIndex),2)
   await page.click('#close')
   await page.selectOption('#os','Android')
   await page.selectOption('#filter',{index:1})
@@ -93,4 +94,3 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Andro
 console.log(JSON.stringify(results))
 write('metrics.json',JSON.stringify(results,null,2))
 await browser.close()
-

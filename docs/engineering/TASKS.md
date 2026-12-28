@@ -763,3 +763,5 @@ U01 Partial. Hosted 52367723868 exposed a null URI for Unix paths. Require absol
 U01 Partial. Hosted 52368021543 library passed. Nested platform artwork and private Frame navigation awaiting hosted round trip. 38 engineering (21 active, 17 future), 8 external gates.
 
 U01 Partial. Source 63d4c85e121fb6f8ca34b9c3e4f410f8e62c33c0. Frame run 52369654954 passed all seven jobs including library 161982245159. Private catalog snapshot 2841 game and 183 application review IDs including all 500 originals. Platform, OCR, identity and rights review remain provisional. 151/504 structural CheckPlan and Verify. No promotion or routing. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Unify Frame profiles and navigation and capture the first visual pass. Hosted review pending. U01-Polish CheckPlan 151/504. 38 engineering (21 active, 17 future), 8 external gates.

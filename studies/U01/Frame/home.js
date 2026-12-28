@@ -1,0 +1,117 @@
+const saved=FrameStore.load(platform)
+const namesFor=ids=>ids.map(id=>FrameStore.index.get(id)?.name).filter(name=>nameIds.has(name))
+const routeIds=[4,0,3,1,2]
+let autoCity=true,lastWrite=''
+function restoreHome(){
+ access=false
+ tog.allowed=false
+ for(const [name,id] of nameIds){
+  if(!(id in saved.prefs||id in saved.modes||id in saved.regions))continue
+  profiles.set(name,{...profile(name),mode:saved.modes[id]||0,region:Math.max(0,(saved.regions[id]||0)-1),route:routeIds[saved.prefs[id]||0]})
+ }
+ choose(game)
+ autoCity=!saved.regions[nameIds.get(game)]
+ fav.clear()
+ for(const name of namesFor(saved.fav))fav.add(name)
+ pins=new Set(namesFor(saved.pins))
+ recent=[...new Set([...namesFor(saved.recent),...recent])].slice(0,8)
+}
+function rememberHome(){
+ const id=nameIds.get(game)
+ if(saved.game!==id)autoCity=!saved.regions[id]
+ saved.game=id
+ for(const [field,set] of [['pins',pins],['fav',fav]]){
+  saved[field]=saved[field].filter(x=>FrameStore.index.get(x)?.cat).concat([...set].map(n=>nameIds.get(n)))
+ }
+ if(phase===2)saved.recent=[...new Set([id,...saved.apps,...saved.recent])].slice(0,100)
+ const check=JSON.stringify([saved,fa,light])
+ if(check!==lastWrite&&FrameStore.save(platform,saved,fa,light))lastWrite=check
+}
+function goLibrary(filter='',edit=''){
+ if(connected()){go('stats');return}
+ rememberHome()
+ location.href='?library&os='+platform.toLowerCase()+'&filter='+filter+'&edit='+encodeURIComponent(edit)
+}
+function homeAction(a){
+ if(a==='games'){goLibrary();return true}
+ if(a==='favorites'||a==='pinned'){goLibrary(a==='favorites'?1:7);return true}
+ if(a.startsWith('companion-')){goLibrary('',a.slice(10));return true}
+ if(a==='automaticCity'&&!connected()){
+  autoCity=true;region=0;storeProfile(game,{...profile(game),region});go('home');return true
+ }
+ if(/^region\d$/.test(a)&&!connected())autoCity=false
+ return false
+}
+function homeImage(r,slots){
+ const a=FrameStore.slot(r,platform,slots)
+ if(!a)return null
+ const img=new Image()
+ img.alt='';img.decoding='async';img.onerror=()=>img.remove();img.src=a.url
+ return img
+}
+function decorateHome(){
+ rememberHome()
+ const hero=root.querySelector('.hero')
+ if(!hero)return
+ const r=FrameStore.index.get(nameIds.get(game))
+ const scene=FrameStore.slot(r,platform,['background','screen-01','cover'])
+ if(scene&&!tog.noart){
+  hero.style.setProperty('--scene','url("'+scene.url+'")')
+  hero.classList.remove('sceneFallback')
+  hero.querySelector('.imprint')?.remove()
+ }
+ const title=hero.querySelector('.switch')
+ if(title&&!tog.noart){
+  const mark=homeImage(r,['logo'])
+  if(mark){
+   mark.onload=()=>{if(mark.naturalWidth>=150&&mark.naturalHeight>=36)title.classList.add('branded')}
+   title.prepend(mark)
+  }
+ }
+ const stack=document.createElement('div')
+ stack.className='companions'
+ for(const id of saved.apps){
+  const app=FrameStore.index.get(id),item=document.createElement('button')
+  item.dataset.a='companion-'+id
+  const img=homeImage(app,['icon','logo'])
+  if(img&&!tog.noart)item.append(img)
+  const name=document.createElement('bdi');name.textContent=app.name;item.append(name)
+  item.title=routes()[routeIds[saved.prefs[id]||0]]+' · '+modes()[saved.modes[id]||0]
+  stack.append(item)
+ }
+ if(stack.children.length)title.closest('h1').after(stack)
+ const statusNode=hero.querySelector('.status')
+ if(statusNode){
+  const text=document.createElement('span')
+  text.className='sample'
+  text.textContent=t('Simulation','شبیه‌سازی')+(connected()&&route>=3?' · '+(phase===4?t('Checking paths','بررسی مسیرها'):phase===3?t('1 of 2 paths','۱ مسیر از ۲ مسیر'):t('2 paths','۲ مسیر')):'')
+  statusNode.append(text,document.createElement('time'))
+  tickFrame()
+ }
+ const regionButton=root.querySelector('.bar [data-a=region]')
+ if(regionButton){
+  const label=regionButton.querySelector('small')
+  label.textContent=autoCity?t('Automatic','خودکار'):t('Manual','دستی')
+  regionButton.querySelector('strong').prepend(flags[region]+' ')
+ }
+ const list=root.querySelector('.recents')
+ if(list){
+  for(const node of list.querySelectorAll('[data-a^=recent]')){
+   const record=FrameStore.index.get(catalog[Number(node.dataset.a.slice(6))]?.[4])
+   const thumb=homeImage(record,['icon','portrait','cover','screen-01'])
+   if(thumb&&!tog.noart)node.querySelector('.dot')?.replaceWith(thumb)
+  }
+  list.insertAdjacentHTML('beforeend',btn('favorites',icon('star')+t('Favorites','محبوب‌ها'))+btn('pinned',icon('pin')+t('Pinned','سنجاق‌شده‌ها')))
+ }
+}
+function tickFrame(){
+ const node=root.querySelector('.hero time')
+ if(document.hidden||!elapsed||!node||!connected())return
+ const seconds=Math.max(0,Math.floor((Date.now()-elapsed)/1000))
+ node.dir='ltr'
+ node.textContent=[Math.floor(seconds/60),seconds%60].map(v=>v.toLocaleString(fa?'fa-IR':'en-US',{minimumIntegerDigits:2,useGrouping:false})).join(':')
+}
+setInterval(tickFrame,1000)
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();goLibrary('search')}})
+restoreHome()

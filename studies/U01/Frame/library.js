@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s), make=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text})
 const query=new URLSearchParams(location.search), os=$('#os'), kind=$('#kind'), filter=$('#filter'), sort=$('#sort'), search=$('#search')
 const grid=$('#grid'), viewport=$('#scroll'), modal=$('dialog'), details=$('#details')
-let fa=query.has('fa'), state, matches=[], first=-1, running=false, cols=1, height=230
-os.value=query.has('android')?'Android':'Windows'
+let light=FrameStore.pref('theme','dark')==='light',fa=query.has('fa')||FrameStore.pref('lang','en')==='fa', state, matches=[], first=-1, running=false, cols=1, height=230
+os.value=query.has('android')||query.get('os')==='android'?'Android':query.get('os')==='windows'?'Windows':FrameStore.pref('os','Windows')
 const t=(a,b)=>fa?b:a, num=n=>n.toLocaleString(t('en','fa'))
 const categories=['Games','Launchers and stores','Browsers','Voice and messaging','Streaming and media','Social applications','AI applications','Emulators','Cloud gaming','Gaming services and utilities']
 const persian=['بازی‌ها','لانچرها و فروشگاه‌ها','مرورگرها','گفت‌وگو و پیام‌رسان‌ها','پخش و رسانه','شبکه‌های اجتماعی','هوش مصنوعی','شبیه‌سازها','بازی ابری','ابزارها و خدمات بازی']
@@ -20,8 +20,8 @@ const art=r=>media[r.id]?.filter(a=>!a.os||a.os===os.value)||[]
 const selected=r=>state.game===r.id||state.apps.includes(r.id)
 const key=()=> 'frame.library.v1.'+os.value
 function save(){
- try{localStorage.setItem(key(),JSON.stringify(state))}
- catch{$('#status').textContent=t('Session only','فقط در این نشست')}
+ state.view=[search.value,kind.selectedIndex,filter.selectedIndex,sort.selectedIndex,viewport.scrollTop]
+ if(!FrameStore.save(os.value,state,fa,light))$('#status').textContent=t('Session only','فقط در این نشست')
 }
 function options(el,label,values){
  const i=el.selectedIndex
@@ -30,38 +30,61 @@ function options(el,label,values){
  el.selectedIndex=Math.max(0,i)
 }
 function localize(){
+ document.body.classList.toggle('light',light)
+ $('#theme').setAttribute('aria-label',t('Switch theme','تغییر پوسته'))
+ $('#moreFilters').textContent=t('Filters','فیلترها')
+ $('#view').textContent=state.list?t('Grid','شبکه'):t('List','فهرست')
  document.documentElement.lang=t('en','fa')
  document.documentElement.dir=t('ltr','rtl')
  $('h1').textContent=t('Library','کتابخانه')
- $('#status').textContent=t('Frame · Private simulation','فریم · شبیه‌سازی خصوصی')
+ $('#status').textContent=t('Library','کتابخانه')
  $('#lang').textContent=t('فارسی','English')
  $('#home').title=t('Frame home','خانهٔ فریم')
  os.setAttribute('aria-label',t('Platform','سکو'))
  $('#close').setAttribute('aria-label',t('Close','بستن'))
  search.placeholder=t('Search titles and aliases','جست‌وجوی نام یا نام دیگر')
  search.setAttribute('aria-label',search.placeholder)
- options(kind,t('Category','دسته'),[t('All categories','همهٔ دسته‌ها'),...t(categories,persian)])
- options(filter,t('Filter','فیلتر'),t(['All titles','Favorites','Recent','Installed · demo','Selected','With art','Without art'],['همه','محبوب‌ها','اخیر','نصب‌شده‌ · نمونه','انتخاب‌شده','با تصویر','بدون تصویر']))
+ options(kind,t('Category','دسته'),[t('All categories','همهٔ دسته‌ها'),...t(categories,persian),t('Applications','برنامه‌ها')])
+ options(filter,t('Filter','فیلتر'),t(['All titles','Favorites','Recent','Installed · demo','Selected','With art','Without art','Pinned'],['همه','محبوب‌ها','اخیر','نصب‌شده‌ · نمونه','انتخاب‌شده','با تصویر','بدون تصویر','سنجاق‌شده‌ها']))
  options(sort,t('Order','ترتیب'),t(['Library order','Title A–Z','Title Z–A','Recent first'],['ترتیب کتابخانه','نام صعودی','نام نزولی','تازه‌ترین']))
  refresh()
 }
 function switchPlatform(){
  running=false
- state={game:null,apps:[],fav:[],recent:[],installed:[],prefs:{}}
- try{Object.assign(state,JSON.parse(localStorage.getItem(key())))}catch{}
- search.value=''
- for(const s of [kind,filter,sort])s.selectedIndex=0
+ state=FrameStore.load(os.value)
  localize()
+ const [value='',k=0,f=0,s=0,top=0]=state.view
+ search.value=value
+ kind.selectedIndex=k;filter.selectedIndex=f;sort.selectedIndex=s
+ const preset=query.get('filter')
+ if(preset==='7'||preset==='1'){kind.selectedIndex=0;search.value='';filter.selectedIndex=+preset}
+ refresh();viewport.scrollTop=top
+ if(preset==='search')search.focus()
+ const edit=byId.get(query.get('edit'))
+ if(edit&&FrameStore.visible(edit,os.value))inspect(edit)
+ if(state.unavailable)$('#status').textContent=t('Some items are unavailable','برخی عنوان‌ها در دسترس نیستند')
 }
 function refresh(reset=true){
  const q=fold(search.value), phon=/[آ-ی]/.test(q)?sounds(q):'', group=kind.selectedIndex-1, f=filter.selectedIndex
- matches=catalog.filter(r=>(r[os.value]||art(r).length)&&(group<0||r.cat===group)&&(!q||r.keys.some(k=>k.includes(q))||phon.length>=3&&r.sound.includes(phon))&&
- (!f||(f===1?state.fav.includes(r.id):f===2?state.recent.includes(r.id):f===3?state.installed.includes(r.id):f===4?selected(r):f===5?art(r).length:!art(r).length)))
+ matches=catalog.filter(r=>(r[os.value]||art(r).length)&&(group<0||r.cat===group||group===10&&r.cat)&&(!q||r.keys.some(k=>k.includes(q))||phon.length>=3&&r.sound.includes(phon))&&
+ (!f||(f===1?state.fav.includes(r.id):f===2?state.recent.includes(r.id):f===3?state.installed.includes(r.id):f===4?selected(r):f===5?art(r).length:f===6?!art(r).length:state.pins.includes(r.id))))
  const order=sort.selectedIndex
  if(order===3||(!order&&f===2)){
   const rank=id=>(state.recent.indexOf(id)+101)%101
   matches.sort((a,b)=>rank(a.id)-rank(b.id))
  }else if(order)matches.sort((a,b)=>(order===1?1:-1)*a.name.localeCompare(b.name,'en'))
+ const tabs=$('#tabs')
+ const values=[t('All','همه'),t('Games','بازی‌ها'),t('Apps','برنامه‌ها'),t('Favorites','محبوب‌ها'),t('Pinned','سنجاق‌شده‌ها'),t('Recent','اخیر')]
+ if(tabs.lang!==document.documentElement.lang){
+  tabs.lang=document.documentElement.lang
+  tabs.replaceChildren(...values.map((v,i)=>{
+   const b=make('button',v)
+   b.onclick=()=>{kind.selectedIndex=[0,1,11,0,0,0][i];filter.selectedIndex=[0,0,0,2,7,3][i];refresh();save()}
+   return b
+  }))
+ }
+ for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',i===(!f?group===0?1:group===10?2:group===-1?0:-1:({2:3,7:4,3:5})[f]))
+ $('#suggest').replaceChildren(...(q?matches.slice(0,6).map(r=>r.name):state.searches).map(v=>Object.assign(make('option',''),{value:v})))
  $('output').textContent=num(matches.length)+' '+t('titles','عنوان')
  $('#session').textContent=[state.game,...state.apps].filter(Boolean).map(id=>byId.get(id)?.name).join(' + ')||t('Pick a game or app','بازی یا برنامه را انتخاب کنید')
  $('#connect').textContent=running?t('End demo','پایان آزمایش'):t('Simulate','شبیه‌سازی')
@@ -70,8 +93,10 @@ function refresh(reset=true){
  layout()
 }
 function layout(){
+ grid.classList.toggle("compact",state.list)
  cols=Math.max(1,Math.floor((viewport.clientWidth+12)/(innerWidth<=700?145:212)))
  height=Math.max(185,Math.min(290,Math.round(viewport.clientWidth/cols*1.1)))
+ if(state.list){cols=viewport.clientWidth>900?2:1;height=82}else height=Math.max(210,Math.round(height*1.14))
  grid.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))'
  grid.style.gridAutoRows=height+'px'
  $('#space').style.height=Math.ceil(matches.length/cols)*height+'px'
@@ -80,7 +105,7 @@ function layout(){
 }
 function image(a){
  const img=make('img','')
- img.alt=''
+ img.alt='';img.loading='lazy'
  img.decoding='async'
  img.onerror=()=>img.remove()
  if(/^(file:\/\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(a.url))img.src=a.url
@@ -103,9 +128,10 @@ function paint(){
   open.className='card'
   open.dataset.focus=r.id
   open.setAttribute('aria-pressed',selected(r))
-  const files=art(r),cover=files.find(a=>a.slot==='portrait')||files.find(a=>a.slot==='cover')||files[0]
+  const cover=FrameStore.slot(r,os.value,r.cat?['icon','logo','portrait','cover']:['portrait','cover','icon','logo','background','screen-01','preview'])
   if(cover)open.append(image(cover))
-  open.append(make('bdi',r.name))
+  open.append(make('small',(state.pins.includes(r.id)?'◆ ':'')+t(categories,persian)[r.cat]),make('bdi',r.name))
+  open.title=r.name
   open.onclick=()=>inspect(r)
   star.className='star'
   star.dataset.focus='fav-'+r.id
@@ -120,6 +146,7 @@ function paint(){
  if(!nodes.length)grid.append(make('p',t('No matches','نتیجه‌ای پیدا نشد')))
 }
 function inspect(r){
+ if(search.value.trim()){state.searches=[...new Set([search.value.trim(),...state.searches])].slice(0,6);save()}
  $('h2').textContent=r.name
  const gallery=make('div','')
  gallery.id='gallery'
@@ -130,7 +157,7 @@ function inspect(r){
   gallery.append(fig)
  })
  const policy=make('select',''),label=make('label',t('Connection preference ','ترجیح اتصال '))
- options(policy,label.textContent,t(['Automatic','Direct','Optimized'],['خودکار','مستقیم','بهینه']))
+ options(policy,label.textContent,t(['Smart route','Direct','Multipath','Single relay','Multi-hop'],['مسیر هوشمند','مستقیم','چندمسیری','یک واسطه','چندمرحله‌ای']))
  policy.selectedIndex=state.prefs[r.id]||0
  policy.onchange=()=>{state.prefs[r.id]=policy.selectedIndex;save()}
  label.append(policy)
@@ -148,8 +175,20 @@ function inspect(r){
  installed.onclick=()=>{flip(state.installed,r.id);installed.setAttribute('aria-pressed',state.installed.includes(r.id));save();refresh(false)}
  const actions=make('div','')
  actions.className='row'
- actions.append(toggle,installed)
+ const pin=make('button',t('Pin','سنجاق'))
+ pin.setAttribute('aria-pressed',state.pins.includes(r.id))
+ pin.onclick=()=>{flip(state.pins,r.id);pin.setAttribute('aria-pressed',state.pins.includes(r.id));save();refresh(false)}
+ actions.append(toggle,installed,pin)
  details.replaceChildren(gallery,make('p',t(categories,persian)[r.cat]+' · '+os.value+' · '+t('Review only','فقط برای بررسی')),label,actions)
+ for(const [key,title,values] of [
+  ['modes',t('Policy','سیاست اتصال'),t(['Automatic','Low data','Lowest latency','Maximum stability','Competitive','Balanced'],['خودکار','کم‌مصرف','کمترین تأخیر','بیشترین پایداری','رقابتی','متعادل'])],
+  ['regions',t('Server','سرور'),t(['Automatic','Frankfurt','Istanbul','Dubai','Amsterdam'],['خودکار','فرانکفورت','استانبول','دبی','آمستردام'])]]){
+  const field=make('label',title),select=make('select','')
+  field.className='row';field.append(select);options(select,title,values)
+  select.selectedIndex=state[key][r.id]||0
+  select.onchange=()=>{state[key][r.id]=select.selectedIndex;save()}
+  actions.before(field)
+ }
  if(!r.cat){
   const home=make('button',t('View in Frame','نمایش در فریم'))
   home.onclick=()=>openFrame(r.id)
@@ -164,7 +203,7 @@ function inspect(r){
  modal.showModal()
 }
 $('#close').onclick=()=>modal.close()
-$('#lang').onclick=()=>{fa=!fa;localize()}
+$('#lang').onclick=()=>{fa=!fa;localize();save()}
 $('#connect').onclick=()=>{
  running=!running
  if(running)state.recent=[...new Set([state.game,...state.apps,...state.recent].filter(Boolean))].slice(0,100)
@@ -172,16 +211,31 @@ $('#connect').onclick=()=>{
 }
 $('#session').onclick=()=>{search.value='';kind.selectedIndex=0;filter.selectedIndex=state.game||state.apps.length?4:0;refresh()}
 function openFrame(id){
- const params=new URLSearchParams({os:os.value.toLowerCase(),lang:t('en','fa'),id:id||'',policy:state.prefs[id]||0})
- location.href='FramePreview.html?'+params
+ if(id)state.game=id
+ save()
+ location.href='FramePreview.html?os='+os.value.toLowerCase()
 }
 $('#home').onclick=()=>openFrame(state.game)
-os.onchange=switchPlatform
+os.onchange=()=>{history.replaceState(null,'',location.pathname);switchPlatform();save()}
+$('#theme').onclick=()=>{light=!light;localize();save()}
+$('#view').onclick=()=>{state.list=!state.list;localize();save()}
+$('#moreFilters').onclick=()=>$('nav').classList.toggle('expanded')
+window.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyK'){e.preventDefault();modal.close();search.focus();search.select()}
+ if(e.key==='Escape'&&!modal.open&&document.activeElement===search){search.value='';refresh()}
+ const steps={ArrowDown:cols,ArrowUp:-cols,ArrowLeft:fa?1:-1,ArrowRight:fa?-1:1}
+ if(e.target.matches('.card')&&steps[e.key]){
+  e.preventDefault()
+  const i=matches.findIndex(r=>r.id===e.target.dataset.focus)+steps[e.key]
+  if(!matches[i])return
+  const y=Math.floor(i/cols)*height
+  if(y<viewport.scrollTop||y+height>viewport.scrollTop+viewport.clientHeight)viewport.scrollTop=y
+  paint();grid.querySelector('[data-focus="'+CSS.escape(matches[i].id)+'"]')?.focus()
+ }
+})
+window.addEventListener('pagehide',save)
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 for(const el of [kind,filter,sort,search])el.oninput=()=>refresh()
 viewport.onscroll=()=>requestAnimationFrame(paint)
 new ResizeObserver(layout).observe(viewport)
 switchPlatform()
-
-
-
-

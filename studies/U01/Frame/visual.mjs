@@ -1,0 +1,71 @@
+import './private-frame.mjs'
+import {chromium} from 'playwright'
+import {readFileSync as read, writeFileSync as write, mkdirSync} from 'node:fs'
+import {execFileSync as run} from 'node:child_process'
+import {createHash} from 'node:crypto'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+mkdirSync('shots',{recursive:true})
+const manifest=read('acquire.mjs','utf8')
+const pins=JSON.parse(manifest.match(/const expected=(\[[^\]]+\])/)[1])
+const records=manifest.split('const files=[\n')[1].split('\n]')
+const media={},credits=[]
+for(const i of [0,3,5,6,7,8,10,11]){
+ const [id,role,file,author,license]=records[0].split('\n')[i].split("'").filter((_,j)=>j%2)
+ const prefix=createHash('md5').update(file).digest('hex')
+ const src='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
+ const bytes=run('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',src],{maxBuffer:12000000})
+ assert.equal(createHash('sha256').update(bytes).digest('hex'),pins[i])
+ const output='shot-'+i+'.'+file.split('.').pop()
+ write(output,bytes)
+ credits.push([id,file,author,'https://creativecommons.org/licenses/'+license+'/',src,'Review capture, scaled and cropped'])
+ const slot=role==='alternate'?'background':role
+ for(const os of ['Windows','Android'])(media[id]??=[]).push({os,slot,url:pathToFileURL(output).href})
+ await new Promise(resolve=>setTimeout(resolve,1300))
+}
+write('shots/Credits.txt',credits.map(x=>x.join(' | ')).join('\n'))
+const rows=JSON.parse(read('../../../control/registry/directory.json')).map(r=>({name:r.Name,alias:[r.Persian,r.Alias],id:r.Game,cat:0,Windows:!!r.Windows,Android:!!r.Android}))
+rows.push({name:'Discord',alias:['دیسکورد'],cat:3,id:'chat',Windows:true,Android:true},{name:'Spotify',alias:['اسپاتیفای'],cat:4,id:'music',Windows:true,Android:true})
+rows.sort((a,b)=>Number(!!media[b.id])-Number(!!media[a.id]))
+write('catalog.js','const frameRecords='+JSON.stringify(rows))
+write('media.js','const media='+JSON.stringify(media))
+const browser=await chromium.launch()
+const base=pathToFileURL('FramePreview.html').href
+for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windows',1024,768],['Android',320,676],['Android',460,956],['Windows',1920,1080]]){
+ for(const lang of ['en','fa'])for(const theme of ['dark','light']){
+  if(![1440,390].includes(width)&&(theme==='light'||lang==='fa'))continue
+  const page=await browser.newPage({offline:true,viewport:{width,height},reducedMotion:'reduce'})
+  const errors=[]
+  page.setDefaultTimeout(6000)
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())})
+  const url=base+'?os='+os.toLowerCase()
+  const name='shots/'+width+'-'+lang+'-'+theme+'-'
+  async function capture(label){
+   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(im=>im.loading!=='lazy').map(im=>im.decode().catch(()=>{})))})
+   await page.waitForTimeout(140)
+   await page.screenshot({path:name+label+'.jpg',quality:92})
+   assert.deepEqual(errors,[])
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+label)
+  }
+  await page.goto(url+'&library')
+  await page.evaluate(({os,lang,theme})=>{
+   const s=FrameStore.load(os)
+   Object.assign(s,{game:os==='Android'?'minecraft':'scp-secret-laboratory',apps:['chat','music'],recent:['factorio','eve-online','rocket-league','war-robots','minecraft'],fav:['chat'],pins:['music']})
+   state=s;fa=lang==='fa';light=theme==='light';save()
+  },{os,lang,theme})
+  await page.reload()
+  await capture('library')
+  await page.click('#home')
+  await page.waitForSelector('.hero')
+  await capture('home')
+  if(width===1440||width===390){
+   for(const [phase,label] of [[2,'connected'],[3,'failover'],[4,'recovery'],[6,'offline']]){
+    await page.evaluate(i=>act('case'+i),phase)
+    await capture(label)
+   }
+  }
+  await page.close()
+ }
+}
+await browser.close()
