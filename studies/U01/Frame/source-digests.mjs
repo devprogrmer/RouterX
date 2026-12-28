@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {writeFileSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 // Only named Commons stills. No third-party markup, video or audio.
-const files=["Age_of_Empires_IV_Content_Editor_Interface_001.png"]
+const files=["Sub-Zero_&_Sektor_MK1.jpg"]
 const results={}
 for(const file of files){
  await wait(1500)

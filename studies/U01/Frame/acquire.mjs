@@ -27,7 +27,8 @@ const files=[
  ["royal-match","portrait","Royal_Match_Level_1300_Bonus_Level.png","Dream Games (source, individual author unspecified)","by-sa/4.0"],
  ["mortal-kombat-x","landscape","Scorpion_Mortal_Kombat_X.png","Mortal Kombat official channel","by/3.0"],
  ["mortal-kombat-x","alternate","Sub-Zero_Mortal_Kombat_X.png","Mortal Kombat official channel","by/3.0"],
- ["royal-match","alternate","Royal_Match_main.png","Dream Games (source, individual author unspecified)","by-sa/4.0"]
+ ["royal-match","alternate","Royal_Match_main.png","Dream Games (source, individual author unspecified)","by-sa/4.0"],
+ ["age-of-empires-iv-anniversary-edition","alternate","Age_of_Empires_IV_Content_Editor_Interface_001.png","Age of Empires","by/3.0"]
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
 const expected=[
@@ -55,7 +56,8 @@ const expected=[
  "acb842c50837b07a00487584f051cd323b059dd17cbffb8202d1b2623377b428",
  "01ab2e8eb3a74a8abeb163a3f1ef7104d721a50b08df9a04b3e0c6d0ce66227f",
  "67e654e69696867494c9726f8ef626e138e3b32825e37dc7cf64043e81da4c06",
- "8949a66a72119962500d27b6d18fcade650eb480a2470f31e8c6fa5e7fab2e04"
+ "8949a66a72119962500d27b6d18fcade650eb480a2470f31e8c6fa5e7fab2e04",
+ "a80ec846ccebbc775de0a079c18cdda52a4071c63fa08c90996ecab012a3a5d0"
 ]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
