@@ -20,6 +20,7 @@ function restoreHome(){
 }
 function rememberHome(){
  const id=nameIds.get(game)
+ if(saved.game&&saved.game!==id)access=tog.allowed=false
  if(saved.game!==id)autoCity=!saved.regions[id]
  saved.game=id
  for(const [field,set] of [['pins',pins],['fav',fav]]){
@@ -27,7 +28,10 @@ function rememberHome(){
  }
  if(phase===2)saved.recent=[...new Set([id,...saved.apps,...saved.recent])].slice(0,100)
  const check=JSON.stringify([saved,fa,light])
- if(check!==lastWrite&&FrameStore.save(platform,saved,fa,light))lastWrite=check
+ if(check!==lastWrite){
+  if(FrameStore.save(platform,saved,fa,light))lastWrite=check
+  else persisted=false
+ }
 }
 function goLibrary(filter='',edit=''){
  if(connected()){go('stats');return}
@@ -37,7 +41,7 @@ function goLibrary(filter='',edit=''){
 function homeAction(a){
  if(a==='forget'&&!connected()){saved.modes={};saved.regions={};saved.prefs={};autoCity=true}
  if(a==='games'){goLibrary();return true}
- if(a==='allow'&&page!=='consent')return false
+ if(a==='organize'){if(connected())go('stats');else{filter=5;go('games')}return true}
  if(a==='favorites'||a==='pinned'){goLibrary(a==='favorites'?1:7);return true}
  if(a.startsWith('companion-')){goLibrary('',a.slice(10));return true}
  if(a==='automaticCity'&&!connected()){
@@ -61,7 +65,12 @@ function decorateHome(){
  hero.dataset.phase=phase
  const recents=root.querySelector('.recents>small')
  if(recents&&!recent.some(n=>n!==game))recents.hidden=true
- if(saved.unavailable){hero.querySelector('.status').append(document.createTextNode(t('Selection unavailable','انتخاب قبلی در دسترس نیست')))}
+ if(saved.unavailable||!persisted){
+  const alert=document.createElement('span')
+  alert.setAttribute('role','alert')
+  alert.textContent=saved.unavailable?t('Selection unavailable','انتخاب قبلی در دسترس نیست'):t('Session only','فقط در این نشست')
+  hero.querySelector('.status').append(alert)
+ }
  const r=FrameStore.index.get(nameIds.get(game))
  const scene=FrameStore.slot(r,platform,['background','screen-01','cover'])
  if(scene&&!tog.noart){
@@ -85,7 +94,8 @@ function decorateHome(){
   const img=homeImage(app,['icon','logo'])
   if(img&&!tog.noart)item.append(img)
   const name=document.createElement('bdi');name.textContent=app.name;item.append(name)
-  item.title=routes()[routeIds[saved.prefs[id]||0]]+' · '+modes()[saved.modes[id]||0]
+  item.title=routes()[routeIds[saved.prefs[id]||0]]+' · '+modes()[saved.modes[id]||0]+' · '+(saved.regions[id]?regions()[saved.regions[id]-1]:t('Auto','خودکار'))
+  item.setAttribute('aria-label',app.name+' · '+item.title)
   stack.append(item)
  }
  if(stack.children.length)title.closest('h1').after(stack)
@@ -94,6 +104,11 @@ function decorateHome(){
   const direct=quality.querySelector('span')
   direct?.prepend(Object.assign(document.createElement('small'),{textContent:t('Direct','مستقیم')}))
   quality.querySelector('b').prepend(Object.assign(document.createElement('small'),{textContent:t('Selected','انتخابی')}))
+ }
+ const switchGame=hero.querySelector('.heroActions [data-a=games]')
+ if(connected()&&switchGame){
+  switchGame.hidden=true
+  switchGame.style.display='none'
  }
  const pathHealth=root.querySelector('.bar [data-a=health]')
  if(pathHealth&&connected()&&route>=3){

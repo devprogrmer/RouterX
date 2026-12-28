@@ -86,6 +86,28 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
     await capture(panel)
    }
   }
+  if(width===320||width===1440){
+   await page.goto(url+'&library')
+   await page.evaluate(()=>{
+    document.documentElement.style.fontSize='20px'
+    const title=frameRecords.find(r=>r.id===state.game)
+    title.name='The Long Journey Across the Mountains — Anniversary Edition'
+    matches=[title,...matches.filter(r=>r!==title)]
+    layout()
+   })
+   await capture('scaling')
+   assert.ok(await page.evaluate(()=>[...document.querySelectorAll('#tabs button')].every(b=>b.scrollWidth<=b.clientWidth+1)))
+   await page.locator('.card').first().focus()
+   await page.keyboard.press('ArrowDown')
+   assert.ok(await page.evaluate(()=>document.activeElement.matches('.card')))
+   await page.locator('#scroll').evaluate(el=>el.scrollTop=el.scrollHeight)
+   await page.waitForFunction(()=>first>0)
+   assert.ok(await page.locator('.card').count()<80)
+   await page.locator('#scroll').evaluate(el=>el.scrollTop=0)
+   await page.waitForFunction(()=>first===0)
+   await page.locator('.card').first().click()
+   await capture('detail')
+  }
   await page.close()
  }
 }
