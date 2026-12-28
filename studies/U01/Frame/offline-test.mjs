@@ -4,3 +4,97 @@ for(const os of ['Windows','Android']){
  const html=read('out/'+os+'Local.html','utf8')
  assert.ok(html.includes('creativecommons.org/licenses/'),'Missing offline artwork package and credit for '+os)
 }
+if(process.argv.includes('--static'))process.exit(0)
+import {chromium} from 'playwright'
+import {pathToFileURL} from 'node:url'
+import {writeFileSync as write} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {sources} from './sources.mjs'
+const stats={revision:process.env.GITHUB_SHA}
+for(const os of ['Windows','Android']){
+ const info=JSON.parse(read('out/'+os+'-package.json'))
+ const file='out/'+os+'Local.html'
+ const raw=read(file,'utf8')
+ assert.equal(createHash('sha256').update(raw).digest('hex'),info.htmlSHA256)
+ const url=pathToFileURL(file).href
+ const metrics=stats[os]={...info,samples:[]}
+ const phone=os==='Android'
+ for(let trial=0;trial<3;trial++){
+  const browser=await chromium.launch()
+  try{
+   const context=await browser.newContext({offline:true,viewport:phone?{width:412,height:915}:{width:1440,height:940}})
+   const p=await context.newPage()
+   p.setDefaultTimeout(7500)
+   const errors=[],requests=[]
+   p.on('pageerror',err=>errors.push(err.message))
+   p.on('request',req=>{if(/^https?:/.test(req.url()))requests.push(req.url())})
+   const cdp=await context.newCDPSession(p)
+   const measure=async()=>p.evaluate(async()=>{
+    await ready
+    const entries=[...artwork.cache.values()]
+    const hero=artwork.get(game,'background')
+    const img=new Image()
+    img.src=hero
+    await img.decode()
+    return {visible:document.body.style.getPropertyValue('--scene').includes(hero)&&hero.length>0,entries:entries.length,
+      width:img.naturalWidth,format:hero.split(';')[0],ms:performance.now()}
+   })
+   await p.goto(url)
+   const cold=await measure()
+   assert.ok(cold.visible&&cold.width>=1280)
+   assert.equal(cold.entries,info.images.length)
+   const memory=await cdp.send('Runtime.getHeapUsage')
+   const decodedRGBA=await p.evaluate(async()=>{
+    let n=0
+    for(const entry of artwork.cache.values()){
+     const img=new Image();img.src=entry.url;await img.decode()
+     n+=img.naturalWidth*img.naturalHeight*4
+    }
+    return n
+   })
+   await p.reload()
+   const restart=await measure()
+   assert.ok(restart.visible)
+   metrics.samples.push({cold,restart,heapBytes:memory.usedSize,decodedRGBAEstimate:decodedRGBA})
+   if(!trial){
+    const snap=key=>p.screenshot({path:'out/'+os+'-offline-'+key+'.jpg',quality:90,animations:'disabled'})
+    await snap('home')
+    await p.evaluate(()=>go('games'))
+    await snap('library')
+    for(const id of new Set(info.images.map(x=>x.id))){
+     const name=sources.find(x=>x.id===id).name
+     await p.fill('#search',name)
+     await p.locator('article[aria-label="'+name+'"] .cover').click()
+     const expected=info.images.filter(x=>x.id===id)
+     const shown=await p.evaluate(async()=>{
+      const images=[...document.querySelectorAll('.gameMedia img')]
+      for(const img of images){img.loading='eager';await img.decode()}
+      return images.map(i=>i.className)
+     })
+     assert.deepEqual(shown.sort(),expected.map(i=>i.slot).sort())
+     if(shown.includes('background'))assert.ok(await p.evaluate(()=>document.body.style.getPropertyValue('--scene').includes(artwork.get(chosen,'background'))))
+     await snap(id)
+     await p.evaluate(()=>go('games'))
+    }
+    await p.evaluate(()=>{
+     const item=approvedAssets.find(x=>x.slot==='background')
+     window.fixture=item
+     artwork.cache.clear()
+     artwork.revisions.clear()
+     item.bytes='broken'
+     if(item.avif)item.avif.bytes='broken'
+    })
+    await p.evaluate(()=>loadArtwork())
+    assert.equal(await p.evaluate(()=>artwork.get(game,'background')),'')
+    await p.evaluate(()=>{approvedAssets.length=0;artwork.cache.clear();return loadArtwork()})
+    assert.equal(await p.evaluate(()=>artwork.cache.size),0)
+    await p.reload()
+    assert.ok((await measure()).visible)
+   }
+   assert.deepEqual(errors,[])
+   assert.deepEqual(requests,[])
+  }finally{await browser.close()}
+ }
+ console.log(os,metrics.samples)
+}
+write('out/offline.json',JSON.stringify(stats,null,2))

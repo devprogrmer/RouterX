@@ -13,6 +13,16 @@ const files=[
  ['factorio','alternate','Factorio_Space_Age_Gleba_Screenshot.jpg','Wube Software','by-sa/4.0']
 ]
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex')
+const expected=[
+ "f54afd58f33ac5df957dada621e6ac48090aa40b98a9509d2bb7a87907c86d6a",
+ "2bba66f489c0d59b17535549c46304486bad5df07b7640156a55a4a94f5dc946",
+ "1e03af4e9961888e6f23fc2b0cd2fad84f11519636ce084ec8e22b2a657fc642",
+ "20df2dcc011cfffd6cefbea93df534cb507930da74beaea85a5baa9b3464d28b",
+ "c2dafb2754c4c8270c1c895be0cfb244b40e71cc898ca4912eaa80ac3dbf8d15",
+ "52b6f356920a0f2e03e42b0285a9149ec9bc82465da89715489af9f17f72d37b",
+ "5b9e75e6c19803b8b70250f3c4b1686d3a7d56e0b58ccce476843a50e97b8ffa",
+ "2ec62177d3f24d3ce291d913b2c27a5c4430fbc5efbfd8bd41868a460f100cdd"
+]
 const acquisitions=[]
 for(const [id,slot,file,author,terms] of files){
  if(!titles.some(t=>t.Game===id))throw Error('Missing registry match')
@@ -21,6 +31,7 @@ for(const [id,slot,file,author,terms] of files){
  const url='https://upload.wikimedia.org/wikipedia/commons/'+prefix[0]+'/'+prefix.slice(0,2)+'/'+encodeURIComponent(file)
  const bytes=execFileSync('curl',['--max-filesize','12000000','-fsS','--max-time','35','--retry','2','-A','RouterX-FrameReview/1.0 (https://github.com/devprogrmer/RouterX)',url],{maxBuffer:12000000})
  const digest=sha(bytes)
+ if(digest!==expected[acquisitions.length])throw Error('Source changed: '+id+' '+slot)
  console.log('Acquired',id,slot,digest,bytes.length)
  const path='/tmp/'+id+'-'+slot
  write(path,bytes)

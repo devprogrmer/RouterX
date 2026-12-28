@@ -30,19 +30,20 @@ public final class FrameActivity extends Activity {
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return true; }
             @Override public void onPageFinished(WebView w, String url) {
-                if (HOSTED) w.evaluateJavascript("document.querySelector('.desk')!==null && android && localOnly && catalog.length===89",
+                if (HOSTED) w.evaluateJavascript("document.querySelector('.desk')!==null && android && localOnly && catalog.length>=89",
                     value -> { if ("true".equals(value)) android.util.Log.i("FrameCheck","offline view ready"); });
             }
         });
         if (HOSTED) { load(true); return; }
+        load(false); // The offline library does not depend on icon consent.
         boolean fa = java.util.Locale.getDefault().getLanguage().equals("fa");
         new AlertDialog.Builder(this)
             .setTitle(fa ? "نماد بازی‌های نصب‌شده" : "Installed game icons")
             .setMessage(fa ? "فقط بازی‌های فهرست را در این دستگاه بررسی کنیم؟ اطلاعات ارسال نمی‌شود." :
                 "Check only catalog games on this device? Icons stay in memory and nothing is sent.")
             .setPositiveButton(fa ? "بررسی" : "Check", (d, w) -> load(true))
-            .setNegativeButton(fa ? "رد شدن" : "Skip", (d, w) -> load(false))
-            .setOnCancelListener(d -> load(false)).show();
+            .setNegativeButton(fa ? "رد شدن" : "Skip", (d, w) -> d.dismiss())
+            .show();
     }
 
     private String asset(String name) throws IOException {

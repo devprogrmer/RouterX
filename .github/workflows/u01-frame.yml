@@ -33,8 +33,9 @@ jobs:
           convert /tmp/scene.png -resize 2200x -quality 89 /tmp/scene.jpg
           convert /tmp/scene.png -resize 640x -quality 84 /tmp/tile.jpg
       - run: node acquire.mjs
-      - run: node review.mjs
+      - run: node review.mjs --local
       - run: node offline-test.mjs
+      - run: node review.mjs
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -76,8 +77,11 @@ jobs:
         run: |
           npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
           mkdir out
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick
+          node acquire.mjs
           node review.mjs --local
-          node offline-test.mjs
+          node offline-test.mjs --static
       - name: Prepare consent-enabled offline review APK
         run: |
           bash studies/U01/Frame/android-study.sh

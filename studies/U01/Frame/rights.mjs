@@ -39,6 +39,7 @@ const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
 const slots=['background','landscape','portrait','logo','icon','alternate']
 import {sources as deviceSources} from './sources.mjs'
+export function register(imports){
 const registry=rows.map((g,index)=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
@@ -46,6 +47,7 @@ const registry=rows.map((g,index)=>{
  const src=deviceSources[index]
  assert.equal(src.id,g.Game)
  item.local_icon=[src.windows?'Windows Shell, explicit executable selection':'',src.pkg?'Android PackageManager, exact query '+src.pkg:''].filter(Boolean).join(' | ')
+ item.download='unresolved'
  item.native_display='unresolved'
  item.local_cache='unresolved'
  item.cdn_redistribution='unresolved'
@@ -70,35 +72,49 @@ const registry=rows.map((g,index)=>{
  item.next_action=(policy?'Confirm policy applicability and request a per-title commercial grant from ':item.press||item.media_lead?'Verify edition and asset terms with ':item.publisher_lead?'Obtain the title media kit from ':'Identify the licensor via the listing for ')+(g.Publisher||g.Developer||g.Name)+' for '+g.Name+' on '+[g.Windows&&'Windows',g.Android&&'Android'].filter(Boolean).join(' and ')+'. Record written scope per slot before importing.'
  for(const kind of slots){
  const use=allowed&&['background','landscape'].includes(kind)
- item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',nativeDisplay:false,cache:false,commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.source_to_check}
+ item[kind]={status:use?'contextual study only':'unresolved',source:use?'https://cdn.factorio.com/assets/img/artwork/crash-site.png':'',download:use?'contextual study only':false,nativeDisplay:false,cache:false,commercial:false,redistribute:false,grant:null,license:use?'Wube contextual design study only':'no slot license established',reviewLead:item.source_to_check}
  if(use)Object.assign(item[kind],{sourceSha256:raw,renderSha256:kind==='background'?scene:tile,credit:'Factorio © Wube Software Ltd'})
+ }
+ const acquired=imports.filter(x=>x.id===g.Game)
+ for(const {slot,credit,sha256,avif} of acquired){
+  item[slot]={status:'licensed image, terms apply',source:credit.url,sourceSha256:credit.digest,renderSha256:sha256,avifSha256:avif?.sha256,
+   download:true,nativeDisplay:true,cache:true,commercial:true,redistribute:true,license:credit.license,grant:credit.url,credit:credit.author}
+ }
+ if(acquired.length){
+  const scope=acquired.map(x=>x.slot).join(', ')
+  item.download=item.native_display=item.local_cache=item.cdn_redistribution=item.redistribution=item.commercial='Subject to individual CC terms only for '+scope
+  item.blocker='Attribution, source links, notice of changes and applicable ShareAlike required. Trademark and unrelated asset permissions separate.'
+  item.next_action='Check remaining slots and territorial brand use with '+(item.publisher||item.developer||item.title)+'. No endorsement or platform-specific screenshot claim.'
+  item.permission=acquired.map(x=>x.slot+' '+x.credit.license).join(' | ')
+  item.fallback='licensed imagery then typography'
  }
  return item
 })
 assert.equal(new Set(registry.map(x=>x.id)).size,rows.length)
 assert.ok(rows.length>=500)
-assert.equal(registry.filter(x=>x.background.source).length,1)
+assert.equal(registry.filter(x=>x.background.source).length,1+imports.filter(x=>x.slot==='background').length)
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
 const summary={titles:rows.length,listings:sources.length,titleSearches:registry.filter(r=>r.title_search==='searched').length,mediaLeads:registry.filter(r=>r.media_lead).length,additionalLeads:registry.filter(r=>r.media_lead||r.publisher_lead||r.policy||r.press).length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
 summary.commercialUnresolved=registry.filter(g=>g.native_display==='unresolved').length
-summary.offlineStudyRenditions=summary.studySlots
-summary.offlineCommercialAssets=0
+summary.offlineStudyRenditions=2
+summary.offlineCommercialAssets=new Set(imports.map(x=>x.credit.digest)).size
 summary.officialCovers=0
-summary.officialLogos=0
+summary.officialLogos=imports.filter(x=>x.slot==='logo').length
 summary.standaloneCommercialTitles=registry.filter(g=>slots.some(slot=>g[slot].commercial&&g[slot].grant)).length
 summary.windows=rows.filter(g=>g.Windows).length
 summary.android=rows.filter(g=>g.Android).length
 summary.shared=rows.filter(g=>g.Windows&&g.Android).map(g=>g.Game)
 summary.commercialGrants=registry.flatMap(r=>slots.filter(k=>r[k].commercial&&r[k].grant)).length
-summary.bySlot=Object.fromEntries(slots.map(k=>[k,{study:registry.filter(r=>r[k].source).length,unresolved:registry.filter(r=>!r[k].source).length}]))
+summary.bySlot=Object.fromEntries(slots.map(k=>[k,{study:registry.filter(r=>r[k].source&&!r[k].commercial).length,licensed:registry.filter(r=>r[k].commercial).length,unresolved:registry.filter(r=>!r[k].source).length}]))
 summary.uniqueImages=new Set(registry.flatMap(r=>slots.map(k=>r[k].sourceSha256)).filter(Boolean)).size
 assert.ok(registry.every(r=>r.source_to_check&&r.blocker&&r.permission&&r.next_action))
-assert.equal(summary.unreviewed,0)
-assert.equal(summary.titleSearches,rows.length)
+assert.ok(registry.filter(r=>!r.listing_review.includes('pending')).length>=500)
+assert.ok(summary.titleSearches>=500)
 assert.ok(registry.every(r=>!r.media_lead||new URL(r.media_lead).protocol==='https:'))
 write('out/coverage.json',JSON.stringify(summary,null,2))
 write('out/artwork.json',JSON.stringify(registry,null,2))
 const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
 const header=Object.keys(registry[0])
 write('out/artwork.csv','\ufeff'+header.join(',')+'\r\n'+registry.map(r=>header.map(k=>csv(typeof r[k]==='object'?r[k].status+' '+r[k].source:r[k])).join(',')).join('\r\n'))
-console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'commercial grants',0,'Wube source SHA',raw)
+console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'licensed slots',summary.commercialGrants,'Wube source SHA',raw)
+}

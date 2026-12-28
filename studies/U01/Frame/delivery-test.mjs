@@ -1,3 +1,4 @@
+import {fromRelease} from './bundle.mjs'
 import {upload,approve,publish} from './operator.mjs'
 import {generateKeyPairSync} from 'node:crypto'
 import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs'
@@ -20,6 +21,7 @@ export async function exercise(browser){
  const issue=(records,version)=>publish(records,version,until,dir,root,op.publicKey,review.publicKey,release.privateKey)
  assert.throws(()=>issue([{...record,reviewer:draft.operator}],1))
  const first=issue([record],1)
+ assert.equal(fromRelease(root,release.publicKey).length,0)
  // Exercise private file handoff separately from API tests.
  const file=(name,bytes)=>{
   const path=dir+'/'+name
@@ -64,6 +66,14 @@ export async function exercise(browser){
  await page.evaluate(()=>syncArt())
  await show()
  assert.equal(hits,1)
+ await page.evaluate(async()=>{
+  const cache=await caches.open('frame-media-v1')
+  const target=(await cache.keys()).find(x=>x.url.includes('/objects/'))
+  await cache.put(target,new Response('damaged cache'))
+ })
+ await open()
+ await show()
+ assert.equal(hits,2)
  manifest={...first,body:'{}'}
  await page.evaluate(()=>syncArt())
  await show()
@@ -82,6 +92,9 @@ export async function exercise(browser){
  await page.evaluate(()=>syncArt())
  await show()
  assert.equal(await page.evaluate(async()=> (await (await caches.open('frame-media-v1')).keys()).length),1)
+ issue([approve(stage({...grant,bundle:true}),op.publicKey,review.privateKey)],5)
+ assert.equal(fromRelease(root,release.publicKey).length,1)
+ assert.throws(()=>fromRelease(root,op.publicKey))
  await page.close()
  console.log('Operator approvals, offline recovery, delta, integrity, cache denial and withdrawal passed')
 }

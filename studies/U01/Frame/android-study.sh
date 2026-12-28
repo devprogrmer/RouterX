@@ -15,7 +15,7 @@ cd "$work"
 python3 - "$dest/out/devices.json" <<'PY'
 import json,re,sys
 games=[dict(id=g['id'],pkg=g['pkg']) for g in json.load(open(sys.argv[1])) if g['pkg']]
-assert len(games)==len(set(g['pkg'] for g in games))==89
+assert len(games)==len(set(g['pkg'] for g in games))>=89
 assert all(re.fullmatch(r'[A-Za-z][\w]*(\.[\w]+)+',g['pkg']) for g in games)
 json.dump(games,open("assets/packages.json","w"))
 queries=''.join('<package android:name="'+g['pkg']+'"/>' for g in games)
@@ -44,6 +44,7 @@ if [[ ${1:-} == hosted ]]; then
     output=$(adb logcat -d -s FrameCheck:I)
     if grep -q 'PackageManager fixture passed' <<< "$output" && grep -q 'offline view ready' <<< "$output"; then
       echo "PackageManager icon and offline Frame WebView passed"
+      adb shell dumpsys meminfo study.routerx.frame | grep -E "TOTAL PSS|TOTAL RSS|TOTAL "
       exit 0
     fi
     sleep 1

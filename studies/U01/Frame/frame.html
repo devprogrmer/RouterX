@@ -88,7 +88,8 @@ let selectionGame=0,receipt=0
 function draw(focus=false){
 document.documentElement.dir=fa?'rtl':'ltr';document.documentElement.lang=fa?'fa':'en'
 document.body.className=kind+(light?' light':'')+(tog.lite||tog.low||tog.power||(tog.gamepower&&connected())?' lite':'')+(connected()?' online':'')+([1,4].includes(phase)?' busy':'')
-document.body.style.setProperty('--scene',artwork.get(game,'background')?'url('+artwork.get(game,'background')+')':'none')
+const scene=artwork.get(page==='game'?chosen:game,'background')
+document.body.style.setProperty('--scene',scene?'url('+scene+')':'none')
 if(connected()||document.hidden)document.body.classList.add('paused')
 const active=document.activeElement, action=active?.dataset.a
 const tabOffset=root.querySelector('.tabs')?.scrollLeft||0

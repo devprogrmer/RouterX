@@ -71,7 +71,7 @@ export function publish(records,version,until,privateDir,root,operatorPublic,rev
    if(!existsSync(path))writeFileSync(path,bytes,{flag:'wx'})
    else check(hash(readFileSync(path))===sha)
   }
-  entries.push({id,slot,cache,variants})
+  entries.push({id,slot,cache,bundle:grant.bundle===true&&cache,variants})
  }
  const body=JSON.stringify({version,until,entries})
  const signed={body,signature:stamp(body,release)}

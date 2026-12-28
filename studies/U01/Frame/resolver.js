@@ -9,8 +9,9 @@ class Artwork {
   this.cache=new Map()
   this.revisions=new Map()
  }
- async put(record,origin){
-  const {id,slot,version,sha256,bytes,expires}=record
+ async put(record,origin,variant=false){
+  const {id,slot,version,expires}=record
+  const {sha256,bytes,format:codec}=variant?record.avif:record
   if(!this.ids.has(id)||!['icon','landscape','portrait','background','logo','alternate'].includes(slot))return false
   if(origin==='local'&&(!localOnly||slot!=='icon'))return false
   if(origin==='study'&&!approvedAssets.includes(record))return false
@@ -18,13 +19,16 @@ class Artwork {
   const key=origin+'/'+id+'/'+slot
   if(version<=(this.revisions.get(key)||0)||!Number.isSafeInteger(expires)||expires<=Date.now())return false
   if(typeof bytes!=='string'||bytes.length>(origin==='local'?131072:4000000))return false
-  const format=origin==='local'?'png':'jpeg'
+  const format=origin==='local'?'png':codec||'jpeg'
+  if(!['png','jpeg','webp','avif'].includes(format))return false
   try{
    const bin=Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))
    if(origin==='local'){
     const view=new DataView(bin.buffer)
     if(view.getUint32(0)!==0x89504e47||view.getUint32(4)!==0x0d0a1a0a||view.getUint32(16)>128||view.getUint32(20)>128)return false
-   }else if(bin[0]!==255||bin[1]!==216)return false
+   }else if(format==='jpeg'&&(bin[0]!==255||bin[1]!==216))return false
+   else if(format==='webp'&&String.fromCharCode(...bin.slice(8,12))!=='WEBP')return false
+   else if(format==='avif'&&String.fromCharCode(...bin.slice(4,12))!=='ftypavif')return false
    const digest=await crypto.subtle.digest('SHA-256',bin)
    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==sha256)return false
    const img=new Image()
@@ -60,18 +64,19 @@ async function loadArtwork(){
  await Promise.all(Array.from({length:4},async()=>{
   while(queue.length){
    const item=queue.shift()
+   if(item.avif&&await artwork.put(item,'study',true))continue
    await artwork.put(item,approvedAssets.includes(item)?'study':'local')
   }
  }))
  draw()
  if(!localOnly && deliveryConfig) startDelivery(deliveryConfig).catch(()=>{})
- if(localOnly&&artwork.cache.size){
+ if(artwork.cache.size){
   const expire=()=>{
    let changed=false,delay=Infinity
    for(const [key,entry] of artwork.cache){
     const remaining=entry.expires-Date.now()
     if(remaining<=0){artwork.cache.delete(key);changed=true}
-    else delay=Math.min(delay,remaining)
+    else if(entry.expires!==Number.MAX_SAFE_INTEGER)delay=Math.min(delay,remaining)
    }
    if(changed)draw()
    if(Number.isFinite(delay))setTimeout(expire,Math.min(delay,2147483647))
@@ -93,5 +98,16 @@ function gameMedia(name){
   const url=artwork.get(name,slot)
   return url?'<img class="'+slot+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
  }).join('')
- return images?'<div class="gameMedia">'+images+'</div>':''
+ return images?'<div class="gameMedia">'+images+'</div>'+artCredits(name):''
+}
+function artCredits(name){
+ const files=new Map()
+ for(const {id,credit} of approvedAssets){
+  if(credit&&(!name||nameIds.get(name)===id)&&artwork.ids.has(id))files.set(credit.digest,credit)
+ }
+ if(!files.size)return ''
+ const link=url=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+esc(url)+'</a>'
+ return '<details style="overflow-wrap:anywhere"><summary>'+t('Image credits and licenses','منابع و مجوز تصاویر')+'</summary>'+
+ para(t('Resized and converted to WebP or AVIF. Each image keeps its source license. No endorsement.','تصاویر با تغییر اندازه و قالب، تحت مجوز اصلی خود نمایش داده می‌شوند.'))+
+ [...files.values()].map(c=>'<p dir="ltr">'+esc(c.file.replaceAll('_',' '))+' · © '+esc(c.author)+'<br>'+link(c.url)+'<br>'+link(c.license)+'</p>').join('')+'</details>'
 }
