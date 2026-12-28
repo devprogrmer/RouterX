@@ -4,7 +4,7 @@ import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync} f
 import {execFileSync as run} from 'node:child_process'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
-const data=JSON.parse(read('../../../control/registry/directory.json')).map(g=>[g.Name,!!g.Windows,!!g.Android,g.Persian+' '+g.Alias])
+const data=JSON.parse(read('../../../control/registry/directory.json')).map(g=>[g.Name,!!g.Windows,!!g.Android,g.Persian+' '+g.Alias,g.Game])
 const fonts=['manrope','source-sans-3','source-serif-4','vazirmatn','barlow-condensed','ibm-plex-mono'].map((f,i)=>{
  const dir='node_modules/@fontsource'+(i<4?'-variable':'')+'/'+f
  const name=['Manrope','Source Sans 3','Source Serif 4','Vazirmatn','Barlow','IBM Plex Mono'][i]
@@ -64,6 +64,46 @@ await Promise.all([false,true].map(async mobile=>{
  }}
  }
  if(!mobile){await click('mini');await snap('-mini');await click('expand')}
+ // Exercise rendered controls, then check the corresponding session snapshot.
+ await click('scenario');await click('degrade');await snap('-degraded')
+ await click('analysis')
+ assert.ok((await page.locator('.sheet [data-a=route3]').innerText()).includes(await page.evaluate(()=>ms(73+delta[region]))))
+ await click('home');await click('connect');await click('acceptSlow')
+ await page.waitForFunction(()=>phase===2);await click('connect')
+ assert.equal(await page.evaluate(()=>records[0].diff),-9)
+ await click('scenario');await click('case8');await click('route');await snap('-stale')
+ assert.equal(await page.locator('.plot .metrics b').allTextContents().then(x=>x.join('')),'———')
+ await click('home');await click('stats');await click('ai')
+ assert.equal(await page.locator('.sheet [data-a=diag]').count(),1)
+ await click('diag');await click('check');await click('home')
+ for(const [which,scenario] of ['case3','backupFail'].entries()){
+  await click('scenario');await click(scenario);if(!which)await click('route')
+  await snap(which?'-backup':'-primary')
+  assert.equal(await page.locator('.plot .metrics b').first().textContent(),'—')
+  await click('path'+(1-which))
+  assert.equal(await page.locator('.plot .metrics b').first().textContent(),await page.evaluate(()=>ms(lat())))
+  await click('restorePath');await page.waitForFunction(()=>phase===2)
+  await click('home');await click('connect')
+  assert.equal(await page.evaluate(()=>records[0].outages),1)
+ }
+ const titles=await page.evaluate(()=>installed.slice(0,2).map(findGame))
+ for(const [idx,id] of titles.entries()){
+  await click('games');await click('filter1');await click('game'+id)
+  await page.selectOption('#homeRegion',String(idx+2));await page.selectOption('#homePolicy',String(idx+3))
+  await click('behavior');await click('automation'+(idx?1:2));await click('back');await click('select')
+ }
+ await page.reload()
+ for(const [idx,id] of titles.entries()){
+  await click('games');await click('filter1');await click('game'+id)
+  assert.equal(await page.inputValue('#homeRegion'),String(idx+2))
+  assert.equal(await page.inputValue('#homePolicy'),String(idx+3))
+  await click('behavior')
+  assert.equal(await page.getAttribute('[data-a=automation'+(idx?1:2)+']','aria-pressed'),'true')
+  assert.equal(await page.getAttribute('[data-a=automation'+(idx?2:1)+']','aria-pressed'),'false')
+  await click('home')
+ }
+ await page.evaluate(()=>sessionStorage.setItem(profileKey,'{'))
+ await page.reload();assert.equal(await page.evaluate(()=>profiles.size),0)
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
  await page.close()
  }
@@ -80,6 +120,7 @@ await viewer.close()
 for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const theme of ['dark','light']){
  const key=[os,lang,theme].join('-')
  const mont=(parts,name)=>{const imgs=parts.map(x=>'out/'+key+x+'.png');if(imgs.every(x=>readdirSync('out').includes(x.slice(4))))run('montage',[...imgs,'-tile',parts.length+'x1','-geometry',os==='Android'?'390x920+5+5':'760x510+5+5','-background','#777','out/'+key+name+'.jpg'])}
+ mont(['-primary','-backup','-stale'],'-failures')
  mont(['-before',''],'-comparison')
  mont(['-library','-paths'],'-explore')
  mont(['-servers','-insights','-report'],'-details')

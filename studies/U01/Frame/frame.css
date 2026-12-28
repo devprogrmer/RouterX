@@ -126,3 +126,10 @@ body.A{--pad:18px}.A .top{padding:8px 14px;gap:2px}.A .top nav,.A .desktopOnly{d
 .A .recents{min-width:0}.A .sheet h2{margin-bottom:10px}
 .A .sheet .line{font-size:14px}.A .sheet .line .city{font-size:15px}
 }
+.A .shelf article{container-type:inline-size}
+.A .shelf .cover bdi{font-size:clamp(15px,8cqi,28px);text-wrap:balance}
+.A .quality>span{opacity:.85}
+.A .sheet .plot .tabs button{flex:1;min-width:0;white-space:normal}
+.A .plot .metrics b{font-variant-numeric:tabular-nums}
+.A.paused *,.A.lite *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.A *{animation:none!important;transition:none!important}}

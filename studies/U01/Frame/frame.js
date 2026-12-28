@@ -24,14 +24,14 @@ function renderStudy(){
  const l=labels(),panel=page==='home'?'':sheet(),pr=profile(game)
  const cls=game==='Factorio'&&!tog.noart?'':' sceneFallback'
  const stat='<div class="status">'+state()+'</div>'
- const metric=icon('stats')+'<span class="quality">'+(valid()&&route!==0?'<s>'+ms(calcDirect())+'</s>'+icon('link'):'')+'<b>'+val(lat())+'</b></span>'
+ const metric=icon('stats')+'<span class="quality">'+(valid()&&route!==0?'<span>'+ms(calcDirect())+'</span>'+icon('link'):'')+'<b>'+val(lat())+'</b></span>'
  const action=(a,k,v)=>btn(a,'<span><small>'+k+'</small><strong>'+v+'</strong></span>'+icon('down'))
  const heading=btn('current',bi(game),'switch'),credit=btn('sub',n(days)+' '+t('days left','روز باقی مانده'))
  if(mini)return '<div class="mini" '+(panel?'inert':'')+'><header>'+logo()+ib('expand','mini',t('Expand','نمای کامل'))+'</header>'+para(propose())+'<h2>'+bi(game)+'</h2>'+stat+line(regions()[region],val(lat()))+connect()+btn('tray',l.tray)+'</div>'+panel
  return '<div class="desk" '+(panel?'inert':'')+'><header class="top">'+logo()+nav()+'<div class="tools">'+(!android?'<span class="desktopOnly">'+ib('mini','mini',t('Mini mode','نمای کوچک'))+'</span>':'')+tools()+'</div></header>'+
  '<section class="hero'+cls+(tog.noart?' artOff':'')+'"><div class="flex spread">'+btn('scenario',micro(t('Demo','آزمایشی'))+icon('down'))+'<div class="flex">'+credit+ib('alerts','bell',l.alerts)+'</div></div>'+
  (cls&&!tog.noart?'<div class="imprint" aria-hidden="true">'+logo(true)+'</div>':'')+'<div>'+stat+'<h1 class="'+(game.length>11?'long':'')+'">'+heading+'</h1><div class="flex heroActions">'+btn('games',icon('games')+t('Change game','تغییر بازی'))+switcher('fav',t('Favorite','محبوب'),fav.has(game),'star')+btn('stats',metric,'','aria-label="'+t('Sample latency','تأخیر آزمایشی')+'"')+(phase===2?btn('launch',icon('play')+(launch?t('Running','در حال اجرا'):t('Launch','اجرا'))):'')+'</div></div></section>'+
- '<div class="bar">'+action('region',region===0?t('Recommended','پیشنهادی'):l.region,regions()[region])+action('route',t('Connection','اتصال'),routes()[route])+'<span class="desktopOnly">'+action('mode',t('Policy','سیاست'),route>=3?modes()[mode]:'—')+'</span><span class="desktopOnly">'+btn('health',icon('stats')+(valid()?(phase===3?t('Degraded','افت کیفیت'):t('Stable','پایدار')):t('Unknown','نامشخص')) )+'</span>'+connect()+'</div>'+
+ '<div class="bar">'+action('region',region===0&&recommend()?t('Recommended','پیشنهادی'):l.region,regions()[region])+action('route',t('Connection','اتصال'),routes()[route])+'<span class="desktopOnly">'+action('mode',t('Policy','سیاست'),route>=3?modes()[mode]:'—')+'</span><span class="desktopOnly">'+btn('health',icon('stats')+(valid()?(phase===3||slow&&route?t('Degraded','افت کیفیت'):t('Stable','پایدار')):t('Unknown','نامشخص')) )+'</span>'+connect()+'</div>'+
  '<div class="recents"><small>'+t('Recent','اخیر')+'</small>'+recent.filter(x=>x!==game).slice(0,3).map(x=>btn('recent'+findGame(x),'<span class="dot"></span>'+bi(x))).join('')+btn('current',icon('settings')+l.game,'end desktopOnly')+'</div>'+nav(true)+'</div>'+panel
 }
 function library(){
@@ -60,16 +60,16 @@ function gamePage(){
  '<label>'+l.region+pick('homeRegion',l.region,regions(),pr.region)+'</label><label>'+l.mode+pick('homePolicy',l.mode,modes(),pr.mode)+'</label>'+row('behavior',l.behavior)+cta('select',t('Use this profile','استفاده از نمایه'))+btn('quick'+i,icon('go')+t('Connect now','اتصال اکنون')):para(t('Requires a signed match on this platform. No launch or routing is enabled.','تطابق امضاشده در این پلتفرم لازم است. اجرا و مسیریابی فعال نیست.'))+btn('requests',l.requests))
 }
 function mapView(){
- const l=labels(),multi=route>=3,i=multi?pathIndex:0,missing=!valid()||(i===0&&phase===3),sample=v=>missing?'—':v
- const shape=(d,j)=>'<path d="'+d+'" stroke="'+(i===j?'var(--hot)':'currentColor')+'" opacity="'+(phase===3&&!j?'.25':i===j?'1':'.55')+'" stroke-width="4" '+(j?'stroke-dasharray="9 8"':'')+' fill="none"/>'
+ const l=labels(),multi=route>=3,i=multi?pathIndex:0,missing=!valid()||i===failed,sample=v=>missing?'—':v
+ const shape=(d,j)=>'<path d="'+d+'" stroke="'+(i===j?'var(--hot)':'currentColor')+'" opacity="'+(failed===j?'.25':i===j?'1':'.55')+'" stroke-width="4" '+(j?'stroke-dasharray="9 8"':'')+' fill="none"/>'
  const point=(x,y,name)=>'<circle cx="'+x+'" cy="'+y+'" r="13" fill="var(--surface)" stroke="var(--hot)" stroke-width="3"/><text x="'+x+'" y="'+(y<90?y-24:y+40)+'" text-anchor="middle">'+name+'</text>'
- let flow='<svg class="topology" viewBox="0 0 580 286" aria-hidden="true">'+shape(multi?'M65 136C170 136 160 60 290 60S410 136 505 136':'M65 136H505',0)+(multi?shape('M65 136C170 136 160 222 290 222S410 136 505 136',1):'')+point(65,136,t('Device','دستگاه'))+point(505,136,regions()[region])+(multi?point(290,60,'A · '+(phase===3?'—':val(lat())))+point(290,222,'B · '+val(lat()+8)):route===2?point(220,136,'A')+point(360,136,'B'):route?point(290,136,'A'):'')+'</svg>'
+ let flow='<svg class="topology" viewBox="0 0 580 286" aria-hidden="true">'+shape(multi?'M65 136C170 136 160 60 290 60S410 136 505 136':'M65 136H505',0)+(multi?shape('M65 136C170 136 160 222 290 222S410 136 505 136',1):'')+point(65,136,t('Device','دستگاه'))+point(505,136,regions()[region])+(multi?point(290,60,'A · '+(failed===0?'—':val(lat())))+point(290,222,'B · '+(failed===1?'—':val(lat()+8))):route===2?point(220,136,'A')+point(360,136,'B'):route?point(290,136,'A'):'')+'</svg>'
  const compare=line(t('Direct','مستقیم'),val(calcDirect()))+line(t('Selected route','مسیر انتخابی'),val(lat()))+line(t('Repair cap','سقف بازیابی'),multi?pct(limits[mode]):'—')
  return '<div class="routeGrid"><section><div class="plot"><div class="flex spread">'+state()+tag(t('Sample endpoint','مقصد آزمایشی'))+'</div>'+flow+
- (multi?'<div class="tabs">'+[t('Primary','اصلی'),standby?t('Standby','آماده‌به‌کار'):t('Second path','مسیر دوم')].map((x,j)=>btn('path'+j,bi(j?'B':'A')+' · '+x,'','aria-pressed="'+(j===i)+'"')).join('')+'</div>':'')+
- '<div class="metrics">'+[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Packet loss','اتلاف بسته')].map((x,j)=>'<div><small>'+x+'</small><b>'+sample([ms(lat()+i*8),ms(i?5:3),pct(i?.4:.2)][j])+'</b></div>').join('')+'</div></div>'+
- (multi?para((paired?t('Independent links · sample','اتصال‌های مستقل · نمونه'):t('Shared access link','اتصال ورودی مشترک'))+' · '+(missing?t('Unavailable','دور از دسترس'):t('Healthy','سالم')))+line(t('Repair traffic','ترافیک بازیابی'),sample(pct(Math.min(4,limits[mode]))))+line(t('Recovered packets','بسته‌های بازیابی‌شده'),sample(n(limits[mode]?12:0))):'')+compare+row('analysis',l.analysis)+row('history',l.history)+'</section><section>'+
- row('region',l.region,regions()[region])+head(t('Route type','نوع مسیر'))+routes().map((x,j)=>row('route'+j,x,val([64,48,53,42,42][j]+delta[region]),'',j===route)).join('')+
+ (multi?'<div class="tabs">'+[t('Primary','اصلی'),standby?t('Standby','آماده‌به‌کار'):t('Second path','مسیر دوم')].map((x,j)=>btn('path'+j,bi(j?'B':'A')+' · '+(failed===j?t('Failed','قطع'):phase===3?t('Active','فعال'):x),'','aria-pressed="'+(j===i)+'"')).join('')+'</div>':'')+
+ '<div class="metrics">'+[t('Latency','تأخیر'),t('Jitter','نوسان'),t('Packet loss','اتلاف بسته')].map((x,j)=>'<div><small>'+x+'</small><b>'+sample([ms(lat()+i*8),ms(i?5:3),pct(multi?(i?.4:.2):loss(route))][j])+'</b></div>').join('')+'</div></div>'+
+ advice()+(phase===3?cta('restorePath',t('Restore failed path','بازیابی مسیر قطع‌شده')):'')+(multi?para((paired?t('Independent links · sample','اتصال‌های مستقل · نمونه'):t('Shared access link','اتصال ورودی مشترک'))+' · '+(!valid()?t('Unknown','نامشخص'):phase===3||slow?t('Degraded','افت کیفیت'):missing?t('Unavailable','دور از دسترس'):t('Healthy','سالم')))+line(t('Repair traffic','ترافیک بازیابی'),phase===2?pct(Math.min(4,limits[mode])):'—')+line(t('Recovered packets','بسته‌های بازیابی‌شده'),phase===2?n(repairs()):'—'):'')+compare+row('analysis',l.analysis)+row('history',l.history)+'</section><section>'+
+ row('region',l.region,regions()[region])+head(t('Route type','نوع مسیر'))+routes().map((x,j)=>row('route'+j,x,val(estimate(j)),'',j===route)).join('')+
  row('mode',l.mode,multi?modes()[mode]:'—')+(multi?row('strategy',t('Path strategy','روش توزیع'),bi(standby?'Active–Passive':'Active–Active'))+row('pair',l.pair)+toggle('shield',t('MatchShield · lock exit','MatchShield · تثبیت خروجی')):'')+para(t('Matched demo endpoint, not game-server ping. Exit loss can end the session.','مقایسه تا مقصد آزمایشی است و پینگ سرور بازی نیست. قطع خروجی ممکن است اتصال را پایان دهد.'))+cta('home',t('Done','تمام'))+'</section></div>'
 }
 const section=x=>'<h3 class="group">'+x+'</h3>'
@@ -77,17 +77,17 @@ function content(){
  let l=labels(),links=(...items)=>items.map(k=>row(k,l[k])).join(''),pr=profile(chosen)
  switch(page){
  case 'games':return library()
- case 'game':return gamePage()
+ case 'game':return gamePage()+para(persisted?t('Preferences stay in this tab.','تنظیمات در همین زبانه می‌ماند.'):t('Storage unavailable. Reloading clears changes.','ذخیره‌سازی در دسترس نیست. با بارگذاری دوباره تغییرات پاک می‌شود.'))
  case 'requests':return para(t('Local draft only. Do not enter personal data.','فقط پیش‌نویس محلی است. اطلاعات شخصی وارد نکنید.'))+field('request',t('Official title','نام رسمی بازی'))+cta('requestnow',t('Save request','ذخیرهٔ درخواست'))+requests.map(x=>para(bi(x))).join('')
  case 'collections':return head(bi(chosen))+[...folders].map(([x,s],i)=>row('folder'+i,esc(x),n(s.size),'',s.has(chosen))).join('')+field('newgroup',t('Collection name','نام مجموعه'))+cta('make',t('Create & add','ساخت و افزودن'))
  case 'behavior':return head(bi(chosen))+para(t('Preview only. Requires a signed game match and prior consent.','پیش‌نمایش است. تطابق امضاشدهٔ بازی و اجازهٔ قبلی لازم است.'))+[t('Connect on game start','اتصال هنگام اجرای بازی'),t('Disconnect on exit','قطع اتصال با خروج از بازی'),t('Launch when connected','اجرای بازی پس از اتصال')].map((x,i)=>row('automation'+i,x,'','',pr[['auto','leave','open'][i]])).join('')+btn('simulate',t('Simulate game start','شبیه‌سازی شروع بازی'))
  case 'launch':return head(bi(game))+para(t('Launch simulation only. Requires an approved launcher.','فقط شبیه‌سازی است. اجرا به راه‌انداز تأییدشده نیاز دارد.'))+cta('runGame',launch?t('Simulate exit','شبیه‌سازی خروج'):t('Simulate launch','شبیه‌سازی اجرا'))
  case 'route':return mapView()
- case 'region':return btn('onlystars',icon('star')+t(showSaved?'All servers':'Saved servers',showSaved?'همهٔ سرورها':'سرورهای ذخیره‌شده'))+regions().map((x,i)=>showSaved&&!servers.has(i)?'':'<div class="line">'+btn('region'+i,'<span>'+flags[i]+' '+x+'<small>'+cityNames()[i]+' · '+(valid()?[t('Recommended','پیشنهادی'),t('Available','در دسترس'),t('Busy','شلوغ'),t('Available','در دسترس')][i]:'—')+'</small></span><b>'+val(42+delta[i])+'<small>'+t('Load ','بار ')+(valid()?pct([37,54,88,49][i]):'—')+'</small></b>','city','aria-pressed="'+(region===i)+'"')+switcher('server'+i,t('Save server','ذخیرهٔ سرور'),servers.has(i),'star')+'</div>').join('')+(showSaved&&!servers.size?para(t('No saved servers.','سروری ذخیره نشده است.')):'')+para(t('Illustrative city samples for Multipath. Disconnect before switching.','نمونهٔ چندمسیری برای شهرها. قبل از تغییر، اتصال را قطع کنید.'))
- case 'stats':return links('health','ai')+originalContent()
- case 'health':return para(valid()?t('Low jitter in this sample. Compare again if the access network changes.','در این نمونه نوسان کم است. با تغییر شبکه دوباره مقایسه کنید.'):t('No current observations. Run diagnostics.','دادهٔ تازه نداریم. عیب‌یابی کنید.'))+metrics()+line(t('Direct baseline','مبنای مستقیم'),val(calcDirect()))+line(t('Route P95','صدک ۹۵ مسیر'),val(lat()+12))+line(t('Provider data','دادهٔ اپراتور'),tog.isp?t('Insufficient samples','دادهٔ ناکافی'):t('Off','خاموش'))+links('diag','analysis','ai')
- case 'ai':return para(t('Optional local example. No provider receives your game or network data.','نمونهٔ محلی و اختیاری است. داده‌های بازی یا شبکه برای ارائه‌دهنده ارسال نمی‌شود.'))+toggle('ai',t('Allow sample insights','اجازهٔ نمایش پیشنهاد نمونه'))+(tog.ai&&valid()?head(t('Keep a second path ready','مسیر دوم را آماده نگه دارید'))+para(t('Moderate confidence. The sample has burst loss and limited history. One shared link cannot protect against an access outage.','اطمینان متوسط. نمونه اتلاف پیاپی دارد و سابقه کم است. دو مسیر روی یک اتصال از قطع شبکه جلوگیری نمی‌کنند.'))+links('route'):para(t('Automatic scoring remains available without AI.','ارزیابی خودکار بدون هوش مصنوعی هم در دسترس است.')))+links('privacy')
- case 'report':return originalContent()+line(t('Median','میانه'),ms(report.lat))+line(t('95th percentile','صدک ۹۵'),ms(report.lat+12))+line(t('99th percentile','صدک ۹۹'),ms(report.lat+19))+line(t('Interruptions','وقفه‌ها'),n(report.outages))+line(t('Recovered packets','بسته‌های بازیابی‌شده'),n(report.recovered))+line(t('Against direct','در مقایسه با مسیر مستقیم'),ms(Math.abs(report.diff))+' '+(report.diff>0?t('lower','کمتر'):report.diff<0?t('higher','بیشتر'):t('difference','اختلاف')))+para(t('Illustrative comparison only.','این مقایسه صرفاً نمونه است.'))
+ case 'region':return btn('onlystars',icon('star')+t(showSaved?'All servers':'Saved servers',showSaved?'همهٔ سرورها':'سرورهای ذخیره‌شده'))+regions().map((x,i)=>showSaved&&!servers.has(i)?'':'<div class="line">'+btn('region'+i,'<span>'+flags[i]+' '+x+'<small>'+cityNames()[i]+' · '+(valid()?[recommend()?t('Recommended','پیشنهادی'):t('Available','در دسترس'),t('Available','در دسترس'),t('Busy','شلوغ'),t('Available','در دسترس')][i]:'—')+'</small></span><b>'+val(estimate(3,i))+'<small>'+t('Load ','بار ')+(valid()?pct([37,54,88,49][i]):'—')+'</small></b>','city','aria-pressed="'+(region===i)+'"')+switcher('server'+i,t('Save server','ذخیرهٔ سرور'),servers.has(i),'star')+'</div>').join('')+(showSaved&&!servers.size?para(t('No saved servers.','سروری ذخیره نشده است.')):'')+para(t('Illustrative city samples for Multipath. Disconnect before switching.','نمونهٔ چندمسیری برای شهرها. قبل از تغییر، اتصال را قطع کنید.'))
+ case 'stats':return advice()+links('health','ai')+originalContent()
+ case 'health':return (advice()||para(valid()?t('Low jitter in this sample. Compare again if the access network changes.','در این نمونه نوسان کم است. با تغییر شبکه دوباره مقایسه کنید.'):t('No current observations. Run diagnostics.','دادهٔ تازه نداریم. عیب‌یابی کنید.')))+metrics()+line(t('Direct baseline','مبنای مستقیم'),val(calcDirect()))+line(t('Route P95','صدک ۹۵ مسیر'),val(lat()+tail(route)))+line(t('Provider data','دادهٔ اپراتور'),tog.isp?t('Insufficient samples','دادهٔ ناکافی'):t('Off','خاموش'))+links('diag','analysis','ai')
+ case 'ai':return para(t('Optional local example. No provider receives your game or network data.','نمونهٔ محلی و اختیاری است. داده‌های بازی یا شبکه برای ارائه‌دهنده ارسال نمی‌شود.'))+toggle('ai',t('Allow sample insights','اجازهٔ نمایش پیشنهاد نمونه'))+(tog.ai&&(!valid()||slow||phase===3)?advice()+links('route'):tog.ai&&valid()?head(t('Keep a second path ready','مسیر دوم را آماده نگه دارید'))+para(t('Moderate confidence. The sample has burst loss and limited history. One shared link cannot protect against an access outage.','اطمینان متوسط. نمونه اتلاف پیاپی دارد و سابقه کم است. دو مسیر روی یک اتصال از قطع شبکه جلوگیری نمی‌کنند.'))+links('route'):para(t('Automatic scoring remains available without AI.','ارزیابی خودکار بدون هوش مصنوعی هم در دسترس است.')))+links('privacy')
+ case 'report':return originalContent()+line(t('Median','میانه'),ms(report.lat))+line(t('95th percentile','صدک ۹۵'),ms(report.lat+report.tail))+line(t('99th percentile','صدک ۹۹'),ms(report.lat+report.tail+7))+line(t('Interruptions','وقفه‌ها'),n(report.outages))+line(t('Recovered packets','بسته‌های بازیابی‌شده'),n(report.recovered))+line(t('Against direct','در مقایسه با مسیر مستقیم'),ms(Math.abs(report.diff))+' '+(report.diff>0?t('lower','کمتر'):report.diff<0?t('higher','بیشتر'):t('difference','اختلاف')))+para(t('Illustrative comparison only.','این مقایسه صرفاً نمونه است.'))
  case 'more':return links('account','region','health','ai','history','settings','alerts','service','support','artwork','welcome','scenario')
  case 'account':return !signed?originalContent():'<div class="member"><div class="flex spread">'+icon('account')+btn('edit',l.edit)+'</div>'+head(displayName?esc(displayName):t('Demo player','بازیکن آزمایشی'))+btn('sub',l.sub+' · '+n(days)+' '+t('days left','روز باقی مانده')+icon('next'))+'</div>'+links('payments','referrals','usage')+section(t('Access','دسترسی'))+links('devices','sessions','setup','privacy')+section(t('Help and updates','پشتیبانی و اطلاع‌رسانی'))+links('alerts','support','inbox','service')+btn('logout',t('Sign out','خروج از حساب'))
  case 'edit':return para(t('Use a fictional display name.','از نام نمایشی ساختگی استفاده کنید.'))+field('display',t('Display name','نام نمایشی'))+cta('rename',t('Save','ذخیره'))
@@ -104,7 +104,7 @@ function content(){
  case 'tray':return para(propose())+head(bi(game))+para(state())+connect()+btn('mini',l.home+' · '+t('Mini','کوچک'))+btn('expand',t('Open full window','باز کردن پنجرهٔ کامل'))
  case 'artwork':return para(t('Only Factorio has study artwork. Other titles use type. Production permission remains open.','فقط بازی Factorio تصویر نمونه دارد. سایر بازی‌ها با نام نمایش داده می‌شوند. مجوز تجاری هنوز تأیید نشده است.'))+para(bi('Factorio © Wube Software Ltd'))+toggle('noart',t('Text only','فقط متن'))
  case 'loading':return para(t('Checking the local sample catalog…','در حال بررسی فهرست محلی نمونه…'))
- case 'scenario':return originalContent()+row('scan',t('Loading','بارگذاری'))+row('empty',t('Empty library','کتابخانهٔ خالی'))+row('degrade',t('Route slower than direct','مسیر کندتر از اتصال مستقیم'))
+ case 'scenario':return originalContent()+row('scan',t('Loading','بارگذاری'))+row('empty',t('Empty library','کتابخانهٔ خالی'))+row('backupFail',t('Backup path failed','قطع مسیر پشتیبان'))+row('degrade',t('Route slower than direct','مسیر کندتر از اتصال مستقیم'))
  default:return originalContent()
  }
 }
@@ -135,7 +135,7 @@ function frameEvent(a,i,k){
  else if(a==='requestnow'){let x=value('request');if(x)requests.unshift(x);else msg=t('Enter a title.','نام بازی را بنویسید.')}
  else if(a==='scan'){clearTimeout(scanTimer);go('loading');scanTimer=setTimeout(()=>{if(page==='loading'){filter=1;selection=0;query='';back();if(page!=='games')go('games')}},900);return true}
  else if(a==='empty'){fav.clear();query='';filter=2;return open('games')}
- else if(k==='automation'){let x=['auto','leave','open'][i],p=profile(chosen);p[x]=!p[x];if(p.auto&&p.open)p[x==='auto'?'open':'auto']=false;profiles.set(chosen,p)}
+ else if(k==='automation'){let x=['auto','leave','open'][i],p=profile(chosen);p[x]=!p[x];if(p.auto&&p.open)p[x==='auto'?'open':'auto']=false;storeProfile(chosen,p)}
  else if(a==='simulate'){if(profile(chosen).auto&&!connected()){choose(chosen);act('connect');return true}msg=t('Automatic connection is off or already active.','اتصال خودکار خاموش یا از قبل فعال است.')}
  else if(a==='runGame'){if(phase===2){launch=!launch;if(!launch&&profile(game).leave)stop()}return open('home')}
  else if(k==='path')pathIndex=i
@@ -150,9 +150,15 @@ function frameEvent(a,i,k){
  else if(k==='thread'){thread=i;return open('ticket')}
  else if(a==='mini'||a==='expand'){mini=a==='mini';return open('home')}
  else if(k==='key')shortcut=i
- else if(a==='degrade'){stop();slow=true;return open('stats')}
+ else if(a==='degrade'){stop();route=3;slow=true;diagnosed=false;return open('stats')}
  else if(a==='clear'){recent=[];records=[]}
- else if(k==='case'){slow=false;outages=i===3||i===4?1:0;return false}
+ else if(a==='acceptSlow'){act('connect');return true}
+ else if(a==='backupFail'){act('case3');failed=pathIndex=1;return open('route')}
+ else if(a==='restorePath'&&phase===3){
+  phase=4
+  timer=setTimeout(()=>{phase=2;failed=-1;draw()},1100)
+  return done()
+ }
  else if(a==='games'){chosen=game;return false}
  else return false
  return false
@@ -164,7 +170,50 @@ root.onchange=e=>{
  if(id==='platform')platform=j
  if(id==='group')group=[...folders.keys()][j]
  if(id==='homeRegion'||id==='homePolicy'){
- const p=profile(chosen);if(id==='homeRegion')p.region=j;else{p.mode=j;p.route=3}profiles.set(chosen,p)
+ const p=profile(chosen);if(id==='homeRegion')p.region=j;else{p.mode=j;p.route=3}storeProfile(chosen,p)
  }
  selection=0;draw();document.getElementById(id)?.focus()
 }
+// The same endpoint and sample must back every comparison.
+let failed=-1
+const duration=s=>n(s)+t(s===1?' second':' seconds',' ثانیه')
+const estimate=(r,city=region)=>[64,48,53,42,42][r]+delta[city]+(slow&&r?31:0)+(r>=3&&failed===0?8:0)
+const tail=r=>[24,16,19,12,12][r]
+const loss=r=>r>=3&&failed===0?.4:[1.3,.8,.5,.2,.2][r]
+const jitter=()=>failed===0?5:3
+const repairs=()=>route>=3&&limits[mode]&&phase===2?12:0
+const recommend=()=>valid()&&!slow&&phase!==3&&route!==0
+function advice(){
+ if(!valid())return para(t('No fresh comparison. Run diagnostics before choosing a route.','دادهٔ تازه‌ای برای مقایسه نداریم. پیش از انتخاب مسیر، عیب‌یابی کنید.'))+row('diag',labels().diag)
+ if(phase===3)return para(failed===0?t('A failed. B carries traffic through the same exit.','مسیر A قطع شد. ترافیک از مسیر B با همان خروجی می‌گذرد.'):t('B failed. A is carrying traffic alone.','مسیر B قطع شد. ترافیک فقط از مسیر A می‌گذرد.'))
+ if(slow)return para(t('Direct has the lowest latency in this sample.','در این نمونه مسیر مستقیم کمترین تأخیر را دارد.'))+line(routes()[0],ms(calcDirect()))+line(routes()[3],ms(estimate(3)))
+ return ''
+}
+const profileKey='rx.frame.preferences.v1.'+(android?'android':'windows')
+let persisted=true
+function storeProfile(name,p){
+ profiles.set(name,p)
+ try{sessionStorage.setItem(profileKey,JSON.stringify([...profiles].map(([x,v])=>[catalog[findGame(x)][4],v])))}
+ catch{persisted=false}
+}
+function restoreProfiles(){
+ try{
+  const raw=sessionStorage.getItem(profileKey)
+  if(!raw||raw.length>256000)return
+  const entries=JSON.parse(raw)
+  if(!Array.isArray(entries)||entries.length>catalog.length)return
+  const names=new Map(catalog.map(x=>[x[4],x[0]]))
+  const index=(i,max)=>Number.isInteger(i)&&i>=0&&i<max
+  for(const entry of entries){
+   if(!Array.isArray(entry))continue
+   const [id,p]=entry
+   if(!names.has(id)||!p||!index(p.mode,6)||!index(p.region,4)||!index(p.route,5))continue
+   const {mode,region,route,auto,leave,open}=p
+   if(![auto,leave,open].every(x=>typeof x==='boolean')||auto&&open)continue
+   profiles.set(names.get(id),{mode,region,route,auto,leave,open})
+  }
+  choose(game)
+ }catch{persisted=false}
+}
+restoreProfiles()
+
