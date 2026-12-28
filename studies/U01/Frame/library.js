@@ -8,8 +8,13 @@ const t=(a,b)=>fa?b:a, num=n=>n.toLocaleString(t('en','fa'))
 const categories=['Games','Launchers and stores','Browsers','Voice and messaging','Streaming and media','Social applications','AI applications','Emulators','Cloud gaming','Gaming services and utilities']
 const persian=['بازی‌ها','لانچرها و فروشگاه‌ها','مرورگرها','گفت‌وگو و پیام‌رسان‌ها','پخش و رسانه','شبکه‌های اجتماعی','هوش مصنوعی','شبیه‌سازها','بازی ابری','ابزارها و خدمات بازی']
 const fold=s=>s.normalize('NFKD').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)%16).replace(/[^\p{L}\p{N}]/gu,'')
+function sounds(s){
+ return fold(s).replace(/sh/g,'ش').replace(/ch/g,'چ').replace(/kh/g,'خ').replace(/th/g,'ت')
+  .replace(/[bcdfghjklmnpqrstvwxyz]/g,c=>'بکدفگهجکلمنپقرستووسیز'['bcdfghjklmnpqrstvwxyz'.indexOf(c)])
+  .replace(/[aeiouآایوئءع]/g,'').replace(/[صث]/g,'س').replace(/ق/g,'ک').replace(/(.)\1+/g,'$1')
+}
 const byId=new Map(catalog.map(r=>[r.id,r]))
-for(const r of catalog)r.keys=[r.name,...r.alias].map(fold)
+for(const r of catalog){r.keys=[r.name,...r.alias].map(fold);r.sound=sounds(r.name)}
 const art=r=>media[r.id]?.filter(a=>!a.os||a.os===os.value)||[]
 const selected=r=>state.game===r.id||state.apps.includes(r.id)
 const key=()=> 'frame.library.v1.'+os.value
@@ -47,8 +52,8 @@ function switchPlatform(){
  localize()
 }
 function refresh(reset=true){
- const q=fold(search.value), group=kind.selectedIndex-1, f=filter.selectedIndex
- matches=catalog.filter(r=>r[os.value]&&(group<0||r.cat===group)&&(!q||r.keys.some(k=>k.includes(q)))&&
+ const q=fold(search.value), phon=/[آ-ی]/.test(q)?sounds(q):'', group=kind.selectedIndex-1, f=filter.selectedIndex
+ matches=catalog.filter(r=>(r[os.value]||art(r).length)&&(group<0||r.cat===group)&&(!q||r.keys.some(k=>k.includes(q))||phon.length>=3&&r.sound.includes(phon))&&
  (!f||(f===1?state.fav.includes(r.id):f===2?state.recent.includes(r.id):f===3?state.installed.includes(r.id):f===4?selected(r):f===5?art(r).length:!art(r).length)))
  const order=sort.selectedIndex
  if(order===3||(!order&&f===2)){
@@ -164,3 +169,5 @@ for(const el of [kind,filter,sort,search])el.oninput=()=>refresh()
 viewport.onscroll=()=>requestAnimationFrame(paint)
 new ResizeObserver(layout).observe(viewport)
 switchPlatform()
+
+

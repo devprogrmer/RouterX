@@ -1214,3 +1214,5 @@ U01 Partial. Final three supplemental candidates individually reconciled at Comm
 U01 Partial. Recover bced658 run 52272335001 pinned list mismatch using three SHA-256 entries from hosted 52271031988. U01-Expansion plan 151/504 structural pass. Private catalog and hosted checks pending. 38 engineering (21 active, 17 future), 8 external gates.
 
 U01 Partial. Offline library, virtualized grid and private sync under hosted fixture review. Private files excluded. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52367000245 exposed a CSV serialization failure. Explicit provenance objects, unchanged-file reuse and Persian search added. 38 engineering (21 active, 17 future), 8 external gates.
