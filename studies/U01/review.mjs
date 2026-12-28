@@ -29,7 +29,7 @@ await Promise.all([...'ABC'].map(async c=>{
  await page.evaluate(()=>document.fonts.ready)
  const click=async a=>page.locator('[data-a="'+a+'"]:visible:not([inert] *)').first().click()
  const snap=async (suffix='')=>{
- await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(80)
+ await page.evaluate(()=>document.fonts.ready);await page.mouse.move(0,0);await page.waitForTimeout(80)
  const overflow=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('button,h1,h2,.sheet')].filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+4).map(x=>x.textContent.slice(0,26))])
  if(overflow[0]>1||overflow.length>1) errors.push([key,suffix,overflow])
  await page.screenshot({path:'out/'+key+suffix+'.png',fullPage:true,animations:'disabled'})
@@ -55,8 +55,8 @@ await Promise.all([...'ABC'].map(async c=>{
  if(c==='C'){await page.keyboard.press('2');assert.equal(await page.evaluate(()=>page),'games');await page.keyboard.press('Escape')}
  await click('more');await click('settings');await click('toggle-lite');await click('home');await click('lang');await click('theme')
  }catch(e){errors.push(key+' '+e.message);console.error(key,e.message)}
- if(mobile&&!light){
- for(const width of [320,360,390]){
+ if(mobile){
+ for(const width of [320,360,390,412]){
  await page.setViewportSize({width,height:800})
  await page.evaluate(()=>document.fonts.ready)
  const check=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,...[...document.querySelectorAll('button,h1,header,.ticket,.canvas')].filter(e=>e.clientWidth&&e.scrollWidth-e.clientWidth>4).map(e=>e.textContent.slice(0,30))])
@@ -77,6 +77,18 @@ await viewer.selectOption('#language','fa')
 await viewer.selectOption('#choice','B')
 await viewer.frameLocator('iframe').locator('html[dir=rtl] .map').waitFor()
 await viewer.close()
+for(const c of 'ABC'){
+ const motion=await browser.newPage({viewport:{width:1280,height:840},reducedMotion:'no-preference'})
+ await motion.goto('file://'+resolve('out/'+c+'.html'))
+ await motion.locator('[data-a=games]:visible').first().click()
+ assert.notEqual(await motion.locator('.sheet').evaluate(x=>getComputedStyle(x).animationName),'none')
+ await motion.keyboard.press('Escape')
+ await motion.locator('[data-a=connect]').first().click()
+ await motion.locator('[data-a=connect]').first().click()
+ await motion.waitForTimeout(1150)
+ assert.equal(await motion.evaluate(()=>phase),0)
+ await motion.close()
+}
 for(const os of ['Android','Windows'])for(const lang of ['en','fa'])for(const theme of ['dark','light']){
  const key=[os,lang,theme].join('-')
  const imgs=[...'ABC'].map(c=>'out/'+c+'-'+key+'.png')

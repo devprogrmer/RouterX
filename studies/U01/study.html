@@ -62,6 +62,14 @@ h1,h2,h3,p{margin:0;overflow-wrap:anywhere}h1,h2{font:800 clamp(32px,4.4vw,82px)
 .B .sheet header{padding-block:8px}.B .sheet h2{margin-top:18px}
 @media(max-width:820px){.B .monitor h2,.B .monitor h2:lang(fa){display:block;font:650 15px var(--body);margin:2px 0 6px;color:var(--hot)}.B .canvas header,.B .canvas header .flex{flex-wrap:nowrap}.B .canvas header .logo{font-size:19px}.B .canvas header .flex>button{padding-inline:6px;gap:3px}.B .monitor{padding-top:8px}.B .canvas{padding-top:4px}.B .canvas h1{margin-top:0}.B .canvas header .logo svg{width:26px}.C .stub button{padding-inline:0}.C .ticket{padding-block:18px}}
 @media(max-width:380px){.B .canvas header .logo svg{display:none}.B .canvas header .logo{font-size:17px}.B .canvas header .flex>button .micro{font-size:11px}.B .tools button{min-width:40px}.B .canvas{padding-inline:12px}.B .legend button{font-size:13px}.C .dock button{font-size:11px!important;padding-inline:3px!important}.A .hero button{font-size:13px;padding-inline:8px}.A .hero button[data-a=stats]{gap:3px}.A .hero button[data-a=games]{gap:4px}}
+
+@media(max-width:440px){
+.C .desk>header{gap:4px;padding-inline:10px}.C .desk>header>.logo{font:italic 800 24px Barlow,sans-serif;gap:6px;flex-shrink:0}.C .desk>header .logo svg{width:24px}.C .desk>header>button{padding-inline:4px;gap:3px}.C .desk>header .tools button{min-width:48px}
+.B .canvas header .tools button{min-width:48px}
+}
+@media(max-width:365px){.C .desk>header .logo svg{display:none}.C .desk>header>.logo{font-size:21px}.C .desk>header>button .ico,.B .canvas header .flex>button .ico{display:none}.C .desk>header{padding-inline:6px;gap:0}.B .canvas header .flex{gap:0}.B .canvas header .logo{font-size:16px}.A .tools button{min-width:48px}}
+@media(max-width:820px){.C .sheet{max-height:calc(100dvh - 66px)}.C .desk>header{min-height:66px}.B .overview text,.B .map text{font-size:28px}.B .canvas h1{line-height:1.2}}
+.A .hero h1{letter-spacing:-.06em}.A .hero button[data-a=fav][aria-pressed=true] svg{fill:currentColor}
 </style><body><main id="root"></main><noscript>Enable JavaScript to interact with this RouterX study.</noscript><script>
 const catalog=/*CATALOG*/[], art='ART_URL',q=new URLSearchParams(location.search),kind=q.get('c')||'A',mobile=matchMedia('(max-width:820px)'),android=q.has('os')?q.get('os')==='android':mobile.matches
 let fa=q.get('lang')==='fa',light=q.has('light'),page='home',stack=[],game=android?'Albion Online':'Factorio',route=3,mode=0,region=0,phase=0,plan=30,days=12,access=true,signed=true,alert=true,query='',filter=0,msg='',timer,elapsed=0,records=[],report,diagnosed=false,tog={shield:true,detect:true,notify:true},fav=new Set([game]),other=true,paired=false,paid=false,discount=false,selection=0
