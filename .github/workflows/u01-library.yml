@@ -8,7 +8,7 @@ permissions:
 jobs:
   proofs:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -36,18 +36,20 @@ jobs:
             await send('Runtime.enable')
             await send('Page.navigate',{url:'file://'+process.cwd()+'/docs/design/Library/Review.html'})
             await wait(650)
-            for(const d of ['win','phone'])for(const m of ['A','B','C'])for(const l of ['en','fa']){
-              let name=m+'-'+d+'-'+l
+            for(const d of ['win','phone'])for(const m of ['A','B','C'])for(const l of ['en','fa'])for(const t of ['dark','light']){
+              let name=m+'-'+d+'-'+l+'-'+t
               console.log(name)
               await send('Emulation.setDeviceMetricsOverride',{width:d=='win'?1440:412,height:d=='win'?940:915,deviceScaleFactor:d=='win'?1:2,mobile:false})
               await wait(240)
-              await run(`style='${m}';platform='${d}';lang='${l}';theme='${l}'=='en'?'dark':'light';view='home';stage='off';chosen=0;region=0;recent=[0,1,3];query='';filter='all';render();document.fonts.ready.then(()=>true)`)
+              await run(`style='${m}';platform='${d}';lang='${l}';theme='${t}';view='home';stage='off';chosen=0;region=0;recent=[0,1,3];query='';filter='all';render();document.fonts.ready.then(()=>true)`)
               async function proof(suffix){
-                await wait(680)
+                await wait(825)
                 let a=await send('Page.captureScreenshot',{format:'jpeg',quality:92})
                 require('node:fs').writeFileSync('proofs/'+name+'-'+suffix+'.jpg',Buffer.from(a.data,'base64'))
               }
               await proof('home')
+              assert(await run("!phone||$('.bottom').offsetHeight<88"))
+              assert(await run("document.documentElement.scrollWidth<=innerWidth"))
               const click=x=>run(`document.querySelector('[data-act="${x}"]').click();true`)
               await click('go:library')
               await proof('library')
@@ -60,6 +62,8 @@ jobs:
               assert(await run("$('#results').querySelectorAll('[data-act^=game]').length==1"))
               await click('game:1')
               await proof('details')
+              await run("$('.region').selectedIndex=2;$('.region').dispatchEvent(new Event('change',{bubbles:true}));true")
+              assert(await run("region==4"))
               await click('connect')
               assert(await run("stage=='busy'"))
               await click('connect')
@@ -70,6 +74,15 @@ jobs:
               await proof('session')
               await click('lost')
               assert(await run("stage=='lost'&&sessions.length>0"))
+              if(l=='en'&&t=='dark'){
+                await proof('recovery')
+                await click('connect')
+                await proof('connecting')
+                await wait(1400)
+                assert(await run("stage=='on'"))
+                await click('connect')
+                assert(await run("stage=='off'"))
+              }
               await click('go:history')
               await click('go:account')
               await click('go:settings')
