@@ -110,6 +110,11 @@ for(const os of ['Windows','Android']){
       assert.ok(info.images.filter(r=>r.id===id).every(r=>r.credit.digest===r.sha256))
      }
      await snap(id)
+     for(const {slot} of expected.filter(r=>r.slot.startsWith('extra-'))){
+      const img=p.locator('.gameMedia img[data-slot="'+slot+'"]')
+      await img.scrollIntoViewIfNeeded()
+      await img.screenshot({path:'out/'+os+'-offline-'+id+'-'+slot+'.jpg',quality:90,animations:'disabled'})
+     }
      await p.evaluate(()=>go('games'))
     }
     await p.evaluate(()=>{

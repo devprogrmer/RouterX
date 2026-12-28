@@ -111,3 +111,52 @@ Only the named frames are covered. Keep the original credit and license link wit
 * The publisher premiere card for Age of Empires II DE and deck interface for III DE come from two different CC BY 3.0 sources confirmed on 19 January 2022. The Erangel image comes from PUBG MOBILE, confirmed on 27 December 2024. The build downloads only digest-pinned JPEG stills. Source credits identify the original works. No official box art is inferred.
 * The World of Tanks North America light tank still derives from a CC BY 3.0 source confirmed on 5 December 2019. The Age of Empires II October Update source was confirmed on 19 January 2022. Hold the Spawn crossover still for separate third-party rights review.
 * Capcom France C. Viper and Sagat previews were individually reviewed on 8 August 2025 and the Inca overview on 19 January 2022 under CC BY 3.0. All three are stills, not packshots.
+
+## Supplemental permissions
+
+Each profile keeps its existing primary roles. Additional stills count separately. Hosted evidence 52271594305 captured the individual file revisions. 52271031988 pins the bytes. The [Xbox México parent license review](https://commons.wikimedia.org/w/index.php?oldid=1302652825) confirms the exact source ID attributed by each included Minecraft file. Only static images are used. The Royal Match artist is unspecified. All ShareAlike files retain their original terms. The GFDL files are verbatim with full notices.
+
+| File revision | Credit | License | Evidence |
+|---|---|---|---|
+| [Royal_Match_gameplay1.jpg](https://commons.wikimedia.org/w/index.php?oldid=1216633970) | Dream Games (source, individual author unspecified) | CC BY-SA 4.0 | VRT 2022051610009287 |
+| [Space_Engineers_2.jpg](https://commons.wikimedia.org/w/index.php?oldid=681524476) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_3.jpg](https://commons.wikimedia.org/w/index.php?oldid=681524845) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_4.jpg](https://commons.wikimedia.org/w/index.php?oldid=681525143) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_5.jpg](https://commons.wikimedia.org/w/index.php?oldid=1138888993) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_6.jpg](https://commons.wikimedia.org/w/index.php?oldid=1145360611) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_7.jpg](https://commons.wikimedia.org/w/index.php?oldid=1318034992) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_8.jpg](https://commons.wikimedia.org/w/index.php?oldid=1029849122) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_9.jpg](https://commons.wikimedia.org/w/index.php?oldid=681526577) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_12.jpg](https://commons.wikimedia.org/w/index.php?oldid=1189283324) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Space_Engineers_13.jpg](https://commons.wikimedia.org/w/index.php?oldid=681524562) | KEEN SWH LTD | CC BY-SA 3.0 | VRT 2014040410010153 |
+| [Cossacks_3_screenshot_1.jpg](https://commons.wikimedia.org/w/index.php?oldid=868912426) | GSC Game World | GFDL | VRT 2009020610021884, original JPEG |
+| [Cossacks_3_screenshot_6.jpg](https://commons.wikimedia.org/w/index.php?oldid=868912434) | GSC Game World | GFDL | VRT 2009020610021884, original JPEG |
+| [EVE_Online_-_Caldari_Freighters.jpg](https://commons.wikimedia.org/w/index.php?oldid=1238477387) | CCP Games / Perplexing | CC BY-SA 3.0 | VRT 2006120410017423 |
+| [The_four_playable_EVE_races_as_seen_during_character_creation.png](https://commons.wikimedia.org/w/index.php?oldid=1308212727) | CCP Games / Perplexing | CC BY-SA 3.0 | VRT 2006120410017423 |
+| [Eve_Online_-_pod_in_space_(Trinity_Premium_graphics).jpg](https://commons.wikimedia.org/w/index.php?oldid=1036079370) | CCP Games | CC BY-SA 3.0 | VRT 2006120410017423 |
+| [Minecraft_-_1.14_villagers.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936022) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_1.18_mountains.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936145) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Block_breaking_(Full_frame).png](https://commons.wikimedia.org/w/index.php?oldid=1311984019) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Block_breaking.jpg](https://commons.wikimedia.org/w/index.php?oldid=1309853610) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Deep_Dark.png](https://commons.wikimedia.org/w/index.php?oldid=1261936354) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_End_city.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936429) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Frozen_ocean.jpg](https://commons.wikimedia.org/w/index.php?oldid=1303832867) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Jungle.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936786) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Lush_caves.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936877) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Piglins_bartering.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261936966) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Stray.jpg](https://commons.wikimedia.org/w/index.php?oldid=1267901790) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_-_Taiga.jpg](https://commons.wikimedia.org/w/index.php?oldid=1261937159) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Bedrock_Inventory_in_Creative_Mode.png](https://commons.wikimedia.org/w/index.php?oldid=1261937618) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Bedrock_Inventory.png](https://commons.wikimedia.org/w/index.php?oldid=1281132517) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Creeper_(Crop).png](https://commons.wikimedia.org/w/index.php?oldid=1317599910) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Creeper_2.png](https://commons.wikimedia.org/w/index.php?oldid=1261940478) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Creeper.png](https://commons.wikimedia.org/w/index.php?oldid=1261941311) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Enderman.png](https://commons.wikimedia.org/w/index.php?oldid=1317598909) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Pig.png](https://commons.wikimedia.org/w/index.php?oldid=1261942209) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Skeleton.png](https://commons.wikimedia.org/w/index.php?oldid=1317600086) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Spider.png](https://commons.wikimedia.org/w/index.php?oldid=1317598475) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Minecraft_Zombie.png](https://commons.wikimedia.org/w/index.php?oldid=1317597937) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Screenshot_of_a_player_mining_for_diamonds_in_Minecraft.png](https://commons.wikimedia.org/w/index.php?oldid=1267904657) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Xbox_Masterclass_Redstone_circuits_(cropped).png](https://commons.wikimedia.org/w/index.php?oldid=1267905806) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Xbox_Masterclass_Redstone_circuits.png](https://commons.wikimedia.org/w/index.php?oldid=1261945516) | Xbox México | CC BY 3.0 | Xbox México T1Ua2SVUhYw, parent review 1302652825, 2025-10-12 |
+| [Among_Us_hats_cosmetics.jpg](https://commons.wikimedia.org/w/index.php?oldid=1323506347) | Innersloth | CC BY 3.0 | Innersloth P9nqtnKCfsc, 2025-09-17 |

@@ -81,7 +81,11 @@ const registry=rows.map((g,index)=>{
  if(use)Object.assign(item[kind],{sourceSha256:raw,renderSha256:kind==='background'?scene:tile,credit:'Factorio © Wube Software Ltd'})
  }
  const acquired=imports.filter(x=>x.id===g.Game)
- for(const {slot,credit,sha256,avif} of acquired){
+ const supplemental=acquired.filter(r=>!slots.includes(r.slot))
+ assert.ok(supplemental.every(r=>/^extra-[1-9][0-9]?$/.test(r.slot)))
+ item.supplemental_count=supplemental.length
+ item.supplemental=supplemental.map(({slot,sha256,credit})=>({slot,sha256,credit}))
+ for(const {slot,credit,sha256,avif} of acquired.filter(r=>slots.includes(r.slot))){
   item[slot]={status:'licensed image, terms apply',source:credit.url,sourceSha256:credit.digest,renderSha256:sha256,avifSha256:avif?.sha256,
    download:true,nativeDisplay:true,cache:true,commercial:true,redistribute:true,license:credit.license,grant:credit.url,credit:credit.author}
  }
@@ -97,7 +101,7 @@ const registry=rows.map((g,index)=>{
   item.permission=acquired.map(x=>x.slot+' '+x.credit.license).join(' | ')
   item.fallback='licensed imagery then typography'
  }
- item.offline_slots=acquired.map(x=>x.slot).join(', ')
+ item.offline_slots=acquired.filter(r=>slots.includes(r.slot)).map(x=>x.slot).join(', ')
  item.distinct_offline_sources=new Set(acquired.map(x=>x.credit.digest)).size
  item.windows_offline=!!g.Windows&&acquired.length>0
  item.android_offline=!!g.Android&&acquired.length>0
@@ -111,7 +115,7 @@ assert.equal(registry.filter(x=>x.background.source).length,1+imports.filter(x=>
 assert.ok(registry.every(x=>x.windows_listing||x.android_listing))
 const summary={titles:rows.length,listings:sources.length,titleSearches:registry.filter(r=>r.title_search==='searched').length,mediaLeads:registry.filter(r=>r.media_lead).length,additionalLeads:registry.filter(r=>r.media_lead||r.publisher_lead||r.policy||r.press).length,publisherLabels:Object.keys(publisherSources).length,publisherLeads:registry.filter(r=>r.publisher_lead||r.policy||r.press).length,unreviewed:registry.filter(r=>r.listing_review.includes('pending')).length,studySlots:registry.flatMap(r=>Object.values(r)).filter(v=>v?.source).length,commercialGrants:0}
 summary.commercialUnresolved=registry.filter(g=>g.native_display==='unresolved').length
-summary.offlineStudyRenditions=summary.studySlots-imports.length
+summary.offlineStudyRenditions=summary.studySlots-imports.filter(r=>slots.includes(r.slot)).length
 summary.titlesWithOpenSlots=registry.filter(g=>g.outstanding_slots).length
 summary.offlineCommercialAssets=new Set(imports.map(x=>x.credit.digest)).size
 summary.officialCovers=imports.filter(x=>x.slot==='cover'&&x.id==='rocket-league').length
@@ -130,12 +134,12 @@ summary.offline={
  windows:registry.filter(r=>r.windows_offline).length,
  android:registry.filter(r=>r.android_offline).length,
  uniqueSources:summary.offlineCommercialAssets,
- slots:imports.length,missingSlots:registry.length*slots.length-imports.length
+ supplemental:registry.reduce((n,r)=>n+r.supplemental_count,0),slots:summary.commercialGrants,missingSlots:registry.length*slots.length-summary.commercialGrants
 }
 assert.equal(summary.offline.titles,summary.standaloneCommercialTitles)
-assert.equal(summary.offline.slots,summary.commercialGrants)
+assert.equal(summary.offline.slots+summary.offline.supplemental,imports.length)
 assert.equal(new Set(imports.map(r=>r.id+'/'+r.slot)).size,imports.length)
-summary.uniqueImages=new Set(registry.flatMap(r=>slots.map(k=>r[k].sourceSha256)).filter(Boolean)).size
+summary.uniqueImages=new Set([...imports.map(r=>r.credit.digest),raw]).size
 assert.ok(registry.every(r=>r.source_to_check&&r.blocker&&r.permission&&r.next_action))
 assert.ok(registry.filter(r=>!r.listing_review.includes('pending')).length>=500)
 assert.ok(summary.titleSearches>=500)
@@ -143,9 +147,9 @@ assert.ok(registry.every(r=>!r.media_lead||new URL(r.media_lead).protocol==='htt
 write('out/coverage.json',JSON.stringify(summary,null,2))
 write('out/artwork.json',JSON.stringify(registry,null,2))
 const csv=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"'
-const header=Object.keys(registry[0])
+const header=Object.keys(registry[0]).filter(k=>k!=='supplemental')
 write('out/artwork.csv','\ufeff'+header.join(',')+'\r\n'+registry.map(r=>header.map(k=>csv(typeof r[k]==='object'?r[k].status+' '+r[k].source:r[k])).join(',')).join('\r\n'))
-const fields=['id','title','publisher','developer','windows_listing','android_listing','offline_status','windows_offline','android_offline','distinct_offline_sources','offline_slots','identity_check','download','native_display','local_cache','cdn_redistribution','outstanding_slots','blocker','provider_requirement','source_to_check','next_action']
+const fields=['id','title','publisher','developer','windows_listing','android_listing','offline_status','windows_offline','android_offline','distinct_offline_sources','supplemental_count','offline_slots','identity_check','download','native_display','local_cache','cdn_redistribution','outstanding_slots','blocker','provider_requirement','source_to_check','next_action']
 write('out/blockers.csv','\ufeff'+fields.join(',')+'\r\n'+registry.map(r=>fields.map(k=>csv(r[k])).join(',')).join('\r\n'))
 console.log('Catalog entries',rows.length,'policy leads',registry.filter(x=>x.policy).length,'licensed slots',summary.commercialGrants,'Wube source SHA',raw)
 }

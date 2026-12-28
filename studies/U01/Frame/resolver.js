@@ -12,7 +12,8 @@ class Artwork {
  async put(record,origin,variant=false){
   const {id,slot,version,expires}=record
   const {sha256,bytes,format:codec}=variant?record.avif:record
-  if(!this.ids.has(id)||!['icon','landscape','portrait','background','logo','cover','alternate'].includes(slot))return false
+  const supplemental=origin==='study'&&/^extra-[1-9][0-9]?$/.test(slot)
+  if(!this.ids.has(id)||!supplemental&&!['icon','landscape','portrait','background','logo','cover','alternate'].includes(slot))return false
   if(origin==='local'&&(!localOnly||slot!=='icon'))return false
   if(origin==='study'&&!approvedAssets.includes(record))return false
   if(!['local','study'].includes(origin)||!Number.isSafeInteger(version)||version<1)return false
@@ -94,7 +95,8 @@ function cardArt(name){
  return artwork.get(name,'cover')||artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'alternate')||artwork.get(name,'logo')
 }
 function gameMedia(name){
- const images=['background','logo','cover','portrait','landscape','alternate'].map(slot=>{
+ const more=approvedAssets.filter(r=>r.id===nameIds.get(name)&&/^extra-[1-9][0-9]?$/.test(r.slot)).map(r=>r.slot)
+ const images=['background','logo','cover','portrait','landscape','alternate',...more].map(slot=>{
   const url=artwork.get(name,slot)
   const backing=nameIds.get(name)==='pubg-mobile'&&slot==='logo'?' style="background:#eee;padding:8px"':''
   return url?'<img '+backing+' data-slot="'+slot+'" class="'+(slot==='cover'?'officialCover':slot)+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
