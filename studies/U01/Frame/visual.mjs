@@ -42,7 +42,7 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   const url=base+'?os='+os.toLowerCase()
   const name='shots/'+width+'-'+lang+'-'+theme+'-'
   async function capture(label){
-   await page.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(im=>im.loading!=='lazy').map(im=>im.decode().catch(()=>{})))})
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight).map(im=>im.decode()))})
    await page.waitForTimeout(140)
    await page.screenshot({path:name+label+'.jpg',quality:92})
    assert.deepEqual(errors,[])
@@ -56,6 +56,14 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Windo
   },{os,lang,theme})
   await page.reload()
   await capture('library')
+  assert.ok(await page.locator('.card img').first().evaluate(i=>i.naturalWidth>0))
+  if(width===390||width===1440){
+   await page.click('#view');await capture('list');await page.click('#view')
+   if(width===390)await page.click('#moreFilters')
+   await page.selectOption('#filter',{index:6})
+   await capture('fallback')
+   await page.selectOption('#filter',{index:0},{force:true})
+  }
   await page.click('#home')
   await page.waitForSelector('.hero')
   await capture('home')

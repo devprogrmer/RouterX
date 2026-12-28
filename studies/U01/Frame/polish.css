@@ -94,3 +94,38 @@ body:not(.A) dialog select{border:1px solid var(--line)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+#theme,#lang{min-width:44px;display:grid;place-items:center}
+#home{flex:none}
+#status{font-size:13px}
+#session{min-width:0;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+#session bdi{flex:none}
+#session img{width:24px;height:24px;object-fit:contain}
+.A .recents button[data-a=favorites],.A .recents button[data-a=pinned],.A .recents button[data-a^=recent]{display:inline-flex}
+.A .recents>small{position:sticky;inset-inline-start:0;background:var(--bg);z-index:1}
+.A .hero .status{gap:9px}
+.A .hero .sample{border-inline-start:1px solid #fff8;padding-inline-start:10px}
+.A .hero .switch{transition:opacity .18s ease-out}
+.A .hero .switch:hover{opacity:.9}
+.A .heroActions button[data-a=stats]{font-variant-numeric:tabular-nums}
+.A .hero .status:lang(fa){line-height:1.75}
+@media(max-width:700px){
+ #lang{font-size:14px}
+ #tabs{gap:18px}
+ #os{padding-inline:6px;max-width:100px;font-size:14px}
+ body:not(.A) main{padding-inline:16px}
+ body:not(.A) header{gap:2px}
+ body:not(.A) .card small{font-size:12px}
+ body:not(.A) nav output{inset-inline-end:16px}
+}
+@media(max-width:370px){
+ #home strong{font-size:16px}
+ #home{gap:4px}
+ #os{max-width:86px}
+ .A .hero{padding-block:10px 15px;gap:14px;min-height:278px}
+ .A .hero h1{margin:6px 0 12px}
+ .A .hero .companions button,.A .hero .heroActions button{min-height:44px}
+ .A .hero .heroActions{gap:4px}
+ .A .hero .heroActions button[data-a=stats]{padding-inline:6px}
+ .A .hero .heroActions button[data-a=games] .ico{display:none}
+}
+

@@ -24,7 +24,7 @@ const FrameStore=(()=>{
   }catch{return false}
  }
  const slot=(r,os,order)=>{
-  const files=media[r?.id]?.filter(a=>a.os===os&&/^file:\/\/\/[^"'<>\r\n]+$/i.test(a.url))||[]
+  const files=media[r?.id]?.filter(a=>(a.os===os||a.brand===true&&a.slot==='icon'&&r.cat>0)&&/^file:\/\/\/[^"'<>\r\n]+$/i.test(a.url))||[]
   for(const key of order){const item=files.find(a=>a.slot===key);if(item)return item}
  }
  return {pref,load,save,visible,index,slot}

@@ -37,8 +37,9 @@ function localize(){
  document.documentElement.lang=t('en','fa')
  document.documentElement.dir=t('ltr','rtl')
  $('h1').textContent=t('Library','کتابخانه')
- $('#status').textContent=t('Library','کتابخانه')
- $('#lang').textContent=t('فارسی','English')
+ $('#status').textContent=''
+ $('#lang').textContent=t('فا','EN')
+ $('#lang').setAttribute('aria-label',t('فارسی','English'))
  $('#home').title=t('Frame home','خانهٔ فریم')
  os.setAttribute('aria-label',t('Platform','سکو'))
  $('#close').setAttribute('aria-label',t('Close','بستن'))
@@ -62,6 +63,7 @@ function switchPlatform(){
  if(preset==='search')search.focus()
  const edit=byId.get(query.get('edit'))
  if(edit&&FrameStore.visible(edit,os.value))inspect(edit)
+ if(preset||edit)history.replaceState(null,'','?library&os='+os.value.toLowerCase())
  if(state.unavailable)$('#status').textContent=t('Some items are unavailable','برخی عنوان‌ها در دسترس نیستند')
 }
 function refresh(reset=true){
@@ -86,7 +88,15 @@ function refresh(reset=true){
  for(const [i,b] of [...tabs.children].entries())b.setAttribute('aria-pressed',i===(!f?group===0?1:group===10?2:group===-1?0:-1:({2:3,7:4,3:5})[f]))
  $('#suggest').replaceChildren(...(q?matches.slice(0,6).map(r=>r.name):state.searches).map(v=>Object.assign(make('option',''),{value:v})))
  $('output').textContent=num(matches.length)+' '+t('titles','عنوان')
- $('#session').textContent=[state.game,...state.apps].filter(Boolean).map(id=>byId.get(id)?.name).join(' + ')||t('Pick a game or app','بازی یا برنامه را انتخاب کنید')
+ const chosen=[state.game,...state.apps].filter(Boolean).map(id=>byId.get(id)).filter(Boolean)
+ $('#session').replaceChildren()
+ for(const r of chosen){
+  if($('#session').children.length)$('#session').append(make('span','+'))
+  const icon=FrameStore.slot(r,os.value,['icon','portrait'])
+  if(icon)$('#session').append(image(icon))
+  $('#session').append(make('bdi',r.name))
+ }
+ if(!chosen.length)$('#session').textContent=t('Choose a game or app','بازی یا برنامه را انتخاب کنید')
  $('#connect').textContent=running?t('End demo','پایان آزمایش'):t('Simulate','شبیه‌سازی')
  $('#connect').disabled=!state.game&&!state.apps.length
  if(reset)viewport.scrollTop=0
@@ -123,13 +133,14 @@ function paint(){
  first=row
  const focus=document.activeElement?.dataset.focus
  grid.style.top=row*height+'px'
+ let nodesPainted=0
  const nodes=matches.slice(row*cols,(row+Math.ceil(viewport.clientHeight/height)+3)*cols).map(r=>{
   const card=make('article',''),open=make('button',''),star=make('button',state.fav.includes(r.id)?'★':'☆')
   open.className='card'
   open.dataset.focus=r.id
   open.setAttribute('aria-pressed',selected(r))
   const cover=FrameStore.slot(r,os.value,r.cat?['icon','logo','portrait','cover']:['portrait','cover','icon','logo','background','screen-01','preview'])
-  if(cover)open.append(image(cover))
+  if(cover){const img=image(cover);if(row===0&&nodesPainted++<cols*2)img.loading='eager';open.append(img)}
   open.append(make('small',(state.pins.includes(r.id)?'◆ ':'')+t(categories,persian)[r.cat]),make('bdi',r.name))
   open.title=r.name
   open.onclick=()=>inspect(r)
@@ -216,7 +227,7 @@ function openFrame(id){
  location.href='FramePreview.html?os='+os.value.toLowerCase()
 }
 $('#home').onclick=()=>openFrame(state.game)
-os.onchange=()=>{history.replaceState(null,'',location.pathname);switchPlatform();save()}
+os.onchange=()=>{history.replaceState(null,'','?library');switchPlatform();save()}
 $('#theme').onclick=()=>{light=!light;localize();save()}
 $('#view').onclick=()=>{state.list=!state.list;localize();save()}
 $('#moreFilters').onclick=()=>$('nav').classList.toggle('expanded')

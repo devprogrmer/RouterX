@@ -33,6 +33,7 @@ function goLibrary(filter='',edit=''){
  location.href='?library&os='+platform.toLowerCase()+'&filter='+filter+'&edit='+encodeURIComponent(edit)
 }
 function homeAction(a){
+ if(a==='forget'&&!connected()){saved.modes={};saved.regions={};saved.prefs={};autoCity=true}
  if(a==='games'){goLibrary();return true}
  if(a==='favorites'||a==='pinned'){goLibrary(a==='favorites'?1:7);return true}
  if(a.startsWith('companion-')){goLibrary('',a.slice(10));return true}
@@ -53,6 +54,7 @@ function decorateHome(){
  rememberHome()
  const hero=root.querySelector('.hero')
  if(!hero)return
+ if(saved.unavailable){hero.querySelector('.status').append(document.createTextNode(t('Selection unavailable','انتخاب قبلی در دسترس نیست')))}
  const r=FrameStore.index.get(nameIds.get(game))
  const scene=FrameStore.slot(r,platform,['background','screen-01','cover'])
  if(scene&&!tog.noart){
@@ -98,7 +100,7 @@ function decorateHome(){
  if(list){
   for(const node of list.querySelectorAll('[data-a^=recent]')){
    const record=FrameStore.index.get(catalog[Number(node.dataset.a.slice(6))]?.[4])
-   const thumb=homeImage(record,['icon','portrait','cover','screen-01'])
+   const thumb=homeImage(record,['icon','portrait','cover','screen-01','background','preview'])
    if(thumb&&!tog.noart)node.querySelector('.dot')?.replaceWith(thumb)
   }
   list.insertAdjacentHTML('beforeend',btn('favorites',icon('star')+t('Favorites','محبوب‌ها'))+btn('pinned',icon('pin')+t('Pinned','سنجاق‌شده‌ها')))

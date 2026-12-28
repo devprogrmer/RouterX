@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const rows=JSON.parse(read('../../../control/registry/directory.json')).map(r=>({name:r.Name,alias:[r.Persian,r.Alias],id:r.Game,cat:0,Windows:!!r.Windows,Android:!!r.Android}))
 rows.push({name:'Discord',alias:['دیسکورد'],cat:3,id:'chat',Windows:true,Android:true})
+rows.push({name:'Spotify',alias:['اسپاتیفای'],cat:4,id:'music',Windows:true,Android:true})
 for(let i=0;i<3200;i++)rows.push({name:'Fixture '+i,id:'f'+i,cat:i%10,alias:[],Windows:true,Android:true})
 write('entries.json',JSON.stringify(rows))
 write('catalog.js','const frameRecords='+JSON.stringify(rows))
@@ -87,10 +88,50 @@ for(const [os,width,height] of [['Windows',1440,900],['Android',390,844],['Andro
  await page.waitForSelector('.hero')
  assert.deepEqual(errors,[])
  await page.locator('.hero [data-a="games"]').first().click()
+ await page.waitForSelector('#grid')
+ if(os==='Windows'){
+  assert.equal(await page.locator('#filter').evaluate(e=>e.selectedIndex),1)
+  assert.equal(await page.locator('.card').count(),0)
+  await page.selectOption('#filter',{index:0})
+ }
  await page.waitForSelector('#grid article')
  assert.deepEqual(errors,[])
  await page.close()
 }
+const journey=await browser.newPage({offline:true,viewport:{width:1366,height:768}})
+journey.setDefaultTimeout(5000)
+journey.on('pageerror',console.error)
+const url=pathToFileURL('FramePreview.html').href
+await journey.goto(url+'?library&os=windows')
+for(const [term,route,mode,region] of [['CS2',2,3,2],['Discord',1,1,1],['Spotify',0,5,4]]){
+ await journey.keyboard.press('Control+k')
+ assert.ok(await journey.locator('#search').evaluate(e=>document.activeElement===e))
+ await journey.fill('#search',term)
+ await journey.locator('.card').first().click()
+ for(const [i,index] of [route,mode,region].entries())await journey.locator('dialog select').nth(i).selectOption({index})
+ await journey.click('dialog .gold')
+}
+await journey.click('#home')
+await journey.waitForSelector('.hero')
+for(const reload of [false,true]){
+ if(reload)await journey.reload()
+ assert.deepEqual(await journey.locator('.companions bdi').allTextContents(),['Discord','Spotify'])
+ assert.deepEqual(await journey.evaluate(()=>[game,route,mode,region,access]),['Counter-Strike 2',3,3,1,false])
+ await journey.click('[data-a=connect]')
+ await journey.click('[data-a=allow]')
+ await journey.waitForFunction(()=>phase===2)
+ assert.equal(await journey.locator('.companions button').count(),2)
+ await journey.click('[data-a=connect]')
+}
+await journey.click('.hero [data-a=games]')
+await journey.waitForSelector('#grid')
+assert.equal(await journey.inputValue('#search'),'Spotify')
+assert.deepEqual(await journey.evaluate(()=>['cs2','chat','music'].map(id=>[state.prefs[id],state.modes[id],state.regions[id]])),[[2,3,2],[1,1,1],[0,5,4]])
+await journey.selectOption('#os','Android')
+assert.equal(await journey.evaluate(()=>state.apps.length),0)
+await journey.selectOption('#os','Windows')
+assert.equal(await journey.evaluate(()=>state.apps.length),2)
+await journey.close()
 console.log(JSON.stringify(results))
 write('metrics.json',JSON.stringify(results,null,2))
 await browser.close()
