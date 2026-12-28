@@ -4,6 +4,7 @@ const query=new URLSearchParams(location.search), os=$('#os'), kind=$('#kind'), 
 const grid=$('#grid'), viewport=$('#scroll'), modal=$('dialog'), details=$('#details')
 let light=FrameStore.pref('theme','dark')==='light',fa=query.has('fa')||FrameStore.pref('lang','en')==='fa', state, matches=[], first=-1, running=false, cols=1, height=230
 os.value=query.has('android')||query.get('os')==='android'?'Android':query.get('os')==='windows'?'Windows':FrameStore.pref('os','Windows')
+let loadedPlatform=os.value
 const t=(a,b)=>fa?b:a, num=n=>n.toLocaleString(t('en','fa'))
 const categories=['Games','Launchers and stores','Browsers','Voice and messaging','Streaming and media','Social applications','AI applications','Emulators','Cloud gaming','Gaming services and utilities']
 const persian=['بازی‌ها','لانچرها و فروشگاه‌ها','مرورگرها','گفت‌وگو و پیام‌رسان‌ها','پخش و رسانه','شبکه‌های اجتماعی','هوش مصنوعی','شبیه‌سازها','بازی ابری','ابزارها و خدمات بازی']
@@ -42,7 +43,7 @@ function navigation(){
 }
 function save(){
  state.view=[search.value,kind.selectedIndex,filter.selectedIndex,sort.selectedIndex,viewport.scrollTop]
- if(!FrameStore.save(os.value,state,fa,light))$('#status').textContent=t('Session only','فقط در این نشست')
+ if(!FrameStore.save(loadedPlatform,state,fa,light))$('#status').textContent=t('Session only','فقط در این نشست')
 }
 function options(el,label,values){
  const i=el.selectedIndex
@@ -75,7 +76,8 @@ function localize(){
 }
 function switchPlatform(){
  running=false
- state=FrameStore.load(os.value)
+ loadedPlatform=os.value
+ state=FrameStore.load(loadedPlatform)
  localize()
  const [value='',k=0,f=0,s=0,top=0]=state.view
  search.value=value
@@ -283,7 +285,14 @@ function openFrame(id,page='home'){
  location.href='FramePreview.html?os='+os.value.toLowerCase()+'&page='+page
 }
 $('#home').onclick=()=>openFrame(state.game)
-os.onchange=()=>{history.replaceState(null,'','?library');switchPlatform();save()}
+os.onchange=()=>{
+ const next=os.value
+ if(next===loadedPlatform)return
+ save()
+ try{history.replaceState(null,'','?library&os='+next.toLowerCase())}catch{}
+ switchPlatform()
+ save()
+}
 $('#theme').onclick=()=>{light=!light;localize();save()}
 $('#view').onclick=()=>{state.list=!state.list;localize();save()}
 $('#moreFilters').onclick=()=>$('#moreFilters').setAttribute('aria-expanded',$('nav').classList.toggle('expanded'))
