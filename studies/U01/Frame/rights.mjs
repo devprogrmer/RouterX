@@ -38,12 +38,12 @@ const sha=path=>createHash('sha256').update(read(path)).digest('hex')
 const raw=sha('/tmp/scene.png'),scene=sha('/tmp/scene.jpg'),tile=sha('/tmp/tile.jpg')
 assert.equal(raw,'50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec')
 const slots=['background','landscape','portrait','logo','icon','alternate']
-import {sources,widgetURL} from './sources.mjs'
+import {sources as deviceSources,widgetURL} from './sources.mjs'
 const registry=rows.map((g,index)=>{
  const [policy,license]=permission(g)
  const allowed=g.Game==='factorio'&&g.Publisher==='Wube Software LTD.'
  const item={id:g.Game,title:g.Name,publisher:g.Publisher,developer:g.Developer,windows_listing:g.Windows,android_listing:g.Android,policy,license,press:g.Game==='albion-online'?'https://albiononline.com/presskit':g.Game==='factorio'?'https://www.factorio.com/presskit':'',commercial:'not cleared',redistribution:'do not redistribute standalone assets',fallback:'typography'}
- const src=sources[index]
+ const src=deviceSources[index]
  assert.equal(src.id,g.Game)
  item.local_icon=[src.windows?'Windows Shell, explicit executable selection':'',src.pkg?'Android PackageManager, exact query '+src.pkg:''].filter(Boolean).join(' | ')
  item.remote_display=src.app?widgetURL(src.app):'No eligible embed identified'

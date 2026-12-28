@@ -63,17 +63,18 @@ jobs:
         shell: powershell
         run: ./studies/U01/Frame/FrameIcons.ps1 -HostedCheck
   package-manager:
-    needs: review
     runs-on: ubuntu-24.04
     timeout-minutes: 16
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
-        with:
-          name: Frame
-          path: studies/U01/Frame/out
+      - name: Build isolated offline templates
+        working-directory: studies/U01/Frame
+        run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
+          mkdir out
+          node review.mjs --local
       - name: Prepare consent-enabled offline review APK
         run: |
           bash studies/U01/Frame/android-study.sh

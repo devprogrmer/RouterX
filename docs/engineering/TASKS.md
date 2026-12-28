@@ -691,3 +691,5 @@ U01 Frame only. Tested 2c78a538ce5cf52a707bb9318b645e207f7a8123 hosted 522515863
 Frame artwork from b802d34. CheckPlan 148/496 for isolated native icons, rights and web display. Public widget display check pending. No third-party image export. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
 
 U01 Frame artwork. Hosted 52254004590 at 628fed3 passed prior browser coverage. Resolver, native fixture jobs and website widget integration pending. No physical game icons claimed. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 51377ce hosted 52254786412 Shell fixture passed. Browser build stopped at duplicate import. Android skipped. Corrected binding and independent native build pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.

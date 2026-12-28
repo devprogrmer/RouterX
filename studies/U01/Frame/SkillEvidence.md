@@ -70,3 +70,15 @@ Current Discover found 496 entries. Eight duplicate account aliases disappeared.
 | web-accessibility-testing | auditScreens checks screen headings, labels, entry focus, horizontal fit and document direction. |
 
 The matrix is private. These are implementation decisions, not certification of every external reference or physical accessibility.
+
+### Artwork extension
+
+| Skill | Applied decision |
+|---|---|
+| api-and-interface-design | resolver.js accepts only eligible IDs, named slots, known origins and validated image records. External store panels use numeric app IDs. |
+| mobile-code-review | FrameActivity.java and android-study.sh avoid network permission, broad enumeration, external content, bridges and backup. Explicit consent precedes visibility checks. The referenced mobile review playbook was unavailable, so the embedded checklist and Android guidance were used. |
+| routerx-privacy-engineering | Native icon data stays within the offline review. Windows deletes the generated HTML on normal exit. No file path or installed package list is uploaded. |
+| routerx-game-detection | Presentation-only icon hints do not change signed detection, session eligibility or consent. |
+| android-permissions-security | Generate explicit queries from Google Play identifiers. No broad package visibility permission. |
+| license-auditor | Artwork.md separates local presentation, store embeds, retention and redistribution. |
+| performance-optimization | Browser decodes at most four records concurrently, avoids duplicate slots, lazy-loads images and store panels. |

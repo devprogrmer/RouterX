@@ -42,3 +42,30 @@ The operator CSV identifies the applicable store, title or publisher lead, block
 - [Albion](https://albiononline.com/presskit) offers a kit. Confirm commercial in-product rights separately for both platforms. [Wube](https://www.factorio.com/support/press-kit) requests a game link, included in Windows artwork credits. Press-only archives are excluded.
 
 No outreach, purchases or third-party account access. The title-level searches are prior discovery evidence. This review does not certify exhaustive license review of every lead.
+
+## Device icons and online display · review only
+
+Open Frame.html → Library → Show Steam artwork online, or open a single supported game profile and enable its panel. The opt-in lasts within the document. Steam receives the shown app IDs, IP and normal browser request data and can apply its own cookies and cache rules. No RouterX account, inventory or preference payload is posted. The complete embedded store panel includes commercial links. Prices, regions, age restrictions and availability can vary. Hiding panels removes the frames. Text-only mode suppresses artwork. No Steam HTML, pixels or binary assets are extracted for reuse. Store display evidence is in the separate SteamWidgetCoverage artifact.
+
+| Source | Local display | Remote display | Cache | Commercial redistribution |
+|---|---|---|---|---|
+| Windows [Shell](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetfileinfow) | Selected installed EXE icon | None | Temporary private preview | No grant inferred |
+| Android [PackageManager](https://developer.android.com/reference/android/content/pm/PackageManager) | Visible installed app after consent | None | In memory for this activity | No grant inferred |
+| [Steam widget](https://partner.steamgames.com/doc/marketing/widget) | No standalone image | Public website embed for eligible offers, no API key | Provider/browser only | No independent image rights |
+| [Steamworks](https://partner.steamgames.com/doc/api/ISteamApps) | Check membership and installation only within approved integration | No generic image feed established | None here | No grant inferred |
+| [Google Play](https://developer.android.com/distribute/marketing-tools/linking-to-google-play) | Use OS adapter instead | Listing link, no catalog image feed established | None | No grant inferred |
+| [Epic](https://dev.epicgames.com/docs/epic-games-store/store-presence/localize/localize-assets) | Shell for installed files | Publisher tooling for its own product | None | No third-party catalog license established |
+| [Riot](https://developer.riotgames.com/policies/general) | Shell or PackageManager | Register product, check game-specific asset policy and monetization | Only within approved terms | No blanket logo rights |
+| [IGDB](https://api-docs.igdb.com/) | No imports here | Seek commercial partnership and app credentials | Confirm under agreement | Confirm separately |
+| [RAWG](https://rawg.io/tos_api) | No imports here | Key and attribution, confirm current commercial eligibility under applicable terms | Confirm retention | No assumed sublicense |
+| [SteamGridDB](https://www.steamgriddb.com/faq) | No imports | Community uploads lack uniform publisher provenance | None | No verified clearance |
+
+Free display and paid licensing are separate questions. No purchase required for the implemented Shell, PackageManager or public website widget paths. Registration is only relevant if opting into a restricted provider. A registry reference cannot establish installation, signer identity, trademark permission or routing eligibility. Steam installation paths can be default paths even without an installation. No launcher cache scraping, custom user grids, account sessions, package-wide enumeration or unapproved SDK initialization. Artwork is never a signal for trust or connection.
+
+### Private native previews
+
+Windows: keep FrameIcons.ps1, devices.json and WindowsLocal.html together. Use Windows PowerShell under the current user, subject to normal execution policy. The script asks for a title and an explicitly selected local game executable. Enter a blank name to finish. Open the private HTML path shown, then close it and press Enter to delete the temporary file. Do not copy or upload that file. Abrupt termination may leave a Frame-*.html file in LocalAppData. This manual mapping never launches the executable. It rejects UNC paths, shortcuts and reparse points. It does not authenticate the game or prove ownership. Pick the actual game binary, not a launcher.
+
+Android: Frame-study.apk is an isolated disposable review build. The consent prompt precedes inspection of the 89 exact [package queries](https://developer.android.com/training/package-visibility/declaring). Skip leaves the list untouched. No INTERNET, external storage or QUERY_ALL_PACKAGES permission. No JavaScript bridge or external navigation. A package label alone is insufficient to authenticate game identity. Relaunch the study to re-read changes. The test-only build checks its own system-provided icon and does not ship in the consent-enabled artifact.
+
+Resolver priority is local icon for the active platform, then reviewed bytes for the same title and slot, then the existing type plate. Store frames are a separate optional web presentation. The in-memory map is bounded by the platform catalog and supported slots. Size, type, SHA-256, decode, expiry and revision checks precede replacement. The version floor lasts only for this document. A rejected update leaves valid previous bytes intact. SHA-256 checks consistency, not publisher identity. Trusted input comes from the reviewed build or the local OS adapter. No external manifest or arbitrary URL import. No background updater or persistent cloud cache. Local records expire after twelve hours on lookup and refresh on regeneration. No local icon is included in the public preview.

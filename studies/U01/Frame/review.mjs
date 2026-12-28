@@ -1,4 +1,5 @@
-import './rights.mjs'
+const nativeOnly=process.argv.includes('--local')
+if(!nativeOnly)await import('./rights.mjs')
 import {widgets,sources} from './sources.mjs'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
@@ -15,8 +16,8 @@ const fonts=['manrope','source-sans-3','source-serif-4','vazirmatn','barlow-cond
  copyFileSync(dir+'/'+readdirSync(dir).find(x=>x.startsWith('LICENSE')),'out/'+f+'-LICENSE.txt')
  return "@font-face{font-family:'"+name+"';font-weight:"+(i<4?'100 900':i===4?'800':'500')+";src:url(data:font/woff2;base64,"+read(dir+'/files/'+fn,'base64')+")}"
 }).join('')
-function pack(src){return src.replace('/*CATALOG*/[]',()=>JSON.stringify(data).replaceAll('<','\\u003c')).replace('/*FONTS*/',fonts).replace('ART_URL','data:image/jpeg;base64,'+read('/tmp/scene.jpg','base64')).replace('THUMB_URL','data:image/jpeg;base64,'+read('/tmp/tile.jpg','base64'))}
-const assets=['background','landscape'].map((slot,i)=>{
+function pack(src){return src.replace('/*CATALOG*/[]',()=>JSON.stringify(data).replaceAll('<','\\u003c')).replace('/*FONTS*/',fonts).replace('ART_URL',()=>assets[0]?'data:image/jpeg;base64,'+assets[0].bytes:'').replace('THUMB_URL',()=>assets[1]?'data:image/jpeg;base64,'+assets[1].bytes:'')}
+const assets=nativeOnly?[]:['background','landscape'].map((slot,i)=>{
  const bytes=read(i?'/tmp/tile.jpg':'/tmp/scene.jpg')
  return {slot,id:'factorio',version:1,expires:Number.MAX_SAFE_INTEGER,bytes:bytes.toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')}
 })
@@ -33,6 +34,7 @@ for(const os of ['Android','Windows']){
 write('out/devices.json',JSON.stringify(sources))
 const fileHash=f=>createHash('sha256').update(read('out/'+f)).digest('hex')
 write('out/FrameIcons.ps1',read('FrameIcons.ps1','utf8').replace('TEMPLATE_SHA',fileHash('WindowsLocal.html')).replace('DIRECTORY_SHA',fileHash('devices.json')))
+if(nativeOnly)process.exit(0)
 write('out/Frame.html',html)
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
