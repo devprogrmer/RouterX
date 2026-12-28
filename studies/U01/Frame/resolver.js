@@ -1,7 +1,6 @@
 // Trusted build inputs only. No local paths, network fetch, HTML or script from an adapter.
 const localOnly=/*DEVICE*/false
 const embeddedIcons=/*DEVICE_ICONS*/[]
-const steamIds=new Map(/*STEAM*/[])
 const approvedAssets=/*APPROVED*/[]
 const nameIds=new Map(catalog.map(([name,,,,id])=>[name,id]))
 class Artwork {
@@ -39,11 +38,12 @@ class Artwork {
  }
  get(name,slot){
   if(tog.noart)return ''
-  for(const origin of ['local','study']){
+  for(const origin of ['local','managed','study']){
    const key=origin+'/'+nameIds.get(name)+'/'+slot
    const entry=this.cache.get(key)
    if(entry?.expires>Date.now())return entry.url
    this.cache.delete(key)
+   if(origin==='managed')demandArt(key)
   }
   return ''
  }
@@ -64,6 +64,7 @@ async function loadArtwork(){
   }
  }))
  draw()
+ if(!localOnly && deliveryConfig) startDelivery(deliveryConfig).catch(()=>{})
  if(localOnly&&artwork.cache.size){
   const expire=()=>{
    let changed=false,delay=Infinity
@@ -82,21 +83,15 @@ const gameIcon=name=>{
  const url=artwork.get(name,'icon')
  return url?'<img class="deviceIcon" width="40" height="40" decoding="async" loading="lazy" alt="" src="'+url+'">':''
 }
-let storeView=false,storeTitle=''
-function storeId(name){
- const id=steamIds.get(nameIds.get(name))
- return !android&&!localOnly&&!tog.noart&&/^[1-9]\d*$/.test(id)?id:''
+
+function cardArt(name){
+ const slots=matchMedia('(max-width:540px)').matches?['portrait','landscape']:['landscape','portrait']
+ return artwork.get(name,slots[0])||artwork.get(name,slots[1])||artwork.get(name,'background')||artwork.get(name,'logo')
 }
-function storeCard(name){
- const id=storeId(name)
- if(!id)return ''
- return '<div class="steamSlot"><iframe loading="lazy" referrerpolicy="no-referrer" title="Steam · '+esc(name).replaceAll('"','&quot;')+'" width="646" height="190" src="https://store.steampowered.com/widget/'+id+'/"></iframe></div>'+
- '<a target="_blank" rel="noopener noreferrer" href="https://store.steampowered.com/app/'+id+'/">'+t('Open on Steam','مشاهده در استیم')+'</a>'
-}
-function storeAction(name){
- if(localOnly||android||tog.noart||(name&&!storeId(name)))return ''
- const active=name?storeTitle===name:storeView
- const count=name?'':' · '+n(steamIds.size)
- return btn(name?'showStore':'storeView',active?t('Hide Steam','پنهان کردن استیم'):t('Show Steam artwork online','نمایش آنلاین تصاویر استیم')+count,'','aria-pressed="'+active+'"')+
- (active?'': '<small class="providerNotice">'+t('Loads official store panels. Steam receives your IP and the game IDs shown.','با بارگذاری پنل فروشگاه، استیم نشانی اینترنتی شما و شناسهٔ بازی‌های نمایش‌داده‌شده را دریافت می‌کند.')+'</small>')
+function gameMedia(name){
+ const images=['background','logo','portrait','landscape','alternate'].map(slot=>{
+  const url=artwork.get(name,slot)
+  return url?'<img class="'+slot+'" decoding="async" loading="'+(slot==='background'?'eager':'lazy')+'" src="'+url+'" alt="">':''
+ }).join('')
+ return images?'<div class="gameMedia">'+images+'</div>':''
 }

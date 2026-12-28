@@ -40,7 +40,7 @@ function library(){
  return '<div class="shelfTools"><input id="search" aria-label="'+l.games+'" placeholder="'+t('Find a game or alias','نام یا نام دیگر بازی')+'" value="'+esc(query).replaceAll('"','&quot;')+'">'+pick('genre',t('Genre','سبک'),genres(),genre)+pick('sortBy',t('Sort','مرتب‌سازی'),[t('Pinned first','سنجاق‌شده‌ها'),t('Title','نام بازی'),t('Recent first','تازه‌ترین')],sortBy)+btn('layout',icon(listMode?'grid':'more')+t(listMode?'Grid':'List',listMode?'شبکه‌ای':'فهرست'))+'</div>'+
  '<div class="tabs">'+sets().map((x,i)=>btn('filter'+i,x,'','aria-pressed="'+(filter===i)+'"')).join('')+btn('requests',icon('plus')+l.requests)+'</div>'+
  (filter===5?pick('group',l.collections,[...folders.keys()],Array.from(folders.keys()).indexOf(group))+btn('collections',icon('plus')+l.collections):'')+
- storeAction('')+'<div id="results">'+list()+'</div>'
+ '<div id="results">'+list()+'</div>'
 }
 const fold=s=>s.normalize('NFKC').toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replace(/[\s\u200c]+/g,'')
 const searchIndex=new Map(catalog.map(([name,,,alias])=>[name,[fold(name),fold(alias)]]))
@@ -52,14 +52,14 @@ function list(){
  const count=entries.length
  return '<div class="summary"><p role="status">'+bi(android?'Android':'Windows')+' · '+n(count)+' / '+n(catalog.length)+'</p>'+btn('scan',t('Scan device','بررسی دستگاه')+icon('next'))+'</div>'+
  (count?'<div class="'+(listMode?'listview':'shelf')+'">'+entries.slice(0,selection+20).map(([x,w,a])=>{
- const i=findGame(x),has=!listMode&&artwork.get(x,'landscape'),able=available(x),platforms=[w?'Windows':'',a?'Android':''].filter(Boolean).join(' + ')
+ const i=findGame(x),has=!listMode&&cardArt(x),able=available(x),platforms=[w?'Windows':'',a?'Android':''].filter(Boolean).join(' + ')
  const hue=[202,164,18,267,340,43,224][i%7]
- return '<article style="--h:'+hue+'" aria-label="'+esc(x).replaceAll('"','&quot;')+'" class="'+(game===x?'current':'')+'">'+btn('game'+i,(has?'<img loading="lazy" decoding="async" width="640" height="360" src="'+has+'" alt="">':'')+'<small dir="ltr">'+platforms+'</small>'+gameIcon(x)+bi(x),'cover'+(has?' photo':''),game===x?'aria-current="true"':'')+'<footer><small>'+(able?t('Detected · demo','نمونهٔ نصب‌شده'):t('Unverified','تأییدنشده'))+'</small>'+switcher('pin'+i,t('Pin','سنجاق')+' · '+x,pins.has(x),'pin')+switcher('star'+i,t('Favorite','محبوب')+' · '+x,fav.has(x),'star')+(able?ib('quick'+i,'go',t('Quick connect','اتصال سریع')+' · '+esc(x).replaceAll('"','&quot;')):ib('game'+i,'next',t('Details','جزئیات')+' · '+esc(x).replaceAll('"','&quot;')))+'</footer>'+(storeView?storeCard(x):'')+'</article>'
+ return '<article style="--h:'+hue+'" aria-label="'+esc(x).replaceAll('"','&quot;')+'" class="'+(game===x?'current':'')+'">'+btn('game'+i,(has?'<img loading="lazy" decoding="async" width="640" height="360" src="'+has+'" alt="">':'')+'<small dir="ltr">'+platforms+'</small>'+gameIcon(x)+bi(x),'cover'+(has?' photo':''),game===x?'aria-current="true"':'')+'<footer><small>'+(able?t('Detected · demo','نمونهٔ نصب‌شده'):t('Unverified','تأییدنشده'))+'</small>'+switcher('pin'+i,t('Pin','سنجاق')+' · '+x,pins.has(x),'pin')+switcher('star'+i,t('Favorite','محبوب')+' · '+x,fav.has(x),'star')+(able?ib('quick'+i,'go',t('Quick connect','اتصال سریع')+' · '+esc(x).replaceAll('"','&quot;')):ib('game'+i,'next',t('Details','جزئیات')+' · '+esc(x).replaceAll('"','&quot;')))+'</footer>'+'</article>'
  }).join('')+'</div>'+(count>selection+20?btn('load',t('Show more','نمایش بیشتر')):''):para(t('No matches. Choose another filter or request a game.','بازی‌ای پیدا نشد. فیلتر را تغییر دهید یا درخواست بازی ثبت کنید.'))+btn('resetfilters',t('Clear filters','حذف فیلترها')))
 }
 function gamePage(){
  const x=chosen,pr=profile(x),l=labels(),i=findGame(x)
- return head(gameIcon(x)+bi(x))+storeAction(x)+(storeTitle===x?storeCard(x):'')+para(genres()[category(x)]+' · '+(available(x)?t('Detected in this demo','در این نمونه شناسایی شده است'):t('No verified installation','نسخهٔ نصب‌شدهٔ تأییدشده‌ای نداریم')))+
+ return head(gameIcon(x)+bi(x))+gameMedia(x)+para(genres()[category(x)]+' · '+(available(x)?t('Detected in this demo','در این نمونه شناسایی شده است'):t('No verified installation','نسخهٔ نصب‌شدهٔ تأییدشده‌ای نداریم')))+
  '<div class="flex">'+switcher('pin'+i,t('Pin','سنجاق')+' · '+x,pins.has(x),'pin')+switcher('star'+i,t('Favorite','محبوب')+' · '+x,fav.has(x),'star')+btn('collections',icon('plus')+l.collections)+'</div>'+
  (available(x)?connected()?para(t('Disconnect to switch games or edit the profile.','برای تغییر بازی یا نمایه، اتصال را قطع کنید.'))+connect():
  '<label>'+l.region+pick('homeRegion',l.region,regions(),pr.region)+'</label><label>'+l.mode+pick('homePolicy',l.mode,modes(),pr.mode)+'</label>'+row('behavior',l.behavior)+cta('select',t('Use this profile','استفاده از نمایه'))+btn('quick'+i,icon('go')+t('Connect now','اتصال اکنون')):para(t('Requires a signed match on this platform. No launch or routing is enabled.','تطابق امضاشده در این پلتفرم لازم است. اجرا و مسیریابی فعال نیست.'))+btn('requests',l.requests))
@@ -111,7 +111,7 @@ function content(){
  case 'privacy':return btn('forget',t('Reset game preferences','بازنشانی تنظیمات بازی‌ها'))+toggle('ai',t('Allow sample insights','اجازهٔ نمایش پیشنهاد نمونه'))+originalContent()
  case 'shortcuts':return para(t('Connect or disconnect while the preview is focused.','وقتی پیش‌نمایش فعال است، اتصال را برقرار یا قطع کنید.'))+opts('key',['Alt + B','Alt + J',t('Off','خاموش')],shortcut)
  case 'tray':return para(propose())+head(bi(game))+para(state())+connect()+btn('mini',l.home+' · '+t('Mini','کوچک'))+btn('expand',t('Open full window','باز کردن پنجرهٔ کامل'))
- case 'artwork':return para(t('Local icons','نمادهای محلی')+' · '+n(catalog.filter(([name])=>artwork.get(name,'icon')).length))+(localOnly?para(t('Private device preview. Restart to refresh icons. No installation or routing approval is inferred.','پیش‌نمایش خصوصی دستگاه است. برای به‌روزرسانی نمادها دوباره باز کنید. نمایش نماد به معنی تأیید نصب یا مسیریابی نیست.')):android?para(t('Visible apps can use on-device icons. Other games keep their names.','نماد برنامه‌های قابل مشاهده از دستگاه خوانده می‌شود. بازی‌های دیگر با نام نمایش داده می‌شوند.')):para(t('Steam panels are optional in Library. Only Factorio includes a bundled study illustration. Commercial reuse remains unapproved.','نمایش پنل استیم در کتابخانه اختیاری است. فقط تصویر فکتوریو همراه پیش‌نمایش است. استفادهٔ تجاری هنوز مجوز ندارد.'))+para(bi('Factorio © Wube Software Ltd')+' · <a href="https://www.factorio.com/" target="_blank" rel="noreferrer">Factorio</a>'))+toggle('noart',t('Text only','فقط متن'))
+ case 'artwork':return para(t('Local icons','نمادهای محلی')+' · '+n(catalog.filter(([name])=>artwork.get(name,'icon')).length))+(localOnly?para(t('Private device preview. Restart to refresh icons. No installation or routing approval is inferred.','پیش‌نمایش خصوصی دستگاه است. برای به‌روزرسانی نمادها دوباره باز کنید. نمایش نماد به معنی تأیید نصب یا مسیریابی نیست.')):android?para(t('Visible apps can use on-device icons. Other games keep their names.','نماد برنامه‌های قابل مشاهده از دستگاه خوانده می‌شود. بازی‌های دیگر با نام نمایش داده می‌شوند.')):para(t('Only Factorio includes a bundled study illustration. Commercial reuse remains unapproved.','فقط تصویر فکتوریو همراه پیش‌نمایش است. استفادهٔ تجاری هنوز مجوز ندارد.'))+para(bi('Factorio © Wube Software Ltd')+' · <a href="https://www.factorio.com/" target="_blank" rel="noreferrer">Factorio</a>'))+toggle('noart',t('Text only','فقط متن'))
  case 'loading':return para(t('Checking the local sample catalog…','در حال بررسی فهرست محلی نمونه…'))
  case 'scenario':return originalContent()+row('scan',t('Loading','بارگذاری'))+row('empty',t('Empty library','کتابخانهٔ خالی'))+row('backupFail',t('Backup path failed','قطع مسیر پشتیبان'))+row('degrade',t('Route slower than direct','مسیر کندتر از اتصال مستقیم'))
  default:return originalContent()
@@ -129,9 +129,9 @@ function frameEvent(a,i,k){
  const warn=()=>{msg=t('Disconnect before changing this setting.','ابتدا اتصال را قطع کنید.')}
  const done=()=>{draw();return true}
  const open=k=>{go(k);return true}
- if(a==='showStore'){storeTitle=storeTitle===chosen?'':chosen;return done()}
- if(a==='storeView'){storeView=!storeView;return done()}
- if(a!=='showStore')storeTitle=''
+
+
+
  if(a==='forget'){if(connected()){warn();return done()}profiles.clear();try{sessionStorage.removeItem(profileKey)}catch{persisted=false}if(!connected())choose(game);return open('home')}
  if(page==='consent'&&a!=='allow')startedByGame=false
  if(a==='current'||k==='game'){chosen=a==='current'?game:catalog[i][0];return open('game')}
@@ -235,4 +235,3 @@ function restoreProfiles(){
  }catch{persisted=false}
 }
 restoreProfiles()
-

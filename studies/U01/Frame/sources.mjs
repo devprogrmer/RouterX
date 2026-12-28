@@ -9,8 +9,6 @@ export const sources=titles.map(g=>{
  assert.match(g.Game,/^[a-z0-9_-]+$/i)
  return {id:g.Game,name:g.Name,windows:!!g.Windows,pkg,app}
 })
-export const widgets=sources.filter(x=>x.app)
-assert.equal(widgets.length,412)
+assert.equal(sources.filter(x=>x.app).length,412)
 assert.equal(new Set(sources.filter(x=>x.pkg).map(x=>x.pkg)).size,89)
 assert.equal(new Set(sources.map(x=>x.id)).size,500)
-export const widgetURL=app=>'https://store.steampowered.com/widget/'+app+'/'

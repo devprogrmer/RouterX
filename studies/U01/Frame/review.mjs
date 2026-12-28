@@ -1,6 +1,5 @@
 const nativeOnly=process.argv.includes('--local')
-import {confirmed,panels} from './widget-check.mjs'
-import {widgets,sources} from './sources.mjs'
+import {sources} from './sources.mjs'
 import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
 import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync} from 'node:fs'
@@ -21,8 +20,8 @@ const assets=nativeOnly?[]:['background','landscape'].map((slot,i)=>{
  const bytes=read(i?'/tmp/tile.jpg':'/tmp/scene.jpg')
  return {slot,id:'factorio',version:1,expires:Number.MAX_SAFE_INTEGER,bytes:bytes.toString('base64'),sha256:createHash('sha256').update(bytes).digest('hex')}
 })
-const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('resolver.js','utf8')+'\n'+read('frame.js','utf8'))
-const buildPage=items=>pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)).replace('/*STEAM*/[]',()=>JSON.stringify(items.map(({id,app})=>[id,app]))))
+const source=read('frame.html','utf8').replace('/*FRAME*/',()=>read('frame.css','utf8')).replace('/*LOGIC*/',()=>read('delivery.js','utf8')+'\n'+read('resolver.js','utf8')+'\n'+read('frame.js','utf8'))
+const buildPage=()=>pack(source.replace('/*APPROVED*/[]',()=>JSON.stringify(assets)))
 for(const os of ['Android','Windows']){
  const native=pack(source.replace('/*DEVICE*/false','true').replace(/android=q\.has\('os'\).*?mobile\.matches/,'android='+(os==='Android'))
    .replace('/*APPROVED*/[]','[]')
@@ -36,13 +35,10 @@ const fileHash=f=>createHash('sha256').update(read('out/'+f)).digest('hex')
 write('out/FrameIcons.ps1',read('FrameIcons.ps1','utf8').replace('TEMPLATE_SHA',fileHash('WindowsLocal.html')).replace('DIRECTORY_SHA',fileHash('devices.json')))
 if(nativeOnly)process.exit(0)
 const browser=await chromium.launch()
-write('out/Frame.html',buildPage(panels))
-const displayed=await confirmed(browser)
-assert.ok(displayed.size>=403 && displayed.size<=widgets.length)
-const html=buildPage(panels.filter(({app})=>displayed.has(app)))
+const html=buildPage()
 write('out/Frame.html',html)
 write('out/Library.html',html.replace('const ready=loadArtwork()', "const ready=loadArtwork().then(()=>go('games'))"))
-write('out/display-ids.json',JSON.stringify([...displayed]))
+
 await import('./rights.mjs')
 const previous=file=>read('../../../baseline/studies/U01/Frame/'+file,'utf8')
 write('out/Before.html',pack(previous('frame.html').replace('/*FRAME*/',()=>previous('frame.css')).replace('/*LOGIC*/',()=>previous('frame.js'))))
@@ -226,7 +222,7 @@ await Promise.all([false,true].map(async mobile=>{
 const local=await browser.newPage()
 await local.goto('file://'+resolve('out/WindowsLocal.html'))
 await local.evaluate(()=>ready)
-assert.deepEqual(await local.evaluate(()=>[android,localOnly,storeId('Counter-Strike 2'),artwork.cache.size]),[false,true,'',0])
+assert.deepEqual(await local.evaluate(()=>[android,localOnly,document.querySelectorAll('iframe').length,artwork.cache.size]),[false,true,0,0])
 assert.deepEqual(await local.evaluate(async()=>{
  // A blank, non-game test fixture never assigned to a real title or saved.
  const test=new Artwork(['fixture'])
@@ -244,13 +240,14 @@ assert.deepEqual(await local.evaluate(async()=>{
  return [...results,test.cache.size,await test.put({...record,version:2},'local')]
 }),[false,false,false,false,true,false,true,0,false])
 await local.close()
+await (await import('./delivery-test.mjs')).exercise(browser)
 for(const [os,count] of [['windows',415],['android',89]]){
  const libraryPage=await browser.newPage()
  const external=[]
  libraryPage.on('request',req=>{if(req.url().startsWith('https:'))external.push(req.url())})
  await libraryPage.goto('file://'+resolve('out/Library.html')+'?os='+os)
  await libraryPage.evaluate(()=>ready)
- assert.deepEqual(await libraryPage.evaluate(()=>[page,catalog.length,catalog.filter(row=>storeId(row[0])).length]),['games',count,os==='windows'?displayed.size:0])
+ assert.deepEqual(await libraryPage.evaluate(()=>[page,catalog.length,document.querySelectorAll('iframe,object,embed,a[href*=steampowered]').length]),['games',count,0])
  assert.deepEqual(external,[])
  await libraryPage.close()
 }
@@ -272,15 +269,13 @@ assert.deepEqual(await motion.evaluate(async()=>{
  approvedAssets.push(wrong)
  const bad=await artwork.put(wrong,'study')
  const replay=await artwork.put(approvedAssets[0],'study')
- return [artwork.cache.size,bad,replay,storeId('Counter-Strike 2')]
-}),[2,false,false,'730'])
-await motion.route('https://store.steampowered.com/**',r=>r.abort())
+ return [artwork.cache.size,bad,replay,document.querySelectorAll('iframe').length]
+}),[2,false,false,0])
 await motion.locator('[data-a=games]:visible').first().click()
-assert.equal(await motion.locator('.steamSlot').count(),0)
-await motion.locator('[data-a=storeView]').click()
-assert.ok(await motion.locator('.steamSlot iframe[src="https://store.steampowered.com/widget/730/"]').count())
-await motion.locator('[data-a=storeView]').click()
-assert.equal(await motion.locator('.steamSlot').count(),0)
+assert.equal(await motion.locator('iframe,object,embed').count(),0)
+await motion.locator('article[aria-label="Factorio"] .cover').first().click()
+await motion.locator('.gameMedia img.background').waitFor()
+assert.ok(await motion.locator('.gameMedia img.background').evaluate(async img=>{await img.decode();return img.naturalWidth>=1920}))
 await motion.locator('.sheet [data-a=home]').click()
 const primary=motion.locator('[data-a=connect]').first()
 await primary.click()
