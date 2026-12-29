@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react'
 import {invoke} from '@tauri-apps/api/core'
+import {Plate,preferred,type DirectoryData} from './catalog'
 import {Check, LayoutGrid, List, Pin, RefreshCw, Star} from 'lucide-react'
 
 interface Game {game:string; version:string; regions:string; id:string; search?:string|null}
@@ -63,12 +64,12 @@ export function useLibrary(stamp?:string){
  return {data,choice:data?.games.some(g=>g.id===choice)?choice:'',choose,refresh:()=>retry(n=>n+1)}
 }
 
-interface Props {full:boolean;fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
+interface Props {directory:DirectoryData;full:boolean;fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
 function searchKey(value:string){
  return value.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c_-]+/g,' ').trim()
 }
-export default function GameLibrary({full,fa,catalog,library,disabled}:Props){
+export default function GameLibrary({full,fa,catalog,library,disabled,directory}:Props){
  const {data,choice,refresh}=library
  const title=fa?'بازی‌های نصب‌شده':'Installed games'
  const message=data===undefined?(fa?'در حال بررسی بازی‌ها…':'Checking installed games…')
@@ -86,14 +87,14 @@ export default function GameLibrary({full,fa,catalog,library,disabled}:Props){
      </button>
    </div>
    <p role="status">{message}</p>
-   {!!data?.games.length&&<Shelf library={library} disabled={disabled} fa={fa}/>}
+   {!!data?.games.length&&<Shelf directory={directory} library={library} disabled={disabled} fa={fa}/>}
  </section>
 }
 
 type Scope='all'|'favorites'|'pinned'
 type Marks={favorites:string[]; pinned:string[]}
 
-export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library'];disabled:boolean}){
+export function Shelf({fa,library,disabled,directory}:{fa:boolean;directory:DirectoryData;library:Props['library'];disabled:boolean}){
  const {data,choice,choose}=library
  const [query,setQuery]=useState('')
  const [scope,setScope]=useState<Scope>('all')
@@ -128,6 +129,7 @@ export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library']
      {matches.map(g=><article key={g.id} data-selected={choice===g.id}>
        <button className="build" aria-label={[g.game,g.version,g.regions].join(' ')} aria-pressed={choice===g.id} disabled={disabled}
          onClick={()=>choose(g.id)}>
+         {!list&&<Plate className="buildPlate" art={preferred(directory.images(directory.rows.find(r=>r.id===g.game)),['portrait','cover','icon'])}/>}
          <bdi dir="ltr">{g.game} · {g.version}</bdi>
          <small><bdi dir="ltr">{g.regions.split(',').join(', ')}</bdi></small>
          {choice===g.id&&<Check size={18} aria-hidden="true"/>}

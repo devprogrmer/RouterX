@@ -5,13 +5,13 @@ function Confirm-FrameSet([string[]]$Names) {
     foreach ($language in 'fa','en') {
       foreach ($theme in 'dark','light') {
         "$width-$language-$theme.png"
-        foreach ($view in 'library','network','menu','settings','multipath','guide') {
+        foreach ($view in 'library','network','menu','settings','multipath','guide','sessions','list','details','recovery','account') {
           "$width-$language-$theme-$view.png"
         }
       }
     }
   }
-  if ($Names.Count -ne 56 -or (Compare-Object $expected $Names -CaseSensitive)) {
+  if ($Names.Count -ne 96 -or (Compare-Object $expected $Names -CaseSensitive)) {
     throw 'Wrong Frame capture inventory'
   }
 }

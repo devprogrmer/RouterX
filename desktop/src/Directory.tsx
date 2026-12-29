@@ -1,174 +1,208 @@
-import {useEffect,useMemo,useState} from 'react'
-import raw from '../../control/registry/directory.json?raw'
+import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {Check,ChevronLeft,ChevronRight,LayoutGrid,List,Pin,Search,Star,X} from 'lucide-react'
+import {fold,Plate,preferred,sound,tone,type DirectoryData,type Title} from './catalog'
 
-// This module never receives a route, build identity, consent or IPC capability.
-type Art={key:string;hash:string;slot:string}
-type Title={id:string;name:string;alias:string[];cat:number;Windows:boolean;art?:Art}
-type Source={Game:string;Name:string;Persian:string;Alias:string;Windows:string}
-const bundled=(JSON.parse(raw) as Source[]).filter(r=>!!r.Windows).map(r=>({
- id:r.Game,name:r.Name,alias:[r.Persian,r.Alias],cat:0,Windows:true
-}))
-const fold=(s:string)=>s.normalize('NFKD').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک')
- .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)%16)).replace(/[^\p{L}\p{N}]/gu,'')
-function readIndex(rows:Title[]){
- if(!Array.isArray(rows)||!rows.length||rows.length>5000)throw Error()
- const ids=new Set<string>()
- return rows.filter(r=>r.Windows===true).map(r=>{
-   if(typeof r.id!=='string'||!r.id||ids.has(r.id)||typeof r.name!=='string'||!r.name.trim()||
-     !Array.isArray(r.alias)||!r.alias.every(s=>typeof s==='string')||!Number.isInteger(r.cat)||r.cat<0||r.cat>9)throw Error()
-   ids.add(r.id)
-   const a=r.art
-   if(a&&(typeof a.key!=='string'||typeof a.hash!=='string'||!/^[a-f0-9]{64}$/.test(a.hash)||
-     !['portrait','icon','logo','cover','background','screen-01','preview'].includes(a.slot)))throw Error()
-   return r
- })
-}
-
-// Keep one immutable copy per digest. An index replacement immediately drops
-// withdrawn associations, even when the previous image is still in storage.
-function openCache():Promise<IDBDatabase>{
- return new Promise((resolve,reject)=>{
-   const req=indexedDB.open('frame-review',1)
-   req.onupgradeneeded=()=>req.result.createObjectStore('local')
-   req.onsuccess=()=>resolve(req.result)
-   req.onerror=()=>reject(req.error)
- })
-}
-async function cache<T>(key:string,value?:unknown):Promise<T>{
- const db=await openCache()
+const groups=['all','games','apps','favorites','pinned','recent','selected'] as const
+const categories=['Games','Launchers and stores','Browsers','Voice and messaging','Streaming and media','Social applications','AI applications','Emulators','Cloud gaming','Gaming services and utilities']
+const persian=['بازی‌ها','لانچرها و فروشگاه‌ها','مرورگرها','گفت‌وگو و پیام‌رسان‌ها','پخش و رسانه','شبکه‌های اجتماعی','هوش مصنوعی','شبیه‌سازها','بازی ابری','ابزارها و خدمات بازی']
+type Marks='favorites'|'pinned'|'recent'|'selected'
+const empty={favorites:[] as string[],pinned:[] as string[],recent:[] as string[],selected:[] as string[],list:false,scope:'all',category:'',sort:'0',query:''}
+function restore(){
  try{
-   return await new Promise<T>((resolve,reject)=>{
-     const tx=db.transaction('local',value===undefined?'readonly':'readwrite')
-     const store=tx.objectStore('local')
-     const req=value===undefined?store.get(key):store.put(value,key)
-     tx.oncomplete=()=>resolve(req.result)
-     tx.onabort=()=>reject(tx.error)
-   })
- }finally{db.close()}
+   const value=JSON.parse(localStorage.getItem('frame.windows')??'null')
+   const out={...empty}
+   if(!value)return out
+   for(const name of ['favorites','pinned','recent','selected'] as const)
+     if(Array.isArray(value[name]))out[name]=value[name].filter((s:unknown)=>typeof s==='string').slice(0,5000)
+   if(groups.includes(value.scope))out.scope=value.scope
+   if(typeof value.category==='string'&&/^\d?$/.test(value.category))out.category=value.category
+   if(['0','1','2','3'].includes(value.sort))out.sort=value.sort
+   if(typeof value.query==='string')out.query=value.query.slice(0,96)
+   out.list=value.list===true
+   return out
+ }catch{return empty}
 }
-// Replace metadata and drop unreferenced blobs in the same transaction.
-// A quota or write failure must preserve the previous usable index.
-async function replaceIndex(rows:Title[]){
- const keep=new Set(rows.map(r=>r.art?.hash))
- const db=await openCache()
- try{
-   await new Promise<void>((resolve,reject)=>{
-     const tx=db.transaction('local','readwrite')
-     const store=tx.objectStore('local')
-     const keys=store.getAllKeys()
-     keys.onsuccess=()=>{
-       for(const key of keys.result)
-         if(typeof key==='string'&&key!=='index'&&!keep.has(key))store.delete(key)
-       store.put(rows,'index')
-     }
-     tx.oncomplete=()=>resolve()
-     tx.onabort=()=>reject(tx.error)
-   })
- }finally{db.close()}
-}
-async function refresh(rows:Title[],files:File[]){
- // Drop only the chosen root. Multiple games have Windows/portrait.jpg.
- const paths=new Map(files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]))
- const db=await openCache()
- const keys=await new Promise<IDBValidKey[]>((resolve,reject)=>{
-   const req=db.transaction('local').objectStore('local').getAllKeys()
-   req.onerror=()=>reject(req.error)
-   req.onsuccess=()=>resolve(req.result)
-   db.close()
- })
- const known=new Set(keys)
- let added=0,invalid=0
- for(const {art} of rows){
-   if(!art||known.has(art.hash))continue
-   const file=paths.get(art.key)
-   if(!file)continue
-   if(!/^image\/(png|jpeg|webp|x-icon|vnd\.microsoft\.icon)$/.test(file.type)||file.size>4*1024*1024){invalid++;continue}
-   const bytes=await file.arrayBuffer()
-   const digest=await crypto.subtle.digest('SHA-256',bytes)
-   if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==art.hash){invalid++;continue}
-   await cache(art.hash,new Blob([bytes],{type:file.type}))
-   known.add(art.hash)
-   added++
- }
- return {added,invalid}
-}
-function Plate({art}:{art:Art}){
- const [src,set]=useState('')
+export function useShelf(){
+ const [prefs,set]=useState(restore)
+ const [volatile,warn]=useState(false)
  useEffect(()=>{
-   let live=true
-   const reader=new FileReader()
-   reader.onload=()=>{if(live)set(String(reader.result))}
-   void cache<Blob>(art.hash).then(blob=>{if(blob&&live)reader.readAsDataURL(blob)}).catch(()=>{})
-   return ()=>{live=false;reader.abort()}
- },[art.hash])
- return src?<img src={src} alt="" decoding="async" onError={()=>set('')}/>:null
+   try{localStorage.setItem('frame.windows',JSON.stringify(prefs));warn(false)}catch{warn(true)}
+ },[prefs])
+ function update(changes:Partial<typeof empty>){set(p=>({...p,...changes}))}
+ function mark(name:Marks,id:string){
+   set(p=>({...p,[name]:name!=='recent'&&p[name].includes(id)?p[name].filter(k=>k!==id):[id,...p[name].filter(k=>k!==id)].slice(0,name==='recent'?32:5000)}))
+ }
+ return {prefs,volatile,update,mark}
 }
-export default function Directory({fa}:{fa:boolean}){
+type Props={fa:boolean;data:DirectoryData;shelf:ReturnType<typeof useShelf>;home:()=>void;sessions:()=>void;active:boolean;embedded?:boolean}
+
+export default function Directory({fa,data,shelf,home,sessions,active,embedded}:Props){
  const t=(en:string,ir:string)=>fa?ir:en
- const [rows,setRows]=useState<Title[]>(bundled)
- const [query,search]=useState('')
- const [scope,filter]=useState('all')
- const [page,go]=useState(0)
- const [busy,lock]=useState(true)
- const [message,say]=useState('')
  const num=(n:number)=>n.toLocaleString(fa?'fa':'en')
- useEffect(()=>{
-   void cache<Title[]>('index').then(data=>{if(data)setRows(readIndex(data))}).catch(()=>{}).finally(()=>lock(false))
+ const {rows,busy,message,load,images}=data
+ const {prefs,update,mark}=shelf
+ const {query,scope,category,sort,list}=prefs
+ const labels=fa?persian:categories
+ const scopes=fa?['همه','بازی‌ها','برنامه‌ها','علاقه‌مندی‌ها','سنجاق‌شده‌ها','اخیر','انتخاب‌شده‌ها']:['All','Games','Apps','Favorites','Pinned','Recent','Selected']
+ const index=useMemo(()=>rows.map(r=>({r,keys:[r.name,...r.alias].map(fold),phonetic:sound(r.name)})),[rows])
+ const selected=prefs.selected.map(id=>rows.find(r=>r.id===id)).filter((r):r is Title=>!!r)
+ const results=useMemo(()=>{
+   const term=fold(query),similar=sound(term)
+   const ranks=new Map(prefs.recent.map((id,i)=>[id,i]))
+   const include=['all','games','apps'].includes(scope)?null:new Set(prefs[scope as Marks])
+   const found=index.flatMap(({r,keys,phonetic})=>{
+     if((include&&!include.has(r.id))||(scope==='games'&&r.cat!==0)||(scope==='apps'&&r.cat===0)||
+       (category!==''&&Number(category)!==r.cat))return []
+     const score=!term||keys.includes(term)?0:keys.some(k=>k.startsWith(term))?1:keys.some(k=>k.includes(term))?2:
+       similar.length>=3&&phonetic.includes(similar)?3:4
+     return score<4?[{r,score}]:[]
+   })
+   const collator=new Intl.Collator(fa?'fa':'en',{numeric:true,sensitivity:'base'})
+   return found.sort((a,b)=>sort==='1'||sort==='2'?collator.compare(a.r.name,b.r.name)*(sort==='1'?1:-1):
+     sort==='3'||scope==='recent'?(ranks.get(a.r.id)??100)-(ranks.get(b.r.id)??100):a.score-b.score).map(v=>v.r)
+ },[index,prefs,fa])
+ const viewport=useRef<HTMLDivElement>(null)
+ const modal=useRef<HTMLDialogElement>(null)
+ const [detail,show]=useState<Title>()
+ const [slide,move]=useState(0)
+ const gallery=images(detail)
+ const [box,resize]=useState({width:980,height:500})
+ const [scroll,setScroll]=useState(0)
+ const [focus,choose]=useState(0)
+ const pending=useRef<number|null>(null)
+ useLayoutEffect(()=>{
+   const el=viewport.current!
+   let frame=0
+   function measure(){resize({width:el.clientWidth,height:el.clientHeight})}
+   function track(){
+     if(!frame)frame=requestAnimationFrame(()=>{frame=0;setScroll(el.scrollTop)})
+   }
+   measure()
+   const observer=new ResizeObserver(measure)
+   observer.observe(el)
+   el.addEventListener('scroll',track,{passive:true})
+   return ()=>{observer.disconnect();el.removeEventListener('scroll',track);cancelAnimationFrame(frame)}
  },[])
- async function load(files:File[],index:boolean){
-   if(!files.length||busy)return
-   lock(true)
-   say('')
-   try{
-     if(index){
-       if(files[0].size>4*1024*1024)throw Error()
-       const next=readIndex(JSON.parse(await files[0].text()))
-       if(!next.length)throw Error()
-       await replaceIndex(next)
-       setRows(next);search('');filter('all');go(0)
-       say(t('Windows catalog updated.','فهرست ویندوز به‌روز شد.'))
-     }else{
-       const {added,invalid}=await refresh(rows,files)
-       say(num(added)+t(' images added · ',' تصویر افزوده شد · ')+num(invalid)+t(' rejected',' رد شد'))
-     }
-   }catch{say(t('Import failed. Check the files and available storage.','ورود فایل‌ها انجام نشد. فایل‌ها و فضای ذخیره‌سازی را بررسی کنید.'))}
-   finally{lock(false)}
+ useLayoutEffect(()=>{
+   viewport.current!.scrollTop=0;setScroll(0);choose(0)
+ },[scope,query,category,sort,list,rows])
+ const cols=list?(box.width>900?2:1):Math.max(1,Math.floor((box.width+12)/(box.width<650?145:212)))
+ const step=list?100:Math.max(218,Math.min(330,Math.round(box.width/cols*1.254)))
+ const first=Math.max(0,Math.floor(scroll/step)-1)*cols
+ const end=Math.min(results.length,(Math.ceil((scroll+box.height)/step)+2)*cols)
+ const current=Math.min(Math.max(focus,first),end-1)
+ useLayoutEffect(()=>{
+   if(pending.current===null)return
+   const target=viewport.current?.querySelector<HTMLButtonElement>('[data-item="'+pending.current+'"]')
+   if(target){target.focus({preventScroll:true});pending.current=null}
+ })
+ function jump(event:React.KeyboardEvent,i:number){
+   const delta:Record<string,number>={ArrowDown:cols,ArrowUp:-cols,ArrowRight:fa?-1:1,ArrowLeft:fa?1:-1,Home:-i,End:results.length-1-i}
+   if(!Object.hasOwn(delta,event.key)||event.altKey||event.metaKey)return
+   event.preventDefault()
+   const next=Math.max(0,Math.min(i+delta[event.key],results.length-1))
+   const el=viewport.current!,y=Math.floor(next/cols)*step
+   if(y<el.scrollTop)el.scrollTop=y
+   else if(y+step>el.scrollTop+box.height)el.scrollTop=y+step-box.height
+   pending.current=next;choose(next);setScroll(el.scrollTop)
  }
- const index=useMemo(()=>rows.map(r=>({r,key:fold([r.name,...r.alias].join(' '))})),[rows])
- const term=fold(query)
- const matches=index.filter(({key,r})=>key.includes(term)&&(scope==='all'||(scope==='games'?r.cat===0:r.cat>0)))
+ const reset=()=>update({query:'',scope:'all',category:'',sort:'0'})
+ const inspect=(r:Title)=>{
+   show(r);move(0);modal.current?.showModal()
+ }
+ const pin=t('Pin','سنجاق')
+ const favorite=t('Favorite','علاقه‌مندی')
+ const title=t('Library','کتابخانه')
+ const suggestions=(query?results:prefs.recent.map(id=>rows.find(r=>r.id===id))).slice(0,6)
+ const select=(r:Title)=>{
+   const ids=prefs.selected.filter(k=>k!==r.id)
+   update({selected:[r.id,...ids],recent:[r.id,...prefs.recent.filter(k=>k!==r.id)].slice(0,32)})
+   modal.current?.close();home()
+ }
  return <section className="directory" aria-label={t('Windows directory','فهرست ویندوز')}>
    <div className="directoryHead">
-     <input type="search" dir="auto" value={query} maxLength={96} autoComplete="off"
-       aria-label={t('Search titles','جست‌وجوی عنوان‌ها')} placeholder={t('Search games and apps','جست‌وجوی بازی‌ها و برنامه‌ها')}
-       onChange={e=>{search(e.target.value);go(0)}}/>
-     <select aria-label={t('Show titles','نمایش عنوان‌ها')} value={scope} onChange={e=>{filter(e.target.value);go(0)}}>
-       <option value="all">{t('All titles','همهٔ عنوان‌ها')}</option>
-       <option value="games">{t('Games','بازی‌ها')}</option>
-       <option value="apps">{t('Apps','برنامه‌ها')}</option>
-     </select>
-     <span aria-live="polite">{num(matches.length)} {t('on Windows','عنوان در ویندوز')}</span>
-     <details>
-       <summary>{t('Local artwork','تصاویر محلی')}</summary>
-       <label>{t('Frame catalog','فهرست فریم')}<input type="file" accept=".json" disabled={busy}
-         onChange={e=>{void load(Array.from(e.target.files??[]),true);e.target.value=''}}/></label>
-       <label>{t('Artwork folder','پوشهٔ تصاویر')}<input type="file" multiple ref={node=>{node?.setAttribute('webkitdirectory','')}} disabled={busy}
-         onChange={e=>{void load(Array.from(e.target.files??[]),false);e.target.value=''}}/></label>
-       <small aria-live="polite">{busy?t('Reading local files…','در حال خواندن فایل‌های محلی…'):message}</small>
-     </details>
+     {embedded?<strong>{t('Windows directory','فهرست ویندوز')}</strong>:<h1 className="libraryTitle" tabIndex={-1}>{title}</h1>}
+     <div className="find"><Search size={19}/>
+       <input type="search" dir={fa?'rtl':'ltr'} value={query} maxLength={96} autoComplete="off" list={suggestions.some(Boolean)?'suggestions':undefined}
+         aria-label={t('Search titles','جست‌وجوی عنوان‌ها')} placeholder={t('Search games and apps','جست‌وجوی بازی‌ها و برنامه‌ها')}
+         onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();update({query:''})}}}
+         onChange={e=>update({query:e.target.value})}/>
+       <kbd dir="ltr">Ctrl K</kbd>
+       <datalist id="suggestions">{suggestions.map(r=>r&&<option key={r.id} value={r.name}/>)}</datalist>
+     </div>
    </div>
-   <p>{t('Browse only. Connecting requires an approved build.','فقط برای مرور است. اتصال به نسخهٔ تأییدشده نیاز دارد.')}</p>
-   <ul>{matches.slice(page*12,page*12+12).map(({r})=><li key={r.id}
-     style={{'--tone':[...r.id].reduce((h,c)=>(h*31+c.codePointAt(0)!)%360,0)} as React.CSSProperties}>
-     <small>{r.cat?t('App','برنامه'):t('Game','بازی')}</small>
-     {!busy&&r.art&&<Plate key={r.art.hash} art={r.art}/>}
-     <bdi>{r.name}</bdi>
-   </li>)}</ul>
-   {!matches.length&&<p>{t('No matching titles.','عنوانی پیدا نشد.')}</p>}
-   {matches.length>12&&<div className="pages">
-     <button disabled={!page} onClick={()=>go(page-1)}>{t('Previous','قبلی')}</button>
-     <bdi>{num(page+1)} / {num(Math.ceil(matches.length/12))}</bdi>
-     <button disabled={(page+1)*12>=matches.length} onClick={()=>go(page+1)}>{t('Next','بعدی')}</button>
-   </div>}
+   <div className="scopes">{groups.map((g,i)=>
+     <button key={g} aria-pressed={scope===g} onClick={()=>update({scope:g,query:'',category:''})}>{scopes[i]}</button>)}
+   </div>
+   <div className="filters">
+     <select aria-label={t('Category','دسته‌بندی')} value={category} onChange={e=>update({category:e.target.value})}>
+       <option value="">{t('All categories','همهٔ دسته‌ها')}</option>
+       {labels.map((label,i)=><option key={i} value={i}>{label}</option>)}
+     </select>
+     <select aria-label={t('Show titles','نمایش عنوان‌ها')} value={scope} onChange={e=>update({scope:e.target.value})}>
+       {groups.map((g,i)=><option key={g} value={g}>{i?scopes[i]:t('All titles','همهٔ عنوان‌ها')}</option>)}
+     </select>
+     <select aria-label={t('Order','ترتیب')} value={sort} onChange={e=>update({sort:e.target.value})}>
+       {(fa?['ترتیب کتابخانه','نام صعودی','نام نزولی','تازه‌ترین']:['Library order','Title A–Z','Title Z–A','Recent first']).map((s,i)=><option key={i} value={i}>{s}</option>)}
+     </select>
+     <button onClick={()=>update({list:!list})}>{list?<LayoutGrid size={18}/>:<List size={18}/>}{list?t('Grid','شبکه‌ای'):t('List','فهرست')}</button>
+     <span aria-live="polite">{num(results.length)} {t('on Windows','عنوان در ویندوز')}</span>
+   </div>
+   <details className="imports">
+     <summary>{t('Local artwork','تصاویر محلی')}</summary>
+     <label>{t('Frame catalog','فهرست فریم')}<input type="file" accept=".json" disabled={busy}
+       onChange={e=>{void load(Array.from(e.target.files??[]),true);e.target.value=''}}/></label>
+     <label>{t('Artwork folder','پوشهٔ تصاویر')}<input type="file" multiple ref={node=>{node?.setAttribute('webkitdirectory','')}} disabled={busy}
+       onChange={e=>{void load(Array.from(e.target.files??[]),false);e.target.value=''}}/></label>
+     <small aria-live="polite">{busy&&!message?t('Reading local files…','در حال خواندن فایل‌های محلی…'):message}</small>
+   </details>
+   {shelf.volatile&&<p role="alert">{t('Preferences could not be saved.','تنظیمات ذخیره نشد.')}</p>}
+   <div className="window" ref={viewport}>
+     <ul className={list?'compact':''} style={{height:Math.ceil(results.length/cols)*step,gridTemplateColumns:'repeat('+cols+',minmax(0,1fr))',paddingBlockStart:first/cols*step,gridAutoRows:step-16}}>
+       {results.slice(first,end).map((r,j)=>{
+         const i=j+first
+         const art=preferred(images(r),r.cat?['icon','logo','portrait','cover','preview']:['portrait','cover','preview','background','screen-01','icon','logo'])
+         const chosen=prefs.selected.includes(r.id)
+         return <li key={r.id} aria-posinset={i+1} aria-setsize={results.length} style={{'--tone':tone(r.id)} as React.CSSProperties}>
+           <button className="tile" data-item={i} tabIndex={i===current?0:-1} aria-pressed={chosen} aria-label={r.name}
+             onFocus={()=>choose(i)} onKeyDown={e=>jump(e,i)} onClick={()=>inspect(r)}>
+             <Plate art={art}/><bdi dir="auto">{r.name}</bdi>{chosen&&<Check size={18}/>}
+           </button>
+           <small>{labels[r.cat]}</small>
+           <button className="star" tabIndex={i===current?0:-1} aria-label={favorite+' '+r.name} aria-pressed={prefs.favorites.includes(r.id)}
+             onClick={()=>mark('favorites',r.id)}><Star size={20}/></button>
+         </li>
+       })}
+     </ul>
+     {!results.length&&<div className="noResults"><p>{t('No matching titles.','عنوانی پیدا نشد.')}</p>
+       <button onClick={reset}>{t('Clear filters','پاک کردن فیلترها')}</button></div>}
+   </div>
+   <div className="selection">
+     <button onClick={()=>update({scope:'selected',category:'',query:''})}>
+       {selected.length?num(selected.length)+t(' selected',' انتخاب‌شده'):t('Choose a game or app','بازی یا برنامه را انتخاب کنید')}
+       {selected.length>0&&<bdi>{selected[0].name}</bdi>}
+     </button>
+     <button className="primary" onClick={sessions}>{t('Sessions','نشست‌ها')} · {num(active?1:0)}</button>
+   </div>
+   <dialog className="titleDetails" ref={modal} aria-labelledby="detailTitle" onClose={()=>show(undefined)}>
+     {detail&&<>
+       <div className="sheetHead"><small>{labels[detail.cat]} · Windows</small><button aria-label={t('Close','بستن')} onClick={()=>modal.current?.close()}><X/></button></div>
+       <h3 id="detailTitle"><bdi>{detail.name}</bdi></h3>
+       {!!gallery.length&&<div className="gallery">
+         <Plate art={gallery[slide]} alt={detail.name}/>
+         {gallery.length>1&&<div>
+           <button aria-label={t('Previous image','تصویر قبلی')} onClick={()=>move((slide+gallery.length-1)%gallery.length)}><ChevronLeft/></button>
+           <span dir="ltr" aria-live="polite">{num(slide+1)} / {num(gallery.length)}</span>
+           <button aria-label={t('Next image','تصویر بعدی')} onClick={()=>move((slide+1)%gallery.length)}><ChevronRight/></button>
+         </div>}
+       </div>}
+       <p>{t('For display only. Connecting requires an approved build.','فقط برای نمایش است. اتصال به نسخهٔ تأییدشده نیاز دارد.')}</p>
+       <div className="detailActions">
+         <button aria-pressed={prefs.favorites.includes(detail.id)} onClick={()=>mark('favorites',detail.id)}><Star size={18}/>{favorite}</button>
+         <button aria-pressed={prefs.pinned.includes(detail.id)} onClick={()=>mark('pinned',detail.id)}><Pin size={18}/>{pin}</button>
+         <button className="primary" onClick={()=>select(detail)}>{t('Show on Home','نمایش در خانه')}</button>
+       </div>
+     </>}
+   </dialog>
  </section>
 }

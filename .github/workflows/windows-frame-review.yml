@@ -4,6 +4,7 @@ on:
     branches: [review/u02-windows-frame]
     paths:
       - '.github/workflows/windows-frame-review.yml'
+      - 'tools/confirm-frame.ps1'
       - 'desktop/capture-webview.mjs'
       - 'desktop/build-capture.ps1'
   workflow_dispatch:
@@ -28,6 +29,10 @@ jobs:
           node-version: '24.22.3'
           package-manager-cache: false
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check types and build Frame once
+        run: npm run build
+      - name: Exercise signed and offline UI
+        run: npx playwright test
       - name: Require the exact Frame file set
         run: |
           ../tools/confirm-frame.ps1 -SelfTest
@@ -48,7 +53,11 @@ jobs:
           if ($LASTEXITCODE) { throw 'Service build failed' }
           Copy-Item target/release/routerx-service.exe ../../desktop/src-tauri/
       - run: npm run tauri -- icon public/mark.svg
-      - run: npm run tauri -- build --no-bundle -- --locked
+      - name: Reuse the Edge-tested frontend
+        run: |
+          $cfg=Join-Path $env:RUNNER_TEMP 'frame.json'
+          Set-Content $cfg '{"build":{"beforeBuildCommand":null}}' -Encoding utf8NoBOM
+          npm run tauri -- build --config $cfg --no-bundle -- --locked
       - run: ./build-capture.ps1
       - name: Inspect the native Windows UI without an installed service
         timeout-minutes: 4
@@ -56,7 +65,7 @@ jobs:
       - name: Reject incomplete captures
         run: |
           ../tools/confirm-frame.ps1
-          "56 WebView2 views at $env:GITHUB_SHA. Offline review only." >> $env:GITHUB_STEP_SUMMARY
+          "96 WebView2 views at $env:GITHUB_SHA. Offline review only." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: frame-windows-review
@@ -72,5 +81,6 @@ jobs:
           path: |
             desktop/native-ux1/*.png
             desktop/native-frame/*.png
+            desktop/test-results/
           retention-days: 2
           if-no-files-found: ignore
