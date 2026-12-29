@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. Installed capture candidate b266b5b is in Desktop 52619682007. UX2 identity candidate adds machine-policy HTTPS, login, registration, recovery and logout, with native and bilingual renderer checks. U02-Reconcile CheckPlan 250/504. Test before relying on it. No configured origin, approved commercial title, physical evidence, acceptance or U03 work. 45 engineering tasks (28 active, 17 future) and 8 external gates remain.
+
 U02 P, U03 P. The owner requires V for every prerequisite. U03 implementation is on hold until U02 V. Baselines b5ad42f and 2d904cf are preserved. U01 register 52516984042 succeeded. U02-Reconcile CheckPlan passed for 248 of 504. Next check installed WebView2, reconcile the private catalog locally and audit actual client contracts. Synthetic 52605751702 covers main 0a2bcbf only. No commercial build, promotion, receipt or U04. 45 engineering tasks remain (28 active, 17 future) and 8 external gates.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 098f04b7c92c0ebdb9d258ed8059d9e71e5855a0 passed Desktop 52583381457. 28 Edge and 8 Rust cases, installed ready 4940 ms, 96 native offline views. CheckPlan and structural Verify 191/496. See U02_FRAME_COVERAGE.md for the matrix and mandatory post-U07 audit. Earlier Loading timeout cause unproven. G01 has zero approved builds. Next require the signed real-title lifecycle and licensed populated comparison before U02 V and U03. No success receipt, release or deployment.

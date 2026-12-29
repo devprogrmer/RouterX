@@ -1,0 +1,145 @@
+//! UX2 player identity. Only the installed machine policy specifies a host.
+//! No process, service, entitlement or routing command consumes this session.
+use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
+use winreg::{RegKey, enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY}};
+
+mod https;
+type Result<T> = std::result::Result<T, &'static str>;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum Action { Status, Login, Register, Recover, Logout }
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Input {
+    action: Action,
+    #[serde(default)] expected: Option<String>,
+    #[serde(default)] name: String,
+    #[serde(default)] password: String,
+    #[serde(default)] recovery: String,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+pub(super) enum View {
+    Unconfigured,
+    Guest { host: String },
+    Player { host: String, name: String },
+    Recovery { code: String },
+}
+
+// Only the native worker holds the session. Never derive Debug or Serialize.
+struct Session { host: String, token: String }
+static SESSION: Mutex<Option<Session>> = Mutex::new(None);
+
+fn host_valid(host: &str) -> bool {
+    host.len() <= 253 && host.contains('.') && host.bytes().last().is_some_and(|c| c.is_ascii_lowercase())
+        && host.split('.').all(|part| !part.is_empty() && part.len() <= 63
+            && !part.starts_with('-') && !part.ends_with('-')
+            && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'))
+}
+
+fn configured() -> Option<String> {
+    let policy = RegKey::predef(HKEY_LOCAL_MACHINE)
+        .open_subkey_with_flags(r"SOFTWARE\Policies\RouterX", KEY_READ | KEY_WOW64_64KEY).ok()?;
+    let host: String = policy.get_value("AccountHost").ok()?;
+    host_valid(&host).then_some(host)
+}
+
+fn handle(name: &str) -> bool {
+    (3..=32).contains(&name.len()) && name.bytes().enumerate().all(|(i, c)|
+        c.is_ascii_lowercase() || c.is_ascii_digit() || i != 0 && matches!(c, b'_' | b'-'))
+}
+fn secret(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+}
+
+fn request(input: &Input) -> Result<(&'static str, Vec<u8>)> {
+    if !handle(&input.name) || !(12..=256).contains(&input.password.len()) {return Err("invalid")}
+    let path=match input.action {
+        Action::Register if input.recovery.is_empty() => "/v1/register",
+        Action::Recover if secret(&input.recovery) => "/v1/recover",
+        Action::Login if input.recovery.is_empty() => "/v1/login",
+        _ => return Err("invalid"),
+    };
+    #[derive(Serialize)]
+    #[serde(rename_all="PascalCase")]
+    struct Credentials<'a> {name:&'a str, password:&'a str, recovery:&'a str}
+    let bytes=serde_json::to_vec(&Credentials{
+        name:&input.name, password:&input.password, recovery:&input.recovery
+    }).map_err(|_|"invalid")?;
+    Ok((path, bytes))
+}
+
+struct Reply { body:Vec<u8>, cookie:Option<String> }
+type SendRequest<'a> = dyn FnMut(&str, &'static str, &[u8], Option<&str>) -> Result<Reply> + 'a;
+
+fn identity(host:&str, token:&str, send:&mut SendRequest<'_>) -> Result<String> {
+    #[derive(Deserialize)]
+    struct Account { #[serde(rename="Name")] name:String }
+    let reply=send(host, "/v1/me", b"{}", Some(token))?;
+    let me:Account=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+    if !handle(&me.name) {return Err("response")}
+    Ok(me.name)
+}
+
+fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut SendRequest<'_>) -> Result<View> {
+    if slot.as_ref().is_some_and(|s| Some(&s.host)!=host.as_ref()) { *slot=None; }
+    let Some(host)=host else {return Ok(View::Unconfigured)};
+    match input.action {
+        Action::Status => {
+            let Some(session)=slot else {return Ok(View::Guest{host})};
+            match identity(&host,&session.token,send) {
+                Ok(name)=>Ok(View::Player{host,name}),
+                Err("denied")=>{*slot=None;Ok(View::Guest{host})},
+                Err(e)=>Err(e)
+            }
+        }
+        Action::Logout => {
+            if let Some(session)=slot.take() {
+                match send(&host,"/v1/logout",b"{}",Some(&session.token)) {
+                    Ok(reply) if matches!(serde_json::from_slice::<bool>(&reply.body),Ok(true))=>{},
+                    Err("denied")=>{},
+                    _=>return Err("local"),
+                }
+            }
+            Ok(View::Guest{host})
+        }
+        _ if slot.is_some()=>Err("busy"),
+        _=>{
+            // The player must have seen the same policy host before submitting.
+            if input.expected.as_ref()!=Some(&host){return Err("changed")}
+            let (path, body)=request(&input)?;
+            let reply=send(&host,path,&body,None)?;
+            if matches!(input.action,Action::Login) {
+                let token=reply.cookie.filter(|s|secret(s)).ok_or("response")?;
+                let name=identity(&host,&token,send)?;
+                if name!=input.name {return Err("response")}
+                *slot=Some(Session{host:host.clone(),token});
+                Ok(View::Player{host,name})
+            } else {
+                #[derive(Deserialize)]
+                struct Recovery { recovery:String }
+                let code=serde_json::from_slice::<Recovery>(&reply.body).map_err(|_|"response")?.recovery;
+                if !secret(&code) {return Err("response")}
+                Ok(View::Recovery{code})
+            }
+        }
+    }
+}
+
+#[tauri::command]
+pub(super) async fn account(window:tauri::WebviewWindow,input:Input) -> Result<View> {
+    if window.label()!="main" || !window.url().is_ok_and(|url|super::local_startup(&url)) {
+        return Err("denied")
+    }
+    tauri::async_runtime::spawn_blocking(move||{
+        let mut session=SESSION.try_lock().map_err(|_|"busy")?;
+        run(&mut session,configured(),input,&mut https::post)
+    }).await.map_err(|_|"unavailable")?
+}
+
+#[cfg(test)]
+mod tests;

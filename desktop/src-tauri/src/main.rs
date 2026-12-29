@@ -2,6 +2,7 @@
 
 #[path="../../../windows/service/src/control_client.rs"]
 mod control_client;
+mod account;
 mod library;
 mod setup;
 mod tray;
@@ -297,7 +298,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![discovery,installed_games,boost,interface_ready,metrics,comparison])
+        .invoke_handler(tauri::generate_handler![discovery,installed_games,boost,interface_ready,metrics,comparison,account::account])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }

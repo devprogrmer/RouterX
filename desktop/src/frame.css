@@ -180,3 +180,11 @@
 .scene[data-compact=true] .story p{font-size:14px;max-width:80ch}
 .scene[data-compact=true] .glass{margin-top:8px}
 .activeCount{font-variant-numeric:tabular-nums;margin-block:8px}
+
+.playerAccount form,.playerAccount label{display:grid;gap:8px;min-width:0}
+.playerAccount form{margin-block:20px;gap:12px}
+.playerAccount input{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px}
+.playerAccount small{color:var(--muted);overflow-wrap:anywhere}
+.playerAccount form>div{display:flex;flex-wrap:wrap;justify-content:space-between}
+.playerAccount code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;background:var(--panel)}
+.playerAccount button{min-height:48px}

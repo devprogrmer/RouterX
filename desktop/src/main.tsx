@@ -1,5 +1,6 @@
 import {latency,packetLoss} from './measurements'
 import Directory,{useShelf} from './Directory'
+import PlayerAccount from './PlayerAccount'
 import {Plate,preferred,useDirectory} from './catalog'
 import {CircleUserRound,Activity,Minimize2,Maximize2,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
 import {useEffect, useState, useCallback, useRef} from 'react'
@@ -249,6 +250,8 @@ function App(){
  const [view,setView]=useState<'home'|'library'>('home')
  const [sheet,setSheet]=useState<'menu'|'network'|'settings'|'multipath'|'guide'|'sessions'|'account'|'recovery'>('menu')
  const dialog=useRef<HTMLDialogElement>(null)
+ const [identity,showIdentity]=useState(false)
+ const [submitting,lockIdentity]=useState(false)
  const [introduced,introduce]=useState(()=>preference('frameGuide')==='done')
  const selected=library.data?.games.find(g=>g.id===library.choice)
  const text=(en:string,ir:string)=>fa?ir:en
@@ -432,16 +435,17 @@ function App(){
      <span><ShieldCheck size={17}/>{t.privacy}</span>
      {<span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span>}
    </footer>}
-   <dialog ref={dialog} aria-labelledby="sheetTitle" className={sheet==='multipath'?'wideSheet':sheet==='sessions'?'sessionSheet':''}>
+   <dialog ref={dialog} onClose={()=>showIdentity(false)} onCancel={event=>{if(submitting)event.preventDefault()}} aria-labelledby="sheetTitle" className={sheet==='multipath'?'wideSheet':sheet==='sessions'?'sessionSheet':''}>
      <div className="sheetHead">
-       <button onClick={()=>{
+       <button disabled={submitting} onClick={()=>{
+         if(identity){showIdentity(false);dialog.current?.querySelector<HTMLElement>('#sheetTitle')?.focus();return}
          const prev=backStack.at(-1)
          if(!prev){dialog.current?.close();return}
          stack(backStack.slice(0,-1));setSheet(prev);dialog.current?.scrollTo(0,0)
          requestAnimationFrame(()=>dialog.current?.querySelector<HTMLElement>('#sheetTitle')?.focus())
        }}>{text('Back','بازگشت')}</button>
        <small><bdi>RouterX</bdi> · Windows</small>
-       <button aria-label={text('Close','بستن')} onClick={()=>dialog.current?.close()}><X size={20}/></button>
+       <button disabled={submitting} aria-label={text('Close','بستن')} onClick={()=>dialog.current?.close()}><X size={20}/></button>
      </div>
      <h3 id="sheetTitle" tabIndex={-1}>{sheet==='sessions'?sessions:sheet==='account'?account:sheet==='recovery'?recovery:sheet==='menu'?menu:sheet==='network'?network:sheet==='guide'?guide:sheet==='settings'?text('Settings','تنظیمات'):multi}</h3>
      {sheet==='sessions'?<>
@@ -470,10 +474,11 @@ function App(){
          <button aria-label={text('Remove ','حذف ')+r.name} onClick={()=>shelf.mark('selected',r.id)}><Trash2 size={18}/></button>
        </div>)}
        <button onClick={()=>leaveSheet('library')}>{libraryName}<ChevronRight/></button>
-     </>:sheet==='account'?<>
+     </>:sheet==='account'&&identity?<PlayerAccount fa={fa} lock={lockIdentity}/>:sheet==='account'?<>
+       <button onClick={()=>showIdentity(true)}>{text('Sign in or manage account','ورود و مدیریت حساب')}<ChevronRight/></button>
        <h4>{text('Subscription and access','اشتراک و دسترسی')}</h4>
        {catalog?.booking&&!stale&&status!=='unknown'?<BookingStatus catalog={catalog} fa={fa}/>:
-         <p>{text('No current reservation information. Sign-in and account changes are unavailable in this build.','اطلاعات رزرو در دسترس نیست. ورود و تغییر حساب در این نسخه امکان‌پذیر نیست.')}</p>}
+         <p>{text('No current reservation information.','اطلاعات رزرو در دسترس نیست.')}</p>}
        <button onClick={()=>open('sessions')}>{sessions}<ChevronRight/></button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
      </>:sheet==='recovery'?<>
