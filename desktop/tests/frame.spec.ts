@@ -1,0 +1,59 @@
+import {test, expect} from '@playwright/test'
+
+// The fixture exercises the shipped React build. Native offline captures are
+// collected separately by capture-webview.mjs without any IPC replacement.
+for(const lang of ['fa','en'])for(const theme of ['dark','light']){
+ test(`Frame navigation, keyboard, filters and revoked selection · ${lang} ${theme}`,async({page})=>{
+   const fa=lang==='fa'
+   const t=(en:string,ir:string)=>fa?ir:en
+   await page.setViewportSize({width:1440,height:900})
+   await page.emulateMedia({reducedMotion:'reduce'})
+   await page.addInitScript(({lang,theme})=>{
+     Object.assign(localStorage,{language:lang,theme,auto:'off'})
+     let reads=0
+     const active='a'.repeat(64)
+     Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+       if(cmd==='interface_ready')return
+       if(cmd==='discovery')return {status:'available',stamp:'1',active}
+       if(cmd==='installed_games')return ++reads===1?{expires:Math.floor(Date.now()/1000)+90,games:[
+         {game:'arena',version:'1.0',regions:'eu',id:active},
+         {game:'arena',version:'2.0',regions:'me',id:'b'.repeat(64)}
+       ]}:null
+       document.documentElement.dataset.unexpected=cmd
+       throw Error(cmd)
+     }}})
+   },{lang,theme})
+   await page.goto('/')
+   const button=(name:string)=>page.getByRole('button',{name,exact:true})
+   const game=button('arena 1.0 eu')
+   const boost=button(t('Boost game','اتصال بازی'))
+   await expect(game).toBeVisible()
+   await page.keyboard.press('Control+k')
+   await expect(page.getByRole('searchbox')).toBeFocused()
+   await expect(page.getByRole('navigation').getByRole('button',{name:t('Library','کتابخانه')})).toHaveAttribute('aria-current','page')
+   await button(t('Favorite','علاقه‌مندی')+' arena 1.0').click()
+   await button(t('Favorites','علاقه‌مندی‌ها')).click()
+   await expect(button('arena 2.0 me')).toHaveCount(0)
+   await expect(boost).toBeDisabled()
+   await game.click()
+   await expect(boost).toBeEnabled()
+   await page.evaluate(()=>document.fonts.ready)
+   await page.screenshot({path:`frame-edge/${lang}-${theme}-library.png`,fullPage:true})
+   await button(t('List view','نمای فهرست')).click()
+   await button(t('Pin','سنجاق')+' arena 1.0').click()
+   await button(t('Pinned','سنجاق‌شده‌ها')).click()
+   await expect(game).toHaveAttribute('aria-pressed','true')
+   await button(t('Menu','منو')).click()
+   await page.getByRole('dialog').getByRole('button',{name:t('Settings','تنظیمات')}).click()
+   await expect(page.getByRole('dialog',{name:t('Settings','تنظیمات')})).toBeVisible()
+   await page.keyboard.press('Escape')
+   await expect(button(t('Menu','منو'))).toBeFocused()
+   await button(t('Refresh games','به‌روزرسانی فهرست')).click()
+   await expect(game).toHaveCount(0)
+   await expect(boost).toBeDisabled()
+   await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+   await expect(page.locator('html')).toHaveAttribute('dir',fa?'rtl':'ltr')
+   await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ })
+}

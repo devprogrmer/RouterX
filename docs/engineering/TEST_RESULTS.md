@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52524964448 on c1ae6c3 passed build and existing Edge suite. Comparing the 750px views exposed a crowded command bar and map. Refined both, added Frame drawers, local favorite and pin filters, keyboard and withdrawal checks. Native capture and final comparisons pending. No commercial build or artwork approval.
+
 U02 P on review/u02-windows-frame. 45 engineering tasks and 8 external gates. 28 active, 17 future. U01 V confirmed by 52522877598. New Windows Frame shell, original dusk backdrop, Manrope, command strip, guide, Library, network and settings. Existing IPC only. Hosted Desktop and side-by-side review pending. No licensed title scenes, signed commercial builds, account login or multi-title grant. Do not promote.
 
 U01 V confirmed on 32e5d1f, hosted register 52522877598 checked 108 receipts. 45 engineering tasks and 8 external gates. 28 active, 17 future. U02 P on ux1/qualification. CheckPlan passed for 153/496. Replace Windows screens using approved Frame, preserve IPC and compare real WebView captures. No commercial title approvals in G01. U03 requires separate authorization.
