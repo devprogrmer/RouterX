@@ -154,8 +154,15 @@ test('Windows directory never grants consent and retains only eligible rows',asy
  const image=await page.screenshot({clip:{x:0,y:0,width:16,height:16}})
  const hash=createHash('sha256').update(image).digest('hex')
  const illustrated={...entry,art:{key:'g/Windows/cover.png',hash,slot:'cover'}}
+ // Older private indexes included mobile icons on cross-platform rows.
+ // Retain the title and Windows art, even when both OS entries are present.
+ await send([{...entry,media:['x0663-mobile/icon.png','g/ANDROID/cover.png'].map(key=>({...illustrated.art,key}))}])
+ await expect(page.getByText('Windows catalog updated.')).toBeVisible()
+ await expect(page.locator('.directory li bdi')).toHaveText('Sample')
+ await expect(page.locator('.imports')).toContainText('0 linked images')
  await send([illustrated])
  await expect(page.getByText('Windows catalog updated.')).toBeVisible()
+ await expect(page.locator('.imports')).toContainText('1 linked image')
  const folder=page.locator('.directory input[type=file]').last()
  const importArt=async(bytes:number[])=>folder.evaluate((input,bytes)=>{
    const file=new File([new Uint8Array(bytes)],'cover.png',{type:'image/png'})
@@ -313,6 +320,12 @@ test('Multi-slot folder import, Home, gallery, withdrawal and offline relaunch',
  await root.locator('.tile').click()
  await page.getByRole('button',{name:'Next image'}).click()
  await expect(root.locator('.gallery img')).toHaveJSProperty('naturalWidth',41)
+ await page.keyboard.press('ArrowLeft')
+ await expect(root.locator('.gallery img')).toHaveJSProperty('naturalWidth',40)
+ await page.keyboard.press('ArrowLeft')
+ await expect(root.locator('.gallery img')).toHaveJSProperty('naturalWidth',43)
+ await page.keyboard.press('ArrowRight')
+ await expect(root.locator('.gallery img')).toHaveJSProperty('naturalWidth',40)
  await page.getByRole('button',{name:'Show on Home'}).click()
  await expect(page.locator('.scene .backdrop')).toHaveJSProperty('naturalWidth',42)
  await expect(page.locator('.scene .identity img')).toHaveJSProperty('naturalWidth',41)

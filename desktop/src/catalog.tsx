@@ -34,7 +34,8 @@ function readIndex(rows:Title[]):Title[]{
        !/^(?:portrait|icon|logo|cover|background|screen-\d{1,3}|preview)$/.test(slot))throw Error()
      return {key,slot,hash}
    })
-   return {id:r.id,name:r.name,alias:r.alias,cat:r.cat,Windows:true,media:safe}
+   return {id:r.id,name:r.name,alias:r.alias,cat:r.cat,Windows:true,media:safe.filter(a=>
+     !a.key.split('/').some(segment=>/^(?:android|x\d+-mobile)$/i.test(segment)))}
  })
  if(!windows.length)throw Error()
  return windows

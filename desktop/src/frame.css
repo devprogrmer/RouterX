@@ -170,3 +170,4 @@
  animation:none!important;transition:none!important;scroll-behavior:auto!important
 }
 .frame[data-text=true] .scene{background:#111412}
+.imports small{display:block;line-height:1.75}.artCoverage{color:var(--ink);font-variant-numeric:tabular-nums}

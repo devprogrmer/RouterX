@@ -69,6 +69,15 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const [detail,show]=useState<Title>()
  const [slide,move]=useState(0)
  const gallery=images(detail)
+ const coverage=useMemo(()=>{
+   const linked=new Set<string>()
+   let illustrated=0
+   for(const row of rows){
+     for(const art of row.media??[])linked.add(art.hash)
+     if(cached(row).length)illustrated++
+   }
+   return {linked:linked.size,illustrated}
+ },[rows,cached])
  const [box,resize]=useState({width:980,height:500})
  const [scroll,setScroll]=useState(0)
  const [focus,choose]=useState(0)
@@ -158,6 +167,9 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
        onChange={e=>{void load(Array.from(e.target.files??[]),true);e.target.value=''}}/></label>
      <label>{t('Artwork folder','پوشهٔ تصاویر')}<input type="file" multiple ref={node=>{node?.setAttribute('webkitdirectory','')}} disabled={busy}
        onChange={e=>{void load(Array.from(e.target.files??[]),false);e.target.value=''}}/></label>
+     <small className="artCoverage">
+       {num(coverage.linked)} {t(coverage.linked===1?'linked image':'linked images','تصویر پیوندخورده')} · {num(coverage.illustrated)} {t('titles with saved artwork','عنوان دارای تصویر ذخیره‌شده')}
+     </small>
      <small aria-live="polite">{busy&&!message?t('Reading local files…','در حال خواندن فایل‌های محلی…'):message}</small>
    </details>
    {shelf.volatile&&<p role="alert">{t('Preferences could not be saved.','تنظیمات ذخیره نشد.')}</p>}
@@ -196,7 +208,13 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
      </button>
      <button className="primary" onClick={sessions}>{t('Sessions','نشست‌ها')} · {num(active?1:0)}</button>
    </div>
-   <dialog className="titleDetails" ref={modal} aria-labelledby="detailTitle" onClose={()=>show(undefined)}>
+   <dialog className="titleDetails" ref={modal} aria-labelledby="detailTitle"
+     onKeyDown={event=>{
+       if(gallery.length<2||event.altKey||event.metaKey||event.ctrlKey||!['ArrowLeft','ArrowRight'].includes(event.key))return
+       event.preventDefault()
+       const step=(event.key==='ArrowRight')!==fa?1:-1
+       move(i=>(i+step+gallery.length)%gallery.length)
+     }} onClose={()=>show(undefined)}>
      {detail&&<>
        <div className="sheetHead"><small>{labels[detail.cat]} · Windows</small><button aria-label={t('Close','بستن')} onClick={()=>modal.current?.close()}><X/></button></div>
        <h3 id="detailTitle" tabIndex={-1}><bdi>{detail.name}</bdi></h3>
