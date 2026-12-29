@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+U01 aca8daf uses explicit platform flags and holds mismatched store media. Group actions open the simulated manager before start. Keep individual consent and per-entry controls. No production authorization.
+
 G01 uses the pinned catalog authority and signed predecessor for offline delta reconstruction. Managed Windows updates authenticate immutable versioned pairs and advance the floor before activation. Recover by retrying the pending pair or signing a higher generation. Distribution builds require a trusted leaf and exact bytes. Reference search and fixture results cannot authorize routing.
 
 - H04 · Use the existing WIN5 update and recovery envelopes for staged decisions. Keep authority pins outside the portal, require an independent session for publication, and serialize channel revisions with an append-only transition history. A halt can supersede an outstanding draft. Client trust checks and owner release gates still apply.

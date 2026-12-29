@@ -1,5 +1,30 @@
 # U01 Frame approval matrix
 
+## Final isolation review
+
+U01 Frame remains Partial on review/u01-frame. Tested aca8dafde118d2ec788d95d4b3389c5a3698a2dc in run 52407946743. All seven jobs passed including Library 162112535560, 228 views, 12 counter checks and 12 conflicting records per platform. U01-Isolation CheckPlan and structural Verify passed for 135/504. See U01_FRAME_MATRIX.md. Owner visual decision and eligible Desktop and Android qualification pending. No success receipt, merge, U02 or production changes. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
+[Hosted revision](https://github.com/devprogrmer/RouterX/actions/runs/52407946743) · [Library](https://github.com/devprogrmer/RouterX/actions/runs/52407946743/job/162112535560) · [Sessions and isolation](../../studies/U01/Frame/library-test.mjs) · [Visual matrix](../../studies/U01/Frame/visual.mjs)
+
+| Before 7910956 | After aca8daf | Evidence |
+|---|---|---|
+| Art could grant platform visibility independently in search and restore | Only explicit Boolean platform flags grant visibility. The refresh holds unsupported or mismatched pinned store records. | Twelve hostile fixtures per OS, including favorites, deep links, search, profiles, groups, old sessions and Home. Private review identified seven missing flags and five holds. Windows 2,967 unchanged. Android 164 declared, 176 exposed, 171 corrected. No private images or mappings in Git. |
+| Home connected only the focused game despite multiple choices | Connect for one, Connect All (N) for a group. Opening the manager starts nothing. A row controls one simulation. | Focused consent and group journeys. Failure and retry preserve two other tunnels and Direct. Recovery restores three tunnels and Direct. The fifth tunnel is refused. Reload clears activity. |
+| Compact ratio, different theme glyphs and ambiguous states | Localized totals, isolated names, shared glyphs, status text with symbols, dedicated favorite area and adjusted fallback type | 228 hosted captures across the unchanged matrix below, compact geometry, focus and collision checks. |
+| Immediate search could precede restore | Search enables after platform state restoration | 52406605838 exposed a test fixture overwritten by page exit. Seed before page initialization. 52407442669 exposed early first input. The final rerun passed both. |
+
+Search plus layout samples (1440, 390, 320 CSS px) increased from 5.3, 2.8, 3.0 ms to 8.5, 5.4, 4.9 ms. Used heaps were 3,704,660, 4,979,428 and 5,189,624 bytes. Single shared-runner samples warrant monitoring. No threshold or native performance claim changed.
+
+### Outstanding UX1 evidence
+
+The specification and review coverage below remain applicable, including Manrope and Vazirmatn. Obtain the owner's decision on this revision. Native trees and workflows are unchanged from 99cd5ea. Reuse the baseline runs linked below. Dispatching unchanged suites would still lack Frame assertions.
+
+* Desktop needs a successful eligible Desktop run at the approved candidate SHA with task-specific Playwright checks alongside desktop/tests/discovery.spec.ts and desktop/tests/library.spec.ts. Retain desktop-ui captures and compare normal, inaccessible and unsupported states with the previous build across both languages and themes, including keyboard focus, selected versus active state and recovery.
+* Android needs a successful eligible Android run at that SHA with task-specific checks in the android/ci_qualify.sh emulator journeys and the complete screens artifact. Compare the same states, RTL, compact controls, font scaling and touch behavior with the baseline. Chromium viewports and the offline study APK do not establish native parity.
+* Record actual test paths, run IDs and comparisons. Keep existing suite and register thresholds, exact U01 governance and sanitized receipt requirements for any future authorized success entry. No native implementation or later phase is authorized here.
+
+
+
 **Partial · owner review requested.** Review branch only. [Requirements §18](../REQUIREMENTS.md#18-premium-cinematic-uiux) and [U01](REMAINING_WORK.md) govern this decision. The design system and standalone review are the scope. There is no native product sign-off, purchase, traffic measurement, or eligibility claim.
 
 [Hosted 7910956](https://github.com/devprogrmer/RouterX/actions/runs/52398024668) · [Library job](https://github.com/devprogrmer/RouterX/actions/runs/52398024668/job/162079056305) · [System](U01_FRAME_SYSTEM.md) · [Journey inventory](U01_FRAME_SCREENS.md) · [Native boundaries](../../studies/U01/Frame/Coverage.md) · [Skills](U01_FRAME_SKILLS.md)
