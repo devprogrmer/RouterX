@@ -405,8 +405,19 @@ def ux1_withdrawn(captures):
         for node in nodes:
             if node.get('text') in ('Disconnect', 'قطع اتصال'):
                 raise RuntimeError('Withdrawn route still displayed as connected')
-            if node.get('text') in ('Boost game', 'اتصال بازی') and node.get('enabled') != 'false':
-                raise RuntimeError('Action enabled after withdrawal')
+        # Compose exports the text and the Button as distinct accessibility nodes.
+        # Require the actual button, even if its child Text is itself enabled.
+        parents = {child: parent for parent in nodes for child in parent}
+        labels = [n for n in nodes if n.get('text') == ('اتصال بازی' if fa else 'Boost game')]
+        if len(labels) != 1:
+            raise RuntimeError(f'Expected one withdrawn action, found {len(labels)}')
+        control = labels[0]
+        while control is not None and control.get('class') != 'android.widget.Button':
+            control = parents.get(control)
+        if control is None or control.get('enabled') != 'false':
+            raise RuntimeError('Missing or enabled Boost button after withdrawal')
+        print('UX1', lang, theme, 'label enabled:', labels[0].get('enabled'),
+              'button enabled:', control.get('enabled'), flush=True)
         header = next(n for n in nodes if n.get('text') == ('مسیر بازی' if fa else 'Game routing'))
         switch = next(n for n in nodes if n.get('text') == ('English' if fa else 'فارسی'))
         def rect(n):
