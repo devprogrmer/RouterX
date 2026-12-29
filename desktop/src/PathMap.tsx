@@ -1,3 +1,4 @@
+import {latency,packetLoss} from './measurements'
 import {useState} from 'react'
 import {Monitor, Radio} from 'lucide-react'
 
@@ -10,7 +11,6 @@ export default function PathMap({fa,legs}:{fa:boolean,legs:number[][]}){
  const active=pinned??legs[0]?.[0]
  const current=slots[active]
  const name=(id:number)=>t('مسیر','Path')+' '+(id===0?'A':'B')
- const value=(n:number)=>(n/1000).toFixed(1)
  return <section className="pathMap" aria-label={t('بررسی مسیر رله','Relay path explorer')}>
    <div className="mapTitle"><span>{t('رایانه من','This PC')}</span><span>{t('رله‌های بازی','Game relays')}</span></div>
    <div className="mapNetwork">
@@ -25,13 +25,13 @@ export default function PathMap({fa,legs}:{fa:boolean,legs:number[][]}){
          aria-label={t('بررسی ','Inspect ')+name(id)} aria-pressed={id===active}
          onClick={()=>pin(id)}>
          <Radio size={16}/><bdi>{id===0?'A':'B'}</bdi>
-         <bdi dir="ltr">{leg?value(leg[1])+' ms RTT':'—'}</bdi>
+         <bdi dir="ltr">{leg?latency(fa,leg[1])+' RTT':'—'}</bdi>
        </button>)}
      </div>
    </div>
    <div className="mapDetail">
      <span>{name(active)}</span>
-     {current?<bdi dir="ltr">QUIC · {(current[3]/100).toFixed(2)}% {t('اتلاف','loss')}</bdi>:<span>{t('بدون اندازه‌گیری','No measurement')}</span>}
+     {current?<bdi dir="ltr">QUIC · {packetLoss(fa,current[3])} {t('اتلاف','loss')}</bdi>:<span>{t('بدون اندازه‌گیری','No measurement')}</span>}
    </div>
  </section>
 }

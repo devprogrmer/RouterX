@@ -1,3 +1,4 @@
+import {latency,packetLoss} from './measurements'
 import Directory,{useShelf} from './Directory'
 import {Plate,preferred,useDirectory} from './catalog'
 import {CircleUserRound,Activity,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
@@ -100,7 +101,9 @@ function preference(key:string,value?:string){
 
 function App(){
  const [fa,setFa]=useState(()=>preference('language')!=='en')
- const data=useDirectory(fa)
+ const [textOnly,setTextOnly]=useState(()=>preference('frameText')==='on')
+ const [reduce,setReduce]=useState(()=>preference('frameMotion')==='reduce')
+ const data=useDirectory(fa,textOnly)
  const shelf=useShelf()
  const [light,setLight]=useState(()=>preference('theme')==='light')
  const [auto,setAuto]=useState(()=>preference('auto')!=='off')
@@ -322,7 +325,7 @@ function App(){
  const route=stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed
  const gameName=signed?<bdi dir="ltr">{signed.game} · {signed.version}</bdi>:null
  const home=view==='home'
- return <main className={'frame '+view}>
+ return <main className={'frame '+view} data-motion={reduce?'reduce':'system'} data-text={textOnly}>
    <header className="mast">
      <button className="brand" dir="ltr" onClick={()=>navigate('home')}>
        <FrameMark/>RouterX
@@ -401,9 +404,9 @@ function App(){
    {home&&!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
      <strong><i/>{fa?'مسیر':'Path'} {id===0?'A':'B'}</strong>
-     {[[fa?'رفت‌وبرگشت رله':'Relay RTT',(micros/1000).toFixed(1)+' ms'],
-       [fa?'تغییر تأخیر':'RTT change',delta<0?'—':(delta/1000).toFixed(1)+' ms'],
-       [fa?'اتلاف بسته‌های QUIC':'QUIC loss',(loss/100).toFixed(2)+'%']].map(([label,number])=>
+     {[[fa?'رفت‌وبرگشت رله':'Relay RTT',latency(fa,micros)],
+       [fa?'تغییر تأخیر':'RTT change',delta<0?'—':latency(fa,delta)],
+       [fa?'اتلاف بسته‌های QUIC':'QUIC loss',packetLoss(fa,loss)]].map(([label,number])=>
         <div key={label}><small>{label}</small><bdi dir="ltr">{number}</bdi></div>)}
     </div>)}
    </section>}
@@ -411,7 +414,7 @@ function App(){
     <div className="leg">
      <strong>{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
      {(fa?['اتصال مستقیم','از طریق رله','رله دوم','پاسخ بازی']:['Direct game RTT','Routed game RTT','Alternate RTT','Session response']).map((label,i)=>
-      i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':(gameTimes[i+1]/1000).toFixed(1)+' ms'}</bdi></div>)}
+      i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</bdi></div>)}
     </div>
    </section>}
    <SessionReports uncertain={stale||status==='unknown'} history={history} fa={fa} clear={()=>remember([])}/>
@@ -501,16 +504,24 @@ function App(){
        {!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
        {live&&legs.length>0&&<dl className="checks">{legs.map(([id,,delta,loss])=>
          <div key={id}><dt>{text('Path','مسیر')} <bdi>{id===0?'A':'B'}</bdi></dt><dd>
-           {text('RTT change','تغییر تأخیر')} <bdi dir="ltr">{delta<0?'—':(delta/1000).toLocaleString(fa?'fa':'en',{minimumFractionDigits:1,maximumFractionDigits:1})+' ms'}</bdi>
-           <br/>{text('QUIC loss','اتلاف بسته‌های QUIC')} <bdi dir="ltr">{(loss/10000).toLocaleString(fa?'fa':'en',{style:'percent',minimumFractionDigits:2})}</bdi>
+           {text('RTT change','تغییر تأخیر')} <bdi dir="ltr">{delta<0?'—':latency(fa,delta)}</bdi>
+           <br/>{text('QUIC loss','اتلاف بسته‌های QUIC')} <bdi dir="ltr">{packetLoss(fa,loss)}</bdi>
          </dd></div>)}</dl>}
        {gameTimes&&!stale&&status==='ready'&&<dl className="checks">{[text('Direct game RTT','پینگ مستقیم بازی'),text('Routed game RTT','پینگ بازی از مسیر رله')].map((label,i)=>
-         <div key={i}><dt>{label}</dt><dd dir="ltr">{gameTimes[i+1]<0?'—':(gameTimes[i+1]/1000).toLocaleString(fa?'fa':'en',{maximumFractionDigits:1})+' ms'}</dd></div>)}</dl>}
+         <div key={i}><dt>{label}</dt><dd dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</dd></div>)}</dl>}
        <button onClick={()=>open('multipath')}>{multi}<ChevronRight/></button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
      </>:sheet==='settings'?<>
        <button onClick={()=>setFa(!fa)}>{text('Language','زبان')}<bdi>{fa?'فارسی':'English'}</bdi></button>
        <button onClick={()=>setLight(!light)}>{t.theme}<span>{light?text('Light','روشن'):text('Dark','تیره')}</span></button>
+       <button role="switch" aria-checked={reduce} aria-label={text('Reduce motion','کاهش حرکت')}
+         onClick={()=>{preference('frameMotion',reduce?'system':'reduce');setReduce(!reduce)}}>
+         {text('Reduce motion','کاهش حرکت')}<span>{reduce?text('On','روشن'):text('Use system setting','طبق تنظیمات سیستم')}</span>
+       </button>
+       <button role="switch" aria-checked={textOnly} aria-label={text('Text only','فقط متن')}
+         onClick={()=>{preference('frameText',textOnly?'off':'on');setTextOnly(!textOnly)}}>
+         {text('Text only','فقط متن')}<span>{textOnly?text('On','روشن'):text('Off','خاموش')}</span>
+       </button>
        <button aria-pressed={auto} onClick={()=>setAuto(!auto)}>{t.automatic}<span>{auto?t.seconds:t.inactive}</span></button>
        <p>{t.privacy}</p>
        <p><bdi dir="ltr">Ctrl K</bdi> · {libraryName}<br/><bdi dir="ltr">Esc</bdi> · {text('Close panel or clear search','بستن پنل یا پاک کردن جست‌وجو')}</p>

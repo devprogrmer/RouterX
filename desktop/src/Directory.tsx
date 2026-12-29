@@ -40,7 +40,7 @@ type Props={fa:boolean;data:DirectoryData;shelf:ReturnType<typeof useShelf>;home
 export default function Directory({fa,data,shelf,home,sessions,active,embedded}:Props){
  const t=(en:string,ir:string)=>fa?ir:en
  const num=(n:number)=>n.toLocaleString(fa?'fa':'en')
- const {rows,busy,message,load,images}=data
+ const {rows,busy,message,load,images,cached}=data
  const {prefs,update,mark}=shelf
  const {query,scope,category,sort,list}=prefs
  const labels=fa?persian:categories
@@ -54,7 +54,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    const include=['favorites','pinned','recent','selected'].includes(scope)?new Set(prefs[scope as Marks]):null
    const found=index.flatMap(({r,keys,phonetic})=>{
      if((include&&!include.has(r.id))||(scope==='games'&&r.cat!==0)||(scope==='apps'&&r.cat===0)||
-       (scope==='illustrated'&&!images(r).length)||(scope==='plain'&&images(r).length>0)||
+       (scope==='illustrated'&&!cached(r).length)||(scope==='plain'&&cached(r).length>0)||
        (category!==''&&Number(category)!==r.cat))return []
      const score=!term||keys.includes(term)?0:keys.some(k=>k.startsWith(term))?1:keys.some(k=>k.includes(term))?2:
        similar.length>=3&&phonetic.includes(similar)?3:4
@@ -63,7 +63,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    const collator=new Intl.Collator(fa?'fa':'en',{numeric:true,sensitivity:'base'})
    return found.sort((a,b)=>sort==='1'||sort==='2'?collator.compare(a.r.name,b.r.name)*(sort==='1'?1:-1):
      sort==='3'||scope==='recent'?(ranks.get(a.r.id)??100)-(ranks.get(b.r.id)??100):a.score-b.score).map(v=>v.r)
- },[index,prefs,fa,images])
+ },[index,prefs,fa,cached])
  const viewport=useRef<HTMLDivElement>(null)
  const modal=useRef<HTMLDialogElement>(null)
  const [detail,show]=useState<Title>()

@@ -166,3 +166,7 @@
  dialog li+li{margin-block-start:6px}
  .recents{min-height:58px;padding-block:6px}
 }
+.frame[data-motion=reduce] *, .frame[data-motion=reduce] *::before, .frame[data-motion=reduce] *::after{
+ animation:none!important;transition:none!important;scroll-behavior:auto!important
+}
+.frame[data-text=true] .scene{background:#111412}

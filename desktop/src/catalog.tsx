@@ -120,7 +120,8 @@ async function refresh(rows:Title[],files:File[],progress:(n:number)=>void){
  return {added,invalid}
 }
 
-export function useDirectory(fa:boolean){
+const noImages=():Art[]=>[]
+export function useDirectory(fa:boolean,textOnly=false){
  const t=(en:string,ir:string)=>fa?ir:en
  const [rows,setRows]=useState<Title[]>(bundled)
  const [known,setKnown]=useState<Set<IDBValidKey>>(new Set())
@@ -156,7 +157,7 @@ export function useDirectory(fa:boolean){
  }
  const images=useMemo(()=>(r?:Title)=>(r?.media??[]).filter(a=>known.has(a.hash)),[known])
  const byId=useMemo(()=>new Map(rows.map(r=>[r.id,r])),[rows])
- return {rows,images,busy,message,load,byId}
+ return {rows,images:textOnly?noImages:images,cached:images,busy,message,load,byId}
 }
 export type DirectoryData=ReturnType<typeof useDirectory>
 export function preferred(media:Art[],slots:string[]){
