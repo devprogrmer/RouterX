@@ -1,9 +1,8 @@
 // Hosted-only. Run after service removal and all timed launches. Capture the
 // application WebView itself, never the runner desktop or the profile directory.
 import {execFile, spawn} from 'node:child_process'
-import {mkdtemp, mkdir} from 'node:fs/promises'
-import {resolve, join} from 'node:path'
-import {createServer} from 'node:net'
+import {readFile, mkdir} from 'node:fs/promises'
+import {join} from 'node:path'
 import {once} from 'node:events'
 import {promisify} from 'node:util'
 import {chromium, expect} from '@playwright/test'
@@ -11,24 +10,16 @@ import {chromium, expect} from '@playwright/test'
 if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' ||
     process.env.RUNNER_ENVIRONMENT !== 'github-hosted') throw Error('Hosted Windows only')
 
-const profile = await mkdtemp(join(process.env.RUNNER_TEMP, 'rx-ux1-'))
+const staging = join(process.env.RUNNER_TEMP, 'rx-ux1-capture')
+const {port, directory, revision} = JSON.parse(await readFile(join(staging, 'launch.json'), 'utf8'))
+if (!Number.isInteger(port) || port < 1024 || port > 65535 ||
+    !/^rx-ux1-[a-f0-9]{32}$/.test(directory) || revision !== process.env.GITHUB_SHA)
+  throw Error('Invalid capture launch record')
+const profile = join(process.env.LOCALAPPDATA, 'main', directory)
 const output = 'native-ux1'
 await mkdir(output)
-// WebView2 supports an explicit CDP port. Port zero and Chromium's
-// DevToolsActivePort file are not a readiness contract for this host.
-const host = '127.0.0.1'
-const reservation = createServer()
-reservation.listen({host, port: 0, exclusive: true})
-await once(reservation, 'listening')
-const {port} = reservation.address()
-await new Promise((ok, fail) => reservation.close(e => e ? fail(e) : ok()))
-const endpoint = 'http://' + host + ':' + port
-const child = spawn(resolve('src-tauri/target/release/routerx.exe'), [], {
-  stdio: 'ignore',
-  env: {...process.env, WEBVIEW2_USER_DATA_FOLDER: profile,
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-      '--remote-debugging-address=' + host + ' --remote-debugging-port=' + port}
-})
+const endpoint = 'http://127.0.0.1:' + port
+const child = spawn(join(staging, 'target', 'release', 'routerx.exe'), [], {stdio:'ignore'})
 let browser
 try {
   await once(child, 'spawn')
@@ -54,7 +45,9 @@ try {
       }
       Start-Sleep -Milliseconds 150
     } while ($deadline.Elapsed.TotalSeconds -lt 20)
-    throw 'No isolated WebView2 listener before deadline'
+    $views = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($app.Id)")
+    $withPort = @($views | Where-Object { $_.CommandLine.Contains("--remote-debugging-port=$env:RX_CAPTURE_PORT") })
+    throw "No isolated listener, child count=$($views.Count), with configured port=$($withPort.Count)"
   `], {windowsHide:true, timeout:30000, env:{...process.env,
     RX_CAPTURE_PID:String(child.pid), RX_CAPTURE_PORT:String(port), RX_CAPTURE_PROFILE:profile}})
   console.log('Verified WebView2 process, private profile and loopback listener')
