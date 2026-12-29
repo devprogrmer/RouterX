@@ -62,7 +62,16 @@ async function capture(mode,width,height,deviceScaleFactor) {
       return pages.length
     }, {timeout:15000, message:'Expected one local Tauri page'}).toBe(1)
     browser = await chromium.connectOverCDP(endpoint, {timeout:10000})
-    const pages = browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
+    // WebView2 can publish its target before Playwright has attached the
+    // main frame. Wait for that attachment, never launch or navigate a tab.
+    const attached = () => browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
+    await expect.poll(() => {
+      if (!browser.isConnected() || child.exitCode !== null) throw Error('Capture host disconnected')
+      const count = attached().length
+      if (count > 1) throw Error('Ambiguous Tauri page after attachment')
+      return count
+    }, {timeout:15000, message:'Expected Playwright to attach to the local WebView2 page'}).toBe(1)
+    const pages = attached()
     expect(pages).toHaveLength(1)
     const [page] = pages
     await page.waitForLoadState('domcontentloaded')
@@ -96,7 +105,9 @@ async function capture(mode,width,height,deviceScaleFactor) {
       const shot = async state => {
         await expect(page).toHaveURL(local)
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-        await page.screenshot({path:join('native-frame',`${width}-${lang}-${theme}-${state}.png`),animations:'disabled',scale:'device'})
+        const view = await page.screenshot({path:join('native-frame',`${width}-${lang}-${theme}-${state}.png`),animations:'disabled',scale:'device'})
+        expect([view.readUInt32BE(16),view.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
+        console.log('Frame view',width,lang,theme,state)
       }
       await visit(fa?'کتابخانه':'Library')
       await expect(page.getByRole('heading',{name:fa?'کتابخانه':'Library',exact:true})).toBeVisible()
