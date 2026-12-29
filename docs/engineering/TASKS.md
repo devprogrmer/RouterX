@@ -1,6 +1,6 @@
 # Task registry · 0.0.1
 
-U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 78f4c05 Desktop 52577417171 passed in 845 s on runner, warm median 703.5 ms, fresh 1000.5 ms. 8d94b05 quick UI 52579753375 passed. Controller and blank navigation recovery, compact Home and session totals pending hosted qualification. No evidence that the earlier loading hang reached a controller. Real G01 builds remain blocked.
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 2065fbb quick UI 52580785223 passed. Desktop 52581035735 timed out in Loading before Controller, even with one renderer. Isolate the installed launch with a new empty per-process profile and installed working directory. Retain the default-profile tray launches, original limits and all assertions. Do not treat a later pass as proof of the historical cause. See U02_FRAME_COVERAGE.md.
 
 CI-FRAME on review/u02-windows-frame. U02 remains P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Desktop 52567189464 was manually dispatched, waited 571 s for the runner and missed the installed 20 s deadline in Loading with no renderer observed. Cause unconfirmed. Use automatic Desktop quick UI on routine frontend pushes. Avoid manually dispatching Desktop for each cosmetic iteration. Require Desktop / package on the final SHA, native or installer changes and existing PR/main triggers. Quick Chromium screenshots never qualify Windows. No release or U03.
 

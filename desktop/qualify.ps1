@@ -237,9 +237,20 @@ for ($i=0; $i -lt 50; $i++){
 }
 if ($i -eq 50) {throw "Service report missing after restart"}
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
+# Scope cold WebView2 state and working directory to the installed client.
+# Subsequent tray launches retain the default profile. No browser warmup.
+$installedProfile=Join-Path $env:RUNNER_TEMP ('rx-installed-'+[guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $installedProfile -ErrorAction Stop | Out-Null
+$launch=@{
+    FilePath=$exe
+    PassThru=$true
+    WindowStyle='Normal'
+    WorkingDirectory=$dir
+    Environment=@{WEBVIEW2_USER_DATA_FOLDER=$installedProfile}
+}
 $startup=[Diagnostics.Stopwatch]::StartNew()
 Write-Host 'Desktop stage: installed startup'
-$client=Start-Process $exe -PassThru -WindowStyle Normal
+$client=Start-Process @launch
 try {
     $observed='none'
     $ready=$false
@@ -262,18 +273,26 @@ try {
         if ($phase -eq 'ready' -and $startup.ElapsedMilliseconds -lt 20000) {$ready=$true;break}
         Start-Sleep -Milliseconds 200
     }
+    $created=[bool](Get-ChildItem -LiteralPath $installedProfile -Force | Select-Object -First 1)
+    Write-Host "Installed isolated WebView2 profile populated=$created"
     if (!$ready) {
         # Snapshot only after the fixed deadline. Never log command lines,
         # user data paths, process IDs or details from other browser trees.
         try {
             $children=@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($client.Id)" -Property ProcessId -ErrorAction Stop)
             $subprocesses=@(foreach ($browser in $children) {
-                Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($browser.ProcessId)" -Property CommandLine -ErrorAction Stop
+                Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($browser.ProcessId)" -Property CommandLine,CreationDate -ErrorAction Stop
             })
             $renderers=@($subprocesses | Where-Object { $_.CommandLine -match '(?:^|\s)--type=renderer(?:\s|$)' })
             # Only report aggregate roles of this client's own browser children.
             $roles=foreach ($role in 'renderer','gpu-process','utility','crashpad-handler') {
                 $count=@($subprocesses | Where-Object { $_.CommandLine -match "(?:^|\s)--type=$role(?:\s|$)" }).Count
+                $first=$subprocesses | Where-Object { $_.CommandLine -match "(?:^|\s)--type=$role(?:\s|$)" } |
+                    Sort-Object CreationDate | Select-Object -First 1
+                if ($first -and $first.CreationDate) {
+                    $offset=[math]::Round(($first.CreationDate-$client.StartTime).TotalMilliseconds)
+                    Write-Host "First surviving $role created at $offset ms"
+                }
                 "${role}=$count"
             }
             Write-Host "WebView2 process roles: $($roles -join ', '), client CPU seconds=$([math]::Round($window.CPU,2))"
@@ -283,6 +302,7 @@ try {
         throw "Desktop missed readiness deadline ($observed)"
     }
     $client.Refresh()
+    if (!$created) {throw 'Installed WebView2 did not populate its isolated data folder'}
     Write-Host 'React and native IPC ready'
     if ($client.Path -ne $exe -or !$client.Modules.Count -or
         ($client.Modules | Where-Object { Test-DriverArtifact $_.ModuleName })) {
