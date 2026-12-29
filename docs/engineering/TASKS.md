@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 47f49b1f7b708a17855f17fad2d4b6b5e145e255 passed quick 52609658122 in 70 s and Android 52609657163 in 1901 s including 938 s initial wait. 13 jobs, six instrumentation tests, API 29–35 migration, 28 Frame and 26 networking captures. Matched APK digest. CheckPlan and structural Verify 166/504. See U03_ANDROID_FRAME.md for U01 comparison, gaps, timing misses and skill scope. Preserve U02 P and post-U07 reconciliation. No success receipt, U04 or release.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 66448fb full Android 52606784304 passed all 13 jobs in 895 s. Compared 23 captures including large type, narrow RTL and rotated Home to U01 FramePolish. Correcting weight, purple selection, RTL numeric title and split wordmark. c833291 quick 52607621199 passed, Android 52607828159 queued behind 66448fb. Current presentation needs fresh hosted proof.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52606782063 on 66448fb succeeded in 54 s. Full 52606784304 pending. Added bounded private document links, grid/list, Android notification and tile requests, local support snapshot and capture coverage for details and menus. No network permission expansion or user uploads. U02 P and post-U07 reconciliation retained.
