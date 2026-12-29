@@ -1,9 +1,9 @@
-import {useEffect, useState, useCallback, useRef, memo} from 'react'
+import {useEffect, useState, useCallback, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
-import {Activity, Gamepad2, ShieldCheck, RefreshCw, Sun, Moon, Languages, Radio, CircleDot} from 'lucide-react'
+import {X, Gamepad2, ShieldCheck, RefreshCw, Sun, Moon} from 'lucide-react'
 import '@fontsource-variable/vazirmatn'
-import '@fontsource-variable/space-grotesk'
+import '@fontsource-variable/manrope'
 import SessionReports, {observe, type History} from './SessionReports'
 import PathMap from './PathMap'
 import GameLibrary, {BookingStatus, useLibrary, type Catalog} from './GameLibrary'
@@ -69,20 +69,6 @@ function remaining(reading:Reading){
  return maxAge-Math.max(Date.now()-reading.wall,performance.now()-reading.monotonic)
 }
 
-const Terrain=memo(function Terrain(){
- return <svg className="terrain" aria-hidden="true" viewBox="0 0 640 350" preserveAspectRatio="xMaxYMid slice">
-    <defs><linearGradient id="ridge"><stop stopColor="#31e8ed"/><stop offset="1" stopColor="#8871ff"/></linearGradient></defs>
-    {Array.from({length:48},(_,j)=>{
-      const points=Array.from({length:112},(_,i)=>{
-        const x=i*6, p=j/48
-        const a=Math.exp(-((x-420+p*130)**2)/15000)
-        const y=248+j*2.7-a*(180-p*70)+Math.sin(i*.18+p*6)*(15+p*12)+Math.cos(i*.04+p*9)*33
-        return x+','+y.toFixed(2)
-      })
-      return <polyline key={j} points={points.join(' ')} stroke="url(#ridge)" strokeWidth="1.15" fill="none" opacity={0.96-j*.015}/>
-    })}
- </svg>
-})
 function App(){
  const [fa,setFa]=useState(localStorage.language!=='en')
  const [light,setLight]=useState(localStorage.theme==='light')
@@ -223,42 +209,103 @@ function App(){
      await refresh()
    }catch{failed(true)}finally{send(false)}
  }
- return <main className="mx-auto max-w-[1300px] px-8 py-6">
-   <header className="flex items-center justify-between">
-    <div dir="ltr" className="brand flex items-center gap-3"><img width="40" height="40" src="/mark.svg" alt=""/>ROUTER<span>X</span></div>
-    <div className="flex gap-2"><button onClick={()=>setFa(!fa)}><Languages size={17}/>{fa?'English':'فارسی'}</button>
-    <button aria-label={t.theme} onClick={()=>setLight(!light)}>{light?<Moon size={18}/>:<Sun size={18}/>}</button></div>
-   </header>
-   <div className="flex items-center justify-between mb-4 mt-7">
-     <h1 className="flex gap-3 items-center"><Activity size={21}/>{t.overview}</h1>
-     <small>{t.build} <bdi>0.0.1-rc.1</bdi></small>
-   </div>
-   {catalog&&!canStop&&<GameLibrary fa={fa} catalog={catalog} library={library} disabled={sending}/>}
-   <section className={engaged&&!stale?(legs.length?'hero connected mapped':'hero connected'):'hero'}>
-     <Terrain/>
-     {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>} 
-     <div className="relative max-w-[59%]">
-       <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
-       <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):(notice?.[0]??t[status])}</h2>
-       <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):(notice?.[1]??t.hints[status])}</p></div>
-       {catalog?.booking&&!stale&&status!=='unknown'&&<BookingStatus catalog={catalog} fa={fa}/>}
-       {actionable&&!canStop&&!catalog?.booking&&<label className="profile">
-         {fa?'حالت چندمسیری و سقف ترافیک اضافی برای بازیابی بسته‌ها':'Multipath mode and maximum extra repair traffic'}
-         <select value={profile} disabled={sending} onChange={event=>setProfile(Number(event.target.value))}>
-           {profiles.map((label,id)=><option key={id} value={id}>{label}</option>)}
-         </select>
-       </label>}
-       {actionable&&!canStop&&!catalog?.booking&&profile!==1&&<label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={compare} disabled={sending} onChange={event=>setCompare(event.target.checked)}/>
-        {fa?'مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)':'Compare with direct for this game if supported'}
-       </label>}
-       <div className="routeActions">
-         {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}><Gamepad2 size={17}/>{sending?t.checking:canStop?t.disconnect:catalog?.booking?(fa?'رزرو و اتصال':'Book and boost'):t.start}</button>}
-         {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
-       </div>
-       {error&&<p role="alert">{t.denied}</p>}
+ const [view,setView]=useState<'home'|'library'|'network'>('home')
+ const [sheet,setSheet]=useState<'menu'|'multipath'|'guide'>('menu')
+ const dialog=useRef<HTMLDialogElement>(null)
+ const [introduced,introduce]=useState(()=>localStorage.frameGuide==='done')
+ const selected=library.data?.games.find(g=>g.id===library.choice)
+ const text=(en:string,ir:string)=>fa?ir:en
+ const title=stale?text('Check status again','نیاز به بررسی دوباره'):(notice?.[0]??t[status])
+ const hint=stale?text('The last check is over 15 seconds old. Refresh to see the current route.','از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.'):(notice?.[1]??t.hints[status])
+ const open=(next:typeof sheet)=>{setSheet(next);dialog.current?.showModal()}
+ const navigate=(next:typeof view)=>{
+   setView(next)
+   window.scrollTo(0,0)
+ }
+ useEffect(()=>{
+   function shortcut(e:KeyboardEvent){
+     if(!dialog.current?.open&&e.ctrlKey&&e.code==='KeyK'){
+       e.preventDefault()
+       setView('library')
+       window.requestAnimationFrame(()=>document.querySelector<HTMLElement>('.gameLibrary input, .libraryTitle')?.focus())
+     }
+   }
+   window.addEventListener('keydown',shortcut)
+   return ()=>window.removeEventListener('keydown',shortcut)
+ },[])
+ const libraryName=text('Library','کتابخانه')
+ const multi=text('Multipath','چندمسیری')
+ const network=text('Network','شبکه')
+ const guide=text('Getting started','شروع کار')
+ const menu=text('Menu','منو')
+ const controls=<div className="routeActions">
+   {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}>{sending?t.checking:canStop?t.disconnect:catalog?.booking?text('Book and boost','رزرو و اتصال'):t.start}</button>}
+   {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
+ </div>
+ const modes=actionable&&!canStop&&!catalog?.booking?<div className="modes">
+   <label className="profile">
+     <span>{text('Multipath mode and maximum extra repair traffic','حالت چندمسیری و سقف ترافیک اضافی برای بازیابی بسته‌ها')}</span>
+     <select value={profile} disabled={sending} onChange={event=>setProfile(Number(event.target.value))}>
+       {profiles.map((label,id)=><option key={id} value={id}>{label}</option>)}
+     </select>
+   </label>
+   {profile!==1&&<label className="flex items-center gap-2 text-sm">
+    <input type="checkbox" checked={compare} disabled={sending} onChange={event=>setCompare(event.target.checked)}/>
+    {text('Compare with direct for this game if supported','مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)')}
+   </label>}
+ </div>:null
+ const service=running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed
+ const route=stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed
+ const gameName=selected&&!canStop?<bdi dir="ltr">{selected.game} · {selected.version}</bdi>:null
+ const home=view==='home'
+ return <main className={'frame '+view}>
+   <header className="mast">
+     <button className="brand" dir="ltr" onClick={()=>navigate('home')}>
+       <svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" d="M2 6h23L7 34H0l12-20H2zm28 0h9L29 21l9 13H27l-8-12z"/></svg>RouterX
+     </button>
+     <nav aria-label={text('Main','اصلی')}>
+       <button aria-current={home?'page':undefined} onClick={()=>navigate('home')}>{text('Home','خانه')}</button>
+       <button aria-current={view==='library'?'page':undefined} aria-keyshortcuts="Control+K" onClick={()=>navigate('library')}>{libraryName}</button>
+       <button onClick={()=>open('multipath')}>{multi}</button>
+       <button aria-current={view==='network'?'page':undefined} onClick={()=>navigate('network')}>{network}</button>
+       <button onClick={()=>open('menu')}>{menu}</button>
+     </nav>
+     <div className="tools">
+       <button onClick={()=>setFa(!fa)}>{fa?'English':'فارسی'}</button>
+       <button aria-label={t.theme} onClick={()=>setLight(!light)}>{light?<Moon size={18}/>:<Sun size={18}/>}</button>
      </div>
+   </header>
+   {home&&<section className="scene" aria-label={t.overview}>
+     <div className="sceneTop"><span><bdi>Windows</bdi></span>
+       <button onClick={()=>open('guide')}>{introduced?text('Help','راهنما'):guide}</button>
+     </div>
+     <div className="story">
+       <div className="signal"><i/>{t.active}</div>
+       {gameName&&<strong className="titlePlate">{gameName}</strong>}
+       <div aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>
+       <button className="glass" onClick={()=>navigate('library')}><Gamepad2 size={19}/>{libraryName}</button>
+     </div>
+     {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
+   </section>}
+   {view==='library'&&<div className="pageTitle"><h1 className="libraryTitle" tabIndex={-1}>{libraryName}</h1><bdi>Windows</bdi></div>}
+   {view==='network'&&<div className="pageTitle"><h1>{network}</h1><span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span></div>}
+   {!home&&<div className="context" aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>}
+   {catalog?.booking&&!stale&&status!=='unknown'&&<div className="booking"><BookingStatus catalog={catalog} fa={fa}/></div>}
+   {error&&<p className="failure" role="alert">{t.denied}</p>}
+   <section className="command" aria-label={t.route}>
+     <div><small>{selected&&!canStop?text('Supported regions','مناطق پشتیبانی‌شده'):t.service}</small>
+       <strong>{selected&&!canStop?<bdi dir="ltr">{selected.regions.split(',').join(', ')}</bdi>:service}</strong></div>
+     <div><small>{t.route}</small><strong>{route}</strong></div>
+     {modes||<div className="auto"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
+       <strong>{auto?t.seconds:t.inactive}</strong></div>}
+     {controls}
    </section>
+   {modes&&<div className="auto strip"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
+     <span>{auto?t.seconds:t.inactive}</span></div>}
+   {view!=='network'&&(catalog&&!canStop?<GameLibrary fa={fa} catalog={catalog} library={library} disabled={sending}/>:view==='library'&&
+     <p className="context" role="status">{canStop?text('Disconnect before choosing another build.','برای انتخاب نسخه‌ای دیگر، ابتدا اتصال را قطع کنید.'):text('No managed library is available. Check the Windows service and signed game profiles.','فهرست مدیریت‌شده در دسترس نیست. سرویس ویندوز و پروفایل‌های امضاشده را بررسی کنید.')}</p>)}
+   {view==='network'&&!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
+
    {!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
      <strong><i/>{fa?'مسیر':'Path'} {id===0?'A':'B'}</strong>
@@ -275,16 +322,33 @@ function App(){
       i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':(gameTimes[i+1]/1000).toFixed(1)+' ms'}</bdi></div>)}
     </div>
    </section>}
-   <section className="readings grid grid-cols-3">
-    <div><Radio/><p>{t.service}</p><strong>{running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed}</strong></div>
-    <div><CircleDot/><p>{t.route}</p><strong>{stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed}</strong></div>
-    <div><label className="flex justify-between gap-2 items-center"><span>{t.automatic}</span>
-     <input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
-     <strong>{auto?t.seconds:t.inactive}</strong></div>
-   </section>
    <SessionReports uncertain={stale||status==='unknown'} history={history} fa={fa} clear={()=>remember([])}/>
-   <footer className="flex items-center justify-between mt-5"><span className="flex gap-2 items-center"><ShieldCheck size={17}/>{t.privacy}</span>
-   <span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span></footer>
+   <footer className="strip">
+     <span><ShieldCheck size={17}/>{t.privacy}</span>
+     {view!=='network'&&<span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span>}
+   </footer>
+   <dialog ref={dialog} aria-labelledby="sheetTitle">
+     <div className="sheetHead"><h3 id="sheetTitle">{sheet==='menu'?menu:sheet==='guide'?guide:multi}</h3>
+       <button aria-label={text('Close','بستن')} onClick={()=>dialog.current?.close()}><X size={20}/></button>
+     </div>
+     {sheet==='guide'?<>
+       <ol>
+         <li>{text('Open Library and select an installed, approved game build.','در کتابخانه، نسخهٔ نصب‌شده و تأییدشدهٔ بازی را انتخاب کنید.')}</li>
+         <li>{text('Launch the matching version and check its route.','همان نسخه را اجرا و مسیر بازی را بررسی کنید.')}</li>
+         <li>{text('Review the traffic policy before connecting. Disconnect ends the session.','پیش از اتصال، سیاست ترافیک را بررسی کنید. با قطع اتصال، نشست پایان می‌یابد.')}</li>
+       </ol>
+       <button className="primary" onClick={()=>{localStorage.frameGuide='done';introduce(true);dialog.current?.close();navigate('library')}}>{libraryName}</button>
+     </>:sheet==='menu'?<>
+       <button onClick={()=>setSheet('guide')}>{guide}</button>
+       <button onClick={()=>setLight(!light)}>{t.theme}</button>
+       <button onClick={()=>setAuto(!auto)}>{t.automatic} · {auto?t.seconds:t.inactive}</button>
+       <p>{t.build} <bdi>0.0.1-rc.1</bdi></p>
+     </>:<>
+       <p>{t.route} · {route}</p>
+       {modes?<button onClick={()=>{dialog.current?.close();document.querySelector<HTMLSelectElement>('.profile select')?.focus()}}>{text('Choose a mode','انتخاب حالت')}</button>:<p>{hint}</p>}
+       <button onClick={()=>{dialog.current?.close();navigate('network')}}>{network}</button>
+     </>}
+   </dialog>
  </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

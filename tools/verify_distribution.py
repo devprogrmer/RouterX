@@ -369,8 +369,9 @@ def notice_coverage(kit, report):
         measured = json.loads(kit[name])
         fonts = measured["fonts"] if "fonts" in measured else {
             k:v for k,v in measured["files"].items() if k.endswith(".woff2")}
+        latin = "manrope" if name == "windows-inputs.json" else "space-grotesk"
         check({review["fonts"][v] for v in fonts.values()} ==
-              {"@fontsource-variable/space-grotesk","@fontsource-variable/vazirmatn"}, "font attribution gap")
+              {f"@fontsource-variable/{latin}","@fontsource-variable/vazirmatn"}, "font attribution gap")
 
 
 def verify():

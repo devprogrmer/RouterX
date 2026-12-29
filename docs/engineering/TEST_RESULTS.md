@@ -1,5 +1,9 @@
 # Verification ledger
 
+U02 P on review/u02-windows-frame. 45 engineering tasks and 8 external gates. 28 active, 17 future. U01 V confirmed by 52522877598. New Windows Frame shell, original dusk backdrop, Manrope, command strip, guide, Library, network and settings. Existing IPC only. Hosted Desktop and side-by-side review pending. No licensed title scenes, signed commercial builds, account login or multi-title grant. Do not promote.
+
+U01 V confirmed on 32e5d1f, hosted register 52522877598 checked 108 receipts. 45 engineering tasks and 8 external gates. 28 active, 17 future. U02 P on ux1/qualification. CheckPlan passed for 153/496. Replace Windows screens using approved Frame, preserve IPC and compare real WebView captures. No commercial title approvals in G01. U03 requires separate authorization.
+
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
 
 U01 P · 46 engineering tasks and 8 external gates. 29 active, 17 future. aad04c7 Android 52489791375 succeeded. Desktop 52489791413 proved elevated host, isolated listener, correct process, profile and working 750 px captures. Warm 564 ms and fresh 578 ms medians passed. CSS viewport emulation returned 1440 × 900 at 1x instead of 1.5x. The unbundled capture now uses native controller scaling and physical window dimensions, requiring exact viewport, DPR and PNG dimensions for both sizes. Default executable has no capture feature. CheckPlan passed for 93/504 with Rust FFI review. Pending hosted results, eligible main, Verify and receipts. Keep planning/web-admin-security separate.

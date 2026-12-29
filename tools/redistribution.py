@@ -21,7 +21,9 @@ ROOTS = {
     "desktop/src-tauri": ("x86_64-pc-windows-msvc",),
     "transports/dtls": ("x86_64-unknown-linux-gnu",),
 }
-FONTS = {"@fontsource-variable/space-grotesk", "@fontsource-variable/vazirmatn"}
+PORTAL_FONTS = {"@fontsource-variable/space-grotesk", "@fontsource-variable/vazirmatn"}
+WINDOWS_FONTS = {"@fontsource-variable/manrope", "@fontsource-variable/vazirmatn"}
+FONTS = PORTAL_FONTS | WINDOWS_FONTS
 SUPPORT = (
     "desktop/maintenance-common.ps1", "desktop/native-package.ps1", "desktop/pack-native.ps1",
     "desktop/update-policy.ps1", "desktop/upgrade.ps1", "desktop/src-tauri/hooks.nsh",
@@ -314,11 +316,11 @@ def build_records(report, measurements, out, builds):
     standard_terms(packages, texts)
     win = measurements["desktop"]
     families = {name: source["fonts"][value] for name, value in win["fonts"].items()}
-    require(set(families.values()) == FONTS, "unmapped packaged fonts")
+    require(set(families.values()) == WINDOWS_FONTS, "unmapped packaged fonts")
     source["bundled_fonts"] = families
     portal_fonts = {name:source["fonts"][value] for name,value in measurements["portal"].items()
                     if name.endswith(".woff2")}
-    require(set(portal_fonts.values()) == FONTS, "unmapped portal fonts")
+    require(set(portal_fonts.values()) == PORTAL_FONTS, "unmapped portal fonts")
     source["portal_fonts"] = portal_fonts
     lines = ["RouterX engineering notice index — redistribution on hold",
              "Review the exact upstream texts and package scope before use.",

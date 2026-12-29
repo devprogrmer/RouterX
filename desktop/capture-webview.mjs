@@ -18,6 +18,7 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535 ||
 const profile = join(process.env.LOCALAPPDATA, 'main', directory)
 const output = 'native-ux1'
 await mkdir(output)
+await mkdir('native-frame')
 const endpoint = 'http://127.0.0.1:' + port
 async function capture(mode,width,height,deviceScaleFactor) {
   const child = spawn(join(staging, 'target', 'release', 'routerx.exe'), [mode], {stdio:'ignore'})
@@ -90,6 +91,33 @@ async function capture(mode,width,height,deviceScaleFactor) {
       await expect(page).toHaveURL(local)
       const png = await page.screenshot({path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
+      const nav = page.getByRole('navigation')
+      const visit = async name => nav.getByRole('button',{name,exact:true}).click()
+      const shot = async state => {
+        await expect(page).toHaveURL(local)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+        await page.screenshot({path:join('native-frame',`${width}-${lang}-${theme}-${state}.png`),animations:'disabled',scale:'device'})
+      }
+      await visit(fa?'کتابخانه':'Library')
+      await expect(page.getByRole('heading',{name:fa?'کتابخانه':'Library',exact:true})).toBeVisible()
+      await shot('library')
+      await visit(fa?'شبکه':'Network')
+      await expect(page.getByRole('heading',{name:fa?'شبکه':'Network',exact:true})).toBeVisible()
+      await shot('network')
+      await visit(fa?'خانه':'Home')
+      for (const [state,name] of [['multipath',fa?'چندمسیری':'Multipath'],['menu',fa?'منو':'Menu']]) {
+        await visit(name)
+        await expect(page.getByRole('dialog',{name,exact:true})).toBeVisible()
+        await shot(state)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(nav.getByRole('button',{name,exact:true})).toBeFocused()
+      }
+      await page.getByRole('button',{name:fa?'شروع کار':'Getting started',exact:true}).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await shot('guide')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
     }
     // The next process reuses only this job's private profile. Restore the
     // default via the application so each launch checks the same initial state.

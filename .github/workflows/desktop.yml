@@ -137,7 +137,7 @@ jobs:
       - name: Build a separate unbundled capture with the measured frontend
         run: ./build-capture.ps1
       - name: Capture the offline Tauri WebView after timing
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: node capture-webview.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -145,3 +145,9 @@ jobs:
           path: desktop/native-ux1/*.png
           if-no-files-found: error
           retention-days: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-frame
+          path: desktop/native-frame/*.png
+          if-no-files-found: error
+          retention-days: 7
