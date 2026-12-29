@@ -1,5 +1,16 @@
 # U01 Frame approval matrix
 
+## Merged Frame decision
+
+U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
+
+This supersedes earlier pending decisions below. The shared specification in U01_FRAME_SYSTEM.md fixes Manrope and Vazirmatn with OFL texts, ink and paper themes, gold actions, spacing, hierarchy, icon and text fallbacks, interaction states, motion and reduced motion. The approved review source aca8daf passed 52407946743 including 228 Library views. Review data is simulated. Commercial artwork stays outside this decision under U06.
+
+* Compared Desktop 52186517435 with 52516984074. The earlier Persian library shows a focused matching version and enabled action. The 12 supplemental Edge views distinguish selected, mismatched and unavailable states in each language and theme. Keyboard focus remains visible, mismatch disables Boost and restore requires reselection. All 15 Edge and seven Rust tests passed. The separate offline Tauri host shows the existing blue service screen at 750 and 1440 CSS widths, including 1.5x DPR at 1440. Warm and fresh candidate medians were 692 and 803.5 ms.
+* Compared Android 52186515501 with 52516984098. The available Persian IPv6 layout retains its enabled action. After withdrawal both directions show an inactive state and disabled control. The emulator denied the tap, had no TUN and closed nine slots. The 1.3 font setting enlarges the heading. Lower content extends below the compact viewport. No physical accessibility sign-off.
+* Qualification job 162489225355 retained 48 reference checks across surfaces. The 12 Edge and four emulator additions were decoded without prior pixel pins. Native Frame implementation and visual matching belong to later tasks. No product capability is inferred from a fixture.
+* Offline Graphify refreshed at 18c96c4d2f2c98be1f6aab96e055898937935c94. Missing tree_sitter_sql still excludes control/internal/platform/{001,002,billing,support}.sql and deploy/reverse-indexes.sql. No SQL changes. Use Git and direct inspection until the parser is available. See U01_FRAME_SKILLS.md for the retained design review and native evidence scope.
+
 U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
 
 ## Final isolation review

@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
+
 U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
 
 U01 Frame remains Partial on review/u01-frame. Tested aca8dafde118d2ec788d95d4b3389c5a3698a2dc in run 52407946743. All seven jobs passed including Library 162112535560, 228 views, 12 counter checks and 12 conflicting records per platform. U01-Isolation CheckPlan and structural Verify passed for 135/504. See U01_FRAME_MATRIX.md. Owner visual decision and eligible Desktop and Android qualification pending. No success receipt, merge, U02 or production changes. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
@@ -173,7 +175,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
-| [Premium experience](#u) | 13 · M6D | 8 | 0 | 0 | 8 |
+| [Premium experience](#u) | 13 · M6D | 7 | 0 | 0 | 7 |
 | [Admin and commercial web](#h) | 14 · M6W | 1 | 0 | 0 | 1 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 0 | 0 | 0 | 0 |
@@ -181,9 +183,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **17** | **0** | **8** | **25** |
+| **Total** | | **16** | **0** | **8** | **24** |
 
-**Engineering requires 17 packages. Production requires those 17 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 16 packages. Production requires those 16 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -357,7 +359,7 @@ Directive §§7, 18 · 13 · M6D · M6D-04, M2-18…21, M4-02/06/07/13 · D A L
 
 | ID | State | Deliverable and acceptance |
 |---|---|---|
-| U01 | P | Complete shared type, palette, spacing, iconography, component, hierarchy and interaction specifications, including the actual font choice. Verify light and dark themes and bilingual direction across surfaces. |
+| U01 | V | Complete shared type, palette, spacing, iconography, component, hierarchy and interaction specifications, including the actual font choice. Verify light and dark themes and bilingual direction across surfaces. |
 | U02 | P | Finish the Windows dashboard, discovery, library, selection and one-click lifecycle for real approved titles. Cover onboarding, settings, empty, offline, loading, withdrawal and error states. |
 | U03 | P | Finish distinct mobile discovery, game and region selection, onboarding, support and account journeys. Check narrow, large, rotated and large-font screens. |
 | U04 | P | Bring live route exploration, network diagnostics, analytics, history and session reports to the supported surfaces. Label stale, missing, relay-only and game-level data accurately. |
@@ -524,7 +526,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
 | J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
 
-46 engineering tasks and 8 external gates. 29 active, 17 future.
+45 engineering tasks and 8 external gates. 28 active, 17 future.
 
 ## Acceptance evidence
 
@@ -878,3 +880,5 @@ W06 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | driver |
 W06 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | windows | 52186622421 | windows/service/qualify.ps1 | Job 161376394861 verified pending stop before worker release and final stop after cleanup.
 W06 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | desktop | 52186517435 | desktop/qualify.ps1 | Job 161376039031 proved two repairs with original exit, revoked rollback replacement, sustained denial and installed IPC at 7031 ms. E01 and E02 pending.
 X04 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | inventory | 52188625926 | tools/verify_distribution.py | Jobs 161382811535 and 161383488302 verified 29 drafts, 13 profiles, 44 kit files and six packages. 26 of 421 delivery inputs held. E07, E01 and E08 remain open.
+U01 | 2026-12-29 | success | 18c96c4d2f2c98be1f6aab96e055898937935c94 | desktop | 52516984074 | desktop/tests/ux1.spec.ts | Job 162476543209 verified both locales and themes, focus, selection, unsupported build, unavailable library and recovery. Eight offline WebView captures.
+U01 | 2026-12-29 | success | 18c96c4d2f2c98be1f6aab96e055898937935c94 | android | 52516984098 | android/qualification.py | Job 162479760140 verified bilingual withdrawal, denied tap, inactive tunnel and scaled text. Screens job 162485363042 passed.
