@@ -1,8 +1,12 @@
 name: Desktop quick UI
 on:
   push:
-    branches: ['review/u02-windows-frame', 'review/desktop-*']
-    paths:
+    branches: [main, 'review/u02-windows-frame', 'review/desktop-*']
+    paths: &player
+      - 'control/**'
+      - 'desktop/identity/**'
+      - 'desktop/src-tauri/src/account.rs'
+      - 'desktop/src-tauri/src/account/**'
       - 'desktop/src/**'
       - 'desktop/public/**'
       - 'desktop/tests/**'
@@ -12,6 +16,8 @@ on:
       - 'desktop/*.js'
       - 'control/registry/directory.json'
       - '.github/workflows/desktop-quick.yml'
+  pull_request:
+    paths: *player
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,6 +66,26 @@ jobs:
           fi
           check_views frame-edge
           echo 'Browser fixtures only. Desktop / package remains mandatory for Windows acceptance.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Frame forms with real platform HTTPS and disposable PostgreSQL
+        working-directory: control
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          go mod verify
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-createdb --no-superuser --no-createrole "$USER"
+          sudo -u postgres createdb -O "$USER" routerx_identity
+          export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_identity sslmode=disable"
+          # The API embeds a portal directory. No portal is served by this test.
+          mkdir -p internal/platform/public
+          printf 'identity fixture only' > internal/platform/public/identity.txt
+          go test -mod=readonly -tags desktop_identity -count=1 -timeout 120s -v \
+            -run '^TestDesktopIdentity$' ./internal/platform | tee "$RUNNER_TEMP/identity.log"
+          grep -F -- '--- PASS: TestDesktopIdentity ' "$RUNNER_TEMP/identity.log"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success() || failure()
         with:
