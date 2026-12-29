@@ -44,8 +44,16 @@ private fun FrameGlyph(index:Int, tint:Color) {
         fun line(x:Int,y:Int,a:Int,b:Int) = drawLine(tint,Offset(x*u,y*u),Offset(a*u,b*u),1.8f*u,StrokeCap.Round)
         when(index) {
             0 -> { line(2,11,12,3); line(12,3,22,11); line(5,9,5,21); line(5,21,19,21); line(19,21,19,9); line(12,16,12,21) }
-            1 -> { for(x in listOf(3,12)) for(y in listOf(3,12)) drawRect(tint,Offset(x*u,y*u),androidx.compose.ui.geometry.Size(7*u,7*u),style=Stroke(1.7f*u)) }
-            2 -> { line(3,19,17,5); line(11,5,17,5); line(17,5,17,11); line(10,20,21,9) }
+            1 -> {
+                line(4,6,20,6); line(4,6,1,18); line(20,6,23,18)
+                line(1,18,4,19); line(23,18,20,19); line(4,19,8,15); line(20,19,16,15)
+                line(8,15,16,15); line(6,11,10,11); line(8,9,8,13)
+                drawCircle(tint,u,Offset(15*u,11*u)); drawCircle(tint,u,Offset(18*u,10*u))
+            }
+            2 -> {
+                line(5,12,10,12); line(10,6,10,18); line(10,6,18,6); line(10,18,18,18)
+                for(p in listOf(Offset(3*u,12*u),Offset(20*u,6*u),Offset(20*u,18*u))) drawCircle(tint,2*u,p,style=Stroke(1.7f*u))
+            }
             3 -> { line(2,13,7,13); line(7,13,10,5); line(10,5,14,19); line(14,19,17,11); line(17,11,22,11) }
             4 -> for(y in listOf(6,12,18)) line(3,y,21,y)
             else -> drawPath(Path().apply {
@@ -62,7 +70,7 @@ private fun FrameGlyph(index:Int, tint:Color) {
 @Composable
 internal fun FrameShell(
     fa:Boolean, games:List<GameChoice>, running:Boolean, choose:(GameChoice)->Unit,
-    language:()->Unit, details:()->Unit, home:@Composable ColumnScope.()->Unit
+    account:@Composable ()->Unit, language:()->Unit, details:()->Unit, home:@Composable ColumnScope.()->Unit
 ) {
     val context=LocalContext.current
     fun t(p:String,e:String)=if(fa)p else e
@@ -76,17 +84,25 @@ internal fun FrameShell(
         Column(Modifier.imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                 FrameGlyph(5,colors.primary)
-                Text(if(page==0)t("مسیر بازی","Game routing") else labels[page],
+                Text("RouterX",
                     Modifier.weight(1f).padding(horizontal=8.dp).semantics { heading() },
                     style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                TextButton(onClick=details) { Text(t("جزئیات","Details")) }
-                TextButton(onClick=language) { Text(t("English","فارسی")) }
+                TextButton(onClick=details,contentPadding=PaddingValues(4.dp)) { Text(t("جزئیات","Details")) }
+                TextButton(onClick=language,contentPadding=PaddingValues(4.dp)) { Text(t("English","فارسی")) }
+                IconButton(onClick={page=4;section=1},modifier=Modifier.semantics { contentDescription=t("حساب","Account") }) {
+                    Canvas(Modifier.size(24.dp)) {
+                        val u=size.width/24
+                        drawCircle(colors.onSurface,4*u,Offset(12*u,7*u),style=Stroke(1.7f*u))
+                        drawArc(colors.onSurface,180f,180f,false,Offset(4*u,14*u),androidx.compose.ui.geometry.Size(16*u,14*u),style=Stroke(1.7f*u))
+                    }
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
                 if(page==1) Library(fa,games,running) { page=0; choose(it) }
                 else key(page,section) {
                     Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=6.dp),
                         verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        if(page!=0) Text(labels[page],Modifier.semantics { heading() },style=MaterialTheme.typography.headlineSmall)
                         when(page) {
                             0 -> {
                                 home()
@@ -121,12 +137,22 @@ internal fun FrameShell(
                                 Text(t("آمار نشست","Session statistics"),style=MaterialTheme.typography.headlineSmall)
                                 Measurements(fa)
                                 val traffic=Session.traffic
-                                Text(t("تغییر زمان رفت‌وبرگشت","RTT change")+"   "+(traffic?.changeMicros?.takeIf{it>=0}?.let{"${it/1000.0} ms"}?:"—"))
-                                Text(t("اتلاف بسته‌های QUIC","QUIC loss")+"   "+(traffic?.lossBasisPoints?.takeIf{it in 0..10000}?.let{"${it/100.0}%"}?:"—"))
+                                val readings=listOf(
+                                    t("تغییر زمان رفت‌وبرگشت","RTT change") to traffic?.changeMicros?.takeIf{it>=0}?.let{"${it/1000.0} ms"},
+                                    t("اتلاف بسته‌های QUIC","QUIC loss") to traffic?.lossBasisPoints?.takeIf{it in 0..10000}?.let{"${it/100.0}%"}
+                                )
+                                readings.forEach { (name,value) ->
+                                    HorizontalDivider()
+                                    Row(Modifier.fillMaxWidth().padding(vertical=6.dp)) {
+                                        Text(name,Modifier.weight(1f))
+                                        Text(reading(value?:"—",fa),fontWeight=FontWeight.Bold)
+                                    }
+                                }
+                                if(traffic==null) Text(t("آمار پس از شروع نشست نمایش داده می‌شود.","Statistics appear when you start a session."))
                                 if(Session.phase==Phase.Forwarding) OutlinedButton(onClick={Session.refresh.set(true)}) { Text(t("نوسازی مسیر","Refresh path")) }
                                 TextButton(onClick={page=0}) { Text(t("مدیریت نشست","Manage session")) }
                             }
-                            else -> Menu(fa,section,{section=it},{page=0;section=0},details)
+                            else -> Menu(fa,section,{section=it},{page=0;section=0},details,account)
                         }
                     }
                 }
@@ -141,7 +167,7 @@ internal fun FrameShell(
                         .semantics { selected=active }.clickable(role=Role.Tab){page=i;section=0}
                         .heightIn(min=56.dp).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         FrameGlyph(i,ink)
-                        if(LocalDensity.current.fontScale<=1.4f) Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp)
+                        if(LocalDensity.current.fontScale<=1.3f) Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp)
                         else Spacer(Modifier.size(1.dp).semantics { contentDescription=label })
                     }
                 }
@@ -151,7 +177,7 @@ internal fun FrameShell(
 }
 
 @Composable
-private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:()->Unit) {
+private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:()->Unit,account:@Composable ()->Unit) {
     val context=LocalContext.current
     fun t(p:String,e:String)=if(fa)p else e
     val sections=listOf(t("حساب و اشتراک","Account and subscription"),t("پشتیبانی","Support"),
@@ -169,8 +195,9 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
         Text(sections[section-1],style=MaterialTheme.typography.headlineSmall)
         when(section) {
             1 -> {
-                Text(t("برای افزودن گوشی یا آزاد کردن جایگاه رزروشده به خانه بروید. اعتبار اشتراک را در حساب ارائه‌دهنده بررسی کنید.",
-                    "Add this phone or release a reserved seat on Home. Check subscription validity with your provider."))
+                account()
+                Text(t("برای بررسی اعتبار اشتراک، حساب خود را نزد ارائه‌دهنده باز کنید.",
+                    "Check subscription validity with your provider."))
                 Button(onClick=home) { Text(t("مدیریت دستگاه و نشست","Manage device and session")) }
             }
             2 -> {
@@ -262,6 +289,12 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
     LazyVerticalGrid(GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item(span={GridItemSpan(maxLineSpan)}) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text(t("کتابخانه","Library"),Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.headlineSmall)
+                Text(reading(entries.size.toString(),fa)+" "+t("عنوان","titles"))
+            }
+        }
+        item(span={GridItemSpan(maxLineSpan)}) {
             OutlinedTextField(query,{query=it.take(96)},Modifier.fillMaxWidth(),singleLine=true,
                 label={Text(t("جست‌وجوی بازی یا منطقه","Search games or regions"))})
         }
@@ -287,7 +320,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
             Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(12.dp)).padding(12.dp)) {
                 Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(entry.installed) AppArt(entry.pkg)
-                    Text(entry.title,fontWeight=FontWeight.Bold)
+                    Text(entry.title,style=MaterialTheme.typography.titleMedium)
                     Text(when { entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick={

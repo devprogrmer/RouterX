@@ -242,16 +242,50 @@ class MainActivity : ComponentActivity() {
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
                         { details=false })
-                    FrameShell(fa,games,running,{ pending=it },{
+                    val unconfigured = !running && !syncing && game == null &&
+                                !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
+                    FrameShell(fa,games,running,{ pending=it },account={
+                        Text(when {
+                            syncing -> tr("در حال بررسی…","Checking…")
+                            running -> tr("نشست بازی در حال اجراست.","Game session in progress.")
+                            reservation!=null -> tr("یک جایگاه رزرو شده است.","One seat reserved.")
+                            unconfigured -> tr("این گوشی هنوز اضافه نشده است.","This phone has not been added.")
+                            syncStatus<0 -> tr("وضعیت دستگاه تأیید نشد.","Device status unverified.")
+                            else -> tr("جایگاه رزروشده‌ای برای این گوشی پیدا نشد.","No seat reservation found for this phone.")
+                        })
+                        if(unconfigured) Button(onClick={pairing=true}) { Text(tr("افزودن گوشی","Add this phone")) }
+                        if(reservation!=null && !running && !syncing) OutlinedButton(onClick={confirming=reservation}) {
+                            Text(tr("آزادسازی ظرفیت","Release seat"))
+                        }
+                            if (unconfigured) {
+                                OutlinedButton(onClick={ exportDevice.launch("routerx-device.spki") },
+                                    modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
+                                    Text(tr("ذخیره کلید عمومی دستگاه","Save device public key"))
+                                }
+                                Text(if (exportFailed) tr("ذخیره کلید انجام نشد.","Could not save your public key.")
+                                    else tr("کلید عمومی را فقط به مدیر سرویس بدهید تا گواهی دستگاه صادر شود.",
+                                        "Share this public key only with your provider to request a device certificate."))
+                            }
+                    },language={
                         fa=!fa
                         getPreferences(MODE_PRIVATE).edit().putBoolean("fa",fa).apply()
-                    },{details=true}) {
+                    },details={details=true}) {
                             RouteCard(phase,Session.game ?: game,fa)
                             if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
                             if(running) Measurements(fa)
-                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                Text(tr("منطقه","Region")+"  "+(games.map { it.region }.distinct().singleOrNull()?:"—"),Modifier.weight(1f))
-                                Text(tr("مسیر","Route")+"  "+if(game!=null)tr("تأییدشده","Verified") else "—")
+                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("رفت‌وبرگشت رله","Relay RTT"),style=MaterialTheme.typography.bodySmall)
+                                    Text(Session.traffic?.let { reading("${it.relayMicros/1000.0} ms",fa) }?:"—")
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("منطقه","Region"),style=MaterialTheme.typography.bodySmall)
+                                    Text(games.map { it.region }.distinct().singleOrNull()?:tr("نامشخص","Unknown"))
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("مسیر","Route"),style=MaterialTheme.typography.bodySmall)
+                                    Text(if(game!=null)tr("تأییدشده","Verified") else tr("ندارد","None"))
+                                }
                             }
                             if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
                                 TextButton(onClick={compare=!compare}) {
@@ -272,13 +306,11 @@ class MainActivity : ComponentActivity() {
                                 if(values[3]>=0) Text(tr("رله دوم","Alternate RTT")+" "+ms(values[3]))
                                 Text(tr("پاسخ بازی","Session response")+" "+ms(values[4]))
                             }
-                            val unconfigured = !running && !syncing && game == null &&
-                                !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
-                            if (unconfigured) OutlinedButton(onClick={ pairing=true },
+                            if (unconfigured) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(28.dp),onClick={ pairing=true },
                                 modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) {
                                 Text(tr("افزودن گوشی","Add this phone"))
                             }
-                            if (running || syncStatus!=0) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),enabled=running||(!syncing&&game!=null),onClick={
+                            if (running || syncStatus!=0) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(28.dp),modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else initiate("")
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
@@ -287,24 +319,15 @@ class MainActivity : ComponentActivity() {
                                 modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
                             ) { Text(tr("نوسازی مسیر","Refresh path")) }
                             if (!running) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(enabled=!syncing,onClick={releaseFailed=false;bookingFailed=false;refresh++},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                TextButton(enabled=!syncing,onClick={releaseFailed=false;bookingFailed=false;refresh++},modifier=Modifier.weight(1f).heightIn(min=48.dp),contentPadding=PaddingValues(horizontal=4.dp)) {
                                     Text(tr("بررسی دوباره","Check again"))
                                 }
-                                if (games.isNotEmpty()) Button(enabled=!syncing,onClick={choosing=true},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                if (games.isNotEmpty()) Button(enabled=!syncing,onClick={choosing=true},modifier=Modifier.weight(1f).heightIn(min=48.dp),contentPadding=PaddingValues(horizontal=4.dp)) {
                                     Text(tr("انتخاب بازی","Choose game"))
                                 }
-                                if (reservation!=null) TextButton(enabled=!syncing,onClick={confirming=reservation},modifier=Modifier.weight(1f).heightIn(min=48.dp)) {
+                                if (reservation!=null) TextButton(enabled=!syncing,onClick={confirming=reservation},modifier=Modifier.weight(1f).heightIn(min=48.dp),contentPadding=PaddingValues(horizontal=4.dp)) {
                                     Text(tr("آزادسازی ظرفیت","Release seat"))
                                 }
-                            }
-                            if (unconfigured) {
-                                OutlinedButton(onClick={ exportDevice.launch("routerx-device.spki") },
-                                    modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-                                    Text(tr("ذخیره کلید عمومی دستگاه","Save device public key"))
-                                }
-                                Text(if (exportFailed) tr("ذخیره کلید انجام نشد.","Could not save your public key.")
-                                    else tr("کلید عمومی را فقط به مدیر سرویس بدهید تا گواهی دستگاه صادر شود.",
-                                        "Share this public key only with your provider to request a device certificate."))
                             }
                             if (!running && bookingFailed && !syncing && syncStatus!=1) Text(
                                 tr("رزرو تأیید نشد. مجوز و ظرفیت اشتراک را بررسی کنید.","Reservation unconfirmed. Check approval and available seats."),
@@ -314,7 +337,7 @@ class MainActivity : ComponentActivity() {
                                 tr("آزادسازی تأیید نشد. وضعیت اتصال را دوباره بررسی کنید.","Release was not confirmed. Check the current assignment again."),
                                 color=MaterialTheme.colorScheme.error
                             )
-                            Text(when {
+                            if(!unconfigured || syncStatus<0) Text(when {
                                 phase==Phase.Connecting -> tr("در انتظار تأیید مسیر بازی","Waiting for route verification")
                                 syncing && !running -> tr("در حال دریافت پروفایل بازی…","Checking for a game profile…")
                                 !running && syncStatus<0 -> tr("دریافت پروفایل تأییدشده ممکن نشد.","Could not verify the current game profile.")

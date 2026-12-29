@@ -1,5 +1,7 @@
 # Verification ledger
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Android 52604699199 at ddfe4ac passed mobile-build and migrations 29–35. Capture stopped at combined QUIC label. IPv6 and dual expected a cleared RTT after disconnect. Restored idle measurement and separated Network values without weakening checks. d94b2c8 quick 52605846020 passed. Reviewed 320 and 390 U01 FramePolish references. See U03_ANDROID_FRAME.md.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. ddfe4ac quick 52604695297 passed in 67 s. Full run 52604699199 pending. Added 89 Android listings with registry equality check, native OFL fonts, power and notification status, visible session clock and Persian search denial test. No distribution rights inferred. Frame.kt partial Graphify extraction reviewed against Kotlin and hosted compilation.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52604133757 compiled f703de7 and ran unit tests. Frame capture job reuses mobile fixtures for API 35. Added local scenes, recent games and collection tests. Graphify SQL parser unavailable for five unchanged SQL files, Frame toggle parser warning retried with explicit calls. Full hosted qualification pending.

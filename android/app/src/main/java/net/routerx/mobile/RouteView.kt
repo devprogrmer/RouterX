@@ -1,6 +1,6 @@
 package net.routerx.mobile
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import kotlin.math.*
+
 
 data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, val changeMicros: Long, val lossBasisPoints: Long,
                    val secondSent: Long, val secondReceived: Long)
@@ -26,12 +26,23 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
         Phase.Forwarding -> Color(0xFF7EEEB6)
         else -> Color(0xFFFFCB78)
     }
-    Box(Modifier.fillMaxWidth().heightIn(min=126.dp).clip(RoundedCornerShape(12.dp))
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val title by produceState<String?>(null,game) {
+        value=null
+        if(game!=null) value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val pm=context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(game,0)).toString().take(72)
+            }.getOrNull()
+        }
+    }
+    val tall=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp>=720
+    Box(Modifier.fillMaxWidth().heightIn(min=if(tall) 238.dp else 132.dp).clip(RoundedCornerShape(10.dp))
         .background(Color(0xFF222320)),contentAlignment=Alignment.BottomStart) {
         if(game!=null) key(game) { Scene(game,Modifier.matchParentSize()) }
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                Text("ROUTERX",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
+                Text(tr("مسیر بازی","Game routing"),Modifier.weight(1f).semantics { heading() },color=Color.White,style=MaterialTheme.typography.titleMedium)
                 if(phase==Phase.Waiting || phase==Phase.Forwarding) SessionClock(fa)
             }
             Text(when(phase){
@@ -40,7 +51,8 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
                 Phase.Waiting -> tr("در انتظار ترافیک بازی","Waiting for game traffic")
                 Phase.Forwarding -> tr("ارسال و دریافت تأیید شد","Traffic confirmed")
                 Phase.Failed -> tr("اتصال ناموفق بود","Connection failed")
-            },color=accent,fontWeight=FontWeight.Bold,fontSize=24.sp,lineHeight=32.sp)
+            },modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite },color=accent,fontWeight=FontWeight.Bold,fontSize=if(game==null) 24.sp else 15.sp,lineHeight=if(game==null) 32.sp else 20.sp)
+            if(tall && game!=null && title!=null && title!=game) Text(title.orEmpty(),color=Color.White,style=MaterialTheme.typography.headlineSmall)
             Text(game ?: when (phase) {
                 Phase.Connecting -> tr("در حال بررسی بازی و اشتراک…","Checking game and subscription…")
                 Phase.Failed -> tr("بازی، اشتراک و شبکه را بررسی کنید.","Check your game, subscription and network.")
@@ -91,6 +103,12 @@ private fun Scene(pkg:String, modifier:Modifier) {
                     context.assets.open(path).use {
                         android.graphics.BitmapFactory.decodeStream(it,null,options)?.asImageBitmap()
                     }
+                }.getOrNull() ?: runCatching {
+                    val banner=context.packageManager.getApplicationBanner(pkg) ?: return@runCatching null
+                    val image=android.graphics.Bitmap.createBitmap(640,360,android.graphics.Bitmap.Config.ARGB_8888)
+                    banner.setBounds(0,0,640,360)
+                    banner.draw(android.graphics.Canvas(image))
+                    image.asImageBitmap()
                 }.getOrNull()
             }
         }
