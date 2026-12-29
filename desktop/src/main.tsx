@@ -1,6 +1,7 @@
 import {latency,packetLoss} from './measurements'
 import Directory,{useShelf} from './Directory'
 import PlayerAccount from './PlayerAccount'
+import useBuildPolicy from './useBuildPolicy'
 import {Plate,preferred,useDirectory} from './catalog'
 import {CircleUserRound,Activity,Minimize2,Maximize2,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
 import {useEffect, useState, useCallback, useRef} from 'react'
@@ -141,7 +142,8 @@ function App(){
    }
  },[last,lifetime])
  const [legs,read]=useState<number[][]>([])
- const [compare,setCompare]=useState(false)
+ const policy=useBuildPolicy(library.choice)
+ const {profile,setProfile,compare,setCompare}=policy
  const [sending,send]=useState(false)
  const [busy,setBusy]=useState(false)
  const [history,remember]=useState<History>([])
@@ -221,7 +223,6 @@ function App(){
  const actionable=!stale&&status==='available'
  const matches=!catalog || (!!library.choice && library.choice===catalog.active)
  const notice=actionable&&!canStop&&!matches?selectionNotice(fa,library):null
- const [profile,setProfile]=useState(0)
  const profiles=fa
    ? ['خودکار · ۳۵٪','مصرف کم · ۰٪','کمترین تأخیر · ۵٪','بیشترین پایداری · ۳۵٪','رقابتی · ۲۵٪','متعادل · ۱۵٪']
    : ['Automatic · 35%','Low data · 0%','Lowest latency · 5%','Maximum stability · 35%','Competitive · 25%','Balanced · 15%']
@@ -574,6 +575,14 @@ function App(){
          <p>{catalog?.booking?text('Reserved sessions use Automatic.','نشست‌های رزروشده از حالت خودکار استفاده می‌کنند.'):modes?text('Choose a limit for extra repair traffic.','سقف ترافیک اضافی برای بازیابی بسته‌ها را انتخاب کنید.'):text('Select the repair limit before starting an eligible session.','پیش از شروع نشست مجاز، سقف ترافیک بازیابی را انتخاب کنید.')}</p>
          {elapsed}
          {modes}
+         {modes&&selected&&policy.canSave&&<section className="buildPolicy">
+           <strong><bdi dir="ltr">{selected.game} · {selected.version}</bdi></strong>
+           <p>{text('Save only the repair mode on this PC. Select the build and confirm each connection.','فقط حالت بازیابی بسته‌ها در این رایانه ذخیره می‌شود. برای هر اتصال، نسخه را انتخاب و اتصال را تأیید کنید.')}</p>
+           {policy.saved!==undefined&&<p role="status">{text('Saved mode','حالت ذخیره‌شده')} · {profiles[policy.saved]}</p>}
+           {policy.saved!==profile&&<button disabled={sending} onClick={()=>policy.update(true)}>{text('Save mode for this build','ذخیرهٔ حالت برای این نسخه')}</button>}
+           {policy.saved!==undefined&&<button disabled={sending} onClick={()=>policy.update(false)}>{text('Forget saved mode','حذف حالت ذخیره‌شده')}</button>}
+           {policy.error&&<p role="alert">{text('Could not update this preference. Check local storage.','ذخیرهٔ تنظیمات انجام نشد. فضای ذخیره‌سازی محلی را بررسی کنید.')}</p>}
+         </section>}
          <button onClick={()=>open('network')}>{network}<ChevronRight/></button>
        </div>
      </div>}

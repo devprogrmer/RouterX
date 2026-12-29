@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. Desktop quick UI 52622546536 passed 15ccb3b including keyboard selection at 1028 and 750. Synthetic 52622540846 revalidated all five existing suites at 0a2bcbf on main only. Next verify per-build mode storage and six explicit commands. Never restore selection or consent. No external acceptance. 45 engineering tasks (28 active, 17 future) and 8 external gates remain.
+
 U02 P. Desktop quick UI 52622138171 on 8c616b9 exercised the real HTTPS Handler and PostgreSQL through a browser test adapter. TestDesktopIdentity passed in 4.00 s with one player and no surviving sessions. The installed b266b5b selected capture showed the consent control above the viewport. Keep it visible on scroll when the remaining shelf fits. Check keyboard, narrow views, themes and real installation. 45 engineering tasks remain (28 active, 17 future), 8 external gates.
 
 U02 P. Desktop 52619682007 passed on b266b5b including seven installed captures and recovery. Quick UI 52621318240 passed on 41811b7. Extend browser evidence through Go HTTPS and PostgreSQL on a hosted fixture. The test substitutes IPC only. Reconcile the independent Windows candidate 52621317921. CheckPlan 254/504. No G01 build or account endpoint approved. 45 engineering tasks (28 active, 17 future) and 8 external gates remain.

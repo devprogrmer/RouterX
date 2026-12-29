@@ -183,6 +183,8 @@
 
 .home .command[data-follow]{position:sticky;inset-block-start:0;z-index:3;background:var(--bg)}
 .home:has(.command[data-follow]) .shelf :focus-visible{scroll-margin-block-start:12px}
+.buildPolicy{margin-block:16px;border-block-start:1px solid var(--line);padding-block:12px;overflow-wrap:anywhere}
+.buildPolicy button{border:1px solid var(--line);margin-block:6px;min-height:48px}
 .playerAccount form,.playerAccount label{display:grid;gap:8px;min-width:0}
 .playerAccount form{margin-block:20px;gap:12px}
 .playerAccount input{min-width:0;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 16px}
