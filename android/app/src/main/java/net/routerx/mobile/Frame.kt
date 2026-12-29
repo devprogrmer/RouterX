@@ -1,0 +1,295 @@
+package net.routerx.mobile
+
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.*
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+internal fun frameColors(light:Boolean) = if(light) lightColorScheme(
+    primary=Color(0xFF873C05), onPrimary=Color.White, surface=Color(0xFFF8F6F1),
+    onSurface=Color(0xFF191A18), surfaceVariant=Color.White, onSurfaceVariant=Color(0xFF575952),
+    outlineVariant=Color(0xFFCECEC7), surfaceContainerHigh=Color.White
+) else darkColorScheme(
+    primary=Color(0xFFFFBE52), onPrimary=Color(0xFF19160F), surface=Color(0xFF151615),
+    onSurface=Color(0xFFF7F6F2), surfaceVariant=Color(0xFF222320), onSurfaceVariant=Color(0xFFBCBDB6),
+    outlineVariant=Color(0xFF393A37), surfaceContainerHigh=Color(0xFF222320)
+)
+
+@Composable
+private fun FrameGlyph(index:Int, tint:Color) {
+    Canvas(Modifier.size(24.dp)) {
+        val u=size.width/24
+        val factor=size.width/40
+        fun line(x:Int,y:Int,a:Int,b:Int) = drawLine(tint,Offset(x*u,y*u),Offset(a*u,b*u),1.8f*u,StrokeCap.Round)
+        when(index) {
+            0 -> { line(2,11,12,3); line(12,3,22,11); line(5,9,5,21); line(5,21,19,21); line(19,21,19,9); line(12,16,12,21) }
+            1 -> { for(x in listOf(3,12)) for(y in listOf(3,12)) drawRect(tint,Offset(x*u,y*u),androidx.compose.ui.geometry.Size(7*u,7*u),style=Stroke(1.7f*u)) }
+            2 -> { line(3,19,17,5); line(11,5,17,5); line(17,5,17,11); line(10,20,21,9) }
+            3 -> { line(2,13,7,13); line(7,13,10,5); line(10,5,14,19); line(14,19,17,11); line(17,11,22,11) }
+            4 -> for(y in listOf(6,12,18)) line(3,y,21,y)
+            else -> drawPath(Path().apply {
+                moveTo(2f,6f); lineTo(25f,6f); lineTo(7f,34f); lineTo(0f,34f)
+                lineTo(12f,14f); lineTo(2f,14f); close()
+                moveTo(30f,6f); lineTo(39f,6f); lineTo(29f,21f); lineTo(38f,34f)
+                lineTo(27f,34f); lineTo(19f,22f); close()
+                transform(Matrix().apply { scale(factor,factor) })
+            },tint)
+        }
+    }
+}
+
+@Composable
+internal fun FrameShell(
+    fa:Boolean, games:List<GameChoice>, running:Boolean, choose:(GameChoice)->Unit,
+    language:()->Unit, details:()->Unit, home:@Composable ColumnScope.()->Unit
+) {
+    val context=LocalContext.current
+    fun t(p:String,e:String)=if(fa)p else e
+    val labels=listOf(t("خانه","Home"),t("کتابخانه","Library"),t("چندمسیره","Multipath"),t("شبکه","Network"),t("منو","Menu"))
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var section by rememberSaveable { mutableIntStateOf(0) }
+    val colors=MaterialTheme.colorScheme
+    BackHandler(page!=0) { if(section!=0) section=0 else page=0 }
+    Surface(Modifier.fillMaxSize().background(Color(0xFF151615)).safeDrawingPadding()) {
+        Column(Modifier.imePadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
+                FrameGlyph(5,colors.primary)
+                Text(if(page==0)t("مسیر بازی","Game routing") else labels[page],
+                    Modifier.weight(1f).padding(horizontal=8.dp).semantics { heading() },
+                    style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                TextButton(onClick=details) { Text(t("جزئیات","Details")) }
+                TextButton(onClick=language) { Text(t("English","فارسی")) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
+                if(page==1) Library(fa,games,running,choose)
+                else key(page,section) {
+                    Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=6.dp),
+                        verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        when(page) {
+                            0 -> {
+                                home()
+                                TextButton(onClick={page=1}) { Text(t("مرور بازی‌های اندروید","Browse Android games")) }
+                            }
+                            2 -> {
+                                Text(t("مسیرهای بازی","Game paths"),style=MaterialTheme.typography.headlineMedium)
+                                Text(t("رله، مسیر جایگزین و اتصال مستقیم را در صورت پشتیبانی پیش از بازی مقایسه کنید.",
+                                    "Compare the relay, alternate and direct routes before play when supported."))
+                                Text(t("تعداد مسیرهای هم‌زمان در دسترس نیست.","Concurrent path count unavailable."))
+                                Session.comparison?.let { values ->
+                                    listOf(t("مستقیم","Direct"),t("رله","Relay"),t("رله دوم","Alternate")).forEachIndexed { i,name ->
+                                        val us=values[i+1]
+                                        Text(name+"   "+if(us<0)"—" else "⁦${us/1000.0} ms⁩")
+                                    }
+                                }
+                                OutlinedButton(onClick={page=0}) { Text(t("مدیریت اتصال","Manage connection")) }
+                            }
+                            3 -> {
+                                RouteCard(Session.phase,Session.game,fa)
+                                Measurements(fa)
+                                val traffic=Session.traffic
+                                Text(t("تغییر زمان رفت‌وبرگشت","RTT change")+"   "+(traffic?.changeMicros?.takeIf{it>=0}?.let{"${it/1000.0} ms"}?:"—"))
+                                Text(t("اتلاف بسته‌های QUIC","QUIC loss")+"   "+(traffic?.lossBasisPoints?.takeIf{it in 0..10000}?.let{"${it/100.0}%"}?:"—"))
+                                if(Session.phase==Phase.Forwarding) OutlinedButton(onClick={Session.refresh.set(true)}) { Text(t("نوسازی مسیر","Refresh path")) }
+                                TextButton(onClick={page=0}) { Text(t("مدیریت نشست","Manage session")) }
+                            }
+                            else -> Menu(fa,section,{section=it},{page=0;section=0},details)
+                        }
+                    }
+                }
+            }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical=4.dp)) {
+                labels.forEachIndexed { i,label ->
+                    val active=page==i
+                    val bg by animateColorAsState(if(active) colors.onSurface else colors.surface,label="destination")
+                    val ink=if(active) colors.surface else colors.onSurface
+                    Column(Modifier.weight(1f).background(bg,RoundedCornerShape(10.dp))
+                        .semantics { selected=active }.clickable(role=Role.Tab){page=i;section=0}
+                        .heightIn(min=56.dp).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                        FrameGlyph(i,ink)
+                        if(LocalDensity.current.fontScale<=1.4f) Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp)
+                        else Box(Modifier.semantics { contentDescription=label })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:()->Unit) {
+    val context=LocalContext.current
+    fun t(p:String,e:String)=if(fa)p else e
+    val sections=listOf(t("حساب و اشتراک","Account and subscription"),t("پشتیبانی","Support"),
+        t("باتری و اعلان‌ها","Battery and notifications"),t("تنظیمات","Settings"))
+    var error by remember { mutableStateOf(false) }
+    fun settings(intent:Intent) {
+        error=runCatching { context.startActivity(intent) }.isFailure
+    }
+    if(section==0) sections.forEachIndexed { index,title ->
+        TextButton(onClick={if(index==3) details() else open(index+1)},modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) {
+            Text(title,Modifier.fillMaxWidth(),style=MaterialTheme.typography.titleMedium)
+        }
+        HorizontalDivider()
+    } else {
+        Text(sections[section-1],style=MaterialTheme.typography.headlineSmall)
+        when(section) {
+            1 -> {
+                Text(t("برای افزودن گوشی یا آزاد کردن جایگاه رزروشده به خانه بروید. اعتبار اشتراک را در حساب ارائه‌دهنده بررسی کنید.",
+                    "Add this phone or release a reserved seat on Home. Check subscription validity with your provider."))
+                Button(onClick=home) { Text(t("مدیریت دستگاه و نشست","Manage device and session")) }
+            }
+            2 -> {
+                Text(t("اتصال اینترنت و مجوز بازی را بررسی کنید. اگر مسیر قطع شد، از خانه دوباره تلاش کنید. کلید خصوصی یا پروندهٔ اتصال را برای کسی نفرستید.",
+                    "Check internet access and game approval. Retry from Home if the route drops. Keep private keys and connection files confidential."))
+                TextButton(onClick=details) { Text(t("آمار اتصال","Connection statistics")) }
+            }
+            3 -> {
+                Text(t("برای کاهش مصرف باتری، به‌روزرسانی کم‌مصرف را در تنظیمات فعال کنید. محدودیت فعالیت پس‌زمینه ممکن است اتصال را قطع کند.",
+                    "Choose slower refresh in Settings to conserve battery. Background restrictions may interrupt play."))
+                OutlinedButton(onClick={ settings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+context.packageName))) }) {
+                    Text(t("تنظیمات برنامه و باتری","App and battery settings"))
+                }
+                OutlinedButton(onClick={settings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))}) {
+                    Text(t("اعلان‌های اتصال","Connection notifications"))
+                }
+                Text(t("از بخش ویرایش تنظیمات سریع، کاشی RouterX را اضافه کنید.","Add RouterX from Edit in Quick Settings."))
+                if(error) Text(t("تنظیمات را از صفحهٔ برنامه باز کنید.","Open Settings from the app’s system page."))
+            }
+        }
+        TextButton(onClick={open(0)}) { Text(t("بازگشت","Back")) }
+    }
+}
+
+private data class Entry(val pkg:String,val title:String,val choices:List<GameChoice>,val installed:Boolean)
+
+@Suppress("DEPRECATION")
+private fun discover(context:android.content.Context,games:List<GameChoice>):List<Entry> {
+    val pm=context.packageManager
+    val known=games.groupBy { it.pkg }
+    val installed=pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
+        .map { it.activityInfo.applicationInfo }
+        .filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME || it.packageName in known }
+        .associate { it.packageName to it.loadLabel(pm).toString().filterNot { c -> c.isISOControl() || c in '\u202a'..'\u202e' }.take(90) }
+    return (known.keys+installed.keys).map { pkg ->
+        Entry(pkg,installed[pkg]?:known.getValue(pkg).first().game,known[pkg].orEmpty(),pkg in installed)
+    }.sortedBy { it.title.lowercase() }
+}
+
+@Composable
+private fun AppArt(pkg:String) {
+    val context=LocalContext.current
+    val art by produceState<ImageBitmap?>(null,pkg) {
+        value=withContext(Dispatchers.IO) {
+            runCatching {
+                val icon=context.packageManager.getApplicationIcon(pkg)
+                val image=android.graphics.Bitmap.createBitmap(192,192,android.graphics.Bitmap.Config.ARGB_8888)
+                icon.setBounds(0,0,192,192)
+                icon.draw(android.graphics.Canvas(image))
+                image.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    art?.let { Image(it,null,Modifier.size(76.dp)) }
+}
+
+@Composable
+private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(GameChoice)->Unit) {
+    val context=LocalContext.current
+    fun t(p:String,e:String)=if(fa)p else e
+    val prefs=context.displayPrefs()
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var selected by remember { mutableStateOf<Entry?>(null) }
+    var stars by remember { mutableStateOf(prefs.getStringSet("stars",emptySet()).orEmpty().toSet()) }
+    var pins by remember { mutableStateOf(prefs.getStringSet("pins",emptySet()).orEmpty().toSet()) }
+    var retry by remember { mutableIntStateOf(0) }
+    val catalog by produceState<Result<List<Entry>>?>(null,games,retry) {
+        value=null
+        value=withContext(Dispatchers.IO) { runCatching { discover(context,games) } }
+    }
+    val entries=remember(catalog,query,filter,stars,pins) {
+        catalog?.getOrNull().orEmpty().filter {
+            (when(filter){1->it.choices.isNotEmpty();2->it.pkg in stars;3->it.pkg in pins;else->true}) &&
+                (searchKey(it.title).contains(searchKey(query)) || searchKey(it.pkg).contains(searchKey(query)) ||
+                    filterGames(it.choices,query).isNotEmpty())
+        }.sortedByDescending { it.pkg in pins }
+    }
+    LazyVerticalGrid(GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
+        horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        item(span={GridItemSpan(maxLineSpan)}) {
+            OutlinedTextField(query,{query=it.take(96)},Modifier.fillMaxWidth(),singleLine=true,
+                label={Text(t("جست‌وجوی بازی یا منطقه","Search games or regions"))})
+        }
+        item(span={GridItemSpan(maxLineSpan)}) {
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                listOf(t("همه","All"),t("مجاز","Approved"),t("محبوب‌ها","Favorites"),t("سنجاق‌شده","Pinned")).forEachIndexed { i,name ->
+                    FilterChip(filter==i,{filter=i},{Text(name)})
+                }
+            }
+        }
+        if(entries.isEmpty()) item(span={GridItemSpan(maxLineSpan)}) {
+            Column {
+                Text(when {
+                    catalog==null -> t("در حال بررسی بازی‌ها…","Checking games…")
+                    catalog?.isFailure==true -> t("فهرست در دسترس نیست.","Library unavailable.")
+                    catalog?.getOrNull().isNullOrEmpty() -> t("بازی اندرویدی پیدا نشد. پس از نصب بازی دوباره بررسی کنید.","No Android games found. Check again after installing a game.")
+                    else -> t("نتیجه‌ای پیدا نشد.","No matches.")
+                })
+                TextButton(onClick={query="";filter=0;retry++}) { Text(t("بررسی دوباره","Check again")) }
+            }
+        }
+        items(entries,key={it.pkg}) { entry ->
+            Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(12.dp)).padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    if(entry.installed) AppArt(entry.pkg)
+                    Text(entry.title,fontWeight=FontWeight.Bold)
+                    Text(if(entry.choices.isEmpty()) t("نصب‌شده","Installed") else t("مجاز","Approved"),style=MaterialTheme.typography.bodySmall)
+                }
+                TextButton(onClick={
+                    stars=if(entry.pkg in stars) stars-entry.pkg else stars+entry.pkg
+                    prefs.edit().putStringSet("stars",stars).apply()
+                }) { Text(if(entry.pkg in stars)t("حذف از محبوب‌ها","Unfavorite") else t("افزودن به محبوب‌ها","Favorite")) }
+            }
+        }
+    }
+    selected?.let { item ->
+        AlertDialog(onDismissRequest={selected=null},title={Text(item.title)},text={
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if(item.installed) AppArt(item.pkg)
+                Text(item.pkg)
+                TextButton(onClick={
+                    pins=if(item.pkg in pins)pins-item.pkg else pins+item.pkg
+                    prefs.edit().putStringSet("pins",pins).apply()
+                }) { Text(if(item.pkg in pins)t("برداشتن سنجاق","Unpin") else t("سنجاق کردن","Pin")) }
+                if(item.choices.isEmpty()) Text(t("برای اتصال به مجوز این بازی نیاز دارید.","Game approval is required to connect."))
+                item.choices.forEach { option ->
+                    OutlinedButton(enabled=!running && option in games,onClick={selected=null;choose(option)}) {
+                        Text(option.game+" · "+option.region)
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={selected=null}) { Text(t("بستن","Close")) }})
+    }
+}

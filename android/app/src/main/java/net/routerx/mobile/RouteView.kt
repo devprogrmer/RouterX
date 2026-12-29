@@ -22,30 +22,14 @@ data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, va
 fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
     fun tr(persian: String, english: String) = if (fa) persian else english
     val accent = when(phase) {
-        Phase.Failed -> Color(0xFFFFB49A)
-        Phase.Forwarding -> Color(0xFF55F5CB)
-        else -> Color(0xFF6CEBF7)
+        Phase.Failed -> Color(0xFFFFA894)
+        Phase.Forwarding -> Color(0xFF7EEEB6)
+        else -> Color(0xFFFFCB78)
     }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color(0xFF202C50),Color(0xFF131A2B),Color(0xFF101728))))
-    ) {
-        // Static relief keeps decorative rendering out of the game loop.
-        Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-            val ink = Brush.horizontalGradient(listOf(Color(0xFF9582FF),accent))
-            repeat(24) { j ->
-                val path = Path()
-                for (i in 0..96) {
-                    val x = i / 96f
-                    val crest = exp(-((x - .60f + .006f*j) * 5).pow(2))
-                    val y = .49f + .019f*j - .38f*crest + .09f*sin(14f*x + .18f*j)
-                    if(i==0) path.moveTo(0f,y*size.height)
-                    else path.lineTo(x*size.width,y*size.height)
-                }
-                drawPath(path,ink,alpha=.92f-.028f*j,style=androidx.compose.ui.graphics.drawscope.Stroke(.85.dp.toPx()))
-            }
-        }
-        Column(Modifier.padding(start=20.dp,end=20.dp,bottom=20.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    Box(Modifier.fillMaxWidth().heightIn(min=126.dp).clip(RoundedCornerShape(12.dp))
+        .background(Color(0xFF222320)),contentAlignment=Alignment.BottomStart) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Text("ROUTERX",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
             Text(when(phase){
                 Phase.Idle -> tr("غیرفعال","Inactive")
                 Phase.Connecting -> tr("در حال اتصال","Connecting")
@@ -58,7 +42,7 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
                 Phase.Failed -> tr("بازی، اشتراک و شبکه را بررسی کنید.","Check your game, subscription and network.")
                 else -> tr("برای بازی‌های نصب‌شده پروفایل معتبر پیدا نشد.","No valid profile for an installed game.")
             },
-                color=Color(0xFFD8E1F7),style=MaterialTheme.typography.bodyMedium)
+                color=Color(0xFFF7F6F2),style=MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -71,8 +55,8 @@ fun Measurements(fa: Boolean) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
         listOf((if(fa) "رفت‌وبرگشت رله" else "Relay RTT") to ms,
             (if(fa) "بسته ارسالی / دریافتی" else "Packets sent / received") to count).forEach { (name,value) ->
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp),
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
                 horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.SpaceBetween) {
                 Text(name,color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=18.sp)
                 Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=21.sp,

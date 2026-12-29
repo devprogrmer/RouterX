@@ -1,5 +1,9 @@
 # RouterX 0.0.1 remaining work
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Initial Frame shell, local Android game discovery and app icons, signed choices, network and system controls. Quick workflow pending, full Android unchanged. U02 P and post-U07 reconciliation retained.
+
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Owner authorizes U03 before U02 V. Retain U02 P and U02_FRAME_COVERAGE.md obligations, mandatory post-U07 reconciliation and all acceptance dependencies. Isolated from b5ad42f. CheckPlan 166/504. Android quick UI / compose for compilation and unit regressions, Android / mobile-build, emulator lanes, screens and migration for native security, lifecycle, visual proof and install. Hosted evidence pending. No U04 or release.
+
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 098f04b7c92c0ebdb9d258ed8059d9e71e5855a0 passed Desktop 52583381457. 28 Edge and 8 Rust cases, installed ready 4940 ms, 96 native offline views. CheckPlan and structural Verify 191/496. See U02_FRAME_COVERAGE.md for the matrix and mandatory post-U07 audit. Earlier Loading timeout cause unproven. G01 has zero approved builds. Next require the signed real-title lifecycle and licensed populated comparison before U02 V and U03. No success receipt, release or deployment.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. b67ce43a893a71e5971d74a43677101c1bdc5e90 passed Desktop 52544189064 and Windows service 52544195076. CheckPlan and structural Verify passed for 166/504. Installed recovery stop 12 ms and active stop 251 ms. Compared 56 native offline captures with 6757f1d and the approved Frame contract. See [Windows review](U02_WINDOWS_REVIEW.md). No approved G01 commercial build, installed private catalog exercise or complete design parity. No success receipt, promotion or U03.

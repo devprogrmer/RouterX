@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
 private val separators = Regex("[\\s\u200c_-]+")
-private fun searchKey(value: String) = value.lowercase().replace(separators," ").trim()
+internal fun searchKey(value: String) = value.lowercase().replace(separators," ").trim()
     .replace('ي','ی').replace('ى','ی').replace('ك','ک')
     .map { it.digitToIntOrNull()?.digitToChar() ?: it }.joinToString("")
 
@@ -142,10 +142,7 @@ class MainActivity : ComponentActivity() {
                 else -> tr("بازی","Gameplay")
             }
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                val colors=if(light) lightColorScheme(primary=Color(0xFF00606A),surface=Color(0xFFF3F7FC),
-                    onSurface=Color(0xFF101A31),surfaceVariant=Color(0xFFDEEAF4),onSurfaceVariant=Color(0xFF3B4D61))
-                    else darkColorScheme(primary=Color(0xFF44E8F4),surface=Color(0xFF080B12),
-                        surfaceVariant=Color(0xFF141B2D),onSurfaceVariant=Color(0xFFB7C7E4))
+                val colors=frameColors(light)
                 MaterialTheme(colorScheme=colors) {
                     val choice=pending
                     if (pairing && !running && !syncing) PhoneSetup(fa) { success ->
@@ -237,21 +234,10 @@ class MainActivity : ComponentActivity() {
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
                         { details=false })
-                    Surface(Modifier.fillMaxSize().background(Color(0xFF080B12))
-                        .windowInsetsPadding(WindowInsets.systemBars)) {
-                        Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-                            verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-                                Text("ROUTERX",style=MaterialTheme.typography.headlineSmall,color=MaterialTheme.colorScheme.primary)
-                                TextButton(onClick={
-                                    fa=!fa
-                                    getPreferences(MODE_PRIVATE).edit().putBoolean("fa",fa).apply()
-                                }) { Text(tr("English","فارسی")) }
-                            }
-                            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-                                Text(tr("مسیر بازی","Game routing"),Modifier.weight(1f),style=MaterialTheme.typography.headlineMedium)
-                                TextButton(onClick={ details=true }) { Text(tr("جزئیات","Details")) }
-                            }
+                    FrameShell(fa,games,running,{ pending=it },{
+                        fa=!fa
+                        getPreferences(MODE_PRIVATE).edit().putBoolean("fa",fa).apply()
+                    },{details=true}) {
                             RouteCard(phase,Session.game ?: game,fa)
                             if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
                             Measurements(fa)
@@ -277,10 +263,10 @@ class MainActivity : ComponentActivity() {
                             val unconfigured = !running && !syncing && game == null &&
                                 !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
                             if (unconfigured) Button(onClick={ pairing=true },
-                                modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)) {
+                                modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) {
                                 Text(tr("افزودن گوشی","Add this phone"))
                             }
-                            if (running || syncStatus!=0) Button(modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=running||(!syncing&&game!=null),onClick={
+                            if (running || syncStatus!=0) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp),modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),enabled=running||(!syncing&&game!=null),onClick={
                                 if(running) startService(Intent(this@MainActivity,GameService::class.java).setAction(GameService.STOP))
                                 else initiate("")
                             }) { Text(if(running) tr("قطع اتصال","Disconnect") else tr("اتصال بازی","Boost game")) }
@@ -329,7 +315,6 @@ class MainActivity : ComponentActivity() {
                                 tr("در بخش دستگاه‌های حساب، شروع بازی را تأیید کنید و سپس «بررسی دوباره» را بزنید.",
                                     "Approve this phone under Devices, then tap Check again.")
                             )
-                        }
                     }
                 }
             }
