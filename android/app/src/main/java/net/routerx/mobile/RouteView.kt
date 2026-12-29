@@ -28,8 +28,9 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
     }
     Box(Modifier.fillMaxWidth().heightIn(min=126.dp).clip(RoundedCornerShape(12.dp))
         .background(Color(0xFF222320)),contentAlignment=Alignment.BottomStart) {
+        if(game!=null) key(game) { Scene(game,Modifier.matchParentSize()) }
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            Text("ROUTERX",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
+            Text(if(game==null) "ROUTERX" else "ANDROID",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
             Text(when(phase){
                 Phase.Idle -> tr("غیرفعال","Inactive")
                 Phase.Connecting -> tr("در حال اتصال","Connecting")
@@ -63,5 +64,36 @@ fun Measurements(fa: Boolean) {
                     style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
             }
         }
+    }
+}
+
+// Only packaged, rights-cleared Android backgrounds may occupy the scene.
+// Package names come from the verified assignment. Never fetch media or mirror a scene.
+@Composable
+private fun Scene(pkg:String, modifier:Modifier) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val scene by produceState<ImageBitmap?>(null,pkg) {
+        value=null
+        if(pkg.matches(Regex("[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+"))) {
+            value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val path="android-scenes/$pkg.webp"
+                    val options=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
+                    context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it,null,options) }
+                    require(options.outWidth in 1..3840 && options.outHeight in 1..2160)
+                    options.inJustDecodeBounds=false
+                    while(options.outWidth/options.inSampleSize.coerceAtLeast(1)>1280) {
+                        options.inSampleSize=options.inSampleSize.coerceAtLeast(1)*2
+                    }
+                    context.assets.open(path).use {
+                        android.graphics.BitmapFactory.decodeStream(it,null,options)?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
+        }
+    }
+    scene?.let {
+        androidx.compose.foundation.Image(it,null,modifier,contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+        Box(modifier.background(Brush.verticalGradient(listOf(Color(0xAA000000),Color(0xEE000000)))))
     }
 }

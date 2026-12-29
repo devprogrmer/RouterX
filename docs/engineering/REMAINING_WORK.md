@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52604133757 compiled f703de7 and ran unit tests. Frame capture job reuses mobile fixtures for API 35. Added local scenes, recent games and collection tests. Graphify SQL parser unavailable for five unchanged SQL files, Frame toggle parser warning retried with explicit calls. Full hosted qualification pending.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Initial Frame shell, local Android game discovery and app icons, signed choices, network and system controls. Quick workflow pending, full Android unchanged. U02 P and post-U07 reconciliation retained.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Owner authorizes U03 before U02 V. Retain U02 P and U02_FRAME_COVERAGE.md obligations, mandatory post-U07 reconciliation and all acceptance dependencies. Isolated from b5ad42f. CheckPlan 166/504. Android quick UI / compose for compilation and unit regressions, Android / mobile-build, emulator lanes, screens and migration for native security, lifecycle, visual proof and install. Hosted evidence pending. No U04 or release.

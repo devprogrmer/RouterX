@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GameFilterTest {
+    @Test fun collectionsRemainIndependentAndReversible() {
+        val pinned=setOf("net.example.match")
+        val stars=togglePackage(emptySet(),"net.example.match")
+        assertEquals(pinned,stars)
+        assertTrue(togglePackage(stars,"net.example.match").isEmpty())
+        assertEquals(setOf("net.example.match"),pinned)
+    }
     @Test fun onlyVisibleFieldsCanNarrowCurrentChoices() {
         val game = GameChoice("private-id","arena","eu","net.example.match","private-pin:102:private-set","",9L)
         val other = game.copy(id="other", region="me", signer="legacy")

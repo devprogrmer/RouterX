@@ -83,6 +83,14 @@ class MainActivity : ComponentActivity() {
             }
             val phase = Session.phase
             val running = phase != Phase.Idle && phase != Phase.Failed
+            LaunchedEffect(phase,Session.game) {
+                val pkg=Session.game
+                if(phase==Phase.Forwarding && pkg!=null) {
+                    val prefs=displayPrefs()
+                    val prior=prefs.getString("recentGames","").orEmpty().split(',').filter { it.isNotBlank() }
+                    prefs.edit().putString("recentGames",(listOf(pkg)+prior).distinct().take(6).joinToString(",")).apply()
+                }
+            }
             LaunchedEffect(refresh,phase) {
                 if (!running) {
                     syncing=true
@@ -240,7 +248,11 @@ class MainActivity : ComponentActivity() {
                     },{details=true}) {
                             RouteCard(phase,Session.game ?: game,fa)
                             if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
-                            Measurements(fa)
+                            if(running) Measurements(fa)
+                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                                Text(tr("منطقه","Region")+"  "+(games.map { it.region }.distinct().singleOrNull()?:"—"),Modifier.weight(1f))
+                                Text(tr("مسیر","Route")+"  "+if(game!=null)tr("تأییدشده","Verified") else "—")
+                            }
                             if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
                                 TextButton(onClick={compare=!compare}) {
                                     Text(if(compare) tr("لغو مقایسه با اتصال مستقیم","Cancel direct comparison")
@@ -262,7 +274,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val unconfigured = !running && !syncing && game == null &&
                                 !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
-                            if (unconfigured) Button(onClick={ pairing=true },
+                            if (unconfigured) OutlinedButton(onClick={ pairing=true },
                                 modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) {
                                 Text(tr("افزودن گوشی","Add this phone"))
                             }

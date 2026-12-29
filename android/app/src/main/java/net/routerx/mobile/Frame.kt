@@ -66,6 +66,7 @@ internal fun FrameShell(
 ) {
     val context=LocalContext.current
     fun t(p:String,e:String)=if(fa)p else e
+    val recent=context.displayPrefs().getString("recentGames","").orEmpty().split(',').filter { it.isNotBlank() }
     val labels=listOf(t("خانه","Home"),t("کتابخانه","Library"),t("چندمسیره","Multipath"),t("شبکه","Network"),t("منو","Menu"))
     var page by rememberSaveable { mutableIntStateOf(0) }
     var section by rememberSaveable { mutableIntStateOf(0) }
@@ -82,13 +83,25 @@ internal fun FrameShell(
                 TextButton(onClick=language) { Text(t("English","فارسی")) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
-                if(page==1) Library(fa,games,running,choose)
+                if(page==1) Library(fa,games,running) { page=0; choose(it) }
                 else key(page,section) {
                     Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=6.dp),
                         verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         when(page) {
                             0 -> {
                                 home()
+                                if(recent.isNotEmpty()) {
+                                    Text(t("بازی‌های اخیر","Recent games"),fontWeight=FontWeight.Bold)
+                                    LazyRow(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                                        items(recent.size) { i ->
+                                            val pkg=recent[i]
+                                            Column(Modifier.width(136.dp).clickable { page=1 }) {
+                                                AppArt(pkg)
+                                                Text(pkg,style=MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
                                 TextButton(onClick={page=1}) { Text(t("مرور بازی‌های اندروید","Browse Android games")) }
                             }
                             2 -> {
@@ -105,7 +118,7 @@ internal fun FrameShell(
                                 OutlinedButton(onClick={page=0}) { Text(t("مدیریت اتصال","Manage connection")) }
                             }
                             3 -> {
-                                RouteCard(Session.phase,Session.game,fa)
+                                Text(t("آمار نشست","Session statistics"),style=MaterialTheme.typography.headlineSmall)
                                 Measurements(fa)
                                 val traffic=Session.traffic
                                 Text(t("تغییر زمان رفت‌وبرگشت","RTT change")+"   "+(traffic?.changeMicros?.takeIf{it>=0}?.let{"${it/1000.0} ms"}?:"—"))
@@ -129,7 +142,7 @@ internal fun FrameShell(
                         .heightIn(min=56.dp).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         FrameGlyph(i,ink)
                         if(LocalDensity.current.fontScale<=1.4f) Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp)
-                        else Box(Modifier.semantics { contentDescription=label })
+                        else Spacer(Modifier.size(1.dp).semantics { contentDescription=label })
                     }
                 }
             }
@@ -268,7 +281,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                     Text(if(entry.choices.isEmpty()) t("نصب‌شده","Installed") else t("مجاز","Approved"),style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick={
-                    stars=if(entry.pkg in stars) stars-entry.pkg else stars+entry.pkg
+                    stars=togglePackage(stars,entry.pkg)
                     prefs.edit().putStringSet("stars",stars).apply()
                 }) { Text(if(entry.pkg in stars)t("حذف از محبوب‌ها","Unfavorite") else t("افزودن به محبوب‌ها","Favorite")) }
             }
@@ -280,7 +293,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 if(item.installed) AppArt(item.pkg)
                 Text(item.pkg)
                 TextButton(onClick={
-                    pins=if(item.pkg in pins)pins-item.pkg else pins+item.pkg
+                    pins=togglePackage(pins,item.pkg)
                     prefs.edit().putStringSet("pins",pins).apply()
                 }) { Text(if(item.pkg in pins)t("برداشتن سنجاق","Unpin") else t("سنجاق کردن","Pin")) }
                 if(item.choices.isEmpty()) Text(t("برای اتصال به مجوز این بازی نیاز دارید.","Game approval is required to connect."))
@@ -293,3 +306,6 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         },confirmButton={TextButton(onClick={selected=null}) { Text(t("بستن","Close")) }})
     }
 }
+
+internal fun togglePackage(values:Set<String>,pkg:String):Set<String> =
+    if(values.contains(pkg)) values.minus(pkg) else values.plus(pkg)
