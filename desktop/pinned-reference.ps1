@@ -31,18 +31,10 @@ if ($SelfTest) {
 if ((git rev-parse HEAD) -cne $pin -or (git -C ../.. rev-parse HEAD) -cne $env:GITHUB_SHA) {throw 'Unexpected revision pair'}
 $service='../windows/service/target/release/routerx-service.exe'
 if ($Verify) {
-    $timer=[Diagnostics.Stopwatch]::StartNew()
-    while (!(Test-Path -LiteralPath $manifest)) {
-        if ((Test-Path -LiteralPath "$prior/failed") -or $timer.Elapsed.TotalSeconds -ge 720 -or
-            !(Get-Process -Id ([int]$env:RX_PRIOR_PID) -ErrorAction SilentlyContinue)) {
-            if(Test-Path "$prior/errors.log"){Get-Content "$prior/errors.log" -Tail 25}
-            throw 'Predecessor build failed or did not publish evidence in time'
-        }
-        Start-Sleep -Seconds 2
-    }
+    if (!(Test-Path -LiteralPath $manifest)) {throw 'Missing predecessor evidence'}
     $record=Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
     Confirm-Reference $record (Get-FileHash "$prior/baseline.exe").Hash (Get-FileHash $service).Hash
-    Write-Host "Validated previous installer and service for $pin. Build seconds=$($record.seconds), wait seconds=$([int]$timer.Elapsed.TotalSeconds)"
+    Write-Host "Validated previous installer and service for $pin. Build seconds=$($record.seconds)"
     return
 }
 try {

@@ -109,7 +109,7 @@ async function refresh(rows:Title[],files:File[],progress:(n:number)=>void){
      // Commit per digest so an interrupted refresh can continue offline.
      await new Promise<void>((resolve,reject)=>{
        const tx=db.transaction('local','readwrite')
-       tx.objectStore('local').put(file.slice(0,file.size,file.type),art.hash)
+       tx.objectStore('local').put(new Blob([bytes],{type:file.type}),art.hash)
        tx.oncomplete=()=>resolve()
        tx.onabort=()=>reject(tx.error)
      })
@@ -154,7 +154,7 @@ export function useDirectory(fa:boolean){
      lock(false)
    }
  }
- const images=(r?:Title)=>(r?.media??[]).filter(a=>known.has(a.hash))
+ const images=useMemo(()=>(r?:Title)=>(r?.media??[]).filter(a=>known.has(a.hash)),[known])
  const byId=useMemo(()=>new Map(rows.map(r=>[r.id,r])),[rows])
  return {rows,images,busy,message,load,byId}
 }

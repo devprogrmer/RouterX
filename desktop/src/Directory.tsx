@@ -3,6 +3,7 @@ import {Check,ChevronLeft,ChevronRight,LayoutGrid,List,Pin,Search,Star,X} from '
 import {fold,Plate,preferred,sound,tone,type DirectoryData,type Title} from './catalog'
 
 const groups=['all','games','apps','favorites','pinned','recent','selected'] as const
+const filters=[...groups,'illustrated','plain'] as const
 const categories=['Games','Launchers and stores','Browsers','Voice and messaging','Streaming and media','Social applications','AI applications','Emulators','Cloud gaming','Gaming services and utilities']
 const persian=['بازی‌ها','لانچرها و فروشگاه‌ها','مرورگرها','گفت‌وگو و پیام‌رسان‌ها','پخش و رسانه','شبکه‌های اجتماعی','هوش مصنوعی','شبیه‌سازها','بازی ابری','ابزارها و خدمات بازی']
 type Marks='favorites'|'pinned'|'recent'|'selected'
@@ -14,7 +15,7 @@ function restore(){
    if(!value)return out
    for(const name of ['favorites','pinned','recent','selected'] as const)
      if(Array.isArray(value[name]))out[name]=value[name].filter((s:unknown)=>typeof s==='string').slice(0,5000)
-   if(groups.includes(value.scope))out.scope=value.scope
+   if(filters.includes(value.scope))out.scope=value.scope
    if(typeof value.category==='string'&&/^\d?$/.test(value.category))out.category=value.category
    if(['0','1','2','3'].includes(value.sort))out.sort=value.sort
    if(typeof value.query==='string')out.query=value.query.slice(0,96)
@@ -44,14 +45,16 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const {query,scope,category,sort,list}=prefs
  const labels=fa?persian:categories
  const scopes=fa?['همه','بازی‌ها','برنامه‌ها','علاقه‌مندی‌ها','سنجاق‌شده‌ها','اخیر','انتخاب‌شده‌ها']:['All','Games','Apps','Favorites','Pinned','Recent','Selected']
+ const filterLabels=[...scopes,t('With artwork','با تصویر'),t('Without artwork','بدون تصویر')]
  const index=useMemo(()=>rows.map(r=>({r,keys:[r.name,...r.alias].map(fold),phonetic:sound(r.name)})),[rows])
  const selected=prefs.selected.map(id=>data.byId.get(id)).filter((r):r is Title=>!!r)
  const results=useMemo(()=>{
    const term=fold(query),similar=sound(term)
    const ranks=new Map(prefs.recent.map((id,i)=>[id,i]))
-   const include=['all','games','apps'].includes(scope)?null:new Set(prefs[scope as Marks])
+   const include=['favorites','pinned','recent','selected'].includes(scope)?new Set(prefs[scope as Marks]):null
    const found=index.flatMap(({r,keys,phonetic})=>{
      if((include&&!include.has(r.id))||(scope==='games'&&r.cat!==0)||(scope==='apps'&&r.cat===0)||
+       (scope==='illustrated'&&!images(r).length)||(scope==='plain'&&images(r).length>0)||
        (category!==''&&Number(category)!==r.cat))return []
      const score=!term||keys.includes(term)?0:keys.some(k=>k.startsWith(term))?1:keys.some(k=>k.includes(term))?2:
        similar.length>=3&&phonetic.includes(similar)?3:4
@@ -60,7 +63,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    const collator=new Intl.Collator(fa?'fa':'en',{numeric:true,sensitivity:'base'})
    return found.sort((a,b)=>sort==='1'||sort==='2'?collator.compare(a.r.name,b.r.name)*(sort==='1'?1:-1):
      sort==='3'||scope==='recent'?(ranks.get(a.r.id)??100)-(ranks.get(b.r.id)??100):a.score-b.score).map(v=>v.r)
- },[index,prefs,fa])
+ },[index,prefs,fa,images])
  const viewport=useRef<HTMLDivElement>(null)
  const modal=useRef<HTMLDialogElement>(null)
  const [detail,show]=useState<Title>()
@@ -87,7 +90,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    viewport.current!.scrollTop=0;setScroll(0);choose(0)
  },[scope,query,category,sort,list,rows])
  const cols=list?(box.width>900?2:1):Math.max(1,Math.floor((box.width+12)/(box.width<650?145:212)))
- const step=list?100:Math.max(218,Math.min(330,Math.round(box.width/cols*1.254)))
+ const step=list?100:Math.max(218,Math.min(box.height>=218?box.height:330,330,Math.round(box.width/cols*1.254)))
  const first=Math.max(0,Math.floor(scroll/step)-1)*cols
  const end=Math.min(results.length,(Math.ceil((scroll+box.height)/step)+2)*cols)
  const current=Math.min(Math.max(focus,first),end-1)
@@ -109,6 +112,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const reset=()=>update({query:'',scope:'all',category:'',sort:'0'})
  const inspect=(r:Title)=>{
    show(r);move(0);modal.current?.showModal()
+   requestAnimationFrame(()=>modal.current?.querySelector<HTMLElement>('#detailTitle')?.focus())
  }
  const pin=t('Pin','سنجاق')
  const favorite=t('Favorite','علاقه‌مندی')
@@ -140,7 +144,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
        {labels.map((label,i)=><option key={i} value={i}>{label}</option>)}
      </select>
      <select aria-label={t('Show titles','نمایش عنوان‌ها')} value={scope} onChange={e=>update({scope:e.target.value})}>
-       {groups.map((g,i)=><option key={g} value={g}>{i?scopes[i]:t('All titles','همهٔ عنوان‌ها')}</option>)}
+       {filters.map((g,i)=><option key={g} value={g}>{i?filterLabels[i]:t('All titles','همهٔ عنوان‌ها')}</option>)}
      </select>
      <select aria-label={t('Order','ترتیب')} value={sort} onChange={e=>update({sort:e.target.value})}>
        {(fa?['ترتیب کتابخانه','نام صعودی','نام نزولی','تازه‌ترین']:['Library order','Title A–Z','Title Z–A','Recent first']).map((s,i)=><option key={i} value={i}>{s}</option>)}
@@ -164,13 +168,21 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
          const art=preferred(images(r),r.cat?['icon','logo','portrait','cover','preview']:['portrait','cover','preview','background','screen-01','icon','logo'])
          const chosen=prefs.selected.includes(r.id)
          return <li key={r.id} aria-posinset={i+1} aria-setsize={results.length} style={{'--tone':tone(r.id)} as React.CSSProperties}>
-           <button className="tile" data-item={i} tabIndex={i===current?0:-1} aria-pressed={chosen} aria-label={r.name}
+           <button className={'tile'+(r.name.length>31?' longName':'')+(r.name.split(/\s+/).some(w=>w.length>=12)?' wideWord':'')} title={r.name} data-item={i} tabIndex={i===current?0:-1} aria-pressed={chosen} aria-label={r.name}
              onFocus={()=>choose(i)} onKeyDown={e=>jump(e,i)} onClick={()=>inspect(r)}>
              <Plate art={art}/><bdi dir="auto">{r.name}</bdi>{chosen&&<Check size={18}/>}
            </button>
-           <small>{labels[r.cat]}</small>
+           <small>{prefs.pinned.includes(r.id)&&<Pin size={14} aria-label={pin}/>}{labels[r.cat]}</small>
            <button className="star" tabIndex={i===current?0:-1} aria-label={favorite+' '+r.name} aria-pressed={prefs.favorites.includes(r.id)}
-             onClick={()=>mark('favorites',r.id)}><Star size={20}/></button>
+             onClick={()=>{
+               mark('favorites',r.id)
+               if(scope==='favorites')requestAnimationFrame(()=>{
+                 const buttons=viewport.current?.querySelectorAll<HTMLButtonElement>('.star')
+                 const next=buttons?.item(Math.min(j,buttons.length-1))
+                 if(next)next.focus()
+                 else document.querySelector<HTMLElement>('.scopes [aria-pressed=true]')?.focus()
+               })
+             }}><Star size={20}/></button>
          </li>
        })}
      </ul>
@@ -187,7 +199,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    <dialog className="titleDetails" ref={modal} aria-labelledby="detailTitle" onClose={()=>show(undefined)}>
      {detail&&<>
        <div className="sheetHead"><small>{labels[detail.cat]} · Windows</small><button aria-label={t('Close','بستن')} onClick={()=>modal.current?.close()}><X/></button></div>
-       <h3 id="detailTitle"><bdi>{detail.name}</bdi></h3>
+       <h3 id="detailTitle" tabIndex={-1}><bdi>{detail.name}</bdi></h3>
        {!!gallery.length&&<div className="gallery">
          <Plate art={gallery[slide]} alt={detail.name}/>
          {gallery.length>1&&<div>

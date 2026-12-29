@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 3814a62 Desktop 52563227884 passed Edge but stopped before install because the detached predecessor exited without evidence. Keep both builds in one step and verify the exit code and both hashes. 78e7a71 Windows Frame 52561925801 showed clipped long words and compact overflow. Correct compact spacing, theme state contrast and title sizing, test the native picker with disposable swatches. No commercial qualification or U03.
+
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Windows Frame review 52561925801 at 78e7a71 passed the Edge suite and exact set of 96 native views. Desktop / package now exercises gallery, stored selection, restricted storage, search timings and prior-build identity including missing evidence. Retain the package job and installed rollback contract. No production authorization.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. CheckPlan 191/504. Windows Frame review / visual will test the 3024-row disposable directory, keyboard, cache, signed separation and 96 offline views. Existing Desktop 52544189064 and service 52544195076 apply to b67ce43 only. Private metadata stays outside Git. Graphify has no SQL parser and partial inventory.gradle and stage.h coverage. No acceptance.
