@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+GAME-CI · [Synthetic game qualification](GAME_QUALIFICATION.md) reuses the hosted service, transport and benchmark gates with optional installed and emulator checks. Policy runs alone cannot qualify traffic. Check the manual main run and both report files. No product task promotion. 45 engineering tasks remain (28 active, 17 future) plus 8 external gates. Five existing SQL extraction omissions are outside this change.
+
 CI-POLICY · Based on main 32e5d1f. Apply the mandatory CI/CD section in AGENTS.md to every task. Keep U02 work separate. At this revision 45 engineering tasks remain (28 active, 17 future) plus 8 external gates. This policy adds no product acceptance. Check the hosted register for the policy commit. Offline indexing still has five SQL omissions and partial Gradle/header coverage.
 
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.

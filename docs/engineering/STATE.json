@@ -145,6 +145,7 @@
   ],
   "updated_at": "2026-12-27",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
+  "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
   "engineering_remaining": 45,
   "external_remaining": 8,
   "active_engineering": 28,
