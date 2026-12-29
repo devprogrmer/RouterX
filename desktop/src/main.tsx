@@ -1,7 +1,7 @@
 import {latency,packetLoss} from './measurements'
 import Directory,{useShelf} from './Directory'
 import {Plate,preferred,useDirectory} from './catalog'
-import {CircleUserRound,Activity,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
+import {CircleUserRound,Activity,Minimize2,Maximize2,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
 import {useEffect, useState, useCallback, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
@@ -101,6 +101,7 @@ function preference(key:string,value?:string){
 
 function App(){
  const [fa,setFa]=useState(()=>preference('language')!=='en')
+ const [compact,setCompact]=useState(false)
  const [textOnly,setTextOnly]=useState(()=>preference('frameText')==='on')
  const [reduce,setReduce]=useState(()=>preference('frameMotion')==='reduce')
  const data=useDirectory(fa,textOnly)
@@ -302,6 +303,10 @@ function App(){
  const scene=preferred(media,['background','screen-01','screen-02','screen-03','cover','portrait','preview'])
  const logo=preferred(media,['logo','icon'])
  const live=!stale&&['ready','dual','single'].includes(status)
+ const count=(n:number)=>n.toLocaleString(fa?'fa':'en')
+ const activeCount=stale||status==='unknown'||status==='checking'||status==='offline'?'—':count(live?1:0)
+ const activeLabel=text('Active routes','مسیرهای فعال')+' '+activeCount
+ const selectionLabel=text('Library selection','انتخاب‌های کتابخانه')+' '+count(selectedTitles.length)
  const elapsed=live&&history[0]?.ended===undefined&&history[0]?<Elapsed start={history[0].started} fa={fa}/>:null
  const browse=(embedded=false)=><Directory fa={fa} data={data} shelf={shelf} home={browsing?()=>navigate('home'):undefined} active={live}
    embedded={embedded} sessions={()=>open('sessions')}/>
@@ -342,16 +347,21 @@ function App(){
        <button aria-label={t.theme} onClick={()=>setLight(!light)}>{light?<Moon size={18}/>:<Sun size={18}/>}</button>
      </div>
    </header>
-   {home&&<section className={'scene'+(legs.length&&!stale?' withMap':'')+(engaged?' inPlay':'')} aria-label={t.overview}>
-     <Plate art={scene} className={'backdrop '+(scene&&['portrait','cover','preview'].includes(scene.slot)?'contained':'')}/>
+   {home&&<section data-compact={compact} className={'scene'+(legs.length&&!stale&&!compact?' withMap':'')+(engaged?' inPlay':'')} aria-label={t.overview}>
+     <Plate art={compact?undefined:scene} className={'backdrop '+(scene&&['portrait','cover','preview'].includes(scene.slot)?'contained':'')}/>
      <div className="sceneTop"><button onClick={()=>open('account')}><CircleUserRound size={18}/>{account}</button>
-       <button className="sessions" onClick={()=>open('sessions')}><Activity size={18}/>{sessions} · {(live?1:0).toLocaleString(fa?'fa':'en')}</button>
+       <button className="sessions" aria-label={[sessions,activeLabel,selectionLabel].join(' · ')} onClick={()=>open('sessions')}>
+         <Activity size={18}/>{sessions} · <bdi>{activeCount}</bdi><Gamepad2 size={17}/><bdi>{count(selectedTitles.length)}</bdi>
+       </button>
+       <button aria-pressed={compact} aria-label={text('Compact view','نمای فشرده')} title={text('Compact view','نمای فشرده')} onClick={()=>setCompact(!compact)}>
+         {compact?<Maximize2 size={18}/>:<Minimize2 size={18}/>}
+       </button>
        <button onClick={()=>open('guide')}>{introduced?text('Help','راهنما'):guide}</button>
      </div>
      <div className="story">
        <div className={'signal '+(live?'live':'')}><i/>{focus&&browsing?text('Library preview','پیش‌نمایش کتابخانه'):t.active}{elapsed}</div>
        {focus&&<div className={'identity '+(focus.id==='cs2'?'backed':'')}>
-         <Plate art={logo}/><strong className="titlePlate"><bdi>{signed?signed.game:focus.name}</bdi></strong>
+         <Plate art={compact?undefined:logo}/><strong className="titlePlate"><bdi>{signed?signed.game:focus.name}</bdi></strong>
        </div>}
        {gameName&&<strong className={focus?'version':'titlePlate'}>{gameName}</strong>}
        <div aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>
@@ -363,7 +373,7 @@ function App(){
            {selectedTitles.length.toLocaleString(fa?'fa':'en')} {text('selected','انتخاب‌شده')}</button>}
        </div>
      </div>
-     {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
+     {!compact&&!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
    </section>}
    {catalog?.booking&&!stale&&status!=='unknown'&&<div className="booking"><BookingStatus catalog={catalog} fa={fa}/></div>}
    {error&&<p className="failure" role="alert">{t.denied}</p>}
@@ -436,7 +446,7 @@ function App(){
      <h3 id="sheetTitle" tabIndex={-1}>{sheet==='sessions'?sessions:sheet==='account'?account:sheet==='recovery'?recovery:sheet==='menu'?menu:sheet==='network'?network:sheet==='guide'?guide:sheet==='settings'?text('Settings','تنظیمات'):multi}</h3>
      {sheet==='sessions'?<>
        <section className="observed">
-         <strong>{title}</strong>{elapsed}
+         <strong>{title}</strong>{elapsed}<div className="activeCount">{activeLabel}</div>
          {gameName&&<div>{gameName}</div>}
          <p>{hint}</p>
          {canStop&&<div className="sessionStop">{controls}</div>}

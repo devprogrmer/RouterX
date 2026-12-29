@@ -1,6 +1,6 @@
 # Verification ledger
 
-U02 P on review/u02-windows-frame. 45 engineering tasks (28 active, 17 future) and 8 external gates. 78f4c05 Desktop quick UI 52577371014 passed. Desktop 52577417171 pending reconciliation. CheckPlan 191/496. Scope covers installed WebView startup, private incremental artwork, Frame interactions and service gaps. Preserve 20 s readiness and full Desktop/package. G01 real build qualification pending. U03 gated.
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 78f4c05 Desktop 52577417171 passed in 845 s on runner, warm median 703.5 ms, fresh 1000.5 ms. 8d94b05 quick UI 52579753375 passed. Controller and blank navigation recovery, compact Home and session totals pending hosted qualification. No evidence that the earlier loading hang reached a controller. Real G01 builds remain blocked.
 
 CI-FRAME on review/u02-windows-frame. U02 remains P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Desktop 52567189464 was manually dispatched, waited 571 s for the runner and missed the installed 20 s deadline in Loading with no renderer observed. Cause unconfirmed. Use automatic Desktop quick UI on routine frontend pushes. Avoid manually dispatching Desktop for each cosmetic iteration. Require Desktop / package on the final SHA, native or installer changes and existing PR/main triggers. Quick Chromium screenshots never qualify Windows. No release or U03.
 

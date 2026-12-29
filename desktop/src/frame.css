@@ -171,3 +171,12 @@
 }
 .frame[data-text=true] .scene{background:#111412}
 .imports small{display:block;line-height:1.75}.artCoverage{color:var(--ink);font-variant-numeric:tabular-nums}
+.sceneTop{flex-wrap:wrap}
+.sceneTop .sessions{font-variant-numeric:tabular-nums;gap:6px}
+.sceneTop button[aria-pressed]{padding:0;justify-content:center;min-width:46px}
+.scene[data-compact=true]{min-height:0;background:#111412;gap:12px;padding-block:16px}
+.scene[data-compact=true] .story{width:100%;max-width:none}
+.scene[data-compact=true] :is(.titlePlate,h2){font-size:22px;margin-block:4px}
+.scene[data-compact=true] .story p{font-size:14px;max-width:80ch}
+.scene[data-compact=true] .glass{margin-top:8px}
+.activeCount{font-variant-numeric:tabular-nums;margin-block:8px}
