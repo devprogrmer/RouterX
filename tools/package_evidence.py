@@ -310,9 +310,11 @@ def windows_declarations(document, packages, metadata):
     return dict(scope="Windows desktop active Cargo runtime and build dependencies",
                 reviewed=False, counts=dict(Counter(row["status"] for row in entries)), packages=entries)
 UI_FILES = {
-    "desktop": ("desktop-ui", {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa",
+    "desktop": ("desktop-ui", {f"ux1-{lang}-{theme}-{state}.png" for lang in ("fa","en")
+        for theme in ("light","dark") for state in ("selected","mismatch","unavailable")} | {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa",
                                                "booking-fa","booking-denied-en","library-fa","library-en")}),
-    "android": ("android-ui", {"dual/unassigned.png","dual/reserve.png"} | {
+    "android": ("android-ui", {f"ipv6/ux1-{lang}-{theme}.png" for lang in ("fa","en")
+        for theme in ("light","dark-large")} | {"dual/unassigned.png","dual/reserve.png"} | {
         mode+"/"+v+".png" for mode in ("ipv4","ipv6","dual","transit")
         for v in ("available-fa","forwarding-en","details","light","light-fa")}),
     "transport": ("portal-ui", {v+".png" for v in ("fa","route-review","catalog-preview","catalog-preview-fa",

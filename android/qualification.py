@@ -394,6 +394,55 @@ def quiet_window(label):
           f'threads={first[1]}/{last[1]} rss_pages={first[3]}/{last[3]}', flush=True)
 
 
+def ux1_withdrawn(captures):
+    """Use the withdrawn IPv6 fixture after its final tunnel closes."""
+    def capture(lang, theme):
+        fa = lang == 'fa'
+        screen('برای بازی‌های نصب‌شده پروفایل معتبر پیدا نشد.' if fa else
+               'No valid profile for an installed game.', [app])
+        tree = ET.fromstring(adb('exec-out', 'cat', '/sdcard/routerx-view.xml'))
+        nodes = [n for n in tree.iter('node') if n.get('package') == app]
+        for node in nodes:
+            if node.get('text') in ('Disconnect', 'قطع اتصال'):
+                raise RuntimeError('Withdrawn route still displayed as connected')
+            if node.get('text') in ('Boost game', 'اتصال بازی') and node.get('enabled') != 'false':
+                raise RuntimeError('Action enabled after withdrawal')
+        header = next(n for n in nodes if n.get('text') == ('مسیر بازی' if fa else 'Game routing'))
+        switch = next(n for n in nodes if n.get('text') == ('English' if fa else 'فارسی'))
+        def rect(n):
+            return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
+        left, top, right, bottom = rect(header)
+        x, y, end, base = rect(switch)
+        if min(right-left, bottom-top, end-x, base-y) <= 0 or (x+end < left+right) != fa:
+            raise RuntimeError('Missing or incorrectly directed language control')
+        (captures/f'ux1-{lang}-{theme}.png').write_bytes(run('adb','exec-out','screencap','-p'))
+        return bottom-top
+
+    initial = adb('shell','settings','get','system','font_scale')
+    try:
+        regular = capture('en','light')
+        screen('فارسی',[app],True)
+        capture('fa','light')
+        screen('English',[app],True)
+        screen('Details',[app],True)
+        screen('Light theme',[app],True)
+        screen('Done',[app],True)
+        adb('shell','settings','put','system','font_scale','1.3')
+        adb('shell','am','force-stop',app)
+        start(app,'.MainActivity')
+        if capture('en','dark-large') <= regular:
+            raise RuntimeError('Display font scaling did not enlarge the heading')
+        screen('فارسی',[app],True)
+        capture('fa','dark-large')
+    finally:
+        if initial == 'null':
+            adb('shell','settings','delete','system','font_scale')
+        else:
+            adb('shell','settings','put','system','font_scale',initial)
+        if adb('shell','settings','get','system','font_scale') != initial:
+            raise RuntimeError('Emulator font scale was not restored')
+
+
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
@@ -545,6 +594,8 @@ def verify():
     if dual:
         screen('No game session is assigned to this device.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+    if v6:
+        ux1_withdrawn(captures)
     if compare:
         verify_build_identity()
     if not dual and not v6 and not personal:
