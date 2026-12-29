@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+CI-POLICY · Based on main 32e5d1f. Apply the mandatory CI/CD section in AGENTS.md to every task. Keep U02 work separate. At this revision 45 engineering tasks remain (28 active, 17 future) plus 8 external gates. This policy adds no product acceptance. Check the hosted register for the policy commit. Offline indexing still has five SQL omissions and partial Gradle/header coverage.
+
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
 
 U01 P · 46 engineering tasks and 8 external gates. 29 active, 17 future. aad04c7 Android 52489791375 succeeded. Desktop 52489791413 proved elevated host, isolated listener, correct process, profile and working 750 px captures. Warm 564 ms and fresh 578 ms medians passed. CSS viewport emulation returned 1440 × 900 at 1x instead of 1.5x. The unbundled capture now uses native controller scaling and physical window dimensions, requiring exact viewport, DPR and PNG dimensions for both sizes. Default executable has no capture feature. CheckPlan passed for 93/504 with Rust FFI review. Pending hosted results, eligible main, Verify and receipts. Keep planning/web-admin-security separate.
