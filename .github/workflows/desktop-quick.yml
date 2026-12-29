@@ -1,0 +1,71 @@
+name: Desktop quick UI
+on:
+  push:
+    branches: ['review/u02-windows-frame', 'review/desktop-*']
+    paths:
+      - 'desktop/src/**'
+      - 'desktop/public/**'
+      - 'desktop/tests/**'
+      - 'desktop/*.html'
+      - 'desktop/*.json'
+      - 'desktop/*.ts'
+      - 'desktop/*.js'
+      - 'control/registry/directory.json'
+      - '.github/workflows/desktop-quick.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-quick-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - name: Install only the lockfile-matched Chromium shell
+        run: ./node_modules/.bin/playwright install chromium --only-shell
+      - name: Run all browser scenarios without installing a Windows service
+        run: ./node_modules/.bin/playwright test --config playwright.quick.config.ts
+      - name: Check both languages, themes and Frame views
+        run: |
+          set -eu
+          check_views() {
+            local lang theme view file
+            for lang in en fa; do
+              for theme in light dark; do
+                for view in library report; do
+                  file="$1/$lang-$theme-$view.png"
+                  test -s "$file" || { echo "Missing $file"; return 1; }
+                done
+              done
+            done
+          }
+          if check_views "$RUNNER_TEMP/empty-frame" >/dev/null; then
+            echo '::error::Empty screenshot evidence accepted'
+            exit 1
+          fi
+          check_views frame-edge
+          echo 'Browser fixtures only. Desktop / package remains mandatory for Windows acceptance.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success() || failure()
+        with:
+          name: quick-ui-chromium
+          path: |
+            desktop/screenshots/*.png
+            desktop/frame-edge/*.png
+          retention-days: 2
+          if-no-files-found: error

@@ -26,8 +26,21 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - run: rustup show active-toolchain
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-ui
+          path: desktop/screenshots/
+          retention-days: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-frame-fixtures
+          path: desktop/frame-edge/
+          if-no-files-found: error
+          retention-days: 2
+      - run: rustup show active-toolchain
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -53,19 +66,6 @@ jobs:
           key: u02-pin-7826f0004951ae2ad8798d82bcfc931759f8abb8-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('startup-reference/desktop/rust-toolchain.toml','startup-reference/rust-toolchain.toml','startup-reference/Cargo.lock','startup-reference/desktop/src-tauri/Cargo.lock','startup-reference/windows/service/Cargo.lock','startup-reference/desktop/package-lock.json') }}
       - name: Reject missing and mismatched predecessor evidence
         run: ./pinned-reference.ps1 -SelfTest
-      - run: npm run build
-      - run: npx playwright test
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: desktop-ui
-          path: desktop/screenshots/
-          retention-days: 2
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: desktop-frame-fixtures
-          path: desktop/frame-edge/
-          if-no-files-found: error
-          retention-days: 2
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: windows/service/target

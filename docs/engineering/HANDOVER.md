@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+CI-FRAME on review/u02-windows-frame. U02 remains P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Desktop 52567189464 was manually dispatched, waited 571 s for the runner and missed the installed 20 s deadline in Loading with no renderer observed. Cause unconfirmed. Use automatic Desktop quick UI on routine frontend pushes. Avoid manually dispatching Desktop for each cosmetic iteration. Require Desktop / package on the final SHA, native or installer changes and existing PR/main triggers. Quick Chromium screenshots never qualify Windows. No release or U03.
+
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. U01 comparison found app-level motion and text-only preferences missing and Latin report readings in Persian. Honor system motion plus explicit reduction, avoid fetching artwork in text mode, preserve stored media and localize service units without changing precision. Desktop/package covers both directions, settings reload, approved selection isolation, media restoration, actual WebView and installer. New validation pending.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Frame 52564341959 passed on a528f1d including native offline withdrawal and reuse. Inspection of the Persian Edge fixture found the count over the signed search prompt. Separate the field and count at both widths. An active or eligible route now keeps browse-only choices in Library without implying that Home can show a different route. Desktop package verification pending.

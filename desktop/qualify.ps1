@@ -269,6 +269,12 @@ try {
                 Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($browser.ProcessId)" -Property CommandLine -ErrorAction Stop
             })
             $renderers=@($subprocesses | Where-Object { $_.CommandLine -match '(?:^|\s)--type=renderer(?:\s|$)' })
+            # Only report aggregate roles of this client's own browser children.
+            $roles=foreach ($role in 'renderer','gpu-process','utility','crashpad-handler') {
+                $count=@($subprocesses | Where-Object { $_.CommandLine -match "(?:^|\s)--type=$role(?:\s|$)" }).Count
+                "${role}=$count"
+            }
+            Write-Host "WebView2 process roles: $($roles -join ', '), client CPU seconds=$([math]::Round($window.CPU,2))"
             Write-Host "WebView2 child count $($children.Count), native responding $($window.Responding)"
             Write-Host "Desktop startup browser subprocesses=$($subprocesses.Count) observed_renderers=$($renderers.Count)"
         } catch {Write-Host 'Desktop startup process snapshot unavailable'}
