@@ -1,5 +1,20 @@
 # RouterX 0.0.1 remaining work
 
+U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
+U01 Frame remains Partial on review/u01-frame. Tested aca8dafde118d2ec788d95d4b3389c5a3698a2dc in run 52407946743. All seven jobs passed including Library 162112535560, 228 views, 12 counter checks and 12 conflicting records per platform. U01-Isolation CheckPlan and structural Verify passed for 135/504. See U01_FRAME_MATRIX.md. Owner visual decision and eligible Desktop and Android qualification pending. No success receipt, merge, U02 or production changes. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
+U01 Frame · Partial. Source 79109560358a908cb4571e7daede5e518771b52d on review/u01-frame. Hosted run 52398024668 passed all seven jobs. Library 162079056305 passed 228 captures, 12 counter checks and simulated journeys. CheckPlan and structural Verify passed for U01-Final, 188 of 496. See U01_FRAME_MATRIX.md for the decision, U01_FRAME_SKILLS.md for constraints and U01_MULTI.md for J36–J43. Await explicit visual approval. No acceptance receipt, merge, U02, deployment or production networking change. 46 engineering tasks remain (29 active, 17 future) and 8 external gates.
+
+U01 Frame · Partial. 08f8043ce52d10748c16e2ef4dbded3d92bf87c7, all seven jobs passed in 52391969072. Library 162058543329 covered 148 visual captures and offline mixed-session journeys. Register 52391351741 at 78f4172 passed with eight new open children J36–J43. 46 engineering tasks and 8 external gates. 29 active, 17 future. U01-Multi CheckPlan and structural Verify 186/504. See U01_FRAME_MATRIX.md, U01_MULTI.md and U01_FRAME_SKILLS.md. Owner visual approval pending. No production routing, success receipt, merge, U02 or release.
+
+
+U01 Partial · J36–J43 registered for multi-entry routing. 46 engineering tasks and 8 external gates. 29 active, 17 future. See [scope and checks](U01_MULTI.md). 9a6f326 run 52389739624 exposed a hidden Library link during active simulation and a stale virtual title node. Recheck pending.
+
+U01 Partial. Frame source 0da71bbf085bddbd7b5dfb23773553a3ee9bedc3 passed all seven jobs in 52385602957 including Library 162036898283 with 132 captures. Reviewed Home and Library across both languages and themes. Hosted CS2, Discord and Spotify retained independent choices. U01-Polish CheckPlan and structural Verify passed for 151/504. See [U01_FRAME_REVIEW.md](U01_FRAME_REVIEW.md), U01_FRAME_SCREENS.md, U01_FRAME_SYSTEM.md and U01_FRAME_SKILLS.md. Owner approval, native qualification, private image identity and rights remain open. No acceptance, receipt, routing, merge or later phase. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source 63d4c85e121fb6f8ca34b9c3e4f410f8e62c33c0. Frame run 52369654954 passed all seven jobs including library 161982245159. Private catalog snapshot 2841 game and 183 application review IDs including all 500 originals. Platform, OCR, identity and rights review remain provisional. 151/504 structural CheckPlan and Verify. No promotion or routing. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
 W01 W02 W06 X04 remain Partial at 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed. Full CI 52186515765, candidate 52188623267 and inventory 52188625926 passed. Driver 52186626132, Windows 52186622421, Desktop 52186517435 and Android 52186515501 passed. CheckPlan and Verify passed for 45, 48, 40 and 56 of 448 respectively. See NATIVE_INVENTORY_AUDIT.md. E01 and E02 block Native acceptance. X04 requires E07 decisions, E01 signed files and E08 distribution evidence. No success receipts. Next collect protected evidence for the same candidate or investigate any recurrence. 38 engineering tasks and 8 external gates. 21 active, 17 future.
 
 G01 Partial at 26081268b9c98726a2157ee99a20bf6742edefb6. Full CI 52165896858, candidate 52167878452, inventory 52167880906 and register 52165829443 passed. Transport 52165829348, Windows 52165829477, Desktop 52165829439 and Android 52165829388 passed. 500 references, 415 Windows, 89 Android, four shared, 504 synthetic isolation cases and zero verified commercial games. CheckPlan and Verify 124/456. See G01_COVERAGE.md for signed deltas, managed pair recovery, scoped retirement, publisher checks, measurements and private title requirements. No success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates. J15 and J16 not started.
@@ -500,8 +515,16 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J33 | D | 2.0.0 | PORT1 | G01 | transport |
 | J34 | D | 2.0.0 | PORT2 | X02 | transport |
 | J35 | D | 2.0.0 | PORT3 | H01 | transport |
+| J36 | N | 0.0.1 | MULTI1 | G01 | windows,android,transport |
+| J37 | N | 0.0.1 | MULTI2 | B02 | transport |
+| J38 | N | 0.0.1 | MULTI3 | W02 | windows,driver,desktop |
+| J39 | N | 0.0.1 | MULTI4 | D03 | android,transport |
+| J40 | N | 0.0.1 | MULTI5 | T04 | transport,windows,android |
+| J41 | N | 0.0.1 | MULTI6 | B02 | transport |
+| J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
+| J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
 
-38 engineering tasks and 8 external gates. 21 active, 17 future.
+46 engineering tasks and 8 external gates. 29 active, 17 future.
 
 ## Acceptance evidence
 

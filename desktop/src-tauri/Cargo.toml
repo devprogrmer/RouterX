@@ -5,10 +5,15 @@ edition = "2024"
 rust-version = "1.92"
 publish = false
 
+[features]
+hosted-capture = ["dep:webview2-com", "dep:windows-core"]
+
 [build-dependencies]
 tauri-build = "2.8.1"
 
 [dependencies]
+webview2-com = { version = "=0.39.1", optional = true }
+windows-core = { version = "=0.62.2", optional = true }
 tauri = {version="~2.13.1", features=["tray-icon"]}
 winreg = "=0.56.0"
 windows-service = "=0.8.1"

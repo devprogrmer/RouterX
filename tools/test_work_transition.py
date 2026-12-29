@@ -44,7 +44,7 @@ class TransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "qualification pending"):
                 replay(candidate)
             with patch.object(scope, "QUALIFIED", ("123", base)), patch.object(work, "current_candidate"):
-                self.assertEqual(replay(candidate), (72, 6))
+                self.assertEqual(replay(candidate), (80, 6))
                 for bad in (candidate.rsplit("\n", 1)[0], candidate.replace("Native+Standard", "Standard"),
                             candidate.replace("desktop/qualify.ps1 | Native+Standard", "desktop/driver-free.ps1 | Native+Standard")):
                     with self.assertRaises(ValueError):
@@ -53,7 +53,12 @@ class TransitionTests(unittest.TestCase):
                     require_skill_receipts(candidate, base, work.git, work.REGISTER, scope.MARKER)
         # Replay historical rows and ledger with the current explanatory header.
         prior = old.split(scope.TITLE)[0] + scope.HEADER + "\n| J01 |" + release.split("\n| J01 |", 1)[1]
-        self.assertEqual(work.reconcile(original, prior, state, [], Mock()), (75, 8))
+        with self.assertRaisesRegex(ValueError, "release rows or totals"):
+            work.reconcile(original, prior, state, [], Mock())
+        block, updates, summary = scope.render(work.criteria(old.split(scope.TITLE)[0]),
+                                               {"J01", "J02", "J03", "J04"})
+        expanded = old.split(scope.TITLE)[0] + block + scope.MARKER + ledger
+        self.assertEqual(work.reconcile(original, expanded, state | updates, [summary], Mock()), (83, 8))
 
     def setUp(self):
         self.rows = {k: ("group", "criterion", "V") for k in
@@ -145,13 +150,15 @@ class TransitionTests(unittest.TestCase):
         rows = {k: ("group", "criterion", "V") for k in set.union(*scope.DEPENDS.values())}
         evidence = {k: {s: SHA for s in work.suites_for(k).split()}
                     for k in scope.DEPENDS.keys() | {"T04"}}
-        self.assertEqual(scope.transition(rows, evidence, {}), set())
-        for key in rows:
+        rows.update(self.rows)
+        evidence.update(self.suites)
+        self.assertEqual(scope.transition(rows, evidence, self.reviews), scope.MIXED)
+        for key in set.union(*scope.DEPENDS.values()):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                scope.transition(rows | {key: ("group", "criterion", "P")}, evidence, {})
-        for key in list(scope.DEPENDS)[:-1]:
+                scope.transition(rows | {key: ("group", "criterion", "P")}, evidence, self.reviews)
+        for key in scope.DEPENDS.keys() - {"J18", "J43"}:
             with self.subTest(key=key), self.assertRaises(ValueError):
-                scope.transition(rows, {k: v for k, v in evidence.items() if k != key}, {})
+                scope.transition(rows, {k: v for k, v in evidence.items() if k != key}, self.reviews)
 
     def test_dependencies_and_catalog(self):
         scope.catalog()

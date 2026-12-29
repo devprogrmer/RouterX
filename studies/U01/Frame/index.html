@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RouterX / Frame</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#25262a;color:#fff;font:15px system-ui}header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 20px}b{margin-inline-end:auto}button,select,a{font:inherit;background:#393a3e;border:0;border-radius:6px;color:white;min-height:44px;padding:10px 12px;cursor:pointer}button[aria-pressed=true]{background:white;color:black}main{display:flex;justify-content:center;gap:12px;padding:0 12px}img{width:100%;height:auto;display:block;border:0;transform-origin:top left;background:#17171a}section{overflow:hidden}p{margin:6px 0 12px;font-weight:600}footer{padding:10px 20px;color:#ddd;font-size:13px}.gray{filter:grayscale(1)}</style>
+<header><b>RouterX / Frame · U01</b><select aria-label="Study" id="choice"><option value="F">Frame</option><option value="AF">Before / After</option><option value="A">Previous Frame</option></select><select id="device" aria-label="Platform"><option>Windows</option><option>Android</option></select><select id="language" aria-label="Language"><option value="en">English</option><option value="fa">فارسی</option></select><select id="tone" aria-label="Appearance"><option>Dark</option><option>Light</option></select><button aria-pressed="false" id="gray">Grayscale</button><button id="restart">Reset</button></header>
+<main></main><footer>Interactive design proposals · Select a screenshot to open the interactive study. Choose Demo to explore connection states. Changing platform or language here resets the studies.<br>Factorio artwork © Wube Software Ltd · <a style="background:none;padding:0" href="https://www.factorio.com/presskit">Press kit</a> · No endorsement or compatibility implied.</footer>
+<script>
+const main=document.querySelector('main'),names={A:'Previous Frame',F:'Frame'}
+function show(){
+ const mode=tone.value.toLowerCase(),key=[device.value,language.value,mode].join('-')
+ main.innerHTML=[...choice.value].map(c=>{
+  const src=(c==='F'?'Frame':'Before')+'.html?os='+device.value.toLowerCase()+'&lang='+language.value+(mode==='light'?'&light':'')
+  const capture=key+(c==='F'?'-library':'-old-library')+'.jpg'
+  return '<section style="max-width:'+(device.value==='Android'?412:1440)+'px"><p>'+names[c]+'</p><a style="display:block;padding:0" target="_blank" rel="noopener" href="'+src+'"><img alt="'+names[c]+' · '+key+'" src="'+capture+'"></a></section>'
+ }).join('')
+}
+gray.onclick=()=>gray.setAttribute('aria-pressed',main.classList.toggle('gray'));restart.onclick=show;onchange=show;show()
+</script></html>

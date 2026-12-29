@@ -1,0 +1,216 @@
+name: U01 Frame design review
+on:
+  push:
+    branches: [review/u01-frame]
+    paths: ['studies/U01/**', '.github/workflows/u01-frame.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    timeout-minutes: 14
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: studies/U01/Frame
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b802d34477da1fe231458798a40d8089ae5568d2
+          path: baseline
+          sparse-checkout: studies/U01/Frame
+          persist-credentials: false
+      - run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
+          ./node_modules/.bin/playwright install chromium --only-shell
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick libavif-bin librsvg2-bin
+          mkdir out
+          curl -fsSL --retry 3 https://cdn.factorio.com/assets/img/artwork/crash-site.png -o /tmp/scene.png
+          echo '50663f44cc010078f1ab75fb26f9eae88e8b2cf1ce484da65673b398ab6ef0ec  /tmp/scene.png' | sha256sum --check
+          convert /tmp/scene.png -resize 2200x -quality 89 /tmp/scene.jpg
+          convert /tmp/scene.png -resize 640x -quality 84 /tmp/tile.jpg
+      - run: node discover-media.mjs
+      - run: node acquire.mjs
+      - run: node review.mjs --local
+      - run: node offline-test.mjs
+      - run: node review.mjs
+      - name: Assemble offline review archives
+        run: |
+          cd out
+          zip -9 Windows-Frame.zip WindowsLocal.html Windows-package.json FrameIcons.ps1 devices.json *LICENSE.txt GFDL-1.3.txt Artwork.md
+          zip -9 Android-Frame.zip AndroidLocal.html Android-package.json *LICENSE.txt Artwork.md
+          unzip -tq Windows-Frame.zip
+          unzip -tq Android-Frame.zip
+          sha256sum *-Frame.zip > packages.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Frame
+          path: |
+            studies/U01/Frame/out/*.jpg
+            studies/U01/Frame/out/*.html
+            studies/U01/Frame/out/*.zip
+            studies/U01/Frame/out/*.txt
+            studies/U01/Frame/out/*.md
+            studies/U01/Frame/out/*.json
+            studies/U01/Frame/out/*.csv
+            studies/U01/Frame/out/*.ps1
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FrameCaptures
+          path: studies/U01/Frame/out/*.png
+          if-no-files-found: error
+      - name: Save separate offline previews and licensing evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FrameOffline
+          if-no-files-found: error
+          path: |
+            studies/U01/Frame/out/*-Frame.zip
+            studies/U01/Frame/out/*Local.html
+            studies/U01/Frame/out/*-offline-*.jpg
+            studies/U01/Frame/out/offline.json
+            studies/U01/Frame/out/coverage.json
+            studies/U01/Frame/out/artwork.json
+            studies/U01/Frame/out/blockers.csv
+            studies/U01/Frame/out/packages.txt
+            studies/U01/Frame/out/Artwork.md
+  shell:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Exercise documented Shell API on disposable Windows fixture
+        shell: powershell
+        run: ./studies/U01/Frame/FrameIcons.ps1 -HostedCheck
+  package-manager:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build isolated offline templates
+        working-directory: studies/U01/Frame
+        run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/{manrope,source-sans-3,source-serif-4,vazirmatn}@5 @fontsource/{barlow-condensed,ibm-plex-mono}@5
+          mkdir out
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick libavif-bin librsvg2-bin
+          node acquire.mjs
+          node review.mjs --local
+          node offline-test.mjs --static
+      - name: Prepare consent-enabled offline review APK
+        run: |
+          bash studies/U01/Frame/android-study.sh
+          sudo chown "$(id -u)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash studies/U01/Frame/android-study.sh hosted
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Frame-Android-Offline-Review
+          path: studies/U01/Frame/out/Frame-study.apk
+          if-no-files-found: error
+  file-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - working-directory: studies/U01/Frame
+        run: mkdir out && node file-review.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FileReview
+          path: studies/U01/Frame/out/file-review.json
+          if-no-files-found: error
+  still-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: node studies/U01/Frame/poster-review.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PosterReview
+          path: stills/
+          if-no-files-found: error
+      - run: node studies/U01/Frame/source-review.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PermissionReview
+          path: source-review.json
+          if-no-files-found: error
+      - run: node studies/U01/Frame/source-digests.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: StillReview
+          path: source-digests.json
+          if-no-files-found: error
+  category-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: changed
+        run: |
+          if ! git diff --quiet HEAD^ HEAD -- studies/U01/Frame/category-review.mjs control/registry/directory.json; then
+            echo 'review=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changed.outputs.review == 'true'
+        run: node studies/U01/Frame/category-review.mjs
+      - if: always() && steps.changed.outputs.review == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: CategoryReview
+          path: categories.json
+          if-no-files-found: error
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: studies/U01/Frame
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          npm install --ignore-scripts --no-save --no-audit --no-fund playwright@1.56.1 @fontsource-variable/manrope@5 @fontsource-variable/vazirmatn@5
+          ./node_modules/.bin/playwright install chromium --only-shell
+      - run: node visual.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: FramePolish
+          path: studies/U01/Frame/shots/
+      - if: always()
+        run: node library-test.mjs
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Library
+          path: |
+            studies/U01/Frame/*.png
+            studies/U01/Frame/metrics.json
+            studies/U01/Frame/FramePreview.html
+            studies/U01/Frame/*-LICENSE.txt

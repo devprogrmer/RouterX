@@ -118,7 +118,7 @@ def screen(label, package, click=False):
             if click:
                 l,t,r,b = map(int,re.findall(r'\d+',item['bounds']))
                 adb('shell','input','tap',str((l+r)//2),str((t+b)//2))
-            return
+            return tree
         time.sleep(.3)
     if personal:
         raise RuntimeError(f"Missing {label}, activity packages: {sorted({n.get('package','') for n in nodes})}")
@@ -394,6 +394,97 @@ def quiet_window(label):
           f'threads={first[1]}/{last[1]} rss_pages={first[3]}/{last[3]}', flush=True)
 
 
+def boost_action(tree, fa, enabled):
+    """Match the action owner, including Compose's separate role and text children."""
+    nodes = [n for n in tree.iter('node') if n.get('package') == app]
+    labels = [n for n in nodes if n.get('text') == ('اتصال بازی' if fa else 'Boost game')]
+    if len(labels) != 1:
+        raise RuntimeError(f'Expected one Boost label, found {len(labels)}')
+    parents = {child: parent for parent in nodes for child in parent}
+    control = labels[0]
+    while control is not None and control.get('clickable') != 'true':
+        control = parents.get(control)
+    if control is None:
+        raise RuntimeError('No action owner for Boost')
+    # A merging Material Button can expose a synthetic android.widget.Button
+    # child next to the Text. Only the node owning OnClick owns Disabled.
+    roles = [n for n in (control, *control) if n.get('package') == app
+             and n.get('class') == 'android.widget.Button']
+    print('UX1 Boost owner', control.get('class'), 'enabled', control.get('enabled'),
+          'label enabled', labels[0].get('enabled'), 'button roles', len(roles),
+          'role on owner', control in roles, flush=True)
+    if len(roles) != 1 or any(n is not control and n.get('clickable') == 'true'
+                              for n in control.iter('node')):
+        raise RuntimeError('Missing or ambiguous Boost button role')
+    if control.get('enabled') != str(enabled).lower():
+        raise RuntimeError(f'Expected Boost enabled={enabled}')
+    left, top, right, bottom = map(int, re.findall(r'-?\d+', control.get('bounds', '')))
+    if right <= left or bottom <= top:
+        raise RuntimeError('Boost action has no touch area')
+    return str((left+right)//2), str((top+bottom)//2)
+
+
+def ux1_withdrawn(captures):
+    """Use the withdrawn IPv6 fixture after its final tunnel closes."""
+    def capture(lang, theme):
+        fa = lang == 'fa'
+        message = ('برای بازی‌های نصب‌شده پروفایل معتبر پیدا نشد.' if fa else
+                   'No valid profile for an installed game.')
+        tree = screen(message, [app])
+        nodes = [n for n in tree.iter('node') if n.get('package') == app]
+        if any(n.get('text') in ('Disconnect', 'قطع اتصال') for n in nodes):
+            raise RuntimeError('Withdrawn route still displayed as connected')
+        point = boost_action(tree, fa, False)
+        if lang == 'en' and theme == 'light':
+            # Exercise the same physical target that opened the authorized tunnel.
+            # Reject an attempted connection even if the service immediately fails.
+            adb('shell', 'input', 'tap', *point)
+            tree = screen(message, [app])
+            nodes = [n for n in tree.iter('node') if n.get('package') == app]
+            if not any(n.get('text') == 'Inactive' for n in nodes) or any(
+                    n.get('text') in ('Connecting', 'Disconnect', 'Connection failed') for n in nodes):
+                raise RuntimeError('Withdrawn Boost changed session state')
+            boost_action(tree, fa, False)
+            if local in adb('shell','ip',family,'addr','show'):
+                raise RuntimeError('Withdrawn Boost restored the TUN')
+            wait_released(9)
+            print('UX1 tap denied after withdrawal, inactive without TUN, nine slots closed', flush=True)
+        header = next(n for n in nodes if n.get('text') == ('مسیر بازی' if fa else 'Game routing'))
+        switch = next(n for n in nodes if n.get('text') == ('English' if fa else 'فارسی'))
+        def rect(n):
+            return list(map(int, re.findall(r'-?\d+', n.get('bounds'))))
+        left, top, right, bottom = rect(header)
+        x, y, end, base = rect(switch)
+        if min(right-left, bottom-top, end-x, base-y) <= 0 or (x+end < left+right) != fa:
+            raise RuntimeError('Missing or incorrectly directed language control')
+        (captures/f'ux1-{lang}-{theme}.png').write_bytes(run('adb','exec-out','screencap','-p'))
+        return bottom-top
+
+    initial = adb('shell','settings','get','system','font_scale')
+    try:
+        regular = capture('en','light')
+        screen('فارسی',[app],True)
+        capture('fa','light')
+        screen('English',[app],True)
+        screen('Details',[app],True)
+        screen('Light theme',[app],True)
+        screen('Done',[app],True)
+        adb('shell','settings','put','system','font_scale','1.3')
+        adb('shell','am','force-stop',app)
+        start(app,'.MainActivity')
+        if capture('en','dark-large') <= regular:
+            raise RuntimeError('Display font scaling did not enlarge the heading')
+        screen('فارسی',[app],True)
+        capture('fa','dark-large')
+    finally:
+        if initial == 'null':
+            adb('shell','settings','delete','system','font_scale')
+        else:
+            adb('shell','settings','put','system','font_scale',initial)
+        if adb('shell','settings','get','system','font_scale') != initial:
+            raise RuntimeError('Emulator font scale was not restored')
+
+
 def verify():
     start(app,'.MainActivity')
     screen('English',[app])
@@ -410,6 +501,7 @@ def verify():
         screen('Data saver',[app],True)
         screen('Done',[app],True)
         print("Opening up to four game slots on demand",flush=True)
+        boost_action(screen('Boost game', [app]), False, True)
     screen('Boost game',[app],True)
     if not dual:  # Paired qualification already obtained VpnService consent.
         screen('android:id/button1',['com.android.vpndialogs','com.android.systemui','android'],True)
@@ -545,6 +637,8 @@ def verify():
     if dual:
         screen('No game session is assigned to this device.',[app])
     print("Consent retained, tunnel reopened, profile withdrawal closed tunnel and cleared telemetry",flush=True)
+    if v6:
+        ux1_withdrawn(captures)
     if compare:
         verify_build_identity()
     if not dual and not v6 and not personal:

@@ -1,5 +1,30 @@
 # Task registry · 0.0.1
 
+U01 P · 46 engineering tasks and 8 external gates. 29 active, 17 future. aad04c7 Android 52489791375 succeeded. Desktop 52489791413 proved elevated host, isolated listener, correct process, profile and working 750 px captures. Warm 564 ms and fresh 578 ms medians passed. CSS viewport emulation returned 1440 × 900 at 1x instead of 1.5x. The unbundled capture now uses native controller scaling and physical window dimensions, requiring exact viewport, DPR and PNG dimensions for both sizes. Default executable has no capture feature. CheckPlan passed for 93/504 with Rust FFI review. Pending hosted results, eligible main, Verify and receipts. Keep planning/web-admin-security separate.
+
+U01 P · 46 engineering tasks and 8 external gates. 29 active, 17 future. aad04c7 PR register 52489791551 and assurance 52489791385 passed. Desktop 52489791413 and Android 52489791375 pending. CheckPlan passed for 89/504. The previous current-only manifest would reject all three retained inputs as a set. Require all 48 original references with their existing pins, all 64 current files, separate decoding of the 16 unbaselined UX1 views, and both capture steps plus desktop-webview for Windows qualification. No pixel tolerance or baseline changes. Hosted fixtures and eligible main results pending. Offline Graphify has the documented five SQL parser exclusions, no SQL edits.
+
+U01 P · 46 engineering tasks and 8 external gates. 29 active, 17 future. Review 39f3a94 passed Android 52486390798, register 52486390656 and assurance 52486390654. The disabled android.view.View kept its enabled text and separate role. Real tap denied, inactive, no TUN and nine authenticated slots closed. Desktop 52486390715 passed installed checks, 15 Edge tests and timing but an explicit environment port produced no listener. WebView2 ignores environment flags for elevated hosts. CheckPlan 89/504. Use documented Tauri options for a disposable unbundled capture from the same dist after timing, verify host elevation, process ownership and private profile. No policy changes. Main evidence and receipts remain pending.
+
+U01 P · 46 engineering tasks and 8 external gates (29 active, 17 future). Reviewed 52475863161 and 52475863128. CheckPlan 86/504. Desktop now allocates a loopback port and verifies the WebView2 listener, child, folder, Tauri target and offline UI after timing. Android matches the clickable owner and requires one button role, checks enabled before withdrawal, then taps the disabled action and rechecks session, interface and relay. Results pending on the review branch and main. Existing Frame approval and J36–J43 unchanged.
+
+U01 P · Resumed 5c633c5. 46 engineering tasks and 8 external gates remain (29 active, 17 future). Approval stands. Desktop 52475863161 failed after 22 ready launches when the capture process expected a Chromium port file. Android 52475863128 failed at the first IPv6 withdrawal label after nine closed sockets. CheckPlan 86/504. Verify a fresh loopback listener bound to the launched WebView2 profile after timing and the Compose action owner plus real post-withdrawal touch denial. Keep startup, socket and image checks. Offline Graphify still omits five unchanged SQL files. Review them directly for database work. No success receipt yet.
+
+U01 UX1 · 7a1b644 corrects misleading status messages. Desktop 52474722481 pending. Native offline capture follows timing with an isolated WebView2 profile and eight required viewport, scale, language and theme combinations. Scope CheckPlan 49/496. Verify and eligible main runs outstanding. Graphify retries still omit control/internal/platform SQL files 001, 002, billing, support and deploy/reverse-indexes.sql. Inspect SQL directly before relying on database relationships. No SQL changes. 46 engineering (29 active, 17 future) plus 8 external gates.
+
+U01 UX1 · 6eb31ff on review/u01-frame added 12 Windows Edge and four API 35 withdrawal captures to the exact evidence contract. Desktop 52473957063 uploaded the UI set. Android 52473961320 pending. The initial captures exposed readiness claims during mismatch and loss of inventory. Recheck corrected heading and hint in desktop/src/main.tsx with desktop/tests/ux1.spec.ts. Discover and CheckPlan passed structurally for 25/496 then 38/496 with bilingual copy review. No receipt or promotion. 46 engineering (29 active, 17 future) and 8 external gates.
+
+U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
+U01 Frame remains Partial on review/u01-frame. Tested aca8dafde118d2ec788d95d4b3389c5a3698a2dc in run 52407946743. All seven jobs passed including Library 162112535560, 228 views, 12 counter checks and 12 conflicting records per platform. U01-Isolation CheckPlan and structural Verify passed for 135/504. See U01_FRAME_MATRIX.md. Owner visual decision and eligible Desktop and Android qualification pending. No success receipt, merge, U02 or production changes. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
+U01 Frame · Partial. Source 79109560358a908cb4571e7daede5e518771b52d on review/u01-frame. Hosted run 52398024668 passed all seven jobs. Library 162079056305 passed 228 captures, 12 counter checks and simulated journeys. CheckPlan and structural Verify passed for U01-Final, 188 of 496. See U01_FRAME_MATRIX.md for the decision, U01_FRAME_SKILLS.md for constraints and U01_MULTI.md for J36–J43. Await explicit visual approval. No acceptance receipt, merge, U02, deployment or production networking change. 46 engineering tasks remain (29 active, 17 future) and 8 external gates.
+
+U01 Frame · Partial. 08f8043ce52d10748c16e2ef4dbded3d92bf87c7, all seven jobs passed in 52391969072. Library 162058543329 covered 148 visual captures and offline mixed-session journeys. Register 52391351741 at 78f4172 passed with eight new open children J36–J43. 46 engineering tasks and 8 external gates. 29 active, 17 future. U01-Multi CheckPlan and structural Verify 186/504. See U01_FRAME_MATRIX.md, U01_MULTI.md and U01_FRAME_SKILLS.md. Owner visual approval pending. No production routing, success receipt, merge, U02 or release.
+
+
+U01 Partial · J36–J43 registered for multi-entry routing. 46 engineering tasks and 8 external gates. 29 active, 17 future. See [scope and checks](U01_MULTI.md). 9a6f326 run 52389739624 exposed a hidden Library link during active simulation and a stale virtual title node. Recheck pending.
+
 W01 W02 W06 X04 remain Partial at 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed. Full CI 52186515765, candidate 52188623267 and inventory 52188625926 passed. Driver 52186626132, Windows 52186622421, Desktop 52186517435 and Android 52186515501 passed. CheckPlan and Verify passed for 45, 48, 40 and 56 of 448 respectively. See NATIVE_INVENTORY_AUDIT.md. E01 and E02 block Native acceptance. X04 requires E07 decisions, E01 signed files and E08 distribution evidence. No success receipts. Next collect protected evidence for the same candidate or investigate any recurrence. 38 engineering tasks and 8 external gates. 21 active, 17 future.
 
 G01 Partial at 26081268b9c98726a2157ee99a20bf6742edefb6. Full CI 52165896858, candidate 52167878452, inventory 52167880906 and register 52165829443 passed. Transport 52165829348, Windows 52165829477, Desktop 52165829439 and Android 52165829388 passed. 500 references, 415 Windows, 89 Android, four shared, 504 synthetic isolation cases and zero verified commercial games. CheckPlan and Verify 124/456. See G01_COVERAGE.md for signed deltas, managed pair recovery, scoped retirement, publisher checks, measurements and private title requirements. No success receipt. 38 engineering tasks (21 active, 17 future) and 8 external gates. J15 and J16 not started.
@@ -650,3 +675,130 @@ J01 (P03) · Added private checked-plan binding and disposable hosted lifecycle 
 J01 · J01 2cc0d1e register 50704808956 failed matching wrapped error text after correct empty-selection rejection. Retry using the first diagnostic sentence.
 
 J02 · Read-only GitHub branch review at 1ba77df found main unprotected, no required contexts, no effective branch rules and no PR associated with that commit. tools/review_status.py reports aggregate evidence only. Hosted tests pending. No settings changed. 91 engineering tasks and 8 external gates. 74 active, 17 future.
+
+U01 Partial · review/u01-atlas from f71edbf. Previous designs rejected. Fresh standalone studies only. CheckPlan 115/496. No acceptance. 38 engineering tasks, 8 external gates. Hosted screenshots and owner decision pending.
+872e84f run 52202491178 lacked ImageMagick. Install it on hosted Ubuntu for comparison generation. U01 Partial. 38 engineering tasks and 8 external gates.
+3949413 run 52202656514 exposed a hidden Android navigation bar, inert panel targeting, mirrored artwork and split title. Correct layout and interaction targeting and retest. CheckPlan 115/496. U01 Partial. 38 engineering tasks and 8 external gates.
+a4e8a7a run 52203516516 passed 24 cases. Second critique found mobile connection status hidden, redundant controls, and a static index. Add in-place folds, path context and narrow and viewer checks. See studies/U01/Skills.md. U01 Partial. 38 engineering tasks and 8 external gates.
+43349a5 run 52204124368 failed 390px header overflow. Adjust Fold mark, compact controls, align library clipping. Test each width in both themes plus motion cancellation. CheckPlan and structural Verify passed for 115/496 before this refinement. U01 Partial. 38 engineering tasks and 8 external gates.
+3a98446 run 52204563045 passed narrow widths and motion cancellation. Critique found similar phone analytics. Differentiate network comparison, account and plan controls. Recheck all combinations. U01 Partial. 38 engineering tasks and 8 external gates.
+
+## U01 exploration · aa1cc56
+
+U01 remains Partial. All previous explorations rejected. Isolated branch review/u01-atlas, baseline f71edbf. Interactive design review only. No owner approval, success receipt, merge, product changes or release. 38 engineering tasks remain (21 active, 17 future) and 8 external gates.
+
+Passed at aa1cc569db319c348ebf6f1bd85106fa522ca5ec in [52204880203](https://github.com/devprogrmer/RouterX/actions/runs/52204880203). The hosted Chromium matrix covers Frame, Sounding and Fold at Windows and Android dimensions in Persian and English, light and dark. See studies/U01/README.md, Skills.md, review.mjs and the Atlas and Captures artifacts. CheckPlan and structural Verify passed for 115/496 on the study revision. Full manual coverage of every instruction and reference remains unproven. No native device, real network, real game, payment, assistive technology or performance qualification. No prior design implementation imported.
+
+Critique and repair covered hidden Android navigation, behind-panel targeting, Persian title wrapping, mirrored artwork, stale shared-link context, invisible mobile status, phone overflow, and similarities in secondary pages. Current limitations include sparse licensed artwork, dense phone labels and the reading cost of vertical tabs. The next decision is an owner design review, with no production interface work authorized.
+
+Offline Graphify retry still reported incomplete parsing of control/internal/platform/{001,002,billing,support}.sql and deploy/reverse-indexes.sql. Known partial sources include android/inventory.gradle and windows/driver/stage.h. Confirmed those files directly with Git and source inspection. Graph covers review.mjs. Embedded scripts in study.html and index.html require direct inspection. Recheck parser coverage on the next refresh.
+
+The hosted matrix includes 24 configurations, eight views per configuration, additional 320, 360, 390 and 412 CSS pixel home checks, interrupted connection motion and the side-by-side viewer. This covers selected scenarios, not every possible state transition.
+U01 Frame direction selected, visual acceptance pending. Branch review/u01-frame from 27f2815. Isolated proposals. CheckPlan 143/496. 38 engineering tasks, 8 external gates. No production authorization.
+Frame first integration on review/u01-frame. CheckPlan 143/496. Browser-only proposal. First hosted checks pending. U01 Partial. 38 engineering tasks and 8 external gates.
+Round 1 after 1ad2e61 hosted 52207535891 passed. Screenshots revealed small mobile game type, crowded reports and sparse library view. Corrected and added narrow checks. U01 Partial. 38 engineering tasks and 8 external gates.
+U01 Frame · 4f009ee hosted 52208155059 passed. Recovered original 14 sections. CheckPlan 146/504. Next unify route samples, recovery and tab profiles. Graphify SQL parser missing, inspect HTML and SQL directly. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · Round 2 after 4f009ee. Shared samples, separate path recovery, profile reload and hostile storage fallback. Hosted assertions and visual review pending. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · c6c4d3d hosted 52210194678 failed on backup latency 64 vs 56 in eight views. Round 3 removes duplicate delta, protects pseudo-element motion and records all 504 listings. Rerun pending. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · 6276a38 hosted 52210703929 passed regression and view checks. Round 4 addresses comparison trace, survivor color, simulated launch and invoices. CheckPlan 146/504. See Frame Design, Coverage and SkillEvidence. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · 7d2240a hosted 52211269511 failed on support draft blur. Limit redraw to selects and assert draft, display and collection values. Added title-specific searches for all 500 IDs. Hosted retry pending. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · da3cfb2 hosted 52211665428 passed 172 PNG and 48 comparisons. CheckPlan and Verify 146/504. Listing leads for 500, additional leads for 375, zero commercial grants. Recheck navigation outlier 948 ms on hosted Chromium. All review sources preserved. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+U01 Frame · review/u01-frame 23e07a8 hosted 52212375078 passed, same HTML as da3cfb2 hosted 52211665428. CheckPlan and Verify 146/504 structural. See TEST_RESULTS and studies/U01/Frame. Next owner review only. No success receipt. Partial, pending owner approval. 38 engineering tasks (21 active, 17 future) and 8 external gates.
+
+U01 Frame from 5d99a1f. Platform catalog, Shelf and licensing matrix await hosted review. CheckPlan 146/496. Offline Graphify indexes Frame, five unrelated platform and deploy SQL parses remain incomplete. Inspect SQL directly before related work and retry extraction. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 1cf3145 hosted 52250319343 passed catalog and comparison checks. Expanded screen audit, visible filters and focus and image fallback checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 25ec2df hosted 52251001643 passed 372 renders across 48 screens. Verify structural 146/496. Expanded publisher sources and Persian search to Suggested, pin, consent, recent journey pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+U01 Frame only. Tested 2c78a538ce5cf52a707bb9318b645e207f7a8123 hosted 52251586370 passed 372 renders across 48 screens. Platform scope 415 Windows, 89 Android, four shared. CheckPlan and Verify structural 146/496. Explicit final approval and commercial rights outstanding. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame artwork from b802d34. CheckPlan 148/496 for isolated native icons, rights and web display. Public widget display check pending. No third-party image export. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+U01 Frame artwork. Hosted 52254004590 at 628fed3 passed prior browser coverage. Resolver, native fixture jobs and website widget integration pending. No physical game icons claimed. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 51377ce hosted 52254786412 Shell fixture passed. Browser build stopped at duplicate import. Android skipped. Corrected binding and independent native build pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+68fd71c hosted 52255176941 passed Shell, PackageManager emulator and browser review. 628fed3 hosted 52254004829 decoded 403/412 website capsules. Recheck nine unmatched titles in Frame. No image sublicense or device installation claims. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame 7710358 hosted 52255852660 in review. Reconciled three public Steam redirects and six unavailable or unlisted references. Canonical display checks pending. CheckPlan and structural Verify 148/496. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+U01 Frame artwork at f2f9082 hosted 52256224020 and widget baseline 52254004829. 406 web panels, 94 unresolved, one contextual background. No verified physical game icons, standalone logos or redistribution grants. Shell and Android fixtures passed. Structural CheckPlan and Verify 148/496. Final approval pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. No acceptance or production changes.
+
+Frame f956dd1 rejected storefront study. Replace with rights-controlled standalone media. CheckPlan 148/504. Hosted checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 10eeb60 run 52258491963 Shell and PackageManager passed. Browser pending. Added operator file handoff and removed comparison frames. No commercial grants. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 10eeb60 hosted 52258491963 passed review, Shell and PackageManager. CLI and comparison changes pending rerun. Graphify SQL unavailable, inventory.gradle and stage.h partial. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 66c935a hosted 52259112640 passed all 3 jobs including operator CLI, signed sync, offline restart, withdrawal and corruption checks. 8 Chromium configurations, Windows Shell and Android API 35 fixtures. CheckPlan and structural Verify 148/504 after UTF-8 plan encoding reconciliation. 500 titles reviewed, 385 additional leads, one Wube study background in two sizes, zero cleared covers, logos or commercial grants. See U01_ARTWORK.md and studies/U01/Frame/SkillEvidence.md. No production integration. Offline graph covers delivery symbols, SQL missing, inventory.gradle and stage.h partial. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 102b139 offline-first acquisition. CheckPlan 151/504. Hosted package regression and approved-source acquisition pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 91a6b70 hosted 52261412392 acquired eight files, expected regression failed on missing offline package. Integrated licensed platform packages, credits, codec fallback and offline tests pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame dff5584 hosted 52262228509 rejected unrecognized ImageMagick AVIF. Use libavif and retain WebP, public metadata discovery isolated from import. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame c67bc59 run 52262486334 offline test step passed, full review in progress. Inspect three additional CC candidates separately before bundling. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame c67bc59 run 52262486334 offline browser checks and 500 metadata queries. Android readiness failed. Await decoded background. 747fa82 hosted 52262833705 source-review captured three additional hashes. Full checks pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 8cf5230 hosted 52263264421 missing AVIF utility after workflow edit. Restore libavif, include librsvg, recheck public metadata and inspect licensed Cossacks and War Robots candidates. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 8a3802a run 52263532953 captured five additional source hashes. Include War Robots and verbatim Cossacks 3 with GNU FDL. Check PUBG MOBILE source independently. Browser offline steps passed before expansion. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+Frame 8a3802a run 52263532953 passed including 500 metadata queries. 90926d1 source-review 52263875591 captured PUBG MOBILE logo hash and Android passed. Final platform archives and licensing report pending. U01 Partial. 38 engineering tasks (21 active, 17 future), 8 external gates. Visual approval pending.
+
+U01 Partial. Frame 65cf41e run 52264494268 passed. Preserve nine-title baseline. Inspect linked file licenses across 500 games before adding any source. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52266978064 inventoried 1083 linked files for 500 IDs. Run 52267543469 supplied source hashes. Include only Minecraft stills from the confirmed Xbox Masterclass source. Other candidates held. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52268136767. Include six reviewed images only. Check all encoded variants and title aliases in hosted jobs. Withhold Minecraft logo and unverified licenses. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52268519684 for the licensed AoE IV editor still. Check rendered alternate, inspect poster metadata and Mortal Kombat 1 still. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52268922871 for Mortal Kombat 1. Review category results, JPEG availability and Space Engineers VRT files. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52269179391 for three KEEN screenshots. Review JPEG previews from the dedicated Commons thumbnail host and category inventory. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Category job 52269179391 failed at registry path, retry module-relative. JPEGs from 52269385834 need separate source and presentation checks. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Verify JPEG stills from 52269385834 for AoE II, III and PUBG MOBILE. Alias review 52268519684 passed with 1328 distinct file references, 463 article matches, 37 unmatched IDs. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52269687574. Test World of Tanks and AoE II backgrounds. Record only shipped sources in offline counts. Publisher confirmation needed for other slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source digest evidence from 52270069895. Check two Street Fighter 6 stills, AoE III scene and separate FrameOffline evidence artifact. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Category inventory 52269574328 passed, 500 IDs, 205 categories and 399 files. Collect digests for the reviewed capsule and additional stills. Do not count extra frames as distinct slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. 39e49a0 passed 52270389913. Automatic review withheld supplemental batch pending per-file evidence. Capture Commons source revisions and license records before inclusion. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Reviewed individual revisions in 52271594305 against VRT ticket IDs, exact Xbox source T1Ua2SVUhYw and Innersloth review. Hold three files without equivalent proof. Verify supplementary renders separately from primary slots. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Final three supplemental candidates individually reconciled at Commons revisions 868912428, 1185821498 and 1113667798. GSC and CCP VRT permissions and Northwood source review documented. Verify offline rendering and package sizes. Five SQL parses pending outside Frame. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Recover bced658 run 52272335001 pinned list mismatch using three SHA-256 entries from hosted 52271031988. U01-Expansion plan 151/504 structural pass. Private catalog and hosted checks pending. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Offline library, virtualized grid and private sync under hosted fixture review. Private files excluded. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52367000245 exposed a CSV serialization failure. Explicit provenance objects, unchanged-file reuse and Persian search added. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52367723868 exposed a null URI for Unix paths. Require absolute file URI generation for both hosts. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Hosted 52368021543 library passed. Nested platform artwork and private Frame navigation awaiting hosted round trip. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Source 63d4c85e121fb6f8ca34b9c3e4f410f8e62c33c0. Frame run 52369654954 passed all seven jobs including library 161982245159. Private catalog snapshot 2841 game and 183 application review IDs including all 500 originals. Platform, OCR, identity and rights review remain provisional. 151/504 structural CheckPlan and Verify. No promotion or routing. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Unify Frame profiles and navigation and capture the first visual pass. Hosted review pending. U01-Polish CheckPlan 151/504. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Refine compact navigation and media readiness and exercise three-title consent journeys. Hosted review pending. U01-Polish CheckPlan 151/504. 38 engineering (21 active, 17 future), 8 external gates.
+
+U01 Partial. Recovered the full Frame brief at f8c73ce. 52379291974 passed six jobs and rendered 56 frames, Library timed out on a correctly restored empty filter. 52379992605 passed all seven, including three-title simulation and 72 captures. CheckPlan 151/504. Correct tab mappings, unfinished private media editor, mixed-direction lists, light contrast and compact hierarchy next. No promotion. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Third Frame pass in progress after inspecting c18501d and f8c73ce. Shared navigation, shelf fixes, exact alias priority, consent, RTL selection, responsive contrast, cache and media review. Private manifest refreshed outside Git. U01-Polish CheckPlan passed 151/504. Hosted regression pending. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Inspected hosted 52382556827 at 6b3011d including 120 images and passing Library 162026529268. Correct compact search, shelf icon spacing, list action clearance, selection summary, collection access and text-only imagery. Add large-text, keyboard, virtualization and region regression checks. CheckPlan 151/504. Await hosted confirmation. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. 14e6cd2 passed all seven jobs in 52384065573 including Library 162031683420 with 132 captures. Reviewed home, recovery, compact detail, grid, long title and RTL list. Correct Persian shortcut position and an isolated last letter on a wide title at 1920. Hosted geometric regression pending. CheckPlan 151/504. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+U01 Partial. Frame source 0da71bbf085bddbd7b5dfb23773553a3ee9bedc3 passed all seven jobs in 52385602957 including Library 162036898283 with 132 captures. Reviewed Home and Library across both languages and themes. Hosted CS2, Discord and Spotify retained independent choices. U01-Polish CheckPlan and structural Verify passed for 151/504. See U01_FRAME_REVIEW.md, U01_FRAME_SCREENS.md, U01_FRAME_SYSTEM.md and U01_FRAME_SKILLS.md. Owner approval, native qualification, private image identity and rights remain open. No acceptance, receipt, routing, merge or later phase. 38 engineering tasks (21 active, 17 future), 8 external gates.

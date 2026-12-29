@@ -7,6 +7,7 @@ import zipfile
 import zlib
 
 from compare_frames import MODES, SIZES, PAIRS, compare
+from package_evidence import UX1_FILES, v04_reference_headers
 from package_evidence import UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_attempt, check_native, NATIVE_ROLES, check_costs, REFERENCE, check_elf, check_pe, check_mobile, check_job, REQUIRED, check_mobile_pair, check_archive_paths
 
 
@@ -128,6 +129,25 @@ class BinaryIdentity(unittest.TestCase):
                 for missing in ("pair-en.png", "recovery-fa.png"):
                     with self.assertRaises(ValueError):
                         screenshot_headers(component,package(names - {missing},png))
+            retained = names - UX1_FILES[component]
+            counts = {"desktop": (10, 12), "android": (22, 4), "transport": (16, 0)}
+            self.assertEqual((len(retained), len(UX1_FILES[component])), counts[component])
+            original = package(retained, png)
+            self.assertEqual(set(v04_reference_headers(component, original)), retained)
+            with self.assertRaises(ValueError):
+                v04_reference_headers(component, package(sorted(retained)[1:], png))
+            if UX1_FILES[component]:
+                with self.assertRaises(ValueError):
+                    screenshot_headers(component, original)
+                with self.assertRaises(ValueError):
+                    v04_reference_headers(component, package(names, png))
+                for missing in UX1_FILES[component]:
+                    with self.assertRaises(ValueError):
+                        screenshot_headers(component, package(names - {missing}, png))
+                with self.assertWarns(UserWarning):
+                    repeated = package([*names, min(UX1_FILES[component])], png)
+                with self.assertRaises(ValueError):
+                    screenshot_headers(component, repeated)
             report=screenshot_headers(component,package(names,png))
             self.assertEqual(set(report),names)
             self.assertEqual({row["width"] for row in report.values()},{1})

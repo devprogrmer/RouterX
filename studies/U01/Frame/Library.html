@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline' file:; font-src data:; img-src file: data:; base-uri 'none'; form-action 'none'">
+<title>RouterX · Frame</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#151615;color:#f7f6f2;font:16px/1.45 Manrope,"Segoe UI",Tahoma,sans-serif;color-scheme:dark;--gold:#ffbe52;--line:#393a37;--muted:#bcbbb5}
+main{height:100dvh;display:flex;flex-direction:column;padding:0 clamp(16px,5vw,100px);max-width:1800px;margin:auto}
+header,section,footer,nav,.row{display:flex;align-items:center;gap:12px}header{min-height:76px;border-bottom:1px solid var(--line)}#home{border:0;background:none;padding:0}strong{font-size:23px;letter-spacing:-1px}em{color:var(--gold);font-style:normal}small,label{color:var(--muted)}.end{margin-inline-start:auto}
+button,select,input{font:inherit;color:inherit;background:#232422;border:1px solid var(--line);border-radius:11px;min-height:44px;padding:0 12px;min-width:0}
+button,select{cursor:pointer}button:hover,select:hover{border-color:var(--gold)}:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+section{margin:24px 0 16px;flex-wrap:wrap}h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;margin:0}html:lang(fa) *{letter-spacing:normal}
+input{width:min(360px,100%);margin-inline-start:auto}select{max-width:100%}nav{padding-bottom:18px}nav select{flex:0 1 auto}output{color:var(--muted);white-space:nowrap}
+#scroll{flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#555 transparent;position:relative}
+#grid{display:grid;position:absolute;inset:0 8px auto 0;gap:0 16px}
+article{position:relative;min-width:0}.card{width:100%;height:calc(100% - 16px);text-align:start;overflow:hidden;padding:0;display:flex;flex-direction:column;justify-content:center;position:relative;background:#20211f;border-radius:15px}
+.card img{width:100%;height:100%;object-fit:cover}.card img.logo{object-fit:contain;padding:32px 38px 55px}
+.card bdi{position:absolute;inset:auto 0 0;padding:40px 14px 13px;background:linear-gradient(transparent,#101110f5);text-wrap:balance;font-weight:650;overflow-wrap:anywhere;line-height:1.24}
+.card:not(:has(img)) bdi{background:none;inset:auto 16px 18px;font-size:clamp(17px,1.6vw,24px);padding:0;max-height:70%;overflow:auto}
+.star{position:absolute;inset:6px 6px auto auto;font-size:23px;background:#151615df;border:none;width:44px;padding:0}
+[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}.card[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}
+footer{min-height:76px;border-top:1px solid var(--line)}#session{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.gold{background:var(--gold);color:#171717;font-weight:700;border-radius:32px;padding:0 22px}
+dialog{background:#20211f;color:inherit;border:1px solid var(--line);border-radius:20px;width:min(560px,96%);padding:21px;max-height:90dvh}
+dialog::backdrop{background:#070807bd}h2{margin:0;overflow-wrap:anywhere}dialog .row{margin-bottom:14px;flex-wrap:wrap}dialog img{max-width:100%;max-height:44vh;object-fit:contain;display:block;margin:auto}dialog select{margin-inline-start:auto}#gallery{display:flex;overflow:auto;scroll-snap-type:x mandatory;margin-bottom:12px}figure{min-width:100%;margin:0;scroll-snap-align:start}figcaption{text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:700px){header{min-height:60px}header small{display:none}section{margin:10px 0;gap:8px}input{width:100%;order:3}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:10px}#kind{grid-column:span 2}output{position:absolute;inset-block-start:81px;inset-inline-end:18px}footer{min-height:65px;font-size:14px;gap:6px}.gold{padding:0 13px}#grid{gap:0 10px;inset-inline:0}select,button{padding:0 8px}}
+</style><link rel="stylesheet" href="polish.css">
+<main>
+<header><button id="home" dir="ltr"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 6h23L7 34H0l12-20H2zm28 0h9L29 21l9 13H27l-8-12z"/></svg><strong>RouterX</strong></button><div id="dest"></div><small role="status" id="status"></small><select class="end" id="os"><option>Windows</option><option>Android</option></select><button id="theme"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16" fill="currentColor"/></svg></button><button id="lang"></button></header>
+<section><h1></h1><label class="find"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" dir="auto" id="search" disabled maxlength="160" list="suggest"><kbd><bdi dir="ltr">Ctrl K</bdi></kbd></label><datalist id="suggest"></datalist></section>
+<div id="tabs"></div><nav><select id="kind"></select><select id="filter"></select><select id="sort"></select><button id="moreFilters"></button><button id="view"></button><output class="end" aria-live="polite"></output></nav>
+<div id="scroll" tabindex="0"><div id="space"></div><div id="grid"></div></div>
+<footer><button id="reviewHome"></button><button id="session"></button><button id="connect" class="gold"></button></footer>
+</main>
+<dialog aria-labelledby="detail-title"><div class="row"><h2 dir="auto" id="detail-title"></h2><button class="end" id="close">×</button></div><div id="details"></div></dialog>
+<script src="catalog.js"></script><script src="media.js"></script><script src="shared.js"></script><script src="library.js"></script></html>

@@ -50,7 +50,15 @@ J31 TEAM3 H01 transport 0.5.0
 J32 STABLE1 Z03 inventory 1.0.0
 J33 PORT1 G01 transport 2.0.0
 J34 PORT2 X02 transport 2.0.0
-J35 PORT3 H01 transport 2.0.0"""
+J35 PORT3 H01 transport 2.0.0
+J36 MULTI1 G01 windows,android,transport 0.0.1
+J37 MULTI2 B02 transport 0.0.1
+J38 MULTI3 W02 windows,driver,desktop 0.0.1
+J39 MULTI4 D03 android,transport 0.0.1
+J40 MULTI5 T04 transport,windows,android 0.0.1
+J41 MULTI6 B02 transport 0.0.1
+J42 MULTI7 U04 desktop,android,transport 0.0.1
+J43 MULTI8 V06 windows,driver,desktop,android,transport,benchmark 0.0.1"""
 ITEMS = {key: (ref, owner, suites, version)
          for key, ref, owner, suites, version in (line.split() for line in SPEC.splitlines())}
 
@@ -60,7 +68,21 @@ def require(ok, message):
         raise ValueError(message)
 
 
+MULTI_PREDECESSORS = {
+    "J36": (),
+    "J37": ("J36",),
+    "J38": ("J37",),
+    "J39": ("J37",),
+    "J40": ("J37",),
+    "J41": ("J37", "J40",),
+    "J42": ("J38", "J39", "J40",),
+    "J43": ("J41", "J42",),
+}
+
+
 def validate_evidence(done, evidence):
+    for key in done:
+        require(set(MULTI_PREDECESSORS.get(key, ())) <= done, f"missing multi prerequisite for {key}")
     for key in done:
         ref, _, suites, version = ITEMS[key]
         require(version == "0.0.1", "future obligation cannot close")
@@ -78,18 +100,29 @@ DEPENDS = {
     "J14": {"R01", "T04"}, "J15": {"B02", "W03", "D03"},
     "J16": {"M02", "S01"}, "J17": {"U04", "H02", "H03"},
     "J18": {"V06", "T04"},
+    "J36": {"G01"},
+    "J37": {"B02"},
+    "J38": {"W01", "W02"},
+    "J39": {"D03"},
+    "J40": {"T04", "M02"},
+    "J41": {"B02"},
+    "J42": {"U04"},
+    "J43": {"V06"},
 }
 
 
 def catalog():
-    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 35,
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 43,
             "duplicate or missing child")
-    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 36)}, "child IDs")
-    for i in range(1, 36):
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)}, "child IDs")
+    for i in range(1, 44):
         key = f"J{i:02}"
         ref, owner, suites, version = ITEMS[key]
-        require((version == "0.0.1") == (i <= 18), "invalid deferral")
+        require((version == "0.0.1") == (i <= 18 or i >= 36), "invalid deferral")
         require(len(set(suites.split(","))) == len(suites.split(",")), "duplicate suite")
+        if i >= 36:
+            require(ref == f"MULTI{i-35}" and owner in DEPENDS[key], "multi ownership")
+            require(all(p in ITEMS and p < key for p in MULTI_PREDECESSORS[key]), "multi dependency")
         if 4 <= i <= 18:
             require(ref == (f"PAIR{i-3}" if i <= 11 else f"AUTO{i-11}"), "fabric order")
             require(owner in DEPENDS[key] and not DEPENDS[key].intersection(ITEMS),

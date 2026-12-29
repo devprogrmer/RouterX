@@ -309,10 +309,20 @@ def windows_declarations(document, packages, metadata):
         entries.append(row)
     return dict(scope="Windows desktop active Cargo runtime and build dependencies",
                 reviewed=False, counts=dict(Counter(row["status"] for row in entries)), packages=entries)
+
+
+# Supplemental views have no owner-approved pixel references yet.
+UX1_FILES = {
+    "desktop": {f"ux1-{lang}-{theme}-{state}.png" for lang in ("fa", "en")
+                for theme in ("light", "dark") for state in ("selected", "mismatch", "unavailable")},
+    "android": {f"ipv6/ux1-{lang}-{theme}.png" for lang in ("fa", "en")
+                for theme in ("light", "dark-large")},
+    "transport": set(),
+}
 UI_FILES = {
-    "desktop": ("desktop-ui", {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa",
+    "desktop": ("desktop-ui", UX1_FILES["desktop"] | {v+".png" for v in ("fa","en","dual","report","report-fa","relay-fa",
                                                "booking-fa","booking-denied-en","library-fa","library-en")}),
-    "android": ("android-ui", {"dual/unassigned.png","dual/reserve.png"} | {
+    "android": ("android-ui", UX1_FILES["android"] | {"dual/unassigned.png","dual/reserve.png"} | {
         mode+"/"+v+".png" for mode in ("ipv4","ipv6","dual","transit")
         for v in ("available-fa","forwarding-en","details","light","light-fa")}),
     "transport": ("portal-ui", {v+".png" for v in ("fa","route-review","catalog-preview","catalog-preview-fa",
@@ -322,11 +332,20 @@ UI_FILES = {
 
 
 def screenshot_headers(component, data):
-    """Match hosted UI evidence by name and record its image header and digest only."""
+    """Require the full current producer inventory, including every UX1 view."""
+    return _screenshot_headers(UI_FILES[component][1], data)
+
+
+def v04_reference_headers(component, data):
+    """For the digest-pinned 2026-12-27 archives only."""
+    return _screenshot_headers(UI_FILES[component][1] - UX1_FILES[component], data)
+
+
+def _screenshot_headers(expected, data):
     from zlib import crc32
     output = {}
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        if sorted(archive.namelist()) != sorted(UI_FILES[component][1]):
+        if sorted(archive.namelist()) != sorted(expected):
             raise ValueError("unexpected UI evidence set")
         for item in archive.infolist():
             if not 45 <= item.file_size <= 16*1024**2:
