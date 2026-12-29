@@ -4,8 +4,8 @@ mod inventory;
 mod bridge;
 mod wfp;
 use routerx_service::Discovery;
-use std::{ffi::OsString, fs, sync::mpsc, time::Duration};
-use std::sync::{Arc, atomic::{AtomicU32, Ordering}};
+use std::{ffi::OsString, fs, time::Duration};
+use std::sync::{Arc, atomic::{AtomicBool, AtomicU32, Ordering}};
 use windows_service::{
     define_windows_service,
     service::{
@@ -153,11 +153,49 @@ fn service_status(state: ServiceState, accepted: ServiceControlAccept) -> Servic
     }
 }
 
+// A stop is a terminal state, not a consumable message. Only the SCM
+// dispatcher publishes it. The worker retains sole ownership of teardown.
+#[derive(Default)]
+struct Shutdown(AtomicBool);
+
+impl Shutdown {
+    fn request(&self, worker: &std::thread::Thread) {
+        self.0.store(true, Ordering::Release);
+        worker.unpark();
+    }
+
+    fn requested(&self) -> bool {
+        self.0.load(Ordering::Acquire)
+    }
+
+    fn wait(&self) {
+        let start = std::time::Instant::now();
+        while !self.requested() {
+            let Some(left) = Duration::from_secs(1).checked_sub(start.elapsed()) else { break };
+            std::thread::park_timeout(left);
+        }
+    }
+}
+
+#[test]
+fn shutdown_before_idle_is_sticky_and_idempotent() {
+    let shutdown = Shutdown::default();
+    assert!(!shutdown.requested());
+    shutdown.request(&std::thread::current());
+    shutdown.request(&std::thread::current());
+    shutdown.wait();
+    assert!(shutdown.requested());
+    shutdown.wait();
+    assert!(shutdown.requested());
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     if routerx_core::tunnel::install_windows_identity(device::tls).is_err() {
         return Err("device identity initialization failed".into());
     }
-    let (sender, stop) = mpsc::sync_channel(1);
+    let stop = Arc::new(Shutdown::default());
+    let signal = Arc::clone(&stop);
+    let worker = std::thread::current();
     let (power_events,mut power)=tokio::sync::watch::channel(false);
     #[cfg(test)]
     let lab_events=power_events.clone();
@@ -167,10 +205,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // controls, then acknowledge Stop on the dispatcher, even during a scan.
     let status_handle = Arc::new(std::sync::OnceLock::<ServiceStatusHandle>::new());
     let dispatcher = status_handle.clone();
-    let mut stopping = false;
+
     let handler = service_control_handler::register(NAME, move |control| match control {
         ServiceControl::Stop | ServiceControl::Shutdown => {
-            if stopping {
+            if signal.requested() {
                 return ServiceControlHandlerResult::NoError;
             }
             let Some(handle) = dispatcher.get() else {
@@ -180,8 +218,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let reported = handle.set_service_status(pending);
             // Wake only after publication. The worker alone owns cleanup and
             // the final Stopped transition. Still request cleanup on SCM error.
-            stopping = true;
-            if sender.try_send(()).is_err() || reported.is_err() {
+            signal.request(&worker);
+            if reported.is_err() {
                 return ServiceControlHandlerResult::Other(31); // ERROR_GEN_FAILURE
             }
             ServiceControlHandlerResult::NoError
@@ -249,7 +287,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             fs::remove_file(held)?;
         }
-        if stop.try_recv().is_ok() { break; }
+        if stop.requested() { break; }
         // Resume must also be deliverable while discovery and IPC are absent.
         #[cfg(test)]
         for (marker,event) in [("power-suspend",PowerEventParam::Suspend),
@@ -285,6 +323,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             next_catalog=std::time::Instant::now()+Duration::from_secs(5);
         }
         let found = if sleeping {None} else {detector.detected(root)};
+        if stop.requested() { break; }
         let approval=found.and_then(|pid|bridge::approval(root).map(|(id,game)|((pid,id),game)));
         if approval.is_none() && !sleeping {inventory::refresh(root);}
         let candidate=approval.map(|(target,_)|target);
@@ -302,9 +341,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         if power.has_changed()? {
-            if !matches!(stop.try_recv(), Err(mpsc::TryRecvError::Empty)) { break; }
+            if stop.requested() { break; }
             continue;
         }
+        if stop.requested() { break; }
         if let Some(pipe)=channel.as_mut(){
             match pipe.poll(){
                 action @ (128 | 130..=134 | 144..=149) if allowed.is_none()=>{
@@ -319,6 +359,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 _=>{}
             }
         }else{allowed=None;}
+        if stop.requested() { break; }
         bridge::Session::reconcile(&mut endpoint,root,&mut allowed,&power,(profile,compare),channel.as_ref());
         let next=if allowed.is_some(){"requested"}else if channel.is_some(){"available"}else{"inactive"};
         if next!=last_route && fs::write(&route,next).is_ok(){last_route=next;}
@@ -328,17 +369,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 last = Some(found)
             }
         }
-        if !matches!(
-            stop.recv_timeout(Duration::from_secs(1)),
-            Err(mpsc::RecvTimeoutError::Timeout)
-        ) {
-            break;
-        }
+        stop.wait();
+        if stop.requested() { break; }
     }
-    // The dispatcher already published StopPending before waking us.
+    // Advance only after actual progress. Never report Stopped while the
+    // consent channel or the active transport worker is still owned here.
+    let progress = |checkpoint| {
+        let mut pending = service_status(ServiceState::StopPending, ServiceControlAccept::empty());
+        pending.checkpoint = checkpoint;
+        let _ = handler.set_service_status(pending);
+    };
+    progress(2);
     drop(channel);
     let _=fs::remove_file(target);
+    progress(3);
     drop(endpoint);
+    progress(4);
     let _=fs::remove_file(root.join("state/booking"));
     let _=fs::remove_file(route);
     let _ = fs::remove_file(report);

@@ -19,7 +19,7 @@ function readIndex(rows:Title[]){
    ids.add(r.id)
    const a=r.art
    if(a&&(typeof a.key!=='string'||typeof a.hash!=='string'||!/^[a-f0-9]{64}$/.test(a.hash)||
-     !['portrait','icon','logo','cover'].includes(a.slot)))throw Error()
+     !['portrait','icon','logo','cover','background','screen-01','preview'].includes(a.slot)))throw Error()
    return r
  })
 }
@@ -46,8 +46,29 @@ async function cache<T>(key:string,value?:unknown):Promise<T>{
    })
  }finally{db.close()}
 }
+// Replace metadata and drop unreferenced blobs in the same transaction.
+// A quota or write failure must preserve the previous usable index.
+async function replaceIndex(rows:Title[]){
+ const keep=new Set(rows.map(r=>r.art?.hash))
+ const db=await openCache()
+ try{
+   await new Promise<void>((resolve,reject)=>{
+     const tx=db.transaction('local','readwrite')
+     const store=tx.objectStore('local')
+     const keys=store.getAllKeys()
+     keys.onsuccess=()=>{
+       for(const key of keys.result)
+         if(typeof key==='string'&&key!=='index'&&!keep.has(key))store.delete(key)
+       store.put(rows,'index')
+     }
+     tx.oncomplete=()=>resolve()
+     tx.onabort=()=>reject(tx.error)
+   })
+ }finally{db.close()}
+}
 async function refresh(rows:Title[],files:File[]){
- const paths=new Map(files.map(f=>[f.webkitRelativePath.split('/').slice(-2).join('/'),f]))
+ // Drop only the chosen root. Multiple games have Windows/portrait.jpg.
+ const paths=new Map(files.map(f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f]))
  const db=await openCache()
  const keys=await new Promise<IDBValidKey[]>((resolve,reject)=>{
    const req=db.transaction('local').objectStore('local').getAllKeys()
@@ -61,7 +82,7 @@ async function refresh(rows:Title[],files:File[]){
    if(!art||known.has(art.hash))continue
    const file=paths.get(art.key)
    if(!file)continue
-   if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>4*1024*1024){invalid++;continue}
+   if(!/^image\/(png|jpeg|webp|x-icon|vnd\.microsoft\.icon)$/.test(file.type)||file.size>4*1024*1024){invalid++;continue}
    const bytes=await file.arrayBuffer()
    const digest=await crypto.subtle.digest('SHA-256',bytes)
    if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==art.hash){invalid++;continue}
@@ -103,7 +124,7 @@ export default function Directory({fa}:{fa:boolean}){
        if(files[0].size>4*1024*1024)throw Error()
        const next=readIndex(JSON.parse(await files[0].text()))
        if(!next.length)throw Error()
-       await cache('index',next)
+       await replaceIndex(next)
        setRows(next);search('');filter('all');go(0)
        say(t('Windows catalog updated.','فهرست ویندوز به‌روز شد.'))
      }else{
