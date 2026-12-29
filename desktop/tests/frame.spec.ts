@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto'
 import {test, expect} from '@playwright/test'
 
 // The fixture exercises the shipped React build. Native offline captures are
@@ -99,3 +100,67 @@ for(const lang of ['fa','en'])for(const theme of ['dark','light']){
    await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
  })
 }
+
+test('Windows directory never grants consent and retains only eligible rows',async({page})=>{
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',auto:'off'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'offline'
+     document.documentElement.dataset.unexpected=cmd
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ const browse=async()=>{
+   await page.keyboard.press('Control+k')
+   await expect(page.getByRole('searchbox')).toBeFocused()
+ }
+ await browse()
+ await expect(page.getByText('415 on Windows')).toBeVisible()
+ await page.locator('.directory summary').click()
+ const file=page.locator('.directory input[type=file]').first()
+ const entry={id:'g',name:'Sample',cat:0,alias:['یک'],Windows:true}
+ const send=async(rows:unknown[])=>file.setInputFiles({name:'index.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rows))})
+ await send([entry,{...entry,id:'a',name:'Mobile',Windows:false},{...entry,id:'b',name:'Invalid',Windows:'true'}])
+ await expect(page.getByText('1 on Windows')).toBeVisible()
+ await expect(page.locator('.directory li')).toHaveCount(1)
+ await page.getByRole('searchbox').fill('يك')
+ await expect(page.locator('.directory bdi')).toHaveText('Sample')
+ const image=await page.screenshot({clip:{x:0,y:0,width:16,height:16}})
+ const hash=createHash('sha256').update(image).digest('hex')
+ const illustrated={...entry,art:{key:'g/cover.png',hash,slot:'cover'}}
+ await send([illustrated])
+ await expect(page.getByText('Windows catalog updated.')).toBeVisible()
+ const folder=page.locator('.directory input[type=file]').last()
+ const importArt=async(bytes:number[])=>folder.evaluate((input,bytes)=>{
+   const file=new File([new Uint8Array(bytes)],'cover.png',{type:'image/png'})
+   Object.defineProperty(file,'webkitRelativePath',{value:'games/g/cover.png'})
+   const list=new DataTransfer()
+   list.items.add(file)
+   ;(input as HTMLInputElement).files=list.files
+   input.dispatchEvent(new Event('change',{bubbles:true}))
+ },bytes)
+ await importArt([0])
+ await expect(page.getByText('0 images added · 1 rejected')).toBeVisible()
+ await expect(page.locator('.directory img')).toHaveCount(0)
+ await importArt([...image])
+ await expect(page.getByText('1 images added · 0 rejected')).toBeVisible()
+ await expect(page.locator('.directory img')).toHaveJSProperty('naturalWidth',16)
+ await importArt([...image])
+ await expect(page.getByText('0 images added · 0 rejected')).toBeVisible()
+ await page.reload()
+ await browse()
+ await expect(page.locator('.directory img')).toHaveJSProperty('naturalWidth',16)
+ await page.locator('.directory summary').click()
+ await send([entry])
+ await expect(page.getByText('Windows catalog updated.')).toBeVisible()
+ await expect(page.locator('.directory img')).toHaveCount(0)
+ await send([entry,entry])
+ await expect(page.getByText(/Import failed/)).toBeVisible()
+ await page.reload()
+ await browse()
+ await expect(page.getByText('1 on Windows')).toBeVisible()
+ await expect(page.locator('.directory button,.directory a,.build')).toHaveCount(0)
+ await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})

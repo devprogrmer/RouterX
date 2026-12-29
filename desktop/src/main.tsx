@@ -1,3 +1,4 @@
+import Directory from './Directory'
 import {useEffect, useState, useCallback, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
@@ -233,7 +234,7 @@ function App(){
      if(!dialog.current?.open&&e.ctrlKey&&e.code==='KeyK'){
        e.preventDefault()
        setView('library')
-       window.requestAnimationFrame(()=>(document.querySelector<HTMLElement>('.gameLibrary input')??document.querySelector<HTMLElement>('.libraryTitle'))?.focus())
+       window.requestAnimationFrame(()=>(document.querySelector<HTMLElement>('.gameLibrary input,.directory input[type=search]')??document.querySelector<HTMLElement>('.libraryTitle'))?.focus())
      }
    }
    window.addEventListener('keydown',shortcut)
@@ -318,8 +319,12 @@ function App(){
    </section>}
    {home&&modes&&<div className="auto strip"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <span>{auto?t.seconds:t.inactive}</span></div>}
-   <div className="shelf">{catalog&&!canStop?<GameLibrary full={!home} fa={fa} catalog={catalog} library={library} disabled={sending}/>:view==='library'&&
-     <p className="context" role="status">{canStop?text('Disconnect before choosing another build.','برای انتخاب نسخه‌ای دیگر، ابتدا اتصال را قطع کنید.'):text('No managed library is available. Check the Windows service and signed game profiles.','فهرست مدیریت‌شده در دسترس نیست. سرویس ویندوز و پروفایل‌های امضاشده را بررسی کنید.')}</p>}</div>
+   <div className="shelf">{catalog&&!canStop?<GameLibrary full={!home} fa={fa} catalog={catalog} library={library} disabled={sending}/>:view==='library'&&(canStop?<p className="context" role="status">{text('Disconnect before choosing another build.','برای انتخاب نسخه‌ای دیگر، ابتدا اتصال را قطع کنید.')}</p>:<Directory fa={fa}/>)}
+     {view==='library'&&catalog&&!canStop&&<details className="moreTitles">
+       <summary>{text('Browse Windows titles','مرور عنوان‌های ویندوز')}</summary>
+       <Directory fa={fa}/>
+     </details>}
+   </div>
 
    {!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">

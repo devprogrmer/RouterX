@@ -7,6 +7,22 @@ $dir = Join-Path $env:ProgramFiles RouterX
 $client = Get-Process -Id $ClientId
 if ($client.Path -ne "$dir\routerx.exe" -or !$client.MainWindowHandle) { throw 'Unexpected desktop' }
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
+function Stop-InstalledRouterX([string]$phase) {
+    $controller=Get-Service -Name RouterXService
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    try {
+        if ($controller.Status -ne 'Running') {throw "Unexpected initial SCM state in $phase"}
+        $controller.Stop()
+        $controller.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))
+        Write-Host "SCM stop phase=$phase elapsed_ms=$($watch.ElapsedMilliseconds)"
+    } catch {
+        $state=Get-CimInstance Win32_Service -Filter "Name='RouterXService'" -ErrorAction SilentlyContinue
+        Write-Host "SCM stop failed phase=$phase state=$($state.State) pid=$($state.ProcessId) checkpoint=$($state.CheckPoint) wait_hint=$($state.WaitHint) elapsed_ms=$($watch.ElapsedMilliseconds)"
+        throw
+    } finally {
+        $controller.Dispose()
+    }
+}
 function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$WaitOnly, [switch]$AfterRefresh) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
@@ -90,7 +106,7 @@ function Assert-RouteRecovery {
     Assert-GameFilters $false
     # Model a cold service start with stale disk state. Do not reboot the runner.
     $recovered=(Get-FileHash "$dir\state\target").Hash
-    Stop-Service RouterXService
+    Stop-InstalledRouterX 'recovered'
     foreach ($entry in $reports.Keys) {
         if (Test-Path "$dir\state\$entry") {throw "Service stop left $entry behind"}
         [IO.File]::WriteAllBytes("$dir\state\$entry",$reports[$entry])
@@ -201,7 +217,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             $null=$worker.Handle
             if ($worker.Path -ne "$dir\routerx-service.exe" -or $game.HasExited) {throw 'Missing active service or game'}
             # SCM Stop and Shutdown share the same service handler.
-            Stop-Service RouterXService
+            Stop-InstalledRouterX 'active'
             if (!$worker.WaitForExit(5000)) {throw 'Worker survived service shutdown'}
             foreach ($name in 'discovery','target','route','endpoint','metrics','booking','comparison') {
                 if (Test-Path "$dir\state\$name") {throw "Active stop left $name"}
