@@ -121,7 +121,7 @@ export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library']
        value={query} onKeyDown={event=>{
          if(event.key==='Escape'){event.preventDefault();setQuery('');choose('')}
        }} onChange={event=>{choose('');setQuery(event.target.value)}}/>
-     <small>{matches.length.toLocaleString(fa?'fa-IR':'en-US')} {text('builds','نسخه')}</small>
+     <small>{matches.length.toLocaleString(fa?'fa-IR':'en-US')} {text(matches.length===1?'build':'builds','نسخه')}</small>
    </div>
    {!matches.length&&<p role="status">{text('No matches.','نتیجه‌ای پیدا نشد.')}</p>}
    <div className={list?'choices list':'choices'}>

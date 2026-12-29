@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Main policy 4fea358 register 52526157274 passed, merged into review as 17dc254. Desktop 52527493910 on 3e49c62 built in 73 s and passed Edge by 102 s after a 22 s initial wait. The filtered screenshot exposed 1 builds. Correct English singular and assert both Persian and English counts in both themes. Desktop package covers the React build, Playwright fixtures, Rust and installed controls and native screenshots. Full U02 V remains blocked.
+
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52526679055 on 850b7f0 passed Edge and restored keyboard order. Library captures showed excess vertical spacing. Align title and search, compact the selection strip, move network checks into a Frame sheet and dock the non-modal report with gap-preserving history. Native comparisons pending.
 
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52525807203 at 20f26bc failed four UX1 Tab expectations after the first build. Move secondary actions after the build sequence and add keyboard checks for the favorite. Keep test assertions and add actual settings captures. Hosted retry pending.
