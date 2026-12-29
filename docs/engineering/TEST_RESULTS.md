@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Windows Frame review 52561925801 at 78e7a71 passed the Edge suite and exact set of 96 native views. Desktop / package now exercises gallery, stored selection, restricted storage, search timings and prior-build identity including missing evidence. Retain the package job and installed rollback contract. No production authorization.
+
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. CheckPlan 191/504. Windows Frame review / visual will test the 3024-row disposable directory, keyboard, cache, signed separation and 96 offline views. Existing Desktop 52544189064 and service 52544195076 apply to b67ce43 only. Private metadata stays outside Git. Graphify has no SQL parser and partial inventory.gradle and stage.h coverage. No acceptance.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Resumed 3de7c08. Confirmed Desktop 52544189064 and Windows service 52544195076 for b67ce43 and register 52548284350. CheckPlan 191/504. Desktop / package owns signed isolation, imports, Frame flows, install and rollback, startup and native views. Preserve V06 job contract and inspect predecessor overlap. Use all three private collection roots. No real account or title grant, new acceptance or U03.

@@ -129,7 +129,7 @@ export function Shelf({fa,library,disabled,directory}:{fa:boolean;directory:Dire
      {matches.map(g=><article key={g.id} data-selected={choice===g.id}>
        <button className="build" aria-label={[g.game,g.version,g.regions].join(' ')} aria-pressed={choice===g.id} disabled={disabled}
          onClick={()=>choose(g.id)}>
-         {!list&&<Plate className="buildPlate" art={preferred(directory.images(directory.rows.find(r=>r.id===g.game)),['portrait','cover','icon'])}/>}
+         {!list&&<Plate className="buildPlate" art={preferred(directory.images(directory.byId.get(g.game)),['portrait','cover','icon'])}/>}
          <bdi dir="ltr">{g.game} · {g.version}</bdi>
          <small><bdi dir="ltr">{g.regions.split(',').join(', ')}</bdi></small>
          {choice===g.id&&<Check size={18} aria-hidden="true"/>}

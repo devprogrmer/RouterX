@@ -45,7 +45,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const labels=fa?persian:categories
  const scopes=fa?['همه','بازی‌ها','برنامه‌ها','علاقه‌مندی‌ها','سنجاق‌شده‌ها','اخیر','انتخاب‌شده‌ها']:['All','Games','Apps','Favorites','Pinned','Recent','Selected']
  const index=useMemo(()=>rows.map(r=>({r,keys:[r.name,...r.alias].map(fold),phonetic:sound(r.name)})),[rows])
- const selected=prefs.selected.map(id=>rows.find(r=>r.id===id)).filter((r):r is Title=>!!r)
+ const selected=prefs.selected.map(id=>data.byId.get(id)).filter((r):r is Title=>!!r)
  const results=useMemo(()=>{
    const term=fold(query),similar=sound(term)
    const ranks=new Map(prefs.recent.map((id,i)=>[id,i]))
@@ -113,7 +113,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const pin=t('Pin','سنجاق')
  const favorite=t('Favorite','علاقه‌مندی')
  const title=t('Library','کتابخانه')
- const suggestions=(query?results:prefs.recent.map(id=>rows.find(r=>r.id===id))).slice(0,6)
+ const suggestions=(query?results:prefs.recent.map(id=>data.byId.get(id))).slice(0,6)
  const select=(r:Title)=>{
    const ids=prefs.selected.filter(k=>k!==r.id)
    update({selected:[r.id,...ids],recent:[r.id,...prefs.recent.filter(k=>k!==r.id)].slice(0,32)})

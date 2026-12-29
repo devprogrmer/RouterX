@@ -127,3 +127,13 @@
 @media(forced-colors:active){
  .tile[aria-pressed=true],.star[aria-pressed=true],.scopes [aria-pressed=true]{border:2px solid Highlight}
 }
+
+.sceneActions,.recents{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sceneActions [aria-pressed=true] svg{fill:var(--accent);color:var(--accent)}
+.recents{padding:14px var(--pad);border-bottom:1px solid var(--line);min-height:76px}
+.recents button{min-width:0;font-size:14px}
+.recents bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+.recents img{width:26px;height:26px;object-fit:contain}
+.recents small{text-transform:uppercase;color:var(--muted)}
+.recents button:nth-last-child(2){margin-inline-start:auto}
+@media(max-width:820px){.recents{flex-wrap:nowrap;overflow-x:auto}.recents button{flex:none}.recents bdi{max-width:110px}}

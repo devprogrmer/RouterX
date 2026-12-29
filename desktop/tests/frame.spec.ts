@@ -1,3 +1,5 @@
+import {mkdir,writeFile} from 'node:fs/promises'
+import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {test, expect} from '@playwright/test'
 
@@ -208,6 +210,22 @@ for(const lang of ['en','fa'])test('Windows shelf at catalog scale · '+lang,asy
  await expect(root.locator('li').first()).toHaveAttribute('aria-setsize','2967')
  await root.locator('summary').click()
  const tile=(i:number)=>root.locator('[data-item="'+i+'"]')
+ const perf=await page.evaluate(async()=>{
+   const q=document.querySelector<HTMLInputElement>('.find input')!
+   const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!
+   const samples:number[]=[]
+   for(let i=0;i<40;i++){
+     const start=performance.now()
+     set.call(q,i%2?'':'Title 27')
+     q.dispatchEvent(new Event('input',{bubbles:true}))
+     await new Promise(requestAnimationFrame)
+     document.querySelector('.tile')!.getBoundingClientRect()
+     samples.push(performance.now()-start)
+   }
+   return {count:samples.length,p95:samples.sort((a,b)=>a-b)[37],rendered:document.querySelectorAll('.tile').length}
+ })
+ console.log('Frame search and layout',lang,perf)
+ expect(perf.rendered).toBeLessThan(40)
  await tile(0).focus()
  await page.keyboard.press(lang==='en'?'ArrowRight':'ArrowLeft')
  await expect(tile(1)).toBeFocused()
@@ -238,5 +256,82 @@ for(const lang of ['en','fa'])test('Windows shelf at catalog scale · '+lang,asy
    await page.setViewportSize({width,height:640})
    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  }
+ await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})
+
+test('Multi-slot folder import, Home, gallery, withdrawal and offline relaunch',async({page},info)=>{
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',auto:'off'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'offline'
+     document.documentElement.dataset.unexpected=cmd
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await expect(page.getByRole('heading',{name:'Service offline'})).toBeVisible()
+ await page.keyboard.press('Control+k')
+ const root=page.locator('.directory')
+ await root.locator('summary').click()
+ const folder=info.outputPath('games')
+ await mkdir(join(folder,'sample','Windows'),{recursive:true})
+ const media=[]
+ for(const [i,slot] of ['portrait','logo','background','screen-02'].entries()){
+   const bytes=await page.screenshot({clip:{x:0,y:0,width:40+i,height:32}})
+   const key='sample/Windows/'+slot+'.png'
+   await writeFile(join(folder,key),bytes)
+   media.push({key,slot,hash:createHash('sha256').update(bytes).digest('hex')})
+ }
+ const entry={id:'sample',name:'Sample',cat:0,Windows:true,alias:[]}
+ const send=async(row:unknown)=>root.locator('input[type=file]').first().setInputFiles({name:'index.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify([row]))})
+ await send({...entry,media})
+ await expect(root.locator('li')).toHaveCount(1)
+ await root.locator('input[type=file]').last().setInputFiles(folder)
+ await expect(root.locator('.imports')).toContainText('4 images added')
+ await root.locator('summary').click()
+ await expect(root.locator('.tile img')).toHaveJSProperty('naturalWidth',40)
+ await root.locator('.tile').click()
+ await page.getByRole('button',{name:'Next image'}).click()
+ await expect(root.locator('.gallery img')).toHaveJSProperty('naturalWidth',41)
+ await page.getByRole('button',{name:'Show on Home'}).click()
+ await expect(page.locator('.scene .backdrop')).toHaveJSProperty('naturalWidth',42)
+ await expect(page.locator('.scene .identity img')).toHaveJSProperty('naturalWidth',41)
+ await page.reload()
+ await expect(page.locator('.scene .backdrop')).toHaveJSProperty('naturalWidth',42)
+ await page.locator('.sessions').click()
+ await expect(page.getByRole('dialog')).toContainText('Sample')
+ await page.keyboard.press('Escape')
+ await page.keyboard.press('Control+k')
+ await root.locator('summary').click()
+ await send(entry)
+ await expect(root.locator('.imports')).toContainText('Windows catalog updated')
+ await page.getByRole('navigation').getByRole('button',{name:'Home'}).click()
+ await expect(page.locator('.scene img')).toHaveCount(0)
+ await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})
+
+test('Denied preference storage, guide and account recovery never request a connection',async({page})=>{
+ await page.addInitScript(()=>{
+   Object.defineProperty(window,'localStorage',{get:()=>{throw new DOMException('Denied','SecurityError')}})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'offline'
+     document.documentElement.dataset.unexpected=cmd
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await page.getByText('English').click()
+ await page.getByRole('button',{name:'Account'}).click()
+ const dialog=page.getByRole('dialog')
+ await dialog.getByRole('button',{name:'Connection help'}).click()
+ await expect(dialog.locator('h3')).toBeFocused()
+ await dialog.getByRole('button',{name:'Back'}).click()
+ await expect(dialog.locator('h3')).toHaveText('Account')
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:'Getting started'}).click()
+ await dialog.getByRole('button',{name:'Library'}).click()
+ await expect(page.getByRole('alert')).toHaveText('Preferences could not be saved.')
  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
 })

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useMemo,useState} from 'react'
 import raw from '../../control/registry/directory.json?raw'
 
 // This module never receives a route, build identity, consent or IPC capability.
@@ -155,7 +155,8 @@ export function useDirectory(fa:boolean){
    }
  }
  const images=(r?:Title)=>(r?.media??[]).filter(a=>known.has(a.hash))
- return {rows,images,busy,message,load}
+ const byId=useMemo(()=>new Map(rows.map(r=>[r.id,r])),[rows])
+ return {rows,images,busy,message,load,byId}
 }
 export type DirectoryData=ReturnType<typeof useDirectory>
 export function preferred(media:Art[],slots:string[]){

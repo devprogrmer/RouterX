@@ -1,6 +1,6 @@
 import Directory,{useShelf} from './Directory'
 import {Plate,preferred,useDirectory} from './catalog'
-import {CircleUserRound,Activity,History as HistoryIcon,Trash2} from 'lucide-react'
+import {CircleUserRound,Activity,History as HistoryIcon,Trash2,Star,Pin} from 'lucide-react'
 import {useEffect, useState, useCallback, useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
@@ -91,12 +91,19 @@ function Elapsed({start,fa}:{start:number;fa:boolean}){
  return <span className="elapsed">{fa?'زمان مشاهده':'Observed'} <bdi dir="ltr">{time}</bdi></span>
 }
 
+function preference(key:string,value?:string){
+ try{
+   if(value!==undefined)localStorage.setItem(key,value)
+   return localStorage.getItem(key)
+ }catch{return null}
+}
+
 function App(){
- const [fa,setFa]=useState(localStorage.language!=='en')
+ const [fa,setFa]=useState(()=>preference('language')!=='en')
  const data=useDirectory(fa)
  const shelf=useShelf()
- const [light,setLight]=useState(localStorage.theme==='light')
- const [auto,setAuto]=useState(localStorage.auto!=='off')
+ const [light,setLight]=useState(()=>preference('theme')==='light')
+ const [auto,setAuto]=useState(()=>preference('auto')!=='off')
  const [status,setStatus]=useState<Status>('checking')
  const [catalog,setCatalog]=useState<Catalog>()
  const library=useLibrary(catalog?.stamp)
@@ -168,9 +175,11 @@ function App(){
    setBusy(false)
  },[])
  useEffect(()=>{
-   document.documentElement.lang=localStorage.language=fa?'fa':'en'
+   document.documentElement.lang=fa?'fa':'en'
+   preference('language',document.documentElement.lang)
    document.documentElement.dir=fa?'rtl':'ltr'
-   document.documentElement.dataset.theme=localStorage.theme=light?'light':'dark'
+   document.documentElement.dataset.theme=light?'light':'dark'
+   preference('theme',document.documentElement.dataset.theme)
  },[fa,light])
  useEffect(()=>{void refresh()},[refresh])
  const initialized=last!==undefined
@@ -193,7 +202,7 @@ function App(){
    return ()=>{cancelled=true;window.clearTimeout(timer)}
  },[initialized])
  useEffect(()=>{
-   localStorage.auto=auto?'on':'off'
+   preference('auto',auto?'on':'off')
    if(!auto||busy||sending)return
    const tick=()=>{if(!document.hidden)void refresh()}
    const id=setInterval(tick,5000)
@@ -236,14 +245,14 @@ function App(){
  const [view,setView]=useState<'home'|'library'>('home')
  const [sheet,setSheet]=useState<'menu'|'network'|'settings'|'multipath'|'guide'|'sessions'|'account'|'recovery'>('menu')
  const dialog=useRef<HTMLDialogElement>(null)
- const [introduced,introduce]=useState(()=>localStorage.frameGuide==='done')
+ const [introduced,introduce]=useState(()=>preference('frameGuide')==='done')
  const selected=library.data?.games.find(g=>g.id===library.choice)
  const text=(en:string,ir:string)=>fa?ir:en
  const title=stale?text('Check status again','نیاز به بررسی دوباره'):(notice?.[0]??t[status])
  const hint=stale?text('The last check is over 15 seconds old. Refresh to see the current route.','از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.'):(notice?.[1]??t.hints[status])
  const [backStack,stack]=useState<(typeof sheet)[]>([])
  const open=(next:typeof sheet)=>{
-   stack(dialog.current?.open?[...backStack,sheet]:[])
+   stack(dialog.current?.open?[...backStack,sheet].slice(-8):[])
    setSheet(next)
    if(!dialog.current?.open)dialog.current?.showModal()
    requestAnimationFrame(()=>dialog.current?.querySelector<HTMLElement>('#sheetTitle')?.focus())
@@ -255,7 +264,7 @@ function App(){
  }
  useEffect(()=>{
    function shortcut(e:KeyboardEvent){
-     if(!dialog.current?.open&&e.ctrlKey&&e.code==='KeyK'){
+     if(!document.querySelector('dialog[open]')&&e.ctrlKey&&e.code==='KeyK'){
        e.preventDefault()
        setView('library')
        window.requestAnimationFrame(()=>(document.querySelector<HTMLElement>('.gameLibrary input,.directory input[type=search]')??document.querySelector<HTMLElement>('.libraryTitle'))?.focus())
@@ -276,11 +285,16 @@ function App(){
  const account=text('Account','حساب کاربری')
  const recovery=text('Connection help','راهنمای اتصال')
  const sessions=text('Sessions','نشست‌ها')
- const selectedTitles=shelf.prefs.selected.flatMap(id=>data.rows.find(r=>r.id===id)??[])
+ const selectedTitles=shelf.prefs.selected.flatMap(id=>data.byId.get(id)??[])
+ const recent=shelf.prefs.recent.flatMap(id=>data.byId.get(id)??[]).slice(0,3)
+ const openShelf=(scope:string)=>{
+   shelf.update({scope,category:'',query:''})
+   navigate('library')
+ }
  const signed=canStop?library.data?.games.find(g=>g.id===catalog?.active):selected
  // A private display choice must never imply that the service granted that title.
  const browsing=!canStop&&!signed&&!actionable&&!engaged
- const focus=signed?data.rows.find(r=>r.id===signed.game):browsing?selectedTitles[0]:undefined
+ const focus=signed?data.byId.get(signed.game):browsing?selectedTitles[0]:undefined
  const media=data.images(focus)
  const scene=preferred(media,['background','screen-01','screen-02','screen-03','cover','portrait','preview'])
  const logo=preferred(media,['logo','icon'])
@@ -334,11 +348,17 @@ function App(){
      <div className="story">
        <div className={'signal '+(live?'live':'')}><i/>{focus&&browsing?text('Library preview','پیش‌نمایش کتابخانه'):t.active}{elapsed}</div>
        {focus&&<div className={'identity '+(focus.id==='cs2'?'backed':'')}>
-         <Plate art={logo}/><strong className="titlePlate"><bdi>{focus.name}</bdi></strong>
+         <Plate art={logo}/><strong className="titlePlate"><bdi>{signed?signed.game:focus.name}</bdi></strong>
        </div>}
        {gameName&&<strong className={focus?'version':'titlePlate'}>{gameName}</strong>}
        <div aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>
-       <button className="glass" onClick={()=>navigate('library')}><Gamepad2 size={19}/>{libraryName}</button>
+       <div className="sceneActions">
+         <button className="glass" onClick={()=>navigate('library')}><Gamepad2 size={19}/>{libraryName}</button>
+         {focus&&<button className="glass" aria-pressed={shelf.prefs.favorites.includes(focus.id)}
+           aria-label={text('Favorite','علاقه‌مندی')} onClick={()=>shelf.mark('favorites',focus.id)}><Star size={18}/></button>}
+         {browsing&&selectedTitles.length>1&&<button className="glass" onClick={()=>open('sessions')}>
+           {selectedTitles.length.toLocaleString(fa?'fa':'en')} {text('selected','انتخاب‌شده')}</button>}
+       </div>
      </div>
      {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
    </section>}
@@ -359,6 +379,16 @@ function App(){
        <strong>{auto?t.seconds:t.inactive}</strong></div>}
      {controls}
    </section>:null}
+   {home&&!catalog&&browsing&&<div className="recents">
+     {recent.length>0&&<small>{text('Recent','اخیر')}</small>}
+     {recent.map(r=><button key={r.id} onClick={()=>{
+       shelf.update({selected:[r.id,...shelf.prefs.selected.filter(k=>k!==r.id)],recent:[r.id,...shelf.prefs.recent.filter(k=>k!==r.id)]})
+     }}>
+       <Plate art={preferred(data.images(r),['icon','portrait','cover'])}/><bdi>{r.name}</bdi>
+     </button>)}
+     <button onClick={()=>openShelf('favorites')}><Star size={18}/>{text('Favorites','علاقه‌مندی‌ها')}</button>
+     <button onClick={()=>openShelf('pinned')}><Pin size={18}/>{text('Pinned','سنجاق‌شده‌ها')}</button>
+   </div>}
    {home&&modes&&<div className="auto strip"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <span>{auto?t.seconds:t.inactive}</span></div>}
    <div className="shelf">{catalog&&!canStop?<GameLibrary full={!home} fa={fa} catalog={catalog} library={library} disabled={sending} directory={data}/>:!home&&browse()}
@@ -447,7 +477,7 @@ function App(){
        <div className="brand" dir="ltr"><FrameMark/>RouterX</div>
        <h4>{text('Choose your game','بازی خود را انتخاب کنید')}</h4>
        <p>{text('Select an approved build in Library, then launch that version. Check its route and traffic policy before connecting. Disconnect ends the session.','در کتابخانه، نسخهٔ تأییدشدهٔ بازی را انتخاب و همان نسخه را اجرا کنید. پیش از اتصال، مسیر و سیاست ترافیک را بررسی کنید. با قطع اتصال، نشست پایان می‌یابد.')}</p>
-       <button className="primary" onClick={()=>{localStorage.frameGuide='done';introduce(true);leaveSheet('library')}}>{libraryName}</button>
+       <button className="primary" onClick={()=>{preference('frameGuide','done');introduce(true);leaveSheet('library')}}>{libraryName}</button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
        <p>{t.privacy}</p>
      </>:sheet==='menu'?<>
@@ -469,6 +499,13 @@ function App(){
          <div><dt>{t.last}</dt><dd><bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></dd></div>
        </dl>
        {!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
+       {live&&legs.length>0&&<dl className="checks">{legs.map(([id,,delta,loss])=>
+         <div key={id}><dt>{text('Path','مسیر')} <bdi>{id===0?'A':'B'}</bdi></dt><dd>
+           {text('RTT change','تغییر تأخیر')} <bdi dir="ltr">{delta<0?'—':(delta/1000).toLocaleString(fa?'fa':'en',{minimumFractionDigits:1,maximumFractionDigits:1})+' ms'}</bdi>
+           <br/>{text('QUIC loss','اتلاف بسته‌های QUIC')} <bdi dir="ltr">{(loss/10000).toLocaleString(fa?'fa':'en',{style:'percent',minimumFractionDigits:2})}</bdi>
+         </dd></div>)}</dl>}
+       {gameTimes&&!stale&&status==='ready'&&<dl className="checks">{[text('Direct game RTT','پینگ مستقیم بازی'),text('Routed game RTT','پینگ بازی از مسیر رله')].map((label,i)=>
+         <div key={i}><dt>{label}</dt><dd dir="ltr">{gameTimes[i+1]<0?'—':(gameTimes[i+1]/1000).toLocaleString(fa?'fa':'en',{maximumFractionDigits:1})+' ms'}</dd></div>)}</dl>}
        <button onClick={()=>open('multipath')}>{multi}<ChevronRight/></button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
      </>:sheet==='settings'?<>
