@@ -5,10 +5,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.unit.sp
 
-private val latin = FontFamily(Font(R.font.manrope))
-private val persian = FontFamily(Font(R.font.vazirmatn))
+@OptIn(ExperimentalTextApi::class)
+private fun family(id:Int) = FontFamily(
+    Font(id,weight=FontWeight.Normal,variationSettings=FontVariation.Settings(FontVariation.weight(450))),
+    Font(id,weight=FontWeight.Bold,variationSettings=FontVariation.Settings(FontVariation.weight(730)))
+)
+private val latin = family(R.font.manrope)
+private val persian = family(R.font.vazirmatn)
 
 internal fun frameType(fa:Boolean):Typography {
     val family=if(fa) persian else latin

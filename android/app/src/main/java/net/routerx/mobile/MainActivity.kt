@@ -280,7 +280,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(tr("منطقه","Region"),style=MaterialTheme.typography.bodySmall)
-                                    Text(games.map { it.region }.distinct().singleOrNull()?:tr("نامشخص","Unknown"))
+                                    Text(games.map { it.region }.distinct().singleOrNull()?:tr("نامشخص","N/A"))
                                 }
                                 Column(Modifier.weight(1f)) {
                                     Text(tr("مسیر","Route"),style=MaterialTheme.typography.bodySmall)

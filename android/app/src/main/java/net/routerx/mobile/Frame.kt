@@ -27,10 +27,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal fun frameColors(light:Boolean) = if(light) lightColorScheme(
+    secondaryContainer=Color(0xFF191A18),onSecondaryContainer=Color.White,
     primary=Color(0xFF873C05), onPrimary=Color.White, surface=Color(0xFFF8F6F1),
     onSurface=Color(0xFF191A18), surfaceVariant=Color.White, onSurfaceVariant=Color(0xFF575952),
     outlineVariant=Color(0xFFCECEC7), surfaceContainerHigh=Color.White
 ) else darkColorScheme(
+    secondaryContainer=Color(0xFFF7F6F2),onSecondaryContainer=Color(0xFF191A18),
     primary=Color(0xFFFFBE52), onPrimary=Color(0xFF19160F), surface=Color(0xFF151615),
     onSurface=Color(0xFFF7F6F2), surfaceVariant=Color(0xFF222320), onSurfaceVariant=Color(0xFFBCBDB6),
     outlineVariant=Color(0xFF393A37), surfaceContainerHigh=Color(0xFF222320)
@@ -84,9 +86,12 @@ internal fun FrameShell(
         Column(Modifier.imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically) {
                 FrameGlyph(5,colors.primary)
-                Text("RouterX",
+                if(LocalDensity.current.fontScale>1.3f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp<400) {
+                    Spacer(Modifier.weight(1f).semantics { contentDescription="RouterX" })
+                } else Text("RouterX",
                     Modifier.weight(1f).padding(horizontal=8.dp).semantics { heading() },
-                    style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+                    style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,
+                    fontSize=with(LocalDensity.current){17.dp.toSp()},maxLines=1)
                 TextButton(onClick=details,contentPadding=PaddingValues(4.dp)) { Text(t("جزئیات","Details")) }
                 TextButton(onClick=language,contentPadding=PaddingValues(4.dp)) { Text(t("English","فارسی")) }
                 IconButton(onClick={page=4;section=1},modifier=Modifier.semantics { contentDescription=t("حساب","Account") }) {
@@ -308,14 +313,14 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         item(span={GridItemSpan(maxLineSpan)}) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text(t("کتابخانه","Library"),Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.headlineSmall)
-                Text(reading(entries.size.toString(),fa)+" "+t("عنوان","titles"),style=MaterialTheme.typography.bodySmall)
+                if(LocalDensity.current.fontScale<=1.2f) Text(reading(entries.size.toString(),fa)+" "+t("عنوان","titles"),style=MaterialTheme.typography.bodySmall)
                 TextButton(onClick={compact=!compact;prefs.edit().putBoolean("compact",compact).apply()}) {
                     Text(if(compact)t("شبکه‌ای","Grid") else t("فهرست","List"))
                 }
             }
         }
         item(span={GridItemSpan(maxLineSpan)}) {
-            OutlinedTextField(query,{query=it.take(96)},Modifier.fillMaxWidth(),singleLine=true,
+            OutlinedTextField(query,{query=it.take(96)},Modifier.fillMaxWidth(),singleLine=true,shape=RoundedCornerShape(28.dp),
                 label={Text(t("جست‌وجوی بازی یا منطقه","Search games or regions"))})
         }
         item(span={GridItemSpan(maxLineSpan)}) {
@@ -338,24 +343,24 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         }
         items(entries,key={it.pkg}) { entry ->
             Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(12.dp)).padding(12.dp)) {
-                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=if(compact)48.dp else 94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=if(compact)48.dp else 70.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(!compact) Cover(entry.pkg,entry.installed,mediaVersion)
-                    Text(entry.title,style=MaterialTheme.typography.titleMedium)
+                    Text(entry.title,style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.ContentOrLtr))
                     Text(when { entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick={
                     stars=togglePackage(stars,entry.pkg)
                     prefs.edit().putStringSet("stars",stars).apply()
-                }) { Text(if(entry.pkg in stars)t("حذف از محبوب‌ها","Unfavorite") else t("افزودن به محبوب‌ها","Favorite")) }
+                }) { Text(if(entry.pkg in stars)t("حذف از محبوب‌ها","Unfavorite") else t("محبوب کردن","Favorite")) }
             }
         }
     }
     selected?.let { item -> key(item.pkg) {
-        AlertDialog(onDismissRequest={selected=null},title={Text(item.title)},text={
+        AlertDialog(onDismissRequest={selected=null},title={Text(item.title,style=MaterialTheme.typography.titleLarge.copy(textDirection=androidx.compose.ui.text.style.TextDirection.ContentOrLtr))},text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Cover(item.pkg,item.installed,mediaVersion)
                 if(item.publisher.isNotBlank()) Text(item.publisher)
-                Text(item.pkg,style=MaterialTheme.typography.bodySmall)
+                Text(item.pkg,style=MaterialTheme.typography.bodySmall.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
                 if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
                 TextButton(onClick={
                     pins=togglePackage(pins,item.pkg)

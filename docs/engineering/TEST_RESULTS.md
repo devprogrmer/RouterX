@@ -1,5 +1,7 @@
 # Verification ledger
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 66448fb full Android 52606784304 passed all 13 jobs in 895 s. Compared 23 captures including large type, narrow RTL and rotated Home to U01 FramePolish. Correcting weight, purple selection, RTL numeric title and split wordmark. c833291 quick 52607621199 passed, Android 52607828159 queued behind 66448fb. Current presentation needs fresh hosted proof.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52606782063 on 66448fb succeeded in 54 s. Full 52606784304 pending. Added bounded private document links, grid/list, Android notification and tile requests, local support snapshot and capture coverage for details and menus. No network permission expansion or user uploads. U02 P and post-U07 reconciliation retained.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Android 52604699199 at ddfe4ac passed mobile-build and migrations 29–35. Capture stopped at combined QUIC label. IPv6 and dual expected a cleared RTT after disconnect. Restored idle measurement and separated Network values without weakening checks. d94b2c8 quick 52605846020 passed. Reviewed 320 and 390 U01 FramePolish references. See U03_ANDROID_FRAME.md.
