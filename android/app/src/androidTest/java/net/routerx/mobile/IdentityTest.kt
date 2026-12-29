@@ -60,6 +60,30 @@ class IdentityTest {
         }
     }
 
+    @Test fun offlineDirectoryCannotGrantAccess() {
+        val ctx=ui.activity
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Library").performClick()
+            ui.onNode(hasSetTextAction()).performTextInput("آلبیون")
+            ui.waitUntil(10000) {
+                ui.onAllNodesWithText("Albion Online").fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText("Albion Online").performClick()
+            ui.onNodeWithText("com.albiononline").assertExists()
+            ui.onNodeWithText("Game approval is required to connect.").assertExists()
+            ui.onNodeWithText("Auto connect").assertDoesNotExist()
+            ui.onNodeWithText("Pin").performClick()
+            ui.onNodeWithText("Unpin").assertExists()
+            ui.onNodeWithText("Close").performClick()
+            ui.onNodeWithText("Home").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+        } finally {
+            ctx.displayPrefs().edit().clear().commit()
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
+
     @Test fun connectionPreferencesSurviveRecreation() {
         val ctx=ui.activity
         try {

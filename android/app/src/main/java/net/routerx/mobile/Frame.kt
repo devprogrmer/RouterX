@@ -179,6 +179,7 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
                 TextButton(onClick=details) { Text(t("آمار اتصال","Connection statistics")) }
             }
             3 -> {
+                DeviceHealth(fa)
                 Text(t("برای کاهش مصرف باتری، به‌روزرسانی کم‌مصرف را در تنظیمات فعال کنید. محدودیت فعالیت پس‌زمینه ممکن است اتصال را قطع کند.",
                     "Choose slower refresh in Settings to conserve battery. Background restrictions may interrupt play."))
                 OutlinedButton(onClick={ settings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:"+context.packageName))) }) {
@@ -195,18 +196,25 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
     }
 }
 
-private data class Entry(val pkg:String,val title:String,val choices:List<GameChoice>,val installed:Boolean)
+private data class Entry(val pkg:String,val title:String,val choices:List<GameChoice>,val installed:Boolean,
+    val aliases:String,val publisher:String)
 
 @Suppress("DEPRECATION")
 private fun discover(context:android.content.Context,games:List<GameChoice>):List<Entry> {
     val pm=context.packageManager
     val known=games.groupBy { it.pkg }
+    // Directory metadata is never passed to Signed.reserve or the service.
+    val rows=context.assets.open("android-games.json").bufferedReader().use { org.json.JSONArray(it.readText()) }
+    val titles=(0 until rows.length()).map { rows.getJSONObject(it) }.associateBy { it.getString("pkg") }
     val installed=pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
         .map { it.activityInfo.applicationInfo }
-        .filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME || it.packageName in known }
+        .filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME || it.packageName in known || it.packageName in titles }
         .associate { it.packageName to it.loadLabel(pm).toString().filterNot { c -> c.isISOControl() || c in '\u202a'..'\u202e' }.take(90) }
-    return (known.keys+installed.keys).map { pkg ->
-        Entry(pkg,installed[pkg]?:known.getValue(pkg).first().game,known[pkg].orEmpty(),pkg in installed)
+    return (known.keys+installed.keys+titles.keys).map { pkg ->
+        val row=titles[pkg]
+        val name=row?.getString("Name") ?: known[pkg]?.firstOrNull()?.game ?: installed.getValue(pkg)
+        val aliases=listOfNotNull(row?.optString("Persian"),row?.optString("Alias"),installed[pkg]).joinToString(" ")
+        Entry(pkg,name,known[pkg].orEmpty(),pkg in installed,aliases,row?.optString("Publisher").orEmpty())
     }.sortedBy { it.title.lowercase() }
 }
 
@@ -244,10 +252,12 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
     }
     val entries=remember(catalog,query,filter,stars,pins) {
         catalog?.getOrNull().orEmpty().filter {
-            (when(filter){1->it.choices.isNotEmpty();2->it.pkg in stars;3->it.pkg in pins;else->true}) &&
-                (searchKey(it.title).contains(searchKey(query)) || searchKey(it.pkg).contains(searchKey(query)) ||
+            (when(filter){1->it.choices.isNotEmpty();2->it.pkg in stars;3->it.pkg in pins;4->it.installed;else->true}) &&
+                (searchKey(it.title+" "+it.aliases).contains(searchKey(query)) || searchKey(it.pkg).contains(searchKey(query)) ||
                     filterGames(it.choices,query).isNotEmpty())
-        }.sortedByDescending { it.pkg in pins }
+        }.sortedWith(compareByDescending<Entry> { searchKey(it.title)==searchKey(query) }
+            .thenByDescending { it.pkg in pins }.thenByDescending { it.choices.isNotEmpty() }
+            .thenByDescending { it.installed })
     }
     LazyVerticalGrid(GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -257,7 +267,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         }
         item(span={GridItemSpan(maxLineSpan)}) {
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                listOf(t("همه","All"),t("مجاز","Approved"),t("محبوب‌ها","Favorites"),t("سنجاق‌شده","Pinned")).forEachIndexed { i,name ->
+                listOf(t("همه","All"),t("مجاز","Approved"),t("محبوب‌ها","Favorites"),t("سنجاق‌شده","Pinned"),t("نصب‌شده","Installed")).forEachIndexed { i,name ->
                     FilterChip(filter==i,{filter=i},{Text(name)})
                 }
             }
@@ -278,7 +288,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(entry.installed) AppArt(entry.pkg)
                     Text(entry.title,fontWeight=FontWeight.Bold)
-                    Text(if(entry.choices.isEmpty()) t("نصب‌شده","Installed") else t("مجاز","Approved"),style=MaterialTheme.typography.bodySmall)
+                    Text(when { entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick={
                     stars=togglePackage(stars,entry.pkg)
@@ -291,7 +301,9 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         AlertDialog(onDismissRequest={selected=null},title={Text(item.title)},text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if(item.installed) AppArt(item.pkg)
-                Text(item.pkg)
+                if(item.publisher.isNotBlank()) Text(item.publisher)
+                Text(item.pkg,style=MaterialTheme.typography.bodySmall)
+                if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
                 TextButton(onClick={
                     pins=togglePackage(pins,item.pkg)
                     prefs.edit().putStringSet("pins",pins).apply()

@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. ddfe4ac quick 52604695297 passed in 67 s. Full run 52604699199 pending. Added 89 Android listings with registry equality check, native OFL fonts, power and notification status, visible session clock and Persian search denial test. No distribution rights inferred. Frame.kt partial Graphify extraction reviewed against Kotlin and hosted compilation.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52604133757 compiled f703de7 and ran unit tests. Frame capture job reuses mobile fixtures for API 35. Added local scenes, recent games and collection tests. Graphify SQL parser unavailable for five unchanged SQL files, Frame toggle parser warning retried with explicit calls. Full hosted qualification pending.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Initial Frame shell, local Android game discovery and app icons, signed choices, network and system controls. Quick workflow pending, full Android unchanged. U02 P and post-U07 reconciliation retained.

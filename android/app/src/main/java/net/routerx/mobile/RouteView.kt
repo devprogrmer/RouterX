@@ -30,7 +30,10 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
         .background(Color(0xFF222320)),contentAlignment=Alignment.BottomStart) {
         if(game!=null) key(game) { Scene(game,Modifier.matchParentSize()) }
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-            Text(if(game==null) "ROUTERX" else "ANDROID",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("ROUTERX",color=Color.White,letterSpacing=2.sp,style=MaterialTheme.typography.labelMedium)
+                if(phase==Phase.Waiting || phase==Phase.Forwarding) SessionClock(fa)
+            }
             Text(when(phase){
                 Phase.Idle -> tr("غیرفعال","Inactive")
                 Phase.Connecting -> tr("در حال اتصال","Connecting")
@@ -60,7 +63,7 @@ fun Measurements(fa: Boolean) {
                 .background(MaterialTheme.colorScheme.surfaceVariant).padding(8.dp),
                 horizontalAlignment=Alignment.Start,verticalArrangement=Arrangement.SpaceBetween) {
                 Text(name,color=MaterialTheme.colorScheme.onSurfaceVariant,fontSize=13.sp,lineHeight=18.sp)
-                Text(value,color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=21.sp,
+                Text(reading(value,fa),color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontSize=21.sp,
                     style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
             }
         }

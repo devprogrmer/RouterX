@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 val colors=frameColors(light)
-                MaterialTheme(colorScheme=colors) {
+                MaterialTheme(colorScheme=colors,typography=remember(fa){frameType(fa)}) {
                     val choice=pending
                     if (pairing && !running && !syncing) PhoneSetup(fa) { success ->
                         pairing = false

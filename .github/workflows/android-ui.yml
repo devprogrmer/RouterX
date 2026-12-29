@@ -2,7 +2,7 @@ name: Android quick UI
 on:
   push:
     branches: ['review/u03-*']
-    paths: ['android/app/**', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
+    paths: ['android/app/**', 'android/test_frame_directory.py', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
       - name: Compile presentation and run Android unit tests
         run: |
           set -euo pipefail
+          python3 -m unittest discover -s android -p 'test_frame_directory.py' -v
           gradle -p android :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin :app:testDebugUnitTest
           test -s android/app/build/test-results/testDebugUnitTest/TEST-net.routerx.mobile.GameFilterTest.xml
       - if: always()

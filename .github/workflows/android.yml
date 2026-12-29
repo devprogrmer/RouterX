@@ -23,7 +23,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Check operator APK set measurements
-        run: python3 -m unittest discover -s android -p 'test_apk_set.py' -v
+        run: |
+          python3 -m unittest discover -s android -p 'test_apk_set.py' -v
+          python3 -m unittest discover -s android -p 'test_frame_directory.py' -v
       - name: Verify bounded emulator readiness and isolation
         run: python3 -m unittest discover -s android -p 'test_hosted_adb.py' -v
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
