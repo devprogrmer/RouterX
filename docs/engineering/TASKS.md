@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52531813375 attempt 1 on 7e75de4 timed out after 600 seconds in installed recovery waiting for SCM stop. Attempt 2 pending. Keep the failed job and deadline. Isolate visual feedback on a fresh Windows runner without installing a service. Windows Frame review / visual exercises the trigger, rejects incomplete evidence and requires all 56 offline captures. CheckPlan refreshed at 153/496. No acceptance substitution.
+
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52528591185 on 135c700 passed 23 Edge and 7 Rust tests, installed controls and readiness. WebView2 process and local CDP target were verified but Playwright had zero attached pages at capture-webview.mjs line 66. Bound attachment wait and retain exact count, geometry and profile assertions. Verify every supplemental PNG dimension. No runtime source change.
 
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Main policy 4fea358 register 52526157274 passed, merged into review as 17dc254. Desktop 52527493910 on 3e49c62 built in 73 s and passed Edge by 102 s after a 22 s initial wait. The filtered screenshot exposed 1 builds. Correct English singular and assert both Persian and English counts in both themes. Desktop package covers the React build, Playwright fixtures, Rust and installed controls and native screenshots. Full U02 V remains blocked.
