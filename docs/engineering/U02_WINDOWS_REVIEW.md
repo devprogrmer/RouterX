@@ -1,5 +1,7 @@
 # U02 Windows acceptance review
 
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 098f04b7c92c0ebdb9d258ed8059d9e71e5855a0 passed Desktop 52583381457. 28 Edge and 8 Rust cases, installed ready 4940 ms, 96 native offline views. CheckPlan and structural Verify 191/496. See U02_FRAME_COVERAGE.md for the matrix and mandatory post-U07 audit. Earlier Loading timeout cause unproven. G01 has zero approved builds. Next require the signed real-title lifecycle and licensed populated comparison before U02 V and U03. No success receipt, release or deployment.
+
 U02 remains P. The review branch has 45 engineering tasks (28 active and 17 future) and 8 external gates. This document does not record acceptance.
 
 ## What the evidence can establish
