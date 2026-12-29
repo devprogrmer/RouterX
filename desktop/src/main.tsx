@@ -211,8 +211,8 @@ function App(){
      await refresh()
    }catch{failed(true)}finally{send(false)}
  }
- const [view,setView]=useState<'home'|'library'|'network'>('home')
- const [sheet,setSheet]=useState<'menu'|'settings'|'multipath'|'guide'>('menu')
+ const [view,setView]=useState<'home'|'library'>('home')
+ const [sheet,setSheet]=useState<'menu'|'network'|'settings'|'multipath'|'guide'>('menu')
  const dialog=useRef<HTMLDialogElement>(null)
  const [introduced,introduce]=useState(()=>localStorage.frameGuide==='done')
  const selected=library.data?.games.find(g=>g.id===library.choice)
@@ -277,7 +277,7 @@ function App(){
        <button aria-current={home?'page':undefined} onClick={()=>navigate('home')}>{text('Home','خانه')}</button>
        <button aria-current={view==='library'?'page':undefined} aria-keyshortcuts="Control+K" onClick={()=>navigate('library')}>{libraryName}</button>
        <button onClick={()=>open('multipath')}>{multi}</button>
-       <button aria-current={view==='network'?'page':undefined} onClick={()=>navigate('network')}>{network}</button>
+       <button onClick={()=>open('network')}>{network}</button>
        <button onClick={()=>open('menu')}>{menu}</button>
      </nav>
      <div className="tools">
@@ -297,24 +297,29 @@ function App(){
      </div>
      {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
    </section>}
-   {view==='library'&&<div className="pageTitle"><h1 className="libraryTitle" tabIndex={-1}>{libraryName}</h1><bdi>Windows</bdi></div>}
-   {view==='network'&&<div className="pageTitle"><h1>{network}</h1><span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span></div>}
-   {!home&&<div className="context" aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>}
+   {view==='library'&&(!catalog||canStop)&&<div className="pageTitle"><h1 className="libraryTitle" tabIndex={-1}>{libraryName}</h1><bdi>Windows</bdi></div>}
+   {!home&&(view!=='library'||!catalog||canStop)&&<div className="context" aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>}
    {catalog?.booking&&!stale&&status!=='unknown'&&<div className="booking"><BookingStatus catalog={catalog} fa={fa}/></div>}
    {error&&<p className="failure" role="alert">{t.denied}</p>}
-   <section className="command" aria-label={t.route}>
+   {view==='library'&&catalog&&!canStop?<section className="command selectionBar" aria-label={t.route}>
+     <button onClick={()=>navigate('home')}>{text('Home','خانه')}</button>
+     <div aria-live="polite"><strong>{gameName??title}</strong>
+       {gameName&&<small>{title} · <bdi dir="ltr">{selected?.regions}</bdi></small>}
+     </div>
+     <button onClick={()=>open('multipath')}>{modes?profiles[profile]:multi}</button>
+     {controls}
+   </section>:<section className="command" aria-label={t.route}>
      <div><small>{selected&&!canStop?text('Supported regions','مناطق پشتیبانی‌شده'):t.service}</small>
        <strong>{selected&&!canStop?<bdi dir="ltr">{selected.regions.split(',').join(', ')}</bdi>:service}</strong></div>
      <div><small>{t.route}</small><strong>{route}</strong></div>
      {modes||<div className="auto"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
        <strong>{auto?t.seconds:t.inactive}</strong></div>}
      {controls}
-   </section>
-   {modes&&<div className="auto strip"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
+   </section>}
+   {home&&modes&&<div className="auto strip"><label>{t.automatic}<input type="checkbox" role="switch" checked={auto} onChange={()=>setAuto(!auto)}/></label>
      <span>{auto?t.seconds:t.inactive}</span></div>}
-   <div className="shelf" hidden={view==='network'}>{catalog&&!canStop?<GameLibrary fa={fa} catalog={catalog} library={library} disabled={sending}/>:view==='library'&&
+   <div className="shelf">{catalog&&!canStop?<GameLibrary full={!home} fa={fa} catalog={catalog} library={library} disabled={sending}/>:view==='library'&&
      <p className="context" role="status">{canStop?text('Disconnect before choosing another build.','برای انتخاب نسخه‌ای دیگر، ابتدا اتصال را قطع کنید.'):text('No managed library is available. Check the Windows service and signed game profiles.','فهرست مدیریت‌شده در دسترس نیست. سرویس ویندوز و پروفایل‌های امضاشده را بررسی کنید.')}</p>}</div>
-   {view==='network'&&!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
 
    {!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
@@ -335,7 +340,7 @@ function App(){
    <SessionReports uncertain={stale||status==='unknown'} history={history} fa={fa} clear={()=>remember([])}/>
    <footer className="strip">
      <span><ShieldCheck size={17}/>{t.privacy}</span>
-     {view!=='network'&&<span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span>}
+     {<span>{t.last} <bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></span>}
    </footer>
    <dialog ref={dialog} aria-labelledby="sheetTitle" className={sheet==='multipath'?'wideSheet':''}>
      <div className="sheetHead">
@@ -343,7 +348,7 @@ function App(){
        <small><bdi>RouterX</bdi> · Windows</small>
        <button aria-label={text('Close','بستن')} onClick={()=>dialog.current?.close()}><X size={20}/></button>
      </div>
-     <h3 id="sheetTitle">{sheet==='menu'?menu:sheet==='guide'?guide:sheet==='settings'?text('Settings','تنظیمات'):multi}</h3>
+     <h3 id="sheetTitle">{sheet==='menu'?menu:sheet==='network'?network:sheet==='guide'?guide:sheet==='settings'?text('Settings','تنظیمات'):multi}</h3>
      {sheet==='guide'?<>
        <div className="brand" dir="ltr"><FrameMark/>RouterX</div>
        <h4>{text('Choose your game','بازی خود را انتخاب کنید')}</h4>
@@ -352,10 +357,21 @@ function App(){
        <p>{t.privacy}</p>
      </>:sheet==='menu'?<>
        <button onClick={()=>leaveSheet('library')}>{libraryName}<ChevronRight/></button>
-       <button onClick={()=>leaveSheet('network')}>{network}<ChevronRight/></button>
+       <button onClick={()=>setSheet('network')}>{network}<ChevronRight/></button>
        <button onClick={()=>setSheet('settings')}>{text('Settings','تنظیمات')}<ChevronRight/></button>
        <button onClick={()=>setSheet('guide')}>{guide}<ChevronRight/></button>
        <p>{t.build} <bdi>0.0.1-rc.1</bdi></p>
+     </>:sheet==='network'?<>
+       <h4 aria-live="polite">{title}</h4>
+       <p>{hint}</p>
+       <button className="primary" disabled={busy||sending} onClick={refresh}><RefreshCw size={17}/>{busy?t.checking:t.refresh}</button>
+       <dl className="checks">
+         <div><dt>{t.service}</dt><dd>{service}</dd></div>
+         <div><dt>{t.route}</dt><dd>{route}</dd></div>
+         <div><dt>{t.last}</dt><dd><bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></dd></div>
+       </dl>
+       {!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
+       <button onClick={()=>setSheet('multipath')}>{multi}<ChevronRight/></button>
      </>:sheet==='settings'?<>
        <button onClick={()=>setFa(!fa)}>{text('Language','زبان')}<bdi>{fa?'فارسی':'English'}</bdi></button>
        <button onClick={()=>setLight(!light)}>{t.theme}<span>{light?text('Light','روشن'):text('Dark','تیره')}</span></button>
@@ -370,7 +386,7 @@ function App(){
          <p>{t.service} · {service}</p>
          <p>{t.route} · {route}</p>
          {modes}
-         <button onClick={()=>leaveSheet('network')}>{network}<ChevronRight/></button>
+         <button onClick={()=>setSheet('network')}>{network}<ChevronRight/></button>
        </div>
      </div>}
    </dialog>

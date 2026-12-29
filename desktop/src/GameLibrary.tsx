@@ -63,12 +63,12 @@ export function useLibrary(stamp?:string){
  return {data,choice:data?.games.some(g=>g.id===choice)?choice:'',choose,refresh:()=>retry(n=>n+1)}
 }
 
-interface Props {fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
+interface Props {full:boolean;fa:boolean; catalog:Catalog; library:ReturnType<typeof useLibrary>; disabled:boolean}
 function searchKey(value:string){
  return value.trim().toLowerCase().replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
    .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c_-]+/g,' ').trim()
 }
-export default function GameLibrary({fa,catalog,library,disabled}:Props){
+export default function GameLibrary({full,fa,catalog,library,disabled}:Props){
  const {data,choice,refresh}=library
  const title=fa?'بازی‌های نصب‌شده':'Installed games'
  const message=data===undefined?(fa?'در حال بررسی بازی‌ها…':'Checking installed games…')
@@ -78,7 +78,8 @@ export default function GameLibrary({fa,catalog,library,disabled}:Props){
    :choice!==catalog.active?(fa?'نسخهٔ انتخاب‌شده را اجرا کنید و مسیر بازی را بررسی کنید.':'Launch the selected build and check its route.')
    :(fa?'نسخهٔ انتخاب‌شده با مسیر بازی مطابقت دارد.':'The selected build matches the game route.')
  return <section className="gameLibrary" aria-label={title}>
-   <div className="flex items-center justify-between gap-3">
+   {full&&<h1 tabIndex={-1} className="libraryTitle">{fa?'کتابخانه':'Library'}</h1>}
+   <div className="shelfHeader flex items-center justify-between gap-3">
      <strong>{title}</strong>
      <button disabled={disabled||data===undefined} onClick={refresh}>
        <RefreshCw size={16}/>{fa?'به‌روزرسانی فهرست':'Refresh games'}
@@ -116,8 +117,10 @@ export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library']
      <button aria-pressed={list} onClick={()=>setList(!list)}>{list?<LayoutGrid size={18}/>:<List size={18}/>}{text('List view','نمای فهرست')}</button>
    </div>
    <div className="shelfSearch">
-     <input type="search" dir="auto" aria-label={label} placeholder={label} maxLength={96} autoComplete="off" disabled={disabled}
-       value={query} onChange={event=>{choose('');setQuery(event.target.value)}}/>
+     <input type="search" dir="auto" aria-keyshortcuts="Control+K" aria-label={label} placeholder={label} maxLength={96} autoComplete="off" disabled={disabled}
+       value={query} onKeyDown={event=>{
+         if(event.key==='Escape'){event.preventDefault();setQuery('');choose('')}
+       }} onChange={event=>{choose('');setQuery(event.target.value)}}/>
      <small>{matches.length.toLocaleString(fa?'fa-IR':'en-US')} {text('builds','نسخه')}</small>
    </div>
    {!matches.length&&<p role="status">{text('No matches.','نتیجه‌ای پیدا نشد.')}</p>}

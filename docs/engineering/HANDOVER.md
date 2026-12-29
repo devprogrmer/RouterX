@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52526679055 on 850b7f0 passed Edge and restored keyboard order. Library captures showed excess vertical spacing. Align title and search, compact the selection strip, move network checks into a Frame sheet and dock the non-modal report with gap-preserving history. Native comparisons pending.
+
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52525807203 at 20f26bc failed four UX1 Tab expectations after the first build. Move secondary actions after the build sequence and add keyboard checks for the favorite. Keep test assertions and add actual settings captures. Hosted retry pending.
 
 U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52524964448 on c1ae6c3 passed build and existing Edge suite. Comparing the 750px views exposed a crowded command bar and map. Refined both, added Frame drawers, local favorite and pin filters, keyboard and withdrawal checks. Native capture and final comparisons pending. No commercial build or artwork approval.

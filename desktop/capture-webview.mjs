@@ -101,10 +101,12 @@ async function capture(mode,width,height,deviceScaleFactor) {
       await visit(fa?'کتابخانه':'Library')
       await expect(page.getByRole('heading',{name:fa?'کتابخانه':'Library',exact:true})).toBeVisible()
       await shot('library')
+      await visit(fa?'خانه':'Home')
       await visit(fa?'شبکه':'Network')
       await expect(page.getByRole('heading',{name:fa?'شبکه':'Network',exact:true})).toBeVisible()
       await shot('network')
-      await visit(fa?'خانه':'Home')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       for (const [state,name] of [['multipath',fa?'چندمسیری':'Multipath'],['menu',fa?'منو':'Menu']]) {
         await visit(name)
         await expect(page.getByRole('dialog',{name,exact:true})).toBeVisible()

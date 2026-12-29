@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react'
-import {ChartNoAxesCombined, ChevronDown, Trash2} from 'lucide-react'
+import {useEffect,useRef,useState} from 'react'
+import {ChartNoAxesCombined, ChevronDown, Trash2, X} from 'lucide-react'
 
 type Point={time:number,paths:number[][],state:string}
 type Report={started:number,ended?:number,points:Point[]}
@@ -48,10 +48,19 @@ function Trace({report,id,fa,index,pick,peak}:Inspection & {id:number,peak:numbe
      {[14,36,58].map(y=><path key={y} d={'M0 '+y+'h360'} stroke="var(--line)" strokeDasharray="3 4"/>)}
      <line x1={position(index)} x2={position(index)} y1="0" y2="70" stroke="currentColor" opacity=".24" strokeWidth="9"/>
      <line x1={position(index)} x2={position(index)} y1="0" y2="70" stroke="var(--ink)" strokeDasharray="2 4"/>
+     {/* Do not bridge gaps in the relay series. Retain the observation
+         bars and their full scale for picking individual measurements. */}
+     {slots.map((leg,i)=>{
+       const previous=slots[i-1]
+       if(!leg||!previous)return null
+       return <line key={i} x1={position(i-1)} x2={position(i)}
+         y1={65-Math.max(2,previous[1]/peak*56)} y2={65-Math.max(2,leg[1]/peak*56)}
+         stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
+     })}
      {slots.map((leg,i)=>{
        const x=position(i)
        const h=leg?Math.max(2,leg[1]/peak*56):0
-       return leg?<rect key={i} x={x-2} y={65-h} width={4} height={h} rx={2} fill="currentColor">
+       return leg?<rect key={i} x={x-2} y={65-h} width={4} height={h} rx={2} fill="currentColor" opacity={i===index?1:.4}>
          <title>{ms(leg[1])}</title></rect>:<circle key={i} cx={x} cy={64} r={2} fill="var(--muted)"/>
      })}
    </svg>
@@ -138,6 +147,15 @@ function Compare({report,fa,index,pick,follow,reset}:Inspection & {follow:boolea
 
 export default function SessionReports({history,fa,clear,uncertain}:{uncertain:boolean,history:History,fa:boolean,clear:()=>void}){
  const [expanded,show]=useState(false)
+ const opener=useRef<HTMLButtonElement>(null)
+ const heading=useRef<HTMLHeadingElement>(null)
+ function closeReport(){
+   show(false)
+   opener.current?.focus()
+ }
+ useEffect(()=>{
+   if(expanded)heading.current?.focus()
+ },[expanded])
  const [pinned,pin]=useState<Point>()
  const [selected,select]=useState<number>()
  const t=(f:string,e:string)=>fa?f:e
@@ -155,11 +173,18 @@ export default function SessionReports({history,fa,clear,uncertain}:{uncertain:b
  const at=pinned?report.points.indexOf(pinned):-1
  const inspection={report,fa,index:at<0?report.points.length-1:at,pick:(n:number)=>pin(report.points[n])}
  return <section className="reports">
-  <button className="reportButton" aria-expanded={expanded} aria-controls="reportContent" onClick={()=>show(!expanded)}>
+  <button ref={opener} className="reportButton" aria-expanded={expanded} aria-controls="reportContent" onClick={()=>show(!expanded)}>
     <ChartNoAxesCombined size={19}/>{t('گزارش اتصال‌ها','Session reports')}<ChevronDown size={17}/>
   </button>
-  <div id="reportContent" hidden={!expanded}>
+  <aside id="reportContent" aria-labelledby="reportTitle" hidden={!expanded}
+    onKeyDown={event=>{if(event.key==='Escape')closeReport()}}>
    {expanded&&<>
+   <div className="sheetHead">
+     <button onClick={closeReport}>{t('بازگشت','Back')}</button>
+     <small dir="ltr">RouterX · Windows</small>
+     <button onClick={closeReport} aria-label={t('بستن','Close')}><X size={20}/></button>
+   </div>
+   <h4 id="reportTitle" tabIndex={-1} ref={heading}>{t('گزارش نشست','Session report')}</h4>
    <div className="reportBar">
      <label>{t('بازه مشاهده','Observation window')}
        <select value={report.started} onChange={e=>{pin(undefined);select(Number(e.target.value))}}>
@@ -169,13 +194,13 @@ export default function SessionReports({history,fa,clear,uncertain}:{uncertain:b
      <button onClick={()=>{pin(undefined);select(undefined);show(false);clear()}}><Trash2 size={16}/>{t('پاک کردن گزارش‌ها','Clear reports')}</button>
    </div>
    <h3>{live&&uncertain?t('آخرین اتصال مشاهده‌شده','Last observed connection'):live?t('اتصال فعلی','Current connection'):t('اتصال گذشته','Past connection')} · {t('بررسی در زمان بازیابی','Recovery observations')} {count}</h3>
-   <RouteTimeline {...inspection}/>
    <div className="traces">{[0,1].map(id=><Trace key={id} {...inspection} id={id} peak={peak}/>)}</div>
+   <RouteTimeline {...inspection}/>
    <Compare {...inspection} follow={at<0} reset={()=>pin(undefined)}/>
    {!report.points.some(p=>p.paths.length>0)&&<p>{t('اندازه‌گیری رله در دسترس نیست.','No relay measurements available.')}</p>}
    <p>{t('مقیاس هر دو نمودار یکسان است. زمان رفت‌وبرگشت رله با پینگ بازی تفاوت دارد. هر ستون یک بررسی است و نقطه به معنی نبود داده است. صدک ۹۵ به ۲۰ نمونه نیاز دارد. تا ۶۰ بررسی از پنج اتصال در حافظه این پنجره می‌ماند.',
     'Both charts use the same scale. Each bar shows a relay RTT reading. Dots mark gaps. Game ping can differ. P95 needs 20 samples. This window keeps up to 60 checks per connection for the last five connections in memory.')}</p>
    </>}
-  </div>
+  </aside>
  </section>
 }

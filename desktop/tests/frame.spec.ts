@@ -65,3 +65,35 @@ for(const lang of ['fa','en'])for(const theme of ['dark','light']){
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  })
 }
+
+for(const lang of ['fa','en'])for(const theme of ['dark','light']){
+ test(`Frame report and network drill-down · ${lang} ${theme}`,async({page})=>{
+   const fa=lang==='fa'
+   const t=(en:string,ir:string)=>fa?ir:en
+   await page.setViewportSize({width:1440,height:900})
+   await page.addInitScript(({lang,theme})=>{
+     Object.assign(localStorage,{language:lang,theme,auto:'off'})
+     Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+       if(cmd==='interface_ready')return
+       if(cmd==='discovery')return 'dual'
+       if(cmd==='metrics')return [[0,26000,1100,12],[1,42000,3100,31]]
+       document.documentElement.dataset.unexpected=cmd
+       throw Error(cmd)
+     }}})
+   },{lang,theme})
+   await page.goto('/')
+   const button=(name:string)=>page.getByRole('button',{name,exact:true})
+   const reports=button(t('Session reports','گزارش اتصال‌ها'))
+   await reports.click()
+   await expect(page.locator('#reportTitle')).toBeFocused()
+   await expect(button(t('Disconnect','قطع اتصال'))).toBeEnabled()
+   await page.evaluate(()=>document.fonts.ready)
+   await page.screenshot({path:`frame-edge/${lang}-${theme}-report.png`})
+   await page.keyboard.press('Escape')
+   await expect(reports).toBeFocused()
+   await button(t('Network','شبکه')).click()
+   await expect(page.getByRole('dialog').getByText('26.0 ms RTT',{exact:true})).toBeVisible()
+   await page.keyboard.press('Escape')
+   await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+ })
+}
