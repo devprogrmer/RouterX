@@ -2250,6 +2250,8 @@ dependencies = [
  "serde",
  "tauri",
  "tauri-build",
+ "webview2-com",
+ "windows-core",
  "windows-service",
  "winreg",
 ]

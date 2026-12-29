@@ -45,6 +45,23 @@ class Candidate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.verify(assets=assets)
 
+    def test_native_webview_required_separately_from_timing(self):
+        run = self.origin | dict(path=".github/workflows/desktop.yml")
+        required = (*q.REQUIRED["desktop"], *q.STEPS["package"])
+        steps = [dict(name=s, conclusion="success") for s in required]
+        job = self.job | dict(name="package", steps=steps)
+        assets = [self.asset | dict(name=a) for a in q.JOBS["desktop"]["package"]]
+        q.validate("desktop", "a"*40, run, [job], assets)
+        with self.assertRaises(ValueError):
+            q.validate("desktop", "a"*40, run, [job],
+                       [a for a in assets if a["name"] != "desktop-webview"])
+        for missing in ("Compare offline renderer readiness after uninstall",
+                        "Build a separate unbundled capture with the measured frontend",
+                        "Capture the offline Tauri WebView after timing"):
+            with self.subTest(missing=missing), self.assertRaises(ValueError):
+                partial = job | dict(steps=[s for s in steps if s["name"] != missing])
+                q.validate("desktop", "a"*40, run, [partial], assets)
+
     def test_android_parallel_provenance(self):
         from artifact_trace import producer
         run = self.origin | dict(path=".github/workflows/android.yml")

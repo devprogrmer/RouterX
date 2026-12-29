@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 from PIL import Image, ImageChops
-from package_evidence import screenshot_headers
+from package_evidence import UX1_FILES, screenshot_headers, v04_reference_headers
 
 # Owner-approved temporary engineering references. Replace only after review.
 REFERENCES = {
@@ -50,7 +50,7 @@ def reference(surface):
     require(not path.is_symlink() and 0 < path.stat().st_size <= 32 * 1024**2, "reference size")
     data = path.read_bytes()
     files = unpack(data, source["digest"])
-    require(screenshot_headers(suite,data) == record["files"], "changed reference manifest")
+    require(v04_reference_headers(suite, data) == record["files"], "changed reference manifest")
     return files, source
 
 
@@ -80,6 +80,7 @@ def captures(surface, run):
     require(not item["expired"] and 0 < item["size_in_bytes"] <= 32 * 1024**2, "wrong or expired artifact")
     data = api(f"artifacts/{item['id']}/zip")
     files = unpack(data, item["digest"])
+    screenshot_headers(suite, data)
     return files, dict(run=run, sha=meta["head_sha"], artifact=item["id"], digest=item["digest"])
 
 
@@ -113,10 +114,18 @@ def changes(before, after):
 
 
 def compare(surface, candidate):
-    _, run, _ = REFERENCES[surface]
+    suite, run, _ = REFERENCES[surface]
     require(candidate != run, "self comparison")
     old, source = reference(surface)
     new, target = captures(surface, candidate)
+    extra = UX1_FILES[suite]
+    require(extra.isdisjoint(old) and new.keys() == old.keys() | extra, "wrong UX1 inventory")
+    unbaselined = {}
+    for name in sorted(extra):
+        data = new.pop(name)
+        with decode(data) as image:
+            unbaselined[name] = dict(size=image.size, sha256=hashlib.sha256(data).hexdigest())
+            print(surface, name, image.size, "supplemental, no approved reference")
     require(old.keys() == new.keys(), "screen inventory changed")
     rows = {}
     for name in sorted(old):
@@ -138,7 +147,7 @@ def compare(surface, candidate):
             for i, panel in enumerate(panels):
                 sheet.paste(panel, ((width + 2) * i, 0))
             sheet.save(OUT / (surface + "-" + name.replace("/", "-")))
-    return dict(reference=source, candidate=target, screens=rows)
+    return dict(reference=source, candidate=target, screens=rows, unbaselined=unbaselined)
 
 
 if __name__ == "__main__":

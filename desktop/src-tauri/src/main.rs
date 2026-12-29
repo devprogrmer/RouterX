@@ -191,6 +191,37 @@ async fn comparison()->Option<([i64;5],u64)>{
     }).await.ok().flatten()
 }
 
+// Compiled only for the unbundled hosted screenshot executable. The release
+// build never accepts geometry, scale or controller instructions from the UI.
+#[cfg(feature = "hosted-capture")]
+fn capture_geometry(window: &tauri::WebviewWindow) -> Result<(), Box<dyn std::error::Error>> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3;
+    use windows_core::Interface;
+
+    let (width, height, scale) = match std::env::args().nth(1).as_deref() {
+        Some("--compact") => (750_u32, 580_u32, 1.0),
+        Some("--large") => (2160, 1350, 1.5),
+        _ => return Err("Missing capture dimensions".into()),
+    };
+    window.set_size(tauri::PhysicalSize::new(width, height))?;
+    window.with_webview(move |webview| {
+        let apply = || -> windows_core::Result<()> {
+            let controller: ICoreWebView2Controller3 = webview.controller().cast()?;
+            // SAFETY: with_webview runs on the owning UI thread. The live COM
+            // reference outlasts both calls and scale is fixed to 1.0 or 1.5.
+            unsafe {
+                controller.SetShouldDetectMonitorScaleChanges(false)?;
+                controller.SetRasterizationScale(scale)?;
+            }
+            Ok(())
+        };
+        if apply().is_err() {
+            std::process::exit(2);
+        }
+    })?;
+    Ok(())
+}
+
 fn main() {
     if let Some(action)=std::env::args().nth(1)
         && matches!(action.as_str(),"--register-service"|"--pause-service"|"--remove-service"){
@@ -200,6 +231,8 @@ fn main() {
         .setup(|app|{
             tray::install(app)?;
             let window=app.get_webview_window("main").ok_or("missing main window")?;
+            #[cfg(feature = "hosted-capture")]
+            capture_geometry(&window)?;
             if STARTING.load(Ordering::Acquire) {
                 window.set_title("RouterX · Starting")?;
             }
