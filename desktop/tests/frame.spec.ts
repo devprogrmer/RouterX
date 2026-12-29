@@ -113,11 +113,16 @@ test('Windows directory never grants consent and retains only eligible rows',asy
  })
  await page.goto('/')
  const browse=async()=>{
+   await expect(page.getByRole('heading',{name:'Service offline'})).toBeVisible()
    await page.keyboard.press('Control+k')
    await expect(page.getByRole('searchbox')).toBeFocused()
  }
  await browse()
  await expect(page.getByText('415 on Windows')).toBeVisible()
+ await expect(page.locator('.directory li')).toHaveCount(12)
+ await page.locator('.directory select').selectOption('apps')
+ await expect(page.getByText('No matching titles.')).toBeVisible()
+ await page.locator('.directory select').selectOption('all')
  await page.locator('.directory summary').click()
  const file=page.locator('.directory input[type=file]').first()
  const entry={id:'g',name:'Sample',cat:0,alias:['یک'],Windows:true}

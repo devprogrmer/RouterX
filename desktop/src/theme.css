@@ -283,3 +283,8 @@ dialog .networkMap .pathMap{width:100%;inset-inline-start:0}
 .pages{justify-content:center}
 
 .moreTitles>summary{cursor:pointer;padding:16px var(--pad);color:var(--accent)}
+.directory li{border-top:3px solid hsl(var(--tone) 23% 56%);background:linear-gradient(145deg,color-mix(in srgb,hsl(var(--tone) 24% 54%) 22%,var(--panel)),var(--panel) 72%);min-height:218px}
+.directoryHead select{color:var(--ink);background:var(--bg);padding-inline:8px}
+.directoryHead option{background:var(--panel)}
+.library .pageTitle h1{font-size:clamp(28px,3vw,40px);margin-block:4px}
+.directoryHead input[type=search]:dir(rtl){text-align:right}

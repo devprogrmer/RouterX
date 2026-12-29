@@ -86,6 +86,7 @@ export default function Directory({fa}:{fa:boolean}){
  const t=(en:string,ir:string)=>fa?ir:en
  const [rows,setRows]=useState<Title[]>(bundled)
  const [query,search]=useState('')
+ const [scope,filter]=useState('all')
  const [page,go]=useState(0)
  const [busy,lock]=useState(true)
  const [message,say]=useState('')
@@ -103,7 +104,7 @@ export default function Directory({fa}:{fa:boolean}){
        const next=readIndex(JSON.parse(await files[0].text()))
        if(!next.length)throw Error()
        await cache('index',next)
-       setRows(next);search('');go(0)
+       setRows(next);search('');filter('all');go(0)
        say(t('Windows catalog updated.','فهرست ویندوز به‌روز شد.'))
      }else{
        const {added,invalid}=await refresh(rows,files)
@@ -114,12 +115,17 @@ export default function Directory({fa}:{fa:boolean}){
  }
  const index=useMemo(()=>rows.map(r=>({r,key:fold([r.name,...r.alias].join(' '))})),[rows])
  const term=fold(query)
- const matches=index.filter(x=>x.key.includes(term))
+ const matches=index.filter(({key,r})=>key.includes(term)&&(scope==='all'||(scope==='games'?r.cat===0:r.cat>0)))
  return <section className="directory" aria-label={t('Windows directory','فهرست ویندوز')}>
    <div className="directoryHead">
      <input type="search" dir="auto" value={query} maxLength={96} autoComplete="off"
        aria-label={t('Search titles','جست‌وجوی عنوان‌ها')} placeholder={t('Search games and apps','جست‌وجوی بازی‌ها و برنامه‌ها')}
        onChange={e=>{search(e.target.value);go(0)}}/>
+     <select aria-label={t('Show titles','نمایش عنوان‌ها')} value={scope} onChange={e=>{filter(e.target.value);go(0)}}>
+       <option value="all">{t('All titles','همهٔ عنوان‌ها')}</option>
+       <option value="games">{t('Games','بازی‌ها')}</option>
+       <option value="apps">{t('Apps','برنامه‌ها')}</option>
+     </select>
      <span aria-live="polite">{num(matches.length)} {t('on Windows','عنوان در ویندوز')}</span>
      <details>
        <summary>{t('Local artwork','تصاویر محلی')}</summary>
@@ -131,7 +137,8 @@ export default function Directory({fa}:{fa:boolean}){
      </details>
    </div>
    <p>{t('Browse only. Connecting requires an approved build.','فقط برای مرور است. اتصال به نسخهٔ تأییدشده نیاز دارد.')}</p>
-   <ul>{matches.slice(page*12,page*12+12).map(({r})=><li key={r.id}>
+   <ul>{matches.slice(page*12,page*12+12).map(({r})=><li key={r.id}
+     style={{'--tone':[...r.id].reduce((h,c)=>(h*31+c.codePointAt(0)!)%360,0)} as React.CSSProperties}>
      <small>{r.cat?t('App','برنامه'):t('Game','بازی')}</small>
      {!busy&&r.art&&<Plate key={r.art.hash} art={r.art}/>}
      <bdi>{r.name}</bdi>
