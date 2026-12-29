@@ -91,6 +91,67 @@ Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, 
 - [ ] MULTI7 · J42 · Consent and client lifecycle. Requires U04, J38, J39, J40. Bind per-entry consent to scope and policy revision. Preview Direct, costs, conflicts and unavailable titles before bulk start. Exercise partial denial, standalone app eligibility, retry, disconnect one/all, restart without consent replay, profile migration and removal. Compare each displayed state and metric to the service on both platforms.
 - [ ] MULTI8 · J43 · Integrated qualification. Requires V06, J41, J42. Use overlapping and distinct endpoints with two titles, one eligible companion and a Direct control. Verify no cross-delivery or unintended capture, consent revocation, per-entry reconnect, bounded resource recovery and zero residual policy after forced teardown. Compare idle and saturated latency, loss, overhead, battery and memory to single-entry baselines. Require device and ISP gates separately.
 
+## Site, administration and security
+
+See [mandatory skill and evidence rules](site-admin-security.md). Reuse WEB1–WEB6 and existing H, B, O, X and platform evidence. Each child must establish its own integrated behavior, including negative cases. SEC children qualify the [security matrix](../docs/engineering/SECURITY_ROADMAP.md) and resolve real gaps.
+
+- [ ] SITE01 · J44 · Public shell and design system. Deliver responsive Persian and English home, product, technology, landing pages and navigation. Verify keyboard order, RTL, reduced motion, narrow screens and broken-link recovery.
+- [ ] SITE02 · J45 · Games and platforms. Search and deep-link title, platform, build and regional availability. Show unsupported and withdrawn states. No art-driven compatibility or invented performance.
+- [ ] SITE03 · J46 · Downloads and versions. Bind Windows and Android links, system requirements, changelog and installation guides to approved artifacts. Reject stale, expired or withdrawn releases.
+- [ ] SITE04 · J47 · Pricing and checkout. Show Toman plans and seat limits, discount, referral, receipt, cancellation and refund status. Verify failed and duplicate callbacks never grant twice. E06 remains separate.
+- [ ] SITE05 · J48 · Account and support. Cover registration, sign-in, recovery, dashboard, subscription, devices, tickets, contact and consented diagnostics. Verify tenant isolation and interrupted journey recovery.
+- [ ] SITE06 · J49 · Public network status. Publish aggregate regional health, incidents, maintenance history and measurement methodology. Suppress sparse cohorts, private addresses and false healthy results from stale data.
+- [ ] SITE07 · J50 · Content and policies. Provide guides, blog, FAQ, partners, referrals, terms, privacy, refund, cookie choices and contact pages. Verify translation completeness, withdrawn revisions, consent and owner-reviewed text.
+- [ ] SITE08 · J51 · Discoverability and site qualification. Verify canonical and alternate links, metadata, sitemap, robots, redirects, public-only indexing, structured data and factual answers. Exercise accessible bilingual checkout and download journeys on desktop and mobile with performance budgets.
+- [ ] ADM01 · J52 · Operator authority. Inventory editable and read-only actions across portal and apps. Enforce scoped roles, independent approvals for sensitive actions, reason, revision, audit and denial on stale grants.
+- [ ] ADM02 · J53 · Website CMS. Manage page blocks, menus, footer, articles, FAQs, localized banners, landing pages and SEO fields. Preview, approve, schedule, withdraw and restore revisions. Reject active content and conflicting edits.
+- [ ] ADM03 · J54 · Media and catalog console. Manage licensed media, editions, featured ordering, region availability and withdrawals. Verify audit, signed publication and cache invalidation independently of network authorization.
+- [ ] ADM04 · J55 · Application configuration. Manage predefined flags, messages, maintenance, minimum versions, supported branding and phased rollouts. Require signed bounded settings, expiry, client fallback and rollback. Forbid arbitrary code.
+- [ ] ADM05 · J56 · Campaigns and notifications. Manage audiences, banners, referrals and experiments. Verify opt-out, frequency caps, cancellation, duplicate prevention, privacy and bilingual delivery with fake recipients.
+- [ ] ADM06 · J57 · Finance and subscriptions. Reconcile plans, revenue, renewals, churn, failed payments, refunds and infrastructure costs. Label estimates, restrict export, neutralize spreadsheet formulas and require audited approval for adjustments.
+- [ ] ADM07 · J58 · Fleet and analytics. Reconcile existing topology and ISP views. Add region map, capacity, loss and cost drill-down with timestamps and privacy limits. Verify maintenance, failover preview, cancellation and rollback.
+- [ ] ADM08 · J59 · Security Center. Integrate authentication, API, certificate, backup, update, AI and incident views. Verify scoped quarantine, device and session revocation, release halt, AI pause and recovery with confirmation, denial and audit.
+- [ ] SEC01 · J60 · Architecture · X02, L01. Map public ingress, admin, payments, AI, control, relay and data boundaries. Show which identities can cross each boundary.
+- [ ] SEC02 · J61 · Threat model · X02, E07. Record protected assets, misuse cases, affected users, mitigations, residual risk and a responsible reviewer for every trust boundary.
+- [ ] SEC03 · J62 · Service trust · F02, X05. Show authenticated service calls and rejection of expired, revoked or wrong-role peers. Keep relay identities separate from management authority.
+- [ ] SEC04 · J63 · Access · H01, H04. Demonstrate least privilege, time-limited delegation and revocation. Reject self-grants and incompatible roles.
+- [ ] SEC05 · J64 · Secrets · X05, L04. Rehearse rotation, compromise and recovery with disposable keys. Confirm old credentials stop working and logs omit secrets.
+- [ ] SEC06 · J65 · Hosts · L01–L03. Verify minimal services, restricted administration, effective service permissions and update rollback after restart.
+- [ ] SEC07 · J66 · Segmentation · L01, L05. Compare declared and effective ingress and egress for both IP families. Public paths must not expose management or database ports.
+- [ ] SEC08 · J67 · DDoS · X03, E04. Separate HTTP controls from UDP relay admission. Record healthy-user latency and service under bounded synthetic pressure. Obtain provider coverage and escalation details separately.
+- [ ] SEC09 · J68 · Resource limits · X03, V05. Verify per-identity and global limits, bounded queues and cleanup. Record memory, CPU and descriptor recovery.
+- [ ] SEC10 · J69 · Relay containment · F03, V02. Withdraw an isolated fixture node and its credentials. Confirm other nodes retain service and revoked routes stay unavailable.
+- [ ] SEC11 · J70 · APIs · B01. Inventory REST and gRPC operations with required scopes, versions and limits. Verify equivalent denials across transports.
+- [ ] SEC12 · J71 · Sign-in · B01, H01. Verify throttling, recovery expiry, one-use recovery, generic errors and credential-change notifications.
+- [ ] SEC13 · J72 · Ownership · B01, H01. Verify account, device, ticket and invoice isolation for reads, writes and exports. Require server-side checks.
+- [ ] SEC14 · J73 · Sessions · B02, D03. Verify expiration, renewal, device removal, logout everywhere and rejection of superseded tokens.
+- [ ] SEC15 · J74 · Inputs · V03, G01. Bound data size and nesting. Malformed files or requests must leave previous valid state intact.
+- [ ] SEC16 · J75 · Payments · B03, E06. Match provider result, amount, order and account. Repeated callbacks must settle once. Keep real provider qualification separate.
+- [ ] SEC17 · J76 · Entitlements · B02, J37. Verify server-side seats, expiry and cancellation under concurrency. Reconcile reservations after failures.
+- [ ] SEC18 · J77 · Credits · B04, B05. Check referral, refund and relief eligibility, idempotency, reversal and audit history.
+- [ ] SEC19 · J78 · Devices · D03, H01. Verify enrollment, replacement and remote revocation. Old devices must lose access without affecting others.
+- [ ] SEC20 · J79 · Administration · H01–H04. Require privileged MFA, evaluate passkeys, and verify independent authorization for release and root key changes. Record reasons and protected history.
+- [ ] SEC21 · J80 · Transport · T04, X05. Use established libraries. Confirm endpoint identity, expiry, replay rejection and authorized fallback only.
+- [ ] SEC22 · J81 · Multipath · M01, M02, J10. Verify each leg belongs to the same permitted session. Reject obsolete backup paths and duplicate delivery.
+- [ ] SEC23 · J82 · Isolation · W02, D02, J36. Check process, package, device and destination binding. Verify unrelated traffic remains direct.
+- [ ] SEC24 · J83 · Leak prevention · W02, D04, V01. Check IPv4, IPv6 and scoped DNS during interruption and handoff. Require explicit prior consent for direct fallback.
+- [ ] SEC25 · J84 · Multi-app · J36–J43. Independently account, revoke, recover and disconnect each approved app. Confirm direct entries consume no relay lease and a failed sibling cannot expand access.
+- [ ] SEC26 · J85 · Windows driver · W01, W02, E01, E02. Review interface permissions, buffer ownership and cleanup. Require signed physical qualification with normal OS protections.
+- [ ] SEC27 · J86 · Windows service · X02, W06. Check logon and IPC binding, least privilege and interrupted stop, repair and removal.
+- [ ] SEC28 · J87 · Tauri and WebView · U02, X02. Review permitted origins, commands and storage. Untrusted content must not invoke privileged operations or read credentials.
+- [ ] SEC29 · J88 · Android · D01–D05, E03. Verify Keystore, minimal permissions, JNI input limits and VPN consent revocation on emulator and authorized physical devices.
+- [ ] SEC30 · J89 · Updates · X05, H04, W06, D05. Reject tampered, expired or unauthorized builds. Verify halt and independently authorized recovery without silent downgrade.
+- [ ] SEC31 · J90 · PostgreSQL · L01, L04. Review scoped roles, protected sensitive fields, migration privileges and restoration without public database access.
+- [ ] SEC32 · J91 · Privacy · O02, B05, E07. Map purpose, consent, retention, deletion and exports. Verify diagnostic redaction and absence of raw game payloads and unrelated app inventories.
+- [ ] SEC33 · J92 · AI · I01–I04. Treat inputs and proposals as untrusted. Enforce action limits outside the model, cost caps, disable switch and rollback. Demonstrate forwarding during outage.
+- [ ] SEC34 · J93 · Catalog and media · G01, U06, E07. Bound image dimensions, bytes and decoding. Verify integrity and withdrawal. Artwork must never grant platform eligibility or routing. Check distribution rights independently.
+- [ ] SEC35 · J94 · Recovery · L04, E04. Restore encrypted independent backups, verify access separation and data consistency, and record recovery time and data loss against approved targets.
+- [ ] SEC36 · J95 · CI permissions · V06. Inspect workflow permissions, immutable action references and untrusted contributions. Verify build jobs cannot publish or obtain production secrets.
+- [ ] SEC37 · J96 · Supply chain · X01, X04, E01, E07. Reconcile dependencies, SBOM, provenance, notices, signatures and hashes to each distributable. Require independent artifact checks.
+- [ ] SEC38 · J97 · Detection · O01–O03, H03. Confirm redacted alerts for access anomalies, failing nodes, expiring certificates and missing telemetry. Verify delivery and deduplication.
+- [ ] SEC39 · J98 · Incident response · H03, X05, L04. Rehearse triage, isolation, credential revocation, stakeholder escalation, restore, rollback and review with synthetic incidents.
+- [ ] SEC40 · J99 · Final decision · V06, X04, E01–E08. Reconcile all evidence against one candidate. Record remaining risks, owners, independent decisions and explicit release hold until requirements pass.
+
 ## Extensions · each version inherits preceding compatible contracts and release gates
 
 For each item retain the baseline feature, re-discover skills and qualify deltas on relevant platform, Transport, benchmark, portal and assurance workflows. Use real cohorts only after consent and applicable external authorization.

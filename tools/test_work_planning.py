@@ -14,7 +14,7 @@ class PlanningTests(unittest.TestCase):
         now, later = queue.split("## Extensions ·")
         active, future = mapping.split("## Later versions")
         # Only the reference columns confer coverage. Mentions in prose don't count.
-        for source, table, column, size in ((now, active, 1, 45), (later, future, 2, 17)):
+        for source, table, column, size in ((now, active, 1, 101), (later, future, 2, 17)):
             expected = re.findall(r"^- \[[ xX]\] (\w+) ·", source, re.M)
             self.assertEqual(len(expected), size)
             self.assertEqual(len(set(expected)), size)

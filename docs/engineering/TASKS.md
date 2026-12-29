@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+102 engineering tasks and 8 external gates. 85 active, 17 future. [J44–J51 SITE, J52–J59 ADM and J60–J99 SEC](../../tasks/site-admin-security.md) are open. Check each child's required skills before implementation and verify its own receipts before acceptance.
+
 U01 P · 46 engineering tasks and 8 external gates (29 active, 17 future). Reviewed 52475863161 and 52475863128. CheckPlan 86/504. Desktop now allocates a loopback port and verifies the WebView2 listener, child, folder, Tauri target and offline UI after timing. Android matches the clickable owner and requires one button role, checks enabled before withdrawal, then taps the disabled action and rechecks session, interface and relay. Results pending on the review branch and main. Existing Frame approval and J36–J43 unchanged.
 
 U01 P · Resumed 5c633c5. 46 engineering tasks and 8 external gates remain (29 active, 17 future). Approval stands. Desktop 52475863161 failed after 22 ready launches when the capture process expected a Chromium port file. Android 52475863128 failed at the first IPv6 withdrawal label after nine closed sockets. CheckPlan 86/504. Verify a fresh loopback listener bound to the launched WebView2 profile after timing and the Compose action owner plus real post-withdrawal touch denial. Keep startup, socket and image checks. Offline Graphify still omits five unchanged SQL files. Review them directly for database work. No success receipt yet.
