@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
+
 U01 aca8daf uses explicit platform flags and holds mismatched store media. Group actions open the simulated manager before start. Keep individual consent and per-entry controls. No production authorization.
 
 G01 uses the pinned catalog authority and signed predecessor for offline delta reconstruction. Managed Windows updates authenticate immutable versioned pairs and advance the floor before activation. Recover by retrying the pending pair or signing a higher generation. Distribution builds require a trusted leaf and exact bytes. Reference search and fixture results cannot authorize routing.
