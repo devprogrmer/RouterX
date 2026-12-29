@@ -333,6 +333,30 @@ function App(){
  const route=stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed
  const gameName=signed?<bdi dir="ltr">{signed.game} · {signed.version}</bdi>:null
  const home=view==='home'
+ const command=useRef<HTMLElement>(null)
+ // Keep consent visible when a build is chosen below the scene. When zoom
+ // or wrapping would cover the shelf, leave the controls in document flow.
+ useEffect(()=>{
+   const bar=command.current
+   if(!bar||!home||!(selected||canStop))return
+   function measure(){
+     if(!bar)return
+     const height=bar.offsetHeight
+     const fits=height<=window.innerHeight*.4&&window.innerWidth>=700
+     bar.toggleAttribute('data-follow',fits)
+     document.documentElement.style.scrollPaddingTop=fits?(height+12)+'px':''
+   }
+   const observer=new ResizeObserver(measure)
+   observer.observe(bar)
+   window.addEventListener('resize',measure)
+   measure()
+   return ()=>{
+     observer.disconnect()
+     window.removeEventListener('resize',measure)
+     bar.removeAttribute('data-follow')
+     document.documentElement.style.scrollPaddingTop=''
+   }
+ },[home,selected,canStop])
  return <main className={'frame '+view} data-motion={reduce?'reduce':'system'} data-text={textOnly}>
    <header className="mast">
      <button className="brand" dir="ltr" onClick={()=>navigate('home')}>
@@ -387,7 +411,7 @@ function App(){
      </div>
      <button onClick={()=>open('multipath')}>{modes?profiles[profile]:multi}</button>
      {controls}
-   </section>:home?<section className="command" aria-label={t.route}>
+   </section>:home?<section ref={command} className="command" aria-label={t.route}>
      <div><small>{selected&&!canStop?text('Supported regions','مناطق پشتیبانی‌شده'):t.service}</small>
        <strong>{selected&&!canStop?<bdi dir="ltr">{selected.regions.split(',').join(', ')}</bdi>:service}</strong></div>
      <div><small>{t.route}</small><strong>{route}</strong></div>

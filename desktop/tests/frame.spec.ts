@@ -386,3 +386,40 @@ test('Denied preference storage, guide and account recovery never request a conn
  await expect(page.getByRole('alert')).toHaveText('Preferences could not be saved.')
  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
 })
+
+for(const language of ['en','fa'])test('Home keeps consent visible after keyboard selection · '+language,async({page})=>{
+ await page.addInitScript(language=>{
+   localStorage.language=language
+   const active='a'.repeat(64)
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return {status:'available',stamp:'1',active}
+     if(cmd==='installed_games')return {expires:Math.floor(Date.now()/1000)+120,games:[
+       {game:'arena',version:'1.0',regions:'eu,oce',id:active}]}
+     document.documentElement.dataset.unexpected=cmd
+     throw Error(cmd)
+   }}})
+ },language)
+ await page.setViewportSize({width:1028,height:720})
+ await page.goto('/')
+ const game=page.getByRole('button',{name:'arena 1.0 eu,oce',exact:true})
+ await game.focus()
+ await page.keyboard.press('Space')
+ const action=page.locator('.command .routeActions .primary')
+ await expect(action).toBeEnabled()
+ for(const [width,height] of [[1028,720],[750,580]]){
+   await page.setViewportSize({width,height})
+   await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
+   await expect(page.locator('.command[data-follow]')).toBeVisible()
+   await expect(action).toBeInViewport({ratio:1})
+   await expect(game).toBeFocused()
+   await expect.poll(()=>game.evaluate(el=>{
+     const box=el.getBoundingClientRect()
+     const bar=document.querySelector('.command')!.getBoundingClientRect()
+     return box.top>=bar.bottom&&box.bottom<=innerHeight+1
+   })).toBe(true)
+ }
+ await page.setViewportSize({width:500,height:400})
+ await expect(page.locator('.command[data-follow]')).toHaveCount(0)
+ await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})

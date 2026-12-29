@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U02 P. Desktop quick UI 52622138171 on 8c616b9 exercised the real HTTPS Handler and PostgreSQL through a browser test adapter. TestDesktopIdentity passed in 4.00 s with one player and no surviving sessions. The installed b266b5b selected capture showed the consent control above the viewport. Keep it visible on scroll when the remaining shelf fits. Check keyboard, narrow views, themes and real installation. 45 engineering tasks remain (28 active, 17 future), 8 external gates.
+
 U02 P. Desktop 52619682007 passed on b266b5b including seven installed captures and recovery. Quick UI 52621318240 passed on 41811b7. Extend browser evidence through Go HTTPS and PostgreSQL on a hosted fixture. The test substitutes IPC only. Reconcile the independent Windows candidate 52621317921. CheckPlan 254/504. No G01 build or account endpoint approved. 45 engineering tasks (28 active, 17 future) and 8 external gates remain.
 
 U02 P. Installed capture candidate b266b5b is in Desktop 52619682007. UX2 identity candidate adds machine-policy HTTPS, login, registration, recovery and logout, with native and bilingual renderer checks. U02-Reconcile CheckPlan 250/504. Test before relying on it. No configured origin, approved commercial title, physical evidence, acceptance or U03 work. 45 engineering tasks (28 active, 17 future) and 8 external gates remain.
