@@ -145,6 +145,12 @@ jobs:
         timeout-minutes: 12
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
+          name: desktop-installed-frame
+          path: desktop/installed-frame/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
           name: desktop-engineering-nsis
           path: |
             desktop/verified/*.exe
@@ -190,6 +196,7 @@ jobs:
         with:
           name: frame-diagnostics
           path: |
+            desktop/installed-frame/
             desktop/native-ux1/
             desktop/native-frame/
             desktop/frame-edge/

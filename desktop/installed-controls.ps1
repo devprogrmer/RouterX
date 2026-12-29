@@ -69,7 +69,21 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
     throw "Button $Label unavailable among $($buttons.Count) buttons"
 }
 
+. "$PSScriptRoot/installed-frame.ps1"
+Invoke-DesktopButton 'English' -WaitOnly
+Save-InstalledFrame 'fa-dark-home'
 Invoke-DesktopButton 'English'
+Invoke-DesktopButton 'Compact view' -WaitOnly
+Save-InstalledFrame 'en-dark-home'
+Invoke-DesktopButton 'Switch theme'
+Save-InstalledFrame 'en-light-home'
+Invoke-DesktopButton 'Library'
+Invoke-DesktopButton 'List' -WaitOnly
+Save-InstalledFrame 'en-light-library'
+Invoke-DesktopButton 'Switch theme'
+Save-InstalledFrame 'en-dark-library'
+Invoke-DesktopButton 'Home'
+Invoke-DesktopButton 'Compact view' -WaitOnly
 Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
 . "$PSScriptRoot/network-state.ps1"
 function Assert-RouteRecovery {
@@ -185,6 +199,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             # Start from a known pressed state. UI Automation Invoke returns
             # before React clears the choice and reloads the signed library.
             Invoke-DesktopButton 'Boost game' -WaitOnly
+            Save-InstalledFrame 'en-dark-selected'
             Invoke-DesktopButton 'Refresh games'
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame -AfterRefresh
         }
@@ -209,6 +224,10 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             Start-Sleep -Milliseconds 250
         }
         if ($i -eq $limit -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
+        if ($case -eq 'disconnect') {
+            Invoke-DesktopButton 'Disconnect' -WaitOnly
+            Save-InstalledFrame 'en-dark-connected'
+        }
         if ($case -eq 'recover') {Assert-RouteRecovery}
         elseif ($case -eq 'shutdown') {
             Assert-GameFilters $true
@@ -288,3 +307,4 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
         Get-Content "$env:RUNNER_TEMP\game.err"
     }
 }
+Confirm-InstalledFrames
