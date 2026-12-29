@@ -109,6 +109,12 @@ async function capture(mode,width,height,deviceScaleFactor) {
         await visit(name)
         await expect(page.getByRole('dialog',{name,exact:true})).toBeVisible()
         await shot(state)
+        if (state==='menu') {
+          const settings=fa?'تنظیمات':'Settings'
+          await page.getByRole('dialog').getByRole('button',{name:settings,exact:true}).click()
+          await expect(page.getByRole('dialog',{name:settings,exact:true})).toBeVisible()
+          await shot('settings')
+        }
         await page.keyboard.press('Escape')
         await expect(page.getByRole('dialog')).toHaveCount(0)
         await expect(nav.getByRole('button',{name,exact:true})).toBeFocused()

@@ -106,12 +106,13 @@ export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library']
  const matches=data.games.filter(g=>(scope==='all'||marks[scope].includes(g.id))&&
    [g.game,g.version,g.regions,g.search??''].some(v=>searchKey(v).includes(key)))
  const mark=(kind:Exclude<Scope,'all'>,id:string)=>{
+   if(scope===kind&&id===choice&&marks[kind].includes(id))choose('')
    setMarks(old=>({...old,[kind]:old[kind].includes(id)?old[kind].filter(value=>value!==id):[...old[kind],id]}))
  }
  return <>
    <div className="shelfTools">
      <div>{(Object.keys(groups) as Scope[]).map(k=><button key={k} aria-pressed={scope===k}
-       onClick={()=>setScope(k)}>{groups[k]}</button>)}</div>
+       onClick={()=>{if(k!=='all'&&!marks[k].includes(choice))choose('');setScope(k)}}>{groups[k]}</button>)}</div>
      <button aria-pressed={list} onClick={()=>setList(!list)}>{list?<LayoutGrid size={18}/>:<List size={18}/>}{text('List view','نمای فهرست')}</button>
    </div>
    <div className="shelfSearch">
@@ -128,11 +129,15 @@ export function Shelf({fa,library,disabled}:{fa:boolean;library:Props['library']
          <small><bdi dir="ltr">{g.regions.split(',').join(', ')}</bdi></small>
          {choice===g.id&&<Check size={18} aria-hidden="true"/>}
        </button>
-       <div className="marks">
+     </article>)}
+     {/* Keep the build sequence contiguous for Tab. The same grid tracks
+         place the secondary actions above the matching title. */}
+     <div className="markGrid">
+       {matches.map(g=><div key={g.id} className="marks">
          <button aria-label={text('Favorite','علاقه‌مندی')+' '+g.game+' '+g.version} aria-pressed={marks.favorites.includes(g.id)} onClick={()=>mark('favorites',g.id)}><Star size={18}/></button>
          <button aria-label={text('Pin','سنجاق')+' '+g.game+' '+g.version} aria-pressed={marks.pinned.includes(g.id)} onClick={()=>mark('pinned',g.id)}><Pin size={18}/></button>
-       </div>
-     </article>)}
+       </div>)}
+     </div>
    </div>
    <small>{text('Favorites and pins last until you refresh this library or leave the session.','علاقه‌مندی‌ها و سنجاق‌ها تا به‌روزرسانی فهرست یا خروج از نشست حفظ می‌شوند.')}</small>
  </>

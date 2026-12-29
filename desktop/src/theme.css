@@ -54,7 +54,7 @@ input:checked:before{background:var(--bg)}
 .gameLibrary strong{font-size:22px;font-weight:750}
 .gameLibrary p{color:var(--muted);margin:10px 0}
 .gameLibrary input{width:min(100%,480px);background:var(--panel);border:1px solid var(--line);border-radius:36px;padding:12px 20px}
-.choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:16px;margin-block:20px}
+.choices{position:relative;display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:16px;margin-block:20px}
 .choices button{display:flex;flex-direction:column;justify-content:space-between;align-items:start;text-align:start;padding:18px;min-height:155px;border-radius:10px;background:var(--panel);overflow-wrap:anywhere}
 .choices button bdi{max-width:100%;font-size:20px}
 .choices button small bdi{font-size:14px;color:var(--muted)}
@@ -191,17 +191,21 @@ dialog>button svg,.paths>div>button svg{width:18px}
 .shelfTools{border-bottom:1px solid var(--line);margin-block:12px}
 .shelfTools button{border:0;border-radius:0;border-bottom:2px solid transparent}
 .shelfTools button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
-.choices article{display:flex;flex-direction:column;position:relative;background:var(--panel);border-radius:12px;min-width:0;scroll-margin-block:28px 240px}
+.choices article{padding-top:48px;display:flex;flex-direction:column;position:relative;background:var(--panel);border-radius:12px;min-width:0;scroll-margin-block:28px 240px}
 .choices article[data-selected=true]{outline:2px solid var(--accent)}
 .choices .build{background:transparent;align-items:center;justify-content:center;text-align:center;border:0;min-height:168px;position:relative}
 .choices .build[aria-pressed=true]{box-shadow:none}
 .choices .build svg{position:absolute;inset-inline-end:12px;bottom:12px}
 .choices button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.marks{order:-1;display:flex;justify-content:space-between;padding-inline:4px}
-.marks button{border:0;min-height:44px;padding:0;width:44px;align-items:center;justify-content:center;background:transparent}
+.markGrid{position:absolute;inset:0;display:grid;grid-template-columns:inherit;grid-auto-rows:inherit;gap:inherit;pointer-events:none}
+.marks{align-self:start;display:flex;justify-content:space-between;padding-inline:4px}
+.marks button{pointer-events:auto;scroll-margin-block:28px 240px;border:0;min-height:44px;padding:0;width:44px;align-items:center;justify-content:center;background:transparent}
 .marks button[aria-pressed=true]{box-shadow:none}
 .marks button[aria-pressed=true] svg{fill:currentColor}
 .choices.list{grid-template-columns:1fr}
+.choices.list article{padding:0;padding-inline-start:100px}
+.choices.list .marks{align-self:center;justify-self:start}
+.choices .build{flex:1;scroll-margin-block:72px 240px}
 .choices.list article,.choices.list .build{flex-direction:row;align-items:center}
 .choices.list .build{flex:1;min-height:64px;justify-content:start}
 .choices.list .build svg{position:static}
