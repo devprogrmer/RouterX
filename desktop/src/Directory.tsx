@@ -35,7 +35,7 @@ export function useShelf(){
  }
  return {prefs,volatile,update,mark}
 }
-type Props={fa:boolean;data:DirectoryData;shelf:ReturnType<typeof useShelf>;home:()=>void;sessions:()=>void;active:boolean;embedded?:boolean}
+type Props={fa:boolean;data:DirectoryData;shelf:ReturnType<typeof useShelf>;home?:()=>void;sessions:()=>void;active:boolean;embedded?:boolean}
 
 export default function Directory({fa,data,shelf,home,sessions,active,embedded}:Props){
  const t=(en:string,ir:string)=>fa?ir:en
@@ -120,8 +120,8 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const suggestions=(query?results:prefs.recent.map(id=>data.byId.get(id))).slice(0,6)
  const select=(r:Title)=>{
    const ids=prefs.selected.filter(k=>k!==r.id)
-   update({selected:[r.id,...ids],recent:[r.id,...prefs.recent.filter(k=>k!==r.id)].slice(0,32)})
-   modal.current?.close();home()
+   update({selected:[r.id,...ids],recent:home?[r.id,...prefs.recent.filter(k=>k!==r.id)].slice(0,32):prefs.recent})
+   modal.current?.close();home?.()
  }
  return <section className="directory" aria-label={t('Windows directory','فهرست ویندوز')}>
    <div className="directoryHead">
@@ -212,7 +212,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
        <div className="detailActions">
          <button aria-pressed={prefs.favorites.includes(detail.id)} onClick={()=>mark('favorites',detail.id)}><Star size={18}/>{favorite}</button>
          <button aria-pressed={prefs.pinned.includes(detail.id)} onClick={()=>mark('pinned',detail.id)}><Pin size={18}/>{pin}</button>
-         <button className="primary" onClick={()=>select(detail)}>{t('Show on Home','نمایش در خانه')}</button>
+         <button className="primary" onClick={()=>select(detail)}>{home?t('Show on Home','نمایش در خانه'):t('Add to selection','افزودن به انتخاب‌ها')}</button>
        </div>
      </>}
    </dialog>

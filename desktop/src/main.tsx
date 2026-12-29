@@ -300,7 +300,7 @@ function App(){
  const logo=preferred(media,['logo','icon'])
  const live=!stale&&['ready','dual','single'].includes(status)
  const elapsed=live&&history[0]?.ended===undefined&&history[0]?<Elapsed start={history[0].started} fa={fa}/>:null
- const browse=(embedded=false)=><Directory fa={fa} data={data} shelf={shelf} home={()=>navigate('home')} active={live}
+ const browse=(embedded=false)=><Directory fa={fa} data={data} shelf={shelf} home={browsing?()=>navigate('home'):undefined} active={live}
    embedded={embedded} sessions={()=>open('sessions')}/>
  const controls=<div className="routeActions">
    {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}>{sending?t.checking:canStop?t.disconnect:catalog?.booking?text('Book and boost','رزرو و اتصال'):t.start}</button>}

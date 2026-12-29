@@ -118,7 +118,7 @@ export function Shelf({fa,library,disabled,directory}:{fa:boolean;directory:Dire
      <button aria-pressed={list} onClick={()=>setList(!list)}>{list?<LayoutGrid size={18}/>:<List size={18}/>}{text('List view','نمای فهرست')}</button>
    </div>
    <div className="shelfSearch">
-     <input type="search" dir="auto" aria-keyshortcuts="Control+K" aria-label={label} placeholder={label} maxLength={96} autoComplete="off" disabled={disabled}
+     <input type="search" dir={fa?'rtl':'ltr'} aria-keyshortcuts="Control+K" aria-label={label} placeholder={label} maxLength={96} autoComplete="off" disabled={disabled}
        value={query} onKeyDown={event=>{
          if(event.key==='Escape'){event.preventDefault();setQuery('');choose('')}
        }} onChange={event=>{choose('');setQuery(event.target.value)}}/>

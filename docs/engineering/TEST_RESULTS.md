@@ -1,5 +1,7 @@
 # Verification ledger
 
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Frame 52564341959 passed on a528f1d including native offline withdrawal and reuse. Inspection of the Persian Edge fixture found the count over the signed search prompt. Separate the field and count at both widths. An active or eligible route now keeps browse-only choices in Library without implying that Home can show a different route. Desktop package verification pending.
+
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 3814a62 Desktop 52563227884 passed Edge but stopped before install because the detached predecessor exited without evidence. Keep both builds in one step and verify the exit code and both hashes. 78e7a71 Windows Frame 52561925801 showed clipped long words and compact overflow. Correct compact spacing, theme state contrast and title sizing, test the native picker with disposable swatches. No commercial qualification or U03.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Windows Frame review 52561925801 at 78e7a71 passed the Edge suite and exact set of 96 native views. Desktop / package now exercises gallery, stored selection, restricted storage, search timings and prior-build identity including missing evidence. Retain the package job and installed rollback contract. No production authorization.
