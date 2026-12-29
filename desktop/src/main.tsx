@@ -9,6 +9,25 @@ import PathMap from './PathMap'
 import GameLibrary, {BookingStatus, useLibrary, type Catalog} from './GameLibrary'
 import './theme.css'
 
+function selectionNotice(fa:boolean, library:ReturnType<typeof useLibrary>) {
+ const {data,choice}=library
+ if(data===undefined) return fa
+   ? ['بررسی بازی‌ها','تا پایان بررسی نمی‌توانید متصل شوید.']
+   : ['Checking games','Wait for the library check to finish.']
+ if(data===null) return fa
+   ? ['فهرست در دسترس نیست','برای بررسی دوباره، «به‌روزرسانی فهرست» را بزنید.']
+   : ['Library unavailable','Use Refresh games to check your installed builds again.']
+ if(!data.games.length) return fa
+   ? ['نسخه‌ای تأیید نشد','پس از نصب نسخهٔ پشتیبانی‌شده، فهرست را به‌روز کنید.']
+   : ['No approved builds','Install a supported build, then refresh the list.']
+ if(!choice) return fa
+   ? ['یک بازی انتخاب کنید','انتخاب بازی به‌تنهایی اتصال را برقرار نمی‌کند.']
+   : ['Choose a game','Selecting a build does not start a connection.']
+ return fa
+   ? ['نسخهٔ بازی متفاوت است','نسخهٔ انتخاب‌شده را اجرا کنید تا مسیر آن بررسی شود.']
+   : ['Build mismatch','Start the selected version so RouterX can check its route.']
+}
+
 const strings = {
  fa:{
    available:'آماده اتصال',connecting:'در حال اتصال',ready:'مسیر آماده است',recovering:'در حال بازیابی مسیر',single:'یک مسیر متصل است',dual:'دو مسیر متصل هستند',start:'اتصال بازی',disconnect:'قطع اتصال',denied:'سرویس درخواست را نپذیرفت. مجوز و پروفایل بازی را بررسی کنید.',
@@ -177,6 +196,7 @@ function App(){
  const engaged=activeStates.includes(status)
  const actionable=!stale&&status==='available'
  const matches=!catalog || (!!library.choice && library.choice===catalog.active)
+ const notice=actionable&&!canStop&&!matches?selectionNotice(fa,library):null
  const [profile,setProfile]=useState(0)
  const profiles=fa
    ? ['خودکار · ۳۵٪','مصرف کم · ۰٪','کمترین تأخیر · ۵٪','بیشترین پایداری · ۳۵٪','رقابتی · ۲۵٪','متعادل · ۱۵٪']
@@ -219,8 +239,8 @@ function App(){
      {!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>} 
      <div className="relative max-w-[59%]">
        <div className="eyebrow flex gap-2 items-center"><Gamepad2 size={21}/>{t.active}</div>
-       <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):t[status]}</h2>
-       <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):t.hints[status]}</p></div>
+       <div aria-live="polite"><h2>{stale?(fa?'نیاز به بررسی دوباره':'Check status again'):(notice?.[0]??t[status])}</h2>
+       <p>{stale?(fa?'از آخرین بررسی بیش از ۱۵ ثانیه گذشته است. برای دیدن وضعیت فعلی دوباره بررسی کنید.':'The last check is over 15 seconds old. Refresh to see the current route.'):(notice?.[1]??t.hints[status])}</p></div>
        {catalog?.booking&&!stale&&status!=='unknown'&&<BookingStatus catalog={catalog} fa={fa}/>}
        {actionable&&!canStop&&!catalog?.booking&&<label className="profile">
          {fa?'حالت چندمسیری و سقف ترافیک اضافی برای بازیابی بسته‌ها':'Multipath mode and maximum extra repair traffic'}
