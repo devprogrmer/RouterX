@@ -16,7 +16,7 @@
   "J58": ["routerx-persian-localization-qa","api-security-review","routerx-tunnel-fabric","routerx-iranian-isp-analysis"],
   "J59": ["routerx-persian-localization-qa","api-security-review","incident-response","routerx-ai-controller"],
   "J60": ["security-requirement-extraction","routerx-architecture"],
-  "J61": ["security-requirement-extraction","security-requirement-extraction"],
+  "J61": ["security-requirement-extraction","threat-mitigation-mapping"],
   "J62": ["security-requirement-extraction","mtls-configuration"],
   "J63": ["security-requirement-extraction","access-review"],
   "J64": ["security-requirement-extraction","secrets-management"],

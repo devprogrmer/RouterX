@@ -35,7 +35,7 @@ This queue extends WEB1–WEB6. H05 owns the public journey. H01–H04 already c
 | J58 | ADM07 | routerx-persian-localization-qa, api-security-review, routerx-tunnel-fabric, routerx-iranian-isp-analysis |
 | J59 | ADM08 | routerx-persian-localization-qa, api-security-review, incident-response, routerx-ai-controller |
 | J60 | SEC01 | security-requirement-extraction, routerx-architecture |
-| J61 | SEC02 | security-requirement-extraction, security-requirement-extraction |
+| J61 | SEC02 | security-requirement-extraction, threat-mitigation-mapping |
 | J62 | SEC03 | security-requirement-extraction, mtls-configuration |
 | J63 | SEC04 | security-requirement-extraction, access-review |
 | J64 | SEC05 | security-requirement-extraction, secrets-management |

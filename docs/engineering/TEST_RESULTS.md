@@ -1,5 +1,7 @@
 # Verification ledger
 
+ROADMAP-GATES · hosted run 52487694189 at 016868a rejected duplicate skill requirements for J61. Use threat-mitigation-mapping alongside security-requirement-extraction. Retain the distinct-skill assertion.
+
 ROADMAP-GATES · planning/web-admin-security from 39f3a94. Discover and CheckPlan passed for 13 of 504. planning-and-task-breakdown, security-requirement-extraction, routerx-architecture and routerx-seo-aeo-geo-aio-sxo informed scope. routerx-release-engineering, routerx-release-regression and python-testing-patterns informed the hosted checks. routerx-graphify, routerx-checkpoint, routerx-progress-tracking, routerx-project-memory, routerx-skill-security and routerx-skill-enforcement informed records and gates. Offline index omits five SQL sources, no schema changes. No child is accepted by registration.
 
 U01 P · 46 engineering tasks and 8 external gates (29 active, 17 future). Reviewed 52475863161 and 52475863128. CheckPlan 86/504. Desktop now allocates a loopback port and verifies the WebView2 listener, child, folder, Tauri target and offline UI after timing. Android matches the clickable owner and requires one button role, checks enabled before withdrawal, then taps the disabled action and rechecks session, interface and relay. Results pending on the review branch and main. Existing Frame approval and J36–J43 unchanged.
