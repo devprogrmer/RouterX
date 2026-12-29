@@ -31,6 +31,34 @@ internal fun DeviceHealth(fa:Boolean) {
     fun t(p:String,e:String)=if(fa)p else e
     Text(if(notifications)t("اعلان‌ها فعال‌اند","Notifications enabled") else t("اعلان‌ها خاموش‌اند","Notifications off"))
     Text(if(restricted)t("فعالیت پس‌زمینه محدود است","Background activity restricted") else t("فعالیت پس‌زمینه مجاز است","Background activity allowed"))
+    if(android.os.Build.VERSION.SDK_INT>=33) {
+        val permission=androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+        ) { notifications=context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() &&
+                context.getSystemService(NotificationManager::class.java).getNotificationChannel("gaming")?.importance!=NotificationManager.IMPORTANCE_NONE }
+        if(!notifications && context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            TextButton(onClick={permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)}) {
+                Text(t("اجازهٔ نمایش اعلان‌ها","Allow notifications"))
+            }
+        }
+        var result by remember { mutableStateOf<String?>(null) }
+        TextButton(onClick={
+            val unavailable=t("کاشی را از تنظیمات سریع اضافه کنید.","Add the tile from Quick Settings.")
+            runCatching {
+                context.getSystemService(android.app.StatusBarManager::class.java).requestAddTileService(
+                    android.content.ComponentName(context,FrameTile::class.java),"RouterX",
+                    android.graphics.drawable.Icon.createWithResource(context,R.drawable.frame_tile),context.mainExecutor
+                ) { code ->
+                    result=when(code) {
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> t("کاشی آماده است.","Tile available.")
+                        else -> unavailable
+                    }
+                }
+            }.onFailure { result=unavailable }
+        }) { Text(t("افزودن به تنظیمات سریع","Add to Quick Settings")) }
+        result?.let { Text(it) }
+    }
     if(saver) Text(t("ذخیرهٔ باتری روشن است","Battery Saver is on"))
 }
 

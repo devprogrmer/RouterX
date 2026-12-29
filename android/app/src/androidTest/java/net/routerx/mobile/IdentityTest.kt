@@ -60,6 +60,17 @@ class IdentityTest {
         }
     }
 
+    @Test fun localArtIsBoundedAndCannotServeAsApproval() {
+        val bitmap=android.graphics.Bitmap.createBitmap(800,400,android.graphics.Bitmap.Config.ARGB_8888)
+        val buffer=java.io.ByteArrayOutputStream()
+        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,buffer))
+        val art=decodeArt(buffer.toByteArray(),384)
+        check(art.width<=384 && art.height<=384)
+        check(runCatching { decodeArt(ByteArray(64),384) }.isFailure)
+        check(runCatching { decodeArt(ByteArray(6*1024*1024+1),384) }.isFailure)
+        assertNull(Signed.installed(ui.activity))
+    }
+
     @Test fun offlineDirectoryCannotGrantAccess() {
         val ctx=ui.activity
         try {

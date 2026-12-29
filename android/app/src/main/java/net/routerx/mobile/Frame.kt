@@ -204,6 +204,21 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
                 Text(t("اتصال اینترنت و مجوز بازی را بررسی کنید. اگر مسیر قطع شد، از خانه دوباره تلاش کنید. کلید خصوصی یا پروندهٔ اتصال را برای کسی نفرستید.",
                     "Check internet access and game approval. Retry from Home if the route drops. Keep private keys and connection files confidential."))
                 TextButton(onClick=details) { Text(t("آمار اتصال","Connection statistics")) }
+                var report by remember { mutableStateOf<String?>(null) }
+                OutlinedButton(onClick={
+                    val sample=Session.traffic
+                    report=listOf("RouterX · Android API ${android.os.Build.VERSION.SDK_INT}",
+                        "State · ${Session.phase}",
+                        "Relay RTT · "+(sample?.relayMicros?.takeIf{it>=0}?.let{"${it/1000.0} ms"}?:"—"),
+                        "QUIC loss · "+(sample?.lossBasisPoints?.takeIf{it in 0..10000}?.let{"${it/100.0}%"}?:"—")
+                    ).joinToString("\n")
+                }) { Text(t("تهیهٔ گزارش محلی","Prepare local report")) }
+                report?.let { summary ->
+                    Text(t("گزارش فقط روی گوشی نمایش داده می‌شود.","Only shown on this phone."),style=MaterialTheme.typography.bodySmall)
+                    androidx.compose.foundation.text.selection.SelectionContainer {
+                        Text(summary,style=MaterialTheme.typography.bodyMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
+                    }
+                }
             }
             3 -> {
                 DeviceHealth(fa)
@@ -246,7 +261,7 @@ private fun discover(context:android.content.Context,games:List<GameChoice>):Lis
 }
 
 @Composable
-private fun AppArt(pkg:String) {
+internal fun AppArt(pkg:String) {
     val context=LocalContext.current
     val art by produceState<ImageBitmap?>(null,pkg) {
         value=withContext(Dispatchers.IO) {
@@ -272,6 +287,8 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
     var selected by remember { mutableStateOf<Entry?>(null) }
     var stars by remember { mutableStateOf(prefs.getStringSet("stars",emptySet()).orEmpty().toSet()) }
     var pins by remember { mutableStateOf(prefs.getStringSet("pins",emptySet()).orEmpty().toSet()) }
+    var mediaVersion by remember { mutableIntStateOf(0) }
+    var compact by rememberSaveable { mutableStateOf(prefs.getBoolean("compact",false)) }
     var retry by remember { mutableIntStateOf(0) }
     val catalog by produceState<Result<List<Entry>>?>(null,games,retry) {
         value=null
@@ -286,12 +303,15 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
             .thenByDescending { it.pkg in pins }.thenByDescending { it.choices.isNotEmpty() }
             .thenByDescending { it.installed })
     }
-    LazyVerticalGrid(GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
+    LazyVerticalGrid(if(compact) GridCells.Fixed(1) else GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item(span={GridItemSpan(maxLineSpan)}) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Text(t("کتابخانه","Library"),Modifier.weight(1f).semantics { heading() },style=MaterialTheme.typography.headlineSmall)
-                Text(reading(entries.size.toString(),fa)+" "+t("عنوان","titles"))
+                Text(reading(entries.size.toString(),fa)+" "+t("عنوان","titles"),style=MaterialTheme.typography.bodySmall)
+                TextButton(onClick={compact=!compact;prefs.edit().putBoolean("compact",compact).apply()}) {
+                    Text(if(compact)t("شبکه‌ای","Grid") else t("فهرست","List"))
+                }
             }
         }
         item(span={GridItemSpan(maxLineSpan)}) {
@@ -318,8 +338,8 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         }
         items(entries,key={it.pkg}) { entry ->
             Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(12.dp)).padding(12.dp)) {
-                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                    if(entry.installed) AppArt(entry.pkg)
+                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=if(compact)48.dp else 94.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    if(!compact) Cover(entry.pkg,entry.installed,mediaVersion)
                     Text(entry.title,style=MaterialTheme.typography.titleMedium)
                     Text(when { entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
                 }
@@ -330,10 +350,10 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
             }
         }
     }
-    selected?.let { item ->
+    selected?.let { item -> key(item.pkg) {
         AlertDialog(onDismissRequest={selected=null},title={Text(item.title)},text={
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if(item.installed) AppArt(item.pkg)
+                Cover(item.pkg,item.installed,mediaVersion)
                 if(item.publisher.isNotBlank()) Text(item.publisher)
                 Text(item.pkg,style=MaterialTheme.typography.bodySmall)
                 if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
@@ -342,6 +362,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                     prefs.edit().putStringSet("pins",pins).apply()
                 }) { Text(if(item.pkg in pins)t("برداشتن سنجاق","Unpin") else t("سنجاق کردن","Pin")) }
                 if(item.choices.isEmpty()) Text(t("برای اتصال به مجوز این بازی نیاز دارید.","Game approval is required to connect."))
+                ArtworkLink(item.pkg,fa) { mediaVersion++ }
                 item.choices.forEach { option ->
                     OutlinedButton(enabled=!running && option in games,onClick={selected=null;choose(option)}) {
                         Text(option.game+" · "+option.region)
@@ -349,6 +370,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 }
             }
         },confirmButton={TextButton(onClick={selected=null}) { Text(t("بستن","Close")) }})
+        }
     }
 }
 

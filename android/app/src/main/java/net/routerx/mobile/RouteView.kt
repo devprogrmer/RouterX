@@ -82,7 +82,7 @@ fun Measurements(fa: Boolean) {
     }
 }
 
-// Only packaged, rights-cleared Android backgrounds may occupy the scene.
+// Prefer private document links over a packaged scene or installed app banner.
 // Package names come from the verified assignment. Never fetch media or mirror a scene.
 @Composable
 private fun Scene(pkg:String, modifier:Modifier) {
@@ -91,7 +91,7 @@ private fun Scene(pkg:String, modifier:Modifier) {
         value=null
         if(pkg.matches(Regex("[A-Za-z0-9_]+(?:[.][A-Za-z0-9_]+)+"))) {
             value=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
+                linkedArt(context,pkg,1280) ?: runCatching {
                     val path="android-scenes/$pkg.webp"
                     val options=android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds=true }
                     context.assets.open(path).use { android.graphics.BitmapFactory.decodeStream(it,null,options) }

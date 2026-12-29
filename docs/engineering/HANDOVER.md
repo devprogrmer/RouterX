@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Quick 52606782063 on 66448fb succeeded in 54 s. Full 52606784304 pending. Added bounded private document links, grid/list, Android notification and tile requests, local support snapshot and capture coverage for details and menus. No network permission expansion or user uploads. U02 P and post-U07 reconciliation retained.
+
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. Android 52604699199 at ddfe4ac passed mobile-build and migrations 29–35. Capture stopped at combined QUIC label. IPv6 and dual expected a cleared RTT after disconnect. Restored idle measurement and separated Network values without weakening checks. d94b2c8 quick 52605846020 passed. Reviewed 320 and 390 U01 FramePolish references. See U03_ANDROID_FRAME.md.
 
 U03 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. ddfe4ac quick 52604695297 passed in 67 s. Full run 52604699199 pending. Added 89 Android listings with registry equality check, native OFL fonts, power and notification status, visible session clock and Persian search denial test. No distribution rights inferred. Frame.kt partial Graphify extraction reviewed against Kotlin and hosted compilation.

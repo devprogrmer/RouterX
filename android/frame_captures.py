@@ -61,6 +61,24 @@ for theme in ("dark", "light"):
         ):
             locate(label, True)
             capture(f"{theme}-{lang}-{slug}", expected)
+        if lang == "en" and theme == "dark":
+            for slug, label, expected in (
+                ("account", "Account and subscription", "Add this phone"),
+                ("support", "Support", "Prepare local report"),
+                ("battery", "Battery and notifications", "Battery and notifications"),
+            ):
+                locate(label, True)
+                capture(slug, expected)
+                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(.5)
+                locate("Support")
+            locate("Settings", True)
+            capture("settings", "Light theme")
+            locate("Done", True)
+            locate("Library", True)
+            locate("8 Ball Pool", True)
+            capture("detail", "Pin")
+            locate("Close", True)
         locate("خانه" if fa else "Home", True)
     if theme == "dark":
         locate("Details", True)
@@ -77,5 +95,5 @@ capture("landscape", "RouterX")
 adb("shell", "wm", "size", "1600x2200")
 time.sleep(1)
 capture("expanded", "RouterX")
-if len(list(OUT.glob("*.png"))) != 23:
+if len(list(OUT.glob("*.png"))) != 28:
     raise RuntimeError("Incomplete U03 capture set")
