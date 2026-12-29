@@ -19,58 +19,60 @@ const profile = join(process.env.LOCALAPPDATA, 'main', directory)
 const output = 'native-ux1'
 await mkdir(output)
 const endpoint = 'http://127.0.0.1:' + port
-const child = spawn(join(staging, 'target', 'release', 'routerx.exe'), [], {stdio:'ignore'})
-let browser
-try {
-  await once(child, 'spawn')
-  // Releasing the reservation is not ownership proof. Check the actual Windows
-  // listener, process relationship and fresh profile before making a CDP request.
-  await promisify(execFile)('pwsh.exe', ['-NoProfile', '-NonInteractive', '-Command', `
-    $ErrorActionPreference = 'Stop'
-    $deadline = [Diagnostics.Stopwatch]::StartNew()
-    do {
-      $app = Get-Process -Id $env:RX_CAPTURE_PID -ErrorAction Stop
-      $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $env:RX_CAPTURE_PORT -ErrorAction SilentlyContinue)
-      if ($listeners.Count) {
-        if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1') { throw 'Unexpected listener' }
-        $owner = $listeners[0].OwningProcess
-        $web = Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
-        if ($web.Name -ne 'msedgewebview2.exe' -or $web.ParentProcessId -ne $app.Id) { throw 'Unexpected WebView2 owner' }
-        $dir = [regex]::Match($web.CommandLine, '--user-data-dir=(?:"([^"]+)"|([^ ]+))')
-        $path = $dir.Groups[1].Value + $dir.Groups[2].Value
-        $profile = $env:RX_CAPTURE_PROFILE
-        if (!$dir.Success -or $path -notin @($profile, (Join-Path $profile 'EBWebView')) -or
-            !(Test-Path -LiteralPath $path -PathType Container)) { throw 'Unexpected WebView2 profile' }
-        exit 0
-      }
-      Start-Sleep -Milliseconds 150
-    } while ($deadline.Elapsed.TotalSeconds -lt 20)
-    $views = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($app.Id)")
-    $withPort = @($views | Where-Object { $_.CommandLine.Contains("--remote-debugging-port=$env:RX_CAPTURE_PORT") })
-    throw "No isolated listener, child count=$($views.Count), with configured port=$($withPort.Count)"
-  `], {windowsHide:true, timeout:30000, env:{...process.env,
-    RX_CAPTURE_PID:String(child.pid), RX_CAPTURE_PORT:String(port), RX_CAPTURE_PROFILE:profile}})
-  console.log('Verified WebView2 process, private profile and loopback listener')
-  const local = /^https?:\/\/tauri\.localhost\/(index\.html)?$/
-  await expect.poll(async () => {
-    if (child.exitCode !== null) throw Error('Desktop exited during WebView2 initialization')
-    const response = await fetch(endpoint + '/json/list', {redirect:'error', signal:AbortSignal.timeout(3000)})
-    if (!response.ok) throw Error('Invalid WebView2 target response')
-    const pages = (await response.json()).filter(t => t.type === 'page' && local.test(t.url))
-    return pages.length
-  }, {timeout:15000, message:'Expected one local Tauri page'}).toBe(1)
-  browser = await chromium.connectOverCDP(endpoint, {timeout:10000})
-  const pages = browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
-  expect(pages).toHaveLength(1)
-  const [page] = pages
-  await page.waitForLoadState('domcontentloaded')
-  const root = page.locator('html')
-  await expect(root).toHaveAttribute('lang','fa')
-  await expect(root).toHaveAttribute('data-theme','dark')
-  await expect(page.locator('h2')).toHaveText('سرویس در دسترس نیست', {timeout:15000})
-  const session = await page.context().newCDPSession(page)
-  for (const [width,height,deviceScaleFactor] of [[750,580,1],[1440,900,1.5]]) {
-    await session.send('Emulation.setDeviceMetricsOverride', {width,height,deviceScaleFactor,mobile:false})
+async function capture(mode,width,height,deviceScaleFactor) {
+  const child = spawn(join(staging, 'target', 'release', 'routerx.exe'), [mode], {stdio:'ignore'})
+  let browser
+  try {
+    await once(child, 'spawn')
+    // Releasing the reservation is not ownership proof. Check the actual Windows
+    // listener, process relationship and fresh profile before making a CDP request.
+    await promisify(execFile)('pwsh.exe', ['-NoProfile', '-NonInteractive', '-Command', `
+      $ErrorActionPreference = 'Stop'
+      $deadline = [Diagnostics.Stopwatch]::StartNew()
+      do {
+        $app = Get-Process -Id $env:RX_CAPTURE_PID -ErrorAction Stop
+        $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $env:RX_CAPTURE_PORT -ErrorAction SilentlyContinue)
+        if ($listeners.Count) {
+          if ($listeners.Count -ne 1 -or $listeners[0].LocalAddress -ne '127.0.0.1') { throw 'Unexpected listener' }
+          $owner = $listeners[0].OwningProcess
+          $web = Get-CimInstance Win32_Process -Filter "ProcessId=$owner"
+          if ($web.Name -ne 'msedgewebview2.exe' -or $web.ParentProcessId -ne $app.Id) { throw 'Unexpected WebView2 owner' }
+          $dir = [regex]::Match($web.CommandLine, '--user-data-dir=(?:"([^"]+)"|([^ ]+))')
+          $path = $dir.Groups[1].Value + $dir.Groups[2].Value
+          $profile = $env:RX_CAPTURE_PROFILE
+          if (!$dir.Success -or $path -notin @($profile, (Join-Path $profile 'EBWebView')) -or
+              !(Test-Path -LiteralPath $path -PathType Container)) { throw 'Unexpected WebView2 profile' }
+          exit 0
+        }
+        Start-Sleep -Milliseconds 150
+      } while ($deadline.Elapsed.TotalSeconds -lt 20)
+      $views = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe' AND ParentProcessId=$($app.Id)")
+      $withPort = @($views | Where-Object { $_.CommandLine.Contains("--remote-debugging-port=$env:RX_CAPTURE_PORT") })
+      throw "No isolated listener, child count=$($views.Count), with configured port=$($withPort.Count)"
+    `], {windowsHide:true, timeout:30000, env:{...process.env,
+      RX_CAPTURE_PID:String(child.pid), RX_CAPTURE_PORT:String(port), RX_CAPTURE_PROFILE:profile}})
+    console.log('Verified WebView2 process, private profile and loopback listener')
+    const local = /^https?:\/\/tauri\.localhost\/(index\.html)?$/
+    await expect.poll(async () => {
+      if (child.exitCode !== null) throw Error('Desktop exited during WebView2 initialization')
+      const response = await fetch(endpoint + '/json/list', {redirect:'error', signal:AbortSignal.timeout(3000)})
+      if (!response.ok) throw Error('Invalid WebView2 target response')
+      const pages = (await response.json()).filter(t => t.type === 'page' && local.test(t.url))
+      return pages.length
+    }, {timeout:15000, message:'Expected one local Tauri page'}).toBe(1)
+    browser = await chromium.connectOverCDP(endpoint, {timeout:10000})
+    const pages = browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
+    expect(pages).toHaveLength(1)
+    const [page] = pages
+    await page.waitForLoadState('domcontentloaded')
+    const geometry = () => page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])
+    await expect.poll(geometry, {timeout:15000, message:'Native WebView2 layout and DPR'})
+      .toEqual([width, height, deviceScaleFactor])
+    console.log('Native rendering', await geometry())
+    const root = page.locator('html')
+    await expect(root).toHaveAttribute('lang','fa')
+    await expect(root).toHaveAttribute('data-theme','dark')
+    await expect(page.locator('h2')).toHaveText('سرویس در دسترس نیست', {timeout:15000})
     for (const [lang,theme] of [['fa','dark'],['fa','light'],['en','light'],['en','dark']]) {
       const fa = lang === 'fa'
       if (await root.getAttribute('lang') !== lang)
@@ -86,13 +88,32 @@ try {
       expect(await page.evaluate(() => [innerWidth,innerHeight,devicePixelRatio])).toEqual([width,height,deviceScaleFactor])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await expect(page).toHaveURL(local)
-      await page.screenshot({path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
+      const png = await page.screenshot({path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
+    }
+    // The next process reuses only this job's private profile. Restore the
+    // default via the application so each launch checks the same initial state.
+    await page.getByRole('button',{name:'فارسی',exact:true}).click()
+    await expect(root).toHaveAttribute('lang','fa')
+  } finally {
+    try {
+      if (browser) await browser.close()
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        const stopped = once(child, 'exit')
+        child.kill()
+        await stopped
+      }
     }
   }
-} finally {
-  try {
-    if (browser) await browser.close()
-  } finally {
-    if (child.exitCode === null) child.kill()
-  }
 }
+
+await capture('--compact',750,580,1)
+await promisify(execFile)('pwsh.exe', ['-NoProfile','-NonInteractive','-Command', `
+  $deadline = [Diagnostics.Stopwatch]::StartNew()
+  while (Get-NetTCPConnection -State Listen -LocalPort $env:RX_CAPTURE_PORT -ErrorAction SilentlyContinue) {
+    if ($deadline.Elapsed.TotalSeconds -gt 15) { throw 'Previous WebView2 listener still open' }
+    Start-Sleep -Milliseconds 150
+  }
+`], {windowsHide:true, timeout:20000, env:{...process.env,RX_CAPTURE_PORT:String(port)}})
+await capture('--large',1440,900,1.5)

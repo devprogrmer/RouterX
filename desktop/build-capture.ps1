@@ -33,10 +33,10 @@ try {
     $windows[0] | Add-Member -NotePropertyName dataDirectory -NotePropertyValue $directory
     $windows[0] | Add-Member -NotePropertyName additionalBrowserArgs -NotePropertyValue "--remote-debugging-address=127.0.0.1 --remote-debugging-port=$port"
     $config = Join-Path $root 'capture.json'
-    # Use the same dist files as the measured client. Only the window options differ.
+    # Use the same dist files as the measured client. Native geometry is only enabled here.
     @{app=@{windows=@($windows[0])};build=@{beforeBuildCommand=$null}} |
         ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $config -Encoding utf8NoBOM
-    npm run tauri -- build --no-bundle --config $config -- --locked
+    npm run tauri -- build --no-bundle --features hosted-capture --config $config -- --locked
     if ($LASTEXITCODE) { throw 'Unbundled capture build failed' }
     if ((Get-FileHash -LiteralPath $shipped).Hash -cne $original -or
         (Get-FileHash -LiteralPath (Join-Path $release 'routerx.exe')).Hash -ceq $original) {
