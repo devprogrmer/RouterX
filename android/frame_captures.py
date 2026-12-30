@@ -122,12 +122,41 @@ if len(list(OUT.glob("*.png"))) != 28:
     raise RuntimeError("Incomplete U03 capture set")
 
 # Only on the disposable API 35 device. Drive the real local system picker.
+def pick_thumbnail():
+    # DocumentsUI and the platform photo picker can show images without a
+    # filename. Match the sun above the blue ridges in our disposable PNG.
+    # No gallery index, fixed tile position or document grant is assumed.
+    import struct
+    raw = adb("exec-out", "screencap")
+    width, height, fmt = struct.unpack_from("<III", raw)
+    if fmt not in (1, 2) or (width, height) != (800, 1500):
+        return False
+    pixels = raw[-width*height*4:]
+    def near(offset, rgb):
+        return all(abs(pixels[offset+i]-v) <= 9 for i, v in enumerate(rgb))
+    for y in range(0, height-20, 3):
+        for x in range(6, width-6, 3):
+            start = (y*width+x)*4
+            if not near(start, (255, 193, 91)):
+                continue
+            if not all(near(start+dx*4, (255, 193, 91)) for dx in (-5, 5)):
+                continue
+            for distance in range(10, min(160, (height-y)//2), 2):
+                ridge = start + distance*width*4
+                if near(ridge, (40, 62, 89)) and near(ridge + distance*width*4, (15, 33, 54)):
+                    adb("shell", "input", "tap", str(x), str(y))
+                    time.sleep(.8)
+                    return True
+    return False
+
+
 def pick(filename):
     for attempt in range(10):
         adb("shell", "uiautomator", "dump", "/sdcard/frame.xml")
         tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/frame.xml"))
         docs = [n for n in tree.iter("node") if n.get("package") in
-                ("com.android.documentsui", "com.google.android.documentsui")]
+                ("com.android.documentsui", "com.google.android.documentsui",
+                 "com.android.providers.media.module", "com.google.android.providers.media.module")]
         def select(node):
             x, y, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
             if x < right and y < bottom:
@@ -136,8 +165,18 @@ def pick(filename):
                 return True
             return False
         for node in docs:
-            if node.get("text") in (filename, filename.split(".")[0]) and select(node):
+            label = node.get("content-desc", "")
+            if (node.get("text") in (filename, filename.split(".")[0]) or
+                    re.search(r"(?<![\w.])" + re.escape(filename) + r"(?![\w.])", label)) and select(node):
                 return
+        if docs and filename == "rxart.png" and pick_thumbnail():
+            print("Selected original fixture thumbnail", flush=True)
+            return
+        if attempt in (0, 4):
+            for node in docs:
+                if (node.get("content-desc") in ("List view", "Show as list", "Switch to list view")
+                        or node.get("resource-id", "").endswith(":id/menu_list")) and select(node):
+                    break
         if attempt in (2, 6):
             for node in docs:
                 if node.get("content-desc") in ("Show roots", "Open navigation drawer") and select(node):
@@ -147,6 +186,7 @@ def pick(filename):
                 if node.get("text") == "Downloads" and select(node):
                     break
         time.sleep(.5)
+    (OUT / "picker-diagnostic.png").write_bytes(adb("exec-out", "screencap", "-p"))
     raise RuntimeError("Missing disposable local fixture in Android picker: " + filename)
 
 
