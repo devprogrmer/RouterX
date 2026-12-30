@@ -118,11 +118,15 @@ internal class PlayerApi(
 }
 
 private fun playerPost(host:String,action:PlayerAction,data:JSONObject,session:String?):PlayerReply{
+    val c=URL("https://$host/v1/${action.path}").openConnection(Proxy.NO_PROXY) as HttpsURLConnection
+    return playerExchange(c,action,data,session)
+}
+
+internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONObject,session:String?):PlayerReply{
     // Reject ambient cookie handling and redirects. A failed write is never replayed by the UI.
     check(CookieHandler.getDefault()==null)
     val bytes=data.toString().toByteArray()
     require(bytes.size<=8192)
-    val c=URL("https://$host/v1/${action.path}").openConnection(Proxy.NO_PROXY) as HttpsURLConnection
     try {
         c.instanceFollowRedirects=false
         c.useCaches=false

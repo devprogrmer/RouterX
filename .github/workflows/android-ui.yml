@@ -2,9 +2,9 @@ name: Android quick UI
 on:
   push:
     branches: [main, 'review/u03-*']
-    paths: ['android/app/**', 'android/test_frame_directory.py', 'android/frame_captures.py', '.github/workflows/android.yml', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
+    paths: ['control/internal/platform/**', 'android/hosted_adb.py', 'android/app/**', 'android/test_frame_directory.py', 'android/frame_captures.py', '.github/workflows/android.yml', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
   pull_request:
-    paths: ['android/**', 'control/registry/directory.json', '.github/workflows/android*.yml']
+    paths: ['control/internal/platform/**', 'android/**', 'control/registry/directory.json', '.github/workflows/android*.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,6 +12,48 @@ concurrency:
   group: android-ui-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 jobs:
+  player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17.0.21+2'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb
+        with:
+          gradle-version: '8.11.1'
+          cache-read-only: true
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Prepare disposable player database and test APK
+        run: |
+          set -euo pipefail
+          sudo chown "$(id -u)" /dev/kvm
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-createdb --no-superuser --no-createrole "$USER"
+          sudo -u postgres createdb -O "$USER" routerx_android_player
+          mkdir -p control/internal/platform/public
+          printf 'Android fixture only' > control/internal/platform/public/mobile.txt
+          gradle -p android :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Exercise native Android HTTPS against the Go player API
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RX_RUNNER: ${{ runner.environment }}
+          RX_TEST_DB: host=/var/run/postgresql dbname=routerx_android_player sslmode=disable
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: |
+            python3 -c "from android.hosted_adb import ready; ready(35)"
+            go -C control test -mod=readonly -tags android_player -count=1 -timeout 9m -v -run '^TestAndroidPlayer$' ./internal/platform > "$RUNNER_TEMP/player.log" 2>&1 || { cat "$RUNNER_TEMP/player.log"; exit 1; }
+            grep -F -- '--- PASS: TestAndroidPlayer ' "$RUNNER_TEMP/player.log"
   compose:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
