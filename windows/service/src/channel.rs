@@ -23,9 +23,6 @@ pub struct Channel{
  handle:NonNull<c_void>,
 }
 impl Channel{
- pub fn open(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>)->Option<Self>{
-  Self::open_with_menu(root,target,game,"")
- }
  pub fn open_with_menu(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>,menu:&str)->Option<Self>{
   let mut client:Vec<_>=root.join("routerx.exe").as_os_str().encode_wide().collect();
   client.push(0);

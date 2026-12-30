@@ -17,7 +17,7 @@ use std::{
 #[serde(untagged)]
 pub enum Report {
     Plain(Discovery),
-    Managed { status: Discovery, stamp: String, active: Option<String>, booking: Option<&'static str>, regional:bool, offers:Option<(String,Vec<(u8,String,String,u64)>)> },
+    Managed { status: Discovery, stamp: String, active: Option<String>, booking: Option<&'static str>, regional:bool, offers:Option<control_client::RegionMenu> },
 }
 
 // Metadata is a cheap refresh hint only. Admission never trusts it.

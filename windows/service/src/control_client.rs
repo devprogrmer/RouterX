@@ -107,14 +107,16 @@ pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool
 }
 
 // The service owns both files. Never expose a pipe instance or grant to JS.
-pub fn regions(root:&Path,snapshot:&[u8])->Option<(String,Vec<(u8,String,String,u64)>)>{
+pub type RegionMenu=(String,Vec<(u8,String,String,u64)>);
+
+pub fn regions(root:&Path,snapshot:&[u8])->Option<RegionMenu>{
     if snapshot.len()!=68 || !root.join("regional").is_dir(){return None}
     let mut bytes=Vec::new();
     fs::File::open(root.join("state/regions")).ok()?.take(1025).read_to_end(&mut bytes).ok()?;
     parse_regions(snapshot,&bytes)
 }
 
-fn parse_regions(snapshot:&[u8],bytes:&[u8])->Option<(String,Vec<(u8,String,String,u64)>)>{
+fn parse_regions(snapshot:&[u8],bytes:&[u8])->Option<RegionMenu>{
     if bytes.len()>1024 || bytes.get(..32)?!=snapshot.get(4..36)? {return None}
     let epoch=bytes.get(32..48)?.iter().map(|b|format!("{b:02x}")).collect::<String>();
     let mut rows=Vec::new();

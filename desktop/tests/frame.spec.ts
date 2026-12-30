@@ -598,6 +598,8 @@ test('Full offline Windows inventory across two artwork folders',async({page},in
  for(const folder of folders)await mkdir(folder,{recursive:true})
  const rows=Array.from({length:3024},(_,i)=>({id:'s'+i,Windows:i<2967,Android:i>2852,cat:i%10,
    name:'Fixture '+i,alias:[],media:[] as {key:string,hash:string,slot:string}[]}))
+ rows[2900].id='cs2'
+ rows[2900].name='Unrelated display label'
  for(let n=0;n<swatches.length;n+=32){
    await Promise.all(swatches.slice(n,n+32).map(async(data,k)=>{
      const i=n+k,key='art-'+i+'.png',bytes=Buffer.from(data,'base64')
@@ -618,6 +620,8 @@ test('Full offline Windows inventory across two artwork folders',async({page},in
    await expect(root.locator('.imports')).toContainText(added+' images added · 0 rejected',{timeout:65_000})
  }
  await expect(coverage).toContainText('829 titles with saved artwork')
+ await expect(root.locator('.registryCoverage')).toContainText('Windows reference matches 0 / 415')
+ await expect(root.locator('.registryCoverage')).toContainText('1 name conflict')
  await expect(root.locator('.imports')).toContainText('All linked images saved')
  await page.reload()
  await expect(ready).toBeVisible()

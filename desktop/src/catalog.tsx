@@ -157,8 +157,22 @@ export function useDirectory(fa:boolean,textOnly=false){
    }
  }
  const images=useMemo(()=>(r?:Title)=>(r?.media??[]).filter(a=>known.has(a.hash)),[known])
+ // Imported metadata can describe more titles, but never changes signed discovery.
+ // Require both an exact registry ID and matching name before counting a match.
+ const reconciliation=useMemo(()=>{
+   if(rows===bundled)return null
+   const names=new Map(bundled.map(row=>[row.id,fold(row.name)]))
+   let matched=0,conflicts=0
+   for(const row of rows){
+     const name=names.get(row.id)
+     if(name===undefined)continue
+     if(name===fold(row.name))matched++
+     else conflicts++
+   }
+   return {matched,conflicts,extra:rows.length-matched-conflicts,total:bundled.length}
+ },[rows])
  const byId=useMemo(()=>new Map(rows.map(r=>[r.id,r])),[rows])
- return {rows,images:textOnly?noImages:images,cached:images,busy,message,load,byId}
+ return {rows,reconciliation,images:textOnly?noImages:images,cached:images,busy,message,load,byId}
 }
 export type DirectoryData=ReturnType<typeof useDirectory>
 export function preferred(media:Art[],slots:string[]){

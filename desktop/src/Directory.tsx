@@ -170,6 +170,11 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
        onChange={e=>{void load(Array.from(e.target.files??[]),true);e.target.value=''}}/></label>
      <label>{t('Artwork folder','پوشهٔ تصاویر')}<input type="file" multiple ref={node=>{node?.setAttribute('webkitdirectory','')}} disabled={busy}
        onChange={e=>{void load(Array.from(e.target.files??[]),false);e.target.value=''}}/></label>
+     {data.reconciliation&&<small className="registryCoverage">
+       {t('Windows reference matches','مطابقت با فهرست ویندوز')} {num(data.reconciliation.matched)} / {num(data.reconciliation.total)}
+       {' · '}{num(data.reconciliation.extra)} {t('additional titles','عنوان دیگر')}
+       {' · '}{num(data.reconciliation.conflicts)} {t(data.reconciliation.conflicts===1?'name conflict':'name conflicts','نام ناسازگار')}. {t('Listings do not authorize a connection.','نمایش بازی به معنی مجوز اتصال نیست.')}
+     </small>}
      <small className="artCoverage">
        {num(coverage.linked)} {t(coverage.linked===1?'linked image':'linked images','تصویر پیوندخورده')} · {num(coverage.illustrated)} {t('titles with saved artwork','عنوان دارای تصویر ذخیره‌شده')}
      </small>
