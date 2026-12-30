@@ -109,12 +109,22 @@ class PlayerIntegrationTest {
                 PlayerPanel(fa = false, player = player, support = true)
             }
         }
+        // Report the step only. A semantics dump could contain account input.
+        fun visible(node:SemanticsNodeInteraction,step:String,scroll:Boolean=true):SemanticsNodeInteraction {
+            try {
+                if(scroll)node.performScrollTo()
+                ui.waitForIdle()
+                return node.assertIsDisplayed()
+            } catch(e:AssertionError){
+                throw AssertionError("U05 visibility failed at "+step,e)
+            }
+        }
         fun click(label: String) {
             val button = ui.onNode(hasText(label) and hasClickAction())
             if (label !in setOf("Player account", "My tickets", "Close")) {
                 button.performScrollTo()
             }
-            button.assertIsDisplayed().assertIsEnabled().performClick()
+            visible(button,label,false).assertIsEnabled().performClick()
             ui.waitUntil(15_000) { !player.busy }
             ui.waitForIdle()
         }
@@ -126,13 +136,13 @@ class PlayerIntegrationTest {
         click("Sign in")
         check(player.name == name)
         click("Renew subscription")
-        ui.onNodeWithText("Create order").performScrollTo().assertIsDisplayed()
+        visible(ui.onNodeWithText("Create order"),"renewal")
         click("Create order")
         click("Confirm")
         check(api.center().getJSONArray("orders").length()==2)
         click("Back")
         click("Devices and sessions")
-        ui.onNodeWithText("This session").performScrollTo().assertIsDisplayed()
+        visible(ui.onNodeWithText("This session"),"session list")
         click("End play")
         click("Confirm")
         click("Revoke device")
@@ -157,7 +167,7 @@ class PlayerIntegrationTest {
         ui.onNodeWithText("No relay reports yet.").assertExists()
         click("Game usage")
         for(label in listOf("\u2066arena\u2069","7 days · 14","30 days · 39")){
-            ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+            visible(ui.onNodeWithText(label),"usage")
         }
         click("Stop and erase usage history")
         ui.onNodeWithText("Enable usage history").assertExists()
@@ -168,7 +178,7 @@ class PlayerIntegrationTest {
         for(fa in listOf(false,true))for(bright in listOf(false,true)){
             ui.runOnIdle {persian=fa;light=bright}
             ui.waitForIdle()
-            ui.onNodeWithText(if(fa)"ثبت سفارش" else "Create order").assertIsDisplayed()
+            visible(ui.onNodeWithText(if(fa)"ثبت سفارش" else "Create order"),"plan capture fa=$fa light=$bright")
             val image=ui.onNodeWithTag("planReview").captureToImage().asAndroidBitmap()
             val file="account-"+(if(fa)"fa" else "en")+"-"+(if(bright)"light" else "dark")+".png"
             val resolver=InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
@@ -198,7 +208,7 @@ class PlayerIntegrationTest {
         click("Refresh replies")
         click("Delete saved draft")
         click("Send")
-        ui.onNodeWithText("Message sent.").performScrollTo().assertIsDisplayed()
+        visible(ui.onNodeWithText("Message sent."),"follow-up")
         click("Refresh replies")
         ui.onNodeWithText("From the secure panel").assertExists()
         click("Sign out")
