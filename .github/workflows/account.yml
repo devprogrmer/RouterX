@@ -1,7 +1,7 @@
 name: Native account contracts
 on:
   push:
-    branches: [main, review/u05-account]
+    branches: [main]
     paths: ['control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/account.yml']
   pull_request:
     paths: ['control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/account.yml']

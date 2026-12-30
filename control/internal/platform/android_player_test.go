@@ -84,5 +84,6 @@ func TestAndroidPlayer(t *testing.T) {
     t.Logf("Fixture rows tickets=%d API=%d Compose=%d sessions=%d",tickets,followups,panel,sessions)
     must(t,deviceErr)
     if tickets!=1 || followups!=1 || panel!=1 || sessions!=0 {t.Fatal("missing player evidence or surviving session")}
+    verifyNativeCenter(t,s,"android_player")
     t.Log("Android TLS registration, rotation, rejection, login, summary, one ticket, API and Compose follow-ups, zero sessions")
 }

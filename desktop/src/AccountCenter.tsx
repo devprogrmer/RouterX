@@ -11,7 +11,7 @@ type Center={
  tickets:{id:number,question:string,reply:string|null,closed:boolean,opened:number}[],
  messages:{ticket:number,message:string,staff:boolean,created:number}[]
 }
-type Change={action:'renew'|'checkout'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'followup',text?:string,target?:number,key?:string}
+type Change={action:'renew'|'checkout'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'ticket'|'followup',text?:string,target?:number,key?:string}
 const sections=['plan','devices','support','notices'] as const
 type Section=typeof sections[number]
 const resumeKey='frame.account.section'
@@ -25,6 +25,28 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
  const [pending,confirm]=useState<{change:Change,label:string}>()
  const [message,status]=useState('')
  const [draft,setDraft]=useState<{id:number,text:string}>()
+ const [saved,showSaved]=useState<{text:string,target:number,version:number}>()
+ async function draftAction(action:'loaddraft'|'savedraft'|'discarddraft',target=0,text=''){
+   if(active.current||busy)return
+   active.current=true;lock(true);status('')
+   const request=(op:string)=>invoke<{state:string,text:string,target:number,version:number}>('account',{input:{action:op,expected:host,consent:op!=='loaddraft',target,text:op==='savedraft'?text:'',version:saved?.version??0}})
+   try{
+     if(action!=='loaddraft'&&(await request(action)).state!=='sent')throw Error()
+     const reply=await request('loaddraft')
+     if(reply.state!=='draft')throw Error()
+     showSaved(reply)
+     if(action==='loaddraft'&&reply.version)setDraft({id:reply.target,text:reply.text})
+     status(reply.version?t('Draft saved in your account. Sending is separate.','پیش‌نویس در حساب شما ذخیره شده است. برای ارسال، جداگانه اقدام کنید.'):t('No saved draft.','پیش‌نویس ذخیره‌شده‌ای ندارید.'))
+   }catch(e){
+     if(e==='changed'){expired();return}
+     status(t('Draft unavailable or changed. Check the session and reload the draft.','پیش‌نویس تغییر کرده یا در دسترس نیست. نشست را بررسی کنید و پیش‌نویس را دوباره بگیرید.'))
+   }finally{active.current=false;lock(false)}
+ }
+ function saveButton(id:number){
+   return <button type="button" disabled={draft?.id!==id||!draft.text.trim()} onClick={()=>void draftAction('savedraft',id,draft?.text)}>
+     {saved?.version?t('Replace draft in account','جایگزینی پیش‌نویس حساب'):t('Save draft in account','ذخیرهٔ پیش‌نویس در حساب')}
+   </button>
+ }
  const active=useRef(false)
  const resume=interrupted()
  const date=(s:number)=>new Date(s*1000).toLocaleString(fa?'fa-IR':'en',{dateStyle:'medium',timeStyle:'short'})
@@ -39,7 +61,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      if(change){
        const ack=await request({...change,consent:true})
        if(ack.state!=='sent')throw Error()
-       if(change.action==='followup')setDraft(undefined)
+       if(change.action==='followup'||change.action==='ticket')setDraft(undefined)
      }
      const reply=await request({action:'center'})
      if(reply.state!=='center'||!reply.data)throw Error()
@@ -58,6 +80,9 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
    <legend>{t('Manage account','مدیریت حساب')}</legend>
    {!page&&resume&&<button onClick={()=>void refresh(resume)}>{t('Resume','ادامهٔ')} · {names[resume]}</button>}
    <nav aria-label={t('Account sections','بخش‌های حساب')}>{sections.map(s=><button key={s} aria-pressed={s===page} onClick={()=>void refresh(s)}>{names[s]}</button>)}</nav>
+   {data?.alerts&&page!=='notices'&&data.notices.some(n=>!n.seen)&&<button role="button" onClick={()=>void refresh('notices')}>
+     {t('Unread notifications','اعلان‌های خوانده‌نشده')} · {num(data.notices.filter(n=>!n.seen).length)}
+   </button>}
    <div role="status">{message}</div>
    {page&&<>
      <div className="centerActions"><button onClick={()=>void refresh(page)}>{t('Refresh','تازه‌سازی')}</button>
@@ -93,18 +118,27 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
          </article>)}
        </>}
        {page==='support'&&<>
+         <button onClick={()=>void draftAction('loaddraft')}>{t('Restore saved draft','بازیابی پیش‌نویس')}</button>
+         {!!saved?.version&&<button onClick={()=>void draftAction('discarddraft')}>{t('Delete saved draft','حذف پیش‌نویس ذخیره‌شده')}</button>}
+         {draft&&draft.id>0&&!data.tickets.some(row=>row.id===draft.id&&!row.closed)&&<p dir="auto">{draft.text}</p>}
+         <form onSubmit={e=>{e.preventDefault();if(draft?.id===0&&draft.text.trim())void refresh('support',{action:'ticket',text:draft.text})}}>
+           <label>{t('New ticket without personal details','درخواست جدید بدون اطلاعات شخصی')}<textarea dir="auto" required maxLength={750} value={draft?.id===0?draft.text:''} onChange={e=>setDraft({id:0,text:e.target.value})}/></label>
+           {saveButton(0)}
+           <button>{t('Submit ticket','ثبت درخواست')}</button>
+         </form>
          {!data.tickets.length&&empty}
          {data.tickets.map(row=><article key={row.id}><strong>{num(row.id)} · {row.closed?t('Resolved','حل‌شده'):t('Open','باز')}</strong> · {date(row.opened)}
            <p dir="auto">{row.question}</p>{row.reply&&<p dir="auto">{row.reply}</p>}
            {data.messages.filter(m=>m.ticket===row.id).reverse().map((m,i)=><div key={i}><small>{m.staff?t('Support','پشتیبانی'):t('You','شما')} · {date(m.created)}</small><p dir="auto">{m.message}</p></div>)}
            {!row.closed&&<form onSubmit={e=>{e.preventDefault();if(draft?.id===row.id&&draft.text.trim())void refresh('support',{action:'followup',target:row.id,text:draft.text})}}>
              <label>{t('Reply without personal details','پاسخ بدون اطلاعات شخصی')}<textarea dir="auto" required maxLength={750} value={draft?.id===row.id?draft.text:''} onChange={e=>setDraft({id:row.id,text:e.target.value})}/></label>
+             {saveButton(row.id)}
              <button>{t('Send reply','ارسال پاسخ')}</button>
            </form>}
          </article>)}
        </>}
        {page==='notices'&&<>
-         {ask(data.alerts?t('Disable account alerts','غیرفعال‌سازی هشدارهای حساب'):t('Allow account alerts','اجازهٔ هشدارهای حساب'),{action:'alerts',text:data.alerts?'off':'on'},t('Account preference only','فقط تنظیم حساب'))}
+         {ask(data.alerts?t('Disable account alerts','غیرفعال‌سازی هشدارهای حساب'):t('Allow account alerts','اجازهٔ هشدارهای حساب'),{action:'alerts',text:data.alerts?'off':'on'},t('Show unread reminders when you open account sections','نمایش یادآوری هنگام باز کردن بخش‌های حساب'))}
          {!data.notices.length&&empty}
          {data.notices.map(n=><article key={n.id}><p dir="auto">{fa?n.fa:n.en}</p>{n.seen?<small>{t('Read','خوانده‌شده')}</small>:<button onClick={()=>void refresh('notices',{action:'readnotice',target:n.id})}>{t('Mark as read','علامت‌گذاری به‌عنوان خوانده‌شده')}</button>}</article>)}
        </>}

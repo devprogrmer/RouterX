@@ -3,6 +3,7 @@ package platform
 import (
     "context"
     "database/sql"
+    "strings"
     "encoding/json"
 )
 
@@ -11,6 +12,26 @@ import (
 func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p request, raw string) (any,error) {
     if a.Role!="player" {return nil,denied}
     switch op {
+    case "player-draft":
+        var draft json.RawMessage
+        err:=tx.QueryRowContext(ctx,`SELECT coalesce((SELECT json_build_object('target',coalesce(target,0),'text',body,'version',version)
+            FROM rx_support_drafts WHERE account=$1),'{}'::json)`,a.ID).Scan(&draft)
+        return draft,err
+    case "player-save":
+        if !p.Consent || p.Target<0 || p.Version<0 || strings.TrimSpace(p.Text)=="" || len(p.Text)>3000 {return nil,denied}
+        var version int64
+        err:=tx.QueryRowContext(ctx,`INSERT INTO rx_support_drafts(account,target,body,version)
+            SELECT $1,nullif($2::bigint,0),$3,nextval('rx_draft_version')
+            WHERE ($2=0 OR EXISTS(SELECT FROM rx_tickets WHERE account=$1 AND id=$2 AND resolved IS NULL))
+            AND ($4::bigint=0 OR EXISTS(SELECT FROM rx_support_drafts WHERE account=$1 AND version=$4))
+            ON CONFLICT(account) DO UPDATE SET target=excluded.target,body=excluded.body,version=excluded.version,updated=now()
+            WHERE rx_support_drafts.version=$4 RETURNING version`,a.ID,p.Target,p.Text,p.Version).Scan(&version)
+        return version,err
+    case "player-discard":
+        if !p.Consent || p.Version<=0 {return nil,denied}
+        var id int64
+        err:=tx.QueryRowContext(ctx,"DELETE FROM rx_support_drafts WHERE account=$1 AND version=$2 RETURNING account",a.ID,p.Version).Scan(&id)
+        return true,err
     case "player-alerts":
         if p.Scope!="off" && (p.Scope!="on" || !p.Consent) {return nil,denied}
         if _,err:=tx.ExecContext(ctx,"UPDATE rx_accounts SET native_alerts=$2 WHERE id=$1",a.ID,p.Scope=="on");err!=nil{return nil,err}

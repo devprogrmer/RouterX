@@ -116,17 +116,36 @@ try {
     [void](Find-Control 'Order created' Text)
     Invoke-Control 'Mark as read'
     [void](Find-Control 'No notifications ready for delivery.' Text)
+    . (Join-Path $PSScriptRoot 'installed-frame.ps1')
     Invoke-Control 'Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Save-InstalledFrame 'en-dark-subscription'
+    Invoke-Control 'Create order'
+    Invoke-Control 'Confirm'
     [void](Find-Control 'Create order' Button -Enabled)
     Invoke-Control 'Devices & sessions'
     [void](Find-Control 'This session' Text)
+    Save-InstalledFrame 'en-dark-sessions'
+    Invoke-Control 'End play'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'Revoke device'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'End session'
+    Invoke-Control 'Confirm'
+    [void](Find-Control 'This session' Text)
     Invoke-Control 'Notifications'
     [void](Find-Control 'Order created' Text)
+    Save-InstalledFrame 'en-dark-notifications'
     Invoke-Control 'Allow account alerts'
     Invoke-Control 'Confirm'
     Invoke-Control 'Disable account alerts'
     Invoke-Control 'Confirm'
     [void](Find-Control 'Allow account alerts' Button -Enabled)
+    Invoke-Control 'Back to account'
+    Invoke-Control 'My tickets'
+    Set-Field 'New ticket without personal details' 'Draft for recovery'
+    Invoke-Control 'Save draft in account'
+    [void](Find-Control 'Replace draft in account' Button -Enabled)
     Invoke-Control 'Back to account'
     Invoke-Control 'Contact support'
     Set-Field 'Describe the problem' 'Hosted connection question'
@@ -137,6 +156,14 @@ try {
     Set-Field Username 'desktop_player'
     Set-Field Password $password
     Invoke-Control 'Sign in'
+    Invoke-Control 'My tickets'
+    Invoke-Control 'Restore saved draft'
+    [void](Find-Control 'Delete saved draft' Button -Enabled)
+    $draftField=Find-Control 'New ticket without personal details' Edit -Enabled
+    if ($draftField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -cne 'Draft for recovery') {throw 'Support draft lost after expiry'}
+    Invoke-Control 'Delete saved draft'
+    [void](Find-Control 'No saved draft.' Text)
+    Invoke-Control 'Back to account'
     Invoke-Control 'Sign out'
     [void](Find-Control 'Signed out here. The server could not confirm sign-out.' Text)
     Invoke-Control 'Check again'

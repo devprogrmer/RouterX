@@ -1,7 +1,20 @@
 package net.routerx.mobile
 
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Rule
@@ -70,8 +83,28 @@ class PlayerIntegrationTest {
         // Use the same HTTPS connection policy, now through the real secure dialogs.
         // Credentials stay in the test process. No screenshots or semantic tree dumps.
         val player = PlayerSession(api)
+        var planOnly by mutableStateOf(false)
+        var persian by mutableStateOf(false)
+        var light by mutableStateOf(false)
         ui.setContent {
-            Column {
+            if(planOnly){
+                // This review surface contains only the hosted plan. Never capture a secure dialog.
+                val scope=rememberCoroutineScope()
+                CompositionLocalProvider(LocalLayoutDirection provides if(persian)LayoutDirection.Rtl else LayoutDirection.Ltr){
+                    MaterialTheme(colorScheme=frameColors(light),typography=frameType(persian)){
+                        Surface(Modifier.fillMaxSize().testTag("planReview")){
+                            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+                                verticalArrangement=Arrangement.spacedBy(10.dp)){
+                                Text(if(persian)"حساب بازیکن" else "Player account",style=MaterialTheme.typography.titleLarge)
+                                AccountCenter(persian,api,player.busy){work->
+                                    player.busy=true
+                                    scope.launch{try{work()}finally{player.busy=false}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }else Column {
                 PlayerPanel(fa = false, player = player, support = false)
                 PlayerPanel(fa = false, player = player, support = true)
             }
@@ -94,9 +127,20 @@ class PlayerIntegrationTest {
         check(player.name == name)
         click("Renew subscription")
         ui.onNodeWithText("Create order").performScrollTo().assertIsDisplayed()
+        click("Create order")
+        click("Confirm")
+        check(api.center().getJSONArray("orders").length()==2)
         click("Back")
         click("Devices and sessions")
         ui.onNodeWithText("This session").performScrollTo().assertIsDisplayed()
+        click("End play")
+        click("Confirm")
+        click("Revoke device")
+        click("Confirm")
+        click("End session")
+        click("Confirm")
+        val updated=api.center()
+        check(updated.getJSONArray("devices").length()==0 && updated.getJSONArray("sessions").length()==1)
         click("Back")
         click("Notification center")
         click("Allow account alerts")
@@ -118,6 +162,27 @@ class PlayerIntegrationTest {
         click("Stop and erase usage history")
         ui.onNodeWithText("Enable usage history").assertExists()
         click("Close")
+        ui.runOnIdle { planOnly=true }
+        ui.waitForIdle()
+        click("Renew subscription")
+        for(fa in listOf(false,true))for(bright in listOf(false,true)){
+            ui.runOnIdle {persian=fa;light=bright}
+            ui.waitForIdle()
+            ui.onNodeWithText(if(fa)"ثبت سفارش" else "Create order").assertIsDisplayed()
+            val image=ui.onNodeWithTag("planReview").captureToImage().asAndroidBitmap()
+            val file="account-"+(if(fa)"fa" else "en")+"-"+(if(bright)"light" else "dark")+".png"
+            val resolver=InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+            val values=android.content.ContentValues().apply{
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME,file)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE,"image/png")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,"Download/RouterX")
+            }
+            val uri=requireNotNull(resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,values))
+            requireNotNull(resolver.openOutputStream(uri)).use{check(image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
+        }
+        click("بازگشت")
+        ui.runOnIdle {planOnly=false}
+        ui.waitForIdle()
         click("My tickets")
         click("Refresh replies")
         ui.onNodeWithText("Hosted Android question").assertExists()
@@ -125,6 +190,13 @@ class PlayerIntegrationTest {
         click("Follow up #${ticket.id}")
         ui.onNodeWithText("New ticket").assertExists()
         ui.onNode(hasSetTextAction()).performTextReplacement("From the secure panel")
+        click("Save draft in account")
+        click("Close")
+        click("My tickets")
+        click("Restore saved draft")
+        ui.onNodeWithText("From the secure panel").assertExists()
+        click("Refresh replies")
+        click("Delete saved draft")
         click("Send")
         ui.onNodeWithText("Message sent.").performScrollTo().assertIsDisplayed()
         click("Refresh replies")

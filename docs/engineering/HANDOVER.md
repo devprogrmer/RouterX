@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U05 Partial after 3ce47a6, draft PR 8. Account 52841398584 and Android quick 52841398455 passed. Register 52841398486 failed on action inventory drift. Updated IMPLEMENTATION.md alongside account draft CAS, installed and emulator renewal, consent, device, session, recovery and capture checks. Pending new hosted evidence and visual review. No acceptance or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
+
 U05 Partial. Backend 7474d74 run 52840221702 failed before tests due to missing embedded web assets. Fixed in 5da79aa, run 52840445100 passed TestPlayerCenter (0.23s) and TestPlayerCenterHTTPS (0.34s). CheckPlan passed 249 of 504. Native account UI pending hosted evidence. Verify, receipts, recovery, notifications and visual qualification remain open. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
 
 U04 Engineering Verified · PR #6 merged at b13ca056134842329af1e0a034bc9f2293b84833. Desktop 52833088036, Android 52833088137 and Transport 52833088169. See U04_COVERAGE.md and the three U04 receipts for the 206 skills selected from 504. CheckPlan and Verify passed. U01–U03 retain V. 46 engineering tasks and 8 external gates. 29 active, 17 future. Hold U05, K work and production release.

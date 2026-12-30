@@ -125,5 +125,6 @@ func TestInstalledPlayer(t *testing.T) {
 	if players != 1 || sessions != 0 {
 		t.Fatal("unexpected account or session state")
 	}
-	t.Log("Installed WebView2, native account IPC, WinHTTP TLS and PostgreSQL: one player, rejected login, summary, ticket, expiry, lost logout response, confirmed logout, zero remaining sessions")
+	verifyNativeCenter(t,s,"desktop_player")
+    t.Log("Installed WebView2, native account IPC, WinHTTP TLS and PostgreSQL: one player, rejected login, summary, ticket, expiry, lost logout response, confirmed logout, zero remaining sessions")
 }

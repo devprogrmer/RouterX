@@ -17,6 +17,12 @@ func seedPlayerActivity(ctx context.Context,s *Store,handle string)error{
     if err=tx.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE handle=$1 AND role='player'",handle).Scan(&a.ID);err!=nil{return err}
     if _,err=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('native-review',12000,30,1)");err!=nil{return err}
     if _,_,err=order(ctx,tx,a,"native-review","");err!=nil{return err}
+    // A second disposable session and an enrolled device let native clients
+    // exercise owner actions without ever exposing certificate bytes.
+    key:=digest(token())
+    if err=registerDevice(ctx,tx,a.ID,a.ID,key,"device_added");err!=nil{return err}
+    if _,err=tx.ExecContext(ctx,"INSERT INTO rx_sessions(digest,account,expires) VALUES($1,$2,now()+interval '2 hours')",digest(token()),a.ID);err!=nil{return err}
+    if _,err=tx.ExecContext(ctx,"INSERT INTO rx_leases(id,account,device,expires) VALUES($1,$2,$3,now()+interval '30 minutes')",token(),a.ID,key);err!=nil{return err}
     if err=notice(ctx,tx,a.ID,"review","Order created","سفارش ثبت شد");err!=nil{return err}
     return tx.Commit()
 }
@@ -193,4 +199,20 @@ func TestSupportAndRelief(t *testing.T){
     must(t,e)
     if string(adminViews["affected"])=="[]"{t.Fatal("lost approval history")}
 
+}
+
+func verifyNativeCenter(t *testing.T,s *Store,handle string){
+    t.Helper()
+    var ok bool
+    must(t,s.db.QueryRowContext(t.Context(),`SELECT NOT native_alerts
+        AND (SELECT count(*) FROM rx_orders WHERE account=a.id AND paid IS NULL AND request_key IS NOT NULL)=1
+        AND NOT EXISTS(SELECT FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale WHERE o.account=a.id)
+        AND (SELECT count(*) FROM rx_devices WHERE account=a.id AND revoked)=1
+        AND NOT EXISTS(SELECT FROM rx_leases WHERE account=a.id AND expires>clock_timestamp())
+        AND NOT EXISTS(SELECT FROM rx_support_drafts WHERE account=a.id)
+        AND (SELECT count(*) FROM rx_events WHERE subject=a.id AND kind IN
+            ('reservation_ended','device_revoked','player_session_revoked','native_alerts_on','native_alerts_off'))=5
+        FROM rx_accounts a WHERE handle=$1`,handle).Scan(&ok))
+    if !ok{t.Fatal("missing native renewal, consent, draft erasure or revocation evidence")}
+    t.Log("U05 one pending order intent, no checkout, session and device revoked, play ended, alerts withdrawn and draft deleted")
 }

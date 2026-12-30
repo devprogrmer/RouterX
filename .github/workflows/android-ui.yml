@@ -55,6 +55,20 @@ jobs:
             go -C control test -mod=readonly -tags android_player -count=1 -timeout 9m -v -run '^TestAndroidPlayer$' ./internal/platform > "$RUNNER_TEMP/player.log" 2>&1 || { cat "$RUNNER_TEMP/player.log"; exit 1; }
             grep -F -- '--- PASS: TestAndroidPlayer ' "$RUNNER_TEMP/player.log"
             grep -F -- 'API and Compose follow-ups, zero sessions' "$RUNNER_TEMP/player.log"
+            adb pull /sdcard/Download/RouterX account-android
+      - name: Require both directions and both themes
+        run: |
+          for locale in en fa; do
+            for mode in dark light; do
+              test -s "account-android/account-$locale-$mode.png"
+            done
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: account-native-android
+          path: account-android/account-*.png
+          retention-days: 5
+          if-no-files-found: error
   compose:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

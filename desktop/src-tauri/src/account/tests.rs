@@ -62,7 +62,7 @@ fn explicit_notice_delivery_is_session_bound() {
 
 fn fixture(action:Action)->Input {
     let code=if matches!(action,Action::Recover) {"a".repeat(64)} else {String::new()};
-    Input{action,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
+    Input{action,version:0,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
 }
 fn host()->Option<String>{Some("accounts.example.test".to_owned())}
 

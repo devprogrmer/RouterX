@@ -81,6 +81,12 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
     fun rows(key:String)=view.getJSONArray(key).let {list->List(list.length()){list.getJSONObject(it)}}
     fun price(row:JSONObject)=number.format(row.getString("toman").toLong())+t(" تومان"," toman")
     val empty=t("هنوز موردی ثبت نشده است.","Nothing here yet.")
+    val unread=rows("notices").count{!it.getBoolean("seen")}
+    if(view.getBoolean("alerts") && unread>0 && page!=2){
+        TextButton(enabled=!busy,onClick={load(2)}){
+            Text(t("اعلان‌های خوانده‌نشده","Unread notifications")+" · "+number.format(unread))
+        }
+    }
     when(page){
         0->{
             Text(if(view.getBoolean("active"))t("معتبر تا ","Active until ")+dates.format(Date(view.getLong("until")*1000)) else t("اشتراک غیرفعال","Inactive subscription"))
@@ -137,6 +143,7 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
             }
         }
         2->{
+            Text(t("نمایش یادآوری هنگام باز کردن بخش‌های حساب","Show unread reminders when you open account sections"))
             val on=view.getBoolean("alerts")
             val label=if(on)t("غیرفعال‌سازی هشدارهای حساب","Disable account alerts") else t("اجازهٔ هشدارهای حساب","Allow account alerts")
             OutlinedButton(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Alerts,if(on)"off" else "on",label)}){Text(label)}

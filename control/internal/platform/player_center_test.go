@@ -37,6 +37,22 @@ func TestPlayerCenter(t *testing.T) {
         must(t,e)
         return string(data)
     }
+    save:=request{Text:"private draft",Consent:true}
+    run(a,"player-save",request{Text:save.Text},false)
+    run(a,"player-save",request{Text:save.Text,Consent:true,Target:99999999},false)
+    var first,second int64
+    must(t,json.Unmarshal([]byte(run(a,"player-save",save,true)),&first))
+    if run(b,"player-draft",request{},true)!="{}" || !strings.Contains(run(a,"player-draft",request{},true),save.Text){t.Fatal("draft isolation")}
+    run(a,"player-save",save,false)
+    save.Version=first
+    save.Text="updated draft"
+    must(t,json.Unmarshal([]byte(run(a,"player-save",save,true)),&second))
+    run(a,"player-discard",save,false)
+    save.Version=second
+    run(b,"player-discard",save,false)
+    run(a,"player-discard",save,true)
+    run(a,"player-save",save,false)
+    if run(a,"player-draft",request{},true)!="{}"{t.Fatal("deleted draft recovered")}
     read := func(who account)string{return run(who,"player-center",request{},true)}
     data := read(a)
     if !strings.Contains(data,"Private notice") || strings.Contains(read(b),"Private notice") ||
@@ -101,6 +117,7 @@ func TestPlayerCenterHTTPS(t *testing.T) {
     call("player-alerts",`{"scope":"on"}`,403)
     call("player-alerts",`{"scope":"on","consent":true}`,200)
     call("ticket",`{"text":"Account history"}`,200)
+    call("player-save",`{"text":"resume on sign-in","consent":true}`,200)
     body:=call("player-center","{}",200)
     if !strings.Contains(body,"Account history") || !strings.Contains(body,`"alerts":true`) {t.Fatal("missing ticket or preference")}
     _,err=s.db.ExecContext(ctx,"UPDATE rx_sessions SET expires=now() WHERE digest=$1",digest(raw))
@@ -108,5 +125,6 @@ func TestPlayerCenterHTTPS(t *testing.T) {
     call("player-center","{}",403)
     raw,err=s.login(ctx,"center-live",password)
     must(t,err)
+    if !strings.Contains(call("player-draft","{}",200),"resume on sign-in"){t.Fatal("draft lost after reauthentication")}
     if !strings.Contains(call("player-center","{}",200),"Account history") {t.Fatal("history lost after reauthentication")}
 }

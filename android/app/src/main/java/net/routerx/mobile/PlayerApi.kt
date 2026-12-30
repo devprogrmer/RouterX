@@ -35,6 +35,7 @@ internal enum class PlayerAction(val path:String) {
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
+    LoadDraft("player-draft"), SaveDraft("player-save"), DiscardDraft("player-discard"),
     Center("player-center"), ReadNotice("player-read"), Alerts("player-alerts"), Revoke("player-revoke"),
     SignOut("player-signout"), StopPlay("player-stop"), Order("order"), Checkout("checkout"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
@@ -162,6 +163,25 @@ internal class PlayerApi(
                 !t.isNull("resolved"),thread)
         }
     }
+    fun loadDraft():Triple<Long,String,Long>{
+        val draft=JSONObject(call(PlayerAction.LoadDraft).body)
+        if(draft.length()==0)return Triple(0,"",0)
+        val target=draft.getLong("target")
+        val version=draft.getLong("version")
+        val body=draft.getString("text")
+        require(target>=0 && version>0 && body.toByteArray().size in 1..3000)
+        return Triple(target,body,version)
+    }
+    fun saveDraft(target:Long?,text:String,version:Long):Long {
+        val body=text.trim()
+        require(body.toByteArray().size in 1..3000 && version>=0)
+        val payload=JSONObject().put("Target",target?:0L).put("Text",body).put("Version",version).put("Consent",true)
+        return call(PlayerAction.SaveDraft,payload).body.trim().toLong().also{require(it>0)}
+    }
+    fun discardDraft(version:Long){
+        require(version>0)
+        check(call(PlayerAction.DiscardDraft,JSONObject().put("Version",version).put("Consent",true)).body.trim()=="true")
+    }
     fun center():JSONObject {
         val view=JSONObject(call(PlayerAction.Center).body)
         require(view.getInt("seats") in 1..10 && view.getLong("until") in 0..253402300799L)
@@ -269,7 +289,7 @@ internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONOb
         val status=c.responseCode
         if(status==403 || status==401)throw PlayerDenied()
         check(status==200 && c.contentType?.substringBefore(';')=="application/json")
-        val limit=if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
+        val limit=if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
         val body=c.inputStream.use { stream ->
             val buf=ByteArray(limit+1)
             var n=0

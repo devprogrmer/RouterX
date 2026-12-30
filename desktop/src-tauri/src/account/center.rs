@@ -53,6 +53,19 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
             if !data.valid(){return Err("response")}
             return Ok(View::Center{data:Box::new(data)})
         }
+        Action::Loaddraft=>{
+            let reply=send(host,"/v1/player-draft",b"{}",token)?;
+            let draft:serde_json::Value=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+            if draft==json!({}){return Ok(View::Draft{text:String::new(),target:0,version:0})}
+            let text=draft["text"].as_str().filter(|s|!s.trim().is_empty() && s.len()<=3000).ok_or("response")?.to_owned();
+            let target=draft["target"].as_i64().filter(|n|*n==0 || valid_id(*n)).ok_or("response")?;
+            let version=draft["version"].as_i64().filter(|n|valid_id(*n)).ok_or("response")?;
+            return Ok(View::Draft{text,target,version})
+        }
+        Action::Savedraft if input.consent && (target==0 || valid_id(target)) && input.version>=0 && !text.is_empty() && text.len()<=3000 =>
+            ("/v1/player-save",json!({"Text":text,"Target":target,"Version":input.version,"Consent":true})),
+        Action::Discarddraft if input.consent && valid_id(input.version) =>
+            ("/v1/player-discard",json!({"Version":input.version,"Consent":true})),
         Action::Revoke if confirmed=>("/v1/player-revoke",json!({"Reservation":text,"Consent":true})),
         Action::Signout if confirmed=>("/v1/player-signout",json!({"Reservation":text,"Consent":true})),
         Action::Stopplay if confirmed=>("/v1/player-stop",json!({"Reservation":text,"Consent":true})),
@@ -69,6 +82,7 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
     let reply=send(host,path,&bytes,token)?;
     let value:serde_json::Value=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
     let accepted=match input.action {
+        Action::Savedraft=>value.as_i64().is_some_and(valid_id),
         Action::Renew=>value["order"].as_str().is_some_and(secret) && value["toman"].as_u64().is_some_and(|n|n>0),
         Action::Checkout=>value.as_str().is_some_and(|p|!p.is_empty()),
         _=>value.as_bool()==Some(true),
