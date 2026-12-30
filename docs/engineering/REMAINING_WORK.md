@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U02 and U03 remain P. Windows 88eddb7 passed Desktop 52721830935, Windows service 52721836158, CI coverage 52721841381 and register 52721846754. Android c9ad011 passed all 13 jobs in 52724350862, quick 52724335855, coverage 52724356429 and register 52724361824. At 946e815 quick 52729951292, CI coverage 52729956674 and register 52729962398 passed. Full Android 52729950684 passed all 13 jobs, 10 device tests and 54 captures. U02-NativeFrame and U03 structural gates passed on the respective product commits. See U03_ANDROID_FRAME.md for the two-client audit. 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. No U04, new acceptance, release or production change.
+
 49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
 
 U02 P. Desktop 52704155714 passed on 59b159e with package and installed-player. 41 Edge, 14 Rust, 7 whole windows, installed player cancellation, signup, rejection, login, summary, one ticket, expiry and logout under loss. Zero surviving sessions. CheckPlan and structural Verify 226/504. See U02_RECONCILIATION.md. Blocked on approved G01 build, W01/W02 isolation, authorized physical paths and licensed library evidence. No success receipt, release or U03 work. 45 engineering (28 active, 17 future), 8 external. U02 and U03 P. U04 held.
