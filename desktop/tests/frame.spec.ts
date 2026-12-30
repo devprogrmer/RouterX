@@ -453,6 +453,10 @@ for(const language of ['fa','en'])test('Caption and Library fit compact Windows 
        if(cmd==='interface_ready')return
        if(cmd==='discovery')return 'offline'
        if(cmd==='plugin:window|is_maximized')return false
+       if(cmd==='plugin:window|start_dragging'||cmd==='plugin:window|toggle_maximize'){
+         document.documentElement.dataset.captionAction=cmd
+         return
+       }
        throw Error(cmd)
      }
    }})
@@ -466,4 +470,44 @@ for(const language of ['fa','en'])test('Caption and Library fit compact Windows 
  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  await expect(page.locator('.selection .primary')).toBeInViewport({ratio:1})
  await expect(page.locator('.caption button').last()).toBeInViewport({ratio:1})
+ const mast=page.locator('.mast')
+ await mast.dispatchEvent('mousedown',{button:0,detail:1})
+ await expect(page.locator('html')).toHaveAttribute('data-caption-action','plugin:window|start_dragging')
+ await mast.dispatchEvent('mousedown',{button:0,detail:2})
+ await expect(page.locator('html')).toHaveAttribute('data-caption-action','plugin:window|toggle_maximize')
+ await page.locator('.brand').first().dispatchEvent('mousedown',{button:0,detail:1})
+ await expect(page.locator('html')).toHaveAttribute('data-caption-action','plugin:window|toggle_maximize')
+})
+
+for(const lang of ['fa','en'])test('Signed shelf clears the caption and consent bar · '+lang,async({page,baseURL})=>{
+ await page.route('http://tauri.localhost/**',async route=>{
+   const url=new URL(route.request().url())
+   const response=await page.request.get(new URL(url.pathname+url.search,baseURL).href)
+   await route.fulfill({response})
+ })
+ await page.addInitScript(language=>{
+   localStorage.language=language
+   const active='b'.repeat(64)
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{
+     metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},
+     invoke:async(cmd:string)=>{
+       if(cmd==='interface_ready')return
+       if(cmd==='plugin:window|is_maximized')return false
+       if(cmd==='discovery')return {status:'available',stamp:'1',active}
+       if(cmd==='installed_games')return {expires:Math.floor(Date.now()/1000)+120,games:[
+         {game:'arena',version:'1.0',regions:'eu,oce',id:active}]}
+       throw Error(cmd)
+     }
+   }})
+ },lang)
+ await page.setViewportSize({width:1028,height:720})
+ await page.goto('http://tauri.localhost/')
+ await page.getByRole('button',{name:'arena 1.0 eu,oce',exact:true}).click()
+ await expect(page.locator('.command[data-follow]')).toBeVisible()
+ await page.evaluate(async()=>{await document.fonts.ready;scrollTo(0,document.documentElement.scrollHeight)})
+ await expect.poll(()=>page.evaluate(()=>{
+   const bounds=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect()
+   return bounds('.mast').top===0&&bounds('.mast').bottom<=bounds('.command').top+1&&
+     bounds('.command').bottom<=bounds('.shelfTools').top+1&&bounds('.build').bottom<=innerHeight+1
+ })).toBe(true)
 })

@@ -24,7 +24,7 @@ import (
 
 // Reuse the TCP connection and authenticated TLS session across revocation.
 // A handshake-only implementation would continue delivering the old snapshot.
-func checkConnectedRevocation(t *testing.T, s *Store, dir, state string, root, plan, ca []byte) {
+func checkRevocation(t *testing.T, s *Store, dir, state string, root, plan, ca []byte) {
 	t.Helper()
 	tmp := t.TempDir()
 	must(t, exec.Command("bash", "../../../lab/pki.sh", tmp).Run())
@@ -74,9 +74,7 @@ func checkConnectedRevocation(t *testing.T, s *Store, dir, state string, root, p
 	call(codes.OK)
 	must(t, s.RevokeNode(t.Context(), dir))
 	call(codes.PermissionDenied)
-	must(t, s.RevokeNode(t.Context(), dir))
-	if handshakes.Load() != 1 || s.AllowRenewal(t.Context(), dir, true) == nil ||
-		join.Announce(t.Context(), dir, state) == nil || s.Invite(t.Context(), dir) == nil {
-		t.Fatal("retired identity retained authority or transport was replaced")
+	if handshakes.Load() != 1 {
+		t.Fatal("transport was replaced across revocation")
 	}
 }

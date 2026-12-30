@@ -198,6 +198,13 @@
 .mast[data-native=true]{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 158px 8px 22px;gap:8px;min-height:66px;user-select:none}
 .mast[data-native=true] nav{min-width:0;overflow-x:auto}
 .mast[data-native=true] nav button{white-space:nowrap;padding-inline:10px}
+.mast[data-native=true] nav button:focus-visible{outline-offset:-4px}
+.mast[data-native=true] nav button[aria-current]:focus-visible{outline-color:var(--bg)}
+/* Fit the signed shelf below both pinned rows without shrinking tap targets.
+   Leave room for full-height artwork and allow long build names to wrap. */
+.home:has(.mast[data-native=true]) .command[data-follow]{padding-block:8px}
+.home:has(.mast[data-native=true]) .choices:not(.list) .build:not(:has(img)){min-height:132px}
+.home:has(.mast[data-native=true]) .choices{margin-block:14px}
 .mast[data-native=true] .brand{margin-inline-end:clamp(36px,5vw,100px)}
 .caption{position:absolute;top:0;right:0;display:flex}
 .caption button{width:46px;min-height:40px;padding:0;border-radius:0;color:var(--ink)}

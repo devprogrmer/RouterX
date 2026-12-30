@@ -91,5 +91,31 @@ U02-Reconcile CheckPlan covered 504 local entries with 254 selected, including o
 
 Offline Graphify extraction and clustering preceded checkpoints. Linked worktrees require manual revision reconciliation. Missing SQL parser support still leaves five files outside the graph (four platform SQL inputs and the reverse index script). Treat partial Gradle, native header and Compose syntax coverage conservatively. Check the source, Git and hosted tests directly. Re-index the missing inputs only with an authorized parser. Keep raw artwork, personal paths and temporary certificates out of all records.
 
-## U02 native work in progress, 30 December
+## Initial Windows qualification plan, 30 December
 Desktop package 52684159936 and Quick 52684160375 target 43fdb5c. The new installed-player job uses the matching NSIS artifact, Windows UI Automation, temporary current-user TLS leaf for a reserved loopback name, actual WinHTTP and the existing Go API on isolated PostgreSQL. No trusted roots, credentials, local catalogs or policy are distributed. Quick covers summary and ticket through the browser adapter. Desktop package covers Rust restrictions, whole-window images and caption transitions. Keep Snap, scaling, private library import, installed identity, complete lifecycle, device mTLS and commercial acceptance separate until verified.
+
+## Windows Frame evidence, 30 December
+
+| Source | Hosted evidence | Result |
+| --- | --- | --- |
+| f504f70 | [Desktop 52623592870](https://github.com/devprogrmer/RouterX/actions/runs/52623592870) | Passed. Before images use the client rectangle. The white non-client bar was outside that capture. |
+| 43fdb5c | [Quick 52684160375](https://github.com/devprogrmer/RouterX/actions/runs/52684160375), [Desktop 52684159936](https://github.com/devprogrmer/RouterX/actions/runs/52684159936) | Quick passed. Package installed, captured seven complete windows and verified maximize, restore and minimize. Later unbundled offline 750 × 580 Library exceeded viewport. Overall Desktop failed. |
+| 224390b | [Quick 52685335245](https://github.com/devprogrmer/RouterX/actions/runs/52685335245) | Test found nine matches for a unique numeric edition. Phonetic folding now collapses letters only. |
+| 96910b4 | [Quick 52685881742](https://github.com/devprogrmer/RouterX/actions/runs/52685881742), [Desktop 52685881105](https://github.com/devprogrmer/RouterX/actions/runs/52685881105) | Exact title passed. Clearing a datalist field timed out after it changed to a combobox. Added a role assertion and used its accessible name. Installed-player skipped. |
+| fd4cd08 | [Quick 52686374639](https://github.com/devprogrmer/RouterX/actions/runs/52686374639) | 37 browser scenarios and one real HTTPS/PostgreSQL lifecycle passed. Tested both compact directions, index persistence, edition lookup, summary, one ticket, password recovery rotation, rejection and logout. One player and zero surviving sessions. The browser test substitutes the Tauri boundary. |
+
+### Visible changes
+
+The installed Library comparison at the same client size shows five columns and two complete rows versus four columns and one full row. Header and controls use Frame paper/ink colors with the Windows controls kept at the physical right in Persian. The first installed selected-build capture revealed the caption scrolling out of view. The next revision measures the sticky header and offsets the consent bar. At compact width the header is 103 px. The previous 480 px minimum forced three pixels of overflow. The native compact directory now uses the measured remainder with a 456 px minimum. Keyboard focus, high contrast and coarse pointers retain scrollbar affordances. User pointer dragging, native edge resizing, double-click and Windows Snap flyout behavior require separate evidence.
+
+The local picker accepts the 2,967-row display index. All 5,428 image associations match entries in the private Windows provenance inventory. The UI counts remaining distinct image digests across each folder, with 5,425 distinct images expected for 829 titles. This is metadata inspection. No private art was copied into the installer or uploaded to Actions. Real installed cache coverage, rights, storage pressure and populated review remain open.
+
+### Authority and acceptance
+
+Only the administrator-configured HTTPS origin receives account requests. The summary uses an authenticated player transaction and server time. It returns seat, lease, registered device and open ticket counts without sending device identifiers to the renderer. A ticket sends the entered message with no attached diagnostics and no automatic replay. Neither operation grants a seat or configures routing. Purchases, device enrollment and revoke, notice delivery, ticket follow-up and cross-client synchronization require their own authorization and U05 coverage.
+
+The signed Windows inventory labels regions. The control client still transports a build and profile. The bridge validates the provisioned endpoint and booking grant. No picker may substitute a display region for that grant. G01 commercial identity, W01/W02 isolation, measured regional egress and renewed consent on representative hardware are still open. Keep U02 P and preserve the U03 hold. No U04, merge, distribution or release.
+
+### Skill evidence
+
+U02-NativeFrame CheckPlan and structural Verify passed for 226 of 496 discovered skill files on fd4cd08. Initial Windows PowerShell verification misread Persian excerpts in a BOM-less private plan. Re-saved as UTF-8 with BOM and reran both gates. All public evidence uses repository paths. Five SQL parser omissions and partial Gradle/header coverage continue. Checked account, lease and ticket definitions directly. The suite, physical checks and acceptance receipt remain distinct.
