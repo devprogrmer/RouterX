@@ -207,6 +207,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 			Open int64    `json:"open"`
 			Pending int64 `json:"pending"`
 			Undelivered int64 `json:"undelivered"`
+			LastPayment string `json:"lastPayment,omitempty"`
+			LastToman string `json:"lastToman,omitempty"`
 		}
 		summary.Seats, summary.Until = a.Seats, a.Until.Unix()
 		err := tx.QueryRowContext(ctx, `SELECT $2::timestamptz > clock_timestamp(),
@@ -214,9 +216,16 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 			(SELECT count(*) FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()),
 			(SELECT count(*) FROM rx_tickets WHERE account=$1 AND resolved IS NULL),
 			(SELECT count(*) FROM rx_orders WHERE account=$1 AND paid IS NULL AND reversed IS NULL),
-			(SELECT count(*) FROM rx_notices WHERE account=$1 AND delivered IS NULL)`,
+			(SELECT count(*) FROM rx_notices WHERE account=$1 AND delivered IS NULL),
+			CASE WHEN recent.reversed IS NOT NULL THEN 'reversed'
+			     WHEN recent.paid IS NOT NULL THEN 'paid'
+			     WHEN recent.toman IS NOT NULL THEN 'pending' ELSE '' END,
+			coalesce(recent.toman::text,'')
+			FROM (VALUES (1)) AS anchor(n)
+			LEFT JOIN (SELECT toman,paid,reversed FROM rx_orders WHERE account=$1
+			           ORDER BY created DESC,id DESC LIMIT 1) recent ON true`,
 			a.ID, a.Until).Scan(&summary.Active, &summary.Devices, &summary.Leases, &summary.Open,
-				&summary.Pending, &summary.Undelivered)
+				&summary.Pending, &summary.Undelivered, &summary.LastPayment, &summary.LastToman)
 		return summary, err
 	case "me":
 		return a, nil

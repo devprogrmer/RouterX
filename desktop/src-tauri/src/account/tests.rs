@@ -20,9 +20,28 @@ fn summary_and_support_are_session_bound_and_never_accept_an_arbitrary_operation
     }),Err("response")));
 }
 
+#[test]
+fn explicit_notice_delivery_is_session_bound() {
+    let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+    let mut pull=|_:&str,op:&'static str,_:&[u8],session:Option<&str>|{
+        assert_eq!(op,"/v1/inbox");
+        assert!(session.is_some());
+        Ok(Reply{cookie:None,body:br#"[{"ID":7,"English":"Paid","Persian":"ok"}]"#.to_vec()})
+    };
+    assert!(matches!(run(&mut slot,host(),fixture(Action::Inbox),&mut pull),Ok(View::Inbox{notices}) if notices.len()==1));
+    assert!(matches!(run(&mut slot,host(),fixture(Action::Ack),&mut |_,_,_,_|panic!()),Err("invalid")));
+    let mut ack=fixture(Action::Ack);
+    ack.target=Some(7);
+    assert!(matches!(run(&mut slot,host(),ack,&mut |_,op,body,_|{
+        assert_eq!(op,"/v1/ack");
+        assert_eq!(body,br#"{"Target":7}"#);
+        Ok(Reply{cookie:None,body:br#""2026-01-01T00:00:00Z""#.to_vec()})
+    }),Ok(View::Acknowledged)));
+}
+
 fn fixture(action:Action)->Input {
     let code=if matches!(action,Action::Recover) {"a".repeat(64)} else {String::new()};
-    Input{action,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
+    Input{action,target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
 }
 fn host()->Option<String>{Some("accounts.example.test".to_owned())}
 

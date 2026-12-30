@@ -56,6 +56,13 @@ func TestInstalledPlayer(t *testing.T) {
 		counts[r.URL.Path]++
 		attempt := counts[r.URL.Path]
 		mu.Unlock()
+		if r.URL.Path == "/v1/player-summary" && attempt == 1 {
+			if err:=seedPlayerActivity(r.Context(),s,"desktop_player");err!=nil{
+				t.Error("could not prepare disposable billing activity")
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+		}
 		if r.URL.Path == "/v1/me" && attempt == 3 {
 			// Expire the one real session before authorization. The next
 			// successful login must remove it through normal cleanup.
@@ -91,11 +98,14 @@ func TestInstalledPlayer(t *testing.T) {
 	must(t, cmd.Run())
 	mu.Lock()
 	defer mu.Unlock()
-	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "ticket": 1, "logout": 2} {
+	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "inbox": 1, "ack": 1, "ticket": 1, "logout": 2} {
 		if counts["/v1/"+action] != expected {
 			t.Fatalf("unexpected request count for %s", action)
 		}
 	}
+	var delivered int
+	must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_notices WHERE event='review' AND delivered IS NOT NULL AND attempts=1").Scan(&delivered))
+	if delivered!=1 { t.Fatal("missing installed notification acknowledgement") }
 	var tickets int
 	must(t, s.db.QueryRowContext(ctx, `SELECT count(*) FROM rx_tickets t JOIN rx_accounts a ON a.id=t.account
 		WHERE a.handle='desktop_player' AND t.question='Hosted connection question' AND t.diagnostic IS NULL`).Scan(&tickets))

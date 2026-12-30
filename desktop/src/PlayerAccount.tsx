@@ -1,7 +1,8 @@
 import {invoke} from '@tauri-apps/api/core'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 
-type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number,pending?:number|null,undelivered?:number|null}
+type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number,pending?:number|null,undelivered?:number|null,lastPayment?:'paid'|'pending'|'reversed'|null,lastToman?:string|null}
+type Notice={ID:number,English:string,Persian:string}
 type Mode='login'|'register'|'recover'
 type Result={state:'guest',host:string}|{state:'player',host:string,name:string}|
   {state:'unconfigured'}|{state:'recovery',code:string}
@@ -13,6 +14,7 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
  const [error,warn]=useState('')
  const [busy,working]=useState(false)
  const [overview,details]=useState<Summary>()
+ const [notices,showNotices]=useState<Notice[]>()
  const [sent,confirmSent]=useState(false)
  const num=(n:number)=>n.toLocaleString(fa?'fa':'en')
  const pending=useRef(false)
@@ -26,21 +28,26 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
    local:t('Signed out here. The server could not confirm sign-out.','در این دستگاه خارج شدید. سرور خروج را تأیید نکرد.'),
    changed:t('The account server changed. Check it again before signing in.','سرور حساب تغییر کرد. پیش از ورود، آن را دوباره بررسی کنید.')
  }
- async function send(action:Mode|'status'|'logout'|'summary'|'ticket',form?:HTMLFormElement){
+ async function send(action:Mode|'status'|'logout'|'summary'|'ticket'|'inbox'|'ack',form?:HTMLFormElement,target?:number){
    if(pending.current)return
    pending.current=true
    working(true);lock(true);warn('')
    details(undefined);confirmSent(false)
-   const input=action==='summary'?{action,expected:host}:form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
+   if(action!=='ack')showNotices(undefined)
+   const input=action==='summary'||action==='inbox'||action==='ack'?{action,expected:host,target}:form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
    if(action!=='ticket')form?.reset()
    try{
-     const response=await invoke<Result|{state:'overview',data:Summary}|{state:'sent'}>('account',{input})
+     const response=await invoke<Result|{state:'overview',data:Summary}|{state:'sent'}|{state:'inbox',notices:Notice[]}|{state:'acknowledged'}>('account',{input})
+     if(response.state==='inbox'){showNotices(response.notices);return}
+     if(response.state==='acknowledged'){showNotices(rows=>rows?.filter(row=>row.ID!==target));return}
      if(response.state==='overview'){details(response.data);return}
      if(response.state==='sent'){form?.reset();confirmSent(true);return}
      display(response)
      choose('login')
    }catch(e){
-     if(action==='status'||action==='logout'||e==='changed')display(undefined)
+     if(action==='status'||action==='logout'||e==='changed'||e==='denied'&&action==='ack'){
+       display(undefined);showNotices(undefined)
+     }
      if(action==='ticket'){
        warn(t('Delivery unconfirmed. Check your tickets before resending.','ارسال تأیید نشد. پیش از ارسال دوباره، درخواست‌ها را بررسی کنید.'))
        return
@@ -100,6 +107,16 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
        {overview.pending!=null&&<><dt>{t('Orders awaiting payment','سفارش‌های در انتظار پرداخت')}</dt><dd>{num(overview.pending)}</dd></>}
        {overview.undelivered!=null&&<><dt>{t('Undelivered notices','اعلان‌های تحویل‌نشده')}</dt><dd>{num(overview.undelivered)}</dd></>}
      </dl>}
+     {overview?.lastPayment&&overview.lastToman&&<p>
+       {t('Latest order','آخرین سفارش')} · {BigInt(overview.lastToman).toLocaleString(fa?'fa':'en')} {t('toman','تومان')} · {
+         {paid:t('Paid','پرداخت شد'),pending:t('Awaiting payment','در انتظار پرداخت'),reversed:t('Reversed','برگشت خورد')}[overview.lastPayment]}
+     </p>}
+     <button disabled={busy||!!notices?.length} onClick={()=>void send('inbox')}>{t('Check notifications','دریافت اعلان‌ها')}</button>
+     {notices?.length===0&&<p role="status">{t('No notifications ready for delivery.','اعلان آمادهٔ تحویل ندارید.')}</p>}
+     {notices?.map(n=><div key={n.ID}>
+       <p dir="auto">{fa?n.Persian:n.English}</p>
+       <button disabled={busy} onClick={()=>void send('ack',undefined,n.ID)}>{t('Mark as read','خواندم')}</button>
+     </div>)}
      <details>
        <summary>{t('Contact support','تماس با پشتیبانی')}</summary>
        <form onSubmit={event=>{event.preventDefault();void send('ticket',event.currentTarget)}}>

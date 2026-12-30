@@ -35,6 +35,9 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
    if(action==='summary'&&input.expected===host&&session){
      return {state:'overview',data:await post('player-summary',{})}
    }
+   if(action==='inbox'&&input.expected===host&&session){
+     return {state:'inbox',notices:await post('inbox',{})}
+   }
    if(action==='ticket'&&input.expected===host&&session){
      if((await post('ticket',{Text:input.text}) as unknown)!==true)throw Error('Missing receipt')
      return {state:'sent'}
@@ -77,6 +80,8 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
  await enter('Sign in',first)
  await expect(page.getByText(user,{exact:true})).toBeVisible()
  await press('Check session')
+ await press('Check notifications')
+ await expect(page.getByText('No notifications ready for delivery.')).toBeVisible()
  await press('Subscription and devices')
  await expect(page.locator('.accountFacts dd')).toHaveText(['Inactive','0 / 1','0','0','0','0'])
  await page.getByText('Contact support',{exact:true}).click()
@@ -99,5 +104,5 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
  await press('Sign out')
  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible()
  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
- expect(calls).toEqual(['register','login','me','me','player-summary','ticket','player-summary','logout','recover','login','login','me','logout'])
+ expect(calls).toEqual(['register','login','me','me','inbox','player-summary','ticket','player-summary','logout','recover','login','login','me','logout'])
 })
