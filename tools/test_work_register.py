@@ -1,4 +1,5 @@
 """Negative coverage for the acceptance ledger, using the immutable original scope."""
+from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
@@ -6,6 +7,12 @@ import work_register as work
 
 
 class RegisterTests(unittest.TestCase):
+    def test_replay_includes_all_pr_commits_on_synchronize(self):
+        workflow = Path(".github/workflows/work-register.yml").read_text(encoding="utf-8")
+        prior = [line.strip() for line in workflow.splitlines() if line.strip().startswith("PRIOR:")]
+        self.assertEqual(prior, ["PRIOR: ${{ github.event.pull_request.base.sha || "
+                                 "(github.event.before != '" + "0" * 40 + "' && github.event.before) || '' }}"])
+
     @classmethod
     def setUpClass(cls):
         cls.original = work.git("show", f"{work.BASE}:{work.REGISTER}")

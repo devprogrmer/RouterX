@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 import qualification as q
+from artifact_trace import current_asset, producer
 
 
 class Candidate(unittest.TestCase):
@@ -55,12 +56,29 @@ class Candidate(unittest.TestCase):
         player = self.job | dict(id=22, name="installed-player", steps=[
             dict(name="Installed player via Windows TLS and loopback PostgreSQL", conclusion="success")])
         q.validate("desktop", "a"*40, run, [job, player], assets)
+        player = player | dict(started_at="04", completed_at="06")
+        page = dict(total_count=2, jobs=[player, job])
+        package = producer("desktop", run, page)
+        self.assertIs(package, job)
+        installer = "desktop-engineering-nsis"
+        self.assertEqual(current_asset(run, package, assets, installer)["id"], 31)
+        with self.assertRaises(ValueError):
+            current_asset(run, package, [self.asset | dict(name=installer, created_at="05")], installer)
+        with self.assertRaises(ValueError):
+            producer("desktop", run, page | dict(total_count=3))
+        for change in (dict(run_attempt=1), dict(head_sha="b"*40), dict(run_id=12),
+                       dict(runner_group_name="private"), dict(labels=["self-hosted"]),
+                       dict(steps=player["steps"] * 2)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                producer("desktop", run, page | dict(jobs=[job, player | change]))
         for jobs in ([job], [job, player, player], [job, player | dict(steps=[])],
                      [job, player | dict(conclusion="skipped")],
                      [job, player | dict(steps=[player["steps"][0] | dict(conclusion="failure")])],
                      [job | dict(steps=steps+[dict(name="unexpected", conclusion="skipped")]), player]):
             with self.assertRaises(ValueError):
                 q.validate("desktop", "a"*40, run, jobs, assets)
+            with self.assertRaises(ValueError):
+                producer("desktop", run, dict(total_count=len(jobs), jobs=jobs))
         for missing in ("desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"):
             self.assertIn(missing, q.JOBS["desktop"]["package"])
             with self.assertRaises(ValueError):
