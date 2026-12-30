@@ -79,7 +79,14 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
         _=>return Err("invalid")
     };
     let bytes=serde_json::to_vec(&body).map_err(|_|"invalid")?;
-    let reply=send(host,path,&bytes,token)?;
+    let reply=match send(host,path,&bytes,token){
+        Err("denied")=>{
+            // Only check identity. Replaying a write after an ambiguous result is unsafe.
+            identity(host,&session.token,send)?;
+            return Err("conflict")
+        }
+        other=>other?,
+    };
     let value:serde_json::Value=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
     let accepted=match input.action {
         Action::Savedraft=>value.as_i64().is_some_and(valid_id),

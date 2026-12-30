@@ -40,6 +40,22 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
 }
 function Invoke-Control([string]$Name) {
     $button=Find-Control $Name Button -Enabled
+    if ($Name -in @('Subscription','Devices & sessions','Notifications','My tickets')) {
+        # These WebView2 buttons expose aria-pressed through UIA TogglePattern.
+        $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) {
+            throw "Unexpected initial account section: $Name"
+        }
+        $toggle.Toggle()
+        for ($i=0;$i -lt 30;$i++) {
+            if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) {
+                Write-Host "Installed account section selected: $Name"
+                return
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        throw "Account section not selected: $Name"
+    }
     $expand=$null
     if ($Name -eq 'Contact support' -and $button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)) {
         if (!$expand) {throw 'Missing support expansion pattern'}
@@ -48,6 +64,16 @@ function Invoke-Control([string]$Name) {
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
     Write-Host "Installed action: $Name"
+}
+function Save-AccountSurface([string]$View,[string]$Action) {
+    $node=Find-Control $Action Button -Enabled
+    if ($node.Current.IsOffscreen) {
+        $scroll=$node.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+        $scroll.ScrollIntoView()
+        Start-Sleep -Milliseconds 300
+    }
+    if ($node.Current.IsOffscreen) { throw "Account action remains off screen: $Action" }
+    Save-InstalledFrame $View
 }
 function Set-Field([string]$Name,[string]$Value) {
     $edit=Find-Control $Name Edit -Enabled
@@ -119,13 +145,13 @@ try {
     . (Join-Path $PSScriptRoot 'installed-frame.ps1')
     Invoke-Control 'Subscription'
     [void](Find-Control 'Create order' Button -Enabled)
-    Save-InstalledFrame 'en-dark-subscription'
+    Save-AccountSurface 'en-dark-subscription' 'Create order'
     Invoke-Control 'Create order'
     Invoke-Control 'Confirm'
     [void](Find-Control 'Create order' Button -Enabled)
     Invoke-Control 'Devices & sessions'
     [void](Find-Control 'This session' Text)
-    Save-InstalledFrame 'en-dark-sessions'
+    Save-AccountSurface 'en-dark-sessions' 'End play'
     Invoke-Control 'End play'
     Invoke-Control 'Confirm'
     Invoke-Control 'Revoke device'
@@ -135,7 +161,7 @@ try {
     [void](Find-Control 'This session' Text)
     Invoke-Control 'Notifications'
     [void](Find-Control 'Order created' Text)
-    Save-InstalledFrame 'en-dark-notifications'
+    Save-AccountSurface 'en-dark-notifications' 'Allow account alerts'
     Invoke-Control 'Allow account alerts'
     Invoke-Control 'Confirm'
     Invoke-Control 'Disable account alerts'

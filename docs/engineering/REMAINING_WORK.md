@@ -1,6 +1,6 @@
 # RouterX 0.0.1 remaining work
 
-U05 Partial after 3ce47a6, draft PR 8. Account 52841398584 and Android quick 52841398455 passed. Register 52841398486 failed on action inventory drift. Updated IMPLEMENTATION.md alongside account draft CAS, installed and emulator renewal, consent, device, session, recovery and capture checks. Pending new hosted evidence and visual review. No acceptance or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
+U05 Partial after d292d1e on review/u05-account, PR 8. CheckPlan 217 of 504 after review. Register 52842902409, Android 52842902404, account 52842902473 and Transport 52842902433 passed. Desktop 52842902329 packaged but installed-player used the wrong automation pattern. Android player visibility failure 52842902765 corrected at 6a1a0f9 in 52843903575. Requalify the refined layouts, session conflict and response-loss tests. No Verify or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. U05 only. Reconcile after U07.
 
 U05 Partial. Backend 7474d74 run 52840221702 failed before tests due to missing embedded web assets. Fixed in 5da79aa, run 52840445100 passed TestPlayerCenter (0.23s) and TestPlayerCenterHTTPS (0.34s). CheckPlan passed 249 of 504. Native account UI pending hosted evidence. Verify, receipts, recovery, notifications and visual qualification remain open. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
 

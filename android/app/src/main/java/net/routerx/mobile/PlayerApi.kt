@@ -42,6 +42,7 @@ internal enum class PlayerAction(val path:String) {
 }
 
 internal class PlayerDenied: Exception()
+internal class AccountConflict: Exception()
 internal class HostChanged: Exception()
 internal class PlayerReply(val body:String, val cookie:String?=null)
 internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
@@ -68,7 +69,21 @@ internal class PlayerApi(
         val session=if(guest)null else token ?: throw PlayerDenied()
         if(action==PlayerAction.Logout)token=null
         val reply=try { send(host,action,data,session) }
-        catch(e:PlayerDenied){ token=null; throw e }
+        catch(e:PlayerDenied){
+            // A stale target and an expired cookie both return 403. Probe identity
+            // once on the same managed host, never replay the rejected action.
+            if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
+                    PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
+                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp)){
+                checkHost()
+                val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
+                    catch(expired:PlayerDenied){token=null;throw expired}
+                checkHost()
+                if(JSONObject(identity.body).optString("Role")=="player")throw AccountConflict()
+            }
+            token=null
+            throw e
+        }
         checkHost()
         return reply
     }
@@ -205,6 +220,7 @@ internal class PlayerApi(
                             require(row.getInt("days") in 1..366 && row.getInt("months") in 0..12 && row.getInt("seats") in 1..10)
                         }else{
                             require(secret.matches(row.getString("id")) && row.getString("plan").isNotBlank())
+                            require(row.getLong("created") in 1..253402300799L)
                             require(row.getString("state") in listOf("pending","paid","reserved","reversed"))
                         }
                     }

@@ -89,9 +89,41 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
     }
     when(page){
         0->{
-            Text(if(view.getBoolean("active"))t("معتبر تا ","Active until ")+dates.format(Date(view.getLong("until")*1000)) else t("اشتراک غیرفعال","Inactive subscription"))
-            Text(t("ظرفیت ","Seats ")+number.format(view.getInt("seats")))
-            rows("orders").forEach {o->
+            val colors=MaterialTheme.colorScheme
+            val valid=view.getBoolean("active")
+            val until=view.getLong("until")
+            val validity=when{
+                valid->t("معتبر تا ","Active until ")+dates.format(Date(until*1000))
+                until>0->t("پایان اعتبار: ","Expired on ")+dates.format(Date(until*1000))
+                else->t("اشتراک غیرفعال","Inactive subscription")
+            }
+            Text(validity+" · "+t("ظرفیت: ","Seats: ")+number.format(view.getInt("seats")),
+                style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
+            val plans=rows("plans")
+            val orders=rows("orders")
+            if(plans.isEmpty())Text(empty)
+            plans.forEach {p->
+                val duration=if(p.getInt("months")>0) number.format(p.getInt("months"))+t(" ماه"," months") else number.format(p.getInt("days"))+t(" روز"," days")
+                val code="\u2066"+p.getString("code")+"\u2069"
+                val title=duration+" · "+t("ظرفیت: ","Seats: ")+number.format(p.getInt("seats"))
+                val existing=orders.any{it.getString("plan")==p.getString("code") && it.getString("state") in listOf("pending","reserved")}
+                val warning=if(existing)t("برای این طرح سفارش پرداخت‌نشده دارید. سفارش دیگری ثبت شود؟","You have an unpaid order for this plan. Create another?") else t("سفارش ثبت شود؟","Create this order?")
+                Surface(color=colors.surfaceVariant,shape=MaterialTheme.shapes.large,modifier=Modifier.fillMaxWidth()){
+                    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        Text(code,style=MaterialTheme.typography.titleMedium)
+                        Text(title,style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
+                        Text(price(p),style=MaterialTheme.typography.headlineSmall,color=colors.primary)
+                        Button(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={pending=CenterChange(PlayerAction.Order,p.getString("code"),warning+"\n"+code+" · "+price(p))}){Text(t("ثبت سفارش","Create order"))}
+                    }
+                }
+            }
+            Text(t("ثبت سفارش هزینه‌ای ندارد و به‌تنهایی اشتراک را تمدید نمی‌کند.","Creating an order does not charge you or extend access."),
+                style=MaterialTheme.typography.bodySmall,color=colors.onSurfaceVariant)
+            var expanded by remember {mutableStateOf(false)}
+            if(orders.isNotEmpty())OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={expanded=!expanded}){
+                Text(if(expanded)t("بستن فهرست سفارش‌ها","Hide orders") else t("مشاهدهٔ سفارش‌ها","View orders")+" · "+number.format(orders.size))
+            }
+            if(expanded)orders.forEach {o->
                 HorizontalDivider()
                 val state=when(o.getString("state")){
                     "pending"->t("در انتظار پرداخت","Awaiting payment")
@@ -99,20 +131,14 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                     "paid"->t("پرداخت شد","Paid")
                     else->t("برگشت خورد","Reversed")
                 }
-                Text(o.getString("plan")+" · "+price(o)+" · "+state)
+                val reference="\u2066#"+o.getString("id").takeLast(8)+"\u2069"
+                Text(reference+" · "+dates.format(Date(o.getLong("created")*1000)),style=MaterialTheme.typography.bodySmall)
+                Text("\u2066"+o.getString("plan")+"\u2069 · "+price(o))
+                Text(state,color=colors.primary)
                 if(o.getString("state")=="pending"){
                     val label=t("رزرو درگاه پرداخت","Reserve checkout")
-                    Button(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Checkout,o.getString("id"),label+" · "+price(o))}){Text(label)}
+                    OutlinedButton(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Checkout,o.getString("id"),label+" · "+reference+" · "+price(o))}){Text(label)}
                 }
-            }
-            Text(t("ثبت سفارش هزینه‌ای ندارد و به‌تنهایی اشتراک را تمدید نمی‌کند.","Creating an order does not charge you or extend access."))
-            val plans=rows("plans")
-            if(plans.isEmpty())Text(empty)
-            plans.forEach {p->
-                val duration=if(p.getInt("months")>0) number.format(p.getInt("months"))+t(" ماه"," months") else number.format(p.getInt("days"))+t(" روز"," days")
-                val title=p.getString("code")+" · "+duration+" · "+price(p)+" · "+t("ظرفیت ","Seats ")+number.format(p.getInt("seats"))
-                Text(title)
-                Button(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Order,p.getString("code"),title)}){Text(t("ثبت سفارش","Create order"))}
             }
         }
         1->{

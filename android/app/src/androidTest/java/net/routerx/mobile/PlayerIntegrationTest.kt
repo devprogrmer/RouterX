@@ -92,7 +92,7 @@ class PlayerIntegrationTest {
                 val scope=rememberCoroutineScope()
                 CompositionLocalProvider(LocalLayoutDirection provides if(persian)LayoutDirection.Rtl else LayoutDirection.Ltr){
                     MaterialTheme(colorScheme=frameColors(light),typography=frameType(persian)){
-                        Surface(Modifier.fillMaxSize().testTag("planReview")){
+                        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).testTag("planReview")){
                             Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
                                 verticalArrangement=Arrangement.spacedBy(10.dp)){
                                 Text(if(persian)"حساب بازیکن" else "Player account",style=MaterialTheme.typography.titleLarge)
@@ -149,6 +149,7 @@ class PlayerIntegrationTest {
         click("Confirm")
         click("End session")
         click("Confirm")
+        check(runCatching {api.changeCenter(PlayerAction.Revoke,"a".repeat(64),true)}.exceptionOrNull() is AccountConflict)
         val updated=api.center()
         check(updated.getJSONArray("devices").length()==0 && updated.getJSONArray("sessions").length()==1)
         click("Back")
@@ -179,6 +180,7 @@ class PlayerIntegrationTest {
             ui.runOnIdle {persian=fa;light=bright}
             ui.waitForIdle()
             visible(ui.onNodeWithText(if(fa)"ثبت سفارش" else "Create order"),"plan capture fa=$fa light=$bright")
+            visible(ui.onNodeWithText(if(fa)"حساب بازیکن" else "Player account"),"review heading")
             val image=ui.onNodeWithTag("planReview").captureToImage().asAndroidBitmap()
             val file="account-"+(if(fa)"fa" else "en")+"-"+(if(bright)"light" else "dark")+".png"
             val resolver=InstrumentationRegistry.getInstrumentation().targetContext.contentResolver

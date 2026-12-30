@@ -38,7 +38,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      if(action==='loaddraft'&&reply.version)setDraft({id:reply.target,text:reply.text})
      status(reply.version?t('Draft saved in your account. Sending is separate.','پیش‌نویس در حساب شما ذخیره شده است. برای ارسال، جداگانه اقدام کنید.'):t('No saved draft.','پیش‌نویس ذخیره‌شده‌ای ندارید.'))
    }catch(e){
-     if(e==='changed'){expired();return}
+     if(e==='changed'||e==='denied'){expired();return}
      status(t('Draft unavailable or changed. Check the session and reload the draft.','پیش‌نویس تغییر کرده یا در دسترس نیست. نشست را بررسی کنید و پیش‌نویس را دوباره بگیرید.'))
    }finally{active.current=false;lock(false)}
  }
@@ -68,6 +68,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      setData(reply.data);status('')
    }catch(e){
      if(e==='denied'||e==='changed'){expired();return}
+     if(e==='conflict'){status(t('Request declined. Refresh before trying again.','درخواست رد شد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'));return}
      status(change?t('Result unconfirmed. Refresh before trying again.','نتیجه تأیید نشد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'):t('Account unavailable. Check your connection and retry.','حساب در دسترس نیست. اتصال را بررسی کنید و دوباره تلاش کنید.'))
    }finally{active.current=false;lock(false)}
  }
@@ -93,18 +94,30 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
        <button onClick={()=>void refresh(page,pending.change)}>{t('Confirm','تأیید')}</button>
      </section>:data&&<>
        {page==='plan'&&<>
-         <h4>{data.active?t('Active until','معتبر تا'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
+         <h4>{data.active?t('Active until','معتبر تا'):data.until>0?t('Expired on','پایان اعتبار'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
          <p>{t('Seats','ظرفیت')} · {num(data.seats)}</p>
-         {data.orders.map(o=><article key={o.id}><bdi>{o.plan}</bdi> · {price(o.toman)} · {date(o.created)}
-           <p>{states[o.state]}</p>
-           {o.state==='pending'&&ask(t('Reserve checkout','رزرو درگاه پرداخت'),{action:'checkout',text:o.id},price(o.toman))}
-         </article>)}
          <h4>{t('Renew subscription','تمدید اشتراک')}</h4>
-         <small>{t('Creating an order does not charge you or extend access.','ثبت سفارش به‌تنهایی هزینه‌ای ندارد و اشتراک را تمدید نمی‌کند.')}</small>
          {!data.plans.length&&empty}
-         {data.plans.map(p=><article key={p.code}><bdi>{p.code}</bdi> · {p.months?num(p.months)+t(' months',' ماه'):num(p.days)+t(' days',' روز')} · {num(p.seats)} {t('seats','ظرفیت')} · {price(p.toman)}
-           <button onClick={()=>confirm({label:p.code+' · '+price(p.toman),change:{action:'renew',text:p.code,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})}>{t('Create order','ثبت سفارش')}</button>
-         </article>)}
+         {data.plans.map(p=>{
+           const unpaid=data.orders.some(o=>o.plan===p.code&&(o.state==='pending'||o.state==='reserved'))
+           const warning=unpaid?t('You have an unpaid order for this plan. Create another?','برای این طرح سفارش پرداخت‌نشده دارید. سفارش دیگری ثبت شود؟'):t('Create this order?','سفارش ثبت شود؟')
+           return <article key={p.code} className="accountPlan">
+             <strong><bdi>{p.code}</bdi></strong>
+             <span>{p.months?num(p.months)+t(' months',' ماه'):num(p.days)+t(' days',' روز')} · {t('Seats','ظرفیت')} {num(p.seats)}</span>
+             <strong>{price(p.toman)}</strong>
+             <button onClick={()=>confirm({label:warning+' · '+p.code+' · '+price(p.toman),change:{action:'renew',text:p.code,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})}>{t('Create order','ثبت سفارش')}</button>
+           </article>
+         })}
+         <small>{t('Creating an order does not charge you or extend access.','ثبت سفارش به‌تنهایی هزینه‌ای ندارد و اشتراک را تمدید نمی‌کند.')}</small>
+         {data.orders.length>0&&<details>
+           <summary>{t('View orders','مشاهدهٔ سفارش‌ها')} · {num(data.orders.length)}</summary>
+           {data.orders.map(o=><article key={o.id}>
+             <small><bdi dir="ltr">#{o.id.slice(-8)}</bdi> · {date(o.created)}</small>
+             <div><bdi>{o.plan}</bdi> · {price(o.toman)}</div>
+             <p>{states[o.state]}</p>
+             {o.state==='pending'&&ask(t('Reserve checkout','رزرو درگاه پرداخت'),{action:'checkout',text:o.id},'#'+o.id.slice(-8)+' · '+price(o.toman))}
+           </article>)}
+         </details>}
        </>}
        {page==='devices'&&<>
          {!data.devices.length&&empty}

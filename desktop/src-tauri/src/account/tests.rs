@@ -141,3 +141,34 @@ fn never_forward_a_session_after_host_change_or_retain_it_after_failed_logout() 
     assert!(matches!(v,Err("local")));
     assert!(slot.is_none());
 }
+
+#[test]
+fn center_denied_action_checks_identity_once_without_replay() {
+    let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+    let mut input=fixture(Action::Revoke);
+    input.text="a".repeat(64);
+    assert!(matches!(run(&mut slot,host(),input,&mut |_,_,_,_|panic!()),Err("invalid")));
+    for expired in [false,true] {
+        let mut input=fixture(Action::Revoke);
+        input.text="b".repeat(64);
+        input.consent=true;
+        let mut paths=Vec::new();
+        let result=run(&mut slot,host(),input,&mut |_,path,_,token|{
+            paths.push(path);
+            assert!(token.is_some());
+            if path=="/v1/me" && !expired {
+                return Ok(Reply{body:br#"{"Role":"player","Name":"player_1"}"#.to_vec(),cookie:None})
+            }
+            Err("denied")
+        });
+        assert_eq!(paths,vec!["/v1/player-revoke","/v1/me"]);
+        assert_eq!(result.err(),Some(if expired {"denied"}else{"conflict"}));
+    }
+    let mut input=fixture(Action::Followup);
+    input.target=Some(1);
+    input.text="uncertain delivery".into();
+    let mut requests=0;
+    let result=run(&mut slot,host(),input,&mut |_,_,_,_|{requests+=1;Err("unavailable")});
+    assert_eq!(requests,1);
+    assert_eq!(result.err(),Some("unavailable"));
+}

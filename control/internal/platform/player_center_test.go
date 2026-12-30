@@ -92,7 +92,18 @@ func TestPlayerCenter(t *testing.T) {
 func TestPlayerCenterHTTPS(t *testing.T) {
     s:=database(t)
     ctx:=t.Context()
-    server:=httptest.NewTLSServer(s.Handler())
+    handler:=s.Handler()
+    // Drop a response only after the real handler commits a draft. The next
+    // client reads the result without retrying or submitting the message.
+    server:=httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+        if r.URL.Path=="/v1/player-save" && r.Header.Get("X-Fixture-Loss")=="1" {
+            reply:=httptest.NewRecorder()
+            handler.ServeHTTP(reply,r)
+            if reply.Code!=http.StatusOK { t.Error("draft not committed before response loss") }
+            panic(http.ErrAbortHandler)
+        }
+        handler.ServeHTTP(w,r)
+    }))
     defer server.Close()
     password:=token()
     _,err:=s.register(ctx,"center-live",password,"",false)
@@ -120,6 +131,29 @@ func TestPlayerCenterHTTPS(t *testing.T) {
     call("player-save",`{"text":"resume on sign-in","consent":true}`,200)
     body:=call("player-center","{}",200)
     if !strings.Contains(body,"Account history") || !strings.Contains(body,`"alerts":true`) {t.Fatal("missing ticket or preference")}
+    firstSession:=raw
+    secondSession,err:=s.login(ctx,"center-live",password)
+    must(t,err)
+    var saved struct{ Version int64 }
+    must(t,json.Unmarshal([]byte(call("player-draft","{}",200)),&saved))
+    if saved.Version<=0 {t.Fatal("missing draft revision")}
+    payload,err:=json.Marshal(request{Text:"resume on sign-in after lost response",Consent:true,Version:saved.Version})
+    must(t,err)
+    dropped,err:=http.NewRequestWithContext(ctx,"POST",server.URL+"/v1/player-save",strings.NewReader(string(payload)))
+    must(t,err)
+    dropped.Header.Set("X-RouterX","1")
+    dropped.Header.Set("X-Fixture-Loss","1")
+    dropped.Header.Set("Content-Type","application/json")
+    dropped.AddCookie(&http.Cookie{Name:cookie,Value:raw})
+    if resp,e:=server.Client().Do(dropped);e==nil{resp.Body.Close();t.Fatal("expected lost response")}
+    raw=secondSession
+    if !strings.Contains(call("player-draft","{}",200),"after lost response"){t.Fatal("second session missed committed draft")}
+    call("player-save",string(payload),403)
+    if !strings.Contains(call("player-center","{}",200),`"alerts":true`){t.Fatal("consent not shared")}
+    call("player-alerts",`{"scope":"off"}`,200)
+    call("logout","{}",200)
+    raw=firstSession
+    if !strings.Contains(call("player-center","{}",200),`"alerts":false`){t.Fatal("withdrawal not shared")}
     _,err=s.db.ExecContext(ctx,"UPDATE rx_sessions SET expires=now() WHERE digest=$1",digest(raw))
     must(t,err)
     call("player-center","{}",403)

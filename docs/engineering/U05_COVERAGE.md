@@ -1,24 +1,28 @@
-# U05 · Account journeys
+# U05 · Native account journeys
 
-U05 Partial after 3ce47a6, draft PR 8. Account 52841398584 and Android quick 52841398455 passed. Register 52841398486 failed on action inventory drift. Updated IMPLEMENTATION.md alongside account draft CAS, installed and emulator renewal, consent, device, session, recovery and capture checks. Pending new hosted evidence and visual review. No acceptance or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
+Partial. PR #8 starts at 57575e0. U01–U04 retain V. Only U05 is open for work. Preserve the comprehensive client-to-backend reconciliation after U07. No production settlement, deployment or distribution.
 
-Partial. Source audit at 57575e045b16feef8f56558c8bd958e834f074fb. U05 Partial. Backend 7474d74 run 52840221702 failed before tests due to missing embedded web assets. Fixed in 5da79aa, run 52840445100 passed TestPlayerCenter (0.23s) and TestPlayerCenterHTTPS (0.34s). CheckPlan passed 249 of 504. Native account UI pending hosted evidence. Verify, receipts, recovery, notifications and visual qualification remain open. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized. U01–U04 retain V. The owner opened U05 only. Keep U06, U07, K work and release on hold. Preserve the comprehensive reconciliation after U07.
+## Before and after
 
-| Journey | Windows before | Android before | Go and PostgreSQL before | Required evidence still pending on both clients |
-|---|---|---|---|---|
-| Validity and usage | Summary and history actions | summary and history | player-summary uses server time, player-history has separate consent | Active, expired, empty, offline and consent transitions |
-| Renewal | Summary includes last payment | Summary only in PlayerApi | order takes request key, checkout reserves a provider | Restore pending order, deny foreign order, prevent duplicate intent, never signal settlement on reservation |
-| Devices and sessions | Aggregate counts | Aggregate summary | dashboard returns fingerprints, revoke checks owner, end-play exists | Identify devices without exposing keys to renderer, distinguish play from login sessions, confirm revocation and refresh peers |
-| Tickets | Ticket creation in account bridge | submit and messages include follow-up and dashboard | ticket, follow-up, dashboard tickets and thread, staff operations separate | History, reply, resolved state and denied foreign access, restore interrupted draft safely |
-| Notifications | Inbox and ack | inbox and acknowledge | inbox advances retries, ack and retry-notice mutate delivery | Read-only history, preferences, permission denial and consent, no implicit acknowledgement |
-| Navigation and recovery | PlayerAccount and native account bridge | Managed account host and PlayerApi | Session ownership and expiry in store.go | Restart, reauthentication, host or account switch, loss of network, no automatic destructive replay |
+| Journey | Baseline at 57575e0 | Windows and Android changes | Authority and acceptance checks |
+|---|---|---|---|
+| Validity and usage | Summary and opt-in game history | Frame renewal view, validity from server time, expiry and seats. Preserve both existing consented history views. | player-center, player-summary, player-history, history-enable and history-erase. Keep the native 7/30-day fixture and erasure checks. |
+| Renewal | Latest payment and pending count | Show available plans, terms and price, distinct orders and dates, warn on an existing unpaid order. Confirm order or reserve checkout separately. | placeOrder uses a request key. reserveCheckout checks ownership and provider availability. Only the backend can mark an order paid. Native fixture requires one new pending intent and no checkout. |
+| Devices and play | Counts and broad dashboard | Show one-way device references and linked play reservations. Confirm stopping play and revoking access independently. | player-stop delegates to endPlay. player-revoke locks the owned row and delegates to revokeDevice. The native fixture checks device, lease and audit rows. |
+| Sign-in sessions | Local sign-out only in account UI | List other sessions and expiry, mark current session and allow confirmed remote sign-out. | player-signout excludes the active cookie and rejects stale or foreign targets. Keep local logout and zero surviving fixture sessions. |
+| Support | Windows creation. Android history and follow-up. | Windows adds conversations, replies and closed state. Both support explicit save, restore and deletion of one account draft. | ticket, follow-up, player-draft, player-save and player-discard. Conditional versions and open-ticket ownership. No automatic diagnostic attachment or draft submission. |
+| Notifications | Reading inbox advanced delivery retries | Separate non-consuming history, mark-read, opt-in reminders on account refresh and withdrawal. Android system permission remains a separate explicit action. | player-center, player-read and player-alerts. Existing inbox and ack retain their original delivery contract. No background push claim. |
+| Recovery | Existing managed hosts and secure login | Save only the selected section locally, offer a resume action, reload account data after login, keep draft text server-side only when explicitly saved. Check identity after rejected writes without replay. | Disposable TLS response loss, two sessions, version conflict, expired login, host change and failed logout. Pending operations require user review. |
 
-Source anchors include desktop/src/PlayerAccount.tsx, desktop/src-tauri/src/account.rs, android/app/src/main/java/net/routerx/mobile/PlayerApi.kt and control/internal/platform/{api,commerce,gateways,support,store}.go. The dashboard also initializes a referral code. Avoid passing its broad response into the Windows renderer.
+Sources include desktop/src/AccountCenter.tsx, desktop/src-tauri/src/account/center.rs, android/app/src/main/java/net/routerx/mobile/{AccountCenter,PlayerApi,PlayerPanel}.kt and control/internal/platform/{api,player_center,commerce,gateways,support,store}.go.
 
-## Evidence still needed
+## Hosted checkpoints
 
-Installed Windows and Android emulator captures in Persian and English, both themes, keyboard and accessibility checks, title bar and scrollbar regression, measured performance, disposable Go HTTPS and PostgreSQL isolation tests, CI coverage and main register receipts. No new build or screenshot qualifies yet.
+- 7474d74 · [52840221702](https://github.com/devprogrmer/RouterX/actions/runs/52840221702) failed because the Go embed required the web build. Reused Transport assets and pinned toolchain. 5da79aa · [52840445100](https://github.com/devprogrmer/RouterX/actions/runs/52840445100) passed direct PostgreSQL (0.23 s) and HTTPS (0.34 s).
+- 3ce47a6 · Android quick 52841398455 passed. Register 52841398486 rejected action drift. Updated the implementation contract without changing the equality assertion.
+- d292d1e · Register 52842902409, full Android 52842902404, Transport 52842902433, account 52842902473, CI coverage 52842902508, Desktop quick 52842902374 and assurance 52842902483 passed. Desktop 52842902329 packaged in 15m25s but its installed-player job requested InvokePattern on a pressed-state button. Require the correct UIA toggle and verify the state transition.
+- Android quick 52842902765 failed on visibility. [52843903575](https://github.com/devprogrmer/RouterX/actions/runs/52843903575) at 6a1a0f9 passed after scrolling to the control. Reviewed four native Compose captures from the disposable account plan component. Credential dialogs remain secure. The system bar overlapped the primary action, Persian scrolled out of the top and pending orders lacked distinguishing labels. Added safe insets, a compact plan summary, order history with reference and date, and an explicit duplicate order warning. Review new captures before acceptance.
 
-## Recovery
+## Recovery and gates
 
-Offline extraction reported five incomplete source parses including SQL and a Windows header. Inspect schema and affected definitions directly. Discovery found 496 entries, with eight additional custom-home entries in the earlier U04 inventory. Reconciled all 504 files plus plugin inventory. CheckPlan passed. No acceptance claim.
+Offline Graphify reported incomplete SQL and Windows header parsing. Check schema and callers directly. Discovery reconciled 504 entries and 160 plugin files. The first selection of 249 included unrelated specializations. CheckPlan passed with 217 after scope review. No acceptance claim until the same integrated revision passes hosted checks and private skill Verify, receipts and register review. Keep external gates separate.

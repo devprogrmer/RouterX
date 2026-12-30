@@ -66,6 +66,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
         scope.launch {
             try { work() }
             catch(e:CancellationException){throw e}
+            catch(e:AccountConflict){message=t("درخواست رد شد. پیش از تلاش دوباره، اطلاعات حساب را تازه کنید.","Request declined. Refresh your account before trying again.")}
             catch(e:PlayerDenied){reset();message=t("درخواست پذیرفته نشد. دوباره وارد شوید.","Request denied. Sign in again.")}
             catch(e:HostChanged){reset();message=t("نشانی سرویس تغییر کرد. برنامه را دوباره باز کنید.","Service changed. Reopen the app.")}
             catch(e:IllegalArgumentException){message=t("اطلاعات واردشده را بررسی کنید.","Check your entries.")}
