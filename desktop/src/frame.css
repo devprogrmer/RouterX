@@ -228,7 +228,7 @@
  .imports summary{line-height:44px}
 }
 @media(min-width:731px) and (max-width:960px){
- .mast[data-native=true]~.shelf>.directory{height:calc(100dvh - var(--caption-height,104px))}
+ .mast[data-native=true]~.shelf>.directory{height:calc(100dvh - var(--caption-height,104px));min-height:456px}
 }
 .accountFacts{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin-block:16px}
 .accountFacts dt{color:var(--muted)}

@@ -156,7 +156,8 @@ test('Windows directory never grants consent and retains only eligible rows',asy
  await expect(page.getByText('2,967 on Windows')).toBeVisible()
  await page.getByRole('searchbox').fill('Fixture 2966')
  await expect(page.locator('.directory li bdi')).toHaveText('Fixture 2966')
- await page.getByRole('searchbox').fill('')
+ await expect(page.getByRole('combobox',{name:'Search titles'})).toHaveValue('Fixture 2966')
+ await page.getByLabel('Search titles',{exact:true}).fill('')
  await page.locator('.directory summary').click()
  await send([entry,{...entry,id:'a',name:'Mobile',Windows:false},{...entry,id:'b',name:'Invalid',Windows:'true'}])
  await expect(page.getByText('1 on Windows')).toBeVisible()
@@ -434,4 +435,35 @@ for(const language of ['en','fa'])test('Home keeps consent visible after keyboar
  await page.setViewportSize({width:500,height:400})
  await expect(page.locator('.command[data-follow]')).toHaveCount(0)
  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})
+
+// Render the actual caption component with a local-only IPC adapter. This
+// checks layout before packaging. Native window state is asserted separately.
+for(const language of ['fa','en'])test('Caption and Library fit compact Windows · '+language,async({page,baseURL})=>{
+ await page.route('http://tauri.localhost/**',async route=>{
+   const url=new URL(route.request().url())
+   const response=await page.request.get(new URL(url.pathname+url.search,baseURL).href)
+   await route.fulfill({response})
+ })
+ await page.addInitScript(lang=>{
+   localStorage.language=lang
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{
+     metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},
+     invoke:async(cmd:string)=>{
+       if(cmd==='interface_ready')return
+       if(cmd==='discovery')return 'offline'
+       if(cmd==='plugin:window|is_maximized')return false
+       throw Error(cmd)
+     }
+   }})
+ },language)
+ await page.setViewportSize({width:750,height:580})
+ await page.goto('http://tauri.localhost/')
+ await expect(page.locator('.caption button')).toHaveCount(3)
+ await page.keyboard.press('Control+k')
+ await expect(page.locator('.directory .tile').first()).toBeVisible()
+ await page.evaluate(()=>document.fonts.ready)
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ await expect(page.locator('.selection .primary')).toBeInViewport({ratio:1})
+ await expect(page.locator('.caption button').last()).toBeInViewport({ratio:1})
 })
