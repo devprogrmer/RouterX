@@ -55,7 +55,10 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             q.validate("desktop", "a"*40, run, [job],
                        [a for a in assets if a["name"] != "desktop-webview"])
-        for missing in ("Compare offline renderer readiness after uninstall",
+        with self.assertRaises(ValueError):
+            q.validate("desktop", "a"*40, run, [job],
+                       [a for a in assets if a["name"] != "desktop-setup-window"])
+        for missing in ("Retain the actual installer window", "Compare offline renderer readiness after uninstall",
                         "Build a separate unbundled capture with the measured frontend",
                         "Capture the offline Tauri WebView after timing"):
             with self.subTest(missing=missing), self.assertRaises(ValueError):

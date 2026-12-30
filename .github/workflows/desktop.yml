@@ -157,6 +157,13 @@ jobs:
             desktop/verified/windows-inputs.json
           if-no-files-found: error
           retention-days: 3
+      - name: Retain the actual installer window
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-setup-window
+          path: desktop/setup-window.png
+          if-no-files-found: error
+          retention-days: 3
       - name: Rebuild pinned desktop with original version for timing
         working-directory: startup-reference/desktop
         run: |

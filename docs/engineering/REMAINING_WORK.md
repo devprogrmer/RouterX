@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
+
 U02 P. Desktop 52704155714 passed on 59b159e with package and installed-player. 41 Edge, 14 Rust, 7 whole windows, installed player cancellation, signup, rejection, login, summary, one ticket, expiry and logout under loss. Zero surviving sessions. CheckPlan and structural Verify 226/504. See U02_RECONCILIATION.md. Blocked on approved G01 build, W01/W02 isolation, authorized physical paths and licensed library evidence. No success receipt, release or U03 work. 45 engineering (28 active, 17 future), 8 external. U02 and U03 P. U04 held.
 
 U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 098f04b7c92c0ebdb9d258ed8059d9e71e5855a0 passed Desktop 52583381457. 28 Edge and 8 Rust cases, installed ready 4940 ms, 96 native offline views. CheckPlan and structural Verify 191/496. See U02_FRAME_COVERAGE.md for the matrix and mandatory post-U07 audit. Earlier Loading timeout cause unproven. G01 has zero approved builds. Next require the signed real-title lifecycle and licensed populated comparison before U02 V and U03. No success receipt, release or deployment.
@@ -531,8 +533,12 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J41 | N | 0.0.1 | MULTI6 | B02 | transport |
 | J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
 | J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
+| K01 | N | 0.0.1 | SETUP1 | W06 | desktop,ci-coverage |
+| K02 | N | 0.0.1 | UPDATE1 | H04 | desktop,transport,ci-coverage |
+| K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
+| K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 
-45 engineering tasks and 8 external gates. 28 active, 17 future.
+49 engineering tasks and 8 external gates. 32 active, 17 future.
 
 ## Acceptance evidence
 

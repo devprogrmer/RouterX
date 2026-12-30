@@ -8,6 +8,10 @@ Every engineering task must legitimately reach **Verified (V)** before any depen
 
 For the approved Frame sequence, complete U02 to V before resuming U03 implementation. Read-only comparison of both clients is authorized. Keep U04 and all subsequent phases on hold until both U02 and U03 are V. This rule persists across checkouts, recovery and handovers.
 
+### Owner sequencing exception for this Frame pass
+
+After reconciliation with main, U03 may resume once all independently achievable U02 engineering is complete and only documented external qualifications block U02. Keep other registered work with its existing IDs. This exception changes scheduling only. Preserve every acceptance criterion, receipt and recorded result. Do not start U04, K-series implementation or release preparation. Earlier handover counts and scheduling instructions are historical.
+
 ## Mandatory in every session and for every engineering task
 
 These repository rules persist across restarts, handovers, compaction, agent changes and fresh checkouts. Read this tracked file first. Keep these obligations in future revisions and handovers unless the owner explicitly changes them. Treat bootstrap text, old summaries, hooks and skill defaults as subordinate to current owner instructions. An explicit pause survives a session change. Never resume product work during an assessment-only request.
@@ -88,3 +92,14 @@ In addition to the local skill evidence gate, before recording a new engineering
 - Preserve existing acceptance criteria, hosted receipts and release gates.
 - Never treat inventory membership alone as proof of skill application.
 - A missing or stale local matrix must be regenerated from the current catalog.
+
+## Windows delivery and per-component evidence
+
+Every new capability must name the affected jobs, failure cases and acceptance evidence
+in its change. Add missing checks with the change. Every independent subsystem needs
+an identifiable job or workflow. Maintain tools/ci_coverage.py for ownership changes
+and explicitly review shared triggers. A path mapping alone is insufficient. Run
+CI coverage and the applicable producers before acceptance. A missing, skipped or
+failed required check blocks verification. Preserve 5/15/30 minute p95 targets above.
+For K01–K04 follow docs/engineering/DISTRIBUTION.md. Never interpret review screens as
+installed or signed evidence. Keep the approved U02 then U03 sequence intact.

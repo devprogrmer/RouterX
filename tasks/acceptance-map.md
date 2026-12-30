@@ -64,6 +64,10 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 | MULTI6 | J41 · B02, J37, J40 | Usage reconciliation · transport |
 | MULTI7 | J42 · U04, J38, J39, J40 | Consent and client lifecycle · desktop,android,transport |
 | MULTI8 | J43 · V06, J41, J42 | Integrated qualification · windows,driver,desktop,android,transport,benchmark |
+| SETUP1 | K01 · W06 | Frame installer · desktop,ci-coverage |
+| UPDATE1 | K02 · H04 | Secure automatic updates · desktop,transport,ci-coverage |
+| REMOVE1 | K03 · W06 | Repair, reset and uninstall · desktop,ci-coverage |
+| DIST1 | K04 · V06 | End-to-end delivery · desktop,assurance,ci-coverage |
 
 ## Later versions
 

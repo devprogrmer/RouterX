@@ -90,6 +90,10 @@ Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, 
 - [ ] MULTI6 · J41 · Usage reconciliation. Requires B02, J37, J40. Bind worker incarnation and reservation digest to immutable child usage. Define payload versus overhead and Direct exclusions. Reconcile retries, duplicate or late reports, reset, failover, multipath duplication and lease reuse to exact child and account totals. Verify retention, deletion and redacted diagnostics.
 - [ ] MULTI7 · J42 · Consent and client lifecycle. Requires U04, J38, J39, J40. Bind per-entry consent to scope and policy revision. Preview Direct, costs, conflicts and unavailable titles before bulk start. Exercise partial denial, standalone app eligibility, retry, disconnect one/all, restart without consent replay, profile migration and removal. Compare each displayed state and metric to the service on both platforms.
 - [ ] MULTI8 · J43 · Integrated qualification. Requires V06, J41, J42. Use overlapping and distinct endpoints with two titles, one eligible companion and a Direct control. Verify no cross-delivery or unintended capture, consent revocation, per-entry reconnect, bounded resource recovery and zero residual policy after forced teardown. Compare idle and saturated latency, loss, overhead, battery and memory to single-entry baselines. Require device and ISP gates separately.
+- [ ] SETUP1 · K01 · Frame setup, consent, preflight, repair, bilingual installed visuals and signed package qualification. See docs/engineering/DISTRIBUTION.md.
+- [ ] UPDATE1 · K02 · Background signed feed, game deferral, bounded resumable delta/full downloads, rollout and rollback.
+- [ ] REMOVE1 · K03 · Repair, reset, owned removal, profile preservation and network restoration.
+- [ ] DIST1 · K04 · Requires K01–K03. Enforce coverage, lifecycle evidence, timings and release controls.
 
 ## Extensions · each version inherits preceding compatible contracts and release gates
 

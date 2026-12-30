@@ -1,5 +1,9 @@
 # Task registry · 0.0.1
 
+Distribution · [K01–K04](DISTRIBUTION.md) open. 49 engineering tasks and 8 external gates. 32 active, 17 future. Desktop 52701162350 on 01638a4 qualified the NSIS lifecycle and captured the stock setup. Offline review 52702221062, staging 52702505092, final 9/9 checks 52702848936 (56 s) and register 52702848407 passed. Tested policy d817618. Keep private user edits, existing Frame sequence and web/security planning branch separate. Before future acceptance run the full ci-coverage matrix on the exact candidate. No production authorization or new receipt.
+
+GAME-CI · [Hosted synthetic game evidence](GAME_QUALIFICATION.md) complements existing suites. Do not count it as a new verified game or as closure of W01, W02, G01, U02 or field gates.
+
 U02 P. Desktop 52704155714 passed on 59b159e with package and installed-player. 41 Edge, 14 Rust, 7 whole windows, installed player cancellation, signup, rejection, login, summary, one ticket, expiry and logout under loss. Zero surviving sessions. CheckPlan and structural Verify 226/504. See U02_RECONCILIATION.md. Blocked on approved G01 build, W01/W02 isolation, authorized physical paths and licensed library evidence. No success receipt, release or U03 work. 45 engineering (28 active, 17 future), 8 external. U02 and U03 P. U04 held.
 
 U02 P. Resumed fd4cd08 with four preserved edits. Quick 52686374639 passed. Desktop 52686374198 package passed but installed-player failed to compile the Linux-only Sync reference. CheckPlan 226/504. Quick browser will exercise Linux revocation, Windows compilation and shelf fit. Desktop package and installed-player must qualify the native candidate. G01, physical evidence and private inventory remain open. 45 engineering (28 active, 17 future), 8 external. U03 and U04 held.

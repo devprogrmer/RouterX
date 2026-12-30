@@ -1,0 +1,108 @@
+"""Static ownership and dispatch checks. Runtime success is verified independently."""
+import os
+import re
+import subprocess
+from pathlib import Path
+
+STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-matrix",
+          "distribution-security", "installer-visual")
+ROOT = Path(".github/workflows")
+# A shared input can require more than one producer. Unknown roots must be mapped.
+RULES = {
+    "desktop": "desktop:package ci-coverage:required",
+    "windows/driver": "driver:compile desktop:package",
+    "windows/service": "windows:verify desktop:package",
+    "android": "android:qualify android:migration",
+    "control": "transport:verify", "api": "transport:verify",
+    "web": "transport:verify", "deploy": "transport:verify",
+    "lab": "transport:verify", "examples": "transport:verify",
+    "ops": "transport:verify", "tests": "transport:verify", "transports": "transport:native-udp",
+    "monitoring": "monitoring:verify", "studies/U01": "visual:compare",
+    "tools": "work-register:trace", ".github/workflows": "ci-coverage:coverage",
+    "docs": "work-register:trace", "tasks": "work-register:trace",
+    ".agents/skills": "work-register:trace", ".gitattributes": "work-register:trace",
+    ".gitignore": "work-register:trace", ".graphifyignore": "work-register:trace",
+    "START_AGENT.txt": "work-register:trace",
+}
+for root in ("src", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"):
+    RULES[root] = "transport:verify windows:verify android:qualify desktop:package benchmark:benchmark"
+
+
+def owners(path):
+    if "/" not in path and path.endswith(".md"):
+        return {"work-register:trace"}
+    jobs = {job for root, values in RULES.items()
+            if path == root or path.startswith(root + "/") for job in values.split()}
+    if not jobs:
+        raise ValueError(f"No CI owner for {path!r}")
+    return jobs
+
+
+def require(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def validate(paths, root=ROOT):
+    jobs = set()
+    for path in paths:
+        jobs.update(owners(path))
+    for item in sorted(jobs):
+        suite, job = item.split(":")
+        data = (root / f"{suite}.yml").read_text(encoding="utf-8")
+        require(re.search(rf"^  {re.escape(job)}:\s*$", data.partition("\njobs:\n")[2], re.M),
+                f"Missing job {item}")
+    parent = (root / "ci-coverage.yml").read_text(encoding="utf-8")
+    for stage in STAGES:
+        workflow = (root / f"{stage}.yml").read_text(encoding="utf-8")
+        require(f"uses: ./.github/workflows/{stage}.yml" in parent and
+                "  workflow_call:" in workflow and "  check:" in workflow and
+                "timeout-minutes:" in workflow and "contents: read" in workflow,
+                f"incomplete distribution job {stage}")
+        require("continue-on-error:" not in workflow, f"optional check {stage}")
+        if stage in ("installer", "uninstaller", "repair-recovery"):
+            tests = Path("desktop/maintenance/policy.test.mjs").read_text(encoding="utf-8")
+            require(f"test('{stage} " in tests and f'--test-name-pattern="^{stage} "' in workflow,
+                    f"missing named test {stage}")
+        elif stage == "installer-visual":
+            require("playwright test" in workflow and "if-no-files-found: error" in workflow,
+                    "visual evidence absent")
+        else:
+            require(f"release-test.ps1 -Suite {stage}" in workflow, f"wrong test {stage}")
+    return jobs
+
+
+def affected(changes):
+    # A missing base, manual qualification, or a new branch requires the full matrix.
+    if changes is None:
+        return True
+    for path in changes:
+        if path.startswith((".github/", "control/", "tools/", "lab/", "tasks/", "api/")):
+            return True
+        if "desktop:package" in owners(path):
+            return True
+    return False
+
+
+def git_paths(*args):
+    return subprocess.check_output(["git", *args, "-z"]).decode().rstrip("\0").split("\0")
+
+
+if __name__ == "__main__":
+    jobs = validate(git_paths("ls-files"))
+    before = os.environ.get("BEFORE", "")
+    changes = None
+    if re.fullmatch("[0-9a-f]{40}", before) and before != "0"*40:
+        try:
+            changes = list(filter(None, git_paths("diff", "--no-renames", "--name-only", before, "HEAD")))
+        except subprocess.CalledProcessError:
+            print("Base unavailable, running complete distribution matrix")
+    run = affected(changes)
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+        print(f"affected={str(run).lower()}", file=out)
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+        print(f"### CI mapping · {len(jobs)} job references\n", file=out)
+        print(f"Windows lifecycle selected: **{run}**. Mapping is not execution evidence.", file=out)
+        targets = jobs if changes is None else {j for p in changes for j in owners(p)}
+        for job in sorted(targets):
+            print(f"- \x60{job}\x60", file=out)
