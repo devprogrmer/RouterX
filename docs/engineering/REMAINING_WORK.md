@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U05 Engineering Verified on integrated main 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee (PR #8). Nine workflows passed. Desktop 52852720043, Android 52852720049, Transport 52852720145. Android quick UI 52852720113 passed on attempt 2 after an intermittent enabled-state assertion. See [U05 coverage](U05_COVERAGE.md). CheckPlan and Verify passed for 217 of 504 skills, with three receipts. U01–U04 remain V. 45 engineering tasks and 8 external gates. 28 active, 17 future. Hold further product work and release.
+
 U05 Partial after d292d1e on review/u05-account, PR 8. CheckPlan 217 of 504 after review. Register 52842902409, Android 52842902404, account 52842902473 and Transport 52842902433 passed. Desktop 52842902329 packaged but installed-player used the wrong automation pattern. Android player visibility failure 52842902765 corrected at 6a1a0f9 in 52843903575. Requalify the refined layouts, session conflict and response-loss tests. No Verify or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. U05 only. Reconcile after U07.
 
 U05 Partial. Backend 7474d74 run 52840221702 failed before tests due to missing embedded web assets. Fixed in 5da79aa, run 52840445100 passed TestPlayerCenter (0.23s) and TestPlayerCenterHTTPS (0.34s). CheckPlan passed 249 of 504. Native account UI pending hosted evidence. Verify, receipts, recovery, notifications and visual qualification remain open. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
@@ -205,7 +207,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
-| [Premium experience](#u) | 13 · M6D | 4 | 0 | 0 | 4 |
+| [Premium experience](#u) | 13 · M6D | 3 | 0 | 0 | 3 |
 | [Admin and commercial web](#h) | 14 · M6W | 1 | 0 | 0 | 1 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 0 | 0 | 0 | 0 |
@@ -213,9 +215,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **13** | **0** | **8** | **21** |
+| **Total** | | **12** | **0** | **8** | **20** |
 
-**Engineering requires 13 packages. Production requires those 13 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 12 packages. Production requires those 12 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -393,7 +395,7 @@ Directive §§7, 18 · 13 · M6D · M6D-04, M2-18…21, M4-02/06/07/13 · D A L
 | U02 | V | Finish the Windows dashboard, discovery, library, selection and one-click lifecycle for real approved titles. Cover onboarding, settings, empty, offline, loading, withdrawal and error states. |
 | U03 | V | Finish distinct mobile discovery, game and region selection, onboarding, support and account journeys. Check narrow, large, rotated and large-font screens. |
 | U04 | V | Bring live route exploration, network diagnostics, analytics, history and session reports to the supported surfaces. Label stale, missing, relay-only and game-level data accurately. |
-| U05 | P | Integrate subscriptions, device management, support and notifications with native navigation and consent boundaries. Verify returning users can resume interrupted tasks. |
+| U05 | V | Integrate subscriptions, device management, support and notifications with native navigation and consent boundaries. Verify returning users can resume interrupted tasks. |
 | U06 | P | Finish original licensed artwork, connection feedback, motion and route visualization. Decide optional maps, 3D and effects using measured value and budget. No synthetic performance claims. |
 | U07 | P | Qualify keyboard, focus, assistive technology, contrast, touch, RTL, responsive layouts and visual baselines. Resolve regressions across both themes. |
 | U08 | P | Implement adaptive quality, reduced motion, lightweight mode and rendering suspension during gameplay, background and minimization. Verify frame, CPU, GPU and memory budgets. |
@@ -560,7 +562,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 
-46 engineering tasks and 8 external gates. 29 active, 17 future.
+45 engineering tasks and 8 external gates. 28 active, 17 future.
 
 ## Acceptance evidence
 
@@ -930,3 +932,6 @@ U03 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | android-
 U04 | 2026-12-30 | success | b13ca056134842329af1e0a034bc9f2293b84833 | desktop | 52833088036 | desktop/tests/discovery.spec.ts | Installed Windows player over HTTPS, bilingual route and recovery cases, usage totals and Frame. Companion UI 52833088104 and service 52833088218.
 U04 | 2026-12-30 | success | b13ca056134842329af1e0a034bc9f2293b84833 | android | 52833088137 | android/qualification.py | V05, Compose status and reports, Frame captures, three forwarding lanes and seven migrations. Native player with PostgreSQL in 52833088073.
 U04 | 2026-12-30 | success | b13ca056134842329af1e0a034bc9f2293b84833 | transport | 52833088169 | control/internal/platform/support_test.go | Authenticated usage projections, signed high-water accounting, account isolation and withdrawal. Paired probe decisions and missing data.
+U05 | 2026-12-30 | success | 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee | desktop | 52852720043 | control/internal/platform/installed_player_test.go | Installed Windows, WinHTTP, PostgreSQL and four bilingual resume transitions. Desktop quick UI 52852720042.
+U05 | 2026-12-30 | success | 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee | android | 52852720049 | android/qualification.py | Android Frame, migration and forwarding. Native HTTPS and recovery in 52852720113 attempt 2 after an enabled-state assertion on attempt 1.
+U05 | 2026-12-30 | success | 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee | transport | 52852720145 | control/internal/platform/player_center_test.go | Account ownership, draft versions, response loss and notification consent. Companion PostgreSQL and HTTPS 52852720050.

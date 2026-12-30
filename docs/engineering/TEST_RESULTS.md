@@ -1,5 +1,7 @@
 # Verification ledger
 
+U05 Engineering Verified on integrated main 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee (PR #8). Nine workflows passed. Desktop 52852720043, Android 52852720049, Transport 52852720145. Android quick UI 52852720113 passed on attempt 2 after an intermittent enabled-state assertion. See [U05 coverage](U05_COVERAGE.md). CheckPlan and Verify passed for 217 of 504 skills, with three receipts. U01–U04 remain V. 45 engineering tasks and 8 external gates. 28 active, 17 future. Hold further product work and release.
+
 U05 Partial. PR 8 f728290 passed nine workflows. Desktop 52846003983 showed installed English dark subscription, sessions and notifications. Android account 52846004052 showed renewal at 320 by 568 in fa/en and both themes. New Windows resume and theme captures pending hosted validation. CheckPlan 217/504. SQL and header graph gaps require direct review. U01–U04 V. 46 engineering tasks (29 active, 17 future), 8 external gates. No Verify or receipts yet.
 
 U05 Partial after d292d1e on review/u05-account, PR 8. CheckPlan 217 of 504 after review. Register 52842902409, Android 52842902404, account 52842902473 and Transport 52842902433 passed. Desktop 52842902329 packaged but installed-player used the wrong automation pattern. Android player visibility failure 52842902765 corrected at 6a1a0f9 in 52843903575. Requalify the refined layouts, session conflict and response-loss tests. No Verify or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. U05 only. Reconcile after U07.
