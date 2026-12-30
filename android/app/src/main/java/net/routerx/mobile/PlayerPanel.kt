@@ -46,7 +46,9 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     var tickets by remember { mutableStateOf<List<Conversation>?>(null) }
     var target by remember { mutableStateOf<Long?>(null) }
     var draft by remember { mutableStateOf("") }
+    var draftVersion by remember { mutableLongStateOf(0L) }
     fun reset(){
+        draftVersion=0L
         player.name=""
         notices=null
         overview=null
@@ -64,6 +66,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
         scope.launch {
             try { work() }
             catch(e:CancellationException){throw e}
+            catch(e:AccountConflict){message=t("درخواست رد شد. پیش از تلاش دوباره، اطلاعات حساب را تازه کنید.","Request declined. Refresh your account before trying again.")}
             catch(e:PlayerDenied){reset();message=t("درخواست پذیرفته نشد. دوباره وارد شوید.","Request denied. Sign in again.")}
             catch(e:HostChanged){reset();message=t("نشانی سرویس تغییر کرد. برنامه را دوباره باز کنید.","Service changed. Reopen the app.")}
             catch(e:IllegalArgumentException){message=t("اطلاعات واردشده را بررسی کنید.","Check your entries.")}
@@ -154,6 +157,29 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                 val canSend=target==null || tickets?.any { it.id==target && !it.closed }==true
                                 if(!canSend)Text(t("پیش از پیگیری، وضعیت درخواست را بررسی کنید.",
                                     "Refresh and check that this ticket is still open."))
+                                OutlinedButton(enabled=!busy,onClick={submit{
+                                    val saved=withContext(Dispatchers.IO){api.loadDraft()}
+                                    draftVersion=saved.third
+                                    if(saved.third==0L)message=t("پیش‌نویس ذخیره‌شده‌ای ندارید.","No saved draft.")
+                                    else {
+                                        target=saved.first.takeIf{it>0}
+                                        draft=saved.second
+                                        message=t("پیش‌نویس بازیابی شد. پیش از ارسال، متن را بررسی کنید.","Draft restored. Review before sending.")
+                                    }
+                                }}){Text(t("بازیابی پیش‌نویس","Restore saved draft"))}
+                                OutlinedButton(enabled=!busy&&canSend&&draft.isNotBlank()&&draft.trim().toByteArray().size<=3000,onClick={submit{
+                                    val body=draft
+                                    val id=target
+                                    val previous=draftVersion
+                                    draftVersion=withContext(Dispatchers.IO){api.saveDraft(id,body,previous)}
+                                    message=t("پیش‌نویس در حساب ذخیره شد.","Draft saved in your account.")
+                                }}){Text(if(draftVersion==0L)t("ذخیرهٔ پیش‌نویس در حساب","Save draft in account") else t("جایگزینی پیش‌نویس حساب","Replace draft in account"))}
+                                if(draftVersion>0)TextButton(enabled=!busy,onClick={submit{
+                                    val previous=draftVersion
+                                    withContext(Dispatchers.IO){api.discardDraft(previous)}
+                                    draftVersion=0L
+                                    message=t("پیش‌نویس ذخیره‌شده حذف شد.","Saved draft deleted.")
+                                }}){Text(t("حذف پیش‌نویس ذخیره‌شده","Delete saved draft"))}
                                 Button(enabled=!busy&&canSend&&draft.isNotBlank()&&draft.trim().toByteArray().size<=3000,onClick={submit{
                                     val body=draft
                                     val id=target
@@ -226,6 +252,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     }}){Text(t("خواندم","Mark as read"))}
                                 }
                             }
+                            if(!support)AccountCenter(fa,api,busy,::submit)
                             TextButton(enabled=!busy,onClick={submit{
                                 reset()
                                 try { withContext(Dispatchers.IO){api.logout()} }

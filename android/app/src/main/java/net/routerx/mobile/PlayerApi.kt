@@ -35,10 +35,14 @@ internal enum class PlayerAction(val path:String) {
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
+    LoadDraft("player-draft"), SaveDraft("player-save"), DiscardDraft("player-discard"),
+    Center("player-center"), ReadNotice("player-read"), Alerts("player-alerts"), Revoke("player-revoke"),
+    SignOut("player-signout"), StopPlay("player-stop"), Order("order"), Checkout("checkout"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
 
 internal class PlayerDenied: Exception()
+internal class AccountConflict: Exception()
 internal class HostChanged: Exception()
 internal class PlayerReply(val body:String, val cookie:String?=null)
 internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
@@ -65,7 +69,21 @@ internal class PlayerApi(
         val session=if(guest)null else token ?: throw PlayerDenied()
         if(action==PlayerAction.Logout)token=null
         val reply=try { send(host,action,data,session) }
-        catch(e:PlayerDenied){ token=null; throw e }
+        catch(e:PlayerDenied){
+            // A stale target and an expired cookie both return 403. Probe identity
+            // once on the same managed host, never replay the rejected action.
+            if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
+                    PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
+                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp)){
+                checkHost()
+                val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
+                    catch(expired:PlayerDenied){token=null;throw expired}
+                checkHost()
+                if(JSONObject(identity.body).optString("Role")=="player")throw AccountConflict()
+            }
+            token=null
+            throw e
+        }
         checkHost()
         return reply
     }
@@ -160,6 +178,86 @@ internal class PlayerApi(
                 !t.isNull("resolved"),thread)
         }
     }
+    fun loadDraft():Triple<Long,String,Long>{
+        val draft=JSONObject(call(PlayerAction.LoadDraft).body)
+        if(draft.length()==0)return Triple(0,"",0)
+        val target=draft.getLong("target")
+        val version=draft.getLong("version")
+        val body=draft.getString("text")
+        require(target>=0 && version>0 && body.toByteArray().size in 1..3000)
+        return Triple(target,body,version)
+    }
+    fun saveDraft(target:Long?,text:String,version:Long):Long {
+        val body=text.trim()
+        require(body.toByteArray().size in 1..3000 && version>=0)
+        val payload=JSONObject().put("Target",target?:0L).put("Text",body).put("Version",version).put("Consent",true)
+        return call(PlayerAction.SaveDraft,payload).body.trim().toLong().also{require(it>0)}
+    }
+    fun discardDraft(version:Long){
+        require(version>0)
+        check(call(PlayerAction.DiscardDraft,JSONObject().put("Version",version).put("Consent",true)).body.trim()=="true")
+    }
+    fun center():JSONObject {
+        val view=JSONObject(call(PlayerAction.Center).body)
+        require(view.getInt("seats") in 1..10 && view.getLong("until") in 0..253402300799L)
+        require(view.get("active") is Boolean && view.get("alerts") is Boolean)
+        for((name,limit) in mapOf("devices" to 5,"sessions" to 50,"leases" to 10,"orders" to 20,"plans" to 50,"notices" to 50)){
+            val rows=view.getJSONArray(name)
+            require(rows.length()<=limit)
+            repeat(rows.length()){ index->
+                val row=rows.getJSONObject(index)
+                when(name){
+                    "devices","sessions","leases" -> {
+                        require(secret.matches(row.getString("ref")))
+                        if(name=="sessions")require(row.get("current") is Boolean)
+                        if(name=="leases")require(secret.matches(row.getString("device")))
+                        if(name!="devices")require(row.getLong("expires") in 1..253402300799L)
+                    }
+                    "plans","orders" -> {
+                        require(row.getString("toman").toLong() in 1..1000000000L)
+                        if(name=="plans"){
+                            require(row.getString("code").length in 1..128)
+                            require(row.getInt("days") in 1..366 && row.getInt("months") in 0..12 && row.getInt("seats") in 1..10)
+                        }else{
+                            require(secret.matches(row.getString("id")) && row.getString("plan").isNotBlank())
+                            require(row.getLong("created") in 1..253402300799L)
+                            require(row.getString("state") in listOf("pending","paid","reserved","reversed"))
+                        }
+                    }
+                    "notices" -> require(row.getLong("id")>0 && row.get("seen") is Boolean &&
+                        listOf("fa","en").all {row.getString(it).toByteArray().size in 1..512})
+                }
+            }
+        }
+        return view
+    }
+
+    fun changeCenter(action:PlayerAction,value:String,consent:Boolean){
+        val data=JSONObject()
+        when(action){
+            PlayerAction.ReadNotice->data.put("Target",value.toLong().also{require(it>0)})
+            PlayerAction.Alerts->{
+                require(value=="off" || (consent && value=="on"))
+                data.put("Scope",value).put("Consent",consent)
+            }
+            PlayerAction.Revoke,PlayerAction.SignOut,PlayerAction.StopPlay->{
+                require(consent && secret.matches(value))
+                data.put("Reservation",value).put("Consent",true)
+            }
+            PlayerAction.Order->{
+                require(consent && value.length in 1..128)
+                data.put("Plan",value).put("RequestKey",java.util.UUID.randomUUID().toString())
+            }
+            PlayerAction.Checkout->{require(consent && secret.matches(value));data.put("Order",value)}
+            else->error("unsupported account action")
+        }
+        val body=call(action,data).body.trim()
+        when(action){
+            PlayerAction.Order->JSONObject(body).also{require(secret.matches(it.getString("order")) && it.getLong("toman")>0)}
+            PlayerAction.Checkout->require(org.json.JSONTokener(body).nextValue().let{it is String && it.isNotBlank()})
+            else->check(body=="true")
+        }
+    }
     fun inbox():List<Notice> {
         val batch=org.json.JSONArray(call(PlayerAction.Inbox).body)
         require(batch.length()<=20)
@@ -207,7 +305,7 @@ internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONOb
         val status=c.responseCode
         if(status==403 || status==401)throw PlayerDenied()
         check(status==200 && c.contentType?.substringBefore(';')=="application/json")
-        val limit=if(action==PlayerAction.Messages)1024*1024 else 16384
+        val limit=if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
         val body=c.inputStream.use { stream ->
             val buf=ByteArray(limit+1)
             var n=0

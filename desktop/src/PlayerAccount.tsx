@@ -1,3 +1,4 @@
+import AccountCenter from './AccountCenter'
 import {invoke} from '@tauri-apps/api/core'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 
@@ -104,6 +105,7 @@ export default function PlayerAccount({fa,lock,support=false}:{fa:boolean,lock:(
    {result?.state==='player'&&<>
      <p>{t('Signed in as','وارد شده با نام کاربری')} <bdi dir="ltr">{result.name}</bdi></p>
      <p>{t('Signing in does not reserve a seat or start a game route.','ورود به حساب به‌تنهایی ظرفیت رزرو نمی‌کند و مسیر بازی را فعال نمی‌کند.')}</p>
+     <AccountCenter key={result.host+result.name} host={result.host} fa={fa} busy={busy} lock={v=>{working(v);lock(v)}} expired={()=>{display(undefined);showUsage(undefined);details(undefined);showNotices(undefined);void send('status')}}/>
      <button disabled={busy} onClick={()=>void send('history')}>{t('Game usage','مصرف بازی‌ها')}</button>
      {usage&&<section aria-live="polite">
        {!usage.enabled?<><p>{t('Save game IDs and relay payload totals for new sessions on this account? View the last 30 UTC days. You can stop and erase this history at any time.','شناسهٔ بازی و حجم دادهٔ رله برای نشست‌های جدید این حساب ذخیره شود؟ مصرف ۳۰ روز اخیر بر پایهٔ زمان جهانی نمایش داده می‌شود. هر زمان می‌توانید ثبت را متوقف و سابقه را پاک کنید.')}</p>

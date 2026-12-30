@@ -29,3 +29,14 @@ CREATE TABLE IF NOT EXISTS rx_affected (
  approved_by bigint REFERENCES rx_accounts, approved timestamptz,
  PRIMARY KEY(incident,account)
 );
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS native_alerts boolean NOT NULL DEFAULT false;
+
+-- Only explicitly saved support text is synchronized. No credentials or diagnostics.
+CREATE TABLE IF NOT EXISTS rx_support_drafts (
+ account bigint PRIMARY KEY REFERENCES rx_accounts ON DELETE CASCADE,
+ target bigint REFERENCES rx_tickets ON DELETE CASCADE,
+ body text NOT NULL CHECK(octet_length(body) BETWEEN 1 AND 3000),
+ version bigint NOT NULL CHECK(version>0),
+ updated timestamptz NOT NULL DEFAULT now()
+);
+CREATE SEQUENCE IF NOT EXISTS rx_draft_version;

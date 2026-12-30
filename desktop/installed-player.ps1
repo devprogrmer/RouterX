@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Leaf)
+﻿param([Parameter(Mandatory=$true)][string]$Leaf)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
@@ -40,6 +40,22 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
 }
 function Invoke-Control([string]$Name) {
     $button=Find-Control $Name Button -Enabled
+    if ($Name -in @('Subscription','Devices & sessions','Notifications','My tickets')) {
+        # These WebView2 buttons expose aria-pressed through UIA TogglePattern.
+        $toggle=$button.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+        if ($toggle.Current.ToggleState -ne [System.Windows.Automation.ToggleState]::Off) {
+            throw "Unexpected initial account section: $Name"
+        }
+        $toggle.Toggle()
+        for ($i=0;$i -lt 30;$i++) {
+            if ($toggle.Current.ToggleState -eq [System.Windows.Automation.ToggleState]::On) {
+                Write-Host "Installed account section selected: $Name"
+                return
+            }
+            Start-Sleep -Milliseconds 100
+        }
+        throw "Account section not selected: $Name"
+    }
     $expand=$null
     if ($Name -eq 'Contact support' -and $button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)) {
         if (!$expand) {throw 'Missing support expansion pattern'}
@@ -48,6 +64,16 @@ function Invoke-Control([string]$Name) {
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     }
     Write-Host "Installed action: $Name"
+}
+function Save-AccountSurface([string]$View,[string]$Action) {
+    $node=Find-Control $Action Button -Enabled
+    if ($node.Current.IsOffscreen) {
+        $scroll=$node.GetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern)
+        $scroll.ScrollIntoView()
+        Start-Sleep -Milliseconds 300
+    }
+    if ($node.Current.IsOffscreen) { throw "Account action remains off screen: $Action" }
+    Save-InstalledFrame $View
 }
 function Set-Field([string]$Name,[string]$Value) {
     $edit=Find-Control $Name Edit -Enabled
@@ -116,6 +142,37 @@ try {
     [void](Find-Control 'Order created' Text)
     Invoke-Control 'Mark as read'
     [void](Find-Control 'No notifications ready for delivery.' Text)
+    . (Join-Path $PSScriptRoot 'installed-frame.ps1')
+    Invoke-Control 'Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Save-AccountSurface 'en-dark-subscription' 'Create order'
+    Invoke-Control 'Create order'
+    Invoke-Control 'Confirm'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Invoke-Control 'Devices & sessions'
+    [void](Find-Control 'This session' Text)
+    Save-AccountSurface 'en-dark-sessions' 'End play'
+    Invoke-Control 'End play'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'Revoke device'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'End session'
+    Invoke-Control 'Confirm'
+    [void](Find-Control 'This session' Text)
+    Invoke-Control 'Notifications'
+    [void](Find-Control 'Order created' Text)
+    Save-AccountSurface 'en-dark-notifications' 'Allow account alerts'
+    Invoke-Control 'Allow account alerts'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'Disable account alerts'
+    Invoke-Control 'Confirm'
+    [void](Find-Control 'Allow account alerts' Button -Enabled)
+    Invoke-Control 'Back to account'
+    Invoke-Control 'My tickets'
+    Set-Field 'New ticket without personal details' 'Draft for recovery'
+    Invoke-Control 'Save draft in account'
+    [void](Find-Control 'Replace draft in account' Button -Enabled)
+    Invoke-Control 'Back to account'
     Invoke-Control 'Contact support'
     Set-Field 'Describe the problem' 'Hosted connection question'
     Invoke-Control 'Send to support'
@@ -125,12 +182,47 @@ try {
     Set-Field Username 'desktop_player'
     Set-Field Password $password
     Invoke-Control 'Sign in'
+    Invoke-Control 'My tickets'
+    Invoke-Control 'Restore saved draft'
+    [void](Find-Control 'Delete saved draft' Button -Enabled)
+    $draftField=Find-Control 'New ticket without personal details' Edit -Enabled
+    if ($draftField.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -cne 'Draft for recovery') {throw 'Support draft lost after expiry'}
+    Invoke-Control 'Delete saved draft'
+    [void](Find-Control 'No saved draft.' Text)
+    Invoke-Control 'Back to account'
     Invoke-Control 'Sign out'
     [void](Find-Control 'Signed out here. The server could not confirm sign-out.' Text)
     Invoke-Control 'Check again'
     Set-Field Username 'desktop_player'
     Set-Field Password $password
     Invoke-Control 'Sign in'
+    # Reopen the authenticated panel without repeating any account mutation.
+    Invoke-Control 'Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Invoke-Control 'Close'
+    Invoke-Control 'Switch theme'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Invoke-Control 'Resume · Subscription'
+    Save-AccountSurface 'en-light-subscription' 'Create order'
+    Invoke-Control 'Close'
+    Invoke-Control 'فارسی'
+    Invoke-Control 'حساب کاربری'
+    Invoke-Control 'ورود و مدیریت حساب'
+    Invoke-Control 'ادامهٔ · اشتراک'
+    Save-AccountSurface 'fa-light-subscription' 'ثبت سفارش'
+    Invoke-Control 'بستن'
+    Invoke-Control 'تغییر پوسته'
+    Invoke-Control 'حساب کاربری'
+    Invoke-Control 'ورود و مدیریت حساب'
+    Invoke-Control 'ادامهٔ · اشتراک'
+    Save-AccountSurface 'fa-dark-subscription' 'ثبت سفارش'
+    Invoke-Control 'بستن'
+    Invoke-Control 'English'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Invoke-Control 'Resume · Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
     Invoke-Control 'Sign out'
     [void](Find-Control 'Sign in' Button -Enabled)
     Invoke-Control 'Close'
