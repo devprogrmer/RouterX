@@ -8,7 +8,7 @@ export default function PathMap({fa,legs}:{fa:boolean,legs:number[][]}){
  const [pinned,pin]=useState<number>()
  const t=(f:string,e:string)=>fa?f:e
  const slots=[0,1].map(id=>legs.find(row=>row[0]===id))
- const active=pinned??legs[0]?.[0]
+ const active=pinned??legs[0]?.[0]??0
  const current=slots[active]
  const name=(id:number)=>t('مسیر','Path')+' '+(id===0?'A':'B')
  return <section className="pathMap" aria-label={t('بررسی مسیر رله','Relay path explorer')}>
@@ -23,14 +23,16 @@ export default function PathMap({fa,legs}:{fa:boolean,legs:number[][]}){
      <div className="relayList">
        {slots.map((leg,id)=><button type="button" className={'slot'+id} key={id}
          aria-label={t('بررسی ','Inspect ')+name(id)} aria-pressed={id===active}
+         aria-description={leg?latency(fa,leg[1])+' RTT':t('بدون اندازه‌گیری','No measurement')}
          onClick={()=>pin(id)}>
-         <Radio size={16}/><bdi>{id===0?'A':'B'}</bdi>
+         <Radio aria-hidden="true" size={16}/><bdi>{id===0?'A':'B'}</bdi>
          <bdi dir="ltr">{leg?latency(fa,leg[1])+' RTT':'—'}</bdi>
        </button>)}
      </div>
    </div>
    <div className="mapDetail">
      <span>{name(active)}</span>
+     {current&&current[2]>=0&&<bdi dir="ltr" title={t('تغییر زمان رفت‌وبرگشت','RTT change')}>Δ {latency(fa,current[2])}</bdi>}
      {current?<bdi dir="ltr">QUIC · {packetLoss(fa,current[3])} {t('اتلاف','loss')}</bdi>:<span>{t('بدون اندازه‌گیری','No measurement')}</span>}
    </div>
  </section>

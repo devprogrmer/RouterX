@@ -137,12 +137,13 @@ internal fun FrameShell(
                             }
                             2 -> {
                                 Text(t("مسیرهای بازی","Game paths"),style=MaterialTheme.typography.headlineMedium)
+                                val sample=Session.traffic
+                                if(sample!=null) key(Session.started) { DestinationMap(sample,fa) }
                                 Text(t("رله، مسیر جایگزین و اتصال مستقیم را در صورت پشتیبانی پیش از بازی مقایسه کنید.",
                                     "Compare the relay, alternate and direct routes before play when supported."))
                                 if(Session.comparison==null) Text(t(
                                     "مقایسهٔ تازه‌ای ندارید. پیش از اتصال، مقایسه را در خانه فعال کنید. پس از سه پاسخ معتبر در لابی بازیِ پشتیبانی‌شده، نتیجه ده ثانیه نمایش داده می‌شود.",
                                     "No fresh comparison. Opt in on Home before connecting. After three eligible lobby replies, a supported game shows results here for ten seconds."))
-                                val sample=Session.traffic
                                 if (sample!=null) {
                                     HorizontalDivider()
                                     Text(t("گوشی، رله، مقصد بازی","Phone, relay, game destination"),style=MaterialTheme.typography.titleMedium)

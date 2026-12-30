@@ -263,3 +263,32 @@
 .accountPlan>strong:last-of-type{font-size:1.25rem;color:var(--accent)}
 .accountCenter [role=status]:not(:empty){padding-block:12px}
 .accountCenter article button,.accountCenter .centerActions button{white-space:normal}
+
+/* State changes only. No persistent traffic simulation or sample-driven pulses. */
+.routePhase{position:relative}
+.phaseTrace{position:absolute;inset-inline-start:0;inset-block-end:-9px;display:flex;gap:3px;width:96px;color:#ffbe52}
+.phaseTrace i{flex:1;height:2px;background:currentColor;opacity:.24}
+[dir=rtl] .phaseTrace i{transform-origin:right}
+[dir=ltr] .phaseTrace i{transform-origin:left}
+[data-phase=start] i:first-child,[data-phase=connecting] i:nth-child(-n+2),
+[data-phase=ready] i:nth-child(-n+2),[data-phase=dual] i,[data-phase=single] i:first-child,
+[data-phase=recovering] i:nth-child(2),[data-phase=stop] i:last-child{opacity:1}
+[data-phase=failed] .phaseTrace,[data-phase=offline] .phaseTrace{color:#ffa58b}
+:is([data-phase=available],[data-phase=checking],[data-phase=unknown],[data-phase=stale]) .phaseTrace{display:none}
+.mapDetail{flex-wrap:wrap;font-variant-numeric:tabular-nums;gap:4px 10px}
+.mapDetail bdi{unicode-bidi:isolate}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-hidden]) .frame[data-motion=system] :is([data-phase=start],[data-phase=connecting],[data-phase=stop],[data-phase=recovering],[data-phase=failed]) .phaseTrace i{
+   animation:trace-in .22s cubic-bezier(.22,.72,.25,1) backwards
+ }
+ .phaseTrace i:nth-child(2){animation-delay:40ms!important}
+ .phaseTrace i:nth-child(3){animation-delay:80ms!important}
+ :root:not([data-hidden]) .frame[data-motion=system] .arc.present.picked path{animation:inspect-leg .18s ease-out}
+ @keyframes trace-in{from{transform:scaleX(0)}}
+ @keyframes inspect-leg{from{opacity:.54}}
+}
+:root[data-hidden] .frame *{transition:none!important;animation:none!important}
+@media(forced-colors:active){
+ .arc.present.picked path{stroke:Highlight;filter:none}
+ .relayList [aria-pressed=true]{outline:2px solid Highlight}
+}
