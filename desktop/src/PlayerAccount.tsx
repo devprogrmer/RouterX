@@ -1,7 +1,7 @@
 import {invoke} from '@tauri-apps/api/core'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 
-type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number}
+type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number,pending?:number|null,undelivered?:number|null}
 type Mode='login'|'register'|'recover'
 type Result={state:'guest',host:string}|{state:'player',host:string,name:string}|
   {state:'unconfigured'}|{state:'recovery',code:string}
@@ -97,6 +97,8 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
        <dt>{t('Reserved seats','ظرفیت رزروشده')}</dt><dd>{num(overview.leases)} / {num(overview.seats)}</dd>
        <dt>{t('Registered devices','دستگاه‌های ثبت‌شده')}</dt><dd>{num(overview.devices)}</dd>
        <dt>{t('Open support tickets','درخواست‌های پشتیبانی باز')}</dt><dd>{num(overview.open)}</dd>
+       {overview.pending!=null&&<><dt>{t('Orders awaiting payment','سفارش‌های در انتظار پرداخت')}</dt><dd>{num(overview.pending)}</dd></>}
+       {overview.undelivered!=null&&<><dt>{t('Undelivered notices','اعلان‌های تحویل‌نشده')}</dt><dd>{num(overview.undelivered)}</dd></>}
      </dl>}
      <details>
        <summary>{t('Contact support','تماس با پشتیبانی')}</summary>

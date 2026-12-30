@@ -1,5 +1,5 @@
 name: Synthetic game qualification
-run-name: ${{ github.event_name == 'workflow_dispatch' && 'Synthetic games · hosted qualification' || 'Synthetic games · policy only' }}
+run-name: ${{ github.event_name != 'workflow_dispatch' && 'Synthetic games · policy only' || github.ref == 'refs/heads/main' && 'Synthetic games · hosted qualification' || 'Synthetic games · review only' }}
 on:
   workflow_dispatch:
     inputs:
@@ -13,6 +13,9 @@ on:
     paths: &policy
       - '.github/workflows/game-qualification.yml'
       - 'tools/game_qualification.py'
+      - 'tools/game_review.py'
+      - 'tools/android_jobs.py'
+      - 'tools/test_work_game_review.py'
       - 'tools/test_work_game.py'
       - 'tools/full_ci.py'
       - 'tools/qualification.py'
@@ -38,10 +41,42 @@ jobs:
         with:
           persist-credentials: false
       - name: Reject incomplete fixtures, mismatched runs and invalid measurements
-        run: PYTHONPATH=tools python3 -m unittest -v test_work_game test_work_full_ci test_work_qualification
-      - name: Require trusted main for manual qualification
+        run: PYTHONPATH=tools python3 -m unittest -v test_work_game test_work_game_review test_work_full_ci test_work_qualification
+      - name: Require a permitted manual ref
         if: github.event_name == 'workflow_dispatch'
-        run: test "$GITHUB_REPOSITORY" = devprogrmer/RouterX && test "$GITHUB_REF" = refs/heads/main
+        run: |
+          test "$GITHUB_REPOSITORY" = devprogrmer/RouterX
+          case "$GITHUB_REF" in
+            refs/heads/main|refs/heads/review/u02-windows-frame|refs/heads/review/u03-regional-frame) ;;
+            *) exit 1 ;;
+          esac
+  review:
+    needs: policy
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'devprogrmer/RouterX' && (github.ref == 'refs/heads/review/u02-windows-frame' || github.ref == 'refs/heads/review/u03-regional-frame')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify review producers without dispatch or acceptance authority
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INCLUDE_CLIENTS: ${{ inputs.clients }}
+        run: python3 tools/game_review.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: review-only-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            game-report.json
+            game-report.html
+          if-no-files-found: error
+          retention-days: 14
   qualify:
     needs: policy
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.repository == 'devprogrmer/RouterX'

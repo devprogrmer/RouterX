@@ -133,11 +133,15 @@ def collect(report, clients):
 def save(report):
     status = report["status"]
     title = "RouterX · Synthetic game qualification · " + status
+    if report.get("review_branch"):
+        title += " · REVIEW ONLY · " + report["review_branch"]
     lines = [f"# {title}", "", SCOPE, "", "Revision " + report["sha"], ""]
     for name, run in report["runs"].items():
         rid = run.get("run")
         link = f"https://github.com/{REPO}/actions/runs/{rid}"
         lines.append(f"- [{name}]({link}) · {run['source']} · {run['status']}")
+    if "mobile_checks" in report:
+        lines += ["", "Android · direct excluded UID, signed assignment, dual destinations, IPv6 migration and local artwork lifecycle verified."]
     if "windows" in report:
         lines += ["", "Windows · authenticated TCP/UDP IPv4 + IPv6, direct excluded process, "
                   "direct updates and bulk transfers, failover, signed region and revocation verified."]

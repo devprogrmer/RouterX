@@ -101,6 +101,8 @@ try {
     Invoke-Control 'Check session'
     Invoke-Control 'Subscription and devices'
     [void](Find-Control 'Registered devices' Text)
+    [void](Find-Control 'Orders awaiting payment' Text)
+    [void](Find-Control 'Undelivered notices' Text)
     Invoke-Control 'Contact support'
     Set-Field 'Describe the problem' 'Hosted connection question'
     Invoke-Control 'Send to support'

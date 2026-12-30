@@ -1,6 +1,7 @@
 package platform
 
 import (
+    "encoding/json"
     "testing"
     "time"
 )
@@ -54,6 +55,25 @@ func TestSupportAndRelief(t *testing.T){
     run(player,"follow-up",p,false)
     var id int64
     must(t,tx.QueryRowContext(ctx,"SELECT min(id) FROM rx_notices WHERE account=$1",player.ID).Scan(&id))
+    // Compare two authenticated accounts with different order and notice histories.
+    _,err=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('review-plan',100,1,1)")
+    must(t,err)
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid)
+        VALUES($1,$2,'review-plan',100,1,1,NULL),($3,$2,'review-plan',100,1,1,now())`,token(),player.ID,token())
+    must(t,err)
+    run(staff,"player-summary",request{},false)
+    for _,actor:=range []account{player,other}{
+        raw,e:=json.Marshal(run(actor,"player-summary",request{},true))
+        must(t,e)
+        var counts map[string]any
+        must(t,json.Unmarshal(raw,&counts))
+        pending,ok:=counts["pending"].(float64)
+        undelivered,found:=counts["undelivered"].(float64)
+        if !ok || !found || len(counts)!=8 {t.Fatal("unexpected summary fields")}
+        if actor.ID==player.ID {
+            if pending!=1 || undelivered<1 {t.Fatal("missing account activity")}
+        } else if pending!=0 || undelivered!=0 {t.Fatal("foreign account activity")}
+    }
     n:=request{Target:id}
     run(player,"ack",n,false)
     for i:=1;i<=5;i++{

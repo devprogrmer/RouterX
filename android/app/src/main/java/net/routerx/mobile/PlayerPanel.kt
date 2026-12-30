@@ -171,6 +171,8 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     Text(t("جایگاه‌های در حال استفاده ","Seats in use ")+numbers.format(data.leases)+" / "+numbers.format(data.seats))
                                     Text(t("دستگاه‌ها ","Devices ")+numbers.format(data.devices))
                                     Text(t("درخواست‌های باز ","Open tickets ")+numbers.format(data.open))
+                                    data.pending?.let { Text(t("سفارش‌های در انتظار پرداخت ","Orders awaiting payment ")+numbers.format(it)) }
+                                    data.undelivered?.let { Text(t("اعلان‌های تحویل‌نشده ","Undelivered notices ")+numbers.format(it)) }
                                 }
                             }
                             TextButton(enabled=!busy,onClick={submit{

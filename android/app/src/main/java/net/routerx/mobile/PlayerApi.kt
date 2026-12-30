@@ -40,7 +40,8 @@ internal enum class PlayerAction(val path:String) {
 internal class PlayerDenied: Exception()
 internal class HostChanged: Exception()
 internal class PlayerReply(val body:String, val cookie:String?=null)
-internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int)
+internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
+    val pending:Int?,val undelivered:Int?)
 internal class Conversation(val id:Long,val question:String,val reply:String,val closed:Boolean,val thread:List<Pair<Boolean,String>>)
 
 // One instance per foreground Frame. No cookies in saved state, preferences,
@@ -84,8 +85,14 @@ internal class PlayerApi(
     }
     fun summary():Overview {
         val o=JSONObject(call(PlayerAction.Summary).body)
+        fun count(key:String):Int? {
+            if(!o.has(key))return null
+            val n=o.get(key)
+            require(n is Int && n>=0)
+            return n
+        }
         return Overview(o.getBoolean("active"),o.getLong("until"),o.getInt("seats"),
-            o.getInt("devices"),o.getInt("leases"),o.getInt("open")).also {
+            o.getInt("devices"),o.getInt("leases"),o.getInt("open"),count("pending"),count("undelivered")).also {
             require(it.seats in 1..10 && it.until in 0L..253402300799L &&
                 minOf(it.devices,it.leases,it.open)>=0)
         }
