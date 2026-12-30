@@ -1,5 +1,5 @@
 # Loaded by installed-controls.ps1 in the disposable Windows qualification job.
-# Capture only the verified installed client surface. Never read the desktop,
+# Capture the entire verified installed window, including non-client edges. Never read the desktop,
 # enable a debug port, or inject script into the application.
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     $client.Path -ne "$env:ProgramFiles\RouterX\routerx.exe" -or !$client.MainWindowHandle) {
@@ -14,16 +14,23 @@ using System.Drawing.Imaging;
 using System.Collections.Generic;
 
 public static class InstalledFrame {
-    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr window, out Rectangle rect);
+    [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rectangle rect);
     [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr window, IntPtr target, uint flags);
     public static bool Save(IntPtr window, string output, bool light) {
         Rectangle r;
-        if (!GetClientRect(window, out r) || r.Width < 700 || r.Height < 500 ||
+        if (!GetWindowRect(window, out r)) throw new Exception("Window unavailable");
+        // Win32 RECT stores right and bottom, not width and height.
+        r.Width -= r.X;
+        r.Height -= r.Y;
+        if (r.Width < 700 || r.Height < 500 ||
             r.Width > 4096 || r.Height > 4096) throw new Exception("Invalid client bounds");
         using (var image = new Bitmap(r.Width, r.Height, PixelFormat.Format24bppRgb)) {
             using (var graphics = Graphics.FromImage(image)) {
                 IntPtr dc = graphics.GetHdc();
-                try { if (!PrintWindow(window, dc, 3)) return false; }
+                try { if (!PrintWindow(window, dc, 2)) return false; }
                 finally { graphics.ReleaseHdc(dc); }
             }
             // Require a populated surface and the expected header theme.
@@ -56,7 +63,7 @@ function Save-InstalledFrame([string]$View) {
         $client.Refresh()
         if ($client.HasExited -or !$client.MainWindowHandle) {throw 'Installed client closed'}
         if ([InstalledFrame]::Save($client.MainWindowHandle,$out,$View.Contains('-light-'))) {
-            Write-Host "Installed WebView2 capture $View"
+            Write-Host "Installed whole-window capture $View"
             return
         }
         Start-Sleep -Milliseconds 200

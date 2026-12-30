@@ -192,3 +192,49 @@
 .playerAccount form>div{display:flex;flex-wrap:wrap;justify-content:space-between}
 .playerAccount code{display:block;user-select:all;overflow-wrap:anywhere;padding:16px;background:var(--panel)}
 .playerAccount button{min-height:48px}
+
+/* Keep Windows commands in the physical top-right corner in both languages.
+   The rest of the masthead follows the reading direction. */
+.mast[data-native=true]{position:relative;padding:8px 158px 8px 22px;gap:8px;min-height:66px;user-select:none}
+.mast[data-native=true] nav{min-width:0;overflow-x:auto}
+.mast[data-native=true] nav button{white-space:nowrap;padding-inline:10px}
+.mast[data-native=true] .brand{margin-inline-end:clamp(36px,5vw,100px)}
+.caption{position:absolute;top:0;right:0;display:flex}
+.caption button{width:46px;min-height:40px;padding:0;border-radius:0;color:var(--ink)}
+.caption button:focus-visible{outline-offset:-4px}
+.caption button:last-of-type:hover{background:#bd2032;color:white}
+.caption svg{width:15px;height:15px;stroke-width:1.75}
+.caption [role=alert]{position:absolute;right:8px;top:42px;width:max-content;background:var(--panel);padding:8px;z-index:5}
+@media(max-width:960px){
+ .mast[data-native=true]{padding:4px 12px 6px;flex-wrap:wrap;gap:0}
+ .mast[data-native=true] .brand{margin:0}
+ .mast[data-native=true]:dir(rtl) .brand{margin-right:146px}
+ .mast[data-native=true]:dir(ltr) .tools{margin-right:146px}
+ .mast[data-native=true] nav{order:3;flex:1 0 100%;justify-content:safe center}
+ .mast[data-native=true] nav button{padding-inline:8px}
+}
+@media(min-width:731px){
+ .directory{padding-top:8px}
+ .directoryHead{min-height:50px}
+ .scopes{margin-top:0}
+ .scopes button{min-height:44px}
+ .filters{min-height:48px}
+ .window ul{column-gap:12px}
+ .mast[data-native=true]~.directory{height:calc(100dvh - 66px)}
+}
+@media(min-width:961px){
+ .filters{padding-inline-end:134px}
+ .imports,.imports[open]{position:absolute;top:105px;inset-inline-end:var(--pad)}
+ .imports summary{line-height:44px}
+}
+@media(min-width:731px) and (max-width:960px){
+ .mast[data-native=true]~.directory{height:calc(100dvh - 104px)}
+}
+/* Preserve scroll geometry and native keyboard, wheel and touch behavior. */
+:root,body *,body .window{scrollbar-width:thin;scrollbar-color:transparent transparent}
+:root:has(body:hover),body *:hover,body *:focus-within,body .window:is(:hover,:focus-within),:root:has(:focus-visible){
+ scrollbar-color:color-mix(in srgb,var(--muted) 74%,var(--bg)) transparent
+}
+@media(forced-colors:active),(prefers-contrast:more),(pointer:coarse){
+ :root,body *,body .window{scrollbar-width:auto!important;scrollbar-color:auto!important}
+}

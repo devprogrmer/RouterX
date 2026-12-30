@@ -1,3 +1,4 @@
+import Caption,{moveFrame,nativeFrame} from './Caption'
 import {latency,packetLoss} from './measurements'
 import Directory,{useShelf} from './Directory'
 import PlayerAccount from './PlayerAccount'
@@ -359,7 +360,7 @@ function App(){
    }
  },[home,selected,canStop])
  return <main className={'frame '+view} data-motion={reduce?'reduce':'system'} data-text={textOnly}>
-   <header className="mast">
+   <header className="mast" data-native={nativeFrame} onMouseDown={moveFrame}>
      <button className="brand" dir="ltr" onClick={()=>navigate('home')}>
        <FrameMark/>RouterX
      </button>
@@ -374,6 +375,7 @@ function App(){
        <button onClick={()=>setFa(!fa)}>{fa?'English':'فارسی'}</button>
        <button aria-label={t.theme} onClick={()=>setLight(!light)}>{light?<Moon size={18}/>:<Sun size={18}/>}</button>
      </div>
+     {nativeFrame&&<Caption fa={fa}/>}
    </header>
    {home&&<section data-compact={compact} className={'scene'+(legs.length&&!stale&&!compact?' withMap':'')+(engaged?' inPlay':'')} aria-label={t.overview}>
      <Plate art={compact?undefined:scene} className={'backdrop '+(scene&&['portrait','cover','preview'].includes(scene.slot)?'contained':'')}/>

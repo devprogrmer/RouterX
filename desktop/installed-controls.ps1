@@ -75,6 +75,23 @@ Save-InstalledFrame 'fa-dark-home'
 Invoke-DesktopButton 'English'
 Invoke-DesktopButton 'Compact view' -WaitOnly
 Save-InstalledFrame 'en-dark-home'
+$frameHandle=$client.MainWindowHandle
+function Assert-FrameState([bool]$Zoomed,[bool]$Iconic) {
+    for ($i=0;$i -lt 40;$i++) {
+        if ([InstalledFrame]::IsZoomed($frameHandle) -eq $Zoomed -and
+            [InstalledFrame]::IsIconic($frameHandle) -eq $Iconic) { return }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "Unexpected native state zoomed=$Zoomed iconic=$Iconic"
+}
+Invoke-DesktopButton 'Maximize window'
+Assert-FrameState $true $false
+Invoke-DesktopButton 'Restore window'
+Assert-FrameState $false $false
+Invoke-DesktopButton 'Minimize window'
+Assert-FrameState $false $true
+[void][InstalledFrame]::ShowWindow($frameHandle,9)
+Assert-FrameState $false $false
 Invoke-DesktopButton 'Switch theme'
 Save-InstalledFrame 'en-light-home'
 Invoke-DesktopButton 'Library'

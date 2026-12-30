@@ -98,8 +98,8 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  useLayoutEffect(()=>{
    viewport.current!.scrollTop=0;setScroll(0);choose(0)
  },[scope,query,category,sort,list,rows])
- const cols=list?(box.width>900?2:1):Math.max(1,Math.floor((box.width+12)/(box.width<650?145:212)))
- const step=list?100:Math.max(218,Math.min(box.height>=218?box.height:330,330,Math.round(box.width/cols*1.254)))
+ const cols=list?(box.width>900?2:1):Math.max(1,Math.floor((box.width+12)/(box.width<650?145:184)))
+ const step=list?100:Math.max(202,Math.min(box.height>=202?box.height:290,290,Math.round(box.width/cols*1.13)))
  const first=Math.max(0,Math.floor(scroll/step)-1)*cols
  const end=Math.min(results.length,(Math.ceil((scroll+box.height)/step)+2)*cols)
  const current=Math.min(Math.max(focus,first),end-1)
