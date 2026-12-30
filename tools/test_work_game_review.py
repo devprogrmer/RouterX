@@ -47,7 +47,7 @@ class Review(unittest.TestCase):
                 r.bind(dict(run=19, attempt=1), self.run | change)
 
     def test_frame_is_mandatory(self):
-        jobs = [dict(name=name) for name in q.JOBS["android"]]
+        jobs = [dict(name=name) for name in q.JOBS["android"] if name != "frame"]
         with patch.object(r, "page", side_effect=[jobs, []]), self.assertRaisesRegex(ValueError, "matrix"):
             r.evidence("android", self.sha, self.run)
 

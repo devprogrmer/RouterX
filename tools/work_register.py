@@ -139,7 +139,12 @@ def hosted(run, sha, suite, outcome):
     records = jobs["jobs"]
     if suite == "android" and outcome == "success" and any(
             j["name"] == "mobile-build" or j["name"].startswith(("qualify", "screens")) for j in records):
-        check(Counter(j["name"] for j in records) == Counter(android_jobs.JOBS.keys()),
+        # Replay the exact workflow at the ledger revision. UX1 predates the
+        # separate Frame producer. New candidate and inventory checks require it.
+        expected = set(android_jobs.JOBS)
+        if not git("ls-tree", "--name-only", sha, "--", "android/frame_captures.py"):
+            expected.remove("frame")
+        check(Counter(j["name"] for j in records) == Counter(expected),
               "Android parallel matrix incomplete")
     elif suite == "android" and any(j.get("name", "").startswith("migration") for j in records):
         names = Counter(j["name"] for j in records)

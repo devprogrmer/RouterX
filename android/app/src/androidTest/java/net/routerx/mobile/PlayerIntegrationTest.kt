@@ -1,6 +1,10 @@
 package net.routerx.mobile
 
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import org.junit.Rule
 import org.junit.Test
 import java.net.Proxy
 import java.net.URL
@@ -11,6 +15,8 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 
 class PlayerIntegrationTest {
+    @get:Rule val ui = createComposeRule()
+
     @Test fun playerContract(){
         val args=InstrumentationRegistry.getArguments()
         val leaf=args.getString("rxLeaf")
@@ -60,5 +66,46 @@ class PlayerIntegrationTest {
         check(api.summary().open==1)
         api.logout()
         check(runCatching { api.summary() }.exceptionOrNull() is PlayerDenied)
+
+        // Use the same HTTPS connection policy, now through the real secure dialogs.
+        // Credentials stay in the test process. No screenshots or semantic tree dumps.
+        val player = PlayerSession(api)
+        ui.setContent {
+            Column {
+                PlayerPanel(fa = false, player = player, support = false)
+                PlayerPanel(fa = false, player = player, support = true)
+            }
+        }
+        fun click(label: String) {
+            ui.onNode(hasText(label) and hasClickAction()).assertIsEnabled().performClick()
+            ui.waitUntil(15_000) { !player.busy }
+            ui.waitForIdle()
+        }
+        click("Player account")
+        val inputs = ui.onAllNodes(hasSetTextAction())
+        inputs.assertCountEquals(2)
+        inputs[0].performTextReplacement(name)
+        inputs[1].performTextReplacement(second)
+        click("Sign in")
+        check(player.name == name)
+        click("Check subscription")
+        ui.onNodeWithText("Open tickets 1").assertExists()
+        ui.onNodeWithText("Undelivered notices 0").assertExists()
+        click("Close")
+        click("My tickets")
+        click("Refresh replies")
+        ui.onNodeWithText("Hosted Android question").assertExists()
+        ui.onNodeWithText("Follow up").assertExists()
+        click("Follow up #${ticket.id}")
+        ui.onNode(hasSetTextAction()).performTextReplacement("From the secure panel")
+        click("Send")
+        ui.onNodeWithText("Message sent.").assertExists()
+        click("Refresh replies")
+        ui.onNodeWithText("From the secure panel").assertExists()
+        click("Sign out")
+        check(player.name.isEmpty())
+        ui.onNodeWithText("Hosted Android question").assertDoesNotExist()
+        ui.onNodeWithText("Sign in").assertIsNotEnabled()
+        check(runCatching { api.messages() }.exceptionOrNull() is PlayerDenied)
     }
 }

@@ -92,6 +92,13 @@ class RegisterTests(unittest.TestCase):
         parallel = matrix + [passed | dict(name=n) for n in
                              ("qualify (ipv4)", "qualify (ipv6)", "qualify (dual)", "screens")]
         verify("success", builder, *parallel)
+        frame = passed | dict(name="frame")
+        with self.assertRaises(ValueError):
+            verify("success", builder, *parallel, frame)
+        with patch.object(work, "git", return_value="android/frame_captures.py"):
+            verify("success", builder, *parallel, frame)
+            with self.assertRaises(ValueError):
+                verify("success", builder, *parallel)
         for invalid in ([], matrix, parallel[:-1], parallel[1:], parallel + parallel[-1:]):
             with self.assertRaises(ValueError):
                 verify("success", builder, *invalid)

@@ -1,5 +1,8 @@
 # RouterX 0.0.1 remaining work
 
+Frame acceptance review · review/frame-acceptance from afaefe6 with Windows records 2c33240. Both P. CheckPlan 108/504 per task. Added Compose sign-in and follow-up through TLS, database readback and current 13-job Android contract. Next inspect Android quick UI and register, then enforce two-level gates. Graphify has five SQL omissions and partial PlayerPanel.kt, inventory.gradle and stage.h. Inspect directly. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.
+
+
 U02 and U03 remain P. Windows 88eddb7 passed Desktop 52721830935, Windows service 52721836158, CI coverage 52721841381 and register 52721846754. Android c9ad011 passed all 13 jobs in 52724350862, quick 52724335855, coverage 52724356429 and register 52724361824. At 946e815 quick 52729951292, CI coverage 52729956674 and register 52729962398 passed. Full Android 52729950684 passed all 13 jobs, 10 device tests and 54 captures. U02-NativeFrame and U03 structural gates passed on the respective product commits. See U03_ANDROID_FRAME.md for the two-client audit. 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. No U04, new acceptance, release or production change.
 
 49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.

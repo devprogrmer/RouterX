@@ -8,14 +8,13 @@ from urllib.parse import urlencode
 import game_qualification as game
 from qualification import JOBS, REPO, STEPS, page, require, validate_jobs
 
-BRANCHES = ("review/u02-windows-frame", "review/u03-regional-frame")
+BRANCHES = ("review/u02-windows-frame", "review/u03-regional-frame", "review/frame-acceptance")
 QUICK = {
     "desktop-quick": {"browser": ("quick-ui-chromium",)},
     "android-ui": {"compose": (), "player": ()},
 }
 CHECKS = {
     **STEPS,
-    "frame": STEPS["migration (35)"],
     "browser": ("Run all browser scenarios without installing a Windows service",
                 "Frame forms with real platform HTTPS and disposable PostgreSQL"),
     "player": ("Exercise native Android HTTPS against the Go player API",),
@@ -72,8 +71,6 @@ def evidence(name, sha, run):
     jobs = page(f"runs/{rid}/attempts/{attempt}/jobs?", "jobs")
     assets = page(f"runs/{rid}/artifacts?", "artifacts")
     contract = QUICK[name] if name in QUICK else JOBS[name]
-    if name == "android" and run["head_branch"] == BRANCHES[1]:
-        contract = dict(contract, frame=("frame-android-review",))
     return validate_jobs(name, sha, run, jobs, assets, contract, CHECKS)
 
 
@@ -100,7 +97,7 @@ def collect(report):
     names = game.CORE
     if report["clients"]:
         names += ("desktop", "desktop-quick")
-        if branch == BRANCHES[1]:
+        if branch in BRANCHES[1:]:
             names += ("android", "android-ui")
     started = time.monotonic()
     current(branch, sha)

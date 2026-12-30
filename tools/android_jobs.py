@@ -4,6 +4,7 @@ JOBS = {
     **{f"migration ({api})": () for api in range(29, 36)},
     **{f"qualify ({group})": () for group in ("ipv4", "ipv6", "dual")},
     "screens": ("android-ui",),
+    "frame": ("frame-android-review",),
 }
 STEPS = {
     name: ("Verify complete Android captures" if name == "screens" else

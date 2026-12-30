@@ -18,10 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class PlayerSession(context:Context){
-    private val app=context.applicationContext
-    val host=managedAccountHost(app)
-    val api=host?.let { PlayerApi(it,{managedAccountHost(app)}) }
+internal class PlayerSession(val api:PlayerApi?){
+    constructor(context:Context):this(context.applicationContext.let { app ->
+        managedAccountHost(app)?.let { PlayerApi(it,{managedAccountHost(app)}) }
+    })
     var name by mutableStateOf("")
     var busy by mutableStateOf(false)
 }

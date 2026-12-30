@@ -47,12 +47,12 @@ jobs:
         run: |
           test "$GITHUB_REPOSITORY" = devprogrmer/RouterX
           case "$GITHUB_REF" in
-            refs/heads/main|refs/heads/review/u02-windows-frame|refs/heads/review/u03-regional-frame) ;;
+            refs/heads/main|refs/heads/review/u02-windows-frame|refs/heads/review/u03-regional-frame|refs/heads/review/frame-acceptance) ;;
             *) exit 1 ;;
           esac
   review:
     needs: policy
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'devprogrmer/RouterX' && (github.ref == 'refs/heads/review/u02-windows-frame' || github.ref == 'refs/heads/review/u03-regional-frame')
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'devprogrmer/RouterX' && (github.ref == 'refs/heads/review/u02-windows-frame' || github.ref == 'refs/heads/review/u03-regional-frame' || github.ref == 'refs/heads/review/frame-acceptance')
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:

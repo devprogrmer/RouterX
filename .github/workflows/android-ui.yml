@@ -1,7 +1,7 @@
 name: Android quick UI
 on:
   push:
-    branches: [main, 'review/u03-*']
+    branches: [main, 'review/u03-*', review/frame-acceptance]
     paths: ['control/internal/platform/**', 'android/hosted_adb.py', 'android/app/**', 'android/test_frame_directory.py', 'android/frame_captures.py', '.github/workflows/android.yml', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
   pull_request:
     paths: ['control/internal/platform/**', 'android/**', 'control/registry/directory.json', '.github/workflows/android*.yml']
@@ -54,6 +54,7 @@ jobs:
             python3 -c "from android.hosted_adb import ready; ready(35)"
             go -C control test -mod=readonly -tags android_player -count=1 -timeout 9m -v -run '^TestAndroidPlayer$' ./internal/platform > "$RUNNER_TEMP/player.log" 2>&1 || { cat "$RUNNER_TEMP/player.log"; exit 1; }
             grep -F -- '--- PASS: TestAndroidPlayer ' "$RUNNER_TEMP/player.log"
+            grep -F -- 'API and Compose follow-ups, zero sessions' "$RUNNER_TEMP/player.log"
   compose:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

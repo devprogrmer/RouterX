@@ -64,13 +64,16 @@ func TestAndroidPlayer(t *testing.T) {
         "-Pandroid.testInstrumentationRunnerArguments.rxLeaf="+hex.EncodeToString(der))
     cmd.Stdout,cmd.Stderr=os.Stdout,os.Stderr
     must(t,cmd.Run())
-    var tickets,followups,sessions int
+    var tickets,followups,panel,sessions int
     must(t,s.db.QueryRowContext(ctx,`SELECT count(*),
         (SELECT count(*) FROM rx_thread m JOIN rx_tickets t ON t.id=m.ticket JOIN rx_accounts a ON a.id=t.account
           WHERE a.handle='android_player' AND m.message='Follow up' AND m.actor=a.id),
+        (SELECT count(*) FROM rx_thread m JOIN rx_tickets t ON t.id=m.ticket JOIN rx_accounts a ON a.id=t.account
+          WHERE a.handle='android_player' AND t.question='Hosted Android question'
+          AND m.message='From the secure panel' AND m.actor=a.id),
         (SELECT count(*) FROM rx_sessions)
         FROM rx_tickets t JOIN rx_accounts a ON a.id=t.account
-        WHERE a.handle='android_player' AND t.diagnostic IS NULL AND t.question='Hosted Android question'`).Scan(&tickets,&followups,&sessions))
-    if tickets!=1 || followups!=1 || sessions!=0 {t.Fatal("missing player evidence or surviving session")}
-    t.Log("Android TLS registration, rotation, rejection, login, summary, one ticket, one follow-up, zero sessions")
+        WHERE a.handle='android_player' AND t.diagnostic IS NULL AND t.question='Hosted Android question'`).Scan(&tickets,&followups,&panel,&sessions))
+    if tickets!=1 || followups!=1 || panel!=1 || sessions!=0 {t.Fatal("missing player evidence or surviving session")}
+    t.Log("Android TLS registration, rotation, rejection, login, summary, one ticket, API and Compose follow-ups, zero sessions")
 }
