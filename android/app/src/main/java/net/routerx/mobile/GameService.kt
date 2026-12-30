@@ -320,8 +320,12 @@ class GameService : VpnService() {
         return true
     }
 
-    fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
-        val sample=Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
+    fun metrics(micros:Long, delta:Long, loss:Long, count:Long, source:Long,
+                sent:Long, received:Long, sent2:Long, received2:Long,
+                sent3:Long, received3:Long, sent4:Long, received4:Long):Boolean {
+        val sample=destinationTraffic(micros,delta,loss,count,source,listOf(
+            Packets(sent,received),Packets(sent2,received2),Packets(sent3,received3),Packets(sent4,received4)
+        )) ?: return true
         if (Session.publish(active,stopping) { Session.observe(sample) }) {
             android.os.Handler(mainLooper).postDelayed({
                 if(active.get()) Session.expire(sample)

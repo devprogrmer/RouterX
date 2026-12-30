@@ -594,6 +594,17 @@ def verify():
     screen('Light theme',[app],True)
     screen('Done',[app],True)
     screen('Traffic confirmed',[app])
+    if dual:
+        # Inspect the real second destination after the four-flow counter assertions.
+        # Keep review pixels out of the fixed packaging inventory.
+        screen('Multipath',[app],True)
+        screen('Destination 2',[app],True)
+        screen('Destination 2 · Sent / received 20 / 20',[app])
+        review=pathlib.Path('android/route-review')
+        review.mkdir(exist_ok=True)
+        (review/'destinations.png').write_bytes(run('adb','exec-out','screencap','-p'))
+        screen('Home',[app],True)
+        screen('Traffic confirmed',[app])
     time.sleep(.5)
     (captures/'light.png').write_bytes(run('adb','exec-out','screencap','-p'))
     screen('فارسی',[app],True)

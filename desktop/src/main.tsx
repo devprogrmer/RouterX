@@ -151,7 +151,8 @@ function App(){
  const [legs,read]=useState<number[][]>([])
  const policy=useBuildPolicy(library.choice)
  const {profile,setProfile,compare,setCompare}=policy
- const [sending,send]=useState(false)
+ const [pending,commandPending]=useState<'start'|'stop'|null>(null)
+ const sending=pending!==null
  const [busy,setBusy]=useState(false)
  const [history,remember]=useState<History>([])
  const request=useRef(0)
@@ -246,7 +247,7 @@ function App(){
    if(!canStop&&(!regionReady || !matches || (catalog && (library.data?.expires??0)*1000<=Date.now())))return
    if(!canStop&&(!actionable||!last||remaining(last)<=0)){await refresh();return}
    request.current++
-   setBusy(false);send(true);failed(false)
+   setBusy(false);commandPending(canStop?'stop':'start');failed(false)
    try{
      const game=!canStop&&catalog?library.choice:null
      if(!await invoke<boolean>('boost',{enable:!canStop,profile:catalog?.booking?0:profile,compare:!catalog?.booking&&profile!==1&&compare,game,
@@ -260,7 +261,7 @@ function App(){
      if(!canStop)allowStop(true)
      await new Promise(resolve=>setTimeout(resolve,1300))
      await refresh()
-   }catch{failed(true)}finally{send(false)}
+   }catch{failed(true)}finally{commandPending(null)}
  }
  const [view,setView]=useState<'home'|'library'>('home')
  const [sheet,setSheet]=useState<'menu'|'network'|'settings'|'multipath'|'guide'|'sessions'|'account'|'recovery'>('menu')
@@ -356,6 +357,15 @@ function App(){
  </div>:null
  const service=running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed
  const route=stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed
+ const phase=pending??(stale?'stale':error?'failed':status)
+ const commandLabel=pending==='stop'?text('Disconnect requested','درخواست قطع اتصال ثبت شد'):
+   pending==='start'?text('Connection requested','درخواست اتصال ثبت شد'):null
+ useEffect(()=>{
+   const sync=()=>document.documentElement.toggleAttribute('data-hidden',document.hidden)
+   sync()
+   document.addEventListener('visibilitychange',sync)
+   return ()=>document.removeEventListener('visibilitychange',sync)
+ },[])
  const gameName=signed?<bdi dir="ltr">{signed.game} · {signed.version}</bdi>:null
  const home=view==='home'
  const command=useRef<HTMLElement>(null)
@@ -439,7 +449,11 @@ function App(){
          <Plate art={compact?undefined:logo}/><strong className="titlePlate"><bdi>{signed?signed.game:focus.name}</bdi></strong>
        </div>}
        {gameName&&<strong className={focus?'version':'titlePlate'}>{gameName}</strong>}
-       <div aria-live="polite"><h2>{title}</h2><p>{hint}</p></div>
+       <div aria-live="polite" aria-atomic="true" data-phase={phase} className="routePhase">
+         <h2>{commandLabel??title}</h2>
+         <p>{pending?text('Waiting for the service to confirm the change.','در انتظار تأیید تغییر از سوی سرویس هستیم.'):hint}</p>
+         <span key={phase} aria-hidden="true" className="phaseTrace"><i/><i/><i/></span>
+       </div>
        <div className="sceneActions">
          <button className="glass" onClick={()=>navigate('library')}><Gamepad2 size={19}/>{libraryName}</button>
          {focus&&<button className="glass" aria-pressed={shelf.prefs.favorites.includes(focus.id)}

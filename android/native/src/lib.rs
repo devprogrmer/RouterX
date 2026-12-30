@@ -623,8 +623,10 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         }
                     }
                     if published.is_none_or(|last:std::time::Instant|last.elapsed()>=interval){
-                        let Some(conn)=paths.iter().enumerate().find_map(|(i,c)|flows[i].as_ref().and(c.as_ref()))
-                            .or_else(||paths.iter().flatten().next()) else {continue};
+                        // Several QUIC slots may serve the same signed destination. Publish
+                        // its ordinal, never an address, and never count warm slots as routes.
+                        let Some((slot,conn))=paths.iter().enumerate().find_map(|(i,c)|flows[i].as_ref().and(c.as_ref()).map(|p|(i,p)))
+                            .or_else(||paths.iter().enumerate().find_map(|(i,c)|c.as_ref().map(|p|(i,p)))) else {continue};
                         let micros=conn.rtt().as_micros().min(i64::MAX as u128) as i64;
                         let sample=routerx_core::continuity::reading(conn);
                         let delta=match (previous,sample) {
@@ -633,10 +635,13 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                         };
                         let loss=sample.map(|[_,_,n,l]| (l.saturating_mul(10000)/n.max(1)).min(10000) as i64).unwrap_or(-1);
                         previous=sample;
-                        let slow=env.call_method(svc,"metrics","(JJJJJJJ)Z",&[
-                            JValue::Long(micros),JValue::Long(sent[0]),JValue::Long(received[0]),
-                            JValue::Long(delta),JValue::Long(loss),
-                            JValue::Long(sent[1..].iter().sum()),JValue::Long(received[1..].iter().sum())
+                        let slow=env.call_method(svc,"metrics","(JJJJJJJJJJJJJ)Z",&[
+                            JValue::Long(micros),JValue::Long(delta),JValue::Long(loss),
+                            JValue::Long(count as i64),JValue::Long((slot%count) as i64),
+                            JValue::Long(sent[0]),JValue::Long(received[0]),
+                            JValue::Long(sent[1]),JValue::Long(received[1]),
+                            JValue::Long(sent[2]),JValue::Long(received[2]),
+                            JValue::Long(sent[3]),JValue::Long(received[3])
                         ])?.z()?;
                         interval=Duration::from_secs(if slow{5}else{1});
                         published=Some(std::time::Instant::now());

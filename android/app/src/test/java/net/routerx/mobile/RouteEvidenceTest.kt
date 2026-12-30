@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RouteEvidenceTest {
+    @Test fun destinationBucketsFollowSignedOrdinalsAndOneTimingSource() {
+        val slots=listOf(Packets(5,4),Packets(6,3),Packets(2,1),Packets(3,2))
+        val sample=destinationTraffic(12500,-1,-1,4,2,slots)!!
+        assertEquals(16L,sample.sent)
+        assertEquals(10L,sample.received)
+        assertEquals(6L,sample.secondSent)
+        assertEquals(2,sample.measured)
+        assertEquals(slots,sample.destinations)
+        assertNull(destinationTraffic(12500,-1,-1,3,2,slots))
+        assertNull(destinationTraffic(12500,-1,-1,4,4,slots))
+        assertNull(destinationTraffic(12500,-1,-1,4,0,slots.drop(1)))
+        assertNull(destinationTraffic(12500,-1,-1,4,0,slots.drop(1)+Packets(-1,3)))
+        val empty=List(4){Packets(0,0)}
+        assertEquals(1,destinationTraffic(1,-1,-1,1,0,empty)!!.destinations.size)
+    }
+
     @Test fun incompleteOrConflictingResultsNeverAdvise() {
         val direct=listOf(0L,10000,20000,-1,22000,300,0,400,0,-1,-1)
         assertEquals(0L,recommendation(direct))

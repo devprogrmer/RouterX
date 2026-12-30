@@ -53,10 +53,14 @@ fun Details(fa:Boolean,light:Boolean,slow:Boolean,paired:Boolean,theme:(Boolean)
                 if (paired && current!=null) {
                     Text(tr("بسته‌های ارسالی و دریافتی","Packets sent / received"),
                         style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
-                    val routes=listOf(
-                        tr("مقصد اول","Destination 1") to "${current.sent-current.secondSent} / ${current.received-current.secondReceived}",
-                        tr("مقصد دوم","Destination 2") to "${current.secondSent} / ${current.secondReceived}"
-                    )
+                    val routes=current.destinations.mapIndexed { index, packets ->
+                        val name=when(index){
+                            0->tr("مقصد اول","Destination 1")
+                            1->tr("مقصد دوم","Destination 2")
+                            else->tr("مقصد ","Destination ")+reading((index+1).toString(),fa)
+                        }
+                        name to "${packets.sent} / ${packets.received}"
+                    }
                     routes.forEach { (name,value) ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                             Text(name,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)

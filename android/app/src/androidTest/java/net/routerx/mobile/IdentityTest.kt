@@ -89,6 +89,35 @@ class IdentityTest {
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun inspectDestinationWithoutSwitchingTraffic() {
+        val ctx=ui.activity
+        val sample=destinationTraffic(22000,1200,250,2,0,listOf(
+            Packets(13,12),Packets(8,7),Packets(0,0),Packets(0,0)
+        ))!!
+        try {
+            ui.runOnIdle {
+                Session.started=android.os.SystemClock.elapsedRealtime()
+                Session.observe(sample)
+            }
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Multipath").performClick()
+            ui.onNodeWithText("Destination 2").performScrollTo().performClick()
+            ui.onNodeWithText("8 / 7",substring=true).performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Inspection only. Relay timing comes from Destination 1")
+                .performScrollTo().assertIsDisplayed()
+            ui.runOnIdle { check(Session.traffic===sample); Session.expire(sample) }
+            ui.onNodeWithText("Destination 2").assertDoesNotExist()
+            ui.runOnIdle { Session.observe(sample) }
+            ui.onNodeWithText("Destination 1").performScrollTo().assertIsSelected()
+            ui.onNodeWithText("فارسی").performClick()
+            ui.onNodeWithText("مقصد "+reading("2",true)).performScrollTo().performClick()
+            ui.onNodeWithText(reading("8 / 7",true),substring=true).performScrollTo().assertIsDisplayed()
+        } finally {
+            ui.runOnIdle { Session.endReport(); Session.clearReports(); Session.started=0 }
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
+
     @Test fun bilingualNetworkEvidenceAndRecovery() {
         val ctx=ui.activity
         val sample=Traffic(22000,21,20,1200,250,0,0)

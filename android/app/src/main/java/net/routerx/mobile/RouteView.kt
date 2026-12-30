@@ -16,7 +16,8 @@ import androidx.compose.ui.unit.sp
 
 
 data class Traffic(val relayMicros: Long, val sent: Long, val received: Long, val changeMicros: Long, val lossBasisPoints: Long,
-                   val secondSent: Long, val secondReceived: Long)
+                   val secondSent: Long, val secondReceived: Long,
+                   val destinations:List<Packets> = emptyList(), val measured:Int = -1)
 
 @Composable
 fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
@@ -40,6 +41,7 @@ fun RouteCard(phase: Phase, game: String?, fa: Boolean) {
     Box(Modifier.fillMaxWidth().heightIn(min=if(tall) 238.dp else 132.dp).clip(RoundedCornerShape(10.dp))
         .background(Color(0xFF222320)),contentAlignment=Alignment.BottomStart) {
         if(game!=null) key(game) { Scene(game,Modifier.matchParentSize()) }
+        PhaseTrace(phase,accent,Modifier.align(Alignment.BottomStart).fillMaxWidth().height(8.dp))
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 Text(tr("مسیر بازی","Game routing"),Modifier.weight(1f).semantics { heading() },color=Color.White,style=MaterialTheme.typography.titleMedium)
