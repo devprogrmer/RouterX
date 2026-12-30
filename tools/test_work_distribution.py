@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import ci_coverage as ci
 import release_scope as scope
+import work_register as work
 
 
 class Distribution(unittest.TestCase):
@@ -38,3 +39,26 @@ class Distribution(unittest.TestCase):
         del evidence['K02']['transport']
         with self.assertRaisesRegex(ValueError,'inconsistent'):
             scope.validate_evidence(set(evidence),evidence)
+
+    def test_receipt_requires_complete_same_revision_distribution_run(self):
+        run = dict(head_sha="a"*40, head_branch="main", event="push", conclusion="success",
+                   head_repository={"full_name":work.REPO}, run_attempt=1,
+                   path=".github/workflows/ci-coverage.yml")
+        names = ["coverage","required"] + [f"{key} / check" for key in ci.STAGES]
+        jobs = [dict(name=name, conclusion="success", labels=["windows-2025"],
+                     runner_group_name="GitHub Actions") for name in names]
+
+        def accept(source, records):
+            with patch.object(work,"git"), patch.object(work,"api",side_effect=[
+                    source,dict(total_count=len(records),jobs=records)]):
+                work.hosted("123", "a"*40, "ci-coverage", "success")
+
+        accept(run,jobs)
+        for incomplete in [jobs[:-1], jobs[:-1]+[jobs[0]],
+                           [jobs[0] | {"conclusion":"skipped"}]+jobs[1:]]:
+            with self.assertRaises(ValueError):
+                accept(run,incomplete)
+        for change in (dict(head_sha="b"*40),dict(event="pull_request"),dict(head_branch="dev"),
+                       dict(conclusion="failure"),dict(path=".github/workflows/desktop.yml")):
+            with self.assertRaises(ValueError):
+                accept(run | change,jobs)
