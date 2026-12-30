@@ -1,5 +1,13 @@
 # Accepted architecture decisions
 
+## 30 December 2026 · Independent client decisions
+
+The owner authorized engineering work on U02 and U03 and requested separate verification and release results. Preserve the existing V transition for [Engineering Verified](ACCEPTANCE_LEVELS.md), including main-only evidence, skill receipts and the hosted register. A passing review run supplies pre-integration evidence. It leaves the acceptance rows open. Require U02 verification before U03 acceptance. Keep U04 on hold.
+
+Release Qualified applies to one unchanged candidate. Require all active engineering, E01–E08 and fresh candidate evidence. Commercial compatibility, signed trust, physical results and artwork rights remain mandatory. The owner retains private reports. An authenticated, unedited owner comment binds each approval to its scope, digest and tested commit. The Actions checker has read access only and grants no operational permissions.
+
+## Earlier decisions
+
 U02 P, U03 P. The owner requires V for every prerequisite. U03 implementation is on hold until U02 V. Baselines b5ad42f and 2d904cf are preserved. U01 register 52516984042 succeeded. U02-Reconcile CheckPlan passed for 248 of 504. Next check installed WebView2, reconcile the private catalog locally and audit actual client contracts. Synthetic 52605751702 covers main 0a2bcbf only. No commercial build, promotion, receipt or U04. 45 engineering tasks remain (28 active, 17 future) and 8 external gates.
 
 U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
