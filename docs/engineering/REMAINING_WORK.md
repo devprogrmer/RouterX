@@ -1,10 +1,12 @@
 # RouterX 0.0.1 remaining work
 
+U02 engineering evidence on main 69fe75e665ea8e19c7990ef617620c6bb8672a0b. Desktop 52790907585, quick 52790907570 and service 52790907511, Transport 52791118437, benchmark 52790907615 and lifecycle 52790907668 passed. CheckPlan and structural Verify passed with 108 of 504 skills. See the 6 sanitized receipts for selections. Hosted register must accept the complete bundle. Release blocked on independent qualification. 48 engineering tasks and 8 external gates. 31 active, 17 future. Verify the U02 register on main before submitting U03. Inventory repair is isolated in PR 3.
+
 Frame acceptance review · U02 and U03 remain Partial and release blocked. At 15c2a30528eb93c5f650a343d924d89bd5ee7a93 on review/frame-acceptance all ten review workflows passed, including register 52775508450, Desktop 52775529109, Windows 52775538384, Android 52775523486, quick Android 52775508409 and review-only collection 52775565039. CheckPlan and structural Verify passed for 108/504 per task. See ACCEPTANCE_LEVELS.md for the evidence and timing. Require tested main revisions, six U02 and five U03 receipts, U02 verification before U03 and separate E01–E08 decisions. No new success rows. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.
 
 ## Client verification and release qualification
 
-**U02** · Partial · Release blocked
+**U02** · Engineering Verified · Release blocked
 
 **U03** · Partial · Release blocked
 
@@ -195,7 +197,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
-| [Premium experience](#u) | 13 · M6D | 7 | 0 | 0 | 7 |
+| [Premium experience](#u) | 13 · M6D | 6 | 0 | 0 | 6 |
 | [Admin and commercial web](#h) | 14 · M6W | 1 | 0 | 0 | 1 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 0 | 0 | 0 | 0 |
@@ -203,9 +205,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **16** | **0** | **8** | **24** |
+| **Total** | | **15** | **0** | **8** | **23** |
 
-**Engineering requires 16 packages. Production requires those 16 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 15 packages. Production requires those 15 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -380,7 +382,7 @@ Directive §§7, 18 · 13 · M6D · M6D-04, M2-18…21, M4-02/06/07/13 · D A L
 | ID | State | Deliverable and acceptance |
 |---|---|---|
 | U01 | V | Complete shared type, palette, spacing, iconography, component, hierarchy and interaction specifications, including the actual font choice. Verify light and dark themes and bilingual direction across surfaces. |
-| U02 | P | Finish the Windows dashboard, discovery, library, selection and one-click lifecycle for real approved titles. Cover onboarding, settings, empty, offline, loading, withdrawal and error states. |
+| U02 | V | Finish the Windows dashboard, discovery, library, selection and one-click lifecycle for real approved titles. Cover onboarding, settings, empty, offline, loading, withdrawal and error states. |
 | U03 | P | Finish distinct mobile discovery, game and region selection, onboarding, support and account journeys. Check narrow, large, rotated and large-font screens. |
 | U04 | P | Bring live route exploration, network diagnostics, analytics, history and session reports to the supported surfaces. Label stale, missing, relay-only and game-level data accurately. |
 | U05 | P | Integrate subscriptions, device management, support and notifications with native navigation and consent boundaries. Verify returning users can resume interrupted tasks. |
@@ -550,7 +552,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 
-49 engineering tasks and 8 external gates. 32 active, 17 future.
+48 engineering tasks and 8 external gates. 31 active, 17 future.
 
 ## Acceptance evidence
 
@@ -906,3 +908,9 @@ W06 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | desktop 
 X04 | 2026-12-27 | partial | 99cd5ea8e6bf4c5d7528cf608c96fc83aeb1d3ed | inventory | 52188625926 | tools/verify_distribution.py | Jobs 161382811535 and 161383488302 verified 29 drafts, 13 profiles, 44 kit files and six packages. 26 of 421 delivery inputs held. E07, E01 and E08 remain open.
 U01 | 2026-12-29 | success | 18c96c4d2f2c98be1f6aab96e055898937935c94 | desktop | 52516984074 | desktop/tests/ux1.spec.ts | Job 162476543209 verified both locales and themes, focus, selection, unsupported build, unavailable library and recovery. Eight offline WebView captures.
 U01 | 2026-12-29 | success | 18c96c4d2f2c98be1f6aab96e055898937935c94 | android | 52516984098 | android/qualification.py | Job 162479760140 verified bilingual withdrawal, denied tap, inactive tunnel and scaled text. Screens job 162485363042 passed.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | transport | 52791118437 | control/internal/platform/support_test.go | Authenticated platform support and account isolation, latest main attempt.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | benchmark | 52790907615 | tools/v05_relay.py | Paired relay costs and framing under controlled loss.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | ci-coverage | 52790907668 | tools/test_work_distribution.py | Ownership checks and all seven Windows lifecycle checks.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | desktop | 52790907585 | desktop/installed-controls.ps1 | NSIS installation, native Frame, installed player through WinHTTP and PostgreSQL.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | desktop-quick | 52790907570 | desktop/identity/platform.spec.ts | Browser journeys and real platform HTTPS with disposable PostgreSQL.
+U02 | 2026-12-30 | success | 69fe75e665ea8e19c7990ef617620c6bb8672a0b | windows | 52790907511 | windows/service/qualify.ps1 | Windows service and controlled signed title lifecycle. Commercial approval remains separate.

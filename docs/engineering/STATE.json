@@ -1,7 +1,8 @@
 {
+  "U02_ledger": "U02 engineering evidence on main 69fe75e665ea8e19c7990ef617620c6bb8672a0b. Desktop 52790907585, quick 52790907570 and service 52790907511, Transport 52791118437, benchmark 52790907615 and lifecycle 52790907668 passed. CheckPlan and structural Verify passed with 108 of 504 skills. See the 6 sanitized receipts for selections. Hosted register must accept the complete bundle. Release blocked on independent qualification. 48 engineering tasks and 8 external gates. 31 active, 17 future. Verify the U02 register on main before submitting U03. Inventory repair is isolated in PR 3.",
   "frame_acceptance_review": "U02 and U03 remain Partial and release blocked. At 15c2a30528eb93c5f650a343d924d89bd5ee7a93 on review/frame-acceptance all ten review workflows passed, including register 52775508450, Desktop 52775529109, Windows 52775538384, Android 52775523486, quick Android 52775508409 and review-only collection 52775565039. CheckPlan and structural Verify passed for 108/504 per task. See ACCEPTANCE_LEVELS.md for the evidence and timing. Require tested main revisions, six U02 and five U03 receipts, U02 verification before U03 and separate E01–E08 decisions. No new success rows. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.",
   "client_acceptance": {
-    "U02": {"engineering": "Partial", "tested_revision": null, "release": "Blocked", "candidate": null},
+    "U02": {"engineering": "Engineering Verified", "tested_revision": "69fe75e665ea8e19c7990ef617620c6bb8672a0b", "release": "Blocked", "candidate": null},
     "U03": {"engineering": "Partial", "tested_revision": null, "release": "Blocked", "candidate": null}
   },
   "picker_recovery": "U02 and U03 P. review/u03-regional-frame at 35b50c0. 35b50c0 Android 52750451961 imported the local catalog and confirmed zero artwork pixels, then failed exact filename lookup for rxart.png. Inspect visible system picker names, descriptions, list mode and original thumbnail pattern. Preserve real grant, persistence, pixel assertions, unlink and deletion. Check Android, quick UI, desktop, service, transport, benchmark, coverage, register and collector on new SHA. Previous Android quick 52750451350 and Windows 52750466353 passed. PlayerPanel partial Kotlin parse checked against source and hosted Compose. No commercial title or hardware proof. 49 engineering remain (32 active, 17 future) and 8 external gates. Hold U04, K work, main and release. No success receipt.",
@@ -157,7 +158,7 @@
   "current": "U02 P. 45 engineering tasks and 8 external gates. 28 active, 17 future. Desktop 52531813375 attempt 1 on 7e75de4 timed out after 600 seconds in installed recovery waiting for SCM stop. Attempt 2 pending. Keep the failed job and deadline. Isolate visual feedback on a fresh Windows runner without installing a service. Windows Frame review / visual exercises the trigger, rejects incomplete evidence and requires all 56 offline captures. CheckPlan refreshed at 153/496. No acceptance substitution.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Obtain approved G01 identities, licensed artwork and authorized Windows and Android device qualification. Keep U02 and U03 partial and hold U04 and K implementation.",
+  "next_action": "Verify the U02 register on main before submitting U03. Inventory repair is isolated in PR 3.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
   "last_test": "a4eb540 monitoring 52123725812, assurance 52123789278 and register 52123725827 passed.",
@@ -176,9 +177,9 @@
   "updated_at": "2026-12-27",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
   "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
-  "engineering_remaining": 49,
+  "engineering_remaining": 48,
   "external_remaining": 8,
-  "active_engineering": 32,
+  "active_engineering": 31,
   "future_engineering": 17,
   "register_version": 2
 }
