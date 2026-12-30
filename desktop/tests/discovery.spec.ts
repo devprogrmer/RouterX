@@ -165,6 +165,56 @@ test('direct comparison is optional and separate from relay RTT',async({page})=>
  await expect(toggle).not.toBeChecked()
 })
 
+test('an incomplete signed sample never becomes a Direct win',async({page})=>{
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',auto:'off'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'ready'
+     if(cmd==='metrics')return [[0,42000,1200,18]]
+     if(cmd==='comparison')return [[0,-1,32000,-1,40000],10000,[-1,2,1500,0,-1,-1]]
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await expect(page.getByText('Next match · Insufficient evidence')).toBeVisible()
+ await expect(page.getByText('Next match · Direct')).toHaveCount(0)
+ await page.getByRole('button',{name:'Network',exact:true}).click()
+ const panel=page.getByRole('dialog')
+ await expect(panel.getByText('Incomplete comparison. No route recommendation.')).toBeVisible()
+ await expect(panel.getByText('2 / 8',{exact:true})).toBeVisible()
+ await expect(panel.getByText('1.5 ms',{exact:true})).toBeVisible()
+ await expect(panel.getByText(/QUIC loss observed/)).toBeVisible()
+})
+
+test('matched lobby results keep consent, localized quality and loss recovery separate',async({page})=>{
+ await page.clock.install()
+ await page.addInitScript(()=>{
+   let n=0
+   Object.assign(localStorage,{language:'fa',auto:'on'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery'){n++;return 'ready'}
+     if(cmd==='metrics')return [[0,22500,1000,n===1?100:0]]
+     if(cmd==='comparison')return [[1,60000,24000,-1,25000],10000,[1100,0,500,0,-1,-1]]
+     if(cmd==='account')return {state:'player',name:'demo',host:'player.example'}
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await page.getByRole('button',{name:'شبکه',exact:true}).click()
+ const panel=page.getByRole('dialog')
+ await expect(page.locator('html')).toHaveAttribute('dir','rtl')
+ await expect(panel.getByText(/اطمینان محدود/)).toBeVisible()
+ await expect(panel.getByText('۰ / ۸',{exact:true})).toHaveCount(2)
+ await expect(panel.getByText(/در مسیر رله افت بسته/)).toBeVisible()
+ await page.clock.fastForward(5100)
+ await expect(panel.getByText(/آمار تازهٔ رله/)).toBeVisible()
+ await expect(panel.getByText(/در مسیر رله افت بسته/)).toHaveCount(0)
+ await panel.getByRole('button',{name:'تماس با پشتیبانی'}).click()
+ await expect(panel.getByRole('textbox')).toBeVisible()
+})
+
 test('a pinned recommendation expires before its separate relay reading',async({page})=>{
  await page.clock.install()
  await page.addInitScript(()=>{
@@ -208,6 +258,7 @@ test('a metrics outage does not report a path failure and pinned observations ex
  await expect(timeline.getByText('Two paths online')).toBeVisible()
  await page.clock.fastForward(5100)
  await expect(timeline.getByText('Relay measurements unavailable.')).toBeVisible()
+ await expect(page.getByText('No relay reading. Check again before changing paths.')).toBeVisible()
  await expect(timeline.getByText('State changes 0')).toBeVisible()
  await expect(content.getByText('No reading')).toHaveCount(2)
  await sample.press('Home')
@@ -216,6 +267,7 @@ test('a metrics outage does not report a path failure and pinned observations ex
  await timeline.getByRole('button',{name:'Next state'}).click()
  await expect(sample).toHaveValue('3')
  await expect(timeline.getByText('One path online')).toBeVisible()
+ await expect(page.getByText('Fresh relay readings received.')).toBeVisible()
  await expect(content.getByText('No reading')).toHaveCount(1)
  await sample.press('Home')
  for(let n=4;n<=60;n++){

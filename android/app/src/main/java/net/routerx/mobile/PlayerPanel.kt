@@ -40,6 +40,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     var recovery by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var usage by remember { mutableStateOf<UsageHistory?>(null) }
     var overview by remember { mutableStateOf<Overview?>(null) }
     var notices by remember { mutableStateOf<List<Notice>?>(null) }
     var tickets by remember { mutableStateOf<List<Conversation>?>(null) }
@@ -57,6 +58,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     }
     fun submit(work:suspend ()->Unit){
         if(player.busy)return
+        usage=null
         player.busy=true
         message=""
         scope.launch {
@@ -164,6 +166,31 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     overview=null
                                     overview=withContext(Dispatchers.IO){api.summary()}
                                 }}){Text(t("بررسی اشتراک","Check subscription"))}
+                                OutlinedButton(enabled=!busy,onClick={submit{
+                                    overview=null
+                                    usage=withContext(Dispatchers.IO){api.history()}
+                                }}){Text(t("مصرف بازی‌ها","Game usage"))}
+                                usage?.let { report->
+                                    if(report.enabled){
+                                        Text(t("حجم دادهٔ رله به بایت، بر پایهٔ تاریخ دریافت گزارش به وقت جهانی. ترافیک مستقیم و گزارش‌های نرسیده محاسبه نمی‌شوند.",
+                                            "Relay payload in bytes by UTC report date. Direct traffic and missing reports are excluded."))
+                                        if(report.games.isEmpty())Text(t("هنوز گزارشی از رله نرسیده است.","No relay reports yet."))
+                                        val format=java.text.NumberFormat.getIntegerInstance(java.util.Locale(if(fa)"fa" else "en"))
+                                        report.games.forEach { row->
+                                            Text("\u2066"+row.game+"\u2069",style=MaterialTheme.typography.titleSmall)
+                                            Text(t("۷ روز","7 days")+" · "+format.format(row.week))
+                                            Text(t("۳۰ روز","30 days")+" · "+format.format(row.month))
+                                        }
+                                        if(report.more)Text(t("۲۰ بازی پرمصرف نمایش داده می‌شود.","Showing the 20 games with the most traffic."))
+                                    }else{
+                                        Text(t("شناسهٔ بازی و حجم دادهٔ رله برای نشست‌های جدید این حساب ذخیره شود؟ مصرف ۳۰ روز اخیر بر پایهٔ زمان جهانی نمایش داده می‌شود. هر زمان می‌توانید ثبت را متوقف و سابقه را پاک کنید.",
+                                            "Save game IDs and relay payload totals for new sessions on this account? View the last 30 UTC days. You can stop and erase this history at any time."))
+                                    }
+                                    OutlinedButton(enabled=!busy,onClick={submit{
+                                        usage=withContext(Dispatchers.IO){api.history(!report.enabled)}
+                                    }}){Text(if(report.enabled)t("توقف ثبت و پاک کردن سابقهٔ مصرف","Stop and erase usage history")
+                                        else t("فعال‌سازی سابقهٔ مصرف","Enable usage history"))}
+                                }
                                 overview?.let { data->
                                     Text(if(data.active)t("اشتراک فعال","Subscription active") else t("اشتراک غیرفعال","Subscription inactive"))
                                     val locale=java.util.Locale.forLanguageTag(if(fa)"fa" else "en")

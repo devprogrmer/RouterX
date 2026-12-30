@@ -32,6 +32,10 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
    const guest={state:'guest',host}
    const action=input.action
    if(action==='logout'){await post('logout',{});session='';return guest}
+   if(action.endsWith('history')&&input.expected===host&&session){
+     const op=action==='history'?'player-history':action==='enablehistory'?'history-enable':'history-erase'
+     return {state:'history',data:await post(op,action==='history'?{}:{Consent:true})}
+   }
    if(action==='summary'&&input.expected===host&&session){
      return {state:'overview',data:await post('player-summary',{})}
    }
@@ -80,6 +84,11 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
  await enter('Sign in',first)
  await expect(page.getByText(user,{exact:true})).toBeVisible()
  await press('Check session')
+ await press('Game usage')
+ await press('Enable usage history')
+ await expect(page.getByText('No relay reports yet.')).toBeVisible()
+ await press('Stop and erase usage history')
+ await expect(page.getByRole('button',{name:'Enable usage history'})).toBeVisible()
  await press('Check notifications')
  await expect(page.getByText('No notifications ready for delivery.')).toBeVisible()
  await press('Subscription and devices')
@@ -104,5 +113,5 @@ test('Frame and the platform HTTPS account lifecycle',async({page})=>{
  await press('Sign out')
  await expect(page.getByRole('button',{name:'Sign in',exact:true})).toBeVisible()
  await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
- expect(calls).toEqual(['register','login','me','me','inbox','player-summary','ticket','player-summary','logout','recover','login','login','me','logout'])
+ expect(calls).toEqual(['register','login','me','me','player-history','history-enable','history-erase','inbox','player-summary','ticket','player-summary','logout','recover','login','login','me','logout'])
 })

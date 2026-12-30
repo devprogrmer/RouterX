@@ -593,7 +593,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
         let mut previous:Option<[u64;4]>=None;
         let mut last_rebind=None;
         let mut passive=routerx_core::routing::probe::Passive::default();
-        let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
+        let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::DetailedReport>::new();
         loop {
             tokio::select!{
                 result=&mut stream_loop=>return result,
@@ -724,7 +724,11 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                 Some(result)=survey.join_next(),if !survey.is_empty()=>{
                     if let Ok(values)=result{
                         if lifetime.expired(expires) || !env.call_method(svc,"keepRunning","()Z",&[])?.z()?{return Ok(())}
-                        env.call_method(svc,"comparison","(JJJJJ)V",&values.map(JValue::Long))?;
+                        let (report,details)=values;
+                        let mut fields=[0i64;11];
+                        fields[..5].copy_from_slice(&report);
+                        fields[5..].copy_from_slice(&details);
+                        env.call_method(svc,"comparisonDetails","(JJJJJJJJJJJ)V",&fields.map(JValue::Long))?;
                     }
                 }
                 (slot,reply)=next_reply(&paths)=>{
@@ -751,7 +755,7 @@ fn start(env: &mut JNIEnv, svc: &JObject, dir: PathBuf, expected: String) -> Res
                                         let bind=if destinations[0].0.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"};
                                         if let (Some(plan),Ok(direct))=(discovery.take(),UdpSocket::bind(bind)){
                                             if env.call_method(svc,"protect","(I)Z",&[JValue::Int(direct.as_raw_fd())])?.z()?{
-                                                survey.spawn(plan.compare(endpoint.clone(),direct,turn));
+                                                survey.spawn(plan.compare_detailed(endpoint.clone(),direct,turn));
                                             }
                                         }
                                     }

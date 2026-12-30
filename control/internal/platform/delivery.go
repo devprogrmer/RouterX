@@ -70,6 +70,13 @@ func selectorDigest(q catalog.Request) []byte {
 }
 
 func queueGrant(ctx context.Context,tx *sql.Tx,v *issuer,request catalog.Request,lease string,revision int64,proof []byte)error{
+    // The signed title is fixed at booking. Never infer it from the relay's
+    // current assignment when a delayed usage report arrives.
+    if _, err := tx.ExecContext(ctx, `INSERT INTO rx_history_scope(lease,account,game)
+        SELECT l.id,l.account,$2 FROM rx_leases l JOIN rx_history_consent c USING(account)
+        WHERE l.id=$1 ON CONFLICT (lease) DO NOTHING`, lease, request.Game); err != nil {
+        return err
+    }
 	if _,err:=tx.ExecContext(ctx,"UPDATE rx_leases SET issuer_root=$1 WHERE id=$2",[]byte(v.root),lease);err!=nil{return err}
 	matched:=false
 	for relay,match:=range v.delivery{

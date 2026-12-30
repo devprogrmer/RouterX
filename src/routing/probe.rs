@@ -11,6 +11,25 @@ pub(super) type Window=[Option<u32>;N];
 // A missing echo is never replaced with the transport's handshake RTT.
 pub type Report=[i64;5];
 
+/// Keep the original decision and attach per-path mean absolute successive
+/// RTT change (microseconds) and missed echoes. -1 means unavailable.
+pub type DetailedReport=(Report,[i64;6]);
+
+fn quality(samples:[Window;3], attempted:[bool;3])->[i64;6] {
+    let mut result=[-1;6];
+    for (i,window) in samples.iter().enumerate() {
+        if !attempted[i]{continue}
+        let valid=window.map(|r|r.filter(|v|(1..=250_000).contains(v)));
+        let missed=valid.iter().filter(|v|v.is_none()).count();
+        result[2*i+1]=missed as i64;
+        if missed==0 {
+            let times=valid.map(Option::unwrap);
+            result[2*i]=times.windows(2).map(|p|i64::from(p[0].abs_diff(p[1]))).sum::<i64>()/(N-1) as i64;
+        }
+    }
+    result
+}
+
 /// One complete signed-plan comparison. Only the probe collector constructs
 /// these windows. Keep them local and discard on network or policy change.
 #[derive(Clone, Copy)]
@@ -20,6 +39,7 @@ pub struct Round {
     pub(super) ingress:[Option<SocketAddr>;2],
     pub(super) started:Instant,
     pub(super) ended:Instant,
+    pub(super) attempted:[bool;3],
     pub(super) samples:[Window;3],
     pub(super) passive:u32,
 }
@@ -56,9 +76,13 @@ impl Plan {
     }
 
     pub async fn compare(self,ep:Endpoint,socket:std::net::UdpSocket,passive:u32)->Report{
+        self.compare_detailed(ep,socket,passive).await.0
+    }
+
+    pub async fn compare_detailed(self,ep:Endpoint,socket:std::net::UdpSocket,passive:u32)->DetailedReport {
         match self.measure(ep,socket,passive).await {
-            Some(round)=>decide(round.samples,passive),
-            None=>[0,-1,-1,-1,i64::from(passive)],
+            Some(round)=>(decide(round.samples,passive),quality(round.samples,round.attempted)),
+            None=>([0,-1,-1,-1,i64::from(passive)],[-1;6]),
         }
     }
 
@@ -100,7 +124,7 @@ impl Plan {
             if index+1<N{tokio::time::sleep(Duration::from_millis(60)).await}
         }
         if stale(){return None}
-        Some(Round{scope:self.scope,game:self.game,ingress:[Some(self.primary),self.alternate],started,ended:Instant::now(),samples:[baseline,primary,alternate],passive})
+        Some(Round{attempted:[true,links.0[0].is_some(),links.0[1].is_some()],scope:self.scope,game:self.game,ingress:[Some(self.primary),self.alternate],started,ended:Instant::now(),samples:[baseline,primary,alternate],passive})
     }
 }
 struct Links([Option<Connection>;2]);
@@ -199,6 +223,17 @@ impl Passive{
 #[cfg(test)]
 mod tests{
     use super::*;
+
+    #[test]
+    fn compare_echo_quality_without_imputing_absence(){
+        let complete=std::array::from_fn(|i|Some(1000+100*i as u32));
+        let mut partial=complete;
+        partial[2]=None;
+        assert_eq!(quality([complete,partial,[None;N]],[true,true,false]),[100,0,-1,1,-1,-1]);
+        assert_eq!(quality([[None;N];3],[true,false,true]),[-1,8,-1,-1,-1,8]);
+        assert_eq!(decide([complete,complete,complete],1000)[0],0);
+    }
+
     #[tokio::test]
     async fn stale_or_oversized_echo_is_not_a_measurement(){
         let origin=UdpSocket::bind("127.0.0.1:0").await.unwrap();

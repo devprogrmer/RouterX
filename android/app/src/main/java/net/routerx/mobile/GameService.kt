@@ -122,9 +122,39 @@ object Session {
     var started by androidx.compose.runtime.mutableLongStateOf(0L)
     val refresh = AtomicBoolean(false)
     var game by mutableStateOf<String?>(null)
+    var region by mutableStateOf<String?>(null)
     var phase by mutableStateOf(Phase.Idle)
-    var traffic by mutableStateOf<Traffic?>(null)
-    var comparison by mutableStateOf<List<Long>?>(null)
+    var traffic by mutableStateOf<Traffic?>(null,androidx.compose.runtime.referentialEqualityPolicy())
+    var comparison by mutableStateOf<List<Long>?>(null,androidx.compose.runtime.referentialEqualityPolicy())
+    var expired by mutableStateOf(false)
+    internal var reports by mutableStateOf(emptyList<RouteReport>())
+        private set
+    // Test the originating service's flags while holding the same monitor
+    // as teardown. A late JNI callback must not reopen a closed report.
+    @Synchronized internal fun publish(active:AtomicBoolean, stopping:AtomicBoolean, write:()->Unit):Boolean {
+        if (!active.get() || stopping.get()) return false
+        write()
+        return true
+    }
+    @Synchronized fun clearReports() { reports=emptyList() }
+    @Synchronized fun observe(sample:Traffic?) {
+        reports=observeRoute(reports,started,android.os.SystemClock.elapsedRealtime(),sample)
+        traffic=sample
+        expired=sample==null
+    }
+    @Synchronized fun expire(sample:Traffic) {
+        if (traffic===sample) observe(null)
+    }
+    @Synchronized fun endReport(){
+        comparison=null
+        game=null
+        reports.firstOrNull()?.takeIf { it.end==null }?.let {
+            reports=listOf(it.copy(end=android.os.SystemClock.elapsedRealtime()))+reports.drop(1)
+        }
+        traffic=null
+        region=null
+        expired=false
+    }
 }
 
 class GameService : VpnService() {
@@ -194,6 +224,8 @@ class GameService : VpnService() {
             return START_NOT_STICKY
         }
         Session.traffic = null
+        Session.expired=false
+        Session.region=null
         Session.started = android.os.SystemClock.elapsedRealtime()
         Session.phase = Phase.Connecting
         Thread({
@@ -218,8 +250,10 @@ class GameService : VpnService() {
                     check(state==1 && reservation!=null && fields[1]==choice.pkg && fields[2]==choice.signer)
                     check((fields[0]=="routerx/android/2")==choice.secondary.isNotEmpty())
                 }
-                check(!stopping.get())
-                Session.game=approved.split(' ')[1]
+                check(Session.publish(active,stopping) {
+                    Session.region=choice?.region
+                    Session.game=approved.split(' ')[1]
+                })
                 if (state == 1) watch.scheduleWithFixedDelay({
                     if (allowMaintenance(active.get(), stopping.get(), power.isDeviceIdleMode, activity.isBackgroundRestricted)) {
                         val connected = Session.phase == Phase.Waiting || Session.phase == Phase.Forwarding
@@ -232,9 +266,7 @@ class GameService : VpnService() {
             }.getOrDefault(-1)
             android.os.Handler(mainLooper).post {
                 if (!active.getAndSet(false)) return@post
-                Session.comparison=null
-                Session.traffic = null
-                Session.game=null
+                Session.endReport()
                 Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
             }
@@ -260,8 +292,10 @@ class GameService : VpnService() {
         v4.forEach { builder.addRoute(it,32) }
         v6.forEach { builder.addRoute(it,128) }
         val tun = builder.establish() ?: return -1
-        Session.phase = Phase.Waiting
-        tun.use { it.detachFd() }
+        tun.use {
+            if (!Session.publish(active,stopping) { Session.phase=Phase.Waiting }) return -1
+            it.detachFd()
+        }
     }.getOrDefault(-1)
 
     fun keepRunning(): Boolean {
@@ -287,7 +321,12 @@ class GameService : VpnService() {
     }
 
     fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
-        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
+        val sample=Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
+        if (Session.publish(active,stopping) { Session.observe(sample) }) {
+            android.os.Handler(mainLooper).postDelayed({
+                if(active.get()) Session.expire(sample)
+            },15000L)
+        }
         return power.isDeviceIdleMode || power.isPowerSaveMode || displayPrefs().getBoolean("slow",false)
     }
 
@@ -305,13 +344,16 @@ class GameService : VpnService() {
         comparisonStage(if (authorized) "signed" else "unsupported")
     }
 
-    fun comparison(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long) {
+    fun comparisonDetails(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long,
+                          dj:Long,dm:Long,rj:Long,rm:Long,aj:Long,am:Long) {
         if (!compareGame()) return
         comparisonStage(if (direct>0 && relay>0) "matched" else "incomplete")
-        val result=listOf(choice,direct,relay,alternate,turn)
-        Session.comparison=result
+        val result=listOf(choice,direct,relay,alternate,turn,dj,dm,rj,rm,aj,am)
+        if (!Session.publish(active,stopping) { Session.comparison=result }) return
         android.os.Handler(mainLooper).postDelayed({
-            if (Session.comparison === result) Session.comparison=null
+            Session.publish(active,stopping) {
+                if (Session.comparison === result) Session.comparison=null
+            }
         },10000L)
     }
 
@@ -325,23 +367,23 @@ class GameService : VpnService() {
     fun rebound() {
         recovery.complete(true)
         if (compareGame()) comparisonStage("rebound")
-        Session.comparison=null
-        if (active.get() && !stopping.get()) {
-            Session.traffic = null
+        Session.publish(active,stopping) {
+            Session.comparison=null
+            Session.observe(null)
+            Session.expired=false
             Session.phase = Phase.Waiting
         }
     }
 
-    fun confirmed() { if (active.get()) Session.phase = Phase.Forwarding }
+    fun confirmed() { Session.publish(active,stopping) { Session.phase = Phase.Forwarding } }
 
     override fun onRevoke() { stopping.set(true); if (!active.get()) stopSelf() }
     override fun onDestroy() {
         stopping.set(true)
-        Session.comparison=null
-        Session.game=null
         watch.shutdownNow()
-        if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
-        Session.traffic = null
+        val wasActive=active.getAndSet(false)
+        Session.endReport()
+        if (wasActive || Session.phase != Phase.Failed) Session.phase = Phase.Idle
         if (registered) runCatching { connectivity.unregisterNetworkCallback(changes) }
         registered = false
         stopForeground(STOP_FOREGROUND_REMOVE)

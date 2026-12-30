@@ -20,6 +20,7 @@ test('Signed regional choice sends only the menu epoch and selected slot',async(
  const button=(name:string)=>page.getByRole('button',{name,exact:true})
  await button('arena 1.0 eu,me').click()
  await expect(button('eu expired')).toHaveCount(0)
+ await expect(page.getByText(/Suggested region/)).toContainText('eu · first available')
  await button('me beta').click()
  await expect(button('me beta')).toHaveAttribute('aria-pressed','true')
  await button('Book and boost').click()

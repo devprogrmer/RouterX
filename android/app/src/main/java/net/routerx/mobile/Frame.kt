@@ -76,12 +76,21 @@ internal fun FrameShell(
 ) {
     val context=LocalContext.current
     fun t(p:String,e:String)=if(fa)p else e
-    val player=remember(context){PlayerSession(context)}
-    val recent=context.displayPrefs().getString("recentGames","").orEmpty().split(',').filter { it.isNotBlank() }
+    // Resolve the managed host only on demand. Share one foreground session
+    // across Account, Network and Support, without persisting its credentials.
+    val session=remember(context) { lazy { PlayerSession(context) } }
+    val recent by produceState(emptyList<String>(),context,Session.phase,Session.game) {
+        value=withContext(Dispatchers.IO) {
+            context.displayPrefs().getString("recentGames","").orEmpty().split(',').filter { it.isNotBlank() }
+        }
+    }
     val labels=listOf(t("خانه","Home"),t("کتابخانه","Library"),t("چندمسیره","Multipath"),t("شبکه","Network"),t("منو","Menu"))
     var page by rememberSaveable { mutableIntStateOf(0) }
     var section by rememberSaveable { mutableIntStateOf(0) }
     val colors=MaterialTheme.colorScheme
+    val player by produceState<PlayerSession?>(null,session,page==3 || page==4) {
+        if (page==3 || page==4) value=withContext(Dispatchers.IO) { session.value }
+    }
     BackHandler(page!=0) { if(section!=0) section=0 else page=0 }
     Surface(Modifier.fillMaxSize().background(Color(0xFF151615)).safeDrawingPadding()) {
         Column(Modifier.imePadding()) {
@@ -130,11 +139,46 @@ internal fun FrameShell(
                                 Text(t("مسیرهای بازی","Game paths"),style=MaterialTheme.typography.headlineMedium)
                                 Text(t("رله، مسیر جایگزین و اتصال مستقیم را در صورت پشتیبانی پیش از بازی مقایسه کنید.",
                                     "Compare the relay, alternate and direct routes before play when supported."))
+                                if(Session.comparison==null) Text(t(
+                                    "مقایسهٔ تازه‌ای ندارید. پیش از اتصال، مقایسه را در خانه فعال کنید. پس از سه پاسخ معتبر در لابی بازیِ پشتیبانی‌شده، نتیجه ده ثانیه نمایش داده می‌شود.",
+                                    "No fresh comparison. Opt in on Home before connecting. After three eligible lobby replies, a supported game shows results here for ten seconds."))
+                                val sample=Session.traffic
+                                if (sample!=null) {
+                                    HorizontalDivider()
+                                    Text(t("گوشی، رله، مقصد بازی","Phone, relay, game destination"),style=MaterialTheme.typography.titleMedium)
+                                    Text(t("زمان رفت‌وبرگشت تا رله · ","RTT to relay · ")+reading("${sample.relayMicros/1000.0} ms",fa))
+                                    Text(t("بسته‌های بازی · ارسال و دریافت ","Game packets · sent / received ")+reading("${sample.sent} / ${sample.received}",fa))
+                                    Session.region?.let { region ->
+                                        Text(t("منطقهٔ درخواستی · ","Requested region · ")+"\u2066"+region+"\u2069")
+                                    }
+                                    Text(t("برای دیدن روند تأخیر و وقفه‌ها، بخش شبکه را باز کنید.","Open Network for latency trends and gaps."),
+                                        style=MaterialTheme.typography.bodySmall)
+                                    TextButton(onClick={page=3}) { Text(t("مشاهدهٔ گزارش‌ها","View reports")) }
+                                }
                                 Text(t("تعداد مسیرهای هم‌زمان در دسترس نیست.","Concurrent path count unavailable."))
                                 Session.comparison?.let { values ->
+                                    val enough=recommendation(values)!=null
+                                    val reason=when {
+                                        !enough->t("داده برای پیشنهاد مسیر کافی نیست.","Insufficient evidence for a recommendation.")
+                                        values[0]==0L->t("مستقیم · برتری پایدار رله تأیید نشد.","Direct · no consistent relay advantage.")
+                                        values[0]==1L->t("رلهٔ فعلی · برتری در دست‌کم ۷ آزمون از ۸ آزمون","Current relay · faster in at least 7 of 8 probes")
+                                        else->t("رلهٔ دوم · برتری در دست‌کم ۷ آزمون از ۸ آزمون","Alternate relay · faster in at least 7 of 8 probes")
+                                    }
+                                    Text(reason,style=MaterialTheme.typography.titleMedium)
+                                    Text(if(enough)t("اطمینان محدود است. مقایسه بر پایهٔ هشت آزمون انجام شد.","Limited confidence · one set of eight probes.")
+                                        else t("اطمینان نامشخص است.","Confidence unavailable."))
+                                    Text(t("پژواک بازی با مجوز امضاشده · کمتر از ۱۰ ثانیه پیش","Signed game echo · under 10 seconds old"))
                                     listOf(t("مستقیم","Direct"),t("رله","Relay"),t("رله دوم","Alternate")).forEachIndexed { i,name ->
                                         val us=values[i+1]
-                                        Text(name+"   "+if(us<0)"—" else "⁦${us/1000.0} ms⁩")
+                                        val jitter=values[5+i*2]
+                                        val missed=values[6+i*2]
+                                        HorizontalDivider()
+                                        Text(name+"   "+reading(if(us<0)"—" else "${us/1000.0} ms",fa))
+                                        if(missed>=0){
+                                            Text(t("نوسان ","Jitter ")+reading(if(jitter<0)"—" else "${jitter/1000.0} ms",fa)+
+                                                t(" · پژواک بی‌پاسخ "," · Missed echoes ")+reading("$missed / 8",fa),
+                                                style=MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                                 OutlinedButton(onClick={page=0}) { Text(t("مدیریت اتصال","Manage connection")) }
@@ -154,11 +198,27 @@ internal fun FrameShell(
                                         Text(reading(value?:"—",fa),fontWeight=FontWeight.Bold)
                                     }
                                 }
-                                if(traffic==null) Text(t("آمار پس از شروع نشست نمایش داده می‌شود.","Statistics appear when you start a session."))
+                                val status=when(Session.phase){
+                                    Phase.Idle->t("متوقف","Stopped")
+                                    Phase.Failed->t("اتصال ناموفق بود. دسترسی شبکه را بررسی کنید.","Connection failed. Check network access.")
+                                    Phase.Connecting->t("در حال اتصال","Connecting")
+                                    Phase.Waiting->t("در انتظار پاسخ بازی","Waiting for a game reply")
+                                    Phase.Forwarding->t("در حال انتقال","Forwarding")
+                                }
+                                Text(t("وضعیت سرویس · ","Service · ")+status)
+                                RouteWarning(fa,Session.expired,Session.reports.firstOrNull())
+                                if(traffic==null && Session.reports.isEmpty()) Text(t("آمار پس از شروع نشست نمایش داده می‌شود.","Statistics appear when you start a session."))
+                                Text(t("زمان رفت‌وبرگشت رله با پینگ بازی فرق دارد.","Relay RTT measures the path to the relay. Game latency can differ."),
+                                    style=MaterialTheme.typography.bodySmall)
+                                player?.let {
+                                    PlayerPanel(fa,it,true)
+                                    PlayerPanel(fa,it,false)
+                                }
                                 if(Session.phase==Phase.Forwarding) OutlinedButton(onClick={Session.refresh.set(true)}) { Text(t("نوسازی مسیر","Refresh path")) }
                                 TextButton(onClick={page=0}) { Text(t("مدیریت نشست","Manage session")) }
+                                RouteReports(fa,Session.reports,Session::clearReports)
                             }
-                            else -> Menu(fa,section,{section=it},{page=0;section=0},details,account,player)
+                            else -> player?.let { Menu(fa,section,{section=it},{page=0;section=0},details,account,it) }
                         }
                     }
                 }
@@ -382,6 +442,9 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 val live=item.choices.filter { it in games }
                 if(live.isNotEmpty())Text(t("منطقهٔ بازی","Game region"),style=MaterialTheme.typography.titleMedium)
                 automaticRegion(live)?.let { option ->
+                    Text(t("منطقهٔ پیشنهادی · ","Suggested region · ")+("\u2066"+option.region+"\u2069")+
+                        t(" · نخستین گزینهٔ مجاز. تأخیر اندازه‌گیری نشده است."," · first eligible offer. Latency unmeasured."),
+                        style=MaterialTheme.typography.bodySmall)
                     Button(enabled=!running,onClick={selected=null;choose(option)}){
                         Text(t("خودکار","Automatic")+" · "+option.region)
                     }

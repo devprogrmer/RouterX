@@ -675,6 +675,10 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                             sleep(Duration::from_millis(25)).await;
                         };
                         assert!(matches!(values.as_slice(),[0,d,r,a,p] if *d>0 && *r>0 && *a>0 && *p>0));
+                        let raw=fs::read_to_string(dir.join("state/comparison-details")).unwrap();
+                        let details=raw.split_whitespace().map(|v|v.parse::<i64>().unwrap()).collect::<Vec<_>>();
+                        assert_eq!(&details[..5],values.as_slice());
+                        assert!(matches!(&details[5..],[d,0,r,0,a,0] if *d>=0 && *r>=0 && *a>=0));
                         assert_eq!(attempts.load(Ordering::Relaxed),2);
                         println!("Matched eight game echoes per path across direct and two authenticated relays. Direct on loopback. Microseconds {values:?}");
                     }

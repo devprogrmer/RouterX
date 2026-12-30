@@ -103,6 +103,15 @@ try {
     [void](Find-Control 'Registered devices' Text)
     [void](Find-Control 'Orders awaiting payment' Text)
     [void](Find-Control 'Undelivered notices' Text)
+    Invoke-Control 'Game usage'
+    Invoke-Control 'Enable usage history'
+    [void](Find-Control 'No relay reports yet.' Text)
+    Invoke-Control 'Game usage'
+    [void](Find-Control 'arena' Text)
+    [void](Find-Control '14' Text)
+    [void](Find-Control '39' Text)
+    Invoke-Control 'Stop and erase usage history'
+    [void](Find-Control 'Enable usage history' Button -Enabled)
     Invoke-Control 'Check notifications'
     [void](Find-Control 'Order created' Text)
     Invoke-Control 'Mark as read'

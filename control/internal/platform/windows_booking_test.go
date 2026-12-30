@@ -108,6 +108,8 @@ func TestWindowsBooking(t *testing.T) {
  set:=func(value string){
   _,e:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+$1::interval WHERE handle='windows-player'",value);must(t,e)
  }
+ _,historyErr:=s.db.ExecContext(ctx,"INSERT INTO rx_history_consent SELECT id FROM rx_accounts WHERE handle='windows-player'")
+ must(t,historyErr)
  set("45 seconds")
  offer[0]^=1;call('B',nil,403);offer[0]^=1
  good:=offer
@@ -196,6 +198,10 @@ func TestWindowsBooking(t *testing.T) {
  THEN received=16 AND sent=19 AND expires<=now() ELSE received=0 AND sent=0 END)
  FROM rx_leases WHERE device=$2`,first[4:36],peer[:]).Scan(&correct))
  if !correct{t.Fatal("usage misattributed")}
+ var measured string
+ must(t,s.db.QueryRowContext(ctx,`SELECT sum(payload)::text FROM rx_history_daily d
+ JOIN rx_accounts a ON a.id=d.account WHERE a.handle='windows-player' AND game='match'`).Scan(&measured))
+ if measured!="35"{t.Fatal("usage history must deduplicate restarts and late reports")}
  liveSeats(1)
  call('D',second,403)
  fetch(relayClient,third)

@@ -166,6 +166,7 @@ mod tests {
             })),
         };
         let rounds = [0,2,4].map(|offset| Round {
+            attempted:[true;3],
             scope: policy.scope, game, ingress: endpoints.map(Some),
             started: start + Duration::from_secs(offset),
             ended: start + Duration::from_secs(offset+1),
