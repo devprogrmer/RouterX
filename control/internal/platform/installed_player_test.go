@@ -105,7 +105,8 @@ func TestInstalledPlayer(t *testing.T) {
 	must(t, cmd.Run())
 	mu.Lock()
 	defer mu.Unlock()
-	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "player-history": 2, "history-enable": 1, "history-erase": 1, "inbox": 1, "ack": 1, "ticket": 1, "logout": 2} {
+	// Four additional authenticated panel reopens must each recheck identity.
+	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 9, "player-summary": 1, "player-history": 2, "history-enable": 1, "history-erase": 1, "inbox": 1, "ack": 1, "ticket": 1, "logout": 2} {
 		if counts["/v1/"+action] != expected {
 			t.Fatalf("unexpected request count for %s", action)
 		}

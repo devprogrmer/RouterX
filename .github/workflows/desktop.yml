@@ -233,6 +233,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: account-installed-windows
-          path: desktop/installed-frame/en-dark-*.png
+          path: desktop/installed-frame/*.png
           if-no-files-found: error
           retention-days: 5

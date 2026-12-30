@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Leaf)
+﻿param([Parameter(Mandatory=$true)][string]$Leaf)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
@@ -196,6 +196,33 @@ try {
     Set-Field Username 'desktop_player'
     Set-Field Password $password
     Invoke-Control 'Sign in'
+    # Reopen the authenticated panel without repeating any account mutation.
+    Invoke-Control 'Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Invoke-Control 'Close'
+    Invoke-Control 'Switch theme'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Invoke-Control 'Resume · Subscription'
+    Save-AccountSurface 'en-light-subscription' 'Create order'
+    Invoke-Control 'Close'
+    Invoke-Control 'فارسی'
+    Invoke-Control 'حساب کاربری'
+    Invoke-Control 'ورود و مدیریت حساب'
+    Invoke-Control 'ادامهٔ · اشتراک'
+    Save-AccountSurface 'fa-light-subscription' 'ثبت سفارش'
+    Invoke-Control 'بستن'
+    Invoke-Control 'تغییر پوسته'
+    Invoke-Control 'حساب کاربری'
+    Invoke-Control 'ورود و مدیریت حساب'
+    Invoke-Control 'ادامهٔ · اشتراک'
+    Save-AccountSurface 'fa-dark-subscription' 'ثبت سفارش'
+    Invoke-Control 'بستن'
+    Invoke-Control 'English'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Invoke-Control 'Resume · Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
     Invoke-Control 'Sign out'
     [void](Find-Control 'Sign in' Button -Enabled)
     Invoke-Control 'Close'

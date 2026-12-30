@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+U05 Partial. PR 8 f728290 passed nine workflows. Desktop 52846003983 showed installed English dark subscription, sessions and notifications. Android account 52846004052 showed renewal at 320 by 568 in fa/en and both themes. New Windows resume and theme captures pending hosted validation. CheckPlan 217/504. SQL and header graph gaps require direct review. U01–U04 V. 46 engineering tasks (29 active, 17 future), 8 external gates. No Verify or receipts yet.
+
 U05 Partial after d292d1e on review/u05-account, PR 8. CheckPlan 217 of 504 after review. Register 52842902409, Android 52842902404, account 52842902473 and Transport 52842902433 passed. Desktop 52842902329 packaged but installed-player used the wrong automation pattern. Android player visibility failure 52842902765 corrected at 6a1a0f9 in 52843903575. Requalify the refined layouts, session conflict and response-loss tests. No Verify or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. U05 only. Reconcile after U07.
 
 U05 Partial. Backend 7474d74 run 52840221702 failed before tests due to missing embedded web assets. Fixed in 5da79aa, run 52840445100 passed TestPlayerCenter (0.23s) and TestPlayerCenterHTTPS (0.34s). CheckPlan passed 249 of 504. Native account UI pending hosted evidence. Verify, receipts, recovery, notifications and visual qualification remain open. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. Only U05 authorized.
