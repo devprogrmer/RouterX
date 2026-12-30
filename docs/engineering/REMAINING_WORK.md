@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U02 P at 78ce0c02bcf4ce15fc46f1e7c3962d2fec1c4d55. Desktop 52709614569 passed package and installed-player. Quick UI 52709615124 passed 42 browser cases and the platform HTTPS case. Register 52709305305 passed on e3da7eb and CI coverage 52708749638 passed on b3e9e96. No replay or new acceptance. See U02_RECONCILIATION.md. G01, W01/W02, signed region choice, rights and physical qualification remain open. U03 P under the conditional exception. U04 and K implementation held. 49 engineering tasks remain (32 active, 17 future) plus 8 external gates.
+
 49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
 
 U02 P. Desktop 52704155714 passed on 59b159e with package and installed-player. 41 Edge, 14 Rust, 7 whole windows, installed player cancellation, signup, rejection, login, summary, one ticket, expiry and logout under loss. Zero surviving sessions. CheckPlan and structural Verify 226/504. See U02_RECONCILIATION.md. Blocked on approved G01 build, W01/W02 isolation, authorized physical paths and licensed library evidence. No success receipt, release or U03 work. 45 engineering (28 active, 17 future), 8 external. U02 and U03 P. U04 held.

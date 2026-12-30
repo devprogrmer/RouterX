@@ -23,7 +23,8 @@ pub(super) struct Input {
 }
 
 #[derive(Serialize,Deserialize)]
-pub(super) struct Summary {active:bool,until:i64,seats:u8,devices:u32,leases:u32,open:u32}
+pub(super) struct Summary {active:bool,until:i64,seats:u8,devices:u32,leases:u32,open:u32,
+    pending:Option<u32>,undelivered:Option<u32>}
 
 #[derive(Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]

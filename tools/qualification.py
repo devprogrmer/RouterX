@@ -66,7 +66,11 @@ def validate(suite, sha, run, jobs, assets):
             and run["path"] == f".github/workflows/{suite}.yml"
             and run["status"] == "completed" and run["conclusion"] == "success",
             "wrong origin, revision or result")
-    contract = JOBS[suite]
+    return validate_jobs(suite, sha, run, jobs, assets, JOBS[suite], STEPS)
+
+
+def validate_jobs(suite, sha, run, jobs, assets, contract, steps):
+    """Shared mechanics only. Callers must validate the run origin first."""
     require(sorted(j["name"] for j in jobs) == sorted(contract), "job matrix mismatch")
     label = "windows-2025" if suite in GROUPS["windows"] else "ubuntu-24.04"
     evidence = {}
@@ -78,7 +82,7 @@ def validate(suite, sha, run, jobs, assets):
                 f"{name} runner or outcome")
         if suite in REQUIRED and name == next(iter(contract)):
             check_job(suite, job, "success")
-        for step in STEPS.get(name, ()):
+        for step in steps.get(name, ()):
             require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
                     f"required step missing or unsuccessful: {step}")
         for step in job["steps"]:
