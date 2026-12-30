@@ -25,7 +25,13 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
         $items=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
         foreach ($item in $items) {
             try {
-                if ($item.Current.Name.Trim() -eq $Name -and (!$Enabled -or $item.Current.IsEnabled)) {return $item}
+                # UIA may return anonymous text runs while React replaces a
+                # busy result. Retry discovery only, never repeat an action.
+                $label=$item.Current.Name
+                if (!$label -or $label.Trim() -cne $Name) {continue}
+                if ($Enabled -and !$item.Current.IsEnabled) {continue}
+                Write-Host "Found installed $Kind control: $Name"
+                return $item
             } catch [System.Windows.Automation.ElementNotAvailableException] {continue}
         }
         Start-Sleep -Milliseconds 150
@@ -36,6 +42,7 @@ function Invoke-Control([string]$Name) {
     $button=Find-Control $Name Button -Enabled
     $expand=$null
     if ($Name -eq 'Contact support' -and $button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)) {
+        if (!$expand) {throw 'Missing support expansion pattern'}
         $expand.Expand()
     } else {
         $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -114,6 +121,9 @@ try {
     Invoke-Control 'Close'
     Invoke-Control 'Close window'
     if (!$client.WaitForExit(8000)) {throw 'Caption failed to close the installed window'}
+} catch {
+    Write-Host "Installed player failure at script line $($_.InvocationInfo.ScriptLineNumber)"
+    throw
 } finally {
     if ($client -and !$client.HasExited) {Stop-Process -InputObject $client -Force}
     if ($added) {
