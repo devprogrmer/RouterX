@@ -28,7 +28,12 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
 }
 function Invoke-Control([string]$Name) {
     $button=Find-Control $Name Button -Enabled
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $expand=$null
+    if ($Name -eq 'Contact support' -and $button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)) {
+        $expand.Expand()
+    } else {
+        $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
     Write-Host "Installed action: $Name"
 }
 function Set-Field([string]$Name,[string]$Value) {
@@ -55,6 +60,13 @@ try {
     Invoke-Control 'English'
     Invoke-Control 'Account'
     Invoke-Control 'Sign in or manage account'
+    # Closing an unfinished form must neither submit nor retain its contents.
+    Set-Field Username 'discarded_name'
+    Invoke-Control 'Close'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    $empty=Find-Control Username Edit -Enabled
+    if ($empty.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value) {throw 'Draft survived cancellation'}
     Invoke-Control 'Create account'
     $password=[guid]::NewGuid().ToString('N')
     Set-Field Username 'desktop_player'
@@ -71,6 +83,21 @@ try {
     Invoke-Control 'Check session'
     Invoke-Control 'Subscription and devices'
     [void](Find-Control 'Registered devices' Text)
+    Invoke-Control 'Contact support'
+    Set-Field 'Describe the problem' 'Hosted connection question'
+    Invoke-Control 'Send to support'
+    [void](Find-Control 'Ticket received' Text)
+    Invoke-Control 'Check session'
+    [void](Find-Control 'Sign in' Button -Enabled)
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
+    Invoke-Control 'Sign out'
+    [void](Find-Control 'Signed out here. The server could not confirm sign-out.' Text)
+    Invoke-Control 'Check again'
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
     Invoke-Control 'Sign out'
     [void](Find-Control 'Sign in' Button -Enabled)
     Invoke-Control 'Close'

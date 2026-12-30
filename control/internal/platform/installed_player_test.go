@@ -12,6 +12,7 @@ import (
 	"math/big"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,7 +54,30 @@ func TestInstalledPlayer(t *testing.T) {
 		}
 		mu.Lock()
 		counts[r.URL.Path]++
+		attempt := counts[r.URL.Path]
 		mu.Unlock()
+		if r.URL.Path == "/v1/me" && attempt == 3 {
+			// Expire the one real session before authorization. The next
+			// successful login must remove it through normal cleanup.
+			result, err := s.db.ExecContext(r.Context(), "UPDATE rx_sessions SET expires=now()-interval '1 second'")
+			if err != nil {
+				t.Error("could not expire fixture session")
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			if n, err := result.RowsAffected(); err != nil || n != 1 {
+				t.Error("expected exactly one session to expire")
+			}
+		}
+		if r.URL.Path == "/v1/logout" && attempt == 1 {
+			// Lose the acknowledgement only after the actual API commits.
+			reply := httptest.NewRecorder()
+			api.ServeHTTP(reply, r)
+			if reply.Code != http.StatusOK || reply.Body.String() != "true\n" {
+				t.Error("logout did not commit before response loss")
+			}
+			panic(http.ErrAbortHandler)
+		}
 		api.ServeHTTP(w, r)
 	})}
 	defer server.Close()
@@ -67,10 +91,16 @@ func TestInstalledPlayer(t *testing.T) {
 	must(t, cmd.Run())
 	mu.Lock()
 	defer mu.Unlock()
-	for action, expected := range map[string]int{"register": 1, "login": 2, "me": 2, "player-summary": 1, "logout": 1} {
+	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "ticket": 1, "logout": 2} {
 		if counts["/v1/"+action] != expected {
 			t.Fatalf("unexpected request count for %s", action)
 		}
+	}
+	var tickets int
+	must(t, s.db.QueryRowContext(ctx, `SELECT count(*) FROM rx_tickets t JOIN rx_accounts a ON a.id=t.account
+		WHERE a.handle='desktop_player' AND t.question='Hosted connection question' AND t.diagnostic IS NULL`).Scan(&tickets))
+	if tickets != 1 {
+		t.Fatal("expected one player ticket without diagnostics")
 	}
 	var players, sessions int
 	must(t, s.db.QueryRowContext(ctx, "SELECT count(*) FROM rx_accounts WHERE role='player'").Scan(&players))
@@ -78,5 +108,5 @@ func TestInstalledPlayer(t *testing.T) {
 	if players != 1 || sessions != 0 {
 		t.Fatal("unexpected account or session state")
 	}
-	t.Log("Installed WebView2, native account IPC, WinHTTP TLS and PostgreSQL: one player, rejected login, session check, logout, zero remaining sessions")
+	t.Log("Installed WebView2, native account IPC, WinHTTP TLS and PostgreSQL: one player, rejected login, summary, ticket, expiry, lost logout response, confirmed logout, zero remaining sessions")
 }

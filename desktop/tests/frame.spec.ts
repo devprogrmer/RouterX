@@ -511,3 +511,28 @@ for(const lang of ['fa','en'])test('Signed shelf clears the caption and consent 
      bounds('.command').bottom<=bounds('.shelfTools').top+1&&bounds('.build').bottom<=innerHeight+1
  })).toBe(true)
 })
+
+for(const language of ['fa','en'])test('Scrollbar follows input without moving content · '+language,async({page})=>{
+ await page.addInitScript(lang=>{localStorage.language=lang},language)
+ await page.setViewportSize({width:750,height:580})
+ await page.goto('/')
+ const root=page.locator('html')
+ await expect(root).toHaveAttribute('lang',language)
+ await page.evaluate(()=>document.fonts.ready)
+ const idle='rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)'
+ const width=await root.evaluate(el=>el.clientWidth)
+ await page.mouse.move(180,220)
+ await page.mouse.wheel(0,240)
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0)
+ await expect(root).toHaveAttribute('data-scrolling','')
+ await expect(root).not.toHaveCSS('scrollbar-color',idle)
+ await expect(root).not.toHaveAttribute('data-scrolling','')
+ await expect(root).toHaveCSS('scrollbar-color',idle)
+ expect(await root.evaluate(el=>el.clientWidth)).toBe(width)
+ await page.keyboard.press('Tab')
+ await expect(page.locator(':focus-visible')).toHaveCount(1)
+ await expect(root).not.toHaveCSS('scrollbar-color',idle)
+ await page.emulateMedia({forcedColors:'active'})
+ await expect(root).toHaveCSS('scrollbar-color','auto')
+ await expect(root).toHaveCSS('scrollbar-width','auto')
+})

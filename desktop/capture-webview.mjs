@@ -99,6 +99,21 @@ async function capture(mode,width,height,deviceScaleFactor) {
       expect(await page.evaluate(() => [innerWidth,innerHeight,devicePixelRatio])).toEqual([width,height,deviceScaleFactor])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await expect(page).toHaveURL(local)
+      if (theme === 'dark') {
+        // Measure the actual WebView2 computed style, including after the timer.
+        const colors = () => root.evaluate(el => getComputedStyle(el).scrollbarColor)
+        await page.mouse.move(110,150)
+        await page.mouse.move(160,150)
+        await expect(root).toHaveAttribute('data-scrolling','')
+        const active = await colors()
+        const clientWidth = await root.evaluate(el => el.clientWidth)
+        await expect(root).not.toHaveAttribute('data-scrolling','')
+        const idle = await colors()
+        expect(idle).toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+        expect(active).not.toBe(idle)
+        expect(await root.evaluate(el => el.clientWidth)).toBe(clientWidth)
+        console.log('Native scrollbar revealed and hidden without reflow',lang,width)
+      }
       await page.mouse.move(1,1)
       const png = await page.screenshot({animations:'disabled',path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
