@@ -1,6 +1,6 @@
 # RouterX 0.0.1 remaining work
 
-49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). Older checkpoints below are historical.
+49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
 
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
 

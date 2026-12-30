@@ -63,3 +63,52 @@ The Frame review in desktop/maintenance is isolated. It does not install softwar
 expose admin capabilities, perform live updates or replace NSIS. Hosted review captures
 are not proof of installed appearance. Automatic delivery, deltas, real signed artifacts,
 interactive installed Frame and field qualification remain open.
+
+## Engineering results
+
+- 01638a4 · [Desktop 52701162350](https://github.com/devprogrmer/RouterX/actions/runs/52701162350) finished its actual NSIS qualification step
+  in 279 seconds. The isolated setup capture shows the current stock NSIS welcome
+  screen. K01 is still open. Existing upgrade and removal tests remain mandatory.
+  Preserve the 15-minute integration target. This cold hosted run crossed it
+  during the separate build of the historical timing reference. Investigate
+  reuse of that pinned build with its full input digest in K04. Do not remove
+  baseline measurements or shorten functional coverage.
+
+- 5483a59 · Register 52701897196 passed. Retain the failed 52701897603 review.
+  The local server returned the entry module, yet the navigation controls were absent
+  in Edge. The exact browser rejection was not established.
+- 574c9ad · 52702221062 passed in 63 seconds. Replaced the review server with
+  a single self-contained HTML artifact using hashes for the script and CSS.
+  The same standalone file is opened by Edge. It is intentionally outside the app.
+  Inspected wide Persian dark and compact English light renders. Independent language,
+  accessibility and native window reviews remain pending.
+- 367351e · 52702505092 passed in 61 seconds including a 3-second initial queue.
+  The coverage decision finished 14 seconds from creation. Earlier full run
+  52701897603 proved that a failed review blocks the aggregate.
+  WIN5 staging uses 256 KiB blocks, a 512 MiB input ceiling, independent release
+  records, bounded reads, cancellation and at most one full retry after bad reuse.
+  The block map confers no trust. Only the complete signed digest counts.
+  The fixture reconstructed 524,303 bytes, reused 262,144 local bytes, and on a
+  separate interrupted transfer requested 15 bytes. No live network, automatic
+  launch or installer handoff is wired. A production transport needs an approved
+  endpoint, timeouts, exclusive staging storage and publisher checks before install.
+- d817618 · Register 52702848407 passed. 52702848936 passed all nine jobs in 56 seconds including missing,
+  duplicated, skipped, wrong revision and unrelated workflow controls. Three successful
+  comparable runs in 63, 61 and 56 seconds. This is less than a 20-run p95 sample.
+  The full Desktop package is a separate, longer suite.
+- Run CI coverage manually to force the entire short matrix. Documentation-only
+  pushes can skip the seven checks and will not count toward K acceptance.
+  The static map checks ownership and selected job contracts. It cannot infer
+  behavioral coverage of an arbitrary feature. Repository branch protection
+  and external release gates are not modified.
+
+## Review and recovery
+
+DIST-CI checked 504 catalog records, selecting 59. CheckPlan and structural Verify
+passed against d817618. The checklist is scoped to the isolated engineering work.
+No credential handling, signing service, public CDN, deployment, tool installation,
+execution of external skill scripts or claim of complete manual validation of every reference.
+Use existing WIN5 instead of adding a second updater or a renderer elevation bridge.
+Five pre-existing Graphify SQL omissions remain outside the changed files.
+
+graphify, routerx-architecture, routerx-autonomous-workflow, routerx-checkpoint, routerx-cross-platform-testing, routerx-disaster-recovery, routerx-gaming-ux, routerx-graphify, routerx-persian-localization-qa, routerx-premium-design, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-release-engineering, routerx-release-regression, routerx-secure-update, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-windows-driver-security, accessibility-compliance, accessibility-engineering, accessibility, animation-performance, ci-cd-and-automation, code-review-and-quality, deployment-pipeline-design, design-principles, design-system, design-taste-frontend, documentation-and-adrs, e2e-testing-patterns, frontend-design, frontend-ui-engineering, gha-security-review, git-workflow-and-versioning, github-actions-templates, impeccable, interaction-design, internationalization-i18n, javascript-testing-patterns, localization-l10n, modern-python, motion-design, persian-locales, persian-localization, persian-orthography, persian-translation-review, persian-writing, pipeline-security, playwright-best-practices, playwright-visual-regression, python-testing-patterns, sbom-supply-chain, supply-chain-risk-auditor, tauri-app-updater, test-driven-development, web-accessibility-testing, windows-hardening

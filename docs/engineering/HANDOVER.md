@@ -1,6 +1,6 @@
 # Handover · Frame review
 
-DIST-CI · 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. See [distribution scope](DISTRIBUTION.md). Hosted evidence pending. Keep U02/U03 worktrees and the separate web/security plan independent.
+Distribution · [K01–K04](DISTRIBUTION.md) open. 49 engineering tasks and 8 external gates. 32 active, 17 future. Desktop 52701162350 on 01638a4 qualified the NSIS lifecycle and captured the stock setup. Offline review 52702221062, staging 52702505092, final 9/9 checks 52702848936 (56 s) and register 52702848407 passed. Tested policy d817618. Keep private user edits, existing Frame sequence and web/security planning branch separate. Before future acceptance run the full ci-coverage matrix on the exact candidate. No production authorization or new receipt.
 
 GAME-CI · [Synthetic game qualification](GAME_QUALIFICATION.md) reuses the hosted service, transport and benchmark gates with optional installed and emulator checks. Policy runs alone cannot qualify traffic. Check the manual main run and both report files. No product task promotion. 45 engineering tasks remain (28 active, 17 future) plus 8 external gates. Five existing SQL extraction omissions are outside this change.
 
