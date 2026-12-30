@@ -41,7 +41,8 @@ def current(branch, sha):
 
 def latest(name, branch, sha):
     query = urlencode(dict(branch=branch, head_sha=sha))
-    allow_push = (name, branch) in (("android-ui", BRANCHES[1]), ("desktop-quick", BRANCHES[0]))
+    allow_push = ((name == "android-ui" and branch in BRANCHES[1:])
+                  or (name == "desktop-quick" and branch == BRANCHES[0]))
     if not allow_push:
         query += "&event=workflow_dispatch"
     rows = page(f"workflows/{name}.yml/runs?{query}&", "workflow_runs")

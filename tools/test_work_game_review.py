@@ -51,6 +51,16 @@ class Review(unittest.TestCase):
         with patch.object(r, "page", side_effect=[jobs, []]), self.assertRaisesRegex(ValueError, "matrix"):
             r.evidence("android", self.sha, self.run)
 
+    def test_integrated_review_can_reuse_only_the_exact_mobile_push(self):
+        branch = "review/frame-acceptance"
+        run = self.run | dict(event="push", head_branch=branch, path=".github/workflows/android-ui.yml")
+        with patch.object(r, "page", return_value=[run]):
+            self.assertEqual(r.latest("android-ui", branch, self.sha), run)
+            with self.assertRaises(ValueError):
+                r.latest("android-ui", branch, "b"*40)
+            with self.assertRaises(ValueError):
+                r.latest("android", branch, self.sha)
+
     def test_read_only(self):
         text = Path(".github/workflows/game-qualification.yml").read_text()
         review, main = text.split("\n  review:\n")[1].split("\n  qualify:\n")

@@ -1,5 +1,7 @@
 # Execution and requirement traceability
 
+For U02 and U03 use the [engineering and release evidence matrix](docs/engineering/ACCEPTANCE_LEVELS.md). Record the two results separately. Preserve the approved U01 prerequisite, U02 before U03 acceptance, the post-U07 reconciliation and all release dependencies.
+
 [Windows distribution K01–K04](docs/engineering/DISTRIBUTION.md) covers setup, updates, removal and CI evidence. Preserve the Frame sequence and E01–E08.
 
 0.0.1 · [Automatic transport selection](tasks/tunnel-preflight.md) joins client T04, server-pair qualification, M6D and M6W. Account for FAB1/FAB2 through P02 before claiming delivery.

@@ -1,7 +1,15 @@
 # RouterX 0.0.1 remaining work
 
-Frame acceptance review · review/frame-acceptance from afaefe6 with Windows records 2c33240. Both P. CheckPlan 108/504 per task. Added Compose sign-in and follow-up through TLS, database readback and current 13-job Android contract. Next inspect Android quick UI and register, then enforce two-level gates. Graphify has five SQL omissions and partial PlayerPanel.kt, inventory.gradle and stage.h. Inspect directly. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.
+Frame acceptance review · Both P on review/frame-acceptance. ef727f4 register 52773345660, coverage 52773434348 and Desktop quick 52773427969 passed. Android player 52773345608 and 52773598134 missed Message sent. Scroll before semantic touch, require visible confirmation and log only fixture counts. Two-level policy and owner-scope regressions pending hosted checks. No qualifying main SHA or approval. CheckPlan 108/504 per task. See ACCEPTANCE_LEVELS.md. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.
 
+
+## Client verification and release qualification
+
+**U02** · Partial · Release blocked
+
+**U03** · Partial · Release blocked
+
+See [the acceptance audit](ACCEPTANCE_LEVELS.md) for the two decisions, required jobs, evidence paths and outstanding approvals. Only the engineering decision counts toward closing U02 or U03. Earlier checkpoint text is historical.
 
 U02 and U03 remain P. Windows 88eddb7 passed Desktop 52721830935, Windows service 52721836158, CI coverage 52721841381 and register 52721846754. Android c9ad011 passed all 13 jobs in 52724350862, quick 52724335855, coverage 52724356429 and register 52724361824. At 946e815 quick 52729951292, CI coverage 52729956674 and register 52729962398 passed. Full Android 52729950684 passed all 13 jobs, 10 device tests and 54 captures. U02-NativeFrame and U03 structural gates passed on the respective product commits. See U03_ANDROID_FRAME.md for the two-client audit. 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. No U04, new acceptance, release or production change.
 
@@ -485,7 +493,7 @@ The directive and milestone references above each table apply to each ID in it. 
 
 Append one pipe-delimited line per attempt below. Include ID, UTC date, outcome, full tested main SHA, workflow stem, run ID, test path at that revision and a precise public-safe description. Use partial for scoped green checks, failure for failed runs and success only after reviewing all criteria and relevant test results together. Cite any companion runs in the description. Keep prior failures when retrying. Reopen a regressed row. Mark V only with full acceptance. Update the component, totals, headline, STATE.json, TASKS.md, HANDOVER.md, progress and test history in the same change. The workflow checks consistency and run identity. Reviewers must still read the evidence and confirm coverage.
 
-For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. CI checks reference format only. A reference alone never authorizes publication.
+For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. The register checks every approval against the original owner comment, scope, candidate and private evidence digest. A reference alone never authorizes publication.
 
 ## Versioned acceptance · P02
 

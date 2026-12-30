@@ -38,7 +38,8 @@ JOBS = {
 STEPS = {
     **android_jobs.STEPS,
     "incidents": REQUIRED["monitoring-incidents"],
-    "trace": ("Fast qualification policy", "Reconcile all acceptance criteria with hosted evidence"),
+    "trace": ("Fast qualification policy", "Reject premature engineering verification and release qualification",
+              "Verify skill receipt enforcement", "Reconcile all acceptance criteria with hosted evidence"),
     "native-udp / resolve": ("Check native datagrams with short-lived runner identities",),
     "fabric-comparison": ("Measure verified setup, payload and reconvergence",),
     "relay": ("Compare V05 decoder costs", "Compare one-core authenticated QUIC sessions"),

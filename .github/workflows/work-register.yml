@@ -23,6 +23,8 @@ jobs:
         run: python3 tools/ci_coverage.py
       - name: Fast qualification policy
         run: python3 -m unittest discover -s tools -p 'test_work_*.py' -v
+      - name: Reject premature engineering verification and release qualification
+        run: PYTHONPATH=tools python3 -m unittest -v test_acceptance_levels
       - name: Verify skill receipt enforcement
         run: python3 -m unittest discover -s tools -p 'test_skill_receipt_gate.py' -v
       - name: Reconcile all acceptance criteria with hosted evidence

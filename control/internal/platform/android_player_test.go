@@ -63,7 +63,7 @@ func TestAndroidPlayer(t *testing.T) {
         "-Pandroid.testInstrumentationRunnerArguments.rxPort="+port,
         "-Pandroid.testInstrumentationRunnerArguments.rxLeaf="+hex.EncodeToString(der))
     cmd.Stdout,cmd.Stderr=os.Stdout,os.Stderr
-    must(t,cmd.Run())
+    deviceErr:=cmd.Run()
     var tickets,followups,panel,sessions int
     must(t,s.db.QueryRowContext(ctx,`SELECT count(*),
         (SELECT count(*) FROM rx_thread m JOIN rx_tickets t ON t.id=m.ticket JOIN rx_accounts a ON a.id=t.account
@@ -74,6 +74,8 @@ func TestAndroidPlayer(t *testing.T) {
         (SELECT count(*) FROM rx_sessions)
         FROM rx_tickets t JOIN rx_accounts a ON a.id=t.account
         WHERE a.handle='android_player' AND t.diagnostic IS NULL AND t.question='Hosted Android question'`).Scan(&tickets,&followups,&panel,&sessions))
+    t.Logf("Fixture rows tickets=%d API=%d Compose=%d sessions=%d",tickets,followups,panel,sessions)
+    must(t,deviceErr)
     if tickets!=1 || followups!=1 || panel!=1 || sessions!=0 {t.Fatal("missing player evidence or surviving session")}
     t.Log("Android TLS registration, rotation, rejection, login, summary, one ticket, API and Compose follow-ups, zero sessions")
 }

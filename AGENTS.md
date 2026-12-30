@@ -4,6 +4,8 @@ One primary agent only. Clean-slate commercial gaming GPN, not a general VPN, PW
 
 ## Verified prerequisites are mandatory
 
+For U02 and U03, V is [Engineering Verified](docs/engineering/ACCEPTANCE_LEVELS.md). Keep Release Qualified as a separate same-candidate decision. Preserve the main-only ledger, hosted register validation, skill receipts and all commercial, physical, signing, rights and owner obligations. The owner authorized finishing independently achievable engineering on both clients in this pass. U04 stays on hold even if both engineering rows close.
+
 Every engineering task must legitimately reach **Verified (V)** before any dependent task begins or resumes. Recheck the governing acceptance criteria, revision-specific hosted evidence, matching receipts and successful hosted acceptance register validation at each dependency boundary. Retain all required real-title, physical and external evidence. A partial task, synthetic fixture, successful build, structural skill check or earlier scheduling exception cannot satisfy a missing prerequisite. Never bypass criteria or fabricate evidence. Preserve unfinished work, record exact blockers and continue only independently authorized work.
 
 For the approved Frame sequence, complete U02 to V before resuming U03 implementation. Read-only comparison of both clients is authorized. Keep U04 and all subsequent phases on hold until both U02 and U03 are V. This rule persists across checkouts, recovery and handovers.

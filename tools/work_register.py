@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 import release_scope as scope
 import android_jobs
+import acceptance_levels as levels
 
 ROOT = Path("docs/engineering")
 REGISTER = ROOT / "REMAINING_WORK.md"
@@ -29,6 +30,8 @@ SUITES = {
 
 
 def suites_for(key):
+    if key in levels.PATHS:
+        return " ".join(levels.PATHS[key])
     if key in scope.ITEMS:
         return scope.ITEMS[key][2].replace(",", " ")
     # Infrastructure performance and platform compatibility have distinct acceptance jobs.
@@ -58,7 +61,7 @@ def comment_lookup(number):
 
 
 def owner_review(key, sha, ref, detail, lookup=comment_lookup):
-    scope_text = {"E01": "Native+Standard+Android signing", "E02": "Native+Standard Windows10+11 physical"}[key]
+    scope_text = levels.SCOPES[key]
     check(re.fullmatch(re.escape(scope_text) + r" [0-9a-f]{64}", detail), "owner evidence scope")
     number = int(ref.removeprefix("review-"), 16)
     comment = lookup(number)
@@ -171,7 +174,7 @@ def hosted(run, sha, suite, outcome):
             check(job["conclusion"] == "success", f"incomplete jobs {run}")
 
 
-def reconcile(original, body, state, summaries, lookup=hosted):
+def reconcile(original, body, state, summaries, lookup=hosted, *, fresh=None):
     current, ledger = body.split(LEDGER)
     legacy, marker, _ = current.partition(scope.TITLE)
     current = legacy
@@ -188,6 +191,7 @@ def reconcile(original, body, state, summaries, lookup=hosted):
     accepted = {}
     evidence = {}
     reviews = {}
+    clients = {}
     seen = set()
     for line in ledger.strip().splitlines():
         if not line.strip():
@@ -222,7 +226,12 @@ def reconcile(original, body, state, summaries, lookup=hosted):
                 check(identity not in seen, "replayed run")
                 seen.add(identity)
             scope.record(evidence, key, result, suite, sha, detail)
-        if key in ("E01", "E02"):
+        if key in levels.PATHS:
+            if result == "success":
+                check((key, ref) not in seen, "replayed client evidence")
+                seen.add((key, ref))
+            levels.record(clients, key, result, sha, suite, ref, test)
+        if key in levels.SCOPES:
             if result == "approved":
                 check(ref not in seen and key not in reviews, "duplicate approval")
                 seen.add(ref)
@@ -236,18 +245,24 @@ def reconcile(original, body, state, summaries, lookup=hosted):
         check((row[-1] == "V") == accepted.get(key, False), f"status and last evidence disagree for {key}")
     if marker:
         done = evidence.keys() & scope.ITEMS.keys()
-        approved = scope.transition(rows, evidence, reviews)
+        native_reviews = {k: v for k, v in reviews.items() if k in scope.MIXED}
+        approved = scope.transition(rows, evidence, native_reviews)
         if approved:
             check(scope.QUALIFIED, "P02 hosted qualification pending")
             lookup(*scope.QUALIFIED, "work-register", "success")
-            for sha in set(reviews.values()):
-                current_candidate(sha)
+        for sha in set(reviews.values()):
+            current_candidate(sha)
         block, expected, summary = scope.render(rows, done, approved)
         check(body.split(LEDGER)[0] == legacy + block, "release rows or totals")
         check(all(type(state.get(k)) is int and state[k] == v for k, v in expected.items()), "release state")
         for text in summaries:
             first = re.search(r"\d+ engineering tasks and \d+ external gates\. \d+ active, \d+ future\.", text)
             check(first and first.group() == summary, "release summaries")
+        # Migration rehearsals also replay snapshots predating the Frame policy.
+        if fresh is not None or clients or "client_acceptance" in state or "E08" in reviews:
+            actual = levels.verify(rows, clients, reviews, state, fresh or set(), current_candidate)
+            lines = [line for line in current.splitlines() if line.startswith(("**U02**", "**U03**"))]
+            check(lines == levels.register_lines(actual), "stale Frame register")
         return expected["engineering_remaining"], expected["external_remaining"]
     return remaining
 
@@ -265,11 +280,16 @@ def main():
 
     body = read(REGISTER.name)
     check(scope.TITLE in body.split(LEDGER)[0], "versioned register required")
-    eng, ext = reconcile(original, body, json.loads(read("STATE.json")),
-                         [read("HANDOVER.md"), read("TASKS.md")])
     previous = os.environ.get("PRIOR") or "HEAD^1"
     old = git("show", f"{previous}:{REGISTER}")
-    appended(old.split(LEDGER)[1], body.split(LEDGER)[1])
+    additions = appended(old.split(LEDGER)[1], body.split(LEDGER)[1])
+    fresh = set()
+    for line in additions:
+        if line.strip():
+            key, _, result, _, _, ref, _, _ = map(str.strip, line.strip("|").split("|"))
+            if key in levels.PATHS and result == "success":
+                fresh.add((key, ref))
+    state = json.loads(read("STATE.json"))
     # A rejected direct push must not become the new trusted history on retry.
     anchor = "1e68748ba485d72fa6c0c68594f6dd310cac2186"
     appended(git("show", f"{anchor}:{REGISTER}").split(LEDGER)[1], body.split(LEDGER)[1])
@@ -281,8 +301,15 @@ def main():
     receipt_count = require_skill_receipts(body, previous, git, REGISTER, LEDGER)
     print(f"Skill receipts checked: {receipt_count}")
     # routerx-skill-receipt-v1:end
+    eng, ext = reconcile(original, body, state, [read("HANDOVER.md"), read("TASKS.md")], fresh=fresh)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
         print(f"**{eng} engineering tasks and {ext} external gates open**\n", file=out)
+        print("| Client | Engineering | Tested revision | Release | Candidate |", file=out)
+        print("|---|---|---|---|---|", file=out)
+        for key, status in state["client_acceptance"].items():
+            print(f"| {key} | {status['engineering']} | {status['tested_revision'] or '—'} "
+                  f"| {status['release']} | {status['candidate'] or '—'} |", file=out)
+        print("\nRelease qualification never authorizes publication.\n", file=out)
         print("| ID | State | Acceptance | Relevant suites |\n|---|---|---|---|", file=out)
         legacy, release = body.split(LEDGER)[0].split(scope.TITLE)
         for key, (_, desc, status) in criteria(legacy).items():

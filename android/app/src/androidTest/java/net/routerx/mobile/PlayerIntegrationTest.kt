@@ -77,7 +77,11 @@ class PlayerIntegrationTest {
             }
         }
         fun click(label: String) {
-            ui.onNode(hasText(label) and hasClickAction()).assertIsEnabled().performClick()
+            val button = ui.onNode(hasText(label) and hasClickAction())
+            if (label !in setOf("Player account", "My tickets", "Close")) {
+                button.performScrollTo()
+            }
+            button.assertIsDisplayed().assertIsEnabled().performClick()
             ui.waitUntil(15_000) { !player.busy }
             ui.waitForIdle()
         }
@@ -97,9 +101,10 @@ class PlayerIntegrationTest {
         ui.onNodeWithText("Hosted Android question").assertExists()
         ui.onNodeWithText("Follow up").assertExists()
         click("Follow up #${ticket.id}")
+        ui.onNodeWithText("New ticket").assertExists()
         ui.onNode(hasSetTextAction()).performTextReplacement("From the secure panel")
         click("Send")
-        ui.onNodeWithText("Message sent.").assertExists()
+        ui.onNodeWithText("Message sent.").performScrollTo().assertIsDisplayed()
         click("Refresh replies")
         ui.onNodeWithText("From the secure panel").assertExists()
         click("Sign out")

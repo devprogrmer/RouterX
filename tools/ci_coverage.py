@@ -28,6 +28,8 @@ RULES = {
     "monitoring": "monitoring:verify", "studies/U01": "visual:compare",
     "tools/game_review.py": "game-qualification:policy game-qualification:review",
     "tools/android_jobs.py": "game-qualification:policy qualification:matrix inventory:inventory",
+    "tools/acceptance_levels.py": "work-register:trace",
+    "tools/test_acceptance_levels.py": "work-register:trace",
     ".github/workflows/work-register.yml": "work-register:trace",
     ".github/workflows/android-ui.yml": "android-ui:compose android-ui:player",
     "tools/test_work_game_review.py": "game-qualification:policy",
