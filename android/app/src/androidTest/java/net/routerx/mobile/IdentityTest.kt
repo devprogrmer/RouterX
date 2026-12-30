@@ -7,6 +7,14 @@ import org.junit.Test
 import org.junit.Assert.assertNull
 
 class IdentityTest {
+    @Test fun importedDisplayCatalogIsBoundedAndHasNoRoutingFields(){
+        val raw="""[{"id":"a","Android":true,"name":"Local title","pkg":"net.example.untrusted","approved":true},{"id":"w","Windows":true,"name":"Desktop"}]"""
+        check(localTitles(raw.toByteArray())==listOf(LocalTitle("a","Local title")))
+        for(bad in listOf("[]",raw.replace("true","1"),raw.replace("\"Android\"","\"id\":\"b\",\"Android\""))){
+            check(runCatching{ localTitles(bad.toByteArray()) }.isFailure)
+        }
+    }
+
     @Test fun playerSessionIsScopedAndTicketsExcludeDiagnostics(){
         var host="player.example"
         val code="f".repeat(64)

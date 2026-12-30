@@ -197,6 +197,7 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
             Text(title,Modifier.fillMaxWidth(),style=MaterialTheme.typography.titleMedium)
         }
         HorizontalDivider()
+        if(index==sections.lastIndex)LocalCatalog(fa)
     } else {
         Text(sections[section-1],style=MaterialTheme.typography.headlineSmall)
         when(section) {
@@ -258,12 +259,16 @@ private fun discover(context:android.content.Context,games:List<GameChoice>):Lis
         .map { it.activityInfo.applicationInfo }
         .filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME || it.packageName in known || it.packageName in titles }
         .associate { it.packageName to it.loadLabel(pm).toString().filterNot { c -> c.isISOControl() || c in '\u202a'..'\u202e' }.take(90) }
-    return (known.keys+installed.keys+titles.keys).map { pkg ->
+    val canonical=titles.values.map { it.getString("Game") }.toSet()
+    val extra=imported(context).filter { it.id !in canonical }.map {
+        Entry("local:"+it.id,it.name,emptyList(),false,"","")
+    }
+    return (extra+(known.keys+installed.keys+titles.keys).map { pkg ->
         val row=titles[pkg]
         val name=row?.getString("Name") ?: known[pkg]?.firstOrNull()?.game ?: installed.getValue(pkg)
         val aliases=listOfNotNull(row?.optString("Persian"),row?.optString("Alias"),installed[pkg]).joinToString(" ")
         Entry(pkg,name,known[pkg].orEmpty(),pkg in installed,aliases,row?.optString("Publisher").orEmpty())
-    }.sortedBy { it.title.lowercase() }
+    }).sortedBy { it.title.lowercase() }
 }
 
 @Composable
@@ -347,7 +352,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=if(compact)48.dp else 70.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(!compact) Cover(entry.pkg,entry.installed,mediaVersion)
                     Text(entry.title,style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.ContentOrLtr))
-                    Text(when { entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
+                    Text(when { entry.pkg.startsWith("local:")->t("فقط نمایش","Listing only"); entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick={
                     stars=togglePackage(stars,entry.pkg)
@@ -361,7 +366,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Cover(item.pkg,item.installed,mediaVersion)
                 if(item.publisher.isNotBlank()) Text(item.publisher)
-                Text(item.pkg,style=MaterialTheme.typography.bodySmall.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
+                if(!item.pkg.startsWith("local:"))Text(item.pkg,style=MaterialTheme.typography.bodySmall.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
                 if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
                 TextButton(onClick={
                     pins=togglePackage(pins,item.pkg)

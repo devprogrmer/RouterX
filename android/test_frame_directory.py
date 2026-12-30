@@ -16,7 +16,7 @@ class DirectoryTest(unittest.TestCase):
             if game["Android"]:
                 self.assertRegex(game["Android"], r"^https://play\.google\.com/store/apps/details\?id=[A-Za-z0-9._]+$")
                 expected.append(dict(pkg=game["Android"].split("=")[1],
-                                     **{k: game[k] for k in ("Name", "Persian", "Alias", "Publisher")}))
+                                     **{k: game[k] for k in ("Game", "Name", "Persian", "Alias", "Publisher")}))
         self.assertTrue(expected)
         self.assertEqual(len(expected), len({r["pkg"] for r in expected}))
         self.assertEqual(actual, expected)

@@ -70,6 +70,11 @@ private fun link(ctx:Context,pkg:String,uri:Uri?) {
     }
 }
 
+// A replaced local catalog must not retain an orphaned document permission.
+internal fun forgetLocalArt(ctx:Context,keys:Set<String>){
+    keys.filter { it.startsWith("local:") }.forEach { link(ctx,it,null) }
+}
+
 internal fun linkedArt(ctx:Context,pkg:String,limit:Int):ImageBitmap? =
     ctx.links().getString(pkg,null)?.let { runCatching { readArt(ctx,Uri.parse(it),limit) }.getOrNull() }
 

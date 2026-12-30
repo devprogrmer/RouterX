@@ -1,6 +1,7 @@
 [
   {
     "pkg": "com.albiononline",
+    "Game": "albion-online",
     "Name": "Albion Online",
     "Persian": "آلبیون آنلاین",
     "Alias": "Albion",
@@ -8,6 +9,7 @@
   },
   {
     "pkg": "com.supercell.clashroyale",
+    "Game": "clash-royale",
     "Name": "Clash Royale",
     "Persian": "کلش رویال",
     "Alias": "CR",
@@ -15,6 +17,7 @@
   },
   {
     "pkg": "com.supercell.brawlstars",
+    "Game": "brawl-stars",
     "Name": "Brawl Stars",
     "Persian": "براول استارز",
     "Alias": "Brawl",
@@ -22,6 +25,7 @@
   },
   {
     "pkg": "com.supercell.clashofclans",
+    "Game": "clash-of-clans",
     "Name": "Clash of Clans",
     "Persian": "کلش آف کلنز",
     "Alias": "CoC",
@@ -29,6 +33,7 @@
   },
   {
     "pkg": "com.activision.callofduty.shooter",
+    "Game": "cod-mobile",
     "Name": "Call of Duty: Mobile",
     "Persian": "کال آو دیوتی موبایل",
     "Alias": "CODM",
@@ -36,6 +41,7 @@
   },
   {
     "pkg": "com.riotgames.league.wildrift",
+    "Game": "wild-rift",
     "Name": "League of Legends: Wild Rift",
     "Persian": "وایلد ریفت",
     "Alias": "Wild Rift",
@@ -43,6 +49,7 @@
   },
   {
     "pkg": "com.ea.gp.fifamobile",
+    "Game": "fc-mobile",
     "Name": "EA SPORTS FC Mobile",
     "Persian": "اف سی موبایل",
     "Alias": "FIFA Mobile",
@@ -50,6 +57,7 @@
   },
   {
     "pkg": "com.innersloth.spacemafia",
+    "Game": "among-us",
     "Name": "Among Us",
     "Persian": "امانگ آس",
     "Alias": "",
@@ -57,6 +65,7 @@
   },
   {
     "pkg": "com.levelinfinite.hotta.gp",
+    "Game": "tower-of-fantasy",
     "Name": "Tower of Fantasy",
     "Persian": "تاور آو فانتزی",
     "Alias": "",
@@ -64,6 +73,7 @@
   },
   {
     "pkg": "com.miHoYo.GenshinImpact",
+    "Game": "genshin-impact",
     "Name": "Genshin Impact",
     "Persian": "گنشین ایمپکت",
     "Alias": "",
@@ -71,6 +81,7 @@
   },
   {
     "pkg": "com.tencent.ig",
+    "Game": "pubg-mobile",
     "Name": "PUBG MOBILE",
     "Persian": "پابجی موبایل",
     "Alias": "",
@@ -78,6 +89,7 @@
   },
   {
     "pkg": "com.HoYoverse.hkrpgoversea",
+    "Game": "honkai-star-rail",
     "Name": "Honkai: Star Rail",
     "Persian": "هونکای استار ریل",
     "Alias": "",
@@ -85,6 +97,7 @@
   },
   {
     "pkg": "com.HoYoverse.Nap",
+    "Game": "zenless-zone-zero",
     "Name": "Zenless Zone Zero",
     "Persian": "زنلس زون زیرو",
     "Alias": "",
@@ -92,6 +105,7 @@
   },
   {
     "pkg": "com.dts.freefireth",
+    "Game": "free-fire",
     "Name": "Free Fire",
     "Persian": "فری فایر",
     "Alias": "",
@@ -99,6 +113,7 @@
   },
   {
     "pkg": "com.roblox.client",
+    "Game": "roblox",
     "Name": "Roblox",
     "Persian": "روبلوکس",
     "Alias": "",
@@ -106,6 +121,7 @@
   },
   {
     "pkg": "com.mojang.minecraftpe",
+    "Game": "minecraft",
     "Name": "Minecraft",
     "Persian": "ماینکرفت",
     "Alias": "",
@@ -113,6 +129,7 @@
   },
   {
     "pkg": "com.supercell.hayday",
+    "Game": "hay-day",
     "Name": "Hay Day",
     "Persian": "هی دی",
     "Alias": "",
@@ -120,6 +137,7 @@
   },
   {
     "pkg": "com.supercell.boombeach",
+    "Game": "boom-beach",
     "Name": "Boom Beach",
     "Persian": "بوم بیچ",
     "Alias": "",
@@ -127,6 +145,7 @@
   },
   {
     "pkg": "com.firsttouchgames.dls7",
+    "Game": "dream-league-soccer",
     "Name": "Dream League Soccer",
     "Persian": "دریم لیگ ساکر",
     "Alias": "",
@@ -134,6 +153,7 @@
   },
   {
     "pkg": "com.riotgames.league.teamfighttactics",
+    "Game": "teamfight-tactics",
     "Name": "Teamfight Tactics",
     "Persian": "تیم‌فایت تاکتیکس",
     "Alias": "",
@@ -141,6 +161,7 @@
   },
   {
     "pkg": "com.riotgames.legendsofruneterra",
+    "Game": "legends-of-runeterra",
     "Name": "Legends of Runeterra",
     "Persian": "لجندز آو رونترا",
     "Alias": "",
@@ -148,6 +169,7 @@
   },
   {
     "pkg": "com.blizzard.wtcg.hearthstone",
+    "Game": "hearthstone",
     "Name": "Hearthstone",
     "Persian": "هارت‌استون",
     "Alias": "",
@@ -155,6 +177,7 @@
   },
   {
     "pkg": "com.blizzard.diablo.immortal",
+    "Game": "diablo-immortal",
     "Name": "Diablo Immortal",
     "Persian": "دیابلو ایمورتال",
     "Alias": "",
@@ -162,6 +185,7 @@
   },
   {
     "pkg": "com.blizzard.arc",
+    "Game": "warcraft-rumble",
     "Name": "Warcraft Rumble",
     "Persian": "وارکرفت رامبل",
     "Alias": "",
@@ -169,6 +193,7 @@
   },
   {
     "pkg": "com.nianticlabs.pokemongo",
+    "Game": "pokemon-go",
     "Name": "Pokémon GO",
     "Persian": "پوکمون گو",
     "Alias": "",
@@ -176,6 +201,7 @@
   },
   {
     "pkg": "jp.pokemon.pokemonunite",
+    "Game": "pokemon-unite",
     "Name": "Pokémon UNITE",
     "Persian": "پوکمون یونایت",
     "Alias": "",
@@ -183,6 +209,7 @@
   },
   {
     "pkg": "jp.pokemon.pokemontcgp",
+    "Game": "pokemon-tcg-pocket",
     "Name": "Pokémon TCG Pocket",
     "Persian": "پوکمون تی‌سی‌جی پاکت",
     "Alias": "",
@@ -190,6 +217,7 @@
   },
   {
     "pkg": "com.proximabeta.mf.uamo",
+    "Game": "arena-breakout",
     "Name": "Arena Breakout",
     "Persian": "آرنا بریک‌اوت",
     "Alias": "",
@@ -197,6 +225,7 @@
   },
   {
     "pkg": "com.levelinfinite.sgameGlobal",
+    "Game": "honor-of-kings",
     "Name": "Honor of Kings",
     "Persian": "آنر آو کینگز",
     "Alias": "",
@@ -204,6 +233,7 @@
   },
   {
     "pkg": "com.proximabeta.nikke",
+    "Game": "goddess-of-victory-nikke",
     "Name": "Goddess of Victory: Nikke",
     "Persian": "الهه پیروزی نیکه",
     "Alias": "",
@@ -211,6 +241,7 @@
   },
   {
     "pkg": "com.kurogame.wutheringwaves.global",
+    "Game": "wuthering-waves",
     "Name": "Wuthering Waves",
     "Persian": "وترینگ ویوز",
     "Alias": "",
@@ -218,6 +249,7 @@
   },
   {
     "pkg": "com.netease.idv.googleplay",
+    "Game": "identity-v",
     "Name": "Identity V",
     "Persian": "آیدنتیتی وی",
     "Alias": "",
@@ -225,6 +257,7 @@
   },
   {
     "pkg": "com.netease.h75na",
+    "Game": "lost-light",
     "Name": "Lost Light",
     "Persian": "لاست لایت",
     "Alias": "",
@@ -232,6 +265,7 @@
   },
   {
     "pkg": "com.netease.newspike",
+    "Game": "blood-strike",
     "Name": "Blood Strike",
     "Persian": "بلاد استرایک",
     "Alias": "",
@@ -239,6 +273,7 @@
   },
   {
     "pkg": "com.netease.dfjsna",
+    "Game": "racing-master",
     "Name": "Racing Master",
     "Persian": "ریسینگ مستر",
     "Alias": "",
@@ -246,6 +281,7 @@
   },
   {
     "pkg": "com.pubg.newstate",
+    "Game": "new-state",
     "Name": "NEW STATE",
     "Persian": "نیو استیت",
     "Alias": "",
@@ -253,6 +289,7 @@
   },
   {
     "pkg": "com.pubg.imobile",
+    "Game": "bgmi",
     "Name": "BGMI",
     "Persian": "بتل‌گراندز موبایل هند",
     "Alias": "",
@@ -260,6 +297,7 @@
   },
   {
     "pkg": "com.miniclip.eightballpool",
+    "Game": "8-ball-pool",
     "Name": "8 Ball Pool",
     "Persian": "ایت بال پول",
     "Alias": "",
@@ -267,6 +305,7 @@
   },
   {
     "pkg": "com.miniclip.soccerstars",
+    "Game": "soccer-stars",
     "Name": "Soccer Stars",
     "Persian": "ساکر استارز",
     "Alias": "",
@@ -274,6 +313,7 @@
   },
   {
     "pkg": "com.miniclip.agar.io",
+    "Game": "agar-io",
     "Name": "Agar.io",
     "Persian": "آگاریو",
     "Alias": "",
@@ -281,6 +321,7 @@
   },
   {
     "pkg": "com.axlebolt.standoff2",
+    "Game": "standoff-2",
     "Name": "Standoff 2",
     "Persian": "استندآف ۲",
     "Alias": "",
@@ -288,6 +329,7 @@
   },
   {
     "pkg": "com.criticalforceentertainment.criticalops",
+    "Game": "critical-ops",
     "Name": "Critical Ops",
     "Persian": "کریتیکال آپس",
     "Alias": "",
@@ -295,6 +337,7 @@
   },
   {
     "pkg": "com.madfingergames.deadtrigger2",
+    "Game": "dead-trigger-2",
     "Name": "Dead Trigger 2",
     "Persian": "دد تریگر ۲",
     "Alias": "",
@@ -302,6 +345,7 @@
   },
   {
     "pkg": "com.gameinsight.gobandroid",
+    "Game": "guns-of-boom",
     "Name": "Guns of Boom",
     "Persian": "گانز آو بوم",
     "Alias": "",
@@ -309,6 +353,7 @@
   },
   {
     "pkg": "com.zeptolab.cats.google",
+    "Game": "cats-crash-arena-turbo-stars",
     "Name": "CATS: Crash Arena Turbo Stars",
     "Persian": "کتس کرش آرنا توربو استارز",
     "Alias": "",
@@ -316,6 +361,7 @@
   },
   {
     "pkg": "com.fingersoft.hcr2",
+    "Game": "hill-climb-racing-2",
     "Name": "Hill Climb Racing 2",
     "Persian": "هیل کلایمب ریسینگ ۲",
     "Alias": "",
@@ -323,6 +369,7 @@
   },
   {
     "pkg": "com.gameloft.android.ANMP.GloftA9HM",
+    "Game": "asphalt-legends",
     "Name": "Asphalt Legends",
     "Persian": "آسفالت لجندز",
     "Alias": "",
@@ -330,6 +377,7 @@
   },
   {
     "pkg": "com.gameloft.android.ANMP.GloftA8HM",
+    "Game": "asphalt-8",
     "Name": "Asphalt 8",
     "Persian": "آسفالت ۸",
     "Alias": "",
@@ -337,6 +385,7 @@
   },
   {
     "pkg": "com.ea.game.nfs14_row",
+    "Game": "need-for-speed-no-limits",
     "Name": "Need for Speed No Limits",
     "Persian": "نید فور اسپید نو لیمیتس",
     "Alias": "",
@@ -344,6 +393,7 @@
   },
   {
     "pkg": "com.carxtech.sr",
+    "Game": "carx-street",
     "Name": "CarX Street",
     "Persian": "کار ایکس استریت",
     "Alias": "",
@@ -351,6 +401,7 @@
   },
   {
     "pkg": "com.carxtech.carxdr2",
+    "Game": "carx-drift-racing-2",
     "Name": "CarX Drift Racing 2",
     "Persian": "کار ایکس دریفت ریسینگ ۲",
     "Alias": "",
@@ -358,6 +409,7 @@
   },
   {
     "pkg": "com.olzhas.carparking.multyplayer",
+    "Game": "car-parking-multiplayer",
     "Name": "Car Parking Multiplayer",
     "Persian": "کار پارکینگ مولتی‌پلیر",
     "Alias": "",
@@ -365,6 +417,7 @@
   },
   {
     "pkg": "com.olzhas.carparking.multyplayer2",
+    "Game": "car-parking-multiplayer-2",
     "Name": "Car Parking Multiplayer 2",
     "Persian": "کار پارکینگ مولتی‌پلیر ۲",
     "Alias": "",
@@ -372,6 +425,7 @@
   },
   {
     "pkg": "com.kitkagames.fallbuddies",
+    "Game": "stumble-guys",
     "Name": "Stumble Guys",
     "Persian": "استامبل گایز",
     "Alias": "",
@@ -379,6 +433,7 @@
   },
   {
     "pkg": "com.scopely.monopolygo",
+    "Game": "monopoly-go",
     "Name": "Monopoly GO!",
     "Persian": "مونوپولی گو",
     "Alias": "",
@@ -386,6 +441,7 @@
   },
   {
     "pkg": "com.scopely.startrek",
+    "Game": "star-trek-fleet-command",
     "Name": "Star Trek Fleet Command",
     "Persian": "استار ترک فلیت کامند",
     "Alias": "",
@@ -393,6 +449,7 @@
   },
   {
     "pkg": "com.superplaystudios.dicedreams",
+    "Game": "dice-dreams",
     "Name": "Dice Dreams",
     "Persian": "دایس دریمز",
     "Alias": "",
@@ -400,6 +457,7 @@
   },
   {
     "pkg": "com.playrix.township",
+    "Game": "township",
     "Name": "Township",
     "Persian": "تاون‌شیپ",
     "Alias": "",
@@ -407,6 +465,7 @@
   },
   {
     "pkg": "com.playrix.gardenscapes",
+    "Game": "gardenscapes",
     "Name": "Gardenscapes",
     "Persian": "گاردن‌اسکیپس",
     "Alias": "",
@@ -414,6 +473,7 @@
   },
   {
     "pkg": "com.playrix.homescapes",
+    "Game": "homescapes",
     "Name": "Homescapes",
     "Persian": "هوم‌اسکیپس",
     "Alias": "",
@@ -421,6 +481,7 @@
   },
   {
     "pkg": "com.king.candycrushsaga",
+    "Game": "candy-crush-saga",
     "Name": "Candy Crush Saga",
     "Persian": "کندی کراش ساگا",
     "Alias": "",
@@ -428,6 +489,7 @@
   },
   {
     "pkg": "com.king.candycrushsodasaga",
+    "Game": "candy-crush-soda-saga",
     "Name": "Candy Crush Soda Saga",
     "Persian": "کندی کراش سودا ساگا",
     "Alias": "",
@@ -435,6 +497,7 @@
   },
   {
     "pkg": "com.dreamgames.royalmatch",
+    "Game": "royal-match",
     "Name": "Royal Match",
     "Persian": "رویال مچ",
     "Alias": "",
@@ -442,6 +505,7 @@
   },
   {
     "pkg": "com.dreamgames.royalkingdom",
+    "Game": "royal-kingdom",
     "Name": "Royal Kingdom",
     "Persian": "رویال کینگدام",
     "Alias": "",
@@ -449,6 +513,7 @@
   },
   {
     "pkg": "com.moonactive.coinmaster",
+    "Game": "coin-master",
     "Name": "Coin Master",
     "Persian": "کوین مستر",
     "Alias": "",
@@ -456,6 +521,7 @@
   },
   {
     "pkg": "com.chess",
+    "Game": "chess-play-and-learn-online",
     "Name": "Chess - Play and Learn Online",
     "Persian": "شطرنج آنلاین",
     "Alias": "",
@@ -463,6 +529,7 @@
   },
   {
     "pkg": "com.pixonic.wwr",
+    "Game": "war-robots",
     "Name": "War Robots",
     "Persian": "وار رباتس",
     "Alias": "",
@@ -470,6 +537,7 @@
   },
   {
     "pkg": "com.plarium.raidlegends",
+    "Game": "raid-shadow-legends",
     "Name": "RAID: Shadow Legends",
     "Persian": "رید شدو لجندز",
     "Alias": "",
@@ -477,6 +545,7 @@
   },
   {
     "pkg": "com.plarium.mechlegion",
+    "Game": "mech-arena",
     "Name": "Mech Arena",
     "Persian": "مک آرنا",
     "Alias": "",
@@ -484,6 +553,7 @@
   },
   {
     "pkg": "com.lilithgame.roc.gp",
+    "Game": "rise-of-kingdoms-lost-crusade",
     "Name": "Rise of Kingdoms: Lost Crusade",
     "Persian": "رایز آو کینگدمز",
     "Alias": "",
@@ -491,6 +561,7 @@
   },
   {
     "pkg": "com.lilithgame.hgame.gp",
+    "Game": "afk-arena",
     "Name": "AFK Arena",
     "Persian": "ای‌اف‌کی آرنا",
     "Alias": "",
@@ -498,6 +569,7 @@
   },
   {
     "pkg": "com.farlightgames.igame.gp",
+    "Game": "afk-journey",
     "Name": "AFK Journey",
     "Persian": "ای‌اف‌کی جورنی",
     "Alias": "",
@@ -505,6 +577,7 @@
   },
   {
     "pkg": "com.funplus.kingofavalon",
+    "Game": "frost-flame-king-of-avalon",
     "Name": "Frost & Flame: King of Avalon",
     "Persian": "کینگ آو آوالون",
     "Alias": "",
@@ -512,6 +585,7 @@
   },
   {
     "pkg": "com.garena.game.kgid",
+    "Game": "garena-aov",
     "Name": "Garena AOV",
     "Persian": "گارنا آرنا آو ولور",
     "Alias": "",
@@ -519,6 +593,7 @@
   },
   {
     "pkg": "com.kakaogames.gdts",
+    "Game": "guardian-tales",
     "Name": "Guardian Tales",
     "Persian": "گاردین تیلز",
     "Alias": "",
@@ -526,6 +601,7 @@
   },
   {
     "pkg": "com.pearlabyss.blackdesertm.gl",
+    "Game": "black-desert-mobile",
     "Name": "Black Desert Mobile",
     "Persian": "بلک دزرت موبایل",
     "Alias": "",
@@ -533,6 +609,7 @@
   },
   {
     "pkg": "com.nexon.bluearchive",
+    "Game": "blue-archive",
     "Name": "Blue Archive",
     "Persian": "بلو آرکایو",
     "Alias": "",
@@ -540,6 +617,7 @@
   },
   {
     "pkg": "com.nexon.maplem.global",
+    "Game": "maplestory-m",
     "Name": "MapleStory M",
     "Persian": "میپل استوری ام",
     "Alias": "",
@@ -547,6 +625,7 @@
   },
   {
     "pkg": "com.netmarble.nanagb",
+    "Game": "the-seven-deadly-sins",
     "Name": "The Seven Deadly Sins",
     "Persian": "هفت گناه کبیره",
     "Alias": "",
@@ -554,6 +633,7 @@
   },
   {
     "pkg": "com.netmarble.sololv",
+    "Game": "solo-leveling-arise",
     "Name": "Solo Leveling:Arise",
     "Persian": "سولو لولینگ آرایز",
     "Alias": "",
@@ -561,6 +641,7 @@
   },
   {
     "pkg": "com.netmarble.mherosgb",
+    "Game": "marvel-future-fight",
     "Name": "Marvel Future Fight",
     "Persian": "مارول فیوچر فایت",
     "Alias": "",
@@ -568,6 +649,7 @@
   },
   {
     "pkg": "com.bandainamcoent.dblegends_ww",
+    "Game": "dragon-ball-legends",
     "Name": "Dragon Ball Legends",
     "Persian": "دراگون بال لجندز",
     "Alias": "",
@@ -575,6 +657,7 @@
   },
   {
     "pkg": "com.bandainamcogames.dbzdokkanww",
+    "Game": "dragon-ball-z-dokkan-battle",
     "Name": "Dragon Ball Z Dokkan Battle",
     "Persian": "دراگون بال زد دوکان بتل",
     "Alias": "",
@@ -582,6 +665,7 @@
   },
   {
     "pkg": "com.bandainamcoent.opbrww",
+    "Game": "one-piece-bounty-rush",
     "Name": "One Piece Bounty Rush",
     "Persian": "وان پیس بانتی راش",
     "Alias": "",
@@ -589,6 +673,7 @@
   },
   {
     "pkg": "com.bandainamcoent.tensuramrkww",
+    "Game": "slime-isekai-memories",
     "Name": "Slime-Isekai Memories",
     "Persian": "اسلایم ایسکای مموریز",
     "Alias": "",
@@ -596,6 +681,7 @@
   },
   {
     "pkg": "com.klab.bleach",
+    "Game": "bleach-brave-souls",
     "Name": "Bleach: Brave Souls",
     "Persian": "بلیچ بریو سولز",
     "Alias": "",
@@ -603,6 +689,7 @@
   },
   {
     "pkg": "com.wb.goog.mkx",
+    "Game": "mortal-kombat",
     "Name": "Mortal Kombat",
     "Persian": "مورتال کامبت موبایل",
     "Alias": "",
@@ -610,6 +697,7 @@
   },
   {
     "pkg": "com.wb.goog.injustice.brawler2017",
+    "Game": "injustice-mobile",
     "Name": "Injustice Mobile",
     "Persian": "اینجاستیس موبایل",
     "Alias": "",
@@ -617,6 +705,7 @@
   },
   {
     "pkg": "com.proxima.dfm",
+    "Game": "delta-force",
     "Name": "Delta Force",
     "Persian": "دلتا فورس",
     "Alias": "",
