@@ -106,6 +106,10 @@ try {
     Invoke-Control 'Game usage'
     Invoke-Control 'Enable usage history'
     [void](Find-Control 'No relay reports yet.' Text)
+    Invoke-Control 'Game usage'
+    [void](Find-Control 'arena' Text)
+    [void](Find-Control '14' Text)
+    [void](Find-Control '39' Text)
     Invoke-Control 'Stop and erase usage history'
     [void](Find-Control 'Enable usage history' Button -Enabled)
     Invoke-Control 'Check notifications'

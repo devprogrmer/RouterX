@@ -98,6 +98,10 @@ class PlayerIntegrationTest {
         click("Game usage")
         click("Enable usage history")
         ui.onNodeWithText("No relay reports yet.").assertExists()
+        click("Game usage")
+        for(label in listOf("\u2066arena\u2069","7 days · 14","30 days · 39")){
+            ui.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        }
         click("Stop and erase usage history")
         ui.onNodeWithText("Enable usage history").assertExists()
         click("Close")

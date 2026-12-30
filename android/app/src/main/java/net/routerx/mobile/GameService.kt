@@ -122,14 +122,28 @@ object Session {
     var started by androidx.compose.runtime.mutableLongStateOf(0L)
     val refresh = AtomicBoolean(false)
     var game by mutableStateOf<String?>(null)
+    var region by mutableStateOf<String?>(null)
     var phase by mutableStateOf(Phase.Idle)
     var traffic by mutableStateOf<Traffic?>(null,androidx.compose.runtime.referentialEqualityPolicy())
     var comparison by mutableStateOf<List<Long>?>(null,androidx.compose.runtime.referentialEqualityPolicy())
     var expired by mutableStateOf(false)
-    var summary by mutableStateOf<Pair<Long,Traffic>?>(null)
-    fun endReport(){
-        traffic?.let { summary=(android.os.SystemClock.elapsedRealtime()-started).coerceAtLeast(0L)/1000 to it }
+    internal var reports by mutableStateOf(emptyList<RouteReport>())
+        private set
+    @Synchronized fun clearReports() { reports=emptyList() }
+    @Synchronized fun observe(sample:Traffic?) {
+        reports=observeRoute(reports,started,android.os.SystemClock.elapsedRealtime(),sample)
+        traffic=sample
+        expired=sample==null
+    }
+    @Synchronized fun expire(sample:Traffic) {
+        if (traffic===sample) observe(null)
+    }
+    @Synchronized fun endReport(){
+        reports.firstOrNull()?.takeIf { it.end==null }?.let {
+            reports=listOf(it.copy(end=android.os.SystemClock.elapsedRealtime()))+reports.drop(1)
+        }
         traffic=null
+        region=null
         expired=false
     }
 }
@@ -202,7 +216,7 @@ class GameService : VpnService() {
         }
         Session.traffic = null
         Session.expired=false
-        Session.summary=null
+        Session.region=null
         Session.started = android.os.SystemClock.elapsedRealtime()
         Session.phase = Phase.Connecting
         Thread({
@@ -228,6 +242,7 @@ class GameService : VpnService() {
                     check((fields[0]=="routerx/android/2")==choice.secondary.isNotEmpty())
                 }
                 check(!stopping.get())
+                Session.region=choice?.region
                 Session.game=approved.split(' ')[1]
                 if (state == 1) watch.scheduleWithFixedDelay({
                     if (allowMaintenance(active.get(), stopping.get(), power.isDeviceIdleMode, activity.isBackgroundRestricted)) {
@@ -298,13 +313,9 @@ class GameService : VpnService() {
     fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
         if (active.get() && !stopping.get()) {
             val sample=Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
-            Session.expired=false
-            Session.traffic=sample
+            Session.observe(sample)
             android.os.Handler(mainLooper).postDelayed({
-                if(Session.traffic===sample && active.get()){
-                    Session.traffic=null
-                    Session.expired=true
-                }
+                if(active.get()) Session.expire(sample)
             },15000L)
         }
         return power.isDeviceIdleMode || power.isPowerSaveMode || displayPrefs().getBoolean("slow",false)
@@ -347,7 +358,8 @@ class GameService : VpnService() {
         if (compareGame()) comparisonStage("rebound")
         Session.comparison=null
         if (active.get() && !stopping.get()) {
-            Session.traffic = null
+            Session.observe(null)
+            Session.expired=false
             Session.phase = Phase.Waiting
         }
     }

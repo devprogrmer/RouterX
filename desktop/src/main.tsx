@@ -117,8 +117,12 @@ function App(){
  const [last,setLast]=useState<Reading>()
  const [comparison,setComparison]=useState<Comparison|null>(null)
  const gameTimes=comparison?.[0]
- const comparable=gameTimes&&gameTimes[1]>0&&(gameTimes[2]>0||gameTimes[3]>0)&&gameTimes[4]>0&&gameTimes[4]<=250000
  const quality=comparison?.[2]
+ // Older services publish the signed decision without a quality companion.
+ const complete=(i:number)=>!!gameTimes && gameTimes[i+1]>0 && gameTimes[i+1]<=250000 &&
+   (!quality || (quality[2*i]>=0 && quality[2*i]<=250000 && quality[2*i+1]===0))
+ const comparable=gameTimes&&complete(0)&&gameTimes[4]>0&&gameTimes[4]<=250000&&
+   (gameTimes[0]===0?complete(1)||complete(2):[1,2].includes(gameTimes[0])&&complete(gameTimes[0]))
  const lifetime=comparison?.[1]
  const [expired,expire]=useState(false)
  const [canStop,allowStop]=useState(false)
@@ -262,6 +266,7 @@ function App(){
  const [sheet,setSheet]=useState<'menu'|'network'|'settings'|'multipath'|'guide'|'sessions'|'account'|'recovery'>('menu')
  const dialog=useRef<HTMLDialogElement>(null)
  const [identity,showIdentity]=useState(false)
+ const [support,showSupport]=useState(false)
  const [submitting,lockIdentity]=useState(false)
  const [introduced,introduce]=useState(()=>preference('frameGuide')==='done')
  const selected=library.data?.games.find(g=>g.id===library.choice)
@@ -271,6 +276,7 @@ function App(){
  const [backStack,stack]=useState<(typeof sheet)[]>([])
  const open=(next:typeof sheet)=>{
    stack(dialog.current?.open?[...backStack,sheet].slice(-8):[])
+   showSupport(false)
    setSheet(next)
    if(!dialog.current?.open)dialog.current?.showModal()
    requestAnimationFrame(()=>dialog.current?.querySelector<HTMLElement>('#sheetTitle')?.focus())
@@ -318,6 +324,13 @@ function App(){
  const logo=preferred(media,['logo','icon'])
  const live=!stale&&['ready','dual','single'].includes(status)
  const count=(n:number)=>n.toLocaleString(fa?'fa':'en')
+ const previous=history[0]?.points.at(-2)
+ const loss=live&&legs.some(row=>row[3]>0)
+ const resumed=live&&legs.length>0&&previous&&(!previous.paths.length||
+   (previous.paths.some(row=>row[3]>0)&&legs.every(row=>row[3]===0)))
+ const warning=loss?text('QUIC loss observed on the relay path. This does not identify the cause.','در مسیر رله افت بسته‌های QUIC دیده شد. علت آن مشخص نیست.'):
+   live&&!legs.length?text('No relay reading. Check again before changing paths.','آمار رله در دسترس نیست. پیش از تغییر مسیر، دوباره بررسی کنید.'):
+   resumed?text('Fresh relay readings received.','آمار تازهٔ رله دریافت شد.'):null
  const activeCount=stale||status==='unknown'||status==='checking'||status==='offline'?'—':count(live?1:0)
  const activeLabel=text('Active routes','مسیرهای فعال')+' '+activeCount
  const selectionLabel=text('Library selection','انتخاب‌های کتابخانه')+' '+count(selectedTitles.length)
@@ -339,6 +352,7 @@ function App(){
     <input type="checkbox" checked={compare} disabled={sending} onChange={event=>setCompare(event.target.checked)}/>
     {text('Compare with direct for this game if supported','مقایسه با اتصال مستقیم برای این بازی (در صورت پشتیبانی)')}
    </label>}
+   {profile!==1&&compare&&<small>{text('Supported games see your direct address. Three eligible lobby replies start one comparison.','سرور بازی نشانی مستقیم شما را می‌بیند. مقایسه پس از سه پاسخ معتبر در لابی بازی آغاز می‌شود.')}</small>}
  </div>:null
  const service=running?t.online:!stale&&status==='offline'?t.offline:t.unconfirmed
  const route=stale?t.unconfirmed:engaged?t[status]:running?t.inactive:t.unconfirmed
@@ -440,6 +454,8 @@ function App(){
    {!canStop&&actionable&&matches&&(catalog?.regional||changed)&&
      <fieldset disabled={sending||busy} style={{display:'flex',flexWrap:'wrap',gap:8,border:0,marginBlock:8}}>
        <legend>{text('Region and server','منطقه و سرور')}</legend>
+       {eligible.length>0&&!changed&&<small style={{flexBasis:'100%'}}>{text('Suggested region','منطقهٔ پیشنهادی')} · <bdi dir="ltr">{eligible[0][1]}</bdi>
+         {text(' · first available in the signed list. Latency unmeasured.',' · نخستین گزینهٔ موجود در فهرست امضاشده. تأخیر اندازه‌گیری نشده است.')}</small>}
        {changed&&<span role="alert">{text('Server list changed. Choose again.','فهرست سرورها تغییر کرد. دوباره انتخاب کنید.')}</span>}
        <button className={manual?'manual':'primary'} aria-pressed={!manual} onClick={()=>setManual(null)}>
          {text('Automatic','خودکار')}</button>
@@ -485,6 +501,7 @@ function App(){
      </details>}
    </div>
 
+   {home&&warning&&<p role="status" className="failure">{warning}</p>}
    {home&&!stale&&legs.length>0&&<section aria-label={fa?'اندازه‌گیری رله':'Relay measurements'} className="measure">
     {legs.map(([id,micros,delta,loss])=><div key={id} className="leg">
      <strong><i/>{fa?'مسیر':'Path'} {id===0?'A':'B'}</strong>
@@ -545,7 +562,7 @@ function App(){
          <button aria-label={text('Remove ','حذف ')+r.name} onClick={()=>shelf.mark('selected',r.id)}><Trash2 size={18}/></button>
        </div>)}
        <button onClick={()=>leaveSheet('library')}>{libraryName}<ChevronRight/></button>
-     </>:sheet==='account'&&identity?<PlayerAccount fa={fa} lock={lockIdentity}/>:sheet==='account'?<>
+     </>:sheet==='account'&&identity?<PlayerAccount fa={fa} lock={lockIdentity} support={support}/>:sheet==='account'?<>
        <button onClick={()=>showIdentity(true)}>{text('Sign in or manage account','ورود و مدیریت حساب')}<ChevronRight/></button>
        <h4>{text('Subscription and access','اشتراک و دسترسی')}</h4>
        {catalog?.booking&&!stale&&status!=='unknown'?<BookingStatus catalog={catalog} fa={fa}/>:
@@ -587,7 +604,9 @@ function App(){
          <div><dt>{t.route}</dt><dd>{route}</dd></div>
          <div><dt>{t.last}</dt><dd><bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></dd></div>
        </dl>
-       {live&&legs.some(leg=>leg[3]>0)&&<p role="status">{text('QUIC loss observed on the relay path. This does not identify the cause.','در مسیر رله افت بسته‌های QUIC دیده شد. علت آن مشخص نیست.')}</p>}
+       {warning&&<p role="status">{warning}</p>}
+       {loss&&<p>{text('Possible congestion or a changing access link. Refresh before reconnecting.','شلوغی شبکه یا تغییر اتصال ممکن است باعث افت بسته شود. پیش از اتصال دوباره، وضعیت را تازه کنید.')}</p>}
+       {!gameTimes&&<p>{text('No fresh direct comparison. Opt in before connecting. Supported games need three eligible lobby replies.','مقایسهٔ تازه‌ای با اتصال مستقیم ندارید. پیش از اتصال، مقایسه را فعال کنید. در بازی‌های پشتیبانی‌شده، سه پاسخ معتبر در لابی لازم است.')}</p>}
        {!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
        {live&&legs.length>0&&<dl className="checks">{legs.map(([id,,delta,loss])=>
          <div key={id}><dt>{text('Path','مسیر')} <bdi>{id===0?'A':'B'}</bdi></dt><dd>
@@ -599,12 +618,14 @@ function App(){
        <p role="status">{!comparable?text('Incomplete comparison. No route recommendation.','مقایسه کامل نیست. مسیری پیشنهاد نمی‌شود.'):
         gameTimes[0]===0?text('Direct · no consistent relay advantage in eight probes.','مستقیم · در هشت آزمون، برتری پایدار رله تأیید نشد.'):
         text('Relay advantage in at least seven of eight probes.','رله در دست‌کم هفت آزمون از هشت آزمون بهتر بود.')}</p>
+       <p>{comparable?text('Limited confidence · one set of eight probes.','اطمینان محدود است. مقایسه بر پایهٔ هشت آزمون انجام شد.'):text('Confidence unavailable.','اطمینان نامشخص است.')}</p>
        <dl className="checks">{[text('Direct game RTT','پینگ مستقیم بازی'),text('Routed game RTT','پینگ بازی از مسیر رله'),text('Alternate RTT','پینگ مسیر جایگزین')].map((label,i)=>
          <div key={i}><dt>{label}</dt><dd><bdi dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</bdi>
            {quality&&quality[i*2+1]>=0&&<><br/>{text('Jitter','نوسان')} <bdi dir="ltr">{quality[i*2]<0?'—':latency(fa,quality[i*2])}</bdi>
-           <br/>{text('Missed echoes','پژواک بی‌پاسخ')} <bdi dir="ltr">{quality[i*2+1]} / 8</bdi></>}
+           <br/>{text('Missed echoes','پژواک بی‌پاسخ')} <bdi dir="ltr">{count(quality[i*2+1])} / {count(8)}</bdi></>}
          </dd></div>)}</dl></>}
-       <button onClick={()=>open('account')}>{text('Game usage and support','مصرف بازی‌ها و پشتیبانی')}<ChevronRight/></button>
+       <button onClick={()=>{open('account');showIdentity(true);showSupport(true)}}>{text('Contact support','تماس با پشتیبانی')}<ChevronRight/></button>
+       <button onClick={()=>{open('account');showIdentity(true)}}>{text('Game usage','مصرف بازی‌ها')}<ChevronRight/></button>
        <button onClick={()=>open('multipath')}>{multi}<ChevronRight/></button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
      </>:sheet==='settings'?<>

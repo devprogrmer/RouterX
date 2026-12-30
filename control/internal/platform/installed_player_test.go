@@ -56,6 +56,13 @@ func TestInstalledPlayer(t *testing.T) {
 		counts[r.URL.Path]++
 		attempt := counts[r.URL.Path]
 		mu.Unlock()
+		if r.URL.Path == "/v1/player-history" && attempt == 2 {
+			if err := seedNativeUsage(r.Context(), s, "desktop_player"); err != nil {
+				t.Error("could not seed consented history")
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+		}
 		if r.URL.Path == "/v1/player-summary" && attempt == 1 {
 			if err:=seedPlayerActivity(r.Context(),s,"desktop_player");err!=nil{
 				t.Error("could not prepare disposable billing activity")
@@ -98,7 +105,7 @@ func TestInstalledPlayer(t *testing.T) {
 	must(t, cmd.Run())
 	mu.Lock()
 	defer mu.Unlock()
-	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "player-history": 1, "history-enable": 1, "history-erase": 1, "inbox": 1, "ack": 1, "ticket": 1, "logout": 2} {
+	for action, expected := range map[string]int{"register": 1, "login": 4, "me": 5, "player-summary": 1, "player-history": 2, "history-enable": 1, "history-erase": 1, "inbox": 1, "ack": 1, "ticket": 1, "logout": 2} {
 		if counts["/v1/"+action] != expected {
 			t.Fatalf("unexpected request count for %s", action)
 		}

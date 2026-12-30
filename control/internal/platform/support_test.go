@@ -21,6 +21,18 @@ func seedPlayerActivity(ctx context.Context,s *Store,handle string)error{
     return tx.Commit()
 }
 
+// Native clients poll once after consent. Populate only the enabled player's
+// projection on that read so the real Handler performs the UTC aggregation.
+// Signed booking and worker accounting are exercised in windows_booking_test.
+func seedNativeUsage(ctx context.Context, s *Store, handle string) error {
+    _, err := s.db.ExecContext(ctx, `INSERT INTO rx_history_daily(account,day,game,payload)
+        SELECT c.account, (statement_timestamp() AT TIME ZONE 'UTC')::date-age, 'arena', amount
+        FROM rx_history_consent c JOIN rx_accounts a ON a.id=c.account
+        CROSS JOIN (VALUES (0,10),(6,4),(7,5),(29,20),(30,100)) AS samples(age,amount)
+        WHERE a.handle=$1 AND a.role='player'`, handle)
+    return err
+}
+
 func TestSupportAndRelief(t *testing.T){
     s:=database(t)
     ctx:=t.Context()

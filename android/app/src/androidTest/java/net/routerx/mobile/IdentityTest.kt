@@ -89,6 +89,34 @@ class IdentityTest {
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun bilingualNetworkEvidenceAndRecovery() {
+        val ctx=ui.activity
+        val sample=Traffic(22000,21,20,1200,250,0,0)
+        try {
+            ui.runOnIdle {
+                Session.started=android.os.SystemClock.elapsedRealtime()
+                Session.observe(sample)
+            }
+            ui.onNodeWithText("شبکه").performClick()
+            ui.onNodeWithText("در مسیر رله افت بسته",substring=true).performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Relay loss observed.",substring=true).assertExists()
+            ui.runOnIdle { Session.expire(sample) }
+            ui.onNodeWithText("Last sample is over 15 seconds old.").assertExists()
+            ui.runOnIdle { Session.observe(sample.copy(lossBasisPoints=0L)) }
+            ui.onNodeWithText("Path measurements resumed.").assertExists()
+            ui.runOnIdle { Session.endReport() }
+            ui.onNodeWithText("Last session").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Gaps · 1",substring=true).assertExists()
+            ui.onNodeWithText("Median 22.0 ms",substring=true).assertExists()
+            ui.onNodeWithText("Clear reports").performScrollTo().performClick()
+            ui.onNodeWithText("Session reports").assertDoesNotExist()
+        } finally {
+            ui.runOnIdle { Session.endReport(); Session.clearReports(); Session.started=0 }
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
+
     @Test fun unconfiguredAccountAndQuickSettingsCannotGrantAccess() {
         val ctx = ui.activity
         val pm = ctx.packageManager
@@ -100,6 +128,7 @@ class IdentityTest {
         try {
             ui.onNodeWithText("English").performClick()
             ui.onNodeWithText("Menu").performClick()
+            ui.waitUntil(5000) { ui.onAllNodesWithText("Account and subscription").fetchSemanticsNodes().size==1 }
             for ((section, dialog) in listOf("Account and subscription" to "Player account",
                                              "Support" to "My tickets")) {
                 ui.onNodeWithText(section).performScrollTo().performClick()

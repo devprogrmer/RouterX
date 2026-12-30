@@ -8,7 +8,7 @@ type Mode='login'|'register'|'recover'
 type Result={state:'guest',host:string}|{state:'player',host:string,name:string}|
   {state:'unconfigured'}|{state:'recovery',code:string}
 
-export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolean)=>void}){
+export default function PlayerAccount({fa,lock,support=false}:{fa:boolean,lock:(pending:boolean)=>void,support?:boolean}){
  const t=(en:string,ir:string)=>fa?ir:en
  const [mode,choose]=useState<Mode>('login')
  const [result,display]=useState<Result>()
@@ -58,7 +58,11 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
      warn(errors[String(e)]??t('Account service unavailable. Check your connection before retrying.','سرویس حساب در دسترس نیست. پیش از تلاش دوباره، اتصال را بررسی کنید.'))
    }finally{
      pending.current=false;working(false);lock(false)
-     requestAnimationFrame(()=>title.current?.focus())
+     requestAnimationFrame(()=>{
+       const ticket=title.current?.closest('.playerAccount')?.querySelector<HTMLTextAreaElement>('textarea')
+       if(support&&ticket&&action==='status')ticket.focus()
+       else title.current?.focus()
+     })
    }
  }
  useEffect(()=>{
@@ -134,7 +138,7 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
        <p dir="auto">{fa?n.Persian:n.English}</p>
        <button disabled={busy} onClick={()=>void send('ack',undefined,n.ID)}>{t('Mark as read','خواندم')}</button>
      </div>)}
-     <details>
+     <details open={support||undefined}>
        <summary>{t('Contact support','تماس با پشتیبانی')}</summary>
        <form onSubmit={event=>{event.preventDefault();void send('ticket',event.currentTarget)}}>
          <label>{t('Describe the problem','شرح مشکل')}

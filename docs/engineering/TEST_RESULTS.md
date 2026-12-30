@@ -1,5 +1,9 @@
 # Verification ledger
 
+U04 P · PR 6 hosted candidate above 134c097. CheckPlan passed for 206/504. See U04_COVERAGE.md for V05 readiness and Home changes, signed pre-match constraints, bilingual recovery, reports and populated native usage checks. Ten prior workflow results retained for unchanged inputs. Require fresh PR and integrated main evidence before acceptance. 47 engineering tasks and 8 external gates. 30 active, 17 future.
+
+U04 P · PR 6 at 134c097. Android 52815491105 failed the first measured API 35 launch at 3072 ms. Preserve six samples below 3000 ms each. Ten sibling workflows passed. CheckPlan 206/504 for startup, route evidence, diagnostics and both Frame clients. Require mobile-build, migration, frame, screens, qualify, quick clients, Desktop installed player, Windows service, Transport, benchmark, assurance, lifecycle, synthetic policy and register. Offline graph refreshed. SQL unavailable and partial Kotlin requires direct review. 47 engineering tasks and 8 external gates. 30 active, 17 future.
+
 U04 partial · review/u04-frame-history. Main inventory 52813569732 and register 52813569730 passed at fb2380d. History 4406d71 passed Desktop quick 52813434512 and Android quick 52813434463. Register 52813434364 caught missing API documentation. Frame job 163484990755 encountered a null UI root before capture. Updated the contract, added bounded fresh XML retries and preserved all 32 captures. Signed echo details and session diagnostics require fresh hosted results. 47 engineering tasks and 8 external gates. 30 active, 17 future.
 
 U04 P · review/u04-frame-history. CheckPlan 193/504. First history slice pending hosted tests. Signed grant scope, opt-in RXU1 deltas, UTC windows, deletion and native player bridges. See U04_COVERAGE.md. Inventory repair PR 3 is separate. 47 engineering tasks and 8 external gates. 30 active, 17 future.

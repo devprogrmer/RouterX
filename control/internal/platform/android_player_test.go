@@ -43,6 +43,13 @@ func TestAndroidPlayer(t *testing.T) {
     var once sync.Once
     var seedErr error
     server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+        if r.URL.Path=="/v1/player-history" {
+            if err:=seedNativeUsage(r.Context(),s,"android_player"); err!=nil {
+                t.Error("could not seed consented history")
+                w.WriteHeader(500)
+                return
+            }
+        }
         if r.URL.Path=="/v1/player-summary"{
             once.Do(func(){seedErr=seedPlayerActivity(r.Context(),s,"android_player")})
             if seedErr!=nil {w.WriteHeader(500);return}

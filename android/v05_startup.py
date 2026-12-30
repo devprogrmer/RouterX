@@ -77,6 +77,11 @@ if __name__ == "__main__":
         run(signer, "verify", apk)
         run("adb", "install", apk)
         try:
+            # Drain boot/install broadcasts once, never between launches. Do not
+            # prelaunch the app, retry a sample or change the measured interval.
+            started = time.monotonic()
+            shell("am", "wait-for-broadcast-idle")
+            print(f"V05 system broadcast drain_ms={round((time.monotonic()-started)*1000)}", flush=True)
             measure()
         finally:
             if "Success" not in run("adb", "uninstall", APP):

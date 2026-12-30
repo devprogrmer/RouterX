@@ -57,7 +57,8 @@ class MainActivity : ComponentActivity() {
             val game = approval?.first
             val paired = approval?.second == true
             var syncStatus by remember { mutableIntStateOf(2) }
-            var syncing by remember { mutableStateOf(false) }
+            var syncing by remember { mutableStateOf(true) }
+            var needsSetup by remember { mutableStateOf(false) }
             var refresh by remember { mutableIntStateOf(0) }
             val scope = rememberCoroutineScope()
             var reservation by remember { mutableStateOf<String?>(null) }
@@ -99,7 +100,15 @@ class MainActivity : ComponentActivity() {
                     games=emptyList()
                     pending=null
                     choosing=false
-                    syncStatus=withContext(Dispatchers.IO) { Signed.sync(applicationContext) }
+                    // Draw the actual Home controls before loading JNI and accessing
+                    // AndroidKeyStore. Approval stays unavailable throughout this check.
+                    if (refresh==0 && approval==null) withFrameNanos { }
+                    val (status,missingLeaf)=withContext(Dispatchers.IO) {
+                        val result=Signed.sync(applicationContext)
+                        result to !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
+                    }
+                    needsSetup=missingLeaf
+                    syncStatus=status
                     if (syncStatus==0) {
                         val options=withContext(Dispatchers.IO) { Signed.choices(applicationContext) }
                         if (options==null) syncStatus=-1 else games=options
@@ -150,7 +159,7 @@ class MainActivity : ComponentActivity() {
                 else -> tr("بازی","Gameplay")
             }
             CompositionLocalProvider(LocalLayoutDirection provides if(fa) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                val colors=frameColors(light)
+                val colors=remember(light) { frameColors(light) }
                 MaterialTheme(colorScheme=colors,typography=remember(fa){frameType(fa)}) {
                     val choice=pending
                     if (pairing && !running && !syncing) PhoneSetup(fa) { success ->
@@ -243,8 +252,7 @@ class MainActivity : ComponentActivity() {
                         { light=it; displayPrefs().edit().putBoolean("light",it).apply() },
                         { slow=it; displayPrefs().edit().putBoolean("slow",it).apply() },
                         { details=false })
-                    val unconfigured = !running && !syncing && game == null &&
-                                !java.io.File(applicationContext.gameHome(),"leaf.der").exists()
+                    val unconfigured = !running && !syncing && game == null && needsSetup
                     FrameShell(fa,games,running,{ pending=it },account={
                         Text(when {
                             syncing -> tr("در حال بررسی…","Checking…")
@@ -284,7 +292,10 @@ class MainActivity : ComponentActivity() {
                                 }
                             } else RouteCard(phase,Session.game ?: game,fa)
                             if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
-                            if(running) Measurements(fa)
+                            if(running) {
+                                Measurements(fa)
+                                RouteWarning(fa,Session.expired,Session.reports.firstOrNull())
+                            }
                             else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                 Column(Modifier.weight(1f)) {
                                     Text(tr("رفت‌وبرگشت رله","Relay RTT"),style=MaterialTheme.typography.bodySmall)
@@ -300,18 +311,20 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
+                                if(compare) Text(tr("در بازی‌های پشتیبانی‌شده، سرور بازی نشانی مستقیم شما را می‌بیند.","Supported games see your direct address during comparison."),style=MaterialTheme.typography.bodySmall)
                                 TextButton(onClick={compare=!compare}) {
                                     Text(if(compare) tr("لغو مقایسه با اتصال مستقیم","Cancel direct comparison")
                                          else tr("مقایسه با اتصال مستقیم در صورت پشتیبانی","Compare with direct if supported"))
                                 }
                             }
                             if (running) Session.comparison?.let { values ->
-                                val choice=when(values[0]){
+                                val choice=when(recommendation(values)){
                                     1L->tr("رله فعلی","Current relay")
                                     2L->tr("رله دوم","Alternate relay")
-                                    else->tr("مستقیم","Direct")
+                                    0L->tr("مستقیم","Direct")
+                                    else->tr("دادهٔ ناکافی","Insufficient evidence")
                                 }
-                                fun ms(us:Long)=if(us<0) "—" else if(us<1000) "<1 ms" else "${us/1000} ms"
+                                fun ms(us:Long)=if(us<0) "—" else if(us<1000) reading("<1 ms",fa) else reading("${us/1000} ms",fa)
                                 Text(tr("پیشنهاد برای بازی بعدی","Next match")+" · "+choice)
                                 Text(tr("رفت‌وبرگشت مستقیم بازی","Direct game RTT")+" "+ms(values[1])+
                                     " · "+tr("از طریق رله","Routed game RTT")+" "+ms(values[2]))
