@@ -1,3 +1,4 @@
 <resources>
     <string name="managed_profile">گواهی دستگاه و تنظیمات اعتماد عمومی روترایکس</string>
+    <string name="account_host">نشانی سرویس حساب بازیکن</string>
 </resources>

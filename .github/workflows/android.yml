@@ -23,7 +23,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Check operator APK set measurements
-        run: python3 -m unittest discover -s android -p 'test_apk_set.py' -v
+        run: |
+          python3 -m unittest discover -s android -p 'test_apk_set.py' -v
+          python3 -m unittest discover -s android -p 'test_frame_directory.py' -v
       - name: Verify bounded emulator readiness and isolation
         run: python3 -m unittest discover -s android -p 'test_hosted_adb.py' -v
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -280,3 +282,32 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: python3 android/distribution.py migrate
+  frame:
+    needs: mobile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: test -n "${{ needs.mobile.outputs.fixtures }}"
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          artifact-ids: ${{ needs.mobile.outputs.fixtures }}
+          merge-multiple: true
+      - run: sudo chown "$(id -u)" /dev/kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RX_RUNNER: ${{ runner.environment }}
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: python3 android/frame_captures.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frame-android-review
+          path: frame-captures/*.png
+          if-no-files-found: error
+          retention-days: 7

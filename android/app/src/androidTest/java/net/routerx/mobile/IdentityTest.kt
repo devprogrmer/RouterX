@@ -7,6 +7,42 @@ import org.junit.Test
 import org.junit.Assert.assertNull
 
 class IdentityTest {
+    @Test fun playerSessionIsScopedAndTicketsExcludeDiagnostics(){
+        var host="player.example"
+        val code="f".repeat(64)
+        val called=mutableListOf<PlayerAction>()
+        val api=PlayerApi(host,{host}) { _,action,data,session->
+            called.add(action)
+            if(action!=PlayerAction.Login)check(session==code)
+            when(action){
+                PlayerAction.Login -> PlayerReply("{}","__Host-rx=$code; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict")
+                PlayerAction.Identity -> PlayerReply("""{"Role":"player","Name":"guest"}""")
+                PlayerAction.Summary -> PlayerReply("""{"active":true,"until":1000,"seats":2,"leases":1,"devices":2,"open":0}""")
+                PlayerAction.Ticket -> {
+                    check(data.length()==1 && data.getString("Text")=="question")
+                    PlayerReply("true")
+                }
+                PlayerAction.Messages -> PlayerReply("""{"tickets":[{"id":2,"question":"question","reply":"answer","resolved":null}],"messages":[]}""")
+                PlayerAction.FollowUp -> {
+                    check(data.getLong("Target")==2L)
+                    PlayerReply("true")
+                }
+                else -> error("unexpected operation")
+            }
+        }
+        check(api.authenticate(PlayerAction.Login,"guest","x".repeat(16),"")=="guest")
+        check(api.summary().devices==2)
+        api.submit("question",null)
+        val ticket=api.messages().single()
+        check(ticket.reply=="answer")
+        api.submit("follow up",ticket.id)
+        host="other.example"
+        check(runCatching { api.summary() }.exceptionOrNull() is HostChanged)
+        host="player.example"
+        check(runCatching { api.summary() }.exceptionOrNull() is PlayerDenied)
+        check(called.size==6)
+    }
+
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     @Test fun lostAliasRequiresExplicitDeviceReset() {
@@ -57,6 +93,41 @@ class IdentityTest {
             raw.delete()
             proof.delete()
             check(dir.delete())
+        }
+    }
+
+    @Test fun localArtIsBoundedAndCannotServeAsApproval() {
+        val bitmap=android.graphics.Bitmap.createBitmap(800,400,android.graphics.Bitmap.Config.ARGB_8888)
+        val buffer=java.io.ByteArrayOutputStream()
+        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,buffer))
+        val art=decodeArt(buffer.toByteArray(),384)
+        check(art.width<=384 && art.height<=384)
+        check(runCatching { decodeArt(ByteArray(64),384) }.isFailure)
+        check(runCatching { decodeArt(ByteArray(6*1024*1024+1),384) }.isFailure)
+        assertNull(Signed.installed(ui.activity))
+    }
+
+    @Test fun offlineDirectoryCannotGrantAccess() {
+        val ctx=ui.activity
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Library").performClick()
+            ui.onNode(hasSetTextAction()).performTextInput("آلبیون")
+            ui.waitUntil(10000) {
+                ui.onAllNodesWithText("Albion Online").fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText("Albion Online").performClick()
+            ui.onNodeWithText("com.albiononline").assertExists()
+            ui.onNodeWithText("Game approval is required to connect.").assertExists()
+            ui.onNodeWithText("Auto connect").assertDoesNotExist()
+            ui.onNodeWithText("Pin").performClick()
+            ui.onNodeWithText("Unpin").assertExists()
+            ui.onNodeWithText("Close").performClick()
+            ui.onNodeWithText("Home").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+        } finally {
+            ctx.displayPrefs().edit().clear().commit()
+            ctx.getPreferences(0).edit().clear().commit()
         }
     }
 

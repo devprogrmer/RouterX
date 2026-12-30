@@ -1,3 +1,4 @@
 <resources>
     <string name="managed_profile">RouterX device certificate and public trust settings</string>
+    <string name="account_host">Player account HTTPS host</string>
 </resources>

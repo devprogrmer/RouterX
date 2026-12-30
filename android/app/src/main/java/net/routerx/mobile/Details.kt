@@ -44,7 +44,7 @@ fun Details(fa:Boolean,light:Boolean,slow:Boolean,paired:Boolean,theme:(Boolean)
                     tr("اتلاف بسته‌های QUIC","QUIC loss") to lost).forEach { (name,value) ->
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                         Text(name,Modifier.weight(1f))
-                        Text(value,style=MaterialTheme.typography.titleMedium.copy(textDirection=TextDirection.Ltr))
+                        Text(reading(value,fa),style=MaterialTheme.typography.titleMedium.copy(textDirection=TextDirection.Ltr))
                     }
                 }
                 Text(tr("این آمار مربوط به یک رله است. پینگ سرور بازی جداست.",
@@ -60,7 +60,7 @@ fun Details(fa:Boolean,light:Boolean,slow:Boolean,paired:Boolean,theme:(Boolean)
                     routes.forEach { (name,value) ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                             Text(name,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
-                            Text(value,style=MaterialTheme.typography.titleSmall.copy(textDirection=TextDirection.Ltr))
+                            Text(reading(value,fa),style=MaterialTheme.typography.titleSmall.copy(textDirection=TextDirection.Ltr))
                         }
                     }
                 }

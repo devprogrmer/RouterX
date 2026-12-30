@@ -1,0 +1,625 @@
+[
+  {
+    "pkg": "com.albiononline",
+    "Name": "Albion Online",
+    "Persian": "آلبیون آنلاین",
+    "Alias": "Albion",
+    "Publisher": "Sandbox Interactive"
+  },
+  {
+    "pkg": "com.supercell.clashroyale",
+    "Name": "Clash Royale",
+    "Persian": "کلش رویال",
+    "Alias": "CR",
+    "Publisher": "Supercell"
+  },
+  {
+    "pkg": "com.supercell.brawlstars",
+    "Name": "Brawl Stars",
+    "Persian": "براول استارز",
+    "Alias": "Brawl",
+    "Publisher": "Supercell"
+  },
+  {
+    "pkg": "com.supercell.clashofclans",
+    "Name": "Clash of Clans",
+    "Persian": "کلش آف کلنز",
+    "Alias": "CoC",
+    "Publisher": "Supercell"
+  },
+  {
+    "pkg": "com.activision.callofduty.shooter",
+    "Name": "Call of Duty: Mobile",
+    "Persian": "کال آو دیوتی موبایل",
+    "Alias": "CODM",
+    "Publisher": "Activision Publishing"
+  },
+  {
+    "pkg": "com.riotgames.league.wildrift",
+    "Name": "League of Legends: Wild Rift",
+    "Persian": "وایلد ریفت",
+    "Alias": "Wild Rift",
+    "Publisher": "Riot Games"
+  },
+  {
+    "pkg": "com.ea.gp.fifamobile",
+    "Name": "EA SPORTS FC Mobile",
+    "Persian": "اف سی موبایل",
+    "Alias": "FIFA Mobile",
+    "Publisher": "Electronic Arts"
+  },
+  {
+    "pkg": "com.innersloth.spacemafia",
+    "Name": "Among Us",
+    "Persian": "امانگ آس",
+    "Alias": "",
+    "Publisher": "Innersloth"
+  },
+  {
+    "pkg": "com.levelinfinite.hotta.gp",
+    "Name": "Tower of Fantasy",
+    "Persian": "تاور آو فانتزی",
+    "Alias": "",
+    "Publisher": "Perfect World Games"
+  },
+  {
+    "pkg": "com.miHoYo.GenshinImpact",
+    "Name": "Genshin Impact",
+    "Persian": "گنشین ایمپکت",
+    "Alias": "",
+    "Publisher": "COGNOSPHERE PTE. LTD."
+  },
+  {
+    "pkg": "com.tencent.ig",
+    "Name": "PUBG MOBILE",
+    "Persian": "پابجی موبایل",
+    "Alias": "",
+    "Publisher": "Level Infinite"
+  },
+  {
+    "pkg": "com.HoYoverse.hkrpgoversea",
+    "Name": "Honkai: Star Rail",
+    "Persian": "هونکای استار ریل",
+    "Alias": "",
+    "Publisher": "COGNOSPHERE PTE. LTD."
+  },
+  {
+    "pkg": "com.HoYoverse.Nap",
+    "Name": "Zenless Zone Zero",
+    "Persian": "زنلس زون زیرو",
+    "Alias": "",
+    "Publisher": "COGNOSPHERE PTE. LTD."
+  },
+  {
+    "pkg": "com.dts.freefireth",
+    "Name": "Free Fire",
+    "Persian": "فری فایر",
+    "Alias": "",
+    "Publisher": "GARENA INTERNATIONAL I"
+  },
+  {
+    "pkg": "com.roblox.client",
+    "Name": "Roblox",
+    "Persian": "روبلوکس",
+    "Alias": "",
+    "Publisher": "Roblox Corporation"
+  },
+  {
+    "pkg": "com.mojang.minecraftpe",
+    "Name": "Minecraft",
+    "Persian": "ماینکرفت",
+    "Alias": "",
+    "Publisher": "Mojang"
+  },
+  {
+    "pkg": "com.supercell.hayday",
+    "Name": "Hay Day",
+    "Persian": "هی دی",
+    "Alias": "",
+    "Publisher": "Supercell"
+  },
+  {
+    "pkg": "com.supercell.boombeach",
+    "Name": "Boom Beach",
+    "Persian": "بوم بیچ",
+    "Alias": "",
+    "Publisher": "Supercell"
+  },
+  {
+    "pkg": "com.firsttouchgames.dls7",
+    "Name": "Dream League Soccer",
+    "Persian": "دریم لیگ ساکر",
+    "Alias": "",
+    "Publisher": "First Touch Games Ltd."
+  },
+  {
+    "pkg": "com.riotgames.league.teamfighttactics",
+    "Name": "Teamfight Tactics",
+    "Persian": "تیم‌فایت تاکتیکس",
+    "Alias": "",
+    "Publisher": "Riot Games, Inc"
+  },
+  {
+    "pkg": "com.riotgames.legendsofruneterra",
+    "Name": "Legends of Runeterra",
+    "Persian": "لجندز آو رونترا",
+    "Alias": "",
+    "Publisher": "Riot Games, Inc"
+  },
+  {
+    "pkg": "com.blizzard.wtcg.hearthstone",
+    "Name": "Hearthstone",
+    "Persian": "هارت‌استون",
+    "Alias": "",
+    "Publisher": "Blizzard Entertainment, Inc."
+  },
+  {
+    "pkg": "com.blizzard.diablo.immortal",
+    "Name": "Diablo Immortal",
+    "Persian": "دیابلو ایمورتال",
+    "Alias": "",
+    "Publisher": "Blizzard Entertainment, Inc."
+  },
+  {
+    "pkg": "com.blizzard.arc",
+    "Name": "Warcraft Rumble",
+    "Persian": "وارکرفت رامبل",
+    "Alias": "",
+    "Publisher": "Blizzard Entertainment, Inc."
+  },
+  {
+    "pkg": "com.nianticlabs.pokemongo",
+    "Name": "Pokémon GO",
+    "Persian": "پوکمون گو",
+    "Alias": "",
+    "Publisher": "Scopely Explore, Inc."
+  },
+  {
+    "pkg": "jp.pokemon.pokemonunite",
+    "Name": "Pokémon UNITE",
+    "Persian": "پوکمون یونایت",
+    "Alias": "",
+    "Publisher": "The Pokémon Company"
+  },
+  {
+    "pkg": "jp.pokemon.pokemontcgp",
+    "Name": "Pokémon TCG Pocket",
+    "Persian": "پوکمون تی‌سی‌جی پاکت",
+    "Alias": "",
+    "Publisher": "The Pokémon Company"
+  },
+  {
+    "pkg": "com.proximabeta.mf.uamo",
+    "Name": "Arena Breakout",
+    "Persian": "آرنا بریک‌اوت",
+    "Alias": "",
+    "Publisher": "Level Infinite"
+  },
+  {
+    "pkg": "com.levelinfinite.sgameGlobal",
+    "Name": "Honor of Kings",
+    "Persian": "آنر آو کینگز",
+    "Alias": "",
+    "Publisher": "Level Infinite"
+  },
+  {
+    "pkg": "com.proximabeta.nikke",
+    "Name": "Goddess of Victory: Nikke",
+    "Persian": "الهه پیروزی نیکه",
+    "Alias": "",
+    "Publisher": "Level Infinite"
+  },
+  {
+    "pkg": "com.kurogame.wutheringwaves.global",
+    "Name": "Wuthering Waves",
+    "Persian": "وترینگ ویوز",
+    "Alias": "",
+    "Publisher": "HK KURO GAMES LIMITED"
+  },
+  {
+    "pkg": "com.netease.idv.googleplay",
+    "Name": "Identity V",
+    "Persian": "آیدنتیتی وی",
+    "Alias": "",
+    "Publisher": "NetEase Games"
+  },
+  {
+    "pkg": "com.netease.h75na",
+    "Name": "Lost Light",
+    "Persian": "لاست لایت",
+    "Alias": "",
+    "Publisher": "Netease Games Global"
+  },
+  {
+    "pkg": "com.netease.newspike",
+    "Name": "Blood Strike",
+    "Persian": "بلاد استرایک",
+    "Alias": "",
+    "Publisher": "NetEase Games"
+  },
+  {
+    "pkg": "com.netease.dfjsna",
+    "Name": "Racing Master",
+    "Persian": "ریسینگ مستر",
+    "Alias": "",
+    "Publisher": "Netease Games Global"
+  },
+  {
+    "pkg": "com.pubg.newstate",
+    "Name": "NEW STATE",
+    "Persian": "نیو استیت",
+    "Alias": "",
+    "Publisher": "KRAFTON, Inc."
+  },
+  {
+    "pkg": "com.pubg.imobile",
+    "Name": "BGMI",
+    "Persian": "بتل‌گراندز موبایل هند",
+    "Alias": "",
+    "Publisher": "KRAFTON, Inc."
+  },
+  {
+    "pkg": "com.miniclip.eightballpool",
+    "Name": "8 Ball Pool",
+    "Persian": "ایت بال پول",
+    "Alias": "",
+    "Publisher": "Miniclip.com"
+  },
+  {
+    "pkg": "com.miniclip.soccerstars",
+    "Name": "Soccer Stars",
+    "Persian": "ساکر استارز",
+    "Alias": "",
+    "Publisher": "Miniclip.com"
+  },
+  {
+    "pkg": "com.miniclip.agar.io",
+    "Name": "Agar.io",
+    "Persian": "آگاریو",
+    "Alias": "",
+    "Publisher": "Miniclip.com"
+  },
+  {
+    "pkg": "com.axlebolt.standoff2",
+    "Name": "Standoff 2",
+    "Persian": "استندآف ۲",
+    "Alias": "",
+    "Publisher": "AXLEBOLT LTD"
+  },
+  {
+    "pkg": "com.criticalforceentertainment.criticalops",
+    "Name": "Critical Ops",
+    "Persian": "کریتیکال آپس",
+    "Alias": "",
+    "Publisher": "Critical Force Ltd."
+  },
+  {
+    "pkg": "com.madfingergames.deadtrigger2",
+    "Name": "Dead Trigger 2",
+    "Persian": "دد تریگر ۲",
+    "Alias": "",
+    "Publisher": "Deca_Games"
+  },
+  {
+    "pkg": "com.gameinsight.gobandroid",
+    "Name": "Guns of Boom",
+    "Persian": "گانز آو بوم",
+    "Alias": "",
+    "Publisher": "Game Insight"
+  },
+  {
+    "pkg": "com.zeptolab.cats.google",
+    "Name": "CATS: Crash Arena Turbo Stars",
+    "Persian": "کتس کرش آرنا توربو استارز",
+    "Alias": "",
+    "Publisher": "Nazara Publishing"
+  },
+  {
+    "pkg": "com.fingersoft.hcr2",
+    "Name": "Hill Climb Racing 2",
+    "Persian": "هیل کلایمب ریسینگ ۲",
+    "Alias": "",
+    "Publisher": "Fingersoft"
+  },
+  {
+    "pkg": "com.gameloft.android.ANMP.GloftA9HM",
+    "Name": "Asphalt Legends",
+    "Persian": "آسفالت لجندز",
+    "Alias": "",
+    "Publisher": "Gameloft SE"
+  },
+  {
+    "pkg": "com.gameloft.android.ANMP.GloftA8HM",
+    "Name": "Asphalt 8",
+    "Persian": "آسفالت ۸",
+    "Alias": "",
+    "Publisher": "Gameloft SE"
+  },
+  {
+    "pkg": "com.ea.game.nfs14_row",
+    "Name": "Need for Speed No Limits",
+    "Persian": "نید فور اسپید نو لیمیتس",
+    "Alias": "",
+    "Publisher": "ELECTRONIC ARTS"
+  },
+  {
+    "pkg": "com.carxtech.sr",
+    "Name": "CarX Street",
+    "Persian": "کار ایکس استریت",
+    "Alias": "",
+    "Publisher": "CarX Technologies"
+  },
+  {
+    "pkg": "com.carxtech.carxdr2",
+    "Name": "CarX Drift Racing 2",
+    "Persian": "کار ایکس دریفت ریسینگ ۲",
+    "Alias": "",
+    "Publisher": "CarX Technologies"
+  },
+  {
+    "pkg": "com.olzhas.carparking.multyplayer",
+    "Name": "Car Parking Multiplayer",
+    "Persian": "کار پارکینگ مولتی‌پلیر",
+    "Alias": "",
+    "Publisher": "olzhass"
+  },
+  {
+    "pkg": "com.olzhas.carparking.multyplayer2",
+    "Name": "Car Parking Multiplayer 2",
+    "Persian": "کار پارکینگ مولتی‌پلیر ۲",
+    "Alias": "",
+    "Publisher": "olzhass"
+  },
+  {
+    "pkg": "com.kitkagames.fallbuddies",
+    "Name": "Stumble Guys",
+    "Persian": "استامبل گایز",
+    "Alias": "",
+    "Publisher": "Scopely"
+  },
+  {
+    "pkg": "com.scopely.monopolygo",
+    "Name": "Monopoly GO!",
+    "Persian": "مونوپولی گو",
+    "Alias": "",
+    "Publisher": "Scopely"
+  },
+  {
+    "pkg": "com.scopely.startrek",
+    "Name": "Star Trek Fleet Command",
+    "Persian": "استار ترک فلیت کامند",
+    "Alias": "",
+    "Publisher": "Scopely"
+  },
+  {
+    "pkg": "com.superplaystudios.dicedreams",
+    "Name": "Dice Dreams",
+    "Persian": "دایس دریمز",
+    "Alias": "",
+    "Publisher": "SuperPlay."
+  },
+  {
+    "pkg": "com.playrix.township",
+    "Name": "Township",
+    "Persian": "تاون‌شیپ",
+    "Alias": "",
+    "Publisher": "Playrix"
+  },
+  {
+    "pkg": "com.playrix.gardenscapes",
+    "Name": "Gardenscapes",
+    "Persian": "گاردن‌اسکیپس",
+    "Alias": "",
+    "Publisher": "Playrix"
+  },
+  {
+    "pkg": "com.playrix.homescapes",
+    "Name": "Homescapes",
+    "Persian": "هوم‌اسکیپس",
+    "Alias": "",
+    "Publisher": "Playrix"
+  },
+  {
+    "pkg": "com.king.candycrushsaga",
+    "Name": "Candy Crush Saga",
+    "Persian": "کندی کراش ساگا",
+    "Alias": "",
+    "Publisher": "King"
+  },
+  {
+    "pkg": "com.king.candycrushsodasaga",
+    "Name": "Candy Crush Soda Saga",
+    "Persian": "کندی کراش سودا ساگا",
+    "Alias": "",
+    "Publisher": "King"
+  },
+  {
+    "pkg": "com.dreamgames.royalmatch",
+    "Name": "Royal Match",
+    "Persian": "رویال مچ",
+    "Alias": "",
+    "Publisher": "Dream Games, Ltd."
+  },
+  {
+    "pkg": "com.dreamgames.royalkingdom",
+    "Name": "Royal Kingdom",
+    "Persian": "رویال کینگدام",
+    "Alias": "",
+    "Publisher": "Dream Games, Ltd."
+  },
+  {
+    "pkg": "com.moonactive.coinmaster",
+    "Name": "Coin Master",
+    "Persian": "کوین مستر",
+    "Alias": "",
+    "Publisher": "Moon Active"
+  },
+  {
+    "pkg": "com.chess",
+    "Name": "Chess - Play and Learn Online",
+    "Persian": "شطرنج آنلاین",
+    "Alias": "",
+    "Publisher": "Chess.com"
+  },
+  {
+    "pkg": "com.pixonic.wwr",
+    "Name": "War Robots",
+    "Persian": "وار رباتس",
+    "Alias": "",
+    "Publisher": "MYGAMES MENA FZ LLC"
+  },
+  {
+    "pkg": "com.plarium.raidlegends",
+    "Name": "RAID: Shadow Legends",
+    "Persian": "رید شدو لجندز",
+    "Alias": "",
+    "Publisher": "Plarium Global Ltd"
+  },
+  {
+    "pkg": "com.plarium.mechlegion",
+    "Name": "Mech Arena",
+    "Persian": "مک آرنا",
+    "Alias": "",
+    "Publisher": "Plarium Global Ltd"
+  },
+  {
+    "pkg": "com.lilithgame.roc.gp",
+    "Name": "Rise of Kingdoms: Lost Crusade",
+    "Persian": "رایز آو کینگدمز",
+    "Alias": "",
+    "Publisher": "LilithGames"
+  },
+  {
+    "pkg": "com.lilithgame.hgame.gp",
+    "Name": "AFK Arena",
+    "Persian": "ای‌اف‌کی آرنا",
+    "Alias": "",
+    "Publisher": "LilithGames"
+  },
+  {
+    "pkg": "com.farlightgames.igame.gp",
+    "Name": "AFK Journey",
+    "Persian": "ای‌اف‌کی جورنی",
+    "Alias": "",
+    "Publisher": "FARLIGHT"
+  },
+  {
+    "pkg": "com.funplus.kingofavalon",
+    "Name": "Frost & Flame: King of Avalon",
+    "Persian": "کینگ آو آوالون",
+    "Alias": "",
+    "Publisher": "FunPlus International AG"
+  },
+  {
+    "pkg": "com.garena.game.kgid",
+    "Name": "Garena AOV",
+    "Persian": "گارنا آرنا آو ولور",
+    "Alias": "",
+    "Publisher": "GARENA GAMES II PRIVATE LIMITED"
+  },
+  {
+    "pkg": "com.kakaogames.gdts",
+    "Name": "Guardian Tales",
+    "Persian": "گاردین تیلز",
+    "Alias": "",
+    "Publisher": "Kong Studios, Inc."
+  },
+  {
+    "pkg": "com.pearlabyss.blackdesertm.gl",
+    "Name": "Black Desert Mobile",
+    "Persian": "بلک دزرت موبایل",
+    "Alias": "",
+    "Publisher": "PEARL ABYSS"
+  },
+  {
+    "pkg": "com.nexon.bluearchive",
+    "Name": "Blue Archive",
+    "Persian": "بلو آرکایو",
+    "Alias": "",
+    "Publisher": "NEXON Company"
+  },
+  {
+    "pkg": "com.nexon.maplem.global",
+    "Name": "MapleStory M",
+    "Persian": "میپل استوری ام",
+    "Alias": "",
+    "Publisher": "NEXON Company"
+  },
+  {
+    "pkg": "com.netmarble.nanagb",
+    "Name": "The Seven Deadly Sins",
+    "Persian": "هفت گناه کبیره",
+    "Alias": "",
+    "Publisher": "Netmarble"
+  },
+  {
+    "pkg": "com.netmarble.sololv",
+    "Name": "Solo Leveling:Arise",
+    "Persian": "سولو لولینگ آرایز",
+    "Alias": "",
+    "Publisher": "Netmarble"
+  },
+  {
+    "pkg": "com.netmarble.mherosgb",
+    "Name": "Marvel Future Fight",
+    "Persian": "مارول فیوچر فایت",
+    "Alias": "",
+    "Publisher": "Netmarble"
+  },
+  {
+    "pkg": "com.bandainamcoent.dblegends_ww",
+    "Name": "Dragon Ball Legends",
+    "Persian": "دراگون بال لجندز",
+    "Alias": "",
+    "Publisher": "Bandai Namco Entertainment Inc."
+  },
+  {
+    "pkg": "com.bandainamcogames.dbzdokkanww",
+    "Name": "Dragon Ball Z Dokkan Battle",
+    "Persian": "دراگون بال زد دوکان بتل",
+    "Alias": "",
+    "Publisher": "Bandai Namco Entertainment Inc."
+  },
+  {
+    "pkg": "com.bandainamcoent.opbrww",
+    "Name": "One Piece Bounty Rush",
+    "Persian": "وان پیس بانتی راش",
+    "Alias": "",
+    "Publisher": "Bandai Namco Entertainment Inc."
+  },
+  {
+    "pkg": "com.bandainamcoent.tensuramrkww",
+    "Name": "Slime-Isekai Memories",
+    "Persian": "اسلایم ایسکای مموریز",
+    "Alias": "",
+    "Publisher": "Bandai Namco Entertainment Inc."
+  },
+  {
+    "pkg": "com.klab.bleach",
+    "Name": "Bleach: Brave Souls",
+    "Persian": "بلیچ بریو سولز",
+    "Alias": "",
+    "Publisher": "KLab"
+  },
+  {
+    "pkg": "com.wb.goog.mkx",
+    "Name": "Mortal Kombat",
+    "Persian": "مورتال کامبت موبایل",
+    "Alias": "",
+    "Publisher": "Warner Bros. International Enterprises"
+  },
+  {
+    "pkg": "com.wb.goog.injustice.brawler2017",
+    "Name": "Injustice Mobile",
+    "Persian": "اینجاستیس موبایل",
+    "Alias": "",
+    "Publisher": "Warner Bros. International Enterprises"
+  },
+  {
+    "pkg": "com.proxima.dfm",
+    "Name": "Delta Force",
+    "Persian": "دلتا فورس",
+    "Alias": "",
+    "Publisher": "Level Infinite"
+  }
+]
