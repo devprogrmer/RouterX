@@ -7,7 +7,7 @@ interface Game {game:string; version:string; regions:string; id:string; search?:
 interface Library {expires:number; games:Game[]}
 interface Result {stamp:string; data:Library|null}
 type Booking='offer'|'checking'|'booked'|'renewed'|'denied'|'expired'|'unavailable'
-export interface Catalog {stamp:string; active:string|null; booking?:Booking|null}
+export interface Catalog {regional?:boolean; offers?:[string,[number,string,string,number][]]|null; stamp:string; active:string|null; booking?:Booking|null}
 
 const bookingText:Record<Booking,[string,string]>={
  offer:['Auto · Book a seat with your subscription. It renews during play and is released on disconnect.','خودکار · با اشتراکتان یک جایگاه رزرو کنید. رزرو هنگام بازی تمدید می‌شود و با قطع اتصال آزاد می‌شود.'],

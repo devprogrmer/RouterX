@@ -17,13 +17,20 @@ type WindowsBooking struct {
  Revision uint64
  Until int64
  Transport, Target string
+ Region, Server string
 }
 
 func parseWindowsBooking(body []byte, now time.Time)(WindowsBooking,error){
  var b WindowsBooking
  if len(body)>960{return b,Denied}
  f:=strings.Split(string(body)," ")
- if len(f)!=13 || f[0]!="routerx/windows-booking/1"{return b,Denied}
+ switch {
+ case len(f)==13 && f[0]=="routerx/windows-booking/1":
+ case len(f)==15 && f[0]=="routerx/windows-booking/2":
+  if !ident.MatchString(f[13]) || !ident.MatchString(f[14]){return b,Denied}
+  b.Region,b.Server=f[13],f[14]
+ default: return b,Denied
+ }
  for i,id:=range []*[32]byte{&b.Peer,&b.Application,&b.Relay}{
   raw,e:=hex.DecodeString(f[1+i])
   if e!=nil || len(raw)!=32 || hex.EncodeToString(raw)!=f[1+i] || [32]byte(raw)==[32]byte{}{return b,Denied}

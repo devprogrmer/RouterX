@@ -191,7 +191,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
         if ($i -eq 48) {throw 'Desktop did not show the empty helper catalog'}
         Write-Host 'Installed desktop excluded the helper before game publication'
     }
-    $scenario=$case
+    $scenario=if ($case -eq 'booking') {'booking-regional'} else {$case}
     if ($case -eq 'shutdown') {
         # Require a new echo from this process, not the previous disconnect run.
         Remove-Item -LiteralPath "$dir\state\echoed"
@@ -231,6 +231,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             }
             if ($i -eq 48 -or (Test-Path "$dir\state\endpoint")) {throw 'Expected a booking offer before consent'}
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            Invoke-DesktopButton 'eu alpha' -SelectGame
             Invoke-DesktopButton 'Book and boost'
         } else {
             Invoke-DesktopButton 'Boost game'

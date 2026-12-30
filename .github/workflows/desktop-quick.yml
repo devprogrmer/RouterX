@@ -4,6 +4,10 @@ on:
     branches: [main, 'review/u02-windows-frame', 'review/desktop-*']
     paths: &player
       - 'control/**'
+      - 'src/regional.rs'
+      - 'windows/service/src/bridge/booking.rs'
+      - 'windows/service/src/control_client.rs'
+      - 'desktop/src-tauri/src/library.rs'
       - 'lab/pki.sh'
       - 'desktop/identity/**'
       - 'desktop/src-tauri/src/account.rs'
@@ -96,6 +100,10 @@ jobs:
           export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_renew sslmode=disable"
           go test -mod=readonly -count=1 -timeout 120s -v -run '^TestManagedLifetime$' ./internal/platform | tee "$RUNNER_TEMP/renew.log"
           grep -F -- '--- PASS: TestManagedLifetime ' "$RUNNER_TEMP/renew.log"
+          sudo -u postgres createdb -O "$USER" routerx_regional
+          export RX_TEST_DB="host=/var/run/postgresql dbname=routerx_regional sslmode=disable"
+          go test -mod=readonly -count=1 -timeout 120s -v -run '^TestWindowsBooking$' ./internal/platform | tee "$RUNNER_TEMP/regional.log"
+          grep -q '^--- PASS: TestWindowsBooking ' "$RUNNER_TEMP/regional.log"
           GOOS=windows GOARCH=amd64 go test -mod=readonly -tags desktop_identity -c -o "$RUNNER_TEMP/player.test.exe" ./internal/platform
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success() || failure()

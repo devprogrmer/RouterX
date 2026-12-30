@@ -128,7 +128,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
     let withdrawal=mode=="withdrawal";
     let revoke=mode=="device-revoke";
     let booking_mode=mode;
-    let booked=matches!(mode,"booking"|"booking-denied"|"booking-session"|"booking-queued-on"|"booking-queued-off");
+    let booked=matches!(mode,"booking-regional"|"booking"|"booking-denied"|"booking-session"|"booking-queued-on"|"booking-queued-off");
     let managed=withdrawal || revoke || booked;
     let rotate=mode=="key-change";
     let power_cycle=mode=="power";

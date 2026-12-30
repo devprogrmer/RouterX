@@ -177,7 +177,7 @@ extern "C" DWORD rx_channel_poll(void* ctx,const WCHAR* expected,DWORD game,cons
     if(available==sizeof(message) &&
        ReadFile(p->handle,message,sizeof(message),&used,nullptr) && used==sizeof(message) &&
        (message[0]==128 || message[0]==129 || (message[0]>=130 && message[0]<=134) ||
-        (message[0]>=144 && message[0]<=149)) &&
+        (message[0]>=144 && message[0]<=149) || (message[0]>=160 && message[0]<=163)) &&
        !memcmp(message+1,&game,4) && !memcmp(message+5,revision,32) &&
        sameClient(p,expected) && WaitForSingleObject(p->game,0)==WAIT_TIMEOUT) action=message[0];
     p->answered=true;

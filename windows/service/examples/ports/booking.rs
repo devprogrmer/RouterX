@@ -61,6 +61,7 @@ async fn reply(mut conn:TlsStream<TcpStream>,status:&str,proof:Option<(u8,&[u8])
 }
 
 pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
+    let regional=mode=="booking-regional";
     let deny=mode=="booking-denied";
     let session=matches!(mode,"booking-session"|"booking-queued-on"|"booking-queued-off");
     let rt=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
@@ -83,11 +84,23 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
             let revision=String::from_utf8(read("library.version")).unwrap();
             let mut offer=format!("routerx/windows-booking/1 {} {app} {} {revision} {until} udp {game} {} {remote} relay.routerx.test {platform} relay.routerx.test",
                 hex(peer.as_ref()),hex(digest(&SHA256,&read("server/leaf.der")).as_ref()),local.port()).into_bytes();
+            if regional{
+                offer=String::from_utf8(offer).unwrap().replace("booking/1","booking/2").into_bytes();
+                offer.extend_from_slice(b" eu alpha");
+            }
             offer.extend_from_slice(signer.sign(&offer).as_ref());
             let service=Platform{listener:TcpListener::bind(platform).await.unwrap(),tls:TlsAcceptor::from(Arc::new(config)),leaf,offer};
-            let path=dir.join("booking.signed");
+            let path=if regional{
+                fs::create_dir(dir.join("regional")).unwrap();
+                dir.join("regional/2.signed")
+            }else{dir.join("booking.signed")};
             let ready=dir.join("state/endpoint");
             fs::write(&path,&service.offer).unwrap();
+            if regional{
+                let probe=service.receive(b'P',None).await;
+                assert!(!ready.exists());
+                reply(probe,"204 No Content",None).await;
+            }
             let first=service.receive(b'B',None).await;
             assert!(!ready.exists());
             let issue=|end:u64|{
@@ -224,6 +237,7 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
                 println!("Booked and renewed one Windows seat, preserved UDP mapping past expiry and released on disconnect");
             }
             fs::remove_file(path).unwrap();
+            if regional{fs::remove_dir(dir.join("regional")).unwrap();}
             worker.abort();
         }).await.unwrap()
     });

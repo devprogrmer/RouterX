@@ -33,12 +33,14 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
  if err!=nil || int64(len(raw))!=r.ContentLength || string(raw[:4])!="RXW1"{w.WriteHeader(403);return}
  op:=raw[4]
  ref,previous:=[32]byte(raw[5:37]),[32]byte(raw[37:69])
- start:=op=='B'
+ preview:=op=='P'
+ start:=op=='B' || preview
  if (!start && op!='R' && op!='D') || start!=(ref==[32]byte{}) || start!=(previous==[32]byte{}){w.WriteHeader(403);return}
  b,err:=catalog.VerifyWindowsBooking(raw[69:],v.root,time.Now())
  q,ok:=v.delivery[b.Relay]
  _,relay:=v.delivery[peer]
  if err!=nil || !ok || relay || peer==s.observation.fingerprint || peer!=b.Peer || q.Peer!=peer ||
+  (preview && b.Region=="") || (b.Region!="" && b.Region!=q.Region) ||
   q.Application!=b.Application || q.Transport!=b.Transport || q.Category!="gameplay" || b.Revision<v.revision{
   w.WriteHeader(403);return
  }
@@ -60,6 +62,16 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
   err=tx.QueryRowContext(ctx,`SELECT policy,expires FROM rx_catalog WHERE authority=$1 AND revision=$2
      AND expires>clock_timestamp() FOR SHARE`,[]byte(v.root),int64(b.Revision)).Scan(&policy,&catalogEnd)
   if err!=nil{return err}
+  // Probe only a signed assignment. No reservation, grant delivery or lease ID.
+  // Booking must check all of these conditions again under the account lock.
+  if preview {
+   now:=time.Now()
+   end:=min(now.Unix()+90,a.Until.Unix(),leaf.NotAfter.Unix(),catalogEnd.Unix(),b.Until)
+   if end<=now.Unix() || a.Seats<1{return denied}
+   proof,e:=catalog.IssueUntil(policy,v.root,v.signer,b.Revision,q,now,time.Unix(end,0))
+   if e!=nil || !bytes.Equal(proof[32:len(proof)-64],[]byte(fmt.Sprintf("routerx/game/1 %s %s %d",b.Transport,b.Target,end))){return denied}
+   return nil
+  }
   var seat Lease
   var old []byte
   if start{
@@ -112,7 +124,7 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
  })
  if errors.Is(err,denied)||errors.Is(err,sql.ErrNoRows){w.WriteHeader(403);return}
  if err!=nil{w.WriteHeader(503);return}
- if op=='D'{w.WriteHeader(204);return}
+ if preview || op=='D'{w.WriteHeader(204);return}
  w.Header().Set("Content-Type","application/octet-stream")
  w.Header().Set("Content-Length",strconv.Itoa(len(reply)))
  w.Write(reply)

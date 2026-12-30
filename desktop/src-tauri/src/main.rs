@@ -147,7 +147,7 @@ async fn installed_games()->Option<library::Library>{
 }
 
 #[tauri::command]
-async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>)->bool{
+async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>,epoch:Option<String>,slot:Option<u8>)->bool{
  STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
@@ -157,7 +157,7 @@ async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>)-
     let root=exe.parent()?;
     if enable && let Some(id)=game.as_deref()
         && (id.len()!=64 || !library::scan(root)?.contains(id)){return None}
-    control_client::request(root,enable,profile,game.as_deref())?.then_some(())
+    control_client::request_choice(root,enable,profile,game.as_deref(),epoch.as_deref(),slot)?.then_some(())
  }).await.ok().flatten().is_some()
 }
 

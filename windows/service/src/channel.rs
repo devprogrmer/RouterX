@@ -14,6 +14,8 @@ unsafe extern "C"{
 
 pub struct Channel{
  pub target:(u32,[u8;32]),
+ pub slot:Option<usize>,
+ pub regional:bool,
  // The same signed route can return after withdrawal. Only desktop
  // snapshots taken during this pipe's lifetime may control it.
  instance:[u8;32],
@@ -22,13 +24,25 @@ pub struct Channel{
 }
 impl Channel{
  pub fn open(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>)->Option<Self>{
+  Self::open_with_menu(root,target,game,"")
+ }
+ pub fn open_with_menu(root:&Path,target:(u32,[u8;32]),game:Option<[u8;32]>,menu:&str)->Option<Self>{
   let mut client:Vec<_>=root.join("routerx.exe").as_os_str().encode_wide().collect();
   client.push(0);
   let mut instance=[0u8;32];
   SystemRandom::new().fill(&mut instance).ok()?;
   // SAFETY: the OS validates the process ID. The handle has one owning wrapper.
   let handle=NonNull::new(unsafe{rx_channel_open(target.0)})?;
-  let channel=Self{target,instance,client,handle};
+  let regional=!menu.is_empty();
+  let channel=Self{target,instance,client,handle,slot:None,regional};
+  if regional{
+   let mut bytes=instance.to_vec();
+   let mut epoch=[0u8;16];
+   SystemRandom::new().fill(&mut epoch).ok()?;
+   bytes.extend_from_slice(&epoch);
+   bytes.extend_from_slice(menu.as_bytes());
+   fs::write(root.join("state/regions"),bytes).ok()?;
+  }
   let mut data=target.0.to_le_bytes().to_vec();
   data.extend_from_slice(&channel.instance);
   if let Some(id)=game{data.extend_from_slice(&id);}

@@ -3,6 +3,32 @@ import {join} from 'node:path'
 import {createHash} from 'node:crypto'
 import {test, expect} from '@playwright/test'
 
+test('Signed regional choice sends only the menu epoch and selected slot',async({page})=>{
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',theme:'dark',auto:'off'})
+   const active='a'.repeat(64),end=Math.floor(Date.now()/1000)+90
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args:unknown)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return {status:'available',stamp:'1',active,booking:'offer',regional:true,
+       offers:['version-one',[[0,'eu','alpha',end],[2,'me','beta',end],[3,'eu','expired',1]]]}
+     if(cmd==='installed_games')return {expires:end,games:[{game:'arena',version:'1.0',regions:'eu,me',id:active}]}
+     if(cmd==='boost'){document.documentElement.dataset.request=JSON.stringify(args);return true}
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ const button=(name:string)=>page.getByRole('button',{name,exact:true})
+ await button('arena 1.0 eu,me').click()
+ await expect(button('eu expired')).toHaveCount(0)
+ await button('me beta').click()
+ await expect(button('me beta')).toHaveAttribute('aria-pressed','true')
+ await button('Book and boost').click()
+ await expect(page.locator('html')).toHaveAttribute('data-request',/version-one/)
+ expect(JSON.parse((await page.locator('html').getAttribute('data-request'))!)).toEqual({
+   enable:true,profile:0,compare:false,game:'a'.repeat(64),epoch:'version-one',slot:2
+ })
+})
+
 // The fixture exercises the shipped React build. Native offline captures are
 // collected separately by capture-webview.mjs without any IPC replacement.
 for(const lang of ['fa','en'])for(const theme of ['dark','light']){

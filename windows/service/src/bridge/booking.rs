@@ -10,6 +10,8 @@ use tokio_rustls::TlsConnector;
 
 #[derive(PartialEq,Eq)]
 pub(super) struct Offer {
+    pub(super) slot:Option<usize>,
+    pub(super) menu:String,
     raw:Vec<u8>,
     platform:SocketAddr,
     name:String,
@@ -26,13 +28,23 @@ fn address(text:&str)->Option<SocketAddr>{
     (addr.port()!=0 && !addr.ip().is_unspecified() && !addr.ip().is_multicast()).then_some(addr)
 }
 
-pub(super) fn candidate(root:&Path,cert:&[u8])->Option<Route>{
-    let raw=read(&root.join("booking.signed"),1024).ok()?;
+pub(super) fn candidate(root:&Path,cert:&[u8],slot:Option<usize>)->Option<Route>{
+    let file=match slot {
+        None=>root.join("booking.signed"),
+        Some(i)=>root.join("regional").join(format!("{i}.signed")),
+    };
+    let raw=read(&file,1024).ok()?;
     let (body,sig)=raw.split_at_checked(raw.len().checked_sub(64)?)?;
     let library=read(&root.join("library.pub"),32).ok()?;
     UnparsedPublicKey::new(&ED25519,&library).verify(body,sig).ok()?;
     let fields=std::str::from_utf8(body).ok()?.split(' ').collect::<Vec<_>>();
-    let ["routerx/windows-booking/1",peer,app,relay,version,until,protocol,target,port,remote,tls,platform,name]=fields[..] else{return None};
+    let (region,server)=match (slot,fields.as_slice()){
+        (None,["routerx/windows-booking/1", ..]) if fields.len()==13=>("",""),
+        (Some(_),["routerx/windows-booking/2", ..,region,server]) if fields.len()==15 &&
+            routerx_core::regional::label(region) && routerx_core::regional::label(server)=>(*region,*server),
+        _=>return None,
+    };
+    let [_,peer,app,relay,version,until,protocol,target,port,remote,tls,platform,name,..]=fields[..] else{return None};
     let peer=pin(peer)?;
     pin(relay)?;
     let issuer:[u8;32]=read(&root.join("authority.pub"),32).ok()?.try_into().ok()?;
@@ -55,8 +67,12 @@ pub(super) fn candidate(root:&Path,cert:&[u8])->Option<Route>{
     // Bind pipe consent to the exact offer and installed signed image.
     let revision=hash(&[hash(&raw),hash(&image)].concat());
     let bound=binding(root,&identity,revision,game,mode,false,Some("gameplay"))?;
+    let menu=if let Some(index)=slot {
+        if bound.scope.as_ref()?.1!=region || expires>now().saturating_add(86400){return None}
+        format!("{index} {region} {server} {expires}\n")
+    }else{String::new()};
     let (consent,selection)=bound.approval;
-    Some(Route{booking:Some(Offer{raw,platform,name,peer,issuer}),driver:None,scope:bound.scope,
+    Some(Route{booking:Some(Offer{slot,menu,raw,platform,name,peer,issuer}),driver:None,scope:bound.scope,
         traffic:Traffic::Gameplay,companions:Vec::new(),preferred:None,revision,consent,selection,
         listener:SocketAddr::new(local,port),game,remote,backup:None,regions:Regions::BOTH,tls_name,
         mode,fallback_after:None,probe_floor:None,expires,identity})
@@ -180,13 +196,25 @@ pub(super) async fn authorized<F:Future>(dir:&Path,route:&Route,booking:&mut Boo
     let report=|value:&str|{let _=fs::write(&state,value);};
     let fail=|e|report(match e{Failure::Denied=>"denied",Failure::Unavailable=>"unavailable"});
     report("checking");
+    if offer.slot.is_some(){
+        // Authenticated eligibility probe. No seat or proof is issued by P.
+        let preview=timeout(Duration::from_secs(4),async{
+            offer.send(dir,b'P',None).await?.await
+        }).await.ok().flatten();
+        match preview.as_deref(){
+            Some(raw) if raw.starts_with(b"HTTP/1.1 204 No Content\r\n") && raw.ends_with(b"\r\n\r\n")=>{},
+            Some(raw) if raw.starts_with(b"HTTP/1.1 403 Forbidden\r\n")=>{fail(Failure::Denied);return},
+            _=>{fail(Failure::Unavailable);return}
+        }
+        if super::reload(dir,route).as_ref()!=Some(route){fail(Failure::Denied);return}
+    }
     let first=match offer.request(dir,route,booking).await{
         Ok(first)=>first,
         Err(e)=>{fail(e);return}
     };
     let deadline=Cell::new(first.end);
     booking.seat=Some(first);
-    if super::load(dir).as_ref()!=Some(route){report("denied");return}
+    if super::reload(dir,route).as_ref()!=Some(route){report("denied");return}
     report("booked");
     let renew=async{
         loop{

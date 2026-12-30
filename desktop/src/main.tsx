@@ -222,6 +222,12 @@ function App(){
  const [error,failed]=useState(false)
  const engaged=activeStates.includes(status)
  const actionable=!stale&&status==='available'
+ const [manual,setManual]=useState<{epoch:string;slot:number;game:string}|null>(null)
+ const offerMenu=catalog?.offers
+ const eligible=offerMenu?.[1].filter(row=>row[3]*1000>Date.now())??[]
+ const current=manual&&manual.epoch===offerMenu?.[0]&&manual.game===library.choice&&eligible.some(r=>r[0]===manual.slot)
+ const changed=!!manual&&!current
+ const regionReady=!changed&&(!catalog?.regional||!!eligible.length)
  const matches=!catalog || (!!library.choice && library.choice===catalog.active)
  const notice=actionable&&!canStop&&!matches?selectionNotice(fa,library):null
  const profiles=fa
@@ -231,13 +237,14 @@ function App(){
    <RefreshCw size={17}/>{t.refresh}
  </button>
  async function toggle(){
-   if(!canStop&&(!matches || (catalog && (library.data?.expires??0)*1000<=Date.now())))return
+   if(!canStop&&(!regionReady || !matches || (catalog && (library.data?.expires??0)*1000<=Date.now())))return
    if(!canStop&&(!actionable||!last||remaining(last)<=0)){await refresh();return}
    request.current++
    setBusy(false);send(true);failed(false)
    try{
      const game=!canStop&&catalog?library.choice:null
-     if(!await invoke<boolean>('boost',{enable:!canStop,profile:catalog?.booking?0:profile,compare:!catalog?.booking&&profile!==1&&compare,game})){
+     if(!await invoke<boolean>('boost',{enable:!canStop,profile:catalog?.booking?0:profile,compare:!catalog?.booking&&profile!==1&&compare,game,
+       ...(!canStop&&offerMenu?{epoch:offerMenu[0],slot:manual?.slot??null}:{})})){
        failed(true)
        if(game)library.refresh()
        await refresh()
@@ -316,7 +323,7 @@ function App(){
  const browse=(embedded=false)=><Directory fa={fa} data={data} shelf={shelf} home={browsing?()=>navigate('home'):undefined} active={live}
    embedded={embedded} sessions={()=>open('sessions')}/>
  const controls=<div className="routeActions">
-   {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches))} onClick={toggle}>{sending?t.checking:canStop?t.disconnect:catalog?.booking?text('Book and boost','رزرو و اتصال'):t.start}</button>}
+   {(canStop||actionable)&&<button className="primary" disabled={sending||(!canStop&&(busy||!matches||!regionReady))} onClick={toggle}>{sending?t.checking:canStop?t.disconnect:catalog?.booking?text('Book and boost','رزرو و اتصال'):t.start}</button>}
    {(!actionable&&!canStop||!auto||stale||status==='unknown')&&refreshButton}
  </div>
  const modes=actionable&&!canStop&&!catalog?.booking?<div className="modes">
@@ -428,6 +435,19 @@ function App(){
      {!compact&&!stale&&legs.length>0&&<PathMap fa={fa} legs={legs}/>}
    </section>}
    {catalog?.booking&&!stale&&status!=='unknown'&&<div className="booking"><BookingStatus catalog={catalog} fa={fa}/></div>}
+   {!canStop&&actionable&&matches&&(catalog?.regional||changed)&&
+     <fieldset disabled={sending||busy} style={{display:'flex',flexWrap:'wrap',gap:8,border:0,marginBlock:8}}>
+       <legend>{text('Region and server','منطقه و سرور')}</legend>
+       {changed&&<span role="alert">{text('Server list changed. Choose again.','فهرست سرورها تغییر کرد. دوباره انتخاب کنید.')}</span>}
+       <button className={manual?'manual':'primary'} aria-pressed={!manual} onClick={()=>setManual(null)}>
+         {text('Automatic','خودکار')}</button>
+       {eligible.map(([slot,region,server])=>
+         <button key={slot} aria-label={region+' '+server} className={current&&manual?.slot===slot?'primary':'manual'}
+           aria-pressed={!!current&&manual?.slot===slot}
+           onClick={()=>offerMenu&&library.choice&&setManual({epoch:offerMenu[0],slot,game:library.choice})}>
+           <bdi dir="ltr">{region} · {server}</bdi></button>)}
+       {catalog?.regional&&!eligible.length&&<span role="status">{text('No current server offers. Refresh to retry.','سروری در دسترس نیست. فهرست را به‌روز کنید.')}</span>}
+     </fieldset>}
    {error&&<p className="failure" role="alert">{t.denied}</p>}
    {view==='library'&&catalog&&!canStop?<section className="command selectionBar" aria-label={t.route}>
      <button onClick={()=>navigate('home')}>{text('Home','خانه')}</button>

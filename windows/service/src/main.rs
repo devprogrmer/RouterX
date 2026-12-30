@@ -242,7 +242,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let report = root.join("state").join("discovery");
     // A hard process exit bypasses Drop. Clear all volatile state before
     // SCM reports Running. Never restore a previously requested route.
-    for name in ["discovery","target","route","metrics","endpoint","comparison","booking"] {
+    for name in ["discovery","target","route","metrics","endpoint","comparison","booking","regions"] {
         let path=root.join("state").join(name);
         for attempt in 0..=10 {
             match fs::remove_file(&path) {
@@ -324,17 +324,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         let found = if sleeping {None} else {detector.detected(root)};
         if stop.requested() { break; }
-        let approval=found.and_then(|pid|bridge::approval(root).map(|(id,game)|((pid,id),game)));
+        let approval=found.and_then(|pid|bridge::approval(root).map(|((id,game),menu)|((pid,id),game,menu)));
         if approval.is_none() && !sleeping {inventory::refresh(root);}
-        let candidate=approval.map(|(target,_)|target);
+        let candidate=approval.as_ref().map(|(target,_,_)|*target);
         if candidate!=allowed{allowed=None;}
         if channel.as_ref().map(|c|c.target)!=candidate{
             session.store(UNBOUND, Ordering::Release);
             channel=None;
             let _=fs::remove_file(&target);
             let _=fs::remove_file(root.join("state/booking"));
-            if let Some((binding,game))=approval{
-                channel=channel::Channel::open(root,binding,game);
+            if let Some((binding,game,menu))=approval{
+                channel=channel::Channel::open_with_menu(root,binding,game,&menu);
                 if let Some(pipe) = &channel {
                     session.store(pipe.session_id(), Ordering::Release);
                 }
@@ -348,12 +348,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if let Some(pipe)=channel.as_mut(){
             match pipe.poll(){
                 action @ (128 | 130..=134 | 144..=149) if allowed.is_none()=>{
+                    pipe.slot=None;
                     compare=action>=144;
                     let index=if compare{action-144}else{action.saturating_sub(129)} as usize;
                     if let Some(selected)=routerx_core::fec::Optimization::ALL.get(index){
                         profile=*selected;
                         allowed=candidate;
                     }
+                }
+                action @ 160..=163 if allowed.is_none() && pipe.regional=>{
+                    pipe.slot=Some((action-160) as usize);
+                    profile=routerx_core::fec::Optimization::Automatic;
+                    compare=false;
+                    allowed=candidate;
                 }
                 129=>allowed=None,
                 _=>{}
