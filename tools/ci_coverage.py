@@ -9,6 +9,9 @@ STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-mat
 ROOT = Path(".github/workflows")
 # A shared input can require more than one producer. Unknown roots must be mapped.
 RULES = {
+    ".github/workflows/native-evidence.yml": "native-evidence:policy native-evidence:collect",
+    "tools/native_evidence.py": "native-evidence:policy native-evidence:collect",
+    "tools/test_native_evidence.py": "native-evidence:policy",
     ".github/workflows/kernel-lab.yml": "kernel-lab:policy kernel-lab:guest kernel-lab:driver kernel-lab:service kernel-lab:summary",
     "tools/kernel_lab.sh": "kernel-lab:guest",
     "tools/kernel_lab.py": "kernel-lab:summary kernel-lab:policy",

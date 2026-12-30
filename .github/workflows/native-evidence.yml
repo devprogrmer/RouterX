@@ -1,0 +1,56 @@
+name: Windows native engineering evidence
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Tested main SHA with completed driver, windows and desktop jobs (defaults to current SHA)
+        required: false
+        type: string
+  push:
+    branches: [ci/kernel-virtual-lab, main]
+    paths: &paths
+      - '.github/workflows/native-evidence.yml'
+      - 'tools/native_evidence.py'
+      - 'tools/test_native_evidence.py'
+      - 'tools/game_qualification.py'
+      - 'tools/qualification.py'
+      - 'tools/package_evidence.py'
+      - 'tools/full_ci.py'
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p 'test_native_evidence.py' -v
+      - run: python3 -m unittest discover -s tools -p 'test_work_transition.py' -v
+  collect:
+    needs: policy
+    if: github.repository == 'devprogrmer/RouterX' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/ci/kernel-virtual-lab'))
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify Windows producers and sanitized evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAB_TARGET: ${{ github.event_name == 'push' && '69fe75e665ea8e19c7990ef617620c6bb8672a0b' || inputs.revision }}
+        run: python3 tools/native_evidence.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: native-evidence.json
+          retention-days: 7
+          if-no-files-found: error
