@@ -203,3 +203,22 @@ jobs:
             desktop/test-results/
           retention-days: 2
           if-no-files-found: ignore
+
+  installed-player:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: desktop-engineering-nsis
+          path: desktop/verified
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Installed player via Windows TLS and loopback PostgreSQL
+        run: ./desktop/qualify-player.ps1

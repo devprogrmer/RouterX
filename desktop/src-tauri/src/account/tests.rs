@@ -1,8 +1,28 @@
 use super::*;
 
+#[test]
+fn summary_and_support_are_session_bound_and_never_accept_an_arbitrary_operation() {
+    let mut slot=None;
+    assert!(matches!(run(&mut slot,host(),fixture(Action::Summary),&mut |_,_,_,_|panic!()),Err("denied")));
+    slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+    let mut input=fixture(Action::Ticket);
+    input.text="  offline  ".into();
+    let result=run(&mut slot,host(),input,&mut |_,op,body,session|{
+        assert_eq!(op,"/v1/ticket");
+        assert!(session.is_some());
+        assert_eq!(body,br#"{"Text":"offline"}"#);
+        Ok(Reply{cookie:None,body:b"true".to_vec()})
+    });
+    assert!(matches!(result,Ok(View::Sent)));
+    assert!(matches!(run(&mut slot,host(),fixture(Action::Summary),&mut |_,op,_,_|{
+        assert_eq!(op,"/v1/player-summary");
+        Ok(Reply{cookie:None,body:br#"{"active":true,"until":1,"seats":11,"devices":0,"leases":0,"open":0}"#.to_vec()})
+    }),Err("response")));
+}
+
 fn fixture(action:Action)->Input {
     let code=if matches!(action,Action::Recover) {"a".repeat(64)} else {String::new()};
-    Input{action,expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
+    Input{action,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
 }
 fn host()->Option<String>{Some("accounts.example.test".to_owned())}
 

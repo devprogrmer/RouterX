@@ -9,7 +9,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout }
+pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, Ticket }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,11 +19,17 @@ pub(super) struct Input {
     #[serde(default)] name: String,
     #[serde(default)] password: String,
     #[serde(default)] recovery: String,
+    #[serde(default)] text: String,
 }
+
+#[derive(Serialize,Deserialize)]
+pub(super) struct Summary {active:bool,until:i64,seats:u8,devices:u32,leases:u32,open:u32}
 
 #[derive(Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub(super) enum View {
+    Overview { data:Summary },
+    Sent,
     Unconfigured,
     Guest { host: String },
     Player { host: String, name: String },
@@ -78,10 +84,10 @@ type SendRequest<'a> = dyn FnMut(&str, &'static str, &[u8], Option<&str>) -> Res
 
 fn identity(host:&str, token:&str, send:&mut SendRequest<'_>) -> Result<String> {
     #[derive(Deserialize)]
-    struct Account { #[serde(rename="Name")] name:String }
+    struct Account { #[serde(rename="Name")] name:String, #[serde(rename="Role")] role:String }
     let reply=send(host, "/v1/me", b"{}", Some(token))?;
     let me:Account=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
-    if !handle(&me.name) {return Err("response")}
+    if me.role!="player" || !handle(&me.name) {return Err("response")}
     Ok(me.name)
 }
 
@@ -96,6 +102,24 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
                 Err("denied")=>{*slot=None;Ok(View::Guest{host})},
                 Err(e)=>Err(e)
             }
+        }
+        Action::Summary | Action::Ticket => {
+            let session=slot.as_ref().ok_or("denied")?;
+            if input.expected.as_ref()!=Some(&host) {return Err("changed")}
+            if matches!(input.action,Action::Ticket) {
+                let text=input.text.trim();
+                if text.is_empty() || text.len()>3000 || text.contains('\0') {return Err("invalid")}
+                let body=serde_json::to_vec(&serde_json::json!({"Text":text})).map_err(|_|"invalid")?;
+                let reply=send(&host,"/v1/ticket",&body,Some(&session.token))?;
+                if !matches!(serde_json::from_slice::<bool>(&reply.body),Ok(true)){return Err("response")}
+                return Ok(View::Sent)
+            }
+            let reply=send(&host,"/v1/player-summary",b"{}",Some(&session.token))?;
+            let data:Summary=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+            if !(1..=10).contains(&data.seats) || !(0..=253402300799).contains(&data.until) {
+                return Err("response")
+            }
+            Ok(View::Overview{data})
         }
         Action::Logout => {
             if let Some(session)=slot.take() {

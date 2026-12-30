@@ -230,6 +230,11 @@
 @media(min-width:731px) and (max-width:960px){
  .mast[data-native=true]~.directory{height:calc(100dvh - 104px)}
 }
+.accountFacts{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin-block:16px}
+.accountFacts dt{color:var(--muted)}
+.accountFacts dd{font-variant-numeric:tabular-nums;text-align:end}
+.playerAccount summary{cursor:pointer;padding-block:12px}
+.playerAccount textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:96px;width:100%;padding:12px;resize:vertical}
 /* Preserve scroll geometry and native keyboard, wheel and touch behavior. */
 :root,body *,body .window{scrollbar-width:thin;scrollbar-color:transparent transparent}
 :root:has(body:hover),body *:hover,body *:focus-within,body .window:is(:hover,:focus-within),:root:has(:focus-visible){

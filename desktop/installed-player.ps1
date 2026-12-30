@@ -1,0 +1,85 @@
+param([Parameter(Mandatory=$true)][string]$Leaf)
+$ErrorActionPreference='Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$policy='HKLM:\SOFTWARE\Policies\RouterX'
+$hostsFile="$env:SystemRoot\System32\drivers\etc\hosts"
+$original=[IO.File]::ReadAllBytes($hostsFile)
+$site='player.routerx.test'
+if ((Test-Path $policy) -or [IO.File]::ReadAllText($hostsFile).Contains($site)) {throw 'Existing account configuration'}
+$cert=[Security.Cryptography.X509Certificates.X509Certificate2]::new($Leaf)
+if ($cert.GetNameInfo('DnsName',$false) -ne $site -or $cert.HasPrivateKey) {throw 'Unexpected leaf'}
+$store=[Security.Cryptography.X509Certificates.X509Store]::new('Root','CurrentUser')
+$store.Open('ReadWrite')
+function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
+    $condition=[System.Windows.Automation.PropertyCondition]::new(
+      [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+      [System.Windows.Automation.ControlType]::$Kind)
+    for ($i=0;$i -lt 60;$i++) {
+        $items=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
+        foreach ($item in $items) {
+            try {
+                if ($item.Current.Name.Trim() -eq $Name -and (!$Enabled -or $item.Current.IsEnabled)) {return $item}
+            } catch [System.Windows.Automation.ElementNotAvailableException] {continue}
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    throw "Unavailable account control: $Name"
+}
+function Invoke-Control([string]$Name) {
+    $button=Find-Control $Name Button -Enabled
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Write-Host "Installed action: $Name"
+}
+function Set-Field([string]$Name,[string]$Value) {
+    $edit=Find-Control $Name Edit -Enabled
+    try {$edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Value)}
+    catch {throw "Could not set $Name"}
+}
+try {
+    $store.Add($cert)
+    [IO.File]::AppendAllText($hostsFile,[Environment]::NewLine+"127.0.0.1 $site"+[Environment]::NewLine)
+    New-Item $policy -ErrorAction Stop | Out-Null
+    New-ItemProperty $policy -Name AccountHost -Value $site -PropertyType String | Out-Null
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
+    $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP 'identity-webview'
+    $exe="$env:ProgramFiles\RouterX\routerx.exe"
+    $client=Start-Process $exe -PassThru
+    for ($i=0;$i -lt 100;$i++){
+        $client.Refresh()
+        if ($client.MainWindowHandle -and $client.MainWindowTitle -eq 'RouterX') {break}
+        Start-Sleep -Milliseconds 150
+    }
+    if ($client.Path -ne $exe -or !$client.MainWindowHandle) {throw 'Installed player unavailable'}
+    $root=[System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
+    Invoke-Control 'English'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Invoke-Control 'Create account'
+    $password=[guid]::NewGuid().ToString('N')
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Create account'
+    Invoke-Control 'I saved the code'
+    Set-Field Username 'desktop_player'
+    Set-Field Password ([guid]::NewGuid().ToString('N'))
+    Invoke-Control 'Sign in'
+    [void](Find-Control 'The service declined this request. Check the details and try again.' Text)
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
+    Invoke-Control 'Check session'
+    Invoke-Control 'Subscription and devices'
+    [void](Find-Control 'Registered devices' Text)
+    Invoke-Control 'Sign out'
+    [void](Find-Control 'Sign in' Button -Enabled)
+    Invoke-Control 'Close'
+    Invoke-Control 'Close window'
+    if (!$client.WaitForExit(8000)) {throw 'Caption failed to close the installed window'}
+} finally {
+    if ($client -and !$client.HasExited) {Stop-Process -InputObject $client -Force}
+    $store.Remove($cert)
+    $store.Close()
+    [IO.File]::WriteAllBytes($hostsFile,$original)
+    if (Test-Path $policy) {Remove-ItemProperty -LiteralPath $policy -Name AccountHost -ErrorAction SilentlyContinue}
+}

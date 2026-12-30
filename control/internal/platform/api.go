@@ -192,6 +192,27 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 	case "logout":
 		_, err := tx.ExecContext(ctx, "DELETE FROM rx_sessions WHERE digest=$1", digest(raw))
 		return true, err
+	case "player-summary":
+		if a.Role != "player" {
+			return nil, denied
+		}
+		// Keep device keys, messages, order history and credentials off the
+		// renderer. The server clock, not the PC, determines current validity.
+		var summary struct {
+			Active bool   `json:"active"`
+			Until  int64  `json:"until"`
+			Seats  int    `json:"seats"`
+			Devices int64 `json:"devices"`
+			Leases int64  `json:"leases"`
+			Open int64    `json:"open"`
+		}
+		summary.Seats, summary.Until = a.Seats, a.Until.Unix()
+		err := tx.QueryRowContext(ctx, `SELECT $2::timestamptz > clock_timestamp(),
+			(SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked),
+			(SELECT count(*) FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()),
+			(SELECT count(*) FROM rx_tickets WHERE account=$1 AND resolved IS NULL)`,
+			a.ID, a.Until).Scan(&summary.Active, &summary.Devices, &summary.Leases, &summary.Open)
+		return summary, err
 	case "me":
 		return a, nil
 	case "submit-phone-key","cancel-phone-key","download-phone-key":

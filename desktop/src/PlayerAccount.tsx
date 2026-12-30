@@ -1,6 +1,7 @@
 import {invoke} from '@tauri-apps/api/core'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 
+type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number}
 type Mode='login'|'register'|'recover'
 type Result={state:'guest',host:string}|{state:'player',host:string,name:string}|
   {state:'unconfigured'}|{state:'recovery',code:string}
@@ -11,6 +12,9 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
  const [result,display]=useState<Result>()
  const [error,warn]=useState('')
  const [busy,working]=useState(false)
+ const [overview,details]=useState<Summary>()
+ const [sent,confirmSent]=useState(false)
+ const num=(n:number)=>n.toLocaleString(fa?'fa':'en')
  const pending=useRef(false)
  const title=useRef<HTMLHeadingElement>(null)
  const actions={login:t('Sign in','ورود'),register:t('Create account','ساخت حساب'),recover:t('Reset password','بازنشانی گذرواژه')}
@@ -22,18 +26,25 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
    local:t('Signed out here. The server could not confirm sign-out.','در این دستگاه خارج شدید. سرور خروج را تأیید نکرد.'),
    changed:t('The account server changed. Check it again before signing in.','سرور حساب تغییر کرد. پیش از ورود، آن را دوباره بررسی کنید.')
  }
- async function send(action:Mode|'status'|'logout',form?:HTMLFormElement){
+ async function send(action:Mode|'status'|'logout'|'summary'|'ticket',form?:HTMLFormElement){
    if(pending.current)return
    pending.current=true
    working(true);lock(true);warn('')
-   const input=form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
-   form?.reset()
+   details(undefined);confirmSent(false)
+   const input=action==='summary'?{action,expected:host}:form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
+   if(action!=='ticket')form?.reset()
    try{
-     const response=await invoke<Result>('account',{input})
+     const response=await invoke<Result|{state:'overview',data:Summary}|{state:'sent'}>('account',{input})
+     if(response.state==='overview'){details(response.data);return}
+     if(response.state==='sent'){form?.reset();confirmSent(true);return}
      display(response)
      choose('login')
    }catch(e){
      if(action==='status'||action==='logout'||e==='changed')display(undefined)
+     if(action==='ticket'){
+       warn(t('Delivery unconfirmed. Check your tickets before resending.','ارسال تأیید نشد. پیش از ارسال دوباره، درخواست‌ها را بررسی کنید.'))
+       return
+     }
      warn(errors[String(e)]??t('Account service unavailable. Check your connection before retrying.','سرویس حساب در دسترس نیست. پیش از تلاش دوباره، اتصال را بررسی کنید.'))
    }finally{
      pending.current=false;working(false);lock(false)
@@ -79,6 +90,25 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
    {result?.state==='player'&&<>
      <p>{t('Signed in as','وارد شده با نام کاربری')} <bdi dir="ltr">{result.name}</bdi></p>
      <p>{t('Signing in does not reserve a seat or start a game route.','ورود به حساب به‌تنهایی ظرفیت رزرو نمی‌کند و مسیر بازی را فعال نمی‌کند.')}</p>
+     <button disabled={busy} onClick={()=>void send('summary')}>{t('Subscription and devices','اشتراک و دستگاه‌ها')}</button>
+     {overview&&<dl className="accountFacts" aria-live="polite">
+       <dt>{t('Subscription','اشتراک')}</dt><dd>{overview.active?t('Active','فعال'):t('Inactive','غیرفعال')}</dd>
+       {overview.until>0&&<><dt>{t('Expiry','انقضا')}</dt><dd>{new Date(overview.until*1000).toLocaleString(fa?'fa-IR':'en')}</dd></>}
+       <dt>{t('Reserved seats','ظرفیت رزروشده')}</dt><dd>{num(overview.leases)} / {num(overview.seats)}</dd>
+       <dt>{t('Registered devices','دستگاه‌های ثبت‌شده')}</dt><dd>{num(overview.devices)}</dd>
+       <dt>{t('Open support tickets','درخواست‌های پشتیبانی باز')}</dt><dd>{num(overview.open)}</dd>
+     </dl>}
+     <details>
+       <summary>{t('Contact support','تماس با پشتیبانی')}</summary>
+       <form onSubmit={event=>{event.preventDefault();void send('ticket',event.currentTarget)}}>
+         <label>{t('Describe the problem','شرح مشکل')}
+           <textarea required name="text" disabled={busy} maxLength={750} dir="auto" aria-describedby="ticketPrivacy"/>
+         </label>
+         <small id="ticketPrivacy">{t('Only this message is sent. Leave out passwords, recovery codes and personal data.','فقط این پیام ارسال می‌شود. گذرواژه، کد بازیابی و اطلاعات شخصی را ننویسید.')}</small>
+         <button disabled={busy}>{t('Send to support','ارسال برای پشتیبانی')}</button>
+       </form>
+       {sent&&<p role="status">{t('Ticket received','درخواست ثبت شد')}</p>}
+     </details>
      <button disabled={busy} onClick={()=>void send('status')}>{t('Check session','بررسی نشست')}</button>
      <button disabled={busy} onClick={()=>void send('logout')}>{t('Sign out','خروج از حساب')}</button>
    </>}
