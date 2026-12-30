@@ -1,5 +1,7 @@
 # Defects
 
+U04 · Android 52815491105 exceeded V05 at 3072 ms. The readiness and Home changes passed at 9e7d129, where 52827773480 then failed a visibility assertion. Scrolling the vertical report before its horizontal selector and waiting for account controls passed at 64392ce and b13ca05. Both retain the strict budget and visible status checks.
+
 - U03 at ef727f4. [Push](https://github.com/devprogrmer/RouterX/actions/runs/52773345608) and [manual](https://github.com/devprogrmer/RouterX/actions/runs/52773598134) device runs missed the success message after tapping Send. [Collection](https://github.com/devprogrmer/RouterX/actions/runs/52773603634) correctly rejected the failed producer. The test now scrolls the target into view, checks that it is displayed and enabled, taps, checks visible confirmation, refreshes the thread and verifies the stored message and actor. The first runs lacked database diagnostics, so the exact cause remains unconfirmed. [54e48b4](https://github.com/devprogrmer/RouterX/actions/runs/52774637006) and [15c2a30](https://github.com/devprogrmer/RouterX/actions/runs/52775508409) passed with both follow-ups and no remaining session. Keep the existing timeout and monitor recurrence.
 - The Android job contract omitted the distinct Frame job. New qualification and inventory consumers require all 13 jobs. Historical register replay uses the tree at the tested revision for evidence predating the Frame capture script. The previous Windows startup and lease issues below remain under observation.
 

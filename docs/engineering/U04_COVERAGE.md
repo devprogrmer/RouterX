@@ -1,18 +1,31 @@
 # U04 · Frame network evidence
 
-U04 is partial. 47 engineering tasks and 8 external gates. 30 active, 17 future. U02 and U03 passed on main 69fe75e with six and five receipts. PR checks 52808892440 and 52810121953 and main replays 52809852174 and 52811023358 passed. Release qualification remains blocked.
+U04 Engineering Verified · PR #6 merged at b13ca056134842329af1e0a034bc9f2293b84833. Desktop 52833088036, Android 52833088137 and Transport 52833088169. See [before and after coverage](U04_COVERAGE.md) and the three U04 receipts for the 206 skills selected from 504. CheckPlan and Verify passed. U01–U03 retain V. 46 engineering tasks and 8 external gates. 29 active, 17 future. Hold U05, K work and production release.
 
-## Acceptance matrix
+## What changed
 
-[Register](REMAINING_WORK.md#u) · [UX5 and UX6](../../tasks/todo.md) · [scope](../../tasks/acceptance-map.md) · [directive](../REQUIREMENTS.md) · [roadmap](../../ROADMAP.md)
-
-| Requirement | Existing evidence and gaps | Current work |
+| Area | Before | Verified on the integrated tree |
 | --- | --- | --- |
-| Before play | Signed Windows preview checks a specific assignment without booking. Pair measurements and relay RTT cannot establish comparable game RTT. | Trace the J14 direct comparison into both clients. Require region, reason, latency, jitter, loss, age, confidence, ties, missing samples and direct wins. |
-| Explorer and live warnings | Desktop main and Android Frame show relay counters and missing values. Desktop marks stale after 15 seconds. | Verify stale, degraded, recovery, service health and suspected cause in both languages. Avoid implying verified delivery from a reservation. |
-| Reports | Desktop SessionReports keeps five in-memory reports and sixty observations per session with gaps. The platform usage projection aggregates leases without date or title. | Validate native report parity, support entry and session summaries independently from account totals. |
-| Account history | New authenticated player-history, history-enable and history-erase actions. Rust and Kotlin restrict requests to the configured account host. | Test opt-in, denied roles, duplicate and late reports, UTC boundaries, empty data, account separation, native rendering and erase. |
-| Other obligations | J17 covers AUTO6 state explanations and administrative evidence. J42 depends on U04 and other multi-entry work. | Neither is promoted here. Keep U05, K work, production rollout and external qualification separate. |
+| Exploration and comparison | A missing Android baseline could look like a Direct win. | Both clients distinguish the signed offer order from a measurement. In a supported lobby the player can opt into direct and eligible tunneled checks before a match. Three valid exchanges precede eight paired probes. A missing baseline gives no recommendation. Both clients label source, confidence, age, jitter and missed echoes. Offer priority is not a measured fastest region. |
+| Service and diagnostics | Relay counters could disappear without a recovery explanation. | Distinguish game echoes, relay RTT, QUIC loss, stale data and unavailable readings. Comparison expires after 10 seconds, relay evidence after 15. Show possible congestion without blaming the ISP. Open support without automatically sending data. |
+| Reports | Android lost the prior observation window. | Both retain up to five in-memory sessions with sixty observations each. Mark gaps, recovery, median, P95 at twenty valid readings and clear locally. Windows exposes separate per-path series. Android summarizes the relay stream and combined packet counts available through JNI. Late callbacks cannot reopen a stopped report. |
+| History | The native HTTPS tests covered empty results. | Installed WebView2 and Android Compose use the Go handler and disposable PostgreSQL. Five receipt dates yield 14 and 39 bytes at 7 and 30 days. Verify opt-in and erasure. Separate signed booking tests cover deltas, duplicates, owner scope and consent. Denial retires the client session. |
+| Frame | Review needed in both directions. | Inspected installed Windows connected view, browser report.png and report-fa.png, Android dark-fa-network and light-en-network. Missing values are dashes. The timeline keeps chronological order. Native captures and instrumented assertions cover different states. |
+
+## Hosted evidence
+
+[PR 6](https://github.com/devprogrmer/RouterX/pull/6) passed all 11 workflows at 64392ce. Benchmark 52829636693 initially measured 1342 ns against 1338 ns on economy-256 P95. Only the failed job was retried. No framing or limit change. Its retry and the first attempt on main passed. The ten greens at 134c097 informed the regression review. The automatic checks on updated code and the merged tree supplied revision-specific results.
+
+All eleven push workflows succeeded at b13ca05. [Desktop](https://github.com/devprogrmer/RouterX/actions/runs/52833088036) took 15m16s and [Android](https://github.com/devprogrmer/RouterX/actions/runs/52833088137) 16m18s from event to completion. Quick UI 52833088104 and 52833088073 took 3m10s and 3m42s. [Transport](https://github.com/devprogrmer/RouterX/actions/runs/52833088169) took 12m. Windows service 52833088218, assurance 52833088079, benchmark 52833088188, lifecycle 52833088283, prior register 52833088077 and synthetic policy 52833088134 also passed. Policy only does not qualify commercial titles.
+
+Integrated API 35 drained broadcasts in 723 ms, warmed up in 1343 ms and measured 1031, 1064, 987, 1012, 984 and 1051 ms. Zero idle frames in 15 seconds. Twelve device tests passed including the visibility regression from 52827773480. Seven migration jobs and IPv4, IPv6 and dual forwarding passed. The engineering NSIS and debug APK are test outputs. No production endpoints, physical ISP result, release signing, commercial title approval or staged rollout.
+
+The three sanitized receipts record skill names and hashes. Single-agent review, hosted-only execution, existing Frame tokens and offline Graphify superseded incompatible tool, installation and style suggestions. Graphify resolved RouteReport. Missing SQL parser and partial Kotlin, Gradle, header and browser test indexing required direct inspection and hosted execution. No credentials, proxy identifiers or raw private catalogs in the evidence.
+
+## Backend limits
+
+History is scoped to newly consented reservations. UTC payload totals use signed accounting while local diagnostic charts expire with process memory. Native tests seeded projection rows for boundary dates. They do not simulate thirty days of real traffic. Managed account configuration and signed eligible offers are required for live use. A signed lobby check cannot compare an unsupported game or measure arbitrary destinations. J17, J42 and physical field qualification remain separate.
+
 
 ## Data boundaries
 
@@ -33,7 +46,3 @@ The old readiness boundary checked package availability but left boot and instal
 | Usage | Both native HTTPS paths checked empty history only. | After enabling, seed receipt dates 0, 6, 7, 29 and 30 in isolated PostgreSQL. Require 14 and 39 bytes in both native clients and erase. Check real signed booking and high-water behavior separately. |
 
 Map Android quick UI to Kotlin unit tests and HTTPS, Android to V05, instrumentation, Frame, migration and protected forwarding. Desktop quick UI and Desktop package cover both languages and the installed-player job checks WebView2 over HTTPS. Transport verifies SQL, authorization, UTC boundaries and signed comparison decisions. Keep Windows, benchmark, lifecycle, assurance, synthetic policy and trace results distinct. No external approval implied.
-
-## Verification
-
-After extending the measurement bridge, CheckPlan selected 200 of 504. The initial history plan selected 193 of 504. Frame tokens, English and Persian copy, RTL isolation, scoped PostgreSQL transactions, native credential boundaries, bounded response validation and hosted-only test fixtures apply. No local builds, product tests, added dependencies, generated artwork or external inference. Offline Graphify lacks the SQL parser. Review 001.sql and 002.sql directly and require hosted PostgreSQL tests. Existing parser limitations for PlayerPanel.kt, inventory.gradle and stage.h remain. No U04 success receipt.
