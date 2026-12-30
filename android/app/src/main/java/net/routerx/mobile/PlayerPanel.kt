@@ -41,11 +41,13 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     var code by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var overview by remember { mutableStateOf<Overview?>(null) }
+    var notices by remember { mutableStateOf<List<Notice>?>(null) }
     var tickets by remember { mutableStateOf<List<Conversation>?>(null) }
     var target by remember { mutableStateOf<Long?>(null) }
     var draft by remember { mutableStateOf("") }
     fun reset(){
         player.name=""
+        notices=null
         overview=null
         tickets=null
         target=null
@@ -172,7 +174,29 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     Text(t("دستگاه‌ها ","Devices ")+numbers.format(data.devices))
                                     Text(t("درخواست‌های باز ","Open tickets ")+numbers.format(data.open))
                                     data.pending?.let { Text(t("سفارش‌های در انتظار پرداخت ","Orders awaiting payment ")+numbers.format(it)) }
+                                    data.lastToman?.let { amount->
+                                        val state=when(data.lastPayment){
+                                            "paid"->t("پرداخت شد","Paid")
+                                            "reversed"->t("برگشت خورد","Reversed")
+                                            else->t("در انتظار پرداخت","Awaiting payment")
+                                        }
+                                        Text(t("آخرین سفارش","Latest order")+" · "+numbers.format(amount)+t(" تومان"," toman")+" · "+state)
+                                    }
                                     data.undelivered?.let { Text(t("اعلان‌های تحویل‌نشده ","Undelivered notices ")+numbers.format(it)) }
+                                }
+                                OutlinedButton(enabled=!busy && notices.isNullOrEmpty(),onClick={submit{
+                                    overview=null
+                                    notices=null
+                                    notices=withContext(Dispatchers.IO){api.inbox()}
+                                }}){Text(t("دریافت اعلان‌ها","Check notifications"))}
+                                if(notices?.isEmpty()==true)Text(t("اعلان آمادهٔ تحویل ندارید.","No notifications ready for delivery."))
+                                notices?.forEach { notice->
+                                    Text(t(notice.persian,notice.english))
+                                    TextButton(enabled=!busy,onClick={submit{
+                                        overview=null
+                                        withContext(Dispatchers.IO){api.acknowledge(notice.id)}
+                                        notices=notices?.filterNot { it.id==notice.id }
+                                    }}){Text(t("خواندم","Mark as read"))}
                                 }
                             }
                             TextButton(enabled=!busy,onClick={submit{

@@ -103,6 +103,10 @@ try {
     [void](Find-Control 'Registered devices' Text)
     [void](Find-Control 'Orders awaiting payment' Text)
     [void](Find-Control 'Undelivered notices' Text)
+    Invoke-Control 'Check notifications'
+    [void](Find-Control 'Order created' Text)
+    Invoke-Control 'Mark as read'
+    [void](Find-Control 'No notifications ready for delivery.' Text)
     Invoke-Control 'Contact support'
     Set-Field 'Describe the problem' 'Hosted connection question'
     Invoke-Control 'Send to support'

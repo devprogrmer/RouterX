@@ -9,7 +9,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, Ticket }
+pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, Ticket, Inbox, Ack }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -20,17 +20,29 @@ pub(super) struct Input {
     #[serde(default)] password: String,
     #[serde(default)] recovery: String,
     #[serde(default)] text: String,
+    #[serde(default)] target: Option<i64>,
 }
 
 #[derive(Serialize,Deserialize)]
 pub(super) struct Summary {active:bool,until:i64,seats:u8,devices:u32,leases:u32,open:u32,
-    pending:Option<u32>,undelivered:Option<u32>}
+    pending:Option<u32>,undelivered:Option<u32>,
+    #[serde(rename="lastPayment")] last_payment:Option<String>,
+    #[serde(rename="lastToman")] last_toman:Option<String>}
+
+#[derive(Serialize,Deserialize)]
+pub(super) struct Notice {
+    #[serde(rename="ID")] id:i64,
+    #[serde(rename="English")] english:String,
+    #[serde(rename="Persian")] persian:String,
+}
 
 #[derive(Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub(super) enum View {
     Overview { data:Summary },
     Sent,
+    Inbox { notices:Vec<Notice> },
+    Acknowledged,
     Unconfigured,
     Guest { host: String },
     Player { host: String, name: String },
@@ -104,9 +116,28 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
                 Err(e)=>Err(e)
             }
         }
-        Action::Summary | Action::Ticket => {
+        Action::Summary | Action::Ticket | Action::Inbox | Action::Ack => {
             let session=slot.as_ref().ok_or("denied")?;
             if input.expected.as_ref()!=Some(&host) {return Err("changed")}
+            if matches!(input.action,Action::Inbox) {
+                let reply=send(&host,"/v1/inbox",b"{}",Some(&session.token))?;
+                let notices:Vec<Notice>=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+                if notices.len()>20 || notices.iter().enumerate().any(|(i,n)|
+                    !(1..=9_007_199_254_740_991).contains(&n.id) ||
+                    notices[..i].iter().any(|old|old.id==n.id) ||
+                    [&n.english,&n.persian].iter().any(|s|s.trim().is_empty() || s.len()>512)) {
+                    return Err("response")
+                }
+                return Ok(View::Inbox{notices})
+            }
+            if matches!(input.action,Action::Ack) {
+                let target=input.target.filter(|id|(1..=9_007_199_254_740_991).contains(id)).ok_or("invalid")?;
+                let bytes=serde_json::to_vec(&serde_json::json!({"Target":target})).map_err(|_|"invalid")?;
+                let reply=send(&host,"/v1/ack",&bytes,Some(&session.token))?;
+                let stamp:String=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+                if stamp.is_empty(){return Err("response")}
+                return Ok(View::Acknowledged)
+            }
             if matches!(input.action,Action::Ticket) {
                 let text=input.text.trim();
                 if text.is_empty() || text.len()>3000 || text.contains('\0') {return Err("invalid")}
@@ -119,6 +150,11 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
             let data:Summary=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
             if !(1..=10).contains(&data.seats) || !(0..=253402300799).contains(&data.until) {
                 return Err("response")
+            }
+            match (data.last_payment.as_deref(), data.last_toman.as_deref()) {
+                (None,None)=>{},
+                (Some("paid"|"pending"|"reversed"),Some(amount)) if amount.parse::<i64>().is_ok_and(|n|n>0 && n.to_string()==amount)=>{},
+                _=>return Err("response"),
             }
             Ok(View::Overview{data})
         }

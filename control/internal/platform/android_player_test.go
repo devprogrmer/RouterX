@@ -12,7 +12,9 @@ import (
     "encoding/hex"
     "math/big"
     "net"
+    "net/http"
     "net/http/httptest"
+    "sync"
     "os"
     "os/exec"
     "strconv"
@@ -37,7 +39,16 @@ func TestAndroidPlayer(t *testing.T) {
     }
     der,err:=x509.CreateCertificate(rand.Reader,leaf,leaf,&key.PublicKey,key)
     must(t,err)
-    server:=httptest.NewUnstartedServer(s.Handler())
+    api:=s.Handler()
+    var once sync.Once
+    var seedErr error
+    server:=httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
+        if r.URL.Path=="/v1/player-summary"{
+            once.Do(func(){seedErr=seedPlayerActivity(r.Context(),s,"android_player")})
+            if seedErr!=nil {w.WriteHeader(500);return}
+        }
+        api.ServeHTTP(w,r)
+    }))
     server.TLS=&tls.Config{MinVersion:tls.VersionTLS12,Certificates:[]tls.Certificate{{Certificate:[][]byte{der},PrivateKey:key}}}
     server.StartTLS()
     defer server.Close()

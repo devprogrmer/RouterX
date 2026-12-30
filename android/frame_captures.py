@@ -31,11 +31,33 @@ def locate(text, tap=False):
                     time.sleep(.4)
                 return
         time.sleep(.5)
+    # This job only runs on the offline display fixture, never the player dialog.
+    (OUT / "diagnostic.png").write_bytes(adb("exec-out", "screencap", "-p"))
     raise RuntimeError(f"Missing visible Frame control {text}")
+
+
+def check_artwork(expected):
+    # Raw API 35 RGBA pixels. Look for solid areas of both original fixture
+    # colors rather than comparing dynamic status bars or font rasterization.
+    import struct
+    for _ in range(5):
+        raw = adb("exec-out", "screencap")
+        width, height, fmt = struct.unpack_from("<III", raw)
+        if fmt not in (1, 2) or (width, height) != (800, 1500) or len(raw) < width*height*4:
+            raise RuntimeError("Unexpected disposable display layout")
+        pixels = raw[-width*height*4:]
+        counts = [pixels.count(bytes((*color, 255))*4) for color in ((255, 193, 91), (40, 62, 89))]
+        if (min(counts) >= 25 if expected else max(counts) < 25):
+            print("Local artwork pixel groups", expected, counts, flush=True)
+            return
+        time.sleep(.5)
+    raise RuntimeError("Unexpected local artwork rendering")
 
 
 def capture(name, label):
     locate(label)
+    if name.startswith("local-"):
+        check_artwork(name in ("local-linked", "local-persisted"))
     png = adb("exec-out", "screencap", "-p")
     if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png) < 10000:
         raise RuntimeError(f"Invalid frame {name}")
@@ -165,9 +187,15 @@ def fixtures():
 
 adb("shell", "settings", "put", "system", "font_scale", "1.0")
 adb("shell", "settings", "put", "system", "user_rotation", "0")
-adb("shell", "wm", "size", "800x1200")
+# Separate the picker journey from rotation and font-scale recreation.
+adb("shell", "am", "force-stop", APP)
+adb("shell", "wm", "size", "800x1500")
+adb("shell", "wm", "density", "160")
 fixtures()
+adb("shell", "am", "start", "-W", "-n", APP + "/.MainActivity")
+locate("Boost game")
 locate("Menu", True)
+locate("Support")
 locate("Import local catalog", True)
 pick("rxlist.json")
 locate("Remove local catalog · 1")
@@ -189,6 +217,14 @@ locate("Link local artwork")
 locate("Close", True)
 locate("Menu", True)
 locate("Remove local catalog · 1", True)
+# Wait for the asynchronous storage operation before leaving its composition.
+for _ in range(5):
+    adb("shell", "uiautomator", "dump", "/sdcard/frame.xml")
+    nodes = ET.fromstring(adb("exec-out", "cat", "/sdcard/frame.xml"))
+    if not any(n.get("text") == "Remove local catalog · 1" for n in nodes.iter("node")):
+        break
+else:
+    raise RuntimeError("Local catalog removal did not finish")
 locate("Library", True)
 capture("local-removed", "89 titles")
 if len(list(OUT.glob("*.png"))) != 32:

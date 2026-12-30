@@ -34,14 +34,15 @@ internal fun sessionCookie(value: String): String {
 internal enum class PlayerAction(val path:String) {
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
-    Messages("dashboard"), Logout("logout")
+    Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
 
 internal class PlayerDenied: Exception()
 internal class HostChanged: Exception()
 internal class PlayerReply(val body:String, val cookie:String?=null)
 internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
-    val pending:Int?,val undelivered:Int?)
+    val pending:Int?,val undelivered:Int?,val lastPayment:String?,val lastToman:Long?)
+internal class Notice(val id:Long,val english:String,val persian:String)
 internal class Conversation(val id:Long,val question:String,val reply:String,val closed:Boolean,val thread:List<Pair<Boolean,String>>)
 
 // One instance per foreground Frame. No cookies in saved state, preferences,
@@ -91,8 +92,12 @@ internal class PlayerApi(
             require(n is Int && n>=0)
             return n
         }
+        val state=if(o.has("lastPayment"))o.getString("lastPayment") else null
+        val amount=if(o.has("lastToman"))o.getString("lastToman").toLong() else null
+        require((state==null && amount==null) ||
+            (state in listOf("paid","pending","reversed") && amount!=null && amount>0))
         return Overview(o.getBoolean("active"),o.getLong("until"),o.getInt("seats"),
-            o.getInt("devices"),o.getInt("leases"),o.getInt("open"),count("pending"),count("undelivered")).also {
+            o.getInt("devices"),o.getInt("leases"),o.getInt("open"),count("pending"),count("undelivered"),state,amount).also {
             require(it.seats in 1..10 && it.until in 0L..253402300799L &&
                 minOf(it.devices,it.leases,it.open)>=0)
         }
@@ -120,6 +125,25 @@ internal class PlayerApi(
             Conversation(id,t.getString("question"),if(t.isNull("reply"))"" else t.getString("reply"),
                 !t.isNull("resolved"),thread)
         }
+    }
+    fun inbox():List<Notice> {
+        val batch=org.json.JSONArray(call(PlayerAction.Inbox).body)
+        require(batch.length()<=20)
+        val seen=mutableSetOf<Long>()
+        return List(batch.length()){ i ->
+            val item=batch.getJSONObject(i)
+            val raw=item.get("ID")
+            require(raw is Int || raw is Long)
+            val id=(raw as Number).toLong()
+            require(id>0 && seen.add(id))
+            fun text(key:String)=(item.get(key) as String).also { require(it.isNotBlank() && it.toByteArray().size<=512) }
+            Notice(id,text("English"),text("Persian"))
+        }
+    }
+    fun acknowledge(id:Long){
+        require(id>0)
+        val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
+        check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
     }
     fun logout(){check(call(PlayerAction.Logout).body.trim()=="true")}
 }

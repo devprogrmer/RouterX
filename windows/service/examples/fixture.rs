@@ -636,15 +636,20 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                     if i==5 && dual {
                         renew(&live,None);
                         while now()<=until+1{sleep(Duration::from_millis(100)).await}
+                        assert_eq!(fs::read(&ready).expect("renewed endpoint vanished before failover"),b"dual");
+                        assert!(!second.as_ref().unwrap().is_finished(),"secondary stopped before failover");
+                        println!("Renewed dual endpoint survived original expiry; closing primary");
                         primary.close(0u8.into(),b"hosted failover");
                         while fs::read(&ready).ok().as_deref()!=Some(b"single"){
                             sleep(Duration::from_millis(50)).await;
                         }
                     }
+                    if dual { println!("Adaptive echo {i}: sending to service"); }
                     let payload = [i; 256];
                     source.send(&payload).await.unwrap();
                     let (len, peer) = destination.recv_from(&mut buffer).await.unwrap();
                     assert_eq!(&buffer[..len], payload);
+                    if dual { println!("Adaptive echo {i}: origin received"); }
                     assert_eq!(*mapping.get_or_insert(peer), peer);
                     destination.send_to(&payload, peer).await.unwrap();
                     let n = source.recv(&mut buffer).await.unwrap();
@@ -864,6 +869,7 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
                 transit::check_owners(mappings,true);
             }
             if lobby || dual{
+                println!("Completed game echoes; withdrawing extended lease");
                 fs::remove_file(dir.join("lease.signed")).unwrap();
                 while ready.exists(){sleep(Duration::from_millis(100)).await}
                 println!("Expired original route could not outlive lease withdrawal");

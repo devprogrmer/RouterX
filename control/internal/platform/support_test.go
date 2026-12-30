@@ -1,10 +1,25 @@
 package platform
 
 import (
+    "context"
     "encoding/json"
     "testing"
     "time"
 )
+
+// The native fixtures run against a disposable database. Use the actual order
+// path and durable delivery queue without contacting a payment provider.
+func seedPlayerActivity(ctx context.Context,s *Store,handle string)error{
+    tx,err:=s.db.BeginTx(ctx,nil)
+    if err!=nil{return err}
+    defer tx.Rollback()
+    var a account
+    if err=tx.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE handle=$1 AND role='player'",handle).Scan(&a.ID);err!=nil{return err}
+    if _,err=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('native-review',12000,30,1)");err!=nil{return err}
+    if _,_,err=order(ctx,tx,a,"native-review","");err!=nil{return err}
+    if err=notice(ctx,tx,a.ID,"review","Order created","سفارش ثبت شد");err!=nil{return err}
+    return tx.Commit()
+}
 
 func TestSupportAndRelief(t *testing.T){
     s:=database(t)
@@ -58,8 +73,8 @@ func TestSupportAndRelief(t *testing.T){
     // Compare two authenticated accounts with different order and notice histories.
     _,err=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('review-plan',100,1,1)")
     must(t,err)
-    _,err=tx.ExecContext(ctx,`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid)
-        VALUES($1,$2,'review-plan',100,1,1,NULL),($3,$2,'review-plan',100,1,1,now())`,token(),player.ID,token())
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid,created)
+        VALUES($1,$2,'review-plan',100,1,1,NULL,now()-interval '1 hour'),($3,$2,'review-plan',100,1,1,now(),now())`,token(),player.ID,token())
     must(t,err)
     run(staff,"player-summary",request{},false)
     for _,actor:=range []account{player,other}{
@@ -69,10 +84,11 @@ func TestSupportAndRelief(t *testing.T){
         must(t,json.Unmarshal(raw,&counts))
         pending,ok:=counts["pending"].(float64)
         undelivered,found:=counts["undelivered"].(float64)
-        if !ok || !found || len(counts)!=8 {t.Fatal("unexpected summary fields")}
+        if !ok || !found || len(counts)!=8 && len(counts)!=10 {t.Fatal("unexpected summary fields")}
         if actor.ID==player.ID {
+            if counts["lastToman"]!="100" || counts["lastPayment"]!="paid" {t.Fatal("missing last payment")}
             if pending!=1 || undelivered<1 {t.Fatal("missing account activity")}
-        } else if pending!=0 || undelivered!=0 {t.Fatal("foreign account activity")}
+        } else if len(counts)!=8 || pending!=0 || undelivered!=0 {t.Fatal("foreign account activity")}
     }
     n:=request{Target:id}
     run(player,"ack",n,false)

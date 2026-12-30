@@ -54,6 +54,11 @@ class IdentityTest {
                 PlayerAction.Login -> PlayerReply("{}","__Host-rx=$code; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict")
                 PlayerAction.Identity -> PlayerReply("""{"Role":"player","Name":"guest"}""")
                 PlayerAction.Summary -> PlayerReply("""{"active":true,"until":1000,"seats":2,"leases":1,"devices":2,"open":0}""")
+                PlayerAction.Inbox -> PlayerReply("""[{"ID":7,"English":"Payment confirmed","Persian":"پرداخت تأیید شد"}]""")
+                PlayerAction.Ack -> {
+                    check(data.length()==1 && data.getLong("Target")==7L)
+                    PlayerReply("\"2026-01-01T00:00:00Z\"")
+                }
                 PlayerAction.Ticket -> {
                     check(data.length()==1 && data.getString("Text")=="question")
                     PlayerReply("true")
@@ -68,6 +73,9 @@ class IdentityTest {
         }
         check(api.authenticate(PlayerAction.Login,"guest","x".repeat(16),"")=="guest")
         check(api.summary().devices==2)
+        val notice=api.inbox().single()
+        check(notice.english=="Payment confirmed" && notice.persian=="پرداخت تأیید شد")
+        api.acknowledge(notice.id)
         api.submit("question",null)
         val ticket=api.messages().single()
         check(ticket.reply=="answer")
@@ -76,7 +84,7 @@ class IdentityTest {
         check(runCatching { api.summary() }.exceptionOrNull() is HostChanged)
         host="player.example"
         check(runCatching { api.summary() }.exceptionOrNull() is PlayerDenied)
-        check(called.size==6)
+        check(called.size==8)
     }
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()

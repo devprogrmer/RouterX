@@ -62,7 +62,7 @@ def bind(entry, run):
     require(run and (entry["run"], entry["attempt"]) == (run["id"], run["run_attempt"]),
             "review producer replaced or rerun")
     if run["status"] == "completed":
-        require(run["conclusion"] == "success", "unsuccessful review producer")
+        require(run["conclusion"] == "success", f"unsuccessful review producer {run['path']} run {run['id']} attempt {run['run_attempt']}")
         return True
     return False
 
