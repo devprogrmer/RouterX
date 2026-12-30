@@ -92,6 +92,7 @@ $new=@{
 if ($new.AppHash -ne (Get-FileHash src-tauri/target/release/routerx.exe).Hash) {Write-Host 'NSIS payload differs from unpackaged target executable'}
 if ($old.AppHash -eq $new.AppHash) {throw 'Expected distinct desktop builds'}
 Assert-DriverFreeBundle $new.Installer
+& "$PSScriptRoot/capture-setup.ps1" -Installer $new.Installer -Digest $new.InstallerHash
 Write-Host 'Desktop stage: Store and clean installation'
 & "$PSScriptRoot/qualify-store.ps1" -Payload "$prior\candidate"
 $setup=Start-Process $new.Installer -ArgumentList '/S' -Wait -PassThru -WindowStyle Hidden
