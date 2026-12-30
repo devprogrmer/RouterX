@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U02 and U03 P. review/u02-windows-frame at 5d85b5e. Windows 5d85b5e passed synthetic 52749899236, Desktop 52749871721, quick 52749866377, service 52749866329, Transport 52749877431, benchmark 52749883012, coverage 52749888495 and register 52749893842. Installed order notice and acknowledgement passed. Structural CheckPlan and Verify 259/504. See U02_U03_QUALIFICATION.md. G01, W01/W02, licensed populated parity, physical and field evidence remain open. 49 engineering remain (32 active, 17 future) and 8 external gates. Hold U04, K work, main and release. No success receipt.
+
 U02 P at 78ce0c02bcf4ce15fc46f1e7c3962d2fec1c4d55. Desktop 52709614569 passed package and installed-player. Quick UI 52709615124 passed 42 browser cases and the platform HTTPS case. Register 52709305305 passed on e3da7eb and CI coverage 52708749638 passed on b3e9e96. No replay or new acceptance. See U02_RECONCILIATION.md. G01, W01/W02, signed region choice, rights and physical qualification remain open. U03 P under the conditional exception. U04 and K implementation held. 49 engineering tasks remain (32 active, 17 future) plus 8 external gates.
 
 49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
