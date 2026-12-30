@@ -28,7 +28,9 @@ JOBS = {
     "wireguard": {"peers": ()},
     "fabric-bindings": {"generate": ("fabric-bindings",)},
     "windows": {"verify": ("windows-service-engineering",)},
-    "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup", "desktop-webview", "desktop-setup-window")},
+    "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup", "desktop-webview", "desktop-setup-window",
+                           "desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"),
+                "installed-player": ()},
     "driver": {"compile": ()},
     "checkpoint": {"checkpoint": ()},
     "android": android_jobs.JOBS,
@@ -36,14 +38,16 @@ JOBS = {
 STEPS = {
     **android_jobs.STEPS,
     "incidents": REQUIRED["monitoring-incidents"],
-    "trace": ("Fast qualification policy", "Reconcile all acceptance criteria with hosted evidence"),
+    "trace": ("Fast qualification policy", "Reject premature engineering verification and release qualification",
+              "Verify skill receipt enforcement", "Reconcile all acceptance criteria with hosted evidence"),
     "native-udp / resolve": ("Check native datagrams with short-lived runner identities",),
     "fabric-comparison": ("Measure verified setup, payload and reconvergence",),
     "relay": ("Compare V05 decoder costs", "Compare one-core authenticated QUIC sessions"),
     "peers": ("Test two independent peers through rekey and link churn",
               "Check four cold key generations and path changes"),
     "generate": ("Generate Go bindings from the fabric contract",),
-    "package": ("Retain the actual installer window", "Compare offline renderer readiness after uninstall",
+    "installed-player": ("Installed player via Windows TLS and loopback PostgreSQL",),
+    "package": ("Check all native Frame views", "Retain the actual installer window", "Compare offline renderer readiness after uninstall",
                 "Build a separate unbundled capture with the measured frontend",
                 "Capture the offline Tauri WebView after timing"),
     "checkpoint": ("Validate Windows file contention and recovery",),
@@ -63,7 +67,11 @@ def validate(suite, sha, run, jobs, assets):
             and run["path"] == f".github/workflows/{suite}.yml"
             and run["status"] == "completed" and run["conclusion"] == "success",
             "wrong origin, revision or result")
-    contract = JOBS[suite]
+    return validate_jobs(suite, sha, run, jobs, assets, JOBS[suite], STEPS)
+
+
+def validate_jobs(suite, sha, run, jobs, assets, contract, steps):
+    """Shared mechanics only. Callers must validate the run origin first."""
     require(sorted(j["name"] for j in jobs) == sorted(contract), "job matrix mismatch")
     label = "windows-2025" if suite in GROUPS["windows"] else "ubuntu-24.04"
     evidence = {}
@@ -75,10 +83,14 @@ def validate(suite, sha, run, jobs, assets):
                 f"{name} runner or outcome")
         if suite in REQUIRED and name == next(iter(contract)):
             check_job(suite, job, "success")
-        for step in STEPS.get(name, ()):
+        for step in steps.get(name, ()):
             require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
                     f"required step missing or unsuccessful: {step}")
         for step in job["steps"]:
+            # The diagnostic upload runs exclusively after a failed package.
+            if suite == "desktop" and name == "package" and step["name"] == "Retain partial captures only for diagnosis":
+                require(step["conclusion"] == "skipped", "unexpected diagnostic result on successful package")
+                continue
             if suite == "transport" and step["name"] == "Retain numeric contract counterexamples":
                 continue
             require(step["conclusion"] == "success", f"{name} incomplete step {step['number']}" if "number" in step else name)

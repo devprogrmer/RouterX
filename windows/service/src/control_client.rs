@@ -101,12 +101,66 @@ fn command(snapshot:&[u8],enable:bool,profile:u8,game:Option<&str>)->Option<[u8;
     Some(message)
 }
 
+#[allow(dead_code)]
 pub fn request(root:&Path,enable:bool,profile:u8,game:Option<&str>)->Option<bool>{
+    request_choice(root,enable,profile,game,None,None)
+}
+
+// The service owns both files. Never expose a pipe instance or grant to JS.
+pub type RegionMenu=(String,Vec<(u8,String,String,u64)>);
+
+pub fn regions(root:&Path,snapshot:&[u8])->Option<RegionMenu>{
+    if snapshot.len()!=68 || !root.join("regional").is_dir(){return None}
+    let mut bytes=Vec::new();
+    fs::File::open(root.join("state/regions")).ok()?.take(1025).read_to_end(&mut bytes).ok()?;
+    parse_regions(snapshot,&bytes)
+}
+
+fn parse_regions(snapshot:&[u8],bytes:&[u8])->Option<RegionMenu>{
+    if bytes.len()>1024 || bytes.get(..32)?!=snapshot.get(4..36)? {return None}
+    let epoch=bytes.get(32..48)?.iter().map(|b|format!("{b:02x}")).collect::<String>();
+    let mut rows=Vec::new();
+    for line in std::str::from_utf8(bytes.get(48..)?).ok()?.lines(){
+        let mut f=line.split(' ');
+        let slot=f.next()?.parse::<u8>().ok()?;
+        let (region,server)=(f.next()?,f.next()?);
+        let end=f.next()?.parse::<u64>().ok()?;
+        if slot>=4 || rows.iter().any(|&(i,_,_,_)|i>=slot) || f.next().is_some() ||
+            [region,server].iter().any(|s|s.is_empty() || s.len()>63 ||
+                !s.bytes().all(|b|b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))){return None}
+        rows.push((slot,region.to_owned(),server.to_owned(),end))
+    }
+    (!rows.is_empty()).then_some((epoch,rows))
+}
+
+#[test]
+fn regional_snapshot_requires_current_pipe_and_unique_slots(){
+    let target=[7;68];
+    let mut data=vec![7;48];
+    data.extend_from_slice(b"0 eu a 200\n2 me b 300\n");
+    assert_eq!(parse_regions(&target,&data).unwrap().1.len(),2);
+    assert!(parse_regions(&[1;68],&data).is_none());
+    data.extend_from_slice(b"2 me c 400\n");
+    assert!(parse_regions(&target,&data).is_none());
+}
+
+pub fn request_choice(root:&Path,enable:bool,profile:u8,game:Option<&str>,epoch:Option<&str>,slot:Option<u8>)->Option<bool>{
     let manager=ServiceManager::local_computer(None::<&str>,ServiceManagerAccess::CONNECT).ok()?;
     let service=manager.open_service("RouterXService",ServiceAccess::QUERY_STATUS).ok()?;
     let mut snapshot=Vec::new();
     fs::File::open(root.join("state/target")).ok()?.take(69).read_to_end(&mut snapshot).ok()?;
-    let message=command(&snapshot,enable,profile,game)?;
+    let mut message=command(&snapshot,enable,profile,game)?;
+    if enable && (epoch.is_some() || slot.is_some() || root.join("regional").try_exists().ok()?) {
+        let (current,rows)=regions(root,&snapshot)?;
+        if profile!=0 || epoch?!=current{return None}
+        let now=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+        let chosen=match slot {
+            Some(id)=>rows.iter().find(|r|r.0==id)?,
+            None=>rows.first()?,
+        };
+        if chosen.3<=now{return None}
+        message[0]=160+chosen.0;
+    }
     let until=Instant::now()+Duration::from_secs(6);
     let mut pipe=loop{
         if Instant::now()>=until{return None}

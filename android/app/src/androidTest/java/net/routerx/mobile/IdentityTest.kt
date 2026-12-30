@@ -7,7 +7,120 @@ import org.junit.Test
 import org.junit.Assert.assertNull
 
 class IdentityTest {
+    @Test fun importedDisplayCatalogIsBoundedAndHasNoRoutingFields(){
+        val raw="""[{"id":"a","Android":true,"name":"Local title","pkg":"net.example.untrusted","approved":true},{"id":"w","Windows":true,"name":"Desktop"}]"""
+        check(localTitles(raw.toByteArray())==listOf(LocalTitle("a","Local title")))
+        for(bad in listOf("[]",raw.replace("true","1"),raw.replace("\"Android\"","\"id\":\"b\",\"Android\""))){
+            check(runCatching{ localTitles(bad.toByteArray()) }.isFailure)
+        }
+    }
+
+    @Test fun displayImportPreservesBundledIdentityAndNeverAddsOffers(){
+        val context=ui.activity
+        val bundled=context.assets.open("android-games.json").bufferedReader().use {
+            org.json.JSONArray(it.readText())
+        }
+        check(bundled.length()==89)
+        val rows=org.json.JSONArray()
+        for(i in 0 until bundled.length()){
+            rows.put(org.json.JSONObject().put("id",bundled.getJSONObject(i).getString("Game"))
+                .put("Android",true).put("name","Ignored override"))
+        }
+        repeat(82){ i ->
+            rows.put(org.json.JSONObject().put("id","review-$i").put("name","Listing $i")
+                .put("Android",true).put("pkg",context.packageName).put("approved",true))
+        }
+        val local=localTitles(rows.toString().toByteArray())
+        check(local.size==171)
+        val entries=discover(context,emptyList(),local)
+        val extras=entries.filter { it.pkg.startsWith("local:") }
+        check(extras.size==82 && extras.none { it.installed || it.choices.isNotEmpty() })
+        check(entries.none { it.title=="Ignored override" })
+        for(i in 0 until bundled.length()){
+            val row=bundled.getJSONObject(i)
+            val actual=entries.single { it.pkg==row.getString("pkg") }
+            check(actual.title==row.getString("Name") && actual.choices.isEmpty())
+        }
+    }
+
+    @Test fun playerSessionIsScopedAndTicketsExcludeDiagnostics(){
+        var host="player.example"
+        val code="f".repeat(64)
+        val called=mutableListOf<PlayerAction>()
+        val api=PlayerApi(host,{host}) { _,action,data,session->
+            called.add(action)
+            if(action!=PlayerAction.Login)check(session==code)
+            when(action){
+                PlayerAction.Login -> PlayerReply("{}","__Host-rx=$code; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict")
+                PlayerAction.Identity -> PlayerReply("""{"Role":"player","Name":"guest"}""")
+                PlayerAction.Summary -> PlayerReply("""{"active":true,"until":1000,"seats":2,"leases":1,"devices":2,"open":0}""")
+                PlayerAction.Inbox -> PlayerReply("""[{"ID":7,"English":"Payment confirmed","Persian":"پرداخت تأیید شد"}]""")
+                PlayerAction.Ack -> {
+                    check(data.length()==1 && data.getLong("Target")==7L)
+                    PlayerReply("\"2026-01-01T00:00:00Z\"")
+                }
+                PlayerAction.Ticket -> {
+                    check(data.length()==1 && data.getString("Text")=="question")
+                    PlayerReply("true")
+                }
+                PlayerAction.Messages -> PlayerReply("""{"tickets":[{"id":2,"question":"question","reply":"answer","resolved":null}],"messages":[]}""")
+                PlayerAction.FollowUp -> {
+                    check(data.getLong("Target")==2L)
+                    PlayerReply("true")
+                }
+                else -> error("unexpected operation")
+            }
+        }
+        check(api.authenticate(PlayerAction.Login,"guest","x".repeat(16),"")=="guest")
+        check(api.summary().devices==2)
+        val notice=api.inbox().single()
+        check(notice.english=="Payment confirmed" && notice.persian=="پرداخت تأیید شد")
+        api.acknowledge(notice.id)
+        api.submit("question",null)
+        val ticket=api.messages().single()
+        check(ticket.reply=="answer")
+        api.submit("follow up",ticket.id)
+        host="other.example"
+        check(runCatching { api.summary() }.exceptionOrNull() is HostChanged)
+        host="player.example"
+        check(runCatching { api.summary() }.exceptionOrNull() is PlayerDenied)
+        check(called.size==8)
+    }
+
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    @Test fun unconfiguredAccountAndQuickSettingsCannotGrantAccess() {
+        val ctx = ui.activity
+        val pm = ctx.packageManager
+        val tile = pm.getServiceInfo(android.content.ComponentName(ctx, FrameTile::class.java), 0)
+        val vpn = pm.getServiceInfo(android.content.ComponentName(ctx, GameService::class.java), 0)
+        check(tile.exported && tile.permission == "android.permission.BIND_QUICK_SETTINGS_TILE")
+        check(!vpn.exported && vpn.permission == "android.permission.BIND_VPN_SERVICE")
+        check(managedAccountHost(ctx) == null)
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Menu").performClick()
+            for ((section, dialog) in listOf("Account and subscription" to "Player account",
+                                             "Support" to "My tickets")) {
+                ui.onNodeWithText(section).performScrollTo().performClick()
+                ui.onNodeWithText(dialog).performScrollTo().performClick()
+                ui.onNodeWithText("No account host is configured.", substring = true).assertExists()
+                ui.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+                ui.onNodeWithText("Close").performClick()
+                ui.onNodeWithText("Back").performScrollTo().performClick()
+            }
+            ui.onNodeWithText("Battery and notifications").performScrollTo().performClick()
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                ui.onNodeWithText("Add to Quick Settings").performScrollTo().assertIsDisplayed()
+            }
+            ui.onNodeWithText("Connection notifications").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Home").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+            assertNull(Signed.installed(ctx))
+        } finally {
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
 
     @Test fun lostAliasRequiresExplicitDeviceReset() {
         val ctx = ui.activity
@@ -57,6 +170,41 @@ class IdentityTest {
             raw.delete()
             proof.delete()
             check(dir.delete())
+        }
+    }
+
+    @Test fun localArtIsBoundedAndCannotServeAsApproval() {
+        val bitmap=android.graphics.Bitmap.createBitmap(800,400,android.graphics.Bitmap.Config.ARGB_8888)
+        val buffer=java.io.ByteArrayOutputStream()
+        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,buffer))
+        val art=decodeArt(buffer.toByteArray(),384)
+        check(art.width<=384 && art.height<=384)
+        check(runCatching { decodeArt(ByteArray(64),384) }.isFailure)
+        check(runCatching { decodeArt(ByteArray(6*1024*1024+1),384) }.isFailure)
+        assertNull(Signed.installed(ui.activity))
+    }
+
+    @Test fun offlineDirectoryCannotGrantAccess() {
+        val ctx=ui.activity
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Library").performClick()
+            ui.onNode(hasSetTextAction()).performTextInput("آلبیون")
+            ui.waitUntil(10000) {
+                ui.onAllNodesWithText("Albion Online").fetchSemanticsNodes().isNotEmpty()
+            }
+            ui.onNodeWithText("Albion Online").performClick()
+            ui.onNodeWithText("com.albiononline").assertExists()
+            ui.onNodeWithText("Game approval is required to connect.").assertExists()
+            ui.onNodeWithText("Auto connect").assertDoesNotExist()
+            ui.onNodeWithText("Pin").performClick()
+            ui.onNodeWithText("Unpin").assertExists()
+            ui.onNodeWithText("Close").performClick()
+            ui.onNodeWithText("Home").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+        } finally {
+            ctx.displayPrefs().edit().clear().commit()
+            ctx.getPreferences(0).edit().clear().commit()
         }
     }
 

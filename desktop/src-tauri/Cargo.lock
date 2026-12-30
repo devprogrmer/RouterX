@@ -2248,11 +2248,13 @@ name = "routerx"
 version = "0.0.1-rc.1"
 dependencies = [
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "webview2-com",
  "windows-core",
  "windows-service",
+ "windows-sys 0.61.2",
  "winreg",
 ]
 

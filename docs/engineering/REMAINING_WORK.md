@@ -1,6 +1,24 @@
 # RouterX 0.0.1 remaining work
 
+Frame acceptance review · U02 and U03 remain Partial and release blocked. At 15c2a30528eb93c5f650a343d924d89bd5ee7a93 on review/frame-acceptance all ten review workflows passed, including register 52775508450, Desktop 52775529109, Windows 52775538384, Android 52775523486, quick Android 52775508409 and review-only collection 52775565039. CheckPlan and structural Verify passed for 108/504 per task. See ACCEPTANCE_LEVELS.md for the evidence and timing. Require tested main revisions, six U02 and five U03 receipts, U02 verification before U03 and separate E01–E08 decisions. No new success rows. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.
+
+## Client verification and release qualification
+
+**U02** · Partial · Release blocked
+
+**U03** · Partial · Release blocked
+
+See [the acceptance audit](ACCEPTANCE_LEVELS.md) for the two decisions, required jobs, evidence paths and outstanding approvals. Only the engineering decision counts toward closing U02 or U03. Earlier checkpoint text is historical.
+
+U02 and U03 remain P. Windows 88eddb7 passed Desktop 52721830935, Windows service 52721836158, CI coverage 52721841381 and register 52721846754. Android c9ad011 passed all 13 jobs in 52724350862, quick 52724335855, coverage 52724356429 and register 52724361824. At 946e815 quick 52729951292, CI coverage 52729956674 and register 52729962398 passed. Full Android 52729950684 passed all 13 jobs, 10 device tests and 54 captures. U02-NativeFrame and U03 structural gates passed on the respective product commits. See U03_ANDROID_FRAME.md for the two-client audit. 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. No U04, new acceptance, release or production change.
+
 49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). K01–K04 remain open. Hosted mapping and register runs 52702848936 and 52702848407 passed at d817618. Older checkpoints below are historical.
+
+U02 P. Desktop 52704155714 passed on 59b159e with package and installed-player. 41 Edge, 14 Rust, 7 whole windows, installed player cancellation, signup, rejection, login, summary, one ticket, expiry and logout under loss. Zero surviving sessions. CheckPlan and structural Verify 226/504. See U02_RECONCILIATION.md. Blocked on approved G01 build, W01/W02 isolation, authorized physical paths and licensed library evidence. No success receipt, release or U03 work. 45 engineering (28 active, 17 future), 8 external. U02 and U03 P. U04 held.
+
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. 098f04b7c92c0ebdb9d258ed8059d9e71e5855a0 passed Desktop 52583381457. 28 Edge and 8 Rust cases, installed ready 4940 ms, 96 native offline views. CheckPlan and structural Verify 191/496. See U02_FRAME_COVERAGE.md for the matrix and mandatory post-U07 audit. Earlier Loading timeout cause unproven. G01 has zero approved builds. Next require the signed real-title lifecycle and licensed populated comparison before U02 V and U03. No success receipt, release or deployment.
+
+U02 P. 45 engineering tasks (28 active, 17 future) and 8 external gates. b67ce43a893a71e5971d74a43677101c1bdc5e90 passed Desktop 52544189064 and Windows service 52544195076. CheckPlan and structural Verify passed for 166/504. Installed recovery stop 12 ms and active stop 251 ms. Compared 56 native offline captures with 6757f1d and the approved Frame contract. See [Windows review](U02_WINDOWS_REVIEW.md). No approved G01 commercial build, installed private catalog exercise or complete design parity. No success receipt, promotion or U03.
 
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
 
@@ -474,7 +492,7 @@ The directive and milestone references above each table apply to each ID in it. 
 
 Append one pipe-delimited line per attempt below. Include ID, UTC date, outcome, full tested main SHA, workflow stem, run ID, test path at that revision and a precise public-safe description. Use partial for scoped green checks, failure for failed runs and success only after reviewing all criteria and relevant test results together. Cite any companion runs in the description. Keep prior failures when retrying. Reopen a regressed row. Mark V only with full acceptance. Update the component, totals, headline, STATE.json, TASKS.md, HANDOVER.md, progress and test history in the same change. The workflow checks consistency and run identity. Reviewers must still read the evidence and confirm coverage.
 
-For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. CI checks reference format only. A reference alone never authorizes publication.
+For E rows record approved or rejected, the exact candidate SHA, owner, an opaque review reference (review- followed by 16 lowercase hex digits), RELEASE_GATES.md and a redacted scope. Keep the signed decision and field evidence privately with the owner. The register checks every approval against the original owner comment, scope, candidate and private evidence digest. A reference alone never authorizes publication.
 
 ## Versioned acceptance · P02
 

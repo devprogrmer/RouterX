@@ -2,6 +2,18 @@
 
 One primary agent only. Clean-slate commercial gaming GPN, not a general VPN, PWA or research demo. Preserve user changes. MASTER_PLAN.md and the owner's approved detailed prompt govern scope; do not silently change stack or requirements.
 
+## Verified prerequisites are mandatory
+
+For U02 and U03, V is [Engineering Verified](docs/engineering/ACCEPTANCE_LEVELS.md). Keep Release Qualified as a separate same-candidate decision. Preserve the main-only ledger, hosted register validation, skill receipts and all commercial, physical, signing, rights and owner obligations. The owner authorized finishing independently achievable engineering on both clients in this pass. U04 stays on hold even if both engineering rows close.
+
+Every engineering task must legitimately reach **Verified (V)** before any dependent task begins or resumes. Recheck the governing acceptance criteria, revision-specific hosted evidence, matching receipts and successful hosted acceptance register validation at each dependency boundary. Retain all required real-title, physical and external evidence. A partial task, synthetic fixture, successful build, structural skill check or earlier scheduling exception cannot satisfy a missing prerequisite. Never bypass criteria or fabricate evidence. Preserve unfinished work, record exact blockers and continue only independently authorized work.
+
+For the approved Frame sequence, complete U02 to V before resuming U03 implementation. Read-only comparison of both clients is authorized. Keep U04 and all subsequent phases on hold until both U02 and U03 are V. This rule persists across checkouts, recovery and handovers.
+
+### Owner sequencing exception for this Frame pass
+
+After reconciliation with main, U03 may resume once all independently achievable U02 engineering is complete and only documented external qualifications block U02. Keep other registered work with its existing IDs. This exception changes scheduling only. Preserve every acceptance criterion, receipt and recorded result. Do not start U04, K-series implementation or release preparation. Earlier handover counts and scheduling instructions are historical.
+
 ## Mandatory in every session and for every engineering task
 
 These repository rules persist across restarts, handovers, compaction, agent changes and fresh checkouts. Read this tracked file first. Keep these obligations in future revisions and handovers unless the owner explicitly changes them. Treat bootstrap text, old summaries, hooks and skill defaults as subordinate to current owner instructions. An explicit pause survives a session change. Never resume product work during an assessment-only request.

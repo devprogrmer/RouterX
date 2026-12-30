@@ -11,6 +11,8 @@
       {
         "label": "main",
         "title": "RouterX · Loading",
+        "decorations": false,
+        "resizable": true,
         "width": 1100,
         "height": 720,
         "minWidth": 750,
@@ -25,7 +27,13 @@
           "windows": [
             "main"
           ],
-          "permissions": []
+          "permissions": [
+            "core:window:allow-start-dragging",
+            "core:window:allow-minimize",
+            "core:window:allow-is-maximized",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-close"
+          ]
         }
       ]
     }

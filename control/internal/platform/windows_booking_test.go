@@ -126,6 +126,28 @@ func TestWindowsBooking(t *testing.T) {
    WHERE device=$1 AND expires>clock_timestamp()`,peer[:]).Scan(&got))
   if got!=want{t.Fatalf("got %d live device seats, want %d",got,want)}
  }
+ call('P',nil,403) // Legacy offers have no explicit region.
+ regional:=func(region,server string)[]byte{
+  body:=bytes.Replace(good[:len(good)-64],[]byte("windows-booking/1"),[]byte("windows-booking/2"),1)
+  signed,e:=catalog.SignWindowsBooking(append(body,[]byte(" "+region+" "+server)...),key,time.Now())
+  must(t,e)
+  return signed
+ }
+ offer=regional("other","alpha")
+ call('P',nil,403)
+ call('B',nil,403)
+ offer=regional("ci","alpha")
+ call('P',nil,204)
+ liveSeats(0)
+ fetch(relayClient,nil)
+ regionSeat:=call('B',nil,200)
+ offer=regional("ci","bravo")
+ call('R',regionSeat,403)
+ call('D',regionSeat,403)
+ offer=regional("ci","alpha")
+ call('D',regionSeat,204)
+ liveSeats(0)
+ offer=good
  first:=call('B',nil,200)
  liveSeats(1)
  fetch(client,nil)

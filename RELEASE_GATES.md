@@ -1,5 +1,7 @@
 # Release gates
 
+The [client acceptance policy](docs/engineering/ACCEPTANCE_LEVELS.md) separates Engineering Verified from Release Qualified. A verified U02 or U03 closes only the corresponding engineering row. All requirements below remain mandatory. Release qualification is specific to one tested candidate and never authorizes spending, signing, deployment or publication by itself.
+
 For 0.0.1 require [PLAN-DRIVER](tasks/windows-driver-001.md) engineering. Keep J03 for Standard only. Native requires E01 official signing and package trust, E02 physical Windows and game isolation, rollback and independent review. Hold unqualified builds. No certificate purchase before explicit owner approval at pre-release. No automatic fallback release or promotion. E08 applies to each candidate.
 
 - Reproducible Windows, Android, relay and control-plane builds; versioned artifacts, SBOM/license checks and dependency/secret scans.

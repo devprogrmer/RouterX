@@ -119,6 +119,7 @@ object Signed {
 
 enum class Phase { Idle, Connecting, Waiting, Forwarding, Failed }
 object Session {
+    var started by androidx.compose.runtime.mutableLongStateOf(0L)
     val refresh = AtomicBoolean(false)
     var game by mutableStateOf<String?>(null)
     var phase by mutableStateOf(Phase.Idle)
@@ -193,6 +194,7 @@ class GameService : VpnService() {
             return START_NOT_STICKY
         }
         Session.traffic = null
+        Session.started = android.os.SystemClock.elapsedRealtime()
         Session.phase = Phase.Connecting
         Thread({
             val result = runCatching {

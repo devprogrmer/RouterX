@@ -13,6 +13,8 @@ class Distribution(unittest.TestCase):
         for path in ['desktop/src-tauri/hooks.nsh','Cargo.lock','windows/driver/x.c',
                      'control/internal/platform/renew_test.go','.github/workflows/updater.yml']:
             self.assertTrue(ci.affected([path]))
+        for path in ("desktop/src/PlayerAccount.tsx", "control/internal/platform/renew_test.go"):
+            self.assertTrue({"desktop:installed-player", "desktop:package", "desktop-quick:browser"} <= ci.owners(path))
         self.assertTrue(ci.affected(None))
         self.assertFalse(ci.affected(['docs/WINDOWS.md','android/app/build.gradle.kts']))
         with self.assertRaisesRegex(ValueError, 'No CI owner'):

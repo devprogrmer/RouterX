@@ -1,0 +1,216 @@
+package net.routerx.mobile
+
+import android.content.Context
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal class PlayerSession(val api:PlayerApi?){
+    constructor(context:Context):this(context.applicationContext.let { app ->
+        managedAccountHost(app)?.let { PlayerApi(it,{managedAccountHost(app)}) }
+    })
+    var name by mutableStateOf("")
+    var busy by mutableStateOf(false)
+}
+
+@Composable
+internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
+    fun t(p:String,e:String)=if(fa)p else e
+    var open by remember { mutableStateOf(false) }
+    val title=if(support)t("درخواست‌های من","My tickets") else t("حساب بازیکن","Player account")
+    OutlinedButton(onClick={open=true}) { Text(title) }
+    if(!open)return
+    val scope=rememberCoroutineScope()
+    var action by remember { mutableStateOf(PlayerAction.Login) }
+    var name by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var recovery by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var overview by remember { mutableStateOf<Overview?>(null) }
+    var notices by remember { mutableStateOf<List<Notice>?>(null) }
+    var tickets by remember { mutableStateOf<List<Conversation>?>(null) }
+    var target by remember { mutableStateOf<Long?>(null) }
+    var draft by remember { mutableStateOf("") }
+    fun reset(){
+        player.name=""
+        notices=null
+        overview=null
+        tickets=null
+        target=null
+        draft=""
+        password=""
+        recovery=""
+    }
+    fun submit(work:suspend ()->Unit){
+        if(player.busy)return
+        player.busy=true
+        message=""
+        scope.launch {
+            try { work() }
+            catch(e:CancellationException){throw e}
+            catch(e:PlayerDenied){reset();message=t("درخواست پذیرفته نشد. دوباره وارد شوید.","Request denied. Sign in again.")}
+            catch(e:HostChanged){reset();message=t("نشانی سرویس تغییر کرد. برنامه را دوباره باز کنید.","Service changed. Reopen the app.")}
+            catch(e:IllegalArgumentException){message=t("اطلاعات واردشده را بررسی کنید.","Check your entries.")}
+            catch(e:Exception){message=t("پاسخ قطعی دریافت نشد. پیش از تلاش دوباره وضعیت را بررسی کنید.","No confirmation. Check the result before retrying.")}
+            finally{player.busy=false}
+        }
+    }
+    val busy=player.busy
+    val api=player.api
+    AlertDialog(
+        properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),
+        onDismissRequest={if(!busy && code.isEmpty())open=false},
+        title={Text(title)},
+        confirmButton={TextButton(enabled=!busy,onClick={open=false}){
+            Text(if(code.isEmpty())t("بستن","Close") else t("کد را ذخیره کردم","I saved the code"))
+        }},
+        text={
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement=Arrangement.spacedBy(10.dp)){
+                if(api==null){
+                    Text(t("نشانی سرویس حساب برای این گوشی تنظیم نشده است. از مدیر سرویس بخواهید آن را تنظیم کند.",
+                        "No account host is configured. Ask your service administrator to set it for this phone."))
+                }else{
+                    Text(api.host,style=MaterialTheme.typography.labelLarge)
+                    when {
+                        code.isNotEmpty()->{
+                            Text(t("کد بازیابی را در جای امنی نگه دارید. پس از بستن این صفحه دیگر نمایش داده نمی‌شود.",
+                                "Store this recovery code privately. It disappears when you close this screen."))
+                            Text(code,style=MaterialTheme.typography.bodyMedium)
+                        }
+                        player.name.isEmpty()->{
+                            val login=t("ورود","Sign in")
+                            val register=t("ساخت حساب","Create account")
+                            val recover=t("بازیابی حساب","Recover account")
+                            val actions=mapOf(PlayerAction.Login to login,PlayerAction.Register to register,PlayerAction.Recover to recover)
+                            OutlinedTextField(name,{name=it.take(32)},enabled=!busy,singleLine=true,
+                                label={Text(t("نام کاربری","Username"))})
+                            OutlinedTextField(password,{password=it.take(256)},enabled=!busy,singleLine=true,
+                                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),
+                                visualTransformation=PasswordVisualTransformation(),
+                                label={Text(if(action==PlayerAction.Recover)t("رمز تازه","New password") else t("رمز عبور","Password"))})
+                            if(action==PlayerAction.Recover)OutlinedTextField(recovery,{recovery=it.take(64)},
+                                enabled=!busy,singleLine=true,visualTransformation=PasswordVisualTransformation(),
+                                keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),
+                                label={Text(t("کد بازیابی","Recovery code"))})
+                            Button(enabled=!busy && name.length>=3 && password.toByteArray().size in 12..256,
+                                onClick={
+                                    val pass=password
+                                    val key=recovery
+                                    password="";recovery=""
+                                    submit {
+                                        val result=withContext(Dispatchers.IO){api.authenticate(action,name,pass,key)}
+                                        if(action==PlayerAction.Login)player.name=result else code=result
+                                    }
+                                }){Text(actions.getValue(action))}
+                            actions.forEach { (key,label)->
+                                if(key!=action)TextButton(enabled=!busy,onClick={action=key;password="";recovery="";message=""}){Text(label)}
+                            }
+                        }
+                        else->{
+                            Text(player.name,style=MaterialTheme.typography.titleMedium)
+                            if(support){
+                                OutlinedButton(enabled=!busy,onClick={submit{
+                                    tickets=null
+                                    val refreshed=withContext(Dispatchers.IO){api.messages()}
+                                    tickets=refreshed
+                                    if(draft.isBlank() && refreshed.none { it.id==target && !it.closed })target=null
+                                }}){Text(t("دریافت پاسخ‌ها","Refresh replies"))}
+                                if(tickets?.isEmpty()==true)Text(t("درخواستی ندارید.","No tickets yet."))
+                                tickets?.forEach { ticket->
+                                    HorizontalDivider()
+                                    Text(ticket.question)
+                                    if(ticket.reply.isNotEmpty())Text(ticket.reply,color=MaterialTheme.colorScheme.primary)
+                                    ticket.thread.forEach { (staff,body)->
+                                        Text(body,color=if(staff)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                                    }
+                                    Text(if(ticket.closed)t("بسته شده","Closed") else t("باز","Open"),
+                                        style=MaterialTheme.typography.labelMedium)
+                                    if(!ticket.closed)TextButton(enabled=!busy,onClick={target=ticket.id}){
+                                        Text(t("پیگیری","Follow up")+" #"+ticket.id)
+                                    }
+                                }
+                                if(target!=null)TextButton(enabled=!busy,onClick={target=null}){Text(t("درخواست تازه","New ticket"))}
+                                OutlinedTextField(draft,{draft=it.take(3000)},enabled=!busy,minLines=2,maxLines=5,
+                                    label={Text(target?.let{"#$it"}?:t("پیام پشتیبانی","Support message"))})
+                                Text(t("فقط متن پیام فرستاده می‌شود. رمز یا کلید خصوصی نفرستید.",
+                                    "Only your message is sent. Leave out passwords and private keys."))
+                                val canSend=target==null || tickets?.any { it.id==target && !it.closed }==true
+                                if(!canSend)Text(t("پیش از پیگیری، وضعیت درخواست را بررسی کنید.",
+                                    "Refresh and check that this ticket is still open."))
+                                Button(enabled=!busy&&canSend&&draft.isNotBlank()&&draft.trim().toByteArray().size<=3000,onClick={submit{
+                                    val body=draft
+                                    val id=target
+                                    withContext(Dispatchers.IO){api.submit(body,id)}
+                                    draft="";target=null;tickets=null
+                                    message=t("پیام فرستاده شد.","Message sent.")
+                                }}){Text(t("ارسال","Send"))}
+                            }else{
+                                Button(enabled=!busy,onClick={submit{
+                                    overview=null
+                                    overview=withContext(Dispatchers.IO){api.summary()}
+                                }}){Text(t("بررسی اشتراک","Check subscription"))}
+                                overview?.let { data->
+                                    Text(if(data.active)t("اشتراک فعال","Subscription active") else t("اشتراک غیرفعال","Subscription inactive"))
+                                    val locale=java.util.Locale.forLanguageTag(if(fa)"fa" else "en")
+                                    val numbers=java.text.NumberFormat.getIntegerInstance(locale)
+                                    if(data.active)Text(t("اعتبار تا ","Valid until ")+java.text.DateFormat.getDateInstance(
+                                        java.text.DateFormat.MEDIUM,locale).format(java.util.Date(data.until*1000)))
+                                    Text(t("جایگاه‌های در حال استفاده ","Seats in use ")+numbers.format(data.leases)+" / "+numbers.format(data.seats))
+                                    Text(t("دستگاه‌ها ","Devices ")+numbers.format(data.devices))
+                                    Text(t("درخواست‌های باز ","Open tickets ")+numbers.format(data.open))
+                                    data.pending?.let { Text(t("سفارش‌های در انتظار پرداخت ","Orders awaiting payment ")+numbers.format(it)) }
+                                    data.lastToman?.let { amount->
+                                        val state=when(data.lastPayment){
+                                            "paid"->t("پرداخت شد","Paid")
+                                            "reversed"->t("برگشت خورد","Reversed")
+                                            else->t("در انتظار پرداخت","Awaiting payment")
+                                        }
+                                        Text(t("آخرین سفارش","Latest order")+" · "+numbers.format(amount)+t(" تومان"," toman")+" · "+state)
+                                    }
+                                    data.undelivered?.let { Text(t("اعلان‌های تحویل‌نشده ","Undelivered notices ")+numbers.format(it)) }
+                                }
+                                OutlinedButton(enabled=!busy && notices.isNullOrEmpty(),onClick={submit{
+                                    overview=null
+                                    notices=null
+                                    notices=withContext(Dispatchers.IO){api.inbox()}
+                                }}){Text(t("دریافت اعلان‌ها","Check notifications"))}
+                                if(notices?.isEmpty()==true)Text(t("اعلان آمادهٔ تحویل ندارید.","No notifications ready for delivery."))
+                                notices?.forEach { notice->
+                                    Text(t(notice.persian,notice.english))
+                                    TextButton(enabled=!busy,onClick={submit{
+                                        overview=null
+                                        withContext(Dispatchers.IO){api.acknowledge(notice.id)}
+                                        notices=notices?.filterNot { it.id==notice.id }
+                                    }}){Text(t("خواندم","Mark as read"))}
+                                }
+                            }
+                            TextButton(enabled=!busy,onClick={submit{
+                                reset()
+                                try { withContext(Dispatchers.IO){api.logout()} }
+                                catch(e:Exception){message=t("از این گوشی خارج شدید. خروج از سرور تأیید نشد.",
+                                    "Signed out on this phone. Server sign-out was not confirmed.")}
+                            }}){Text(t("خروج از حساب","Sign out"))}
+                        }
+                    }
+                    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if(message.isNotEmpty())Text(message)
+                }
+            }
+        }
+    )
+}

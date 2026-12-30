@@ -7,6 +7,22 @@ $dir = Join-Path $env:ProgramFiles RouterX
 $client = Get-Process -Id $ClientId
 if ($client.Path -ne "$dir\routerx.exe" -or !$client.MainWindowHandle) { throw 'Unexpected desktop' }
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
+function Stop-InstalledRouterX([string]$phase) {
+    $controller=Get-Service -Name RouterXService
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    try {
+        if ($controller.Status -ne 'Running') {throw "Unexpected initial SCM state in $phase"}
+        $controller.Stop()
+        $controller.WaitForStatus('Stopped',[TimeSpan]::FromSeconds(30))
+        Write-Host "SCM stop phase=$phase elapsed_ms=$($watch.ElapsedMilliseconds)"
+    } catch {
+        $state=Get-CimInstance Win32_Service -Filter "Name='RouterXService'" -ErrorAction SilentlyContinue
+        Write-Host "SCM stop failed phase=$phase state=$($state.State) pid=$($state.ProcessId) checkpoint=$($state.CheckPoint) wait_hint=$($state.WaitHint) elapsed_ms=$($watch.ElapsedMilliseconds)"
+        throw
+    } finally {
+        $controller.Dispose()
+    }
+}
 function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$WaitOnly, [switch]$AfterRefresh) {
     $filter = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
@@ -53,7 +69,39 @@ function Invoke-DesktopButton([string]$Label, [switch]$SelectGame, [switch]$Wait
     throw "Button $Label unavailable among $($buttons.Count) buttons"
 }
 
+. "$PSScriptRoot/installed-frame.ps1"
+Invoke-DesktopButton 'English' -WaitOnly
+Save-InstalledFrame 'fa-dark-home'
 Invoke-DesktopButton 'English'
+Invoke-DesktopButton 'Compact view' -WaitOnly
+Save-InstalledFrame 'en-dark-home'
+$frameHandle=$client.MainWindowHandle
+function Assert-FrameState([bool]$Zoomed,[bool]$Iconic) {
+    for ($i=0;$i -lt 40;$i++) {
+        if ([InstalledFrame]::IsZoomed($frameHandle) -eq $Zoomed -and
+            [InstalledFrame]::IsIconic($frameHandle) -eq $Iconic) { return }
+        Start-Sleep -Milliseconds 100
+    }
+    throw "Unexpected native state zoomed=$Zoomed iconic=$Iconic"
+}
+if (![InstalledFrame]::ResizeAndRestore($frameHandle)) {throw 'Native resize or restore failed'}
+Invoke-DesktopButton 'Maximize window'
+Assert-FrameState $true $false
+Invoke-DesktopButton 'Restore window'
+Assert-FrameState $false $false
+Invoke-DesktopButton 'Minimize window'
+Assert-FrameState $false $true
+[void][InstalledFrame]::ShowWindow($frameHandle,9)
+Assert-FrameState $false $false
+Invoke-DesktopButton 'Switch theme'
+Save-InstalledFrame 'en-light-home'
+Invoke-DesktopButton 'Library'
+Invoke-DesktopButton 'List' -WaitOnly
+Save-InstalledFrame 'en-light-library'
+Invoke-DesktopButton 'Switch theme'
+Save-InstalledFrame 'en-dark-library'
+Invoke-DesktopButton 'Home'
+Invoke-DesktopButton 'Compact view' -WaitOnly
 Copy-Item -Recurse "$env:RUNNER_TEMP\rx-installer\server" -Destination $dir
 . "$PSScriptRoot/network-state.ps1"
 function Assert-RouteRecovery {
@@ -90,7 +138,7 @@ function Assert-RouteRecovery {
     Assert-GameFilters $false
     # Model a cold service start with stale disk state. Do not reboot the runner.
     $recovered=(Get-FileHash "$dir\state\target").Hash
-    Stop-Service RouterXService
+    Stop-InstalledRouterX 'recovered'
     foreach ($entry in $reports.Keys) {
         if (Test-Path "$dir\state\$entry") {throw "Service stop left $entry behind"}
         [IO.File]::WriteAllBytes("$dir\state\$entry",$reports[$entry])
@@ -143,7 +191,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
         if ($i -eq 48) {throw 'Desktop did not show the empty helper catalog'}
         Write-Host 'Installed desktop excluded the helper before game publication'
     }
-    $scenario=$case
+    $scenario=if ($case -eq 'booking') {'booking-regional'} else {$case}
     if ($case -eq 'shutdown') {
         # Require a new echo from this process, not the previous disconnect run.
         Remove-Item -LiteralPath "$dir\state\echoed"
@@ -169,6 +217,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             # Start from a known pressed state. UI Automation Invoke returns
             # before React clears the choice and reloads the signed library.
             Invoke-DesktopButton 'Boost game' -WaitOnly
+            Save-InstalledFrame 'en-dark-selected'
             Invoke-DesktopButton 'Refresh games'
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame -AfterRefresh
         }
@@ -182,6 +231,13 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             }
             if ($i -eq 48 -or (Test-Path "$dir\state\endpoint")) {throw 'Expected a booking offer before consent'}
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            Invoke-DesktopButton 'oce pacific' -WaitOnly
+            Invoke-DesktopButton 'eu alpha' -WaitOnly
+            $wrong = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::NameProperty,'oce unrelated')
+            if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$wrong)) {throw 'Mismatched regional offer became selectable'}
+            Invoke-DesktopButton 'eu alpha' -SelectGame
+            Save-InstalledFrame 'en-dark-regional'
             Invoke-DesktopButton 'Book and boost'
         } else {
             Invoke-DesktopButton 'Boost game'
@@ -193,6 +249,10 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             Start-Sleep -Milliseconds 250
         }
         if ($i -eq $limit -or !(Test-Path "$dir\state\endpoint")) {throw 'Installed desktop failed to enable game traffic'}
+        if ($case -eq 'disconnect') {
+            Invoke-DesktopButton 'Disconnect' -WaitOnly
+            Save-InstalledFrame 'en-dark-connected'
+        }
         if ($case -eq 'recover') {Assert-RouteRecovery}
         elseif ($case -eq 'shutdown') {
             Assert-GameFilters $true
@@ -201,7 +261,7 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             $null=$worker.Handle
             if ($worker.Path -ne "$dir\routerx-service.exe" -or $game.HasExited) {throw 'Missing active service or game'}
             # SCM Stop and Shutdown share the same service handler.
-            Stop-Service RouterXService
+            Stop-InstalledRouterX 'active'
             if (!$worker.WaitForExit(5000)) {throw 'Worker survived service shutdown'}
             foreach ($name in 'discovery','target','route','endpoint','metrics','booking','comparison') {
                 if (Test-Path "$dir\state\$name") {throw "Active stop left $name"}
@@ -272,3 +332,4 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
         Get-Content "$env:RUNNER_TEMP\game.err"
     }
 }
+Confirm-InstalledFrames

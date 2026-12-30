@@ -2,9 +2,9 @@ name: Desktop
 on:
   push:
     branches: [main]
-    paths: ['windows/driver/**', 'desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['windows/driver/**', 'desktop/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,14 +26,7 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - run: rustup show active-toolchain
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: |
-            ~/.cargo/registry
-            desktop/src-tauri/target
-          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-desktop-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','desktop/src-tauri/Cargo.lock') }}
       - run: npm run build
       - run: npx playwright test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -41,17 +34,45 @@ jobs:
           name: desktop-ui
           path: desktop/screenshots/
           retention-days: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-frame-fixtures
+          path: desktop/frame-edge/
+          if-no-files-found: error
+          retention-days: 2
+      - run: rustup show active-toolchain
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/src-tauri/target
+          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-desktop-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','desktop/src-tauri/Cargo.lock') }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 7826f0004951ae2ad8798d82bcfc931759f8abb8
+          path: startup-reference
+          persist-credentials: false
+      # Only Cargo intermediates are reused. Produce both the installed
+      # baseline and the version-correct timing reference on this runner.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            startup-reference/desktop/src-tauri/target/release/deps
+            startup-reference/desktop/src-tauri/target/release/.fingerprint
+            startup-reference/desktop/src-tauri/target/release/build
+            startup-reference/windows/service/target/release/deps
+            startup-reference/windows/service/target/release/.fingerprint
+            startup-reference/windows/service/target/release/build
+          key: u02-pin-7826f0004951ae2ad8798d82bcfc931759f8abb8-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('startup-reference/desktop/rust-toolchain.toml','startup-reference/rust-toolchain.toml','startup-reference/Cargo.lock','startup-reference/desktop/src-tauri/Cargo.lock','startup-reference/windows/service/Cargo.lock','startup-reference/desktop/package-lock.json') }}
+      - name: Reject missing and mismatched predecessor evidence
+        run: ./pinned-reference.ps1 -SelfTest
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: windows/service/target
           key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-nsis-service-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','windows/service/Cargo.lock') }}
-      - name: Build native service for machine-wide bundle
-        # Use the service's repository toolchain independently of the UI.
+      - name: Prepare the service toolchain before concurrent builds
         working-directory: windows/service
-        run: |
-          cargo build --locked --release --bin routerx-service --example fixture
-          if ($LASTEXITCODE) {throw "service build failed"}
-          Copy-Item target/release/routerx-service.exe ../../desktop/src-tauri/
+        run: rustup show active-toolchain
       - run: npm run tauri -- icon public/mark.svg
       - name: Isolate cached candidates before packaging
         run: |
@@ -68,34 +89,40 @@ jobs:
               Move-Item -LiteralPath $_.FullName -Destination "$prior\cached"
             }
           }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 7826f0004951ae2ad8798d82bcfc931759f8abb8
-          path: startup-reference
-          persist-credentials: false
       - name: Build the earlier client and service in their own checkout
-        working-directory: startup-reference/desktop
+        timeout-minutes: 14
         run: |
+          $ErrorActionPreference='Stop'
           $prior=Join-Path $env:RUNNER_TEMP 'rx-prior'
-          $pin='7826f0004951ae2ad8798d82bcfc931759f8abb8'
-          if ((git rev-parse HEAD) -cne $pin -or (git -C ../.. rev-parse HEAD) -cne $env:GITHUB_SHA) {throw 'Unexpected revision pair'}
-          cargo build --locked --release --manifest-path ../windows/service/Cargo.toml --bin routerx-service
-          if ($LASTEXITCODE) {throw 'Prior service build failed'}
-          Copy-Item ../windows/service/target/release/routerx-service.exe src-tauri/
-          npm ci --ignore-scripts --no-audit --no-fund
-          if ($LASTEXITCODE) {throw 'Prior dependencies failed'}
-          npm run tauri -- icon public/mark.svg
-          if ($LASTEXITCODE) {throw 'Prior icons failed'}
-          # Both source revisions use the same RC version. Only the fixture
-          # version changes, so pre-release version checks stay meaningful.
-          Set-Content "$prior\previous.json" '{"version":"0.0.0"}' -Encoding utf8NoBOM
-          npm run tauri -- build --config "$prior\previous.json" --bundles nsis -- --locked
-          if ($LASTEXITCODE) {throw 'Predecessor build failed'}
-          $baseline=@(Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe)
-          if ($baseline.Count -ne 1) {throw 'Unexpected predecessor bundle count'}
-          Move-Item -LiteralPath $baseline[0].FullName -Destination "$prior\baseline.exe"
-      - run: npm run tauri -- build --bundles nsis -- --locked
-      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+          $work=(Resolve-Path '../startup-reference/desktop').Path
+          $worker=Start-Process -FilePath (Join-Path $PSHOME 'pwsh.exe') -WindowStyle Hidden -PassThru `
+            -WorkingDirectory $work -ArgumentList '-NoProfile','-NonInteractive','-File','../../desktop/pinned-reference.ps1' `
+            -RedirectStandardOutput "$prior/output.log" -RedirectStandardError "$prior/errors.log"
+          try {
+            Push-Location ../windows/service
+            try {
+              cargo build --locked --release --bin routerx-service --example fixture
+              if ($LASTEXITCODE) {throw 'Service build failed'}
+              Copy-Item target/release/routerx-service.exe ../../desktop/src-tauri/
+            } finally {Pop-Location}
+            # Package the frontend already tested by Edge.
+            $config=Join-Path $env:RUNNER_TEMP 'candidate.json'
+            Set-Content $config '{"build":{"beforeBuildCommand":null}}' -Encoding utf8NoBOM
+            npm run tauri -- build --bundles nsis --config $config -- --locked
+            if ($LASTEXITCODE) {throw 'Candidate package failed'}
+            cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+            if ($LASTEXITCODE) {throw 'Desktop tests failed'}
+            $wait=[Diagnostics.Stopwatch]::StartNew()
+            while (!$worker.WaitForExit(15000)) {
+              if ($wait.Elapsed.TotalSeconds -ge 600) {throw 'Predecessor wait exceeded 600 seconds'}
+              Write-Host "Predecessor pending, waiting $([int]$wait.Elapsed.TotalSeconds) seconds"
+            }
+            if ($worker.ExitCode -ne 0) {throw "Predecessor exited with $($worker.ExitCode)"}
+          } finally {
+            if (!$worker.HasExited) {$worker.Kill($true)}
+            Get-Content "$prior/output.log","$prior/errors.log" -Tail 18
+            $worker.Dispose()
+          }
       - name: Create temporary relay identity for installed client acceptance
         shell: bash
         run: |
@@ -110,8 +137,18 @@ jobs:
           if ($LASTEXITCODE) {throw 'WDK restore failed'}
           ./image.ps1
           ./package.ps1
+      - name: Verify the predecessor before installation
+        working-directory: startup-reference/desktop
+        timeout-minutes: 1
+        run: ../../desktop/pinned-reference.ps1 -Verify
       - run: ./qualify.ps1
         timeout-minutes: 12
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-installed-frame
+          path: desktop/installed-frame/*.png
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: desktop-engineering-nsis
@@ -144,7 +181,7 @@ jobs:
       - name: Build a separate unbundled capture with the measured frontend
         run: ./build-capture.ps1
       - name: Capture the offline Tauri WebView after timing
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: node capture-webview.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -152,3 +189,43 @@ jobs:
           path: desktop/native-ux1/*.png
           if-no-files-found: error
           retention-days: 2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-frame
+          path: desktop/native-frame/*.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Check all native Frame views
+        run: ../tools/confirm-frame.ps1
+      - name: Retain partial captures only for diagnosis
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frame-diagnostics
+          path: |
+            desktop/installed-frame/
+            desktop/native-ux1/
+            desktop/native-frame/
+            desktop/frame-edge/
+            desktop/test-results/
+          retention-days: 2
+          if-no-files-found: ignore
+
+  installed-player:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: desktop-engineering-nsis
+          path: desktop/verified
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Installed player via Windows TLS and loopback PostgreSQL
+        run: ./desktop/qualify-player.ps1

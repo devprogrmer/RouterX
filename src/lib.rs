@@ -7,6 +7,7 @@ pub mod multipath;
 pub mod routing;
 pub mod stream;
 pub mod selection;
+pub mod regional;
 pub mod tunnel;
 pub mod meter;
 pub mod continuity;

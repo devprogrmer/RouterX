@@ -121,9 +121,41 @@ fn lease_requires_the_original_route_and_a_complete_live_pair(){
 }
 
 fn load(root: &Path) -> Option<Route> {
+    select(root,None)
+}
+
+fn reload(root:&Path,expected:&Route)->Option<Route>{
+    select(root,expected.booking.as_ref().and_then(|b|b.slot))
+}
+
+fn select(root:&Path,requested:Option<usize>)->Option<Route>{
     let cert=crate::device::active(root)?;
+    if root.join("regional").try_exists().ok()? {
+        // The entire ordered, eligible set participates in the pipe lifetime.
+        // Removal, expiry, replacement or a newly valid offer invalidates consent.
+        let mut routes=std::array::from_fn(|i|booking::candidate(root,cert,Some(i)));
+        let index=routerx_core::regional::choose(&routes,requested)?;
+        let mut hash=ring::digest::Context::new(&SHA256);
+        hash.update(b"routerx/regional-set/1");
+        let mut menu=String::new();
+        let mut seen=std::collections::BTreeSet::new();
+        for r in routes.iter().flatten(){
+            if r.selection.is_none() || r.selection!=routes[index].as_ref()?.selection{return None}
+            let offer=r.booking.as_ref()?;
+            let label=offer.menu.split_whitespace().skip(1).take(2).collect::<Vec<_>>();
+            if !seen.insert(label){return None}
+            hash.update(offer.menu.as_bytes());
+            hash.update(&r.consent);
+            menu.push_str(&offer.menu);
+        }
+        let mut chosen=routes[index].take()?;
+        chosen.booking.as_mut()?.menu=menu;
+        chosen.consent=hash.finish().as_ref().try_into().ok()?;
+        return Some(chosen)
+    }
+    if requested.is_some(){return None}
     if root.join("booking.signed").try_exists().ok()? {
-        return booking::candidate(root,cert);
+        return booking::candidate(root,cert,None);
     }
     signed_route(root,cert)
 }
@@ -304,9 +336,9 @@ pub(crate) fn with_staged_policy<P: PartialEq, S>(
     finish(staged, reload().as_ref() == Some(expected))
 }
 
-pub fn approval(root:&Path)->Option<crate::inventory::Approval> {
+pub fn approval(root:&Path)->Option<(crate::inventory::Approval,String)> {
     let route=load(root)?;
-    Some((route.consent,route.selection))
+    Some(((route.consent,route.selection),route.booking.map(|b|b.menu).unwrap_or_default()))
 }
 
 #[cfg(test)]
@@ -469,7 +501,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
     let comparison=dir.join("state/comparison");
     let mut published:Option<std::time::Instant>=None;
     group.ready.wait().await;
-    if load(dir).as_ref()!=Some(group.primary){return Err("profile changed".into())}
+    if reload(dir,group.primary).as_ref()!=Some(group.primary){return Err("profile changed".into())}
     if primary {
         monitor.publish(dir,[initial,None]);
         fs::write(&report, "ready")?;
@@ -720,7 +752,7 @@ impl Session {
         if power.has_changed().unwrap_or(true) || *power.borrow(){*current=None;return}
         let power=power.clone();
         let pid=intent.map(|a|a.0).unwrap_or_default();
-        let policy = intent.and_then(|(_,id)|load(root).filter(|r|r.consent==id));
+        let policy = intent.and_then(|(_,id)|select(root,channel.and_then(|c|c.slot)).filter(|r|r.consent==id));
         if let Some(s)=current.as_mut() {
             // A missing/older lease, expired worker or changed identity cannot
             // reuse queued consent. Require a new explicit connect.
@@ -756,7 +788,7 @@ impl Session {
         let dir = root.to_owned();
         let (cancel, stop) = oneshot::channel();
         let (deadline,expires)=tokio::sync::watch::channel(route.expires);
-        let Some(checked) = load(root).filter(|v| *v == route) else {
+        let Some(checked) = reload(root,&route).filter(|v| *v == route) else {
             *intent=None;
             return;
         };
@@ -831,7 +863,7 @@ async fn adaptive(dir:&Path,route:&Route,backup:SocketAddr,pid:u32,profile:Optim
  let _gate=Gate::open(dir,route.listener.port(),pid)?;
  let socket=UdpSocket::bind(route.listener).await?;
  group.ready.wait().await;
- if load(dir).as_ref()!=Some(group.primary){return Err("profile changed".into())}
+ if reload(dir,group.primary).as_ref()!=Some(group.primary){return Err("profile changed".into())}
  let report=dir.join("state/endpoint");
  let mut status=None;
  let mut monitor=Monitor::default();

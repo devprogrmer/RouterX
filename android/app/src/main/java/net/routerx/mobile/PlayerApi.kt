@@ -1,0 +1,193 @@
+package net.routerx.mobile
+
+import android.content.Context
+import android.content.RestrictionsManager
+import java.net.CookieHandler
+import java.net.Proxy
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import org.json.JSONObject
+
+internal fun accountHost(input: String?): String? = input?.takeIf { name ->
+    name.length in 4..253 && '.' in name && name.last().isLetter() &&
+        name.split('.').all { part ->
+            part.length in 1..63 && part.first()!='-' && part.last()!='-' &&
+                part.all { it in 'a'..'z' || it in '0'..'9' || it=='-' }
+        }
+}
+
+internal fun managedAccountHost(context: Context): String? =
+    accountHost(context.getSystemService(RestrictionsManager::class.java)
+        ?.applicationRestrictions?.getString("routerx_account_host"))
+
+private val secret = Regex("[0-9a-f]{64}")
+internal fun sessionCookie(value: String): String {
+    val parts=value.split(';').map(String::trim)
+    val token=parts.first().substringAfter("__Host-rx=", "")
+    require(parts.first()=="__Host-rx=$token" && secret.matches(token))
+    val attributes=parts.drop(1).map { it.lowercase() }
+    require(attributes.size==5 && attributes.toSet()==setOf(
+        "path=/","secure","httponly","max-age=28800","samesite=strict"))
+    return token
+}
+
+internal enum class PlayerAction(val path:String) {
+    Login("login"), Register("register"), Recover("recover"), Identity("me"),
+    Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
+    Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
+}
+
+internal class PlayerDenied: Exception()
+internal class HostChanged: Exception()
+internal class PlayerReply(val body:String, val cookie:String?=null)
+internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
+    val pending:Int?,val undelivered:Int?,val lastPayment:String?,val lastToman:Long?)
+internal class Notice(val id:Long,val english:String,val persian:String)
+internal class Conversation(val id:Long,val question:String,val reply:String,val closed:Boolean,val thread:List<Pair<Boolean,String>>)
+
+// One instance per foreground Frame. No cookies in saved state, preferences,
+// intents or logs. A phone enrollment certificate is not a player login.
+internal class PlayerApi(
+    val host:String,
+    private val current:()->String?,
+    private val send:(String,PlayerAction,JSONObject,String?)->PlayerReply = ::playerPost
+) {
+    @Volatile private var token:String?=null
+    private fun checkHost(){
+        if(accountHost(host)==null || host!=current()){token=null;throw HostChanged()}
+    }
+    private fun call(action:PlayerAction, data:JSONObject=JSONObject()):PlayerReply {
+        checkHost()
+        val guest=action in listOf(PlayerAction.Login,PlayerAction.Register,PlayerAction.Recover)
+        val session=if(guest)null else token ?: throw PlayerDenied()
+        if(action==PlayerAction.Logout)token=null
+        val reply=try { send(host,action,data,session) }
+        catch(e:PlayerDenied){ token=null; throw e }
+        checkHost()
+        return reply
+    }
+    fun authenticate(action:PlayerAction,name:String,password:String,recovery:String):String {
+        require(action in listOf(PlayerAction.Login,PlayerAction.Register,PlayerAction.Recover))
+        require(name.matches(Regex("[a-z0-9][a-z0-9_-]{2,31}")) && password.toByteArray().size in 12..256)
+        require(if(action==PlayerAction.Recover) secret.matches(recovery) else recovery.isEmpty())
+        token=null
+        val result=call(action,JSONObject().put("Name",name).put("Password",password).put("Recovery",recovery))
+        if(action!=PlayerAction.Login)return JSONObject(result.body).getString("recovery").also { require(secret.matches(it)) }
+        token=sessionCookie(requireNotNull(result.cookie))
+        try {
+            val identity=JSONObject(call(PlayerAction.Identity).body)
+            if(identity.getString("Role")!="player" || identity.getString("Name")!=name)throw PlayerDenied()
+            return name
+        } catch(e:Exception) {
+            if(token!=null)runCatching { logout() }
+            token=null
+            throw e
+        }
+    }
+    fun summary():Overview {
+        val o=JSONObject(call(PlayerAction.Summary).body)
+        fun count(key:String):Int? {
+            if(!o.has(key))return null
+            val n=o.get(key)
+            require(n is Int && n>=0)
+            return n
+        }
+        val state=if(o.has("lastPayment"))o.getString("lastPayment") else null
+        val amount=if(o.has("lastToman"))o.getString("lastToman").toLong() else null
+        require((state==null && amount==null) ||
+            (state in listOf("paid","pending","reversed") && amount!=null && amount>0))
+        return Overview(o.getBoolean("active"),o.getLong("until"),o.getInt("seats"),
+            o.getInt("devices"),o.getInt("leases"),o.getInt("open"),count("pending"),count("undelivered"),state,amount).also {
+            require(it.seats in 1..10 && it.until in 0L..253402300799L &&
+                minOf(it.devices,it.leases,it.open)>=0)
+        }
+    }
+    fun submit(message:String,target:Long?){
+        val text=message.trim()
+        require(text.isNotEmpty() && text.toByteArray().size<=3000 && '\u0000' !in text)
+        val data=JSONObject().put("Text",text)
+        if(target!=null){ require(target>0); data.put("Target",target) }
+        val action=if(target==null)PlayerAction.Ticket else PlayerAction.FollowUp
+        check(call(action,data).body.trim()=="true")
+    }
+    fun messages():List<Conversation>{
+        val response=JSONObject(call(PlayerAction.Messages).body)
+        val tickets=response.getJSONArray("tickets")
+        val messages=response.getJSONArray("messages")
+        require(tickets.length()<=50 && messages.length()<=100)
+        return List(tickets.length()) { i ->
+            val t=tickets.getJSONObject(i)
+            val id=t.getLong("id")
+            val thread=(messages.length()-1 downTo 0).mapNotNull { j ->
+                val m=messages.getJSONObject(j)
+                if(m.getLong("ticket")==id)m.getBoolean("staff") to m.getString("message") else null
+            }
+            Conversation(id,t.getString("question"),if(t.isNull("reply"))"" else t.getString("reply"),
+                !t.isNull("resolved"),thread)
+        }
+    }
+    fun inbox():List<Notice> {
+        val batch=org.json.JSONArray(call(PlayerAction.Inbox).body)
+        require(batch.length()<=20)
+        val seen=mutableSetOf<Long>()
+        return List(batch.length()){ i ->
+            val item=batch.getJSONObject(i)
+            val raw=item.get("ID")
+            require(raw is Int || raw is Long)
+            val id=(raw as Number).toLong()
+            require(id>0 && seen.add(id))
+            fun text(key:String)=(item.get(key) as String).also { require(it.isNotBlank() && it.toByteArray().size<=512) }
+            Notice(id,text("English"),text("Persian"))
+        }
+    }
+    fun acknowledge(id:Long){
+        require(id>0)
+        val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
+        check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
+    }
+    fun logout(){check(call(PlayerAction.Logout).body.trim()=="true")}
+}
+
+private fun playerPost(host:String,action:PlayerAction,data:JSONObject,session:String?):PlayerReply{
+    val c=URL("https://$host/v1/${action.path}").openConnection(Proxy.NO_PROXY) as HttpsURLConnection
+    return playerExchange(c,action,data,session)
+}
+
+internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONObject,session:String?):PlayerReply{
+    // Reject ambient cookie handling and redirects. A failed write is never replayed by the UI.
+    check(CookieHandler.getDefault()==null)
+    val bytes=data.toString().toByteArray()
+    require(bytes.size<=8192)
+    try {
+        c.instanceFollowRedirects=false
+        c.useCaches=false
+        c.connectTimeout=5000
+        c.readTimeout=7000
+        c.requestMethod="POST"
+        c.doOutput=true
+        c.setFixedLengthStreamingMode(bytes.size)
+        c.setRequestProperty("Content-Type","application/json")
+        c.setRequestProperty("X-RouterX","1")
+        if(session!=null)c.setRequestProperty("Cookie","__Host-rx=$session")
+        c.outputStream.use { it.write(bytes) }
+        val status=c.responseCode
+        if(status==403 || status==401)throw PlayerDenied()
+        check(status==200 && c.contentType?.substringBefore(';')=="application/json")
+        val limit=if(action==PlayerAction.Messages)1024*1024 else 16384
+        val body=c.inputStream.use { stream ->
+            val buf=ByteArray(limit+1)
+            var n=0
+            while(n<=limit){
+                val count=stream.read(buf,n,buf.size-n)
+                if(count<0)break
+                check(count>0)
+                n+=count
+            }
+            check(n<=limit)
+            String(buf,0,n,Charsets.UTF_8)
+        }
+        val cookie=if(action==PlayerAction.Login)c.headerFields.entries
+            .filter { it.key.equals("Set-Cookie",true) }.flatMap { it.value }.single() else null
+        return PlayerReply(body,cookie)
+    }finally{c.disconnect()}
+}

@@ -2,6 +2,7 @@
 
 #[path="../../../windows/service/src/control_client.rs"]
 mod control_client;
+mod account;
 mod library;
 mod setup;
 mod tray;
@@ -90,6 +91,37 @@ fn local_startup(url:&tauri::Url)->bool {
         && url.username().is_empty() && url.password().is_none()
 }
 
+// The controller can exist before its first local navigation has committed.
+// Never reload an arbitrary URL or copy its path or arguments into the app.
+#[derive(Debug, PartialEq)]
+enum StartupAction { Reload, OpenIndex, Ignore }
+
+fn startup_action(url: &tauri::Url, starting: bool) -> StartupAction {
+    if !starting {
+        StartupAction::Ignore
+    } else if local_startup(url) {
+        StartupAction::Reload
+    } else if url.as_str() == "about:blank" {
+        StartupAction::OpenIndex
+    } else {
+        StartupAction::Ignore
+    }
+}
+
+#[test]
+fn recovery_never_reopens_a_session_or_follows_a_blank_redirect() {
+    let blank = "about:blank".parse().unwrap();
+    let app = "http://tauri.localhost/".parse().unwrap();
+    assert_eq!(startup_action(&blank, true), StartupAction::OpenIndex);
+    assert_eq!(startup_action(&app, true), StartupAction::Reload);
+    for url in [&blank, &app] {
+        assert_eq!(startup_action(url, false), StartupAction::Ignore);
+    }
+    for raw in ["about:blank#x","about:blank?next=x","https://example.org/","data:text/plain,blank"] {
+        assert_eq!(startup_action(&raw.parse().unwrap(), true), StartupAction::Ignore);
+    }
+}
+
 #[test]
 fn startup_recovery_is_local_only(){
     assert!(local_startup(&"http://tauri.localhost/".parse().unwrap()));
@@ -115,7 +147,7 @@ async fn installed_games()->Option<library::Library>{
 }
 
 #[tauri::command]
-async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>)->bool{
+async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>,epoch:Option<String>,slot:Option<u8>)->bool{
  STARTING.store(false,Ordering::Release);
  tauri::async_runtime::spawn_blocking(move||->Option<()>{
     if enable && snapshot()!=Some(Discovery::Available){return None}
@@ -125,7 +157,7 @@ async fn boost(enable:bool,profile:u8,compare:Option<bool>,game:Option<String>)-
     let root=exe.parent()?;
     if enable && let Some(id)=game.as_deref()
         && (id.len()!=64 || !library::scan(root)?.contains(id)){return None}
-    control_client::request(root,enable,profile,game.as_deref())?.then_some(())
+    control_client::request_choice(root,enable,profile,game.as_deref(),epoch.as_deref(),slot)?.then_some(())
  }).await.ok().flatten().is_some()
 }
 
@@ -229,8 +261,11 @@ fn main() {
     }
     tauri::Builder::default()
         .setup(|app|{
-            tray::install(app)?;
             let window=app.get_webview_window("main").ok_or("missing main window")?;
+            if STARTING.load(Ordering::Acquire) {
+                window.set_title("RouterX · Controller")?;
+            }
+            tray::install(app)?;
             #[cfg(feature = "hosted-capture")]
             capture_geometry(&window)?;
             if STARTING.load(Ordering::Acquire) {
@@ -241,18 +276,29 @@ fn main() {
                 std::thread::sleep(std::time::Duration::from_secs(8));
                 if !STARTING.load(Ordering::Acquire){return}
                 let Some(window)=handle.get_webview_window("main") else{return};
-                if !window.url().is_ok_and(|url|local_startup(&url)){return}
                 let ui=window.clone();
                 let _=window.run_on_main_thread(move ||{
-                    if STARTING.load(Ordering::Acquire) {
-                        let _=ui.set_title("RouterX · Reloading");
-                        let _=ui.reload();
+                    // Check both the current URL and the discovery latch on
+                    // the UI thread, after any delay in the dispatch queue.
+                    let Ok(url) = ui.url() else { return };
+                    match startup_action(&url, STARTING.load(Ordering::Acquire)) {
+                        StartupAction::Reload => {
+                            let _=ui.set_title("RouterX · Reloading");
+                            let _=ui.reload();
+                        }
+                        StartupAction::OpenIndex => {
+                            if let Ok(index) = "http://tauri.localhost/".parse() {
+                                let _=ui.set_title("RouterX · Navigating");
+                                let _=ui.navigate(index);
+                            }
+                        }
+                        StartupAction::Ignore => {}
                     }
                 });
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![discovery,installed_games,boost,interface_ready,metrics,comparison])
+        .invoke_handler(tauri::generate_handler![discovery,installed_games,boost,interface_ready,metrics,comparison,account::account])
         .run(tauri::generate_context!())
         .expect("RouterX runtime failed");
 }

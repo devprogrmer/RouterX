@@ -1,7 +1,8 @@
 // Hosted-only. Run after service removal and all timed launches. Capture the
 // application WebView itself, never the runner desktop or the profile directory.
 import {execFile, spawn} from 'node:child_process'
-import {readFile, mkdir} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+import {readFile, mkdir, writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {once} from 'node:events'
 import {promisify} from 'node:util'
@@ -18,6 +19,7 @@ if (!Number.isInteger(port) || port < 1024 || port > 65535 ||
 const profile = join(process.env.LOCALAPPDATA, 'main', directory)
 const output = 'native-ux1'
 await mkdir(output)
+await mkdir('native-frame')
 const endpoint = 'http://127.0.0.1:' + port
 async function capture(mode,width,height,deviceScaleFactor) {
   const child = spawn(join(staging, 'target', 'release', 'routerx.exe'), [mode], {stdio:'ignore'})
@@ -61,7 +63,16 @@ async function capture(mode,width,height,deviceScaleFactor) {
       return pages.length
     }, {timeout:15000, message:'Expected one local Tauri page'}).toBe(1)
     browser = await chromium.connectOverCDP(endpoint, {timeout:10000})
-    const pages = browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
+    // WebView2 can publish its target before Playwright has attached the
+    // main frame. Wait for that attachment, never launch or navigate a tab.
+    const attached = () => browser.contexts().flatMap(c => c.pages()).filter(p => local.test(p.url()))
+    await expect.poll(() => {
+      if (!browser.isConnected() || child.exitCode !== null) throw Error('Capture host disconnected')
+      const count = attached().length
+      if (count > 1) throw Error('Ambiguous Tauri page after attachment')
+      return count
+    }, {timeout:15000, message:'Expected Playwright to attach to the local WebView2 page'}).toBe(1)
+    const pages = attached()
     expect(pages).toHaveLength(1)
     const [page] = pages
     await page.waitForLoadState('domcontentloaded')
@@ -88,8 +99,131 @@ async function capture(mode,width,height,deviceScaleFactor) {
       expect(await page.evaluate(() => [innerWidth,innerHeight,devicePixelRatio])).toEqual([width,height,deviceScaleFactor])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await expect(page).toHaveURL(local)
-      const png = await page.screenshot({path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
+      if (theme === 'dark') {
+        // Measure the actual WebView2 computed style, including after the timer.
+        const colors = () => root.evaluate(el => getComputedStyle(el).scrollbarColor)
+        await page.mouse.move(110,150)
+        await page.mouse.move(160,150)
+        await expect(root).toHaveAttribute('data-scrolling','')
+        const active = await colors()
+        const clientWidth = await root.evaluate(el => el.clientWidth)
+        await expect(root).not.toHaveAttribute('data-scrolling','')
+        const idle = await colors()
+        expect(idle).toBe('rgba(0, 0, 0, 0) rgba(0, 0, 0, 0)')
+        expect(active).not.toBe(idle)
+        expect(await root.evaluate(el => el.clientWidth)).toBe(clientWidth)
+        console.log('Native scrollbar revealed and hidden without reflow',lang,width)
+      }
+      await page.mouse.move(1,1)
+      const png = await page.screenshot({animations:'disabled',path:join(output,`${width}-${lang}-${theme}.png`),scale:'device'})
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
+      const nav = page.getByRole('navigation')
+      const visit = async name => nav.getByRole('button',{name,exact:true}).click()
+      const shot = async state => {
+        await expect(page).toHaveURL(local)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+        await page.mouse.move(1,1)
+        const view = await page.screenshot({path:join('native-frame',`${width}-${lang}-${theme}-${state}.png`),animations:'disabled',scale:'device'})
+        expect([view.readUInt32BE(16),view.readUInt32BE(20)]).toEqual([width*deviceScaleFactor,height*deviceScaleFactor])
+        console.log('Frame view',width,lang,theme,state)
+      }
+      await visit(fa?'کتابخانه':'Library')
+      await expect(page.getByRole('heading',{name:fa?'کتابخانه':'Library',exact:true})).toBeVisible()
+      const first=page.locator('.directory .tile').first()
+      await expect(first).toBeVisible()
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1)).toBe(true)
+      await shot('library')
+      await page.locator('.filters button').click()
+      await shot('list')
+      await page.locator('.filters button').click()
+      await first.click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await shot('details')
+      await page.keyboard.press('Escape')
+      await expect(first).toBeFocused()
+      await page.locator('.selection .primary').click()
+      await shot('sessions')
+      await page.keyboard.press('Escape')
+      await visit(fa?'خانه':'Home')
+      await visit(fa?'شبکه':'Network')
+      await expect(page.getByRole('heading',{name:fa?'شبکه':'Network',exact:true})).toBeVisible()
+      await shot('network')
+      await page.getByRole('dialog').getByRole('button',{name:fa?'راهنمای اتصال':'Connection help',exact:true}).click()
+      await shot('recovery')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      for (const [state,name] of [['multipath',fa?'چندمسیری':'Multipath'],['menu',fa?'منو':'Menu']]) {
+        await visit(name)
+        await expect(page.getByRole('dialog',{name,exact:true})).toBeVisible()
+        await shot(state)
+        if (state==='menu') {
+          const settings=fa?'تنظیمات':'Settings'
+          await page.getByRole('dialog').getByRole('button',{name:settings,exact:true}).click()
+          await expect(page.getByRole('dialog',{name:settings,exact:true})).toBeVisible()
+          await shot('settings')
+        }
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await expect(nav.getByRole('button',{name,exact:true})).toBeFocused()
+      }
+      await page.getByRole('button',{name:fa?'شروع کار':'Getting started',exact:true}).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await shot('guide')
+      await page.keyboard.press('Escape')
+      await page.locator('.sceneTop button').first().click()
+      await shot('account')
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+    if(mode==='--large'){
+      // Disposable swatches cut from this host's own paper, never uploaded
+      // private images. Use real WebView file inputs, storage and native IPC.
+      const folder=join(staging,'games')
+      await mkdir(join(folder,'sample','Windows'),{recursive:true})
+      const media=[]
+      for(const [i,slot] of ['portrait','logo','background','screen-03'].entries()){
+        const bytes=await page.screenshot({clip:{x:0,y:0,width:40+i,height:32},scale:'css'})
+        const key='sample/Windows/'+slot+'.png'
+        await writeFile(join(folder,key),bytes)
+        media.push({key,slot,hash:createHash('sha256').update(bytes).digest('hex')})
+      }
+      const index=join(staging,'offline.json')
+      const rows=Array.from({length:3024},(_,i)=>({id:'s'+i,Windows:i<2967,Android:i>2852,cat:i%10,name:'Offline fixture '+i,alias:[]}))
+      rows[0].media=media
+      await writeFile(index,JSON.stringify(rows))
+      await page.keyboard.press('Control+k')
+      const shelf=page.locator('.directory')
+      await shelf.locator('summary').click()
+      const inputs=shelf.locator('input[type=file]')
+      await inputs.first().setInputFiles(index)
+      await expect(shelf.locator('li').first()).toHaveAttribute('aria-setsize','2967')
+      await inputs.last().setInputFiles(folder)
+      await expect(shelf.locator('.imports')).toContainText('4 images added')
+      await inputs.last().setInputFiles(folder)
+      await expect(shelf.locator('.imports')).toContainText('0 images added')
+      await shelf.locator('summary').click()
+      await shelf.locator('.filters select').nth(1).selectOption('illustrated')
+      await expect(shelf.locator('li')).toHaveCount(1)
+      await shelf.locator('.tile').click()
+      await page.getByRole('button',{name:'Next image'}).click()
+      await expect(shelf.locator('.gallery img')).toHaveJSProperty('naturalWidth',41)
+      await page.getByRole('button',{name:'Show on Home'}).click()
+      await expect(page.locator('.identity img')).toHaveJSProperty('naturalWidth',41)
+      await expect(page.locator('.backdrop')).toHaveJSProperty('naturalWidth',42)
+      await page.reload({waitUntil:'domcontentloaded'})
+      await expect(page.locator('.backdrop')).toHaveJSProperty('naturalWidth',42)
+      await expect(page.locator('h2')).toHaveText('Service offline')
+      await expect(page.locator('.command .routeActions button')).toHaveText('Check again')
+      await page.keyboard.press('Control+k')
+      await shelf.locator('summary').click()
+      delete rows[0].media
+      await writeFile(index,JSON.stringify(rows))
+      await inputs.first().setInputFiles(index)
+      await expect(shelf.locator('.imports')).toContainText('Windows catalog updated')
+      await expect(shelf.locator('li')).toHaveCount(0)
+      await page.getByRole('navigation').getByRole('button',{name:'Home',exact:true}).click()
+      await expect(page.locator('.scene img')).toHaveCount(0)
+      console.log('Offline WebView2 folder, gallery, cache reuse, reload and withdrawal passed')
     }
     // The next process reuses only this job's private profile. Restore the
     // default via the application so each launch checks the same initial state.

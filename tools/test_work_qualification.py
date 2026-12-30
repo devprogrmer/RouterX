@@ -51,19 +51,32 @@ class Candidate(unittest.TestCase):
         steps = [dict(name=s, conclusion="success") for s in required]
         job = self.job | dict(name="package", steps=steps)
         assets = [self.asset | dict(name=a) for a in q.JOBS["desktop"]["package"]]
-        q.validate("desktop", "a"*40, run, [job], assets)
+        steps.append(dict(name="Retain partial captures only for diagnosis", conclusion="skipped"))
+        player = self.job | dict(id=22, name="installed-player", steps=[
+            dict(name="Installed player via Windows TLS and loopback PostgreSQL", conclusion="success")])
+        q.validate("desktop", "a"*40, run, [job, player], assets)
+        for jobs in ([job], [job, player, player], [job, player | dict(steps=[])],
+                     [job, player | dict(conclusion="skipped")],
+                     [job, player | dict(steps=[player["steps"][0] | dict(conclusion="failure")])],
+                     [job | dict(steps=steps+[dict(name="unexpected", conclusion="skipped")]), player]):
+            with self.assertRaises(ValueError):
+                q.validate("desktop", "a"*40, run, jobs, assets)
+        for missing in ("desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"):
+            self.assertIn(missing, q.JOBS["desktop"]["package"])
+            with self.assertRaises(ValueError):
+                q.validate("desktop", "a"*40, run, [job, player], [a for a in assets if a["name"] != missing])
         with self.assertRaises(ValueError):
-            q.validate("desktop", "a"*40, run, [job],
+            q.validate("desktop", "a"*40, run, [job, player],
                        [a for a in assets if a["name"] != "desktop-webview"])
         with self.assertRaises(ValueError):
-            q.validate("desktop", "a"*40, run, [job],
+            q.validate("desktop", "a"*40, run, [job, player],
                        [a for a in assets if a["name"] != "desktop-setup-window"])
-        for missing in ("Retain the actual installer window", "Compare offline renderer readiness after uninstall",
+        for missing in ("Check all native Frame views", "Retain the actual installer window", "Compare offline renderer readiness after uninstall",
                         "Build a separate unbundled capture with the measured frontend",
                         "Capture the offline Tauri WebView after timing"):
             with self.subTest(missing=missing), self.assertRaises(ValueError):
                 partial = job | dict(steps=[s for s in steps if s["name"] != missing])
-                q.validate("desktop", "a"*40, run, [partial], assets)
+                q.validate("desktop", "a"*40, run, [partial, player], assets)
 
     def test_android_parallel_provenance(self):
         from artifact_trace import producer

@@ -1,0 +1,86 @@
+name: Windows Frame review
+on:
+  push:
+    branches: [review/u02-windows-frame]
+    paths:
+      - '.github/workflows/windows-frame-review.yml'
+      - 'tools/confirm-frame.ps1'
+      - 'desktop/capture-webview.mjs'
+      - 'desktop/build-capture.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-frame-review-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  visual:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check types and build Frame once
+        run: npm run build
+      - name: Exercise signed and offline UI
+        run: npx playwright test
+      - name: Require the exact Frame file set
+        run: |
+          ../tools/confirm-frame.ps1 -SelfTest
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/src-tauri/target
+          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-desktop-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','desktop/src-tauri/Cargo.lock') }}
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: windows/service/target
+          key: v06-desktop-${{ runner.os }}-${{ runner.arch }}-nsis-service-1-${{ hashFiles('desktop/rust-toolchain.toml','rust-toolchain.toml','Cargo.lock','windows/service/Cargo.lock') }}
+      - name: Build the required service resource without installing it
+        working-directory: windows/service
+        run: |
+          cargo build --locked --release --bin routerx-service
+          if ($LASTEXITCODE) { throw 'Service build failed' }
+          Copy-Item target/release/routerx-service.exe ../../desktop/src-tauri/
+      - run: npm run tauri -- icon public/mark.svg
+      - name: Reuse the Edge-tested frontend
+        run: |
+          $cfg=Join-Path $env:RUNNER_TEMP 'frame.json'
+          Set-Content $cfg '{"build":{"beforeBuildCommand":null}}' -Encoding utf8NoBOM
+          npm run tauri -- build --config $cfg --no-bundle -- --locked
+      - run: ./build-capture.ps1
+      - name: Inspect the native Windows UI without an installed service
+        timeout-minutes: 4
+        run: node capture-webview.mjs
+      - name: Reject incomplete captures
+        run: |
+          ../tools/confirm-frame.ps1
+          "96 WebView2 views at $env:GITHUB_SHA. Offline review only." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: frame-windows-review
+          path: |
+            desktop/native-ux1/*.png
+            desktop/native-frame/*.png
+          retention-days: 7
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: incomplete-frame-review
+          path: |
+            desktop/native-ux1/*.png
+            desktop/native-frame/*.png
+            desktop/test-results/
+          retention-days: 2
+          if-no-files-found: ignore

@@ -1,0 +1,143 @@
+param([Parameter(Mandatory=$true)][string]$Leaf)
+$ErrorActionPreference='Stop'
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$policy='HKLM:\SOFTWARE\Policies\RouterX'
+$hostsFile="$env:SystemRoot\System32\drivers\etc\hosts"
+$original=[IO.File]::ReadAllBytes($hostsFile)
+$site='player.routerx.test'
+if ((Test-Path $policy) -or [IO.File]::ReadAllText($hostsFile).Contains($site)) {throw 'Existing account configuration'}
+$cert=[Security.Cryptography.X509Certificates.X509Certificate2]::new($Leaf)
+if ($cert.GetNameInfo('DnsName',$false) -ne $site -or $cert.HasPrivateKey) {throw 'Unexpected leaf'}
+# Trust only this short-lived non-CA leaf on the disposable machine. The
+# interactive user store can wait for a desktop confirmation in unattended CI.
+$constraints=$cert.Extensions | Where-Object {$_.Oid.Value -eq '2.5.29.19'}
+if (!$constraints -or $constraints.CertificateAuthority -or $cert.NotAfter -gt (Get-Date).AddMinutes(11) -or
+    $cert.NotAfter -le (Get-Date)) {throw 'Expected short-lived end entity'}
+Write-Host 'Opening isolated machine certificate store'
+$store=[Security.Cryptography.X509Certificates.X509Store]::new('Root','LocalMachine')
+$store.Open('ReadWrite')
+function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
+    $condition=[System.Windows.Automation.PropertyCondition]::new(
+      [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+      [System.Windows.Automation.ControlType]::$Kind)
+    for ($i=0;$i -lt 60;$i++) {
+        $items=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
+        foreach ($item in $items) {
+            try {
+                # UIA may return anonymous text runs while React replaces a
+                # busy result. Retry discovery only, never repeat an action.
+                $label=$item.Current.Name
+                if (!$label -or $label.Trim() -cne $Name) {continue}
+                if ($Enabled -and !$item.Current.IsEnabled) {continue}
+                Write-Host "Found installed $Kind control: $Name"
+                return $item
+            } catch [System.Windows.Automation.ElementNotAvailableException] {continue}
+        }
+        Start-Sleep -Milliseconds 150
+    }
+    throw "Unavailable account control: $Name"
+}
+function Invoke-Control([string]$Name) {
+    $button=Find-Control $Name Button -Enabled
+    $expand=$null
+    if ($Name -eq 'Contact support' -and $button.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern,[ref]$expand)) {
+        if (!$expand) {throw 'Missing support expansion pattern'}
+        $expand.Expand()
+    } else {
+        $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    }
+    Write-Host "Installed action: $Name"
+}
+function Set-Field([string]$Name,[string]$Value) {
+    $edit=Find-Control $Name Edit -Enabled
+    try {$edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Value)}
+    catch {throw "Could not set $Name"}
+}
+try {
+    if ($store.Certificates.Contains($cert)) {throw 'Unexpected existing fixture trust'}
+    $store.Add($cert)
+    $added=$true
+    Write-Host 'Installed disposable player leaf'
+    [IO.File]::AppendAllText($hostsFile,[Environment]::NewLine+"127.0.0.1 $site"+[Environment]::NewLine)
+    New-Item $policy -ErrorAction Stop | Out-Null
+    New-ItemProperty $policy -Name AccountHost -Value $site -PropertyType String | Out-Null
+    $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
+    $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP 'identity-webview'
+    $exe="$env:ProgramFiles\RouterX\routerx.exe"
+    Write-Host 'Starting verified installed player'
+    $client=Start-Process $exe -PassThru
+    for ($i=0;$i -lt 100;$i++){
+        $client.Refresh()
+        if ($client.MainWindowHandle -and $client.MainWindowTitle -eq 'RouterX') {break}
+        Start-Sleep -Milliseconds 150
+    }
+    if ($client.Path -ne $exe -or !$client.MainWindowHandle) {throw 'Installed player unavailable'}
+    Write-Host 'Installed window discovered'
+    $root=[System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
+    Invoke-Control 'English'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    # Closing an unfinished form must neither submit nor retain its contents.
+    Set-Field Username 'discarded_name'
+    Invoke-Control 'Close'
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    $empty=Find-Control Username Edit -Enabled
+    if ($empty.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value) {throw 'Draft survived cancellation'}
+    Invoke-Control 'Create account'
+    $password=[guid]::NewGuid().ToString('N')
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Create account'
+    Invoke-Control 'I saved the code'
+    Set-Field Username 'desktop_player'
+    Set-Field Password ([guid]::NewGuid().ToString('N'))
+    Invoke-Control 'Sign in'
+    [void](Find-Control 'The service declined this request. Check the details and try again.' Text)
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
+    Invoke-Control 'Check session'
+    Invoke-Control 'Subscription and devices'
+    [void](Find-Control 'Registered devices' Text)
+    [void](Find-Control 'Orders awaiting payment' Text)
+    [void](Find-Control 'Undelivered notices' Text)
+    Invoke-Control 'Check notifications'
+    [void](Find-Control 'Order created' Text)
+    Invoke-Control 'Mark as read'
+    [void](Find-Control 'No notifications ready for delivery.' Text)
+    Invoke-Control 'Contact support'
+    Set-Field 'Describe the problem' 'Hosted connection question'
+    Invoke-Control 'Send to support'
+    [void](Find-Control 'Ticket received' Text)
+    Invoke-Control 'Check session'
+    [void](Find-Control 'Sign in' Button -Enabled)
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
+    Invoke-Control 'Sign out'
+    [void](Find-Control 'Signed out here. The server could not confirm sign-out.' Text)
+    Invoke-Control 'Check again'
+    Set-Field Username 'desktop_player'
+    Set-Field Password $password
+    Invoke-Control 'Sign in'
+    Invoke-Control 'Sign out'
+    [void](Find-Control 'Sign in' Button -Enabled)
+    Invoke-Control 'Close'
+    Invoke-Control 'Close window'
+    if (!$client.WaitForExit(8000)) {throw 'Caption failed to close the installed window'}
+} catch {
+    Write-Host "Installed player failure at script line $($_.InvocationInfo.ScriptLineNumber)"
+    throw
+} finally {
+    if ($client -and !$client.HasExited) {Stop-Process -InputObject $client -Force}
+    if ($added) {
+        $store.Remove($cert)
+        if ($store.Certificates.Contains($cert)) {throw 'Fixture leaf cleanup failed'}
+        Write-Host 'Removed disposable player leaf'
+    }
+    $store.Close()
+    [IO.File]::WriteAllBytes($hostsFile,$original)
+    if (Test-Path $policy) {Remove-ItemProperty -LiteralPath $policy -Name AccountHost -ErrorAction SilentlyContinue}
+}
