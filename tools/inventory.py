@@ -29,7 +29,7 @@ linux_builds = {}
 measurements = {}
 core = ["Cargo.*", "rust-toolchain.toml", "src"]
 targets = {
-    "desktop": (core + ["desktop", "windows/service", "windows/driver", "lab/pki.sh"], "desktop-engineering-nsis", {".exe", ".json"}),
+    "desktop": (core + ["desktop", "windows/service", "windows/driver", "lab/pki.sh", "control", "tools/confirm-frame.ps1"], "desktop-engineering-nsis", {".exe", ".json"}),
     "windows": (core + ["windows/service", "lab/pki.sh"], "windows-service-engineering", {".exe"}),
     "android": (core + ["android","lab/pki.sh","control","web","desktop/package*.json","desktop/tsconfig.json","desktop/public/mark.svg"], "android-engineering", {".apk", ".aab", ".json"}),
     "transport": (core + ["examples/paid_flow.rs","control","lab","web","deploy","ops/stage_native.py","tests","api","transports/dtls",".github/workflows/udp-dependencies.yml","desktop/package*.json",

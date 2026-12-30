@@ -7,6 +7,7 @@ from hashlib import sha256
 
 from package_evidence import check_attempt, check_job, check_elf
 import android_jobs
+import qualification
 
 
 def require(condition, reason):
@@ -29,6 +30,12 @@ def producer(component, run, page):
                 require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
                         "missing Android evidence step")
         job = next(j for j in jobs if j["name"] == "mobile-build")
+    elif component == "desktop":
+        # Inventory checks the selected assets below against the package job's
+        # time window. The installed player consumes that package independently.
+        contract = dict.fromkeys(qualification.JOBS[component], ())
+        qualification.validate_jobs(component, run["head_sha"], run, jobs, [], contract, qualification.STEPS)
+        job = next(j for j in jobs if j["name"] == "package")
     elif component == "monitoring":
         require(Counter(j["name"] for j in jobs) == Counter(["verify", "incidents"]),
                 "unexpected monitoring job set")
