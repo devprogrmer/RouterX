@@ -84,6 +84,7 @@ function Assert-FrameState([bool]$Zoomed,[bool]$Iconic) {
     }
     throw "Unexpected native state zoomed=$Zoomed iconic=$Iconic"
 }
+if (![InstalledFrame]::ResizeAndRestore($frameHandle)) {throw 'Native resize or restore failed'}
 Invoke-DesktopButton 'Maximize window'
 Assert-FrameState $true $false
 Invoke-DesktopButton 'Restore window'

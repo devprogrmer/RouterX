@@ -181,7 +181,7 @@
 .scene[data-compact=true] .glass{margin-top:8px}
 .activeCount{font-variant-numeric:tabular-nums;margin-block:8px}
 
-.home .command[data-follow]{position:sticky;inset-block-start:0;z-index:3;background:var(--bg)}
+.home .command[data-follow]{position:sticky;inset-block-start:var(--caption-height,0);z-index:3;background:var(--bg)}
 .home:has(.command[data-follow]) .shelf :focus-visible{scroll-margin-block-start:12px}
 .buildPolicy{margin-block:16px;border-block-start:1px solid var(--line);padding-block:12px;overflow-wrap:anywhere}
 .buildPolicy button{border:1px solid var(--line);margin-block:6px;min-height:48px}
@@ -195,7 +195,7 @@
 
 /* Keep Windows commands in the physical top-right corner in both languages.
    The rest of the masthead follows the reading direction. */
-.mast[data-native=true]{position:relative;padding:8px 158px 8px 22px;gap:8px;min-height:66px;user-select:none}
+.mast[data-native=true]{position:sticky;top:0;z-index:6;background:var(--bg);padding:8px 158px 8px 22px;gap:8px;min-height:66px;user-select:none}
 .mast[data-native=true] nav{min-width:0;overflow-x:auto}
 .mast[data-native=true] nav button{white-space:nowrap;padding-inline:10px}
 .mast[data-native=true] .brand{margin-inline-end:clamp(36px,5vw,100px)}
@@ -220,7 +220,7 @@
  .scopes button{min-height:44px}
  .filters{min-height:48px}
  .window ul{column-gap:12px}
- .mast[data-native=true]~.directory{height:calc(100dvh - 66px)}
+ .mast[data-native=true]~.shelf>.directory{height:calc(100dvh - var(--caption-height,66px))}
 }
 @media(min-width:961px){
  .filters{padding-inline-end:134px}
@@ -228,7 +228,7 @@
  .imports summary{line-height:44px}
 }
 @media(min-width:731px) and (max-width:960px){
- .mast[data-native=true]~.directory{height:calc(100dvh - 104px)}
+ .mast[data-native=true]~.shelf>.directory{height:calc(100dvh - var(--caption-height,104px))}
 }
 .accountFacts{display:grid;grid-template-columns:1fr auto;gap:8px 18px;margin-block:16px}
 .accountFacts dt{color:var(--muted)}
@@ -237,7 +237,8 @@
 .playerAccount textarea{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:96px;width:100%;padding:12px;resize:vertical}
 /* Preserve scroll geometry and native keyboard, wheel and touch behavior. */
 :root,body *,body .window{scrollbar-width:thin;scrollbar-color:transparent transparent}
-:root:has(body:hover),body *:hover,body *:focus-within,body .window:is(:hover,:focus-within),:root:has(:focus-visible){
+:root[data-scrolling],:root[data-scrolling] body *:hover,:root[data-scrolling] body .window:hover,
+:root:has(:focus-visible),body *:has(:focus-visible),body .window:has(:focus-visible){
  scrollbar-color:color-mix(in srgb,var(--muted) 74%,var(--bg)) transparent
 }
 @media(forced-colors:active),(prefers-contrast:more),(pointer:coarse){

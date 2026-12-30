@@ -71,12 +71,15 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  const gallery=images(detail)
  const coverage=useMemo(()=>{
    const linked=new Set<string>()
+   const saved=new Set<string>()
    let illustrated=0
    for(const row of rows){
      for(const art of row.media??[])linked.add(art.hash)
-     if(cached(row).length)illustrated++
+     const available=cached(row)
+     if(available.length)illustrated++
+     for(const art of available)saved.add(art.hash)
    }
-   return {linked:linked.size,illustrated}
+   return {linked:linked.size,illustrated,remaining:linked.size-saved.size}
  },[rows,cached])
  const [box,resize]=useState({width:980,height:500})
  const [scroll,setScroll]=useState(0)
@@ -170,6 +173,9 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
      <small className="artCoverage">
        {num(coverage.linked)} {t(coverage.linked===1?'linked image':'linked images','تصویر پیوندخورده')} · {num(coverage.illustrated)} {t('titles with saved artwork','عنوان دارای تصویر ذخیره‌شده')}
      </small>
+     {coverage.linked>0&&<small>{coverage.remaining
+       ?t(`${num(coverage.remaining)} images left. Choose each local artwork folder in turn. Saved images are skipped.`,`${num(coverage.remaining)} تصویر باقی مانده است. پوشه‌های تصاویر را یکی‌یکی انتخاب کنید. تصاویر ذخیره‌شده دوباره وارد نمی‌شوند.`)
+       :t('All linked images saved on this device.','همهٔ تصاویر پیوندخورده روی این دستگاه ذخیره شدند.')}</small>}
      <small aria-live="polite">{busy&&!message?t('Reading local files…','در حال خواندن فایل‌های محلی…'):message}</small>
    </details>
    {shelf.volatile&&<p role="alert">{t('Preferences could not be saved.','تنظیمات ذخیره نشد.')}</p>}

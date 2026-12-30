@@ -15,7 +15,7 @@ export const tone=(id:string)=>[...id].reduce((h,c)=>(h*31+c.codePointAt(0)!)%36
 export function sound(term:string){
  return fold(term).replace(/sh/g,'ش').replace(/ch/g,'چ').replace(/kh/g,'خ').replace(/th/g,'ت')
   .replace(/[bcdfghjklmnpqrstvwxyz]/g,c=>'بکدفگهجکلمنپقرستووسیز'['bcdfghjklmnpqrstvwxyz'.indexOf(c)])
-  .replace(/[aeiouآایوئءع]/g,'').replace(/[صث]/g,'س').replace(/ق/g,'ک').replace(/(.)\1+/g,'$1')
+  .replace(/[aeiouآایوئءع]/g,'').replace(/[صث]/g,'س').replace(/ق/g,'ک').replace(/(\p{L})\1+/gu,'$1')
 }
 
 function readIndex(rows:Title[]):Title[]{

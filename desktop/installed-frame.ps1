@@ -14,6 +14,17 @@ using System.Drawing.Imaging;
 using System.Collections.Generic;
 
 public static class InstalledFrame {
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+    public static bool ResizeAndRestore(IntPtr window) {
+        Rectangle r, next;
+        if (!GetWindowRect(window, out r)) return false;
+        int w=r.Width-r.X, h=r.Height-r.Y;
+        // SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+        if (!SetWindowPos(window,IntPtr.Zero,0,0,w-32,h-24,22)) return false;
+        bool resized=GetWindowRect(window,out next) && next.Width-next.X==w-32 && next.Height-next.Y==h-24;
+        return SetWindowPos(window,IntPtr.Zero,0,0,w,h,22) && resized &&
+            GetWindowRect(window,out next) && next.Width-next.X==w && next.Height-next.Y==h;
+    }
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr window);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr window);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);

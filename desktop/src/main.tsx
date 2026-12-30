@@ -336,31 +336,53 @@ function App(){
  const gameName=signed?<bdi dir="ltr">{signed.game} · {signed.version}</bdi>:null
  const home=view==='home'
  const command=useRef<HTMLElement>(null)
+ const caption=useRef<HTMLElement>(null)
+ useEffect(()=>{
+   const root=document.documentElement
+   let timer=0
+   function reveal(){
+     if(!root.hasAttribute('data-scrolling'))root.setAttribute('data-scrolling','')
+     window.clearTimeout(timer)
+     timer=window.setTimeout(()=>root.removeAttribute('data-scrolling'),1050)
+   }
+   document.addEventListener('scroll',reveal,true)
+   document.addEventListener('pointermove',reveal,{passive:true})
+   return ()=>{
+     document.removeEventListener('scroll',reveal,true)
+     document.removeEventListener('pointermove',reveal)
+     window.clearTimeout(timer)
+     root.removeAttribute('data-scrolling')
+   }
+ },[])
  // Keep consent visible when a build is chosen below the scene. When zoom
  // or wrapping would cover the shelf, leave the controls in document flow.
  useEffect(()=>{
    const bar=command.current
-   if(!bar||!home||!(selected||canStop))return
+   const mast=caption.current
+   if(!mast)return
    function measure(){
-     if(!bar)return
-     const height=bar.offsetHeight
-     const fits=height<=window.innerHeight*.4&&window.innerWidth>=700
-     bar.toggleAttribute('data-follow',fits)
-     document.documentElement.style.scrollPaddingTop=fits?(height+12)+'px':''
+     if(!mast)return
+     const top=nativeFrame?mast.offsetHeight:0
+     const height=bar?.offsetHeight??0
+     const fits=!!(home&&(selected||canStop))&&height<=(window.innerHeight-top)*.4&&window.innerWidth>=700
+     bar?.toggleAttribute('data-follow',fits)
+     document.documentElement.style.setProperty('--caption-height',top+'px')
+     document.documentElement.style.scrollPaddingTop=(top+(fits?height+12:0))+'px'
    }
    const observer=new ResizeObserver(measure)
-   observer.observe(bar)
+   if(bar)observer.observe(bar)
+   observer.observe(mast)
    window.addEventListener('resize',measure)
    measure()
    return ()=>{
      observer.disconnect()
      window.removeEventListener('resize',measure)
-     bar.removeAttribute('data-follow')
+     bar?.removeAttribute('data-follow')
      document.documentElement.style.scrollPaddingTop=''
    }
  },[home,selected,canStop])
  return <main className={'frame '+view} data-motion={reduce?'reduce':'system'} data-text={textOnly}>
-   <header className="mast" data-native={nativeFrame} onMouseDown={moveFrame}>
+   <header ref={caption} className="mast" data-native={nativeFrame} onMouseDown={moveFrame}>
      <button className="brand" dir="ltr" onClick={()=>navigate('home')}>
        <FrameMark/>RouterX
      </button>
