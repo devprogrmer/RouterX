@@ -29,6 +29,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_skill_receipt_gate.py' -v
       - name: Reconcile all acceptance criteria with hosted evidence
         env:
-          PRIOR: ${{ github.event.before != '0000000000000000000000000000000000000000' && github.event.before || github.event.pull_request.base.sha }}
+          # On synchronize, before is the previous PR head. Replay the entire
+          # proposed ledger delta against the target, including earlier PR commits.
+          PRIOR: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || '' }}
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/work_register.py

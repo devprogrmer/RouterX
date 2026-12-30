@@ -1,6 +1,6 @@
 # Handover · Frame review
 
-U02 and U03 Engineering Verified on 69fe75e. Six and five receipts passed hosted registers 52808892440 and 52810121953 in order. PRs 4 and 5 merged at 62cab8c and 10af902. U02 main replay 52809852174 passed. Both releases blocked. 47 engineering tasks and 8 external gates. 30 active, 17 future. PR 3 repairs inventory 52790907528 with exact Desktop job checks. Regression register 52807902330 passed. Confirm main inventory and U03 replay 52811023358. U04 authorized next. K work and release remain on hold.
+U02 and U03 Engineering Verified on 69fe75e. Six and five receipts passed hosted registers 52808892440 and 52810121953 in order. PRs 4 and 5 merged at 62cab8c and 10af902. U02 main replay 52809852174 passed. Both releases blocked. 47 engineering tasks and 8 external gates. 30 active, 17 future. PR 3 repairs inventory 52790907528 with exact Desktop job checks. Regression register 52807902330 passed. U03 main replay 52811023358 passed. PR register 52811257212 used the old PR head 28b1981 as PRIOR and treated accepted main rows as fresh. Compare the whole PR against its target on every update. Preserve immutable history and push comparisons. Check the register and main inventory. U04 authorized next. K work and release remain on hold.
 
 Earlier checkpoints
 
