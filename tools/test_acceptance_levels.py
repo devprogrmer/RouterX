@@ -1,5 +1,6 @@
 """Policy fixtures only. These tests cannot write or authorize acceptance."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
@@ -69,6 +70,25 @@ class FramePolicy(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     levels.engineering(task, runs, self.rows.keys())
                 self.assertIsNone(levels.engineering(task, runs, self.rows.keys() - {task}))
+
+    def test_partial_cannot_be_promoted_by_editing_state(self):
+        state = json.loads((work.ROOT / "STATE.json").read_text(encoding="utf-8"))
+        rows = {k: ("group", "criterion", "P") for k in levels.PATHS}
+        for task in levels.PATHS:
+            for field, value in (("engineering", "Engineering Verified"), ("release", "Release Qualified")):
+                forged = deepcopy(state)
+                forged["client_acceptance"][task][field] = value
+                with self.assertRaisesRegex(ValueError, "disagrees"):
+                    levels.verify(rows, {}, {}, forged, set(), Mock())
+
+    def test_missing_frame_receipt_is_rejected_by_real_ledger_gate(self):
+        from skill_receipt_gate import require_skill_receipts
+        body = work.REGISTER.read_text(encoding="utf-8")
+        for task, suite in (("U02", "desktop"), ("U03", "android-ui")):
+            fake = (f"\n{task} | 2026-12-30 | success | {OTHER} | {suite} | 1 | "
+                    f"{levels.PATHS[task][suite]} | Synthetic receipt rejection only.")
+            with self.assertRaisesRegex(ValueError, f"{task}: missing"):
+                require_skill_receipts(body + fake, "HEAD", work.git, work.REGISTER, work.LEDGER)
 
     def test_approval_or_signed_build_alone_cannot_qualify(self):
         for gate in self.approvals:

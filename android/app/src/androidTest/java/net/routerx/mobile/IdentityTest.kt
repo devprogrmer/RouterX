@@ -89,6 +89,39 @@ class IdentityTest {
 
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    @Test fun unconfiguredAccountAndQuickSettingsCannotGrantAccess() {
+        val ctx = ui.activity
+        val pm = ctx.packageManager
+        val tile = pm.getServiceInfo(android.content.ComponentName(ctx, FrameTile::class.java), 0)
+        val vpn = pm.getServiceInfo(android.content.ComponentName(ctx, GameService::class.java), 0)
+        check(tile.exported && tile.permission == "android.permission.BIND_QUICK_SETTINGS_TILE")
+        check(!vpn.exported && vpn.permission == "android.permission.BIND_VPN_SERVICE")
+        check(managedAccountHost(ctx) == null)
+        try {
+            ui.onNodeWithText("English").performClick()
+            ui.onNodeWithText("Menu").performClick()
+            for ((section, dialog) in listOf("Account and subscription" to "Player account",
+                                             "Support" to "My tickets")) {
+                ui.onNodeWithText(section).performScrollTo().performClick()
+                ui.onNodeWithText(dialog).performScrollTo().performClick()
+                ui.onNodeWithText("No account host is configured.", substring = true).assertExists()
+                ui.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+                ui.onNodeWithText("Close").performClick()
+                ui.onNodeWithText("Back").performScrollTo().performClick()
+            }
+            ui.onNodeWithText("Battery and notifications").performScrollTo().performClick()
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                ui.onNodeWithText("Add to Quick Settings").performScrollTo().assertIsDisplayed()
+            }
+            ui.onNodeWithText("Connection notifications").performScrollTo().assertIsDisplayed()
+            ui.onNodeWithText("Home").performClick()
+            ui.onNodeWithText("Boost game").assertIsNotEnabled()
+            assertNull(Signed.installed(ctx))
+        } finally {
+            ctx.getPreferences(0).edit().clear().commit()
+        }
+    }
+
     @Test fun lostAliasRequiresExplicitDeviceReset() {
         val ctx = ui.activity
         val keys = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

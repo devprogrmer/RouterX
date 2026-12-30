@@ -61,6 +61,15 @@ class Review(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.latest("android", branch, self.sha)
 
+    def test_integrated_branch_cannot_finish_without_both_native_producers(self):
+        report = dict(review_branch="review/frame-acceptance", sha=self.sha, runs={}, clients=True)
+        with patch.object(r, "current"), patch.object(r, "latest", return_value=None) as latest, \
+                patch.object(r.time, "sleep", side_effect=TimeoutError), self.assertRaises(TimeoutError):
+            r.collect(report)
+        self.assertEqual({call.args[0] for call in latest.call_args_list},
+                         {"transport", "benchmark", "windows", "desktop", "desktop-quick",
+                          "android", "android-ui"})
+
     def test_read_only(self):
         text = Path(".github/workflows/game-qualification.yml").read_text()
         review, main = text.split("\n  review:\n")[1].split("\n  qualify:\n")
