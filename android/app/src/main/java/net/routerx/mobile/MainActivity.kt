@@ -193,8 +193,9 @@ class MainActivity : ComponentActivity() {
                             onDismissRequest={pending=null},
                             title={Text("${choice.game} · ${choice.region}")},
                             text={
-                                Column {
-                                    Text(choice.pkg)
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Text(choice.pkg,style=MaterialTheme.typography.bodyMedium.copy(
+                                        textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
                                     Text(categories(choice))
                                     Text(tr("اتصال خودکار یک جایگاه از اشتراک رزرو می‌کند و آن را هنگام بازی تمدید می‌کند. رزرو جداگانه تا دو دقیقه معتبر است.",
                                         "Auto reserves a subscription seat and renews it during play. Reserve only to hold a seat for up to two minutes."))
@@ -270,7 +271,18 @@ class MainActivity : ComponentActivity() {
                         fa=!fa
                         getPreferences(MODE_PRIVATE).edit().putBoolean("fa",fa).apply()
                     },details={details=true}) {
-                            RouteCard(phase,Session.game ?: game,fa)
+                            val window=androidx.compose.ui.platform.LocalConfiguration.current
+                            val wideSetup=unconfigured && window.screenWidthDp>=540 &&
+                                window.screenHeightDp<480
+                            if(wideSetup) {
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(16.dp),
+                                    verticalAlignment=Alignment.CenterVertically) {
+                                    Box(Modifier.weight(3f)) { RouteCard(phase,null,fa) }
+                                    Button(onClick={pairing=true},modifier=Modifier.weight(2f).heightIn(min=56.dp)) {
+                                        Text(tr("افزودن گوشی","Add this phone"))
+                                    }
+                                }
+                            } else RouteCard(phase,Session.game ?: game,fa)
                             if (cancelled && !running) Text(tr("اتصال لغو شد","Connection cancelled"))
                             if(running) Measurements(fa)
                             else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -306,7 +318,7 @@ class MainActivity : ComponentActivity() {
                                 if(values[3]>=0) Text(tr("رله دوم","Alternate RTT")+" "+ms(values[3]))
                                 Text(tr("پاسخ بازی","Session response")+" "+ms(values[4]))
                             }
-                            if (unconfigured) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(28.dp),onClick={ pairing=true },
+                            if (unconfigured && !wideSetup) Button(shape=androidx.compose.foundation.shape.RoundedCornerShape(28.dp),onClick={ pairing=true },
                                 modifier=Modifier.fillMaxWidth().heightIn(min=56.dp)) {
                                 Text(tr("افزودن گوشی","Add this phone"))
                             }

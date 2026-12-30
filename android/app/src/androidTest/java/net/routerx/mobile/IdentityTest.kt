@@ -15,6 +15,34 @@ class IdentityTest {
         }
     }
 
+    @Test fun displayImportPreservesBundledIdentityAndNeverAddsOffers(){
+        val context=ui.activity
+        val bundled=context.assets.open("android-games.json").bufferedReader().use {
+            org.json.JSONArray(it.readText())
+        }
+        check(bundled.length()==89)
+        val rows=org.json.JSONArray()
+        for(i in 0 until bundled.length()){
+            rows.put(org.json.JSONObject().put("id",bundled.getJSONObject(i).getString("Game"))
+                .put("Android",true).put("name","Ignored override"))
+        }
+        repeat(82){ i ->
+            rows.put(org.json.JSONObject().put("id","review-$i").put("name","Listing $i")
+                .put("Android",true).put("pkg",context.packageName).put("approved",true))
+        }
+        val local=localTitles(rows.toString().toByteArray())
+        check(local.size==171)
+        val entries=discover(context,emptyList(),local)
+        val extras=entries.filter { it.pkg.startsWith("local:") }
+        check(extras.size==82 && extras.none { it.installed || it.choices.isNotEmpty() })
+        check(entries.none { it.title=="Ignored override" })
+        for(i in 0 until bundled.length()){
+            val row=bundled.getJSONObject(i)
+            val actual=entries.single { it.pkg==row.getString("pkg") }
+            check(actual.title==row.getString("Name") && actual.choices.isEmpty())
+        }
+    }
+
     @Test fun playerSessionIsScopedAndTicketsExcludeDiagnostics(){
         var host="player.example"
         val code="f".repeat(64)

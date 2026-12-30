@@ -145,8 +145,9 @@ internal fun LocalCatalog(fa:Boolean){
     if(count>0)TextButton(enabled=!busy,onClick={
         busy=true
         scope.launch {
-            withContext(Dispatchers.IO){replace(context,emptyList())}
-            count=0;failed=false;busy=false
+            failed=withContext(Dispatchers.IO){runCatching { replace(context,emptyList()) }.isFailure}
+            if(!failed)count=0
+            busy=false
         }
     }) { Text(t("حذف فهرست محلی","Remove local catalog")+" · "+reading(count.toString(),fa)) }
     if(failed)Text(t("فهرست معتبر اندروید را انتخاب کنید.","Choose a valid Android display catalog."),color=MaterialTheme.colorScheme.error)

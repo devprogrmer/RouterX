@@ -123,8 +123,10 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                             Text(player.name,style=MaterialTheme.typography.titleMedium)
                             if(support){
                                 OutlinedButton(enabled=!busy,onClick={submit{
-                                    tickets=withContext(Dispatchers.IO){api.messages()}
-                                    target=null
+                                    tickets=null
+                                    val refreshed=withContext(Dispatchers.IO){api.messages()}
+                                    tickets=refreshed
+                                    if(draft.isBlank() && refreshed.none { it.id==target && !it.closed })target=null
                                 }}){Text(t("دریافت پاسخ‌ها","Refresh replies"))}
                                 if(tickets?.isEmpty()==true)Text(t("درخواستی ندارید.","No tickets yet."))
                                 tickets?.forEach { ticket->
@@ -134,6 +136,8 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     ticket.thread.forEach { (staff,body)->
                                         Text(body,color=if(staff)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                                     }
+                                    Text(if(ticket.closed)t("بسته شده","Closed") else t("باز","Open"),
+                                        style=MaterialTheme.typography.labelMedium)
                                     if(!ticket.closed)TextButton(enabled=!busy,onClick={target=ticket.id}){
                                         Text(t("پیگیری","Follow up")+" #"+ticket.id)
                                     }
@@ -143,7 +147,10 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     label={Text(target?.let{"#$it"}?:t("پیام پشتیبانی","Support message"))})
                                 Text(t("فقط متن پیام فرستاده می‌شود. رمز یا کلید خصوصی نفرستید.",
                                     "Only your message is sent. Leave out passwords and private keys."))
-                                Button(enabled=!busy&&draft.isNotBlank()&&draft.trim().toByteArray().size<=3000,onClick={submit{
+                                val canSend=target==null || tickets?.any { it.id==target && !it.closed }==true
+                                if(!canSend)Text(t("پیش از پیگیری، وضعیت درخواست را بررسی کنید.",
+                                    "Refresh and check that this ticket is still open."))
+                                Button(enabled=!busy&&canSend&&draft.isNotBlank()&&draft.trim().toByteArray().size<=3000,onClick={submit{
                                     val body=draft
                                     val id=target
                                     withContext(Dispatchers.IO){api.submit(body,id)}
@@ -152,6 +159,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                 }}){Text(t("ارسال","Send"))}
                             }else{
                                 Button(enabled=!busy,onClick={submit{
+                                    overview=null
                                     overview=withContext(Dispatchers.IO){api.summary()}
                                 }}){Text(t("بررسی اشتراک","Check subscription"))}
                                 overview?.let { data->

@@ -245,11 +245,12 @@ private fun Menu(fa:Boolean,section:Int,open:(Int)->Unit,home:()->Unit,details:(
     }
 }
 
-private data class Entry(val pkg:String,val title:String,val choices:List<GameChoice>,val installed:Boolean,
+internal data class Entry(val pkg:String,val title:String,val choices:List<GameChoice>,val installed:Boolean,
     val aliases:String,val publisher:String)
 
 @Suppress("DEPRECATION")
-private fun discover(context:android.content.Context,games:List<GameChoice>):List<Entry> {
+internal fun discover(context:android.content.Context,games:List<GameChoice>,
+    local:List<LocalTitle> = imported(context)):List<Entry> {
     val pm=context.packageManager
     val known=games.groupBy { it.pkg }
     // Directory metadata is never passed to Signed.reserve or the service.
@@ -260,7 +261,7 @@ private fun discover(context:android.content.Context,games:List<GameChoice>):Lis
         .filter { it.category==android.content.pm.ApplicationInfo.CATEGORY_GAME || it.packageName in known || it.packageName in titles }
         .associate { it.packageName to it.loadLabel(pm).toString().filterNot { c -> c.isISOControl() || c in '\u202a'..'\u202e' }.take(90) }
     val canonical=titles.values.map { it.getString("Game") }.toSet()
-    val extra=imported(context).filter { it.id !in canonical }.map {
+    val extra=local.filter { it.id !in canonical }.map {
         Entry("local:"+it.id,it.name,emptyList(),false,"","")
     }
     return (extra+(known.keys+installed.keys+titles.keys).map { pkg ->
@@ -367,12 +368,15 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 Cover(item.pkg,item.installed,mediaVersion)
                 if(item.publisher.isNotBlank()) Text(item.publisher)
                 if(!item.pkg.startsWith("local:"))Text(item.pkg,style=MaterialTheme.typography.bodySmall.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
-                if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
+                if(item.pkg.startsWith("local:")) {
+                    Text(t("این عنوان فقط برای نمایش است. وضعیت نصب و مسیر اتصال ندارد.",
+                        "Local listing only. Installation is unknown and routing is unavailable."))
+                } else if(!item.installed) Text(t("روی این دستگاه شناسایی نشد.","Not detected on this device."))
                 TextButton(onClick={
                     pins=togglePackage(pins,item.pkg)
                     prefs.edit().putStringSet("pins",pins).apply()
                 }) { Text(if(item.pkg in pins)t("برداشتن سنجاق","Unpin") else t("سنجاق کردن","Pin")) }
-                if(item.choices.isEmpty()) Text(t("برای اتصال به مجوز این بازی نیاز دارید.","Game approval is required to connect."))
+                if(!item.pkg.startsWith("local:") && item.choices.isEmpty()) Text(t("برای اتصال به مجوز این بازی نیاز دارید.","Game approval is required to connect."))
                 ArtworkLink(item.pkg,fa) { mediaVersion++ }
                 // The card is a display snapshot. Use only its still-current signed choices.
                 val live=item.choices.filter { it in games }
