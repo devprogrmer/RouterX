@@ -5,7 +5,8 @@ for (const language of ['fa','en']) for (const theme of ['dark','light']) {
  test(language+' '+theme,async({page})=>{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('/maintenance/')
+  page.on('console',message=>{if(message.type()==='error') console.error(message.text())})
+  await page.goto(new URL('../setup-review/RouterX-Setup.html',import.meta.url).href)
   await expect(page.locator('#install')).toHaveAttribute('aria-pressed','true')
   if(language==='en') await page.locator('#language').click()
   if(theme==='light') await page.locator('#theme').click()
@@ -37,3 +38,8 @@ for (const language of ['fa','en']) for (const theme of ['dark','light']) {
   expect(errors).toEqual([])
  })
 }
+
+test.afterAll(async()=>{
+ const {readdirSync}=await import('node:fs')
+ expect(readdirSync('setup-review').filter(name=>name.endsWith('.png'))).toHaveLength(40)
+})
