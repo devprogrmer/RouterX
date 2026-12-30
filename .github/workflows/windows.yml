@@ -5,11 +5,12 @@ on:
     paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
   pull_request:
     paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.event_name }}-${{ github.ref }}
+  group: windows-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 jobs:
   verify:
