@@ -20,6 +20,7 @@ try {
     Assert-ReleasePair $prior $next $trust
     switch ($Suite) {
         'updater' {
+            & "$PSScriptRoot/stage-test.ps1"
             foreach ($field in 'Channel','Platform','Expires') {
                 $change=$next.Clone()
                 $change[$field]=@{Channel='preview';Platform='windows-arm64';Expires='1'}[$field]
