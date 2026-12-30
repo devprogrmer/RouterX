@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+U04 · Keep lobby checks within the signed session and show no recommendation on incomplete observations. Keep reports in memory and use explicit per-account consent for UTC usage. Retire denied sessions. Serialize Android measurement publication with teardown. See [U04](U04_COVERAGE.md).
+
 ## 30 December 2026 · Independent client decisions
 
 The owner authorized engineering work on U02 and U03 and requested separate verification and release results. Preserve the existing V transition for [Engineering Verified](ACCEPTANCE_LEVELS.md), including main-only evidence, skill receipts and the hosted register. A passing review run supplies pre-integration evidence. It leaves the acceptance rows open. Require U02 verification before U03 acceptance. Keep U04 on hold.

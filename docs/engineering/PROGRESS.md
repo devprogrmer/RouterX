@@ -1,5 +1,7 @@
 # Progress
 
+U04 Engineering Verified · PR #6 merged at b13ca056134842329af1e0a034bc9f2293b84833. Desktop 52833088036, Android 52833088137 and Transport 52833088169. See [before and after coverage](U04_COVERAGE.md) and the three U04 receipts for the 206 skills selected from 504. CheckPlan and Verify passed. U01–U03 retain V. 46 engineering tasks and 8 external gates. 29 active, 17 future. Hold U05, K work and production release.
+
 U04 P · review/u04-frame-history. CheckPlan 193/504. First history slice pending hosted tests. Signed grant scope, opt-in RXU1 deltas, UTC windows, deletion and native player bridges. See U04_COVERAGE.md. Inventory repair PR 3 is separate. 47 engineering tasks and 8 external gates. 30 active, 17 future.
 
 U03 engineering evidence on main 69fe75e665ea8e19c7990ef617620c6bb8672a0b. U02 register 52808892440 passed before merge 62cab8c. Android 52790907602 and Compose 52790907566, Transport 52791118437, benchmark 52790907615 and lifecycle 52790907668 passed. CheckPlan and structural Verify passed with 108 of 504 skills. See the 5 sanitized receipts for selections. Hosted register must accept the complete bundle. Release blocked on independent qualification. 47 engineering tasks and 8 external gates. 30 active, 17 future. Finish inventory PR 3 and verify main inventory before U04. Keep K work and release on hold.
