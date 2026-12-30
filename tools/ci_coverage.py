@@ -9,11 +9,14 @@ STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-mat
 ROOT = Path(".github/workflows")
 # A shared input can require more than one producer. Unknown roots must be mapped.
 RULES = {
-    "desktop": "desktop:package ci-coverage:required",
+    "desktop": "desktop:package desktop:installed-player ci-coverage:required",
+    "desktop/src": "desktop-quick:browser",
+    "desktop/tests": "desktop-quick:browser",
+    "control": "transport:verify desktop:package desktop:installed-player desktop-quick:browser",
     "windows/driver": "driver:compile desktop:package",
     "windows/service": "windows:verify desktop:package",
     "android": "android:qualify android:migration",
-    "control": "transport:verify", "api": "transport:verify",
+    "api": "transport:verify",
     "web": "transport:verify", "deploy": "transport:verify",
     "lab": "transport:verify", "examples": "transport:verify",
     "ops": "transport:verify", "tests": "transport:verify", "transports": "transport:native-udp",

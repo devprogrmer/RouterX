@@ -536,3 +536,72 @@ for(const language of ['fa','en'])test('Scrollbar follows input without moving c
  await expect(root).toHaveCSS('scrollbar-color','auto')
  await expect(root).toHaveCSS('scrollbar-width','auto')
 })
+
+test('Full offline Windows inventory across two artwork folders',async({page},info)=>{
+ test.setTimeout(180_000)
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',auto:'off'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'offline'
+     document.documentElement.dataset.unexpected=cmd
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await page.keyboard.press('Control+k')
+ const root=page.locator('.directory')
+ await root.locator('summary').click()
+ const inputs=root.locator('input[type=file]')
+ // Match the audited cardinalities with unique tiny swatches. No private
+ // filenames, title list, publisher art or authorized builds are involved.
+ const swatches=await page.evaluate(()=>{
+   const c=document.createElement('canvas')
+   c.width=4;c.height=6
+   const ctx=c.getContext('2d')!
+   return Array.from({length:5425},(_,i)=>{
+     ctx.fillStyle='rgb('+(i%256)+','+Math.floor(i/256)+',80)'
+     ctx.fillRect(0,0,4,6)
+     return c.toDataURL().split(',')[1]
+   })
+ })
+ const folders=[info.outputPath('part-a'),info.outputPath('part-b')]
+ for(const folder of folders)await mkdir(folder,{recursive:true})
+ const rows=Array.from({length:3024},(_,i)=>({id:'s'+i,Windows:i<2967,Android:i>2852,cat:i%10,
+   name:'Fixture '+i,alias:[],media:[] as {key:string,hash:string,slot:string}[]}))
+ for(let n=0;n<swatches.length;n+=32){
+   await Promise.all(swatches.slice(n,n+32).map(async(data,k)=>{
+     const i=n+k,key='art-'+i+'.png',bytes=Buffer.from(data,'base64')
+     const hash=createHash('sha256').update(bytes).digest('hex')
+     const slot=i<829?'portrait':'screen-'+Math.floor(i/829)
+     rows[i%829].media.push({key,hash,slot})
+     await writeFile(join(folders[i%2],key),bytes)
+   }))
+ }
+ for(let i=0;i<3;i++)rows[i+10].media.push({...rows[i].media[0],slot:'preview'})
+ const index=()=>inputs.first().setInputFiles({name:'index.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(rows))})
+ await index()
+ const coverage=root.locator('.artCoverage')
+ await expect(coverage).toContainText('5,425 linked images')
+ await expect(root.locator('li').first()).toHaveAttribute('aria-setsize','2967')
+ for(const [folder,added] of [[folders[0],'2,713'],[folders[1],'2,712'],[folders[0],'0']]){
+   await inputs.last().setInputFiles(folder)
+   await expect(root.locator('.imports')).toContainText(added+' images added · 0 rejected',{timeout:65_000})
+ }
+ await expect(coverage).toContainText('829 titles with saved artwork')
+ await expect(root.locator('.imports')).toContainText('All linked images saved')
+ await page.reload()
+ await page.keyboard.press('Control+k')
+ const scope=root.locator('.filters select').nth(1)
+ await scope.selectOption('illustrated')
+ await expect(root.locator('li').first()).toHaveAttribute('aria-setsize','829')
+ await expect(root.locator('.tile img').first()).toHaveJSProperty('naturalWidth',4)
+ await scope.selectOption('plain')
+ await expect(root.locator('li').first()).toHaveAttribute('aria-setsize','2138')
+ await root.locator('summary').click()
+ for(const row of rows)row.media=[]
+ await index()
+ await expect(coverage).toContainText('0 linked images')
+ await expect(root.locator('li').first()).toHaveAttribute('aria-setsize','2967')
+ await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
+})

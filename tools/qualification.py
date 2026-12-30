@@ -28,7 +28,9 @@ JOBS = {
     "wireguard": {"peers": ()},
     "fabric-bindings": {"generate": ("fabric-bindings",)},
     "windows": {"verify": ("windows-service-engineering",)},
-    "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup", "desktop-webview", "desktop-setup-window")},
+    "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup", "desktop-webview", "desktop-setup-window",
+                           "desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"),
+                "installed-player": ()},
     "driver": {"compile": ()},
     "checkpoint": {"checkpoint": ()},
     "android": android_jobs.JOBS,
@@ -43,7 +45,8 @@ STEPS = {
     "peers": ("Test two independent peers through rekey and link churn",
               "Check four cold key generations and path changes"),
     "generate": ("Generate Go bindings from the fabric contract",),
-    "package": ("Retain the actual installer window", "Compare offline renderer readiness after uninstall",
+    "installed-player": ("Installed player via Windows TLS and loopback PostgreSQL",),
+    "package": ("Check all native Frame views", "Retain the actual installer window", "Compare offline renderer readiness after uninstall",
                 "Build a separate unbundled capture with the measured frontend",
                 "Capture the offline Tauri WebView after timing"),
     "checkpoint": ("Validate Windows file contention and recovery",),
@@ -79,6 +82,10 @@ def validate(suite, sha, run, jobs, assets):
             require([s["conclusion"] for s in job["steps"] if s["name"] == step] == ["success"],
                     f"required step missing or unsuccessful: {step}")
         for step in job["steps"]:
+            # The diagnostic upload runs exclusively after a failed package.
+            if suite == "desktop" and name == "package" and step["name"] == "Retain partial captures only for diagnosis":
+                require(step["conclusion"] == "skipped", "unexpected diagnostic result on successful package")
+                continue
             if suite == "transport" and step["name"] == "Retain numeric contract counterexamples":
                 continue
             require(step["conclusion"] == "success", f"{name} incomplete step {step['number']}" if "number" in step else name)

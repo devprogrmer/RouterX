@@ -2,9 +2,9 @@ name: Desktop
 on:
   push:
     branches: [main]
-    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/registry/directory.json', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/registry/directory.json', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
