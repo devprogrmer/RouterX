@@ -58,7 +58,11 @@ J39 MULTI4 D03 android,transport 0.0.1
 J40 MULTI5 T04 transport,windows,android 0.0.1
 J41 MULTI6 B02 transport 0.0.1
 J42 MULTI7 U04 desktop,android,transport 0.0.1
-J43 MULTI8 V06 windows,driver,desktop,android,transport,benchmark 0.0.1"""
+J43 MULTI8 V06 windows,driver,desktop,android,transport,benchmark 0.0.1
+K01 SETUP1 W06 desktop,ci-coverage 0.0.1
+K02 UPDATE1 H04 desktop,transport,ci-coverage 0.0.1
+K03 REMOVE1 W06 desktop,ci-coverage 0.0.1
+K04 DIST1 V06 desktop,assurance,ci-coverage 0.0.1"""
 ITEMS = {key: (ref, owner, suites, version)
          for key, ref, owner, suites, version in (line.split() for line in SPEC.splitlines())}
 
@@ -81,6 +85,8 @@ MULTI_PREDECESSORS = {
 
 
 def validate_evidence(done, evidence):
+    if "K04" in done:
+        require({"K01", "K02", "K03"} <= done, "missing distribution prerequisite")
     for key in done:
         require(set(MULTI_PREDECESSORS.get(key, ())) <= done, f"missing multi prerequisite for {key}")
     for key in done:
@@ -112,9 +118,16 @@ DEPENDS = {
 
 
 def catalog():
-    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 43,
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 47,
             "duplicate or missing child")
-    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)}, "child IDs")
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)} | {"K01", "K02", "K03", "K04"}, "child IDs")
+    for key, definition in {
+        "K01": ("SETUP1", "W06", "desktop,ci-coverage"),
+        "K02": ("UPDATE1", "H04", "desktop,transport,ci-coverage"),
+        "K03": ("REMOVE1", "W06", "desktop,ci-coverage"),
+        "K04": ("DIST1", "V06", "desktop,assurance,ci-coverage"),
+    }.items():
+        require(ITEMS[key] == (*definition, "0.0.1"), "distribution contract")
     for i in range(1, 44):
         key = f"J{i:02}"
         ref, owner, suites, version = ITEMS[key]

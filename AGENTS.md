@@ -82,3 +82,14 @@ In addition to the local skill evidence gate, before recording a new engineering
 - Preserve existing acceptance criteria, hosted receipts and release gates.
 - Never treat inventory membership alone as proof of skill application.
 - A missing or stale local matrix must be regenerated from the current catalog.
+
+## Windows delivery and per-component evidence
+
+Every new capability must name the affected jobs, failure cases and acceptance evidence
+in its change. Add missing checks with the change. Every independent subsystem needs
+an identifiable job or workflow. Maintain tools/ci_coverage.py for ownership changes
+and explicitly review shared triggers. A path mapping alone is insufficient. Run
+CI coverage and the applicable producers before acceptance. A missing, skipped or
+failed required check blocks verification. Preserve 5/15/30 minute p95 targets above.
+For K01–K04 follow docs/engineering/DISTRIBUTION.md. Never interpret review screens as
+installed or signed evidence. Keep the approved U02 then U03 sequence intact.

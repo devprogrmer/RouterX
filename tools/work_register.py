@@ -126,6 +126,11 @@ def hosted(run, sha, suite, outcome):
           data["conclusion"] == outcome, f"unmatched run {run}")
     jobs = api(f"runs/{run}/attempts/{data['run_attempt']}/jobs?per_page=100")
     check(0 < len(jobs["jobs"]) == jobs["total_count"], "missing jobs")
+    if suite == "ci-coverage" and outcome == "success":
+        from ci_coverage import STAGES
+        expected = ["coverage", "required", *(f"{stage} / check" for stage in STAGES)]
+        check(Counter(j["name"] for j in jobs["jobs"]) == Counter(expected),
+              "distribution matrix incomplete")
     if suite == "qualification" and outcome == "success":
         check(Counter(j["name"] for j in jobs["jobs"]) == Counter([
             "matrix (linux)", "matrix (windows)", "matrix (android)",

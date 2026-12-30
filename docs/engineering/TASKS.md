@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+DIST-CI · 49 engineering tasks and 8 external gates. 32 active, 17 future. K01–K04 open. See [distribution scope](DISTRIBUTION.md). Hosted evidence pending. Keep U02/U03 worktrees and the separate web/security plan independent.
+
 GAME-CI · [Hosted synthetic game evidence](GAME_QUALIFICATION.md) complements existing suites. Do not count it as a new verified game or as closure of W01, W02, G01, U02 or field gates.
 
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.

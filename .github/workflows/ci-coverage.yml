@@ -1,0 +1,77 @@
+name: CI coverage and Windows lifecycle
+on:
+  push:
+    branches: [main, ci/distribution-lifecycle]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coverage-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      affected: ${{ steps.paths.outputs.affected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tools -p 'test_work_distribution.py' -v
+      - id: paths
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/ci_coverage.py
+  installer:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/installer.yml
+  updater:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/updater.yml
+  uninstaller:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/uninstaller.yml
+  repair-recovery:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/repair-recovery.yml
+  upgrade-matrix:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/upgrade-matrix.yml
+  distribution-security:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/distribution-security.yml
+  installer-visual:
+    needs: coverage
+    if: needs.coverage.outputs.affected == 'true'
+    uses: ./.github/workflows/installer-visual.yml
+  required:
+    if: always()
+    needs: [coverage, installer, updater, uninstaller, repair-recovery, upgrade-matrix, distribution-security, installer-visual]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs=json.loads(os.environ["RESULTS"])
+          dispatch=jobs.pop("coverage")
+          flag=dispatch["outputs"].get("affected")
+          if dispatch["result"]!="success" or flag not in ("true","false") or len(jobs)!=7:
+              raise SystemExit("Missing coverage decision or jobs")
+          expected="success" if flag=="true" else "skipped"
+          for name,job in jobs.items():
+              print(name,job["result"])
+              if job["result"]!=expected:
+                  raise SystemExit(f"{name} expected {expected}")
+          PY

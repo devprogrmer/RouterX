@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+49 engineering tasks and 8 external gates. 32 active, 17 future. See [distribution tasks](DISTRIBUTION.md). Older checkpoints below are historical.
+
 U01 V submission on ux1/qualification at 18c96c4d2f2c98be1f6aab96e055898937935c94. 45 engineering tasks and 8 external gates. 28 active, 17 future. Owner approved Frame at 6e3da9c. Desktop 52516984074 and Android 52516984098 passed with matching receipts. Full CI 52517024418 and qualification 52520686834 passed. CheckPlan and Verify passed for 93/496. Confirm hosted register before starting U02. See U01_FRAME_MATRIX.md.
 
 U01 · Owner approved the cinematic Frame identity, Home, Library, Session Manager, Persian RTL, English LTR, light and dark themes and shared design system at review/u01-frame 6e3da9c (review source aca8daf, run 52407946743). This supersedes earlier pending visual decisions. U01 remains P. Register 52413861878 passed. Desktop 52186517435 and Android 52186515501 are pre-Frame baselines only. Next complete the U01 skill review and CheckPlan before adding native UX1 checks. No new test, receipt or promotion. Keep U02 gated, J36–J43 separate and the full integration audit immediately after U07. 46 engineering tasks remain (29 active, 17 future) plus 8 external gates.
@@ -525,8 +527,12 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J41 | N | 0.0.1 | MULTI6 | B02 | transport |
 | J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
 | J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
+| K01 | N | 0.0.1 | SETUP1 | W06 | desktop,ci-coverage |
+| K02 | N | 0.0.1 | UPDATE1 | H04 | desktop,transport,ci-coverage |
+| K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
+| K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 
-45 engineering tasks and 8 external gates. 28 active, 17 future.
+49 engineering tasks and 8 external gates. 32 active, 17 future.
 
 ## Acceptance evidence
 

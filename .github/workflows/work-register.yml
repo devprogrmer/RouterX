@@ -19,6 +19,8 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Validate component coverage and distribution contracts
+        run: python3 tools/ci_coverage.py
       - name: Fast qualification policy
         run: python3 -m unittest discover -s tools -p 'test_work_*.py' -v
       - name: Verify skill receipt enforcement
