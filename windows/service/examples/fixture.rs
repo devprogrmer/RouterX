@@ -189,6 +189,9 @@ fn endpoint(dir: &Path, mode: &str, signer: &Ed25519KeyPair, image: &[u8], until
             let target=if name=="library"{game.clone()}else{format!("{host}:{}",base+1)};
             let mut body=format!("routerx/windows-routes/1 {revision} {until} {stamp}\n");
             if name!="retired"{writeln!(body,"fixture eu {app} gameplay udp {target}").unwrap();}
+            if booking_mode=="booking-regional"{
+                writeln!(body,"fixture oce {app} gameplay udp {host}:{}",base+8).unwrap();
+            }
             if name=="next" {
                 for (name,port) in companions {
                     writeln!(body,"fixture eu {app} {name} udp {host}:{port}").unwrap();

@@ -83,7 +83,7 @@ function Save-InstalledFrame([string]$View) {
 }
 
 function Confirm-InstalledFrames {
-    $expected='fa-dark-home','en-dark-home','en-light-home','en-light-library','en-dark-library','en-dark-connected','en-dark-selected'
+    $expected='fa-dark-home','en-dark-home','en-light-home','en-light-library','en-dark-library','en-dark-connected','en-dark-selected','en-dark-regional'
     $files=@(Get-ChildItem -LiteralPath $frameRoot -File)
     if ($files.Count -ne $expected.Count -or (Compare-Object $expected $files.BaseName)) {
         throw 'Incomplete installed Frame inventory'

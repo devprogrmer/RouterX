@@ -92,6 +92,17 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
             let service=Platform{listener:TcpListener::bind(platform).await.unwrap(),tls:TlsAcceptor::from(Arc::new(config)),leaf,offer};
             let path=if regional{
                 fs::create_dir(dir.join("regional")).unwrap();
+                // The first valid slot points elsewhere. The platform accepts only
+                // the explicitly chosen EU tuple, so accidentally taking auto fails.
+                let body=std::str::from_utf8(&service.offer[..service.offer.len()-64]).unwrap();
+                let mut other=body.replace(&format!(" udp {game} "),&format!(" udp {} ",addr(8)))
+                    .replace(" eu alpha"," oce pacific").into_bytes();
+                other.extend_from_slice(signer.sign(&other).as_ref());
+                fs::write(dir.join("regional/0.signed"),other).unwrap();
+                // This correctly signed label conflicts with the route projection.
+                let mut wrong=body.replace(" eu alpha"," oce unrelated").into_bytes();
+                wrong.extend_from_slice(signer.sign(&wrong).as_ref());
+                fs::write(dir.join("regional/1.signed"),wrong).unwrap();
                 dir.join("regional/2.signed")
             }else{dir.join("booking.signed")};
             let ready=dir.join("state/endpoint");
@@ -237,7 +248,12 @@ pub fn exercise(dir:&Path,signer:&Ed25519KeyPair,base:u16,until:u64,mode:&str){
                 println!("Booked and renewed one Windows seat, preserved UDP mapping past expiry and released on disconnect");
             }
             fs::remove_file(path).unwrap();
-            if regional{fs::remove_dir(dir.join("regional")).unwrap();}
+            if regional{
+                for name in ["regional/0.signed","regional/1.signed"]{
+                    fs::remove_file(dir.join(name)).unwrap();
+                }
+                fs::remove_dir(dir.join("regional")).unwrap();
+            }
             worker.abort();
         }).await.unwrap()
     });

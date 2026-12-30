@@ -231,7 +231,13 @@ foreach ($case in 'recover','disconnect','shutdown','withdrawal','booking') {
             }
             if ($i -eq 48 -or (Test-Path "$dir\state\endpoint")) {throw 'Expected a booking offer before consent'}
             Invoke-DesktopButton 'fixture 1.0 eu,oce' -SelectGame
+            Invoke-DesktopButton 'oce pacific' -WaitOnly
+            Invoke-DesktopButton 'eu alpha' -WaitOnly
+            $wrong = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::NameProperty,'oce unrelated')
+            if ($root.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$wrong)) {throw 'Mismatched regional offer became selectable'}
             Invoke-DesktopButton 'eu alpha' -SelectGame
+            Save-InstalledFrame 'en-dark-regional'
             Invoke-DesktopButton 'Book and boost'
         } else {
             Invoke-DesktopButton 'Boost game'
