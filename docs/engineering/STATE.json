@@ -1,10 +1,12 @@
 {
   "inventory_recovery": "review/frame-evidence at 69fe75e. Inventory 52790907528 rejected two Desktop jobs. Reuse qualification validation for both, bind installer to package, include backend and capture inputs. CheckPlan U02 and U03 each 108/504. Hosted regression and inventory pending. Main collector 52791059810 passed. Hold both clients at P pending receipts and register. 49 engineering tasks and 8 external gates. 32 active, 17 future.",
   "frame_integration": "PR #2 merged at 69fe75e665ea8e19c7990ef617620c6bb8672a0b with the exact reviewed tree. U02 and U03 CheckPlan 108/496 each. Main workflows pending, including collector 52791059810. Require six U02 receipts and register validation before five U03 receipts. 49 engineering tasks and 8 external gates. 32 active, 17 future. Release blocked.",
+  "U03_ledger": "U03 engineering evidence on main 69fe75e665ea8e19c7990ef617620c6bb8672a0b. U02 register 52808892440 passed before merge 62cab8c. Android 52790907602 and Compose 52790907566, Transport 52791118437, benchmark 52790907615 and lifecycle 52790907668 passed. CheckPlan and structural Verify passed with 108 of 504 skills. See the 5 sanitized receipts for selections. Hosted register must accept the complete bundle. Release blocked on independent qualification. 47 engineering tasks and 8 external gates. 30 active, 17 future. Finish inventory PR 3 and verify main inventory before U04. Keep K work and release on hold.",
+  "U02_ledger": "U02 engineering evidence on main 69fe75e665ea8e19c7990ef617620c6bb8672a0b. Desktop 52790907585, quick 52790907570 and service 52790907511, Transport 52791118437, benchmark 52790907615 and lifecycle 52790907668 passed. CheckPlan and structural Verify passed with 108 of 504 skills. See the 6 sanitized receipts for selections. Hosted register must accept the complete bundle. Release blocked on independent qualification. 48 engineering tasks and 8 external gates. 31 active, 17 future. Verify the U02 register on main before submitting U03. Inventory repair is isolated in PR 3.",
   "frame_acceptance_review": "U02 and U03 remain Partial and release blocked. At 15c2a30528eb93c5f650a343d924d89bd5ee7a93 on review/frame-acceptance all ten review workflows passed, including register 52775508450, Desktop 52775529109, Windows 52775538384, Android 52775523486, quick Android 52775508409 and review-only collection 52775565039. CheckPlan and structural Verify passed for 108/504 per task. See ACCEPTANCE_LEVELS.md for the evidence and timing. Require tested main revisions, six U02 and five U03 receipts, U02 verification before U03 and separate E01–E08 decisions. No new success rows. 49 engineering tasks and 8 external gates. 32 active, 17 future. U04, K work, main and release held.",
   "client_acceptance": {
-    "U02": {"engineering": "Partial", "tested_revision": null, "release": "Blocked", "candidate": null},
-    "U03": {"engineering": "Partial", "tested_revision": null, "release": "Blocked", "candidate": null}
+    "U02": {"engineering": "Engineering Verified", "tested_revision": "69fe75e665ea8e19c7990ef617620c6bb8672a0b", "release": "Blocked", "candidate": null},
+    "U03": {"engineering": "Engineering Verified", "tested_revision": "69fe75e665ea8e19c7990ef617620c6bb8672a0b", "release": "Blocked", "candidate": null}
   },
   "picker_recovery": "U02 and U03 P. review/u03-regional-frame at 35b50c0. 35b50c0 Android 52750451961 imported the local catalog and confirmed zero artwork pixels, then failed exact filename lookup for rxart.png. Inspect visible system picker names, descriptions, list mode and original thumbnail pattern. Preserve real grant, persistence, pixel assertions, unlink and deletion. Check Android, quick UI, desktop, service, transport, benchmark, coverage, register and collector on new SHA. Previous Android quick 52750451350 and Windows 52750466353 passed. PlayerPanel partial Kotlin parse checked against source and hosted Compose. No commercial title or hardware proof. 49 engineering remain (32 active, 17 future) and 8 external gates. Hold U04, K work, main and release. No success receipt.",
   "native_delivery": "U02 and U03 P. review/u03-regional-frame at 29f113d. Review-only U02-U03-Qualification CheckPlan 259/504. Native latest order and inbox acknowledgement, explicit pulls, no automatic retries, isolated HTTPS fixtures. Run desktop, mobile on integrated branch, Windows, transport, benchmark, quick UI, coverage, register and read-only synthetic checks. At 29f113d Windows 52748231659 passed, Android 52748258794 failed the new picker step after rotation. Start an isolated portrait journey, verify fixture colors and wait for removal. Earlier c662319 Windows 52748146071 timed out after adaptive lease extension. Collector 52748201767 rejected it. Preserve 30s and ten echoes, log individual phases. Graphify has no SQL parser and partial inventory.gradle and stage.h coverage. Inspected migrations and affected definitions directly. Physical, G01 and rights gates remain. 49 engineering remain (32 active, 17 future) and 8 external gates. Hold U04, K work, main and release. No success receipt.",
@@ -143,7 +145,7 @@
   "schema_version": 1,
   "phase": "M6D",
   "status": "partial",
-  "active_task": "U02",
+  "active_task": "U04",
   "d01": "D01 verified at 66f8edc. Android 51960934665 and Transport 51960934669 passed. Assurance 51960934654 cleared the earlier dependency failure. CheckPlan and Verify passed for 106/456 entries with two receipts. See D01_COVERAGE.md. 65 engineering tasks and 8 external gates. 48 active, 17 future. W03 and D01 satisfy the J12 prerequisites. J12 unopened. E03 remains external.",
   "x03_status": "X03 verified at 5d0d97c. Assurance 51695461223, Transport 51695461246 and Windows service 51695461280 passed. Auto keeps admitted TLS sessions through QUIC recovery. CheckPlan and Verify passed for 68 of 456 skills. See X03_COVERAGE.md and the assurance receipt. 82 engineering tasks and 8 external gates. 65 active, 17 future. X05 excluded.",
   "x01_status": "X01 and X02 verified at d4e1def. SEC-2 resolved. Assurance 51668787544 passed both the full graph and Windows target. Desktop 51668787578, Android 51668787476, Windows 51668948751, driver 51668953598 and Transport 51672103187 passed. Inventory 51672163951 passed after 51668787457 rejected missing Linux packaging. CheckPlan and Verify passed for 55 and 67 skills respectively. Separate receipts in skill-evidence. See X01_COVERAGE.md and X02_COVERAGE.md. 83 engineering tasks and 8 external gates. 66 active, 17 future. Next X04 independent review of 26 holds across 403 delivery inputs. No X03 or X05 started.",
@@ -156,10 +158,10 @@
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
   "branch": "review/frame-evidence",
-  "current": "PR #2 merged at 69fe75e665ea8e19c7990ef617620c6bb8672a0b with the exact reviewed tree. U02 and U03 CheckPlan 108/496 each. Main workflows pending, including collector 52791059810. Require six U02 receipts and register validation before five U03 receipts. 49 engineering tasks and 8 external gates. 32 active, 17 future. Release blocked.",
+  "current": "U02 and U03 Engineering Verified on 69fe75e. Six and five receipts passed hosted registers 52808892440 and 52810121953 in order. PRs 4 and 5 merged at 62cab8c and 10af902. U02 main replay 52809852174 passed. Both releases blocked. 47 engineering tasks and 8 external gates. 30 active, 17 future. PR 3 repairs inventory 52790907528 with exact Desktop job checks. Regression register 52807902330 passed. Confirm main inventory and U03 replay 52811023358. U04 authorized next. K work and release remain on hold.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Review the main suites, export U02 receipts and verify its register before U03. Hold U04, K work and release.",
+  "next_action": "Finish inventory PR 3 and verify main inventory before U04. Keep K work and release on hold.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
   "last_test": "a4eb540 monitoring 52123725812, assurance 52123789278 and register 52123725827 passed.",
@@ -178,9 +180,9 @@
   "updated_at": "2026-12-27",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
   "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
-  "engineering_remaining": 49,
+  "engineering_remaining": 47,
   "external_remaining": 8,
-  "active_engineering": 32,
+  "active_engineering": 30,
   "future_engineering": 17,
   "register_version": 2
 }
