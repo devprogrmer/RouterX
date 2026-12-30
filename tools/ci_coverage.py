@@ -20,7 +20,7 @@ RULES = {
     "android/test_frame_directory.py": "android-ui:compose",
     "android/frame_captures.py": "android-ui:compose",
     "control/registry/directory.json": "android-ui:compose android:frame",
-    "control/internal/platform": "android:mobile android:qualify android-ui:player",
+    "control/internal/platform": "account:postgres android:mobile android:qualify android-ui:player",
     "api": "transport:verify",
     "web": "transport:verify", "deploy": "transport:verify",
     "lab": "transport:verify", "examples": "transport:verify",

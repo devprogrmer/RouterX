@@ -29,3 +29,4 @@ CREATE TABLE IF NOT EXISTS rx_affected (
  approved_by bigint REFERENCES rx_accounts, approved timestamptz,
  PRIMARY KEY(incident,account)
 );
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS native_alerts boolean NOT NULL DEFAULT false;

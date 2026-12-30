@@ -209,6 +209,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 			return nil, denied
 		}
 		return playerHistory(ctx, tx, a.ID)
+	case "player-center", "player-alerts", "player-read", "player-signout", "player-revoke", "player-stop":
+		return playerCenter(ctx, tx, a, op, p, raw)
 	case "player-summary":
 		if a.Role != "player" {
 			return nil, denied

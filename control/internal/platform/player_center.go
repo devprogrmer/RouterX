@@ -1,0 +1,76 @@
+package platform
+
+import (
+    "context"
+    "database/sql"
+    "encoding/json"
+)
+
+// Called under the authenticated account lock. Never serialize session digests,
+// device certificates, gateway references or the broader dashboard snapshot.
+func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p request, raw string) (any,error) {
+    if a.Role!="player" {return nil,denied}
+    switch op {
+    case "player-alerts":
+        if p.Scope!="off" && (p.Scope!="on" || !p.Consent) {return nil,denied}
+        if _,err:=tx.ExecContext(ctx,"UPDATE rx_accounts SET native_alerts=$2 WHERE id=$1",a.ID,p.Scope=="on");err!=nil{return nil,err}
+        return true,audit(ctx,tx,a.ID,a.ID,"native_alerts_"+p.Scope)
+    case "player-read":
+        var id int64
+        err:=tx.QueryRowContext(ctx,`UPDATE rx_notices SET delivered=coalesce(delivered,clock_timestamp())
+            WHERE account=$1 AND id=$2 RETURNING id`,a.ID,p.Target).Scan(&id)
+        return true,err
+    case "player-signout","player-revoke","player-stop":
+        if _,err:=deliveryID(p.Reservation);err!=nil || !p.Consent {return nil,denied}
+        if op=="player-stop" {
+            p.Target=a.ID
+            return true,endPlay(ctx,tx,a,p,false)
+        }
+        if op=="player-signout" {
+            var id int64
+            err:=tx.QueryRowContext(ctx,`DELETE FROM rx_sessions WHERE account=$1 AND digest<>$2
+                AND expires>clock_timestamp() AND encode(sha256(digest),'hex')=$3 RETURNING account`,
+                a.ID,digest(raw),p.Reservation).Scan(&id)
+            if err!=nil{return nil,err}
+            return true,audit(ctx,tx,a.ID,a.ID,"player_session_revoked")
+        }
+        var key string
+        err:=tx.QueryRowContext(ctx,`SELECT encode(fingerprint,'hex') FROM rx_devices
+            WHERE account=$1 AND NOT revoked AND encode(sha256(fingerprint),'hex')=$2 FOR UPDATE`,a.ID,p.Reservation).Scan(&key)
+        if err!=nil{return nil,err}
+        return true,revokeDevice(ctx,tx,a.ID,a.ID,key)
+    case "player-center":
+        var data json.RawMessage
+        err:=tx.QueryRowContext(ctx,`SELECT json_build_object(
+            'alerts',native_alerts,
+            'active',active_until>clock_timestamp(),'until',extract(epoch from active_until)::bigint,'seats',seats,
+            'devices',coalesce((SELECT json_agg(d) FROM (
+                SELECT encode(sha256(fingerprint),'hex') AS ref FROM rx_devices
+                WHERE account=$1 AND NOT revoked ORDER BY ref LIMIT 5) d),'[]'),
+            'sessions',coalesce((SELECT json_agg(s) FROM (
+                SELECT encode(sha256(digest),'hex') AS ref,digest=$2 AS "current",extract(epoch from expires)::bigint AS expires
+                FROM rx_sessions WHERE account=$1 AND expires>clock_timestamp() ORDER BY "current" DESC,expires DESC LIMIT 50) s),'[]'),
+            'leases',coalesce((SELECT json_agg(l) FROM (
+                SELECT encode(sha256(convert_to(id,'UTF8')),'hex') AS ref,encode(sha256(device),'hex') AS device,
+                extract(epoch from expires)::bigint AS expires FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()
+                ORDER BY expires DESC LIMIT 10) l),'[]'),
+            'plans',coalesce((SELECT json_agg(p) FROM (
+                SELECT code,toman::text,days,months,seats FROM rx_plans WHERE available ORDER BY code LIMIT 50) p),'[]'),
+            'orders',coalesce((SELECT json_agg(o) FROM (
+                SELECT id,plan,toman::text,extract(epoch from created)::bigint AS created,
+                CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid'
+                WHEN c.sale IS NOT NULL THEN 'reserved' ELSE 'pending' END AS state
+                FROM rx_orders LEFT JOIN rx_checkout c ON c.sale=id WHERE account=$1 ORDER BY created DESC,id DESC LIMIT 20) o),'[]'),
+            'notices',coalesce((SELECT json_agg(n) FROM (
+                SELECT id,en,fa,delivered IS NOT NULL AS seen FROM rx_notices WHERE account=$1 ORDER BY id DESC LIMIT 50) n),'[]'),
+            'tickets',coalesce((SELECT json_agg(t) FROM (
+                SELECT id,question,reply,resolved IS NOT NULL AS closed,extract(epoch from opened)::bigint AS opened
+                FROM rx_tickets WHERE account=$1 ORDER BY id DESC LIMIT 50) t),'[]'),
+            'messages',coalesce((SELECT json_agg(m) FROM (
+                SELECT m.ticket,m.message,m.actor<>$1 AS staff,extract(epoch from m.created)::bigint AS created
+                FROM rx_thread m JOIN rx_tickets t ON m.ticket=t.id WHERE t.account=$1 ORDER BY m.id DESC LIMIT 100) m),'[]')
+            ) FROM rx_accounts WHERE id=$1`,a.ID,digest(raw)).Scan(&data)
+        return data,err
+    }
+    return nil,denied
+}

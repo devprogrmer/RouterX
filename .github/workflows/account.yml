@@ -1,0 +1,43 @@
+name: Native account contracts
+on:
+  push:
+    branches: [main, review/u05-account]
+    paths: ['control/**', '.github/workflows/account.yml']
+  pull_request:
+    paths: ['control/**', '.github/workflows/account.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: account-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: control/go.sum
+      - name: Disposable PostgreSQL over the runner socket
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --no-createdb --no-superuser --no-createrole "$USER"
+          sudo -u postgres createdb -O "$USER" routerx_test
+      - name: Check HTTPS ownership, expiry, consent and account isolation
+        working-directory: control
+        env:
+          RX_TEST_DB: host=/var/run/postgresql dbname=routerx_test sslmode=disable
+        shell: bash
+        run: |
+          set -euo pipefail
+          go mod verify
+          log="$RUNNER_TEMP/account.log"
+          go test -mod=readonly -count=1 -timeout 120s -v -run '^TestPlayerCenter(HTTPS)?$' ./internal/platform | tee "$log"
+          for test in TestPlayerCenter TestPlayerCenterHTTPS; do
+            grep -Fq -- "--- PASS: $test (" "$log" || { echo "::error::Missing $test evidence"; exit 1; }
+          done
