@@ -10,7 +10,7 @@ class LabTests(unittest.TestCase):
     def setUp(self):
         self.sha = "1" * 40
         self.jobs = dict.fromkeys(("policy", "guest", "driver", "service"), "success")
-        self.boot = f"ROUTERX_KVM_BOOT:{self.sha}:x86_64:UEFI"
+        self.boot = f"ROUTERX_KVM_BOOT:{self.sha}:x86_64:UEFI:TPM2"
 
     def test_evidence(self):
         result = report(self.sha, self.jobs, self.boot, 12000)

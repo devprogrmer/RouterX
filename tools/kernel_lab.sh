@@ -10,6 +10,10 @@ if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
 fi
 work=$(mktemp -d)
 cleanup() {
+    if [[ -n ${tpm_pid:-} ]]; then
+        if kill -0 "$tpm_pid" 2>/dev/null; then kill "$tpm_pid"; fi
+        wait "$tpm_pid" || echo "Temporary TPM process stopped"
+    fi
     if [[ ${restore_acl:-0} == 1 ]]; then sudo setfacl -x "u:$(id -un)" /dev/kvm; fi
     rm -rf -- "$work"
 }
@@ -31,7 +35,9 @@ set -eu
 test -d /sys/firmware/efi
 test "$(/bin/busybox uname -m)" = x86_64
 read -r revision < /revision
-echo "ROUTERX_KVM_BOOT:$revision:x86_64:UEFI"
+# OVMF can end its output with a terminal escape instead of a newline.
+test "$(/bin/busybox cat /sys/class/tpm/tpm0/tpm_version_major)" = 2
+printf '\nROUTERX_KVM_BOOT:%s:x86_64:UEFI:TPM2\n' "$revision"
 /bin/busybox poweroff -f
 INIT
 chmod 755 root/init
@@ -42,15 +48,25 @@ qemu-img create -f qcow2 guest.qcow2 64G
 free_mib=$(df -Pm . | awk 'NR==2 {print $4}')
 echo "free_mib=$free_mib" >> "$GITHUB_OUTPUT"
 echo "Free MiB before boot: $free_mib. Virtual capacity only: 64 GiB."
+mkdir tpm
+swtpm socket --tpm2 --tpmstate dir=tpm --ctrl type=unixio,path=tpm/control --terminate &
+tpm_pid=$!
+for _ in {1..50}; do
+    [[ -S tpm/control ]] && break
+    sleep 0.1
+done
+[[ -S tpm/control ]] || { echo "::error::TPM unavailable"; exit 1; }
 qemu-system-x86_64 --version
 timeout -k 5s 120s qemu-system-x86_64 \
     -machine q35,accel=kvm -cpu host -smp 2 -m 4096 -nodefaults \
     -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
     -drive if=pflash,format=raw,file=vars.fd \
     -drive if=none,id=lab,format=qcow2,file=guest.qcow2 -device nvme,drive=lab,serial=RXTEST \
+    -chardev socket,id=chrtpm,path=tpm/control -tpmdev emulator,id=tpm0,chardev=chrtpm \
+    -device tpm-tis,tpmdev=tpm0 \
     -nic none -display none -monitor none -serial stdio -no-reboot \
     -kernel "unpack/boot/vmlinuz-${image#linux-image-}" -initrd initrd.gz \
     -append 'console=ttyS0 panic=1 quiet' | tr -d '\r' | tee serial.log
-marker="ROUTERX_KVM_BOOT:$GITHUB_SHA:x86_64:UEFI"
+marker="ROUTERX_KVM_BOOT:$GITHUB_SHA:x86_64:UEFI:TPM2"
 grep -Fxq "$marker" serial.log
 echo "marker=$marker" >> "$GITHUB_OUTPUT"
