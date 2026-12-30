@@ -77,6 +77,32 @@ func TestSupportAndRelief(t *testing.T){
         VALUES($1,$2,'review-plan',100,1,1,NULL,now()-interval '1 hour'),($3,$2,'review-plan',100,1,1,now(),now())`,token(),player.ID,token())
     must(t,err)
     run(staff,"player-summary",request{},false)
+    consent:=request{Consent:true}
+    for _,op:=range []string{"history-enable","history-erase","player-history"}{
+        run(staff,op,consent,false)
+        run(player,op,request{Consent:true,Target:other.ID},false)
+        if op!="player-history"{run(player,op,request{},false)}
+    }
+    if run(player,"player-history",request{},true).(usageHistory).Enabled{t.Fatal("history enabled by default")}
+    run(player,"history-enable",consent,true)
+    run(other,"history-enable",consent,true)
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_history_daily(account,day,game,payload)
+        SELECT $1,(statement_timestamp() AT TIME ZONE 'UTC')::date-age,'alpha',amount
+        FROM (VALUES(0,10),(6,4),(7,5),(29,20),(30,100),(31,200)) AS sample(age,amount)`,player.ID)
+    must(t,err)
+    read:=func(a account)usageHistory{return run(a,"player-history",request{},true).(usageHistory)}
+    h:=read(player)
+    if !h.Enabled || h.More || len(h.Games)!=1 || h.Games[0]!=(gameUsage{"alpha","14","39"}) || len(read(other).Games)!=0{
+        t.Fatal("UTC usage boundaries or account isolation")
+    }
+    _,err=tx.ExecContext(ctx,`INSERT INTO rx_history_daily(account,day,game,payload)
+        SELECT $1,(statement_timestamp() AT TIME ZONE 'UTC')::date,'game-'||n,1 FROM generate_series(1,21) n`,player.ID)
+    must(t,err)
+    if h=read(player);!h.More || len(h.Games)!=20 || h.Games[0].Game!="alpha"{t.Fatal("unbounded history")}
+    run(player,"history-erase",consent,true)
+    if read(player).Enabled || !read(other).Enabled{t.Fatal("withdrawal scope")}
+    run(player,"history-enable",consent,true)
+    if len(read(player).Games)!=0{t.Fatal("erased history resurfaced")}
     for _,actor:=range []account{player,other}{
         raw,e:=json.Marshal(run(actor,"player-summary",request{},true))
         must(t,e)

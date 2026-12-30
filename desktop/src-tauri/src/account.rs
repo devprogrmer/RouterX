@@ -9,7 +9,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, Ticket, Inbox, Ack }
+pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -21,6 +21,28 @@ pub(super) struct Input {
     #[serde(default)] recovery: String,
     #[serde(default)] text: String,
     #[serde(default)] target: Option<i64>,
+}
+
+#[derive(Serialize,Deserialize)]
+struct GameBytes {game:String,week:String,month:String}
+
+#[derive(Serialize,Deserialize)]
+pub(super) struct UsageHistory {enabled:bool,more:bool,games:Vec<GameBytes>}
+
+impl UsageHistory {
+    fn valid(&self) -> bool {
+        let decimal=|n:&str| n.len()<=40 && n.bytes().all(|b|b.is_ascii_digit())
+            && !n.is_empty() && (!n.starts_with('0') || n=="0");
+        self.games.len()<=20 && (!self.more || self.games.len()==20)
+            && (self.enabled || self.games.is_empty())
+            && self.games.iter().enumerate().all(|(i,g)| {
+                (1..=63).contains(&g.game.len()) && g.game.bytes().enumerate().all(|(j,b)|
+                    b.is_ascii_lowercase() || b.is_ascii_digit() || j>0 && matches!(b,b'.'|b'-'|b'_'))
+                    && !self.games[..i].iter().any(|prev|prev.game==g.game)
+                    && decimal(&g.week) && decimal(&g.month) && g.month!="0"
+                    && (g.week.len(),&g.week)<=(g.month.len(),&g.month)
+            })
+    }
 }
 
 #[derive(Serialize,Deserialize)]
@@ -39,6 +61,7 @@ pub(super) struct Notice {
 #[derive(Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub(super) enum View {
+    History { data:UsageHistory },
     Overview { data:Summary },
     Sent,
     Inbox { notices:Vec<Notice> },
@@ -115,6 +138,20 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
                 Err("denied")=>{*slot=None;Ok(View::Guest{host})},
                 Err(e)=>Err(e)
             }
+        }
+        Action::History | Action::Enablehistory | Action::Erasehistory => {
+            let session=slot.as_ref().ok_or("denied")?;
+            if input.expected.as_ref()!=Some(&host) {return Err("changed")}
+            let (path,expected)=match input.action {
+                Action::Enablehistory=>("/v1/history-enable",Some(true)),
+                Action::Erasehistory=>("/v1/history-erase",Some(false)),
+                _=>("/v1/player-history",None),
+            };
+            let body:&[u8]=if expected.is_some(){br#"{"Consent":true}"#}else{b"{}"};
+            let reply=send(&host,path,body,Some(&session.token))?;
+            let data:UsageHistory=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+            if !data.valid() || expected.is_some_and(|flag|flag!=data.enabled){return Err("response")}
+            Ok(View::History{data})
         }
         Action::Summary | Action::Ticket | Action::Inbox | Action::Ack => {
             let session=slot.as_ref().ok_or("denied")?;

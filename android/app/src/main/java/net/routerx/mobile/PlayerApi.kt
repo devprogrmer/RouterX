@@ -33,6 +33,7 @@ internal fun sessionCookie(value: String): String {
 
 internal enum class PlayerAction(val path:String) {
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
+    History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
@@ -42,6 +43,8 @@ internal class HostChanged: Exception()
 internal class PlayerReply(val body:String, val cookie:String?=null)
 internal class Overview(val active:Boolean,val until:Long,val seats:Int,val devices:Int,val leases:Int,val open:Int,
     val pending:Int?,val undelivered:Int?,val lastPayment:String?,val lastToman:Long?)
+internal class GameUsage(val game:String,val week:java.math.BigInteger,val month:java.math.BigInteger)
+internal class UsageHistory(val enabled:Boolean,val more:Boolean,val games:List<GameUsage>)
 internal class Notice(val id:Long,val english:String,val persian:String)
 internal class Conversation(val id:Long,val question:String,val reply:String,val closed:Boolean,val thread:List<Pair<Boolean,String>>)
 
@@ -83,6 +86,37 @@ internal class PlayerApi(
             token=null
             throw e
         }
+    }
+    fun history(enable:Boolean?=null):UsageHistory {
+        val action=when(enable){
+            null->PlayerAction.History
+            true->PlayerAction.EnableHistory
+            false->PlayerAction.EraseHistory
+        }
+        val input=JSONObject()
+        if(enable!=null)input.put("Consent",true)
+        val result=JSONObject(call(action,input).body)
+        val enabled=result.get("enabled") as Boolean
+        val more=result.get("more") as Boolean
+        val rows=result.getJSONArray("games")
+        require((enable==null || enabled==enable) && rows.length()<=20 &&
+            (enabled || rows.length()==0) && (!more || rows.length()==20))
+        val seen=mutableSetOf<String>()
+        val games=List(rows.length()){ i->
+            val row=rows.getJSONObject(i)
+            val game=row.get("game") as String
+            require(game.matches(Regex("[a-z0-9][a-z0-9._-]{0,62}")) && seen.add(game))
+            fun bytes(key:String):java.math.BigInteger {
+                val n=row.get(key) as String
+                require(n.matches(Regex("0|[1-9][0-9]{0,39}")))
+                return n.toBigInteger()
+            }
+            val week=bytes("week")
+            val month=bytes("month")
+            require(month.signum()>0 && week<=month)
+            GameUsage(game,week,month)
+        }
+        return UsageHistory(enabled,more,games)
     }
     fun summary():Overview {
         val o=JSONObject(call(PlayerAction.Summary).body)

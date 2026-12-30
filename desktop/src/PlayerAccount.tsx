@@ -2,6 +2,7 @@ import {invoke} from '@tauri-apps/api/core'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 
 type Summary={active:boolean,until:number,seats:number,devices:number,leases:number,open:number,pending?:number|null,undelivered?:number|null,lastPayment?:'paid'|'pending'|'reversed'|null,lastToman?:string|null}
+type Usage={enabled:boolean,more:boolean,games:{game:string,week:string,month:string}[]}
 type Notice={ID:number,English:string,Persian:string}
 type Mode='login'|'register'|'recover'
 type Result={state:'guest',host:string}|{state:'player',host:string,name:string}|
@@ -13,6 +14,7 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
  const [result,display]=useState<Result>()
  const [error,warn]=useState('')
  const [busy,working]=useState(false)
+ const [usage,showUsage]=useState<Usage>()
  const [overview,details]=useState<Summary>()
  const [notices,showNotices]=useState<Notice[]>()
  const [sent,confirmSent]=useState(false)
@@ -28,16 +30,17 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
    local:t('Signed out here. The server could not confirm sign-out.','در این دستگاه خارج شدید. سرور خروج را تأیید نکرد.'),
    changed:t('The account server changed. Check it again before signing in.','سرور حساب تغییر کرد. پیش از ورود، آن را دوباره بررسی کنید.')
  }
- async function send(action:Mode|'status'|'logout'|'summary'|'ticket'|'inbox'|'ack',form?:HTMLFormElement,target?:number){
+ async function send(action:Mode|'status'|'logout'|'history'|'enablehistory'|'erasehistory'|'summary'|'ticket'|'inbox'|'ack',form?:HTMLFormElement,target?:number){
    if(pending.current)return
    pending.current=true
    working(true);lock(true);warn('')
-   details(undefined);confirmSent(false)
+   showUsage(undefined);details(undefined);confirmSent(false)
    if(action!=='ack')showNotices(undefined)
-   const input=action==='summary'||action==='inbox'||action==='ack'?{action,expected:host,target}:form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
+   const input=action.endsWith('history')||action==='summary'||action==='inbox'||action==='ack'?{action,expected:host,target}:form?{action,expected:host,...Object.fromEntries(new FormData(form))}:{action}
    if(action!=='ticket')form?.reset()
    try{
-     const response=await invoke<Result|{state:'overview',data:Summary}|{state:'sent'}|{state:'inbox',notices:Notice[]}|{state:'acknowledged'}>('account',{input})
+     const response=await invoke<Result|{state:'history',data:Usage}|{state:'overview',data:Summary}|{state:'sent'}|{state:'inbox',notices:Notice[]}|{state:'acknowledged'}>('account',{input})
+     if(response.state==='history'){showUsage(response.data);return}
      if(response.state==='inbox'){showNotices(response.notices);return}
      if(response.state==='acknowledged'){showNotices(rows=>rows?.filter(row=>row.ID!==target));return}
      if(response.state==='overview'){details(response.data);return}
@@ -97,6 +100,20 @@ export default function PlayerAccount({fa,lock}:{fa:boolean,lock:(pending:boolea
    {result?.state==='player'&&<>
      <p>{t('Signed in as','وارد شده با نام کاربری')} <bdi dir="ltr">{result.name}</bdi></p>
      <p>{t('Signing in does not reserve a seat or start a game route.','ورود به حساب به‌تنهایی ظرفیت رزرو نمی‌کند و مسیر بازی را فعال نمی‌کند.')}</p>
+     <button disabled={busy} onClick={()=>void send('history')}>{t('Game usage','مصرف بازی‌ها')}</button>
+     {usage&&<section aria-live="polite">
+       {!usage.enabled?<><p>{t('Save game IDs and relay payload totals for new sessions on this account? View the last 30 UTC days. You can stop and erase this history at any time.','شناسهٔ بازی و حجم دادهٔ رله برای نشست‌های جدید این حساب ذخیره شود؟ مصرف ۳۰ روز اخیر بر پایهٔ زمان جهانی نمایش داده می‌شود. هر زمان می‌توانید ثبت را متوقف و سابقه را پاک کنید.')}</p>
+         <button disabled={busy} onClick={()=>void send('enablehistory')}>{t('Enable usage history','فعال‌سازی سابقهٔ مصرف')}</button></>:<>
+       <p>{t('Relay payload in bytes by UTC report date. Direct traffic and missing reports are excluded.','حجم دادهٔ رله به بایت، بر پایهٔ تاریخ دریافت گزارش به وقت جهانی. ترافیک مستقیم و گزارش‌های نرسیده محاسبه نمی‌شوند.')}</p>
+       {usage.games.length===0?<p>{t('No relay reports yet.','هنوز گزارشی از رله نرسیده است.')}</p>:
+       <dl className="accountFacts">{usage.games.map(g=><div key={g.game} style={{display:'contents'}}>
+         <dt style={{overflowWrap:'anywhere'}}><bdi dir="ltr">{g.game}</bdi></dt>
+         <dd style={{overflowWrap:'anywhere'}}>{t('7 days','۷ روز')} · <bdi>{BigInt(g.week).toLocaleString(fa?'fa':'en')}</bdi><br/>{t('30 days','۳۰ روز')} · <bdi>{BigInt(g.month).toLocaleString(fa?'fa':'en')}</bdi></dd>
+       </div>)}</dl>}
+       {usage.more&&<p>{t('Showing the 20 games with the most traffic.','۲۰ بازی پرمصرف نمایش داده می‌شود.')}</p>}
+       <button disabled={busy} onClick={()=>void send('erasehistory')}>{t('Stop and erase usage history','توقف ثبت و پاک کردن سابقهٔ مصرف')}</button>
+       </>}
+     </section>}
      <button disabled={busy} onClick={()=>void send('summary')}>{t('Subscription and devices','اشتراک و دستگاه‌ها')}</button>
      {overview&&<dl className="accountFacts" aria-live="polite">
        <dt>{t('Subscription','اشتراک')}</dt><dd>{overview.active?t('Active','فعال'):t('Inactive','غیرفعال')}</dd>

@@ -192,6 +192,23 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 	case "logout":
 		_, err := tx.ExecContext(ctx, "DELETE FROM rx_sessions WHERE digest=$1", digest(raw))
 		return true, err
+	case "history-enable", "history-erase":
+		if a.Role != "player" || !p.Consent || p.Target != 0 {
+			return nil, denied
+		}
+		query := "INSERT INTO rx_history_consent(account) VALUES($1) ON CONFLICT DO NOTHING"
+		if op == "history-erase" {
+			query = "DELETE FROM rx_history_consent WHERE account=$1"
+		}
+		if _, err := tx.ExecContext(ctx, query, a.ID); err != nil {
+			return nil, err
+		}
+		return playerHistory(ctx, tx, a.ID)
+	case "player-history":
+		if a.Role != "player" || p.Target != 0 {
+			return nil, denied
+		}
+		return playerHistory(ctx, tx, a.ID)
 	case "player-summary":
 		if a.Role != "player" {
 			return nil, denied

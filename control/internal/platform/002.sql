@@ -143,6 +143,23 @@ CREATE TABLE IF NOT EXISTS rx_grant_delivery (
  proof bytea NOT NULL CHECK(octet_length(proof) BETWEEN 97 AND 384)
 );
 CREATE INDEX IF NOT EXISTS rx_delivery_lease ON rx_grant_delivery(lease);
+-- Usage history is opt-in. Withdrawing deletes both the original reservation
+-- mapping and daily deltas, without touching accounting high-water marks.
+CREATE TABLE IF NOT EXISTS rx_history_consent (
+ account bigint PRIMARY KEY REFERENCES rx_accounts ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS rx_history_scope (
+ lease text PRIMARY KEY REFERENCES rx_leases ON DELETE CASCADE,
+ account bigint NOT NULL REFERENCES rx_history_consent ON DELETE CASCADE,
+ game text NOT NULL CHECK(game ~ '^[a-z0-9][a-z0-9._-]{0,62}$')
+);
+CREATE INDEX IF NOT EXISTS rx_history_owner ON rx_history_scope(account);
+CREATE TABLE IF NOT EXISTS rx_history_daily (
+ account bigint NOT NULL REFERENCES rx_history_consent ON DELETE CASCADE,
+ day date NOT NULL, game text NOT NULL,
+ payload numeric(38,0) NOT NULL CHECK(payload>0),
+ PRIMARY KEY(account,day,game)
+);
 CREATE TABLE IF NOT EXISTS rx_meter (
  relay bytea NOT NULL, reference bytea NOT NULL,
  lease text NOT NULL REFERENCES rx_leases(id) ON DELETE CASCADE,

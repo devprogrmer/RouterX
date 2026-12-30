@@ -43,6 +43,13 @@ func(s *Store) receiveUsage(w http.ResponseWriter,r *http.Request){
   _,err=tx.ExecContext(ctx,`INSERT INTO rx_meter_worker VALUES($1,$2,$3,$4,$5)
    ON CONFLICT(relay,reference,worker) DO UPDATE SET received=excluded.received,sent=excluded.sent`,id[:],ref,worker,max(a,up),max(z,down))
   if err!=nil{return err}
+  // Count only newly accepted payload. UTC receipt day is observable even
+  // when the worker retries after midnight. No game timestamps are inferred.
+  if _,err=tx.ExecContext(ctx,`INSERT INTO rx_history_daily(account,day,game,payload)
+   SELECT account,(statement_timestamp() AT TIME ZONE 'UTC')::date,game,$1::numeric+$2::numeric
+   FROM rx_history_scope WHERE lease=$3 FOR SHARE
+   ON CONFLICT (account,day,game) DO UPDATE SET payload=rx_history_daily.payload+excluded.payload`,
+   max(0,up-a),max(0,down-z),lease);err!=nil{return err}
   _,err=tx.ExecContext(ctx,"UPDATE rx_leases SET received=received+$1,sent=sent+$2 WHERE id=$3",max(0,up-a),max(0,down-z),lease)
   return err
  })
