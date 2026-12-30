@@ -1,5 +1,7 @@
 # Accepted architecture decisions
 
+U05 Engineering Verified on integrated main 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee (PR #8). Nine workflows passed. Desktop 52852720043, Android 52852720049, Transport 52852720145. Android quick UI 52852720113 passed on attempt 2 after an intermittent enabled-state assertion. See [U05 coverage](U05_COVERAGE.md). CheckPlan and Verify passed for 217 of 504 skills, with three receipts. U01–U04 remain V. 45 engineering tasks and 8 external gates. 28 active, 17 future. Hold further product work and release.
+
 U04 · Keep lobby checks within the signed session and show no recommendation on incomplete observations. Keep reports in memory and use explicit per-account consent for UTC usage. Retire denied sessions. Serialize Android measurement publication with teardown. See [U04](U04_COVERAGE.md).
 
 ## 30 December 2026 · Independent client decisions
