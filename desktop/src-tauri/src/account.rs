@@ -148,7 +148,12 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
                 _=>("/v1/player-history",None),
             };
             let body:&[u8]=if expected.is_some(){br#"{"Consent":true}"#}else{b"{}"};
-            let reply=send(&host,path,body,Some(&session.token))?;
+            // Consent confirms the named operation, including irreversible
+            // withdrawal. Only the endpoint determines the new opt-in state.
+            let reply=match send(&host,path,body,Some(&session.token)) {
+                Err("denied")=>{*slot=None;return Err("denied")},
+                other=>other?,
+            };
             let data:UsageHistory=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
             if !data.valid() || expected.is_some_and(|flag|flag!=data.enabled){return Err("response")}
             Ok(View::History{data})

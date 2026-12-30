@@ -28,6 +28,30 @@ class DirectoryTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 fresh_hierarchy(lambda *args: b"null root")
 
+    def test_dump_retries_transient_adb_errors_without_reusing_output(self):
+        from hosted_adb import fresh_hierarchy
+        from unittest.mock import patch
+        import subprocess
+        paths, removed = [], []
+
+        def adb(*args):
+            if args[1] == "uiautomator":
+                paths.append(args[-1])
+                if len(paths) == 1:
+                    raise subprocess.CalledProcessError(1, "dump")
+                return args[-1].encode()
+            if args[1] == "cat":
+                if len(paths) == 2:
+                    raise subprocess.CalledProcessError(1, "cat")
+                return b"<hierarchy><node/></hierarchy>"
+            self.assertEqual(args[1], "rm")
+            removed.append(args[-1])
+
+        with patch("hosted_adb.time.sleep"):
+            self.assertEqual(fresh_hierarchy(adb).tag, "hierarchy")
+        self.assertEqual(len(set(paths)), 3)
+        self.assertEqual(removed, paths)
+
     def test_android_only(self):
         registry = json.loads((ROOT / "control/registry/directory.json").read_text(encoding="utf-8"))
         actual = json.loads((ROOT / "android/app/src/main/assets/android-games.json").read_text(encoding="utf-8"))

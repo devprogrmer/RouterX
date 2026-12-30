@@ -98,17 +98,29 @@ class IdentityTest {
                 Session.observe(sample)
             }
             ui.onNodeWithText("شبکه").performClick()
+            ui.waitUntil(5000) { ui.onAllNodesWithText("درخواست‌های من").fetchSemanticsNodes().size==1 }
             ui.onNodeWithText("در مسیر رله افت بسته",substring=true).performScrollTo().assertIsDisplayed()
             ui.onNodeWithText("English").performClick()
-            ui.onNodeWithText("Relay loss observed.",substring=true).assertExists()
+            ui.onNodeWithText("Relay loss observed.",substring=true).performScrollTo().assertIsDisplayed()
             ui.runOnIdle { Session.expire(sample) }
-            ui.onNodeWithText("Last sample is over 15 seconds old.").assertExists()
+            ui.onNodeWithText("Last sample is over 15 seconds old.").performScrollTo().assertIsDisplayed()
             ui.runOnIdle { Session.observe(sample.copy(lossBasisPoints=0L)) }
-            ui.onNodeWithText("Path measurements resumed.").assertExists()
-            ui.runOnIdle { Session.endReport() }
+            ui.onNodeWithText("Path measurements resumed.").performScrollTo().assertIsDisplayed()
+            ui.runOnIdle {
+                val active=java.util.concurrent.atomic.AtomicBoolean(false)
+                val stopping=java.util.concurrent.atomic.AtomicBoolean(false)
+                Session.endReport()
+                check(!Session.publish(active,stopping) { Session.observe(sample) })
+                stopping.set(true)
+                active.set(true)
+                check(!Session.publish(active,stopping) { Session.observe(sample) })
+                check(Session.traffic==null && Session.reports.single().end!=null)
+            }
+            // The chip's nearest scroll parent is horizontal. Bring the
+            // report into the vertical viewport before checking that row.
+            ui.onNodeWithText("Gaps · 1",substring=true).performScrollTo().assertIsDisplayed()
             ui.onNodeWithText("Last session").performScrollTo().assertIsDisplayed()
-            ui.onNodeWithText("Gaps · 1",substring=true).assertExists()
-            ui.onNodeWithText("Median 22.0 ms",substring=true).assertExists()
+            ui.onNodeWithText("Median 22.0 ms",substring=true).performScrollTo().assertIsDisplayed()
             ui.onNodeWithText("Clear reports").performScrollTo().performClick()
             ui.onNodeWithText("Session reports").assertDoesNotExist()
         } finally {

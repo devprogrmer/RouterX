@@ -48,7 +48,7 @@ export default function PlayerAccount({fa,lock,support=false}:{fa:boolean,lock:(
      display(response)
      choose('login')
    }catch(e){
-     if(action==='status'||action==='logout'||e==='changed'||e==='denied'&&action==='ack'){
+     if(action==='status'||action==='logout'||e==='changed'||e==='denied'&&(action==='ack'||action.endsWith('history'))){
        display(undefined);showNotices(undefined)
      }
      if(action==='ticket'){

@@ -21,6 +21,27 @@ fn summary_and_support_are_session_bound_and_never_accept_an_arbitrary_operation
 }
 
 #[test]
+fn usage_denial_retires_the_session_without_replaying_mutations() {
+    for (action,path) in [(Action::History,"/v1/player-history"),
+        (Action::Enablehistory,"/v1/history-enable"),(Action::Erasehistory,"/v1/history-erase")] {
+        let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+        let mut calls=0;
+        let result=run(&mut slot,host(),fixture(action),&mut |_,op,body,session|{
+            calls+=1;
+            assert_eq!(path,op);
+            assert!(session.is_some());
+            if op=="/v1/player-history" {assert_eq!(body,b"{}")}
+            else {assert_eq!(body,br#"{"Consent":true}"#)}
+            Err("denied")
+        });
+        assert!(matches!(result,Err("denied")));
+        assert_eq!(calls,1);
+        assert!(slot.is_none());
+        assert!(matches!(run(&mut slot,host(),fixture(Action::Status),&mut |_,_,_,_|panic!()),Ok(View::Guest{..})));
+    }
+}
+
+#[test]
 fn explicit_notice_delivery_is_session_bound() {
     let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
     let mut pull=|_:&str,op:&'static str,_:&[u8],session:Option<&str>|{

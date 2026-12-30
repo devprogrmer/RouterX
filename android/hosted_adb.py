@@ -60,12 +60,13 @@ def fresh_hierarchy(adb):
         if attempt:
             time.sleep(0.5)
         path = f"/sdcard/frame-{uuid.uuid4().hex}.xml"
-        announcement = adb("shell", "uiautomator", "dump", path)
-        if path.encode() not in announcement:
-            continue
         try:
+            announcement = adb("shell", "uiautomator", "dump", path)
+            if path.encode() not in announcement:
+                continue
             tree = ET.fromstring(adb("exec-out", "cat", path))
-        except ET.ParseError:
+        except (ET.ParseError, subprocess.CalledProcessError) as error:
+            print(f"Frame hierarchy attempt {attempt+1}: {type(error).__name__}", flush=True)
             continue
         finally:
             adb("shell", "rm", "-f", path)
