@@ -165,6 +165,28 @@ test('direct comparison is optional and separate from relay RTT',async({page})=>
  await expect(toggle).not.toBeChecked()
 })
 
+test('an incomplete signed sample never becomes a Direct win',async({page})=>{
+ await page.addInitScript(()=>{
+   Object.assign(localStorage,{language:'en',auto:'off'})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'ready'
+     if(cmd==='metrics')return [[0,42000,1200,18]]
+     if(cmd==='comparison')return [[0,-1,32000,-1,40000],10000,[-1,2,1500,0,-1,-1]]
+     throw Error(cmd)
+   }}})
+ })
+ await page.goto('/')
+ await expect(page.getByText('Next match · Insufficient evidence')).toBeVisible()
+ await expect(page.getByText('Next match · Direct')).toHaveCount(0)
+ await page.getByRole('button',{name:'Network',exact:true}).click()
+ const panel=page.getByRole('dialog')
+ await expect(panel.getByText('Incomplete comparison. No route recommendation.')).toBeVisible()
+ await expect(panel.getByText('2 / 8',{exact:true})).toBeVisible()
+ await expect(panel.getByText('1.5 ms',{exact:true})).toBeVisible()
+ await expect(panel.getByText(/QUIC loss observed/)).toBeVisible()
+})
+
 test('a pinned recommendation expires before its separate relay reading',async({page})=>{
  await page.clock.install()
  await page.addInitScript(()=>{

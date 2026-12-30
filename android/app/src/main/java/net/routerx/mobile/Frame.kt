@@ -132,9 +132,26 @@ internal fun FrameShell(
                                     "Compare the relay, alternate and direct routes before play when supported."))
                                 Text(t("تعداد مسیرهای هم‌زمان در دسترس نیست.","Concurrent path count unavailable."))
                                 Session.comparison?.let { values ->
+                                    val enough=values[1]>0 && (values[2]>0 || values[3]>0) && values[4] in 1L..250000L
+                                    val reason=when {
+                                        !enough->t("داده برای پیشنهاد مسیر کافی نیست.","Insufficient evidence for a recommendation.")
+                                        values[0]==0L->t("مستقیم · برتری پایدار رله تأیید نشد.","Direct · no consistent relay advantage.")
+                                        values[0]==1L->t("رلهٔ فعلی · برتری در دست‌کم ۷ آزمون از ۸ آزمون","Current relay · faster in at least 7 of 8 probes")
+                                        else->t("رلهٔ دوم · برتری در دست‌کم ۷ آزمون از ۸ آزمون","Alternate relay · faster in at least 7 of 8 probes")
+                                    }
+                                    Text(reason,style=MaterialTheme.typography.titleMedium)
+                                    Text(t("پژواک بازی با مجوز امضاشده · کمتر از ۱۰ ثانیه پیش","Signed game echo · under 10 seconds old"))
                                     listOf(t("مستقیم","Direct"),t("رله","Relay"),t("رله دوم","Alternate")).forEachIndexed { i,name ->
                                         val us=values[i+1]
-                                        Text(name+"   "+if(us<0)"—" else "⁦${us/1000.0} ms⁩")
+                                        val jitter=values[5+i*2]
+                                        val missed=values[6+i*2]
+                                        HorizontalDivider()
+                                        Text(name+"   "+reading(if(us<0)"—" else "${us/1000.0} ms",fa))
+                                        if(missed>=0){
+                                            Text(t("نوسان ","Jitter ")+reading(if(jitter<0)"—" else "${jitter/1000.0} ms",fa)+
+                                                t(" · پژواک بی‌پاسخ "," · Missed echoes ")+reading("$missed / 8",fa),
+                                                style=MaterialTheme.typography.bodySmall)
+                                        }
                                     }
                                 }
                                 OutlinedButton(onClick={page=0}) { Text(t("مدیریت اتصال","Manage connection")) }
@@ -154,7 +171,27 @@ internal fun FrameShell(
                                         Text(reading(value?:"—",fa),fontWeight=FontWeight.Bold)
                                     }
                                 }
-                                if(traffic==null) Text(t("آمار پس از شروع نشست نمایش داده می‌شود.","Statistics appear when you start a session."))
+                                val status=when(Session.phase){
+                                    Phase.Idle->t("متوقف","Stopped")
+                                    Phase.Failed->t("اتصال ناموفق بود. دسترسی شبکه را بررسی کنید.","Connection failed. Check network access.")
+                                    Phase.Connecting->t("در حال اتصال","Connecting")
+                                    Phase.Waiting->t("در انتظار پاسخ بازی","Waiting for a game reply")
+                                    Phase.Forwarding->t("در حال انتقال","Forwarding")
+                                }
+                                Text(t("وضعیت سرویس · ","Service · ")+status)
+                                when {
+                                    Session.expired->Text(t("بیش از ۱۵ ثانیه از آخرین نمونه گذشته است.","Last sample is over 15 seconds old."))
+                                    traffic==null && Session.summary==null->Text(t("آمار پس از شروع نشست نمایش داده می‌شود.","Statistics appear when you start a session."))
+                                    traffic!=null && traffic.lossBasisPoints>0->Text(t("افت بسته در مسیر رله دیده شد. علت آن قطعی نیست.","Relay loss observed. The cause is uncertain."))
+                                }
+                                Session.summary?.let { (seconds,last)->
+                                    Text(t("آخرین نشست","Last session"),style=MaterialTheme.typography.titleMedium)
+                                    Text(t("مدت به ثانیه · ","Duration in seconds · ")+reading(seconds.toString(),fa))
+                                    Text(t("آخرین آمار بسته‌ها · ارسال و دریافت ","Last packet counts · sent / received ")+reading("${last.sent} / ${last.received}",fa))
+                                    TextButton(onClick={Session.summary=null}){Text(t("پاک کردن گزارش","Clear report"))}
+                                }
+                                PlayerPanel(fa,player,true)
+                                PlayerPanel(fa,player,false)
                                 if(Session.phase==Phase.Forwarding) OutlinedButton(onClick={Session.refresh.set(true)}) { Text(t("نوسازی مسیر","Refresh path")) }
                                 TextButton(onClick={page=0}) { Text(t("مدیریت نشست","Manage session")) }
                             }

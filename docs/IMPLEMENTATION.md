@@ -57,7 +57,9 @@ POST /v1/isp/{operation}
 POST /v1/{action}
 ```
 
-The action set is follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway register recover login lease device admission logout me player-summary submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
+The action set is follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway register recover login lease device admission logout me player-summary player-history history-enable history-erase submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
+
+The player-history action uses the authenticated player only. Reads return enabled, more and up to 20 signed game IDs with exact decimal week and month byte totals. The windows include the current UTC receipt day and six or 29 prior days. Missing or direct traffic is excluded. Both history-enable and history-erase require explicit Consent and reject a supplied nonzero Target. Only new signed bookings after opt-in contribute. Erasure removes the mapping and aggregates without resetting relay accounting.
 
 The player-summary action requires a player session. It returns active, until (Unix seconds), seats, devices, leases and open ticket count using the server clock. It does not expose device identifiers or grant a lease. Pairing and admission still require device credentials. Both clients must distinguish missing credentials from an inactive subscription.
 
@@ -70,7 +72,7 @@ The TLS ingress also advertises v1 on the root of that version and dispatches [A
 | Gateway selection and dispatch | rx_gateways rx_checkout |
 | Billing and notifications | rx_codes rx_campaign rx_rewards rx_credits rx_notices |
 | [Support and incident compensation](../control/internal/platform/support.sql) | rx_thread rx_relief rx_affected rx_relief_history |
-| Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases rx_meter rx_meter_worker |
+| Identity and reservation | rx_accounts rx_sessions rx_devices rx_leases rx_meter rx_meter_worker rx_history_consent rx_history_scope rx_history_daily |
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
 | Operations and review | rx_weights rx_incidents rx_route_history rx_weight_reviews rx_link_reports rx_pair_reviews rx_fabric_heads rx_fabric_reservations |

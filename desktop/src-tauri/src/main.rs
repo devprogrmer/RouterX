@@ -203,7 +203,7 @@ fn rejects_stale_format_and_duplicate_slots(){
 }
 
 #[tauri::command]
-async fn comparison()->Option<([i64;5],u64)>{
+async fn comparison()->Option<([i64;5],u64,Option<[i64;6]>)>{
     tauri::async_runtime::spawn_blocking(||{
         if snapshot()!=Some(Discovery::Ready){return None}
         let exe=std::env::current_exe().ok()?;
@@ -219,7 +219,26 @@ async fn comparison()->Option<([i64;5],u64)>{
             || (choice>0 && (d<0 || values[choice as usize+1]<0)){return None}
         let remaining=std::time::Duration::from_secs(10).checked_sub(modified.elapsed().ok()?)?;
         let ms=remaining.as_millis() as u64;
-        (ms>0).then_some((values,ms))
+        // Older services only publish the five-value decision. A missing,
+        // inconsistent or stale companion never supplies quality estimates.
+        let quality=(|| -> Option<[i64;6]> {
+            let extra=std::fs::File::open(exe.parent()?.join("state/comparison-details")).ok()?;
+            let stamp=extra.metadata().ok()?.modified().ok()?;
+            if modified.duration_since(stamp).ok()?.as_millis()>500 || stamp.elapsed().ok()?.as_secs()>=10{return None}
+            let mut raw=String::new();
+            extra.take(161).read_to_string(&mut raw).ok()?;
+            if raw.len()>160 || !raw.ends_with('\n'){return None}
+            let data=raw.split_whitespace().map(str::parse::<i64>).collect::<Result<Vec<_>,_>>().ok()?;
+            if data.get(..5)?!=values{return None}
+            let result:[i64;6]=data[5..].try_into().ok()?;
+            for (i,row) in result.chunks_exact(2).enumerate(){
+                if values[i+1]>0 {
+                    if row[1]!=0 || !(0..=250_000).contains(&row[0]){return None}
+                }else if row[0]!= -1 || !matches!(row[1],-1|1..=8){return None}
+            }
+            Some(result)
+        })();
+        (ms>0).then_some((values,ms,quality))
     }).await.ok().flatten()
 }
 

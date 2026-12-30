@@ -123,8 +123,15 @@ object Session {
     val refresh = AtomicBoolean(false)
     var game by mutableStateOf<String?>(null)
     var phase by mutableStateOf(Phase.Idle)
-    var traffic by mutableStateOf<Traffic?>(null)
-    var comparison by mutableStateOf<List<Long>?>(null)
+    var traffic by mutableStateOf<Traffic?>(null,androidx.compose.runtime.referentialEqualityPolicy())
+    var comparison by mutableStateOf<List<Long>?>(null,androidx.compose.runtime.referentialEqualityPolicy())
+    var expired by mutableStateOf(false)
+    var summary by mutableStateOf<Pair<Long,Traffic>?>(null)
+    fun endReport(){
+        traffic?.let { summary=(android.os.SystemClock.elapsedRealtime()-started).coerceAtLeast(0L)/1000 to it }
+        traffic=null
+        expired=false
+    }
 }
 
 class GameService : VpnService() {
@@ -194,6 +201,8 @@ class GameService : VpnService() {
             return START_NOT_STICKY
         }
         Session.traffic = null
+        Session.expired=false
+        Session.summary=null
         Session.started = android.os.SystemClock.elapsedRealtime()
         Session.phase = Phase.Connecting
         Thread({
@@ -233,7 +242,7 @@ class GameService : VpnService() {
             android.os.Handler(mainLooper).post {
                 if (!active.getAndSet(false)) return@post
                 Session.comparison=null
-                Session.traffic = null
+                Session.endReport()
                 Session.game=null
                 Session.phase = if (stopping.get() || result == 0) Phase.Idle else Phase.Failed
                 stopSelf()
@@ -287,7 +296,17 @@ class GameService : VpnService() {
     }
 
     fun metrics(micros: Long, sent: Long, received: Long, delta: Long, loss: Long, sent2: Long, received2: Long): Boolean {
-        if (active.get() && !stopping.get()) Session.traffic = Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
+        if (active.get() && !stopping.get()) {
+            val sample=Traffic(micros,sent+sent2,received+received2,delta,loss,sent2,received2)
+            Session.expired=false
+            Session.traffic=sample
+            android.os.Handler(mainLooper).postDelayed({
+                if(Session.traffic===sample && active.get()){
+                    Session.traffic=null
+                    Session.expired=true
+                }
+            },15000L)
+        }
         return power.isDeviceIdleMode || power.isPowerSaveMode || displayPrefs().getBoolean("slow",false)
     }
 
@@ -305,10 +324,11 @@ class GameService : VpnService() {
         comparisonStage(if (authorized) "signed" else "unsupported")
     }
 
-    fun comparison(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long) {
+    fun comparisonDetails(choice:Long,direct:Long,relay:Long,alternate:Long,turn:Long,
+                          dj:Long,dm:Long,rj:Long,rm:Long,aj:Long,am:Long) {
         if (!compareGame()) return
         comparisonStage(if (direct>0 && relay>0) "matched" else "incomplete")
-        val result=listOf(choice,direct,relay,alternate,turn)
+        val result=listOf(choice,direct,relay,alternate,turn,dj,dm,rj,rm,aj,am)
         Session.comparison=result
         android.os.Handler(mainLooper).postDelayed({
             if (Session.comparison === result) Session.comparison=null
@@ -341,7 +361,7 @@ class GameService : VpnService() {
         Session.game=null
         watch.shutdownNow()
         if (active.getAndSet(false) || Session.phase != Phase.Failed) Session.phase = Phase.Idle
-        Session.traffic = null
+        Session.endReport()
         if (registered) runCatching { connectivity.unregisterNetworkCallback(changes) }
         registered = false
         stopForeground(STOP_FOREGROUND_REMOVE)

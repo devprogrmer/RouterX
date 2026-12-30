@@ -497,7 +497,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
         routerx_core::routing::probe::Plan::discover(dir,route.revision,route.game,remote,&route.tls_name)
             .zip(warm.as_ref().map(|(ep,_)|ep.clone()))
     }else{None};
-    let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::Report>::new();
+    let mut survey=tokio::task::JoinSet::<routerx_core::routing::probe::DetailedReport>::new();
     let comparison=dir.join("state/comparison");
     let mut published:Option<std::time::Instant>=None;
     group.ready.wait().await;
@@ -538,13 +538,16 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
                         && let Some((plan,ep))=discovery.take()
                         && let Ok(direct)=std::net::UdpSocket::bind(if route.game.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"})
                     {
-                        survey.spawn(plan.compare(ep,direct,turn));
+                        survey.spawn(plan.compare_detailed(ep,direct,turn));
                     }
                 }
                 continue
             }
             Some(result)=survey.join_next(),if !survey.is_empty()=>{
-                if let Ok([choice,direct,relay,other,turn])=result{
+                if let Ok(([choice,direct,relay,other,turn],[dj,dm,rj,rm,aj,am]))=result{
+                    let details=dir.join("state/comparison-details");
+                    let _=fs::remove_file(&details);
+                    let _=fs::write(details,format!("{choice} {direct} {relay} {other} {turn} {dj} {dm} {rj} {rm} {aj} {am}\n"));
                     let _=fs::write(&comparison,format!("{choice} {direct} {relay} {other} {turn}\n"));
                     published=Some(std::time::Instant::now());
                 }
@@ -563,6 +566,7 @@ async fn pump(dir: &Path, route: &Route, pid:u32, pending:tokio::sync::watch::Re
             _=timer.tick()=>{
                 if published.is_some_and(|t|t.elapsed()>=Duration::from_secs(10)){
                     let _=fs::remove_file(&comparison);
+                    let _=fs::remove_file(dir.join("state/comparison-details"));
                     published=None;
                 }
                 let current=if let Some((_,conn))=&warm {
@@ -842,6 +846,7 @@ fn run(dir: PathBuf, route: Route, game:(u32,OwnedHandle), stop: oneshot::Receiv
     }
     let _ = fs::remove_file(dir.join("state/metrics"));
     let _ = fs::remove_file(dir.join("state/comparison"));
+    let _ = fs::remove_file(dir.join("state/comparison-details"));
     let _ = fs::remove_file(dir.join("state/endpoint"));
 }
 impl Drop for Session {

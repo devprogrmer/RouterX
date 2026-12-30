@@ -72,7 +72,7 @@ type Status=keyof typeof strings.en.hints
 const activeStates = ['connecting','recovering','ready','dual','single']
 const maxAge = 15000
 type Reading = {wall:number,monotonic:number}
-type Comparison = [[number,number,number,number,number],number]
+type Comparison = [[number,number,number,number,number],number,number[]?]
 function remaining(reading:Reading){
  return maxAge-Math.max(Date.now()-reading.wall,performance.now()-reading.monotonic)
 }
@@ -117,6 +117,8 @@ function App(){
  const [last,setLast]=useState<Reading>()
  const [comparison,setComparison]=useState<Comparison|null>(null)
  const gameTimes=comparison?.[0]
+ const comparable=gameTimes&&gameTimes[1]>0&&(gameTimes[2]>0||gameTimes[3]>0)&&gameTimes[4]>0&&gameTimes[4]<=250000
+ const quality=comparison?.[2]
  const lifetime=comparison?.[1]
  const [expired,expire]=useState(false)
  const [canStop,allowStop]=useState(false)
@@ -494,7 +496,7 @@ function App(){
    </section>}
    {!stale&&status==='ready'&&gameTimes&&<section className="measure" aria-live="polite">
     <div className="leg">
-     <strong>{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
+     <strong>{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {!comparable?text('Insufficient evidence','دادهٔ ناکافی'):gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
      {(fa?['اتصال مستقیم','از طریق رله','رله دوم','پاسخ بازی']:['Direct game RTT','Routed game RTT','Alternate RTT','Session response']).map((label,i)=>
       i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</bdi></div>)}
     </div>
@@ -585,14 +587,24 @@ function App(){
          <div><dt>{t.route}</dt><dd>{route}</dd></div>
          <div><dt>{t.last}</dt><dd><bdi>{last?new Date(last.wall).toLocaleTimeString(fa?'fa-IR':'en-GB'):'—'}</bdi></dd></div>
        </dl>
+       {live&&legs.some(leg=>leg[3]>0)&&<p role="status">{text('QUIC loss observed on the relay path. This does not identify the cause.','در مسیر رله افت بسته‌های QUIC دیده شد. علت آن مشخص نیست.')}</p>}
        {!stale&&legs.length>0&&<div className="networkMap"><PathMap fa={fa} legs={legs}/></div>}
        {live&&legs.length>0&&<dl className="checks">{legs.map(([id,,delta,loss])=>
          <div key={id}><dt>{text('Path','مسیر')} <bdi>{id===0?'A':'B'}</bdi></dt><dd>
            {text('RTT change','تغییر تأخیر')} <bdi dir="ltr">{delta<0?'—':latency(fa,delta)}</bdi>
            <br/>{text('QUIC loss','اتلاف بسته‌های QUIC')} <bdi dir="ltr">{packetLoss(fa,loss)}</bdi>
          </dd></div>)}</dl>}
-       {gameTimes&&!stale&&status==='ready'&&<dl className="checks">{[text('Direct game RTT','پینگ مستقیم بازی'),text('Routed game RTT','پینگ بازی از مسیر رله')].map((label,i)=>
-         <div key={i}><dt>{label}</dt><dd dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</dd></div>)}</dl>}
+       {gameTimes&&!stale&&status==='ready'&&<>
+       <p>{text('Signed game echo · under 10 seconds old','پژواک بازی با مجوز امضاشده · کمتر از ۱۰ ثانیه پیش')}</p>
+       <p role="status">{!comparable?text('Incomplete comparison. No route recommendation.','مقایسه کامل نیست. مسیری پیشنهاد نمی‌شود.'):
+        gameTimes[0]===0?text('Direct · no consistent relay advantage in eight probes.','مستقیم · در هشت آزمون، برتری پایدار رله تأیید نشد.'):
+        text('Relay advantage in at least seven of eight probes.','رله در دست‌کم هفت آزمون از هشت آزمون بهتر بود.')}</p>
+       <dl className="checks">{[text('Direct game RTT','پینگ مستقیم بازی'),text('Routed game RTT','پینگ بازی از مسیر رله'),text('Alternate RTT','پینگ مسیر جایگزین')].map((label,i)=>
+         <div key={i}><dt>{label}</dt><dd><bdi dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</bdi>
+           {quality&&quality[i*2+1]>=0&&<><br/>{text('Jitter','نوسان')} <bdi dir="ltr">{quality[i*2]<0?'—':latency(fa,quality[i*2])}</bdi>
+           <br/>{text('Missed echoes','پژواک بی‌پاسخ')} <bdi dir="ltr">{quality[i*2+1]} / 8</bdi></>}
+         </dd></div>)}</dl></>}
+       <button onClick={()=>open('account')}>{text('Game usage and support','مصرف بازی‌ها و پشتیبانی')}<ChevronRight/></button>
        <button onClick={()=>open('multipath')}>{multi}<ChevronRight/></button>
        <button onClick={()=>open('recovery')}>{recovery}<ChevronRight/></button>
      </>:sheet==='settings'?<>

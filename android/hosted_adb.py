@@ -49,3 +49,26 @@ def ready(api):
         print(f"ADB API {api} waiting for {phase} probe={attempt+1}", flush=True)
         time.sleep(1)
     raise RuntimeError(f"ADB API {api} not ready at {phase}")
+
+
+def fresh_hierarchy(adb):
+    """A null root can leave the previous dump intact even with exit code 0."""
+    import uuid
+    import xml.etree.ElementTree as ET
+
+    for attempt in range(3):
+        if attempt:
+            time.sleep(0.5)
+        path = f"/sdcard/frame-{uuid.uuid4().hex}.xml"
+        announcement = adb("shell", "uiautomator", "dump", path)
+        if path.encode() not in announcement:
+            continue
+        try:
+            tree = ET.fromstring(adb("exec-out", "cat", path))
+        except ET.ParseError:
+            continue
+        finally:
+            adb("shell", "rm", "-f", path)
+        if tree.tag == "hierarchy" and tree.find("node") is not None:
+            return tree
+    raise RuntimeError("Missing fresh Android UI hierarchy after three attempts")

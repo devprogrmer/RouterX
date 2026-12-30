@@ -4,9 +4,9 @@ import pathlib
 import re
 import subprocess
 import time
-import xml.etree.ElementTree as ET
 
-from hosted_adb import ready
+
+from hosted_adb import fresh_hierarchy, ready
 
 APP = "net.routerx.mobile"
 APK = pathlib.Path("android/app/build/outputs/apk/debug/app-debug.apk")
@@ -19,8 +19,7 @@ def adb(*args):
 
 def locate(text, tap=False):
     for _ in range(5):
-        adb("shell", "uiautomator", "dump", "/sdcard/frame.xml")
-        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/frame.xml"))
+        tree = fresh_hierarchy(adb)
         for node in tree.iter("node"):
             if node.get("package") != APP or node.get("text") != text:
                 continue
@@ -152,8 +151,7 @@ def pick_thumbnail():
 
 def pick(filename):
     for attempt in range(10):
-        adb("shell", "uiautomator", "dump", "/sdcard/frame.xml")
-        tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/frame.xml"))
+        tree = fresh_hierarchy(adb)
         docs = [n for n in tree.iter("node") if n.get("package") in
                 ("com.android.documentsui", "com.google.android.documentsui",
                  "com.android.providers.media.module", "com.google.android.providers.media.module")]
@@ -259,8 +257,7 @@ locate("Menu", True)
 locate("Remove local catalog · 1", True)
 # Wait for the asynchronous storage operation before leaving its composition.
 for _ in range(5):
-    adb("shell", "uiautomator", "dump", "/sdcard/frame.xml")
-    nodes = ET.fromstring(adb("exec-out", "cat", "/sdcard/frame.xml"))
+    nodes = fresh_hierarchy(adb)
     if not any(n.get("text") == "Remove local catalog · 1" for n in nodes.iter("node")):
         break
 else:
