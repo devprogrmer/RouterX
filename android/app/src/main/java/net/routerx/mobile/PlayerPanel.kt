@@ -226,6 +226,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                     }}){Text(t("خواندم","Mark as read"))}
                                 }
                             }
+                            if(!support)AccountCenter(fa,api,busy,::submit)
                             TextButton(enabled=!busy,onClick={submit{
                                 reset()
                                 try { withContext(Dispatchers.IO){api.logout()} }

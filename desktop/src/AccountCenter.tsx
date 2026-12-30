@@ -1,0 +1,114 @@
+import {invoke} from '@tauri-apps/api/core'
+import {useState,useRef} from 'react'
+
+type Center={
+ active:boolean,until:number,seats:number,alerts:boolean,
+ plans:{code:string,toman:string,days:number,months:number,seats:number}[],
+ orders:{id:string,plan:string,toman:string,state:'pending'|'reserved'|'paid'|'reversed',created:number}[],
+ devices:{ref:string}[],sessions:{ref:string,current:boolean,expires:number}[],
+ leases:{ref:string,device:string,expires:number}[],
+ notices:{id:number,en:string,fa:string,seen:boolean}[],
+ tickets:{id:number,question:string,reply:string|null,closed:boolean,opened:number}[],
+ messages:{ticket:number,message:string,staff:boolean,created:number}[]
+}
+type Change={action:'renew'|'checkout'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'followup',text?:string,target?:number,key?:string}
+const sections=['plan','devices','support','notices'] as const
+type Section=typeof sections[number]
+const resumeKey='frame.account.section'
+function interrupted(){try{return sections.find(s=>s===localStorage.getItem(resumeKey))}catch{return undefined}}
+function remember(section?:Section){try{if(section)localStorage.setItem(resumeKey,section);else localStorage.removeItem(resumeKey)}catch{/* storage disabled */}}
+export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,host:string,busy:boolean,lock:(on:boolean)=>void,expired:()=>void}){
+ const t=(en:string,ir:string)=>fa?ir:en
+ const names={plan:t('Subscription','اشتراک'),devices:t('Devices & sessions','دستگاه‌ها و نشست‌ها'),support:t('My tickets','درخواست‌های من'),notices:t('Notifications','اعلان‌ها')}
+ const [page,setPage]=useState<Section>()
+ const [data,setData]=useState<Center>()
+ const [pending,confirm]=useState<{change:Change,label:string}>()
+ const [message,status]=useState('')
+ const [draft,setDraft]=useState<{id:number,text:string}>()
+ const active=useRef(false)
+ const resume=interrupted()
+ const date=(s:number)=>new Date(s*1000).toLocaleString(fa?'fa-IR':'en',{dateStyle:'medium',timeStyle:'short'})
+ const num=(n:string|number)=>Number(n).toLocaleString(fa?'fa-IR':'en')
+ const price=(n:string)=>num(n)+t(' toman',' تومان')
+ async function refresh(section:Section,change?:Change){
+   if(active.current||busy)return
+   active.current=true;lock(true);setPage(section);remember(section);confirm(undefined);setData(undefined)
+   status(t('Updating account…','در حال به‌روزرسانی حساب…'))
+   const request=(body:object)=>invoke<{state:string,data:Center}>('account',{input:{expected:host,...body}})
+   try{
+     if(change){
+       const ack=await request({...change,consent:true})
+       if(ack.state!=='sent')throw Error()
+       if(change.action==='followup')setDraft(undefined)
+     }
+     const reply=await request({action:'center'})
+     if(reply.state!=='center'||!reply.data)throw Error()
+     setData(reply.data);status('')
+   }catch(e){
+     if(e==='denied'||e==='changed'){expired();return}
+     status(change?t('Result unconfirmed. Refresh before trying again.','نتیجه تأیید نشد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'):t('Account unavailable. Check your connection and retry.','حساب در دسترس نیست. اتصال را بررسی کنید و دوباره تلاش کنید.'))
+   }finally{active.current=false;lock(false)}
+ }
+ function ask(label:string,change:Change,detail:string){
+   return <button type="button" onClick={()=>confirm({change,label:label+' · '+detail})}>{label}</button>
+ }
+ const empty=<p role="status">{t('Nothing here yet.','هنوز موردی ثبت نشده است.')}</p>
+ const states={pending:t('Awaiting payment','در انتظار پرداخت'),paid:t('Paid','پرداخت شد'),reserved:t('Checkout reserved · unpaid','درگاه رزرو شد · پرداخت نشده'),reversed:t('Reversed','برگشت خورد')}
+ return <fieldset className="accountCenter" disabled={busy}>
+   <legend>{t('Manage account','مدیریت حساب')}</legend>
+   {!page&&resume&&<button onClick={()=>void refresh(resume)}>{t('Resume','ادامهٔ')} · {names[resume]}</button>}
+   <nav aria-label={t('Account sections','بخش‌های حساب')}>{sections.map(s=><button key={s} aria-pressed={s===page} onClick={()=>void refresh(s)}>{names[s]}</button>)}</nav>
+   <div role="status">{message}</div>
+   {page&&<>
+     <div className="centerActions"><button onClick={()=>void refresh(page)}>{t('Refresh','تازه‌سازی')}</button>
+     <button onClick={()=>{setPage(undefined);setData(undefined);confirm(undefined);status('');remember()}}>{t('Back to account','بازگشت به حساب')}</button></div>
+     {pending?<section role="group" aria-label={t('Confirm action','تأیید اقدام')}>
+       <p dir="auto">{pending.label}</p>
+       <button autoFocus onClick={()=>confirm(undefined)}>{t('Cancel','انصراف')}</button>
+       <button onClick={()=>void refresh(page,pending.change)}>{t('Confirm','تأیید')}</button>
+     </section>:data&&<>
+       {page==='plan'&&<>
+         <h4>{data.active?t('Active until','معتبر تا'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
+         <p>{t('Seats','ظرفیت')} · {num(data.seats)}</p>
+         {data.orders.map(o=><article key={o.id}><bdi>{o.plan}</bdi> · {price(o.toman)} · {date(o.created)}
+           <p>{states[o.state]}</p>
+           {o.state==='pending'&&ask(t('Reserve checkout','رزرو درگاه پرداخت'),{action:'checkout',text:o.id},price(o.toman))}
+         </article>)}
+         <h4>{t('Renew subscription','تمدید اشتراک')}</h4>
+         <small>{t('Creating an order does not charge you or extend access.','ثبت سفارش به‌تنهایی هزینه‌ای ندارد و اشتراک را تمدید نمی‌کند.')}</small>
+         {!data.plans.length&&empty}
+         {data.plans.map(p=><article key={p.code}><bdi>{p.code}</bdi> · {p.months?num(p.months)+t(' months',' ماه'):num(p.days)+t(' days',' روز')} · {num(p.seats)} {t('seats','ظرفیت')} · {price(p.toman)}
+           <button onClick={()=>confirm({label:p.code+' · '+price(p.toman),change:{action:'renew',text:p.code,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})}>{t('Create order','ثبت سفارش')}</button>
+         </article>)}
+       </>}
+       {page==='devices'&&<>
+         {!data.devices.length&&empty}
+         {data.devices.map(d=><article key={d.ref}><bdi>{d.ref.slice(0,12)}</bdi>
+           {data.leases.filter(l=>l.device===d.ref).map(l=><div key={l.ref}>{date(l.expires)} {ask(t('End play','پایان بازی'),{action:'stopplay',text:l.ref},d.ref.slice(0,12))}</div>)}
+           {ask(t('Revoke device','لغو دسترسی دستگاه'),{action:'revoke',text:d.ref},d.ref.slice(0,12))}
+         </article>)}
+         <h4>{t('Sign-in sessions','نشست‌های ورود')}</h4>
+         {data.sessions.map(s=><article key={s.ref}><bdi>{s.ref.slice(0,10)}</bdi> · {date(s.expires)}
+           {s.current?<strong>{t('This session','نشست فعلی')}</strong>:ask(t('End session','پایان نشست'),{action:'signout',text:s.ref},s.ref.slice(0,10))}
+         </article>)}
+       </>}
+       {page==='support'&&<>
+         {!data.tickets.length&&empty}
+         {data.tickets.map(row=><article key={row.id}><strong>{num(row.id)} · {row.closed?t('Resolved','حل‌شده'):t('Open','باز')}</strong> · {date(row.opened)}
+           <p dir="auto">{row.question}</p>{row.reply&&<p dir="auto">{row.reply}</p>}
+           {data.messages.filter(m=>m.ticket===row.id).reverse().map((m,i)=><div key={i}><small>{m.staff?t('Support','پشتیبانی'):t('You','شما')} · {date(m.created)}</small><p dir="auto">{m.message}</p></div>)}
+           {!row.closed&&<form onSubmit={e=>{e.preventDefault();if(draft?.id===row.id&&draft.text.trim())void refresh('support',{action:'followup',target:row.id,text:draft.text})}}>
+             <label>{t('Reply without personal details','پاسخ بدون اطلاعات شخصی')}<textarea dir="auto" required maxLength={750} value={draft?.id===row.id?draft.text:''} onChange={e=>setDraft({id:row.id,text:e.target.value})}/></label>
+             <button>{t('Send reply','ارسال پاسخ')}</button>
+           </form>}
+         </article>)}
+       </>}
+       {page==='notices'&&<>
+         {ask(data.alerts?t('Disable account alerts','غیرفعال‌سازی هشدارهای حساب'):t('Allow account alerts','اجازهٔ هشدارهای حساب'),{action:'alerts',text:data.alerts?'off':'on'},t('Account preference only','فقط تنظیم حساب'))}
+         {!data.notices.length&&empty}
+         {data.notices.map(n=><article key={n.id}><p dir="auto">{fa?n.fa:n.en}</p>{n.seen?<small>{t('Read','خوانده‌شده')}</small>:<button onClick={()=>void refresh('notices',{action:'readnotice',target:n.id})}>{t('Mark as read','علامت‌گذاری به‌عنوان خوانده‌شده')}</button>}</article>)}
+       </>}
+     </>}
+   </>}
+ </fieldset>
+}

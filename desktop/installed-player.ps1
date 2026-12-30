@@ -116,6 +116,18 @@ try {
     [void](Find-Control 'Order created' Text)
     Invoke-Control 'Mark as read'
     [void](Find-Control 'No notifications ready for delivery.' Text)
+    Invoke-Control 'Subscription'
+    [void](Find-Control 'Create order' Button -Enabled)
+    Invoke-Control 'Devices & sessions'
+    [void](Find-Control 'This session' Text)
+    Invoke-Control 'Notifications'
+    [void](Find-Control 'Order created' Text)
+    Invoke-Control 'Allow account alerts'
+    Invoke-Control 'Confirm'
+    Invoke-Control 'Disable account alerts'
+    Invoke-Control 'Confirm'
+    [void](Find-Control 'Allow account alerts' Button -Enabled)
+    Invoke-Control 'Back to account'
     Invoke-Control 'Contact support'
     Set-Field 'Describe the problem' 'Hosted connection question'
     Invoke-Control 'Send to support'

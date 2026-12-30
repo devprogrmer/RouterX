@@ -87,7 +87,7 @@ pub(super) fn post(host:&str,path:&'static str,body:&[u8],token:Option<&str>)->R
             let mut count=0;
             ok(WinHttpReadData(request.0,chunk.as_mut_ptr().cast(),chunk.len() as u32,&mut count))?;
             if count==0 {break}
-            if bytes.len()+count as usize>4096 {return Err("response")}
+            let cap=if path=="/v1/player-center"{4*1024*1024}else{4096}; if bytes.len()+count as usize>cap {return Err("response")}
             bytes.extend_from_slice(&chunk[..count as usize]);
         }
         Ok(Reply{cookie,body:bytes})
