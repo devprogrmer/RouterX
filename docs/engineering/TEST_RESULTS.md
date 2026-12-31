@@ -1,5 +1,7 @@
 # Verification ledger
 
+Y04 LINK4 in progress from 1c2e45f. Y02 main register 53006965610 and lifecycle 53006965827 passed. CheckPlan structural 85/504. Implement provider-neutral file credentials and isolated synthetic gateway health, then operator controls and hosted checks. No live merchant or payment dispatch. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future. Y03 independent PR 21.
+
 Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
 
 Y02 merged by PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. PR passed all nine workflows including Android quick UI 53000139235. Main register 53002846876 passed. Main Android 53002846929, Transport 53002846960, Desktop 53002846779 and player 53002846874 need final checks. See Y02_COVERAGE.md. Verify receipts pending. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified.
@@ -1448,3 +1450,5 @@ Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, m
 Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 and register 52972889343. PR 17 first slice 7a7bcc1 passed assurance 52973997557, quick UI 52973997577, lifecycle 52973997699 and register 52973997641. Extended CheckPlan 100/496 for Windows CNG, authenticated issuance, installed TLS, Transport and parallel register. Hosted qualification pending. No acceptance. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchronized active and total counts for the acceptance candidate. Hosted rerun required.
+
+Y04 first slice adds TestGatewayFileCredentials for Linux synthetic envelope integrity, six references, rejected paths, mode, revocation, interrupted staging, expiry, isolation and concurrent replacement. Hosted race run pending. No runtime wiring or acceptance yet.
