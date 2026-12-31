@@ -207,7 +207,18 @@ class BinaryIdentity(unittest.TestCase):
         version = "0.0.1-rc.1"
         apk = "apk/debug/app-debug.apk"
         bundle = "bundle/release/app-release.aab"
-        check_archive_paths("android", version, [bundle, apk, "android-inputs.json"])
+        from package_evidence import check_route_accessibility
+        files = [bundle, apk, "android-inputs.json", "route-accessibility.json"]
+        check_archive_paths("android", version, files)
+        for invalid in (files[:-1], files + files[-1:], files + ["other.json"]):
+            with self.assertRaises(ValueError):
+                check_archive_paths("android", version, invalid)
+        result = b'["compactPersian","enlargedDestinationsStayReadable","largeEnglish","largePersian"]'
+        self.assertEqual(len(check_route_accessibility(result)), 4)
+        for data in (b"{}", b"[]", b"[", result.replace(b"largeEnglish", b"largePersian"),
+                     result.replace(b'"compactPersian",', b""), result + b" " * 1024):
+            with self.assertRaises(ValueError):
+                check_route_accessibility(data)
         check_archive_paths("desktop", version, ["RouterX_0.0.1-rc.1_x64-setup.exe", "windows-inputs.json"])
         check_archive_paths("assurance", version, ["windows.cdx.json","routerx.cdx.json"])
         for component, files in [

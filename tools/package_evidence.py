@@ -1,5 +1,6 @@
 """Bounded, read-only binary header inspection, without executing payloads."""
 import hashlib
+import json
 import io
 import zipfile
 import zlib
@@ -201,13 +202,20 @@ def check_windows_tree(document, packages, tree):
     return len(found)
 
 
+def check_route_accessibility(data):
+    expected = ["compactPersian", "enlargedDestinationsStayReadable", "largeEnglish", "largePersian"]
+    if len(data) > 1024 or json.loads(data.decode("utf-8")) != expected:
+        raise ValueError("unexpected Android route accessibility results")
+    return expected
+
+
 def check_archive_paths(component, version, names):
     # Compare exact paths before reading any entry. Avoid ambiguous duplicate
     # names, alternate build variants and publishing a predecessor by mistake.
     expected = {
         "desktop": [f"RouterX_{version}_x64-setup.exe", "windows-inputs.json"],
         "windows": ["routerx-service.exe"],
-        "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab", "android-inputs.json"],
+        "android": ["apk/debug/app-debug.apk", "bundle/release/app-release.aab", "android-inputs.json", "route-accessibility.json"],
         "transport": ["routerx-linux-x86_64.tar.gz"],
         "assurance": ["routerx.cdx.json", "windows.cdx.json"],
         "benchmark": ["frame-cost.json"],
