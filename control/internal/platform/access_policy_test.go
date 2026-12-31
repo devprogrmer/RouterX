@@ -93,3 +93,60 @@ func TestPolicyConcurrentRegistration(t *testing.T) {
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_device_history WHERE account=$1",id).Scan(&n))
     if n!=1 { t.Fatalf("concurrent enrollment committed %d devices",n) }
 }
+
+func TestQueuedSubscriptionPeriods(t *testing.T) {
+    s:=database(t)
+    ctx:=t.Context()
+    password:=token()
+    _,err:=s.register(ctx,"policy-queue",password,"",false)
+    must(t,err)
+    session,err:=s.login(ctx,"policy-queue",password)
+    must(t,err)
+    var id int64
+    var orders []Settlement
+    must(t,s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+        id=a.ID
+        for i,code:=range []string{"queue-first","queue-second","queue-third"} {
+            if _,e:=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES($1,1000,30,$2)",code,i+2);e!=nil{return e}
+            sale,amount,e:=order(ctx,tx,a,code,"")
+            if e!=nil{return e}
+            orders=append(orders,Settlement{sale,code,amount})
+        }
+        return nil
+    }))
+    must(t,s.applyPayment(ctx,orders[0],false))
+    var wg sync.WaitGroup
+    for _,purchase:=range orders[1:] {
+        for range 2 {
+            wg.Go(func(){
+                if err:=s.applyPayment(ctx,purchase,false);err!=nil{t.Error(err)}
+            })
+        }
+    }
+    wg.Wait()
+    check:=func(want int){
+        t.Helper()
+        var count int
+        var consecutive bool
+        must(t,s.db.QueryRowContext(ctx,`SELECT count(*),bool_and(
+            (previous IS NULL OR previous=starts) AND ends-starts=interval '720 hours')
+            FROM (SELECT starts,ends,lag(ends) OVER(ORDER BY starts) previous
+            FROM rx_paid_periods WHERE account=$1) q`,id).Scan(&count,&consecutive))
+        if count!=want || !consecutive { t.Fatal("duplicate, gap or overlapping subscription") }
+        must(t,s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+            p,e:=accessFor(ctx,tx,a.ID)
+            if e!=nil{return e}
+            if p.seats!=2{return denied}
+            return nil
+        }))
+    }
+    check(3)
+    // Rebuild from original settlement evidence as on a legacy migration.
+    _,err=s.db.ExecContext(ctx,"DELETE FROM rx_paid_periods WHERE account=$1",id)
+    must(t,err)
+    must(t,s.Migrate(ctx))
+    check(3)
+    must(t,s.applyPayment(ctx,orders[1],true))
+    must(t,s.applyPayment(ctx,orders[1],false))
+    check(2)
+}

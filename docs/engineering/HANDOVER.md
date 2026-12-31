@@ -1,5 +1,8 @@
 # Handover · Frame review
 
+Y01 policy work on engineering/y01-policy at 8252b8a, Transport 52982047858 pending. Extended account quick contract suite from two to nine mandatory tests. Added concurrent and duplicate renewals, period reconstruction and reversal. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
 Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Compose follow-ups and zero sessions. Desktop 52979913298 attempt 1 missed WebView readiness with zero renderers, rerun pending. CheckPlan 119/504 structural for policy and billing. Added policy inheritance, paid period projection, registration history, seat and renewal guards. Hosted tests pending. See Y01_COVERAGE.md. No acceptance. 95 verified, 75 remaining (58 active, 17 future), 8 external gates.
 
 
