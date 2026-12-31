@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+RELEASE-PLAN · [Incremental versions](../../tasks/release-sequence.md) under Q10/H04. No version bump, acceptance, signing or publication. 141 engineering tasks and 8 external gates. 124 active, 17 future.
+
 MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
 
 Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.

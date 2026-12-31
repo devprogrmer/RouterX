@@ -1,5 +1,7 @@
 # Execution and requirement traceability
 
+[Incremental release sequence](tasks/release-sequence.md) · 0.0.1 → 0.0.2 → 0.0.3 → … → 0.0.9 → 0.1.0 → 0.1.1. Milestone headings retain their original acceptance scope.
+
 0.0.1 · [MCP project control and engineering agents](tasks/mcp-agents.md) · Q01–Q12 are active release requirements. Extend them in later releases without postponing the first coding, test, PR and candidate workflow.
 
 [Site, administration and security](tasks/site-admin-security.md) · J44–J99 join the 0.0.1 queue alongside [Y01–Y32](docs/engineering/POST_U07.md). Share implementation evidence where applicable and assess each obligation independently.
