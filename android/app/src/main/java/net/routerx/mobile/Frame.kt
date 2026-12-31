@@ -77,9 +77,18 @@ internal fun FrameShell(
 ) {
     val context=LocalContext.current
     fun t(p:String,e:String)=if(fa)p else e
-    // Resolve the managed host only on demand. Share one foreground session
-    // across Account, Network and Support, without persisting its credentials.
-    val session=remember(context) { lazy { PlayerSession(context) } }
+    // Discard the dialog and its inputs on any managed policy transition.
+    var policyEpoch by remember(context) { mutableIntStateOf(0) }
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c:android.content.Context, intent:Intent) {
+                if (intent.action == Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED) policyEpoch++
+            }
+        }
+        context.registerReceiver(receiver, android.content.IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED))
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    val session=remember(context,policyEpoch) { lazy { PlayerSession(context) } }
     val recent by produceState(emptyList<String>(),context,Session.phase,Session.game) {
         value=withContext(Dispatchers.IO) {
             context.displayPrefs().getString("recentGames","").orEmpty().split(',').filter { it.isNotBlank() }
@@ -89,8 +98,10 @@ internal fun FrameShell(
     var page by rememberSaveable { mutableIntStateOf(0) }
     var section by rememberSaveable { mutableIntStateOf(0) }
     val colors=MaterialTheme.colorScheme
-    val player by produceState<PlayerSession?>(null,session,page==3 || page==4) {
-        if (page==3 || page==4) value=withContext(Dispatchers.IO) { session.value }
+    val player by key(session) {
+        produceState<PlayerSession?>(null,page==3 || page==4) {
+            if (page==3 || page==4) value=withContext(Dispatchers.IO) { session.value }
+        }
     }
     BackHandler(page!=0) { if(section!=0) section=0 else page=0 }
     Surface(Modifier.fillMaxSize().background(Color(0xFF151615)).safeDrawingPadding()) {
