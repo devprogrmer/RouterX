@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
+
 U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
 
 
@@ -213,7 +215,7 @@ References below identify related ledger entries and runners for existing work. 
 | [Android](#d) | 10 · M4 | 0 | 0 | 0 | 0 |
 | [Commercial backend and control plane](#b) | 11 · M5C | 0 | 0 | 0 | 0 |
 | [AI Controller](#i) | 12 · M5AI | 0 | 0 | 0 | 0 |
-| [Premium experience](#u) | 13 · M6D | 2 | 0 | 0 | 2 |
+| [Premium experience](#u) | 13 · M6D | 1 | 0 | 0 | 1 |
 | [Admin and commercial web](#h) | 14 · M6W | 1 | 0 | 0 | 1 |
 | [Native deployment](#l) | 15 · M6I | 0 | 0 | 0 | 0 |
 | [Observability](#o) | 15–16 · M6O | 0 | 0 | 0 | 0 |
@@ -221,9 +223,9 @@ References below identify related ledger entries and runners for existing work. 
 | [Lab, CI and performance](#v) | 5, 16 · M1B/M6Q | 0 | 0 | 0 | 0 |
 | [Release engineering](#z) | 16 · M7 | 3 | 0 | 0 | 3 |
 | [External validation and release](#e) | After relevant engineering gates | 0 | 0 | 8 | 8 |
-| **Total** | | **11** | **0** | **8** | **19** |
+| **Total** | | **10** | **0** | **8** | **18** |
 
-**Engineering requires 11 packages. Production requires those 11 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
+**Engineering requires 10 packages. Production requires those 10 plus 8 external gates.** An approval can be sought earlier if needed. Remediation found by future tests cannot be counted in advance.
 
 <a id="a"></a>
 
@@ -403,7 +405,7 @@ Directive §§7, 18 · 13 · M6D · M6D-04, M2-18…21, M4-02/06/07/13 · D A L
 | U04 | V | Bring live route exploration, network diagnostics, analytics, history and session reports to the supported surfaces. Label stale, missing, relay-only and game-level data accurately. |
 | U05 | V | Integrate subscriptions, device management, support and notifications with native navigation and consent boundaries. Verify returning users can resume interrupted tasks. |
 | U06 | V | Finish original licensed artwork, connection feedback, motion and route visualization. Decide optional maps, 3D and effects using measured value and budget. No synthetic performance claims. |
-| U07 | P | Qualify keyboard, focus, assistive technology, contrast, touch, RTL, responsive layouts and visual baselines. Resolve regressions across both themes. |
+| U07 | V | Qualify keyboard, focus, assistive technology, contrast, touch, RTL, responsive layouts and visual baselines. Resolve regressions across both themes. |
 | U08 | P | Implement adaptive quality, reduced motion, lightweight mode and rendering suspension during gameplay, background and minimization. Verify frame, CPU, GPU and memory budgets. |
 
 <a id="h"></a>
@@ -568,7 +570,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 
-44 engineering tasks and 8 external gates. 27 active, 17 future.
+43 engineering tasks and 8 external gates. 26 active, 17 future.
 
 ## Acceptance evidence
 
@@ -944,3 +946,6 @@ U05 | 2026-12-30 | success | 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee | transpor
 U06 | 2026-12-31 | success | 34c935d947f9e057ed29538e917cf7749367b0ae | desktop | 52864168674 | desktop/tests/route-motion.spec.ts | Edge denial and path study, installed player, Frame screenshots and V05. Owner approved the phase strip.
 U06 | 2026-12-31 | success | 34c935d947f9e057ed29538e917cf7749367b0ae | android | 52864168587 | android/qualification.py | Signed dual destination counters and timing source, Frame, V05, three forwarding lanes and seven migration jobs.
 U06 | 2026-12-31 | success | 34c935d947f9e057ed29538e917cf7749367b0ae | transport | 52864216724 | tests/forwarding.rs | Binary forwarding including paired paths and recovery. Relay evidence only. No commercial performance claim.
+U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | desktop | 52891147235 | desktop/tests/frame.spec.ts | Keyboard focus and restoration, theme contrast, compact captions, installed player and native Frame comparison passed.
+U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | android | 52891147279 | android/app/src/androidTest/java/net/routerx/mobile/RouteAccessibilityTest.kt | Four route and destination cases, native comparison, dual and single family forwarding and seven migration jobs passed.
+U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | transport | 52891197151 | tests/forwarding.rs | Hosted forwarding regression via lab/verify.sh. No physical ISP or accessibility claim.

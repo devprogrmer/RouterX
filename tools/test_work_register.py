@@ -24,6 +24,32 @@ class RegisterTests(unittest.TestCase):
                               dict(engineering_remaining=eng, external_remaining=8),
                               [f"{eng} engineering tasks and 8 external gates"], Mock())
 
+    @patch("work_register.api")
+    def test_comparison_generation_requires_exact_native_jobs(self, api):
+        sha = "0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6"
+        for suite, names in (("desktop", ["package", "installed-player", "frame-review"]),
+                             ("android", list(work.android_jobs.JOBS))):
+            def replay(records):
+                api.side_effect = [
+                    dict(head_sha=sha, head_branch="main", head_repository=dict(full_name=work.REPO),
+                         event="push", path=f".github/workflows/{suite}.yml", conclusion="success", run_attempt=1),
+                    dict(total_count=len(records), jobs=records)]
+                work.hosted("456", sha, suite, "success")
+
+            jobs = [dict(name=n, runner_group_name="GitHub Actions", conclusion="success",
+                         labels=["windows-2025" if suite == "desktop" else "ubuntu-24.04"])
+                    for n in names if n != "frame-review"]
+            review = dict(name="frame-review", runner_group_name="GitHub Actions", conclusion="success",
+                          labels=["ubuntu-24.04"], steps=[dict(name="Compare native captures to U06", conclusion="success")])
+            replay(jobs + [review])
+            for tail in ([], [review, review], [review | dict(steps=[])],
+                         [review | dict(labels=["windows-2025"])], [review | dict(conclusion="skipped")],
+                         [review | dict(steps=review["steps"] * 2)]):
+                with self.subTest(suite=suite, tail=tail), self.assertRaises(ValueError):
+                    replay(jobs + tail)
+            with self.assertRaises(ValueError):
+                replay(jobs[1:] + [review])
+
     def test_baseline(self):
         self.assertEqual(self.validate(self.body), (91, 8))
 

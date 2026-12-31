@@ -55,9 +55,17 @@ class Candidate(unittest.TestCase):
         steps.append(dict(name="Retain partial captures only for diagnosis", conclusion="skipped"))
         player = self.job | dict(id=22, name="installed-player", steps=[
             dict(name="Installed player via Windows TLS and loopback PostgreSQL", conclusion="success")])
-        q.validate("desktop", "a"*40, run, [job, player], assets)
+        review = self.job | dict(id=23, name="frame-review", labels=["ubuntu-24.04"],
+                                 steps=[dict(name="Compare native captures to U06", conclusion="success")])
+        assets.append(self.asset | dict(id=32, name="desktop-frame-comparison"))
+        for tail in ([], [review, review], [review | dict(labels=["windows-2025"])], [review | dict(steps=[])]):
+            with self.assertRaises(ValueError):
+                q.validate("desktop", "a"*40, run, [job, player] + tail, assets)
+        with self.assertRaises(ValueError):
+            q.validate("desktop", "a"*40, run, [job, player, review], assets[:-1])
+        q.validate("desktop", "a"*40, run, [job, player, review], assets)
         player = player | dict(started_at="04", completed_at="06")
-        page = dict(total_count=2, jobs=[player, job])
+        page = dict(total_count=3, jobs=[player, job, review])
         package = producer("desktop", run, page)
         self.assertIs(package, job)
         installer = "desktop-engineering-nsis"
@@ -65,16 +73,17 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             current_asset(run, package, [self.asset | dict(name=installer, created_at="05")], installer)
         with self.assertRaises(ValueError):
-            producer("desktop", run, page | dict(total_count=3))
+            producer("desktop", run, page | dict(total_count=4))
         for change in (dict(run_attempt=1), dict(head_sha="b"*40), dict(run_id=12),
                        dict(runner_group_name="private"), dict(labels=["self-hosted"]),
                        dict(steps=player["steps"] * 2)):
             with self.subTest(change=change), self.assertRaises(ValueError):
-                producer("desktop", run, page | dict(jobs=[job, player | change]))
-        for jobs in ([job], [job, player, player], [job, player | dict(steps=[])],
+                producer("desktop", run, page | dict(jobs=[job, player | change, review]))
+        for invalid in ([job], [job, player, player], [job, player | dict(steps=[])],
                      [job, player | dict(conclusion="skipped")],
                      [job, player | dict(steps=[player["steps"][0] | dict(conclusion="failure")])],
                      [job | dict(steps=steps+[dict(name="unexpected", conclusion="skipped")]), player]):
+            jobs = invalid + [review]
             with self.assertRaises(ValueError):
                 q.validate("desktop", "a"*40, run, jobs, assets)
             with self.assertRaises(ValueError):
@@ -82,19 +91,19 @@ class Candidate(unittest.TestCase):
         for missing in ("desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"):
             self.assertIn(missing, q.JOBS["desktop"]["package"])
             with self.assertRaises(ValueError):
-                q.validate("desktop", "a"*40, run, [job, player], [a for a in assets if a["name"] != missing])
+                q.validate("desktop", "a"*40, run, [job, player, review], [a for a in assets if a["name"] != missing])
         with self.assertRaises(ValueError):
-            q.validate("desktop", "a"*40, run, [job, player],
+            q.validate("desktop", "a"*40, run, [job, player, review],
                        [a for a in assets if a["name"] != "desktop-webview"])
         with self.assertRaises(ValueError):
-            q.validate("desktop", "a"*40, run, [job, player],
+            q.validate("desktop", "a"*40, run, [job, player, review],
                        [a for a in assets if a["name"] != "desktop-setup-window"])
         for missing in ("Check all native Frame views", "Retain the actual installer window", "Compare offline renderer readiness after uninstall",
                         "Build a separate unbundled capture with the measured frontend",
                         "Capture the offline Tauri WebView after timing"):
             with self.subTest(missing=missing), self.assertRaises(ValueError):
                 partial = job | dict(steps=[s for s in steps if s["name"] != missing])
-                q.validate("desktop", "a"*40, run, [partial, player], assets)
+                q.validate("desktop", "a"*40, run, [partial, player, review], assets)
 
     def test_android_parallel_provenance(self):
         from artifact_trace import producer

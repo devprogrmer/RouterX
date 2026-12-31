@@ -140,11 +140,28 @@ def hosted(run, sha, suite, outcome):
             "pixels / compare", "required",
         ]), "candidate matrix incomplete")
     records = jobs["jobs"]
+    # Replay exactly the producer generation at the tested revision. U07
+    # introduced the two comparison jobs with the shared reference reader.
+    comparison = (suite in ("desktop", "android") and outcome == "success"
+                  and git("ls-tree", "--name-only", sha, "--", "tools/frame_review.py")
+                  == "tools/frame_review.py")
+    if comparison:
+        required = (set(android_jobs.JOBS) if suite == "android"
+                    else {"package", "installed-player", "frame-review"})
+        check(Counter(j["name"] for j in records) == Counter(required),
+              "Frame comparison matrix incomplete")
+        review = next(j for j in records if j["name"] == "frame-review")
+        check(review["labels"] == ["ubuntu-24.04"] and
+              [s["conclusion"] for s in review["steps"]
+               if s["name"] == "Compare native captures to U06"] == ["success"],
+              "missing successful Frame comparison")
     if suite == "android" and outcome == "success" and any(
             j["name"] == "mobile-build" or j["name"].startswith(("qualify", "screens")) for j in records):
         # Replay the exact workflow at the ledger revision. UX1 predates the
         # separate Frame producer. New candidate and inventory checks require it.
         expected = set(android_jobs.JOBS)
+        if not comparison:
+            expected.remove("frame-review")
         if not git("ls-tree", "--name-only", sha, "--", "android/frame_captures.py"):
             expected.remove("frame")
         check(Counter(j["name"] for j in records) == Counter(expected),
