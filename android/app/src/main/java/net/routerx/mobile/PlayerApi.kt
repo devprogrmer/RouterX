@@ -32,7 +32,7 @@ internal fun sessionCookie(value: String): String {
 }
 
 internal enum class PlayerAction(val path:String) {
-    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"),
+    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"), PhoneSetup("phone-setup"),
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
@@ -278,6 +278,14 @@ internal class PlayerApi(
         val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
         check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
     }
+    fun managedSetup():Pair<ByteArray,String>{
+        val devices=JSONObject(call(PlayerAction.Messages).body).getJSONArray("devices")
+        val ready=(0 until devices.length()).map { devices.getJSONObject(it) }.single { it.optBoolean("setup_ready") }
+        val digest=ready.getString("fingerprint")
+        require(secret.matches(digest))
+        val response=JSONObject(call(PlayerAction.PhoneSetup,JSONObject().put("Device",digest)).body)
+        return android.util.Base64.decode(response.getString("File"),android.util.Base64.NO_WRAP) to response.getString("Code")
+    }
     fun requestManagedPhone(context:Context) {
         fun encode(bytes:ByteArray)=android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP)
         val data=JSONObject().put("Device",encode(DeviceKey.prepare(context)))
@@ -314,7 +322,7 @@ internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONOb
         val status=c.responseCode
         if(status==403 || status==401)throw PlayerDenied()
         check(status==200 && c.contentType?.substringBefore(';')=="application/json")
-        val limit=if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
+        val limit=if(action==PlayerAction.PhoneSetup)90000 else if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
         val body=c.inputStream.use { stream ->
             val buf=ByteArray(limit+1)
             var n=0

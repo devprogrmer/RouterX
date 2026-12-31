@@ -131,7 +131,16 @@ func (s *Store) enrollPhone(ctx context.Context,dir string,body []byte,job *appr
             policy,e=json.Marshal(struct{Replacement []byte}{append(body,ed25519.Sign(v.mobile.key,body)...)})
             if e!=nil || len(policy)>65536{return denied}
         }
-        if job!=nil{predecessor=job.previous}
+        if job!=nil && job.previous!=nil{
+            predecessor=job.previous
+            if len(predecessor)!=32{return denied}
+            body:=append([]byte("RXD1"),predecessor...)
+            body=append(body,policy...)
+            var e error
+            policy,e=json.Marshal(struct{Replacement []byte}{append(body,ed25519.Sign(v.mobile.key,body)...)})
+            if e!=nil || len(policy)>65536{return denied}
+            if e=audit(ctx,tx,admin.ID,player.ID,"phone_certificate_replaced");e!=nil{return e}
+        }
         if e:=enrollDevice(ctx,tx,admin.ID,player.ID,id[:],predecessor,"operator_enrolled_phone");e!=nil{return e}
         if job!=nil{
             if _,e:=tx.ExecContext(ctx,`INSERT INTO rx_phone_bindings
@@ -171,13 +180,22 @@ func validPhoneHost(raw []byte,name string,roots *x509.CertPool)bool{
 
 // Only the enrolled player can request the public configuration. No setup
 // file, enrollment code or infrastructure value is included in a snapshot.
-func phoneSetup(ctx context.Context,tx *sql.Tx,a account,device string)(any,error){
+func(s *Store)phoneSetup(ctx context.Context,tx *sql.Tx,a account,device string)(any,error){
     id,err:=deliveryID(device)
     if err!=nil || a.Role!="player"{return nil,denied}
+    var bound bool
+    if tx.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_phone_bindings WHERE device=$1 AND account=$2)",id[:],a.ID).Scan(&bound)!=nil{return nil,denied}
+    if bound{
+        if s.issuer==nil || s.issuer.authorize(ctx,tx)!=nil{return nil,denied}
+        scoped,e:=s.issuer.forPhone(ctx,tx,id)
+        if e!=nil || scoped==s.issuer{return nil,denied}
+        choices,e:=scoped.choices(ctx,tx,id,digest("setup-check"),false)
+        if e!=nil || len(choices)==0{return nil,denied}
+    }
     var payload []byte
     err=tx.QueryRowContext(ctx,`SELECT p.payload FROM rx_phone_setup p
         JOIN rx_devices d ON d.fingerprint=p.device
-        WHERE p.device=$1 AND d.account=$2 AND NOT d.revoked
+        WHERE p.device=$1 AND d.account=$2 AND NOT d.revoked AND NOT d.suspended
         AND p.expires>clock_timestamp() FOR SHARE OF p`,id[:],a.ID).Scan(&payload)
     if err!=nil{return nil,denied}
     if err=audit(ctx,tx,a.ID,a.ID,"phone_setup_downloaded");err!=nil{return nil,err}

@@ -263,7 +263,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
     case "submit-phone-key","cancel-phone-key","download-phone-key":
         return phoneRequest(ctx,tx,a,op,p)
     case "phone-setup":
-        return phoneSetup(ctx,tx,a,p.Device)
+        return s.phoneSetup(ctx,tx,a,p.Device)
     case "allow-mobile-start","cancel-mobile-start":
         return true,mobilePermission(ctx,tx,a,p.Device,raw,op=="allow-mobile-start")
     case "end-play":

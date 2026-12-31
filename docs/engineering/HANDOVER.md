@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y03 PR 21 follow-up to 92b6996. Quick Android 53003448469 and register 53003448440 passed before the expanded fixture. Added signed replacement handling, atomic recovery, changed-authority denial, two issuer attempts, expiry and policy tests. Android player now requests, downloads and installs setup from disposable local issuance. Require fresh hosted verification. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
 Y03 PR 21 integrates worker bab7248 with Y02 PR 20 main 1fdc9bc. All nine Y02 PR workflows passed. Main register 53002846876 passed, other main jobs pending. Next inspect hosted worker and Android results. Keep both Y02 and Y03 open until acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
 
 Y03 partial follow-up to e9f5e44. Register 53001790039 and Android quick UI 53001789991 passed before worker changes. Standalone phone-issuer uses private local credentials, approval locks, scoped gameplay selector and atomic enrollment. Policy limits editable by owner. Added disposable CA and scoped route, retry and revocation assertions to TestManagedPhoneDecisions. Reconcile Y02 main 1fdc9bc and run hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.

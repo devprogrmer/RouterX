@@ -135,7 +135,6 @@ class PlayerIntegrationTest {
         check(api.authenticate(PlayerAction.Recover,name,second,code)!=code)
         check(runCatching { api.authenticate(PlayerAction.Login,name,first,"") }.exceptionOrNull() is PlayerDenied)
         check(api.authenticate(PlayerAction.Login,name,second,"")==name)
-        api.requestManagedPhone(InstrumentationRegistry.getInstrumentation().targetContext)
         val firstSummary=api.summary()
         check(firstSummary.open==0 && firstSummary.pending==1 && firstSummary.undelivered==1)
         check(firstSummary.lastPayment=="pending" && firstSummary.lastToman==12000L)
@@ -310,5 +309,15 @@ class PlayerIntegrationTest {
         ui.onNodeWithText("Hosted Android question").assertDoesNotExist()
         ui.onNodeWithText("Sign in").assertIsNotEnabled()
         check(runCatching { api.messages() }.exceptionOrNull() is PlayerDenied)
+        check(api.authenticate(PlayerAction.Login,name,second,"")==name)
+        api.requestManagedPhone(app)
+        val setup=api.managedSetup()
+        check(runCatching { Enrollment.pair(app,setup.first,"0".repeat(32)) }.isFailure)
+        Enrollment.pair(app,setup.first,setup.second)
+        check(Enrollment.sync(app))
+        val original=java.io.File(app.gameHome(),"leaf.der").readBytes()
+        check(runCatching { Enrollment.pair(app,setup.first,setup.second) }.isFailure)
+        check(java.io.File(app.gameHome(),"leaf.der").readBytes().contentEquals(original))
+        api.logout()
     }
 }

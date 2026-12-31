@@ -254,6 +254,13 @@ func TestManagedPhoneDecisions(t *testing.T) {
         if (e==nil)!=ok{t.Fatalf("unexpected %s decision: %v",op,e)}
         return result
     }
+    invalidPolicy:=request{Reason:"policy",Seconds:299,MinimumSeconds:900}
+    must(t,s.db.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&invalidPolicy.Version))
+    call(admin,"admin-phone-policy",invalidPolicy,false)
+    invalidPolicy.Seconds=86400
+    call(other,"admin-phone-policy",invalidPolicy,false)
+    call(admin,"admin-phone-policy",invalidPolicy,true)
+    call(admin,"admin-phone-policy",invalidPolicy,false)
     for _,decision:=range []string{"rejected","cancelled","approved"}{
         p:=request{Device:base64.StdEncoding.EncodeToString(der)}
         call(admin,"phone-challenge",p,false)
@@ -263,6 +270,14 @@ func TestManagedPhoneDecisions(t *testing.T) {
         call(player,"phone-prove",p,false)
         p.Signature=base64.StdEncoding.EncodeToString(sig)
         call(other,"phone-prove",p,false)
+        if decision=="rejected"{
+            _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_challenges SET expires=now() WHERE session_digest=$1",digest(player));must(t,err)
+            call(player,"phone-prove",p,false)
+            p.Challenge=call(player,"phone-challenge",p,true).(map[string]string)["challenge"]
+            sum=sha256.Sum256([]byte("RouterX managed phone v1\n"+p.Challenge))
+            sig,e=ecdsa.SignASN1(rand.Reader,key,sum[:]);must(t,e)
+            p.Signature=base64.StdEncoding.EncodeToString(sig)
+        }
         ref:=call(player,"phone-prove",p,true).(string)
         call(player,"phone-prove",p,false)
         review:=request{Pair:ref,Name:decision,Reason:"review",Device:hex.EncodeToString(digest(string(der)))}
@@ -279,12 +294,94 @@ func TestManagedPhoneDecisions(t *testing.T) {
         must(t,s.db.QueryRowContext(ctx,`SELECT decision FROM rx_phone_requests WHERE reference::text=$1
             AND decided_by IS NOT NULL AND (approved_until IS NOT NULL)=(decision='approved')`,ref).Scan(&status))
         if status!=decision{t.Fatal("decision was not durable")}
-        if decision=="approved"{verifyManagedPhoneIssuance(t,s,review,player,other,der);continue}
+        if decision=="approved"{verifyManagedPhoneIssuance(t,s,review,player,other,der,key,admin,call);continue}
         call(player,"cancel-phone-key",request{Pair:ref},true)
     }
 }
 
-func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,other string,der []byte){
+func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,other string,der []byte,key *ecdsa.PrivateKey,admin string,call func(string,string,request,bool)any){
+    t.Helper()
+    ctx:=t.Context()
+    dir,p,relay,q:=managedFixture(t,s,"proof-player")
+    slot:=hex.EncodeToString(relay[:])
+    mobile:=s.issuer.mobile.key
+    var err error
+    attempt:=func(ok bool){
+        t.Helper()
+        e:=s.provisionPhone(ctx,dir,&p,review.Pair)
+        if (e==nil)!=ok{t.Fatalf("issuer decision: %v",e)}
+    }
+    if s.provisionPhone(ctx,dir,nil,review.Pair)==nil{t.Fatal("missing issuer")}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+interval '1 day' WHERE id=$1",review.Target);must(t,err)
+    attempt(false)
+    p.Slots=map[string][]string{"proof-player":{slot}}
+    p.Name="wrong.test"
+    attempt(false)
+    var count int
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_devices WHERE account=$1",review.Target).Scan(&count))
+    if count!=0{t.Fatal("partial failure activated a device")}
+    p.Name="issuer.test"
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_requests SET approved_until=clock_timestamp() WHERE reference::text=$1",review.Pair);must(t,err)
+    attempt(false)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_requests SET approved_until=least(expires,clock_timestamp()+interval '5 minutes') WHERE reference::text=$1",review.Pair);must(t,err)
+    // Age only the fixture decision so renewal has a strictly later expiry.
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_requests SET decided_at=decided_at-interval '10 seconds' WHERE reference::text=$1",review.Pair);must(t,err)
+    results:=make(chan error,2)
+    for range 2 {go func(){results<-s.provisionPhone(ctx,dir,&p,review.Pair)}()}
+    first,second:=<-results,<-results
+    if (first==nil)==(second==nil){t.Fatalf("expected exactly one issuance: %v %v",first,second)}
+    attempt(false)
+    var device,leaf []byte
+    must(t,s.db.QueryRowContext(ctx,"SELECT device,certificate FROM rx_phone_bindings WHERE reference::text=$1 AND account=$2",review.Pair,review.Target).Scan(&device,&leaf))
+    cert,err:=x509.ParseCertificate(leaf);must(t,err)
+    if !bytes.Equal(cert.RawSubjectPublicKeyInfo,der) || !bytes.Equal(device,digest(string(leaf))) ||
+        bytes.Equal(device,digest(string(der))) || cert.CheckSignatureFrom(ca)!=nil{t.Fatal("incorrect certificate binding")}
+    v,err:=s.issuer.forPhone(ctx,s.db,[32]byte(device));must(t,err)
+    if v.delivery[relay].Peer!=[32]byte(device) || s.issuer.delivery[relay]!=q || len(v.mobile.routes)!=1{t.Fatal("invalid route scope")}
+    setup:=func(session string,ok bool){
+        t.Helper()
+        err:=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+            _,e:=s.phoneSetup(ctx,tx,a,hex.EncodeToString(device));return e
+        })
+        if (err==nil)!=ok{t.Fatal("incorrect setup decision")}
+    }
+    setup(other,false)
+    setup(player,true)
+    delete(s.issuer.delivery,relay)
+    setup(player,false)
+    s.issuer.delivery[relay]=q
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp() WHERE id=$1",review.Target);must(t,err)
+    setup(player,false)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+interval '1 day' WHERE id=$1",review.Target);must(t,err)
+    setup(player,true)
+    renewal:=request{Device:base64.StdEncoding.EncodeToString(der)}
+    renewal.Challenge=call(player,"phone-challenge",renewal,true).(map[string]string)["challenge"]
+    sum:=sha256.Sum256([]byte("RouterX managed phone v1\n"+renewal.Challenge))
+    sig,err:=ecdsa.SignASN1(rand.Reader,key,sum[:]);must(t,err)
+    renewal.Signature=base64.StdEncoding.EncodeToString(sig)
+    review.Pair=call(player,"phone-prove",renewal,true).(string)
+    must(t,s.db.QueryRowContext(ctx,`SELECT expires,version FROM rx_phone_requests CROSS JOIN rx_operator_head
+        WHERE reference::text=$1`,review.Pair).Scan(&review.Ends,&review.Version))
+    call(admin,"admin-phone",review,true)
+    attempt(true)
+    setup(player,false)
+    if _,err=s.issuer.forPhone(ctx,s.db,[32]byte(device));err==nil{t.Fatal("old route survived renewal")}
+    previous:=device
+    var payload []byte
+    must(t,s.db.QueryRowContext(ctx,`SELECT b.device,p.payload FROM rx_phone_bindings b JOIN rx_phone_setup p USING(device)
+        WHERE b.reference::text=$1`,review.Pair).Scan(&device,&payload))
+    var envelope struct{Profile struct{Replacement []byte}}
+    must(t,json.Unmarshal(payload,&envelope))
+    signed:=envelope.Profile.Replacement
+    if len(signed)<101 || !bytes.Equal(signed[:4],[]byte("RXD1")) || !bytes.Equal(signed[4:36],previous) ||
+        !ed25519.Verify(mobile.Public().(ed25519.PublicKey),signed[:len(signed)-64],signed[len(signed)-64:]){t.Fatal("invalid replacement")}
+    setup(player,true)
+    must(t,s.authorized(ctx,player,false,func(tx *sql.Tx,a account)error{return revokeDevice(ctx,tx,a.ID,a.ID,hex.EncodeToString(device))}))
+    setup(player,false)
+    if _,err=s.issuer.forPhone(ctx,s.db,[32]byte(device));err==nil{t.Fatal("revoked route survived")}
+}
+
+func managedFixture(t *testing.T,s *Store,handle string)(string,phoneProvisioner,[32]byte,catalog.Request){
     t.Helper()
     ctx:=t.Context()
     dir:=t.TempDir()
@@ -307,7 +404,7 @@ func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,othe
     app:=catalog.Fingerprint([]byte("managed android"))
     relay:=catalog.Fingerprint([]byte("reserved relay"))
     slot:=hex.EncodeToString(relay[:])
-    q:=catalog.Request{Peer:sha256.Sum256([]byte("RouterX managed slot v1/proof-player/"+slot)),
+    q:=catalog.Request{Peer:sha256.Sum256([]byte("RouterX managed slot v1/"+handle+"/"+slot)),
         Application:app,Game:"match",Region:"ci",Transport:"udp",Category:"gameplay"}
     route:=mobileRoute{Relay:slot,Package:"net.test.game",Name:"relay.test",Endpoint:"192.0.2.55:443"}
     s.issuer=&issuer{root:root,signer:grant,revision:1,delivery:map[[32]byte]catalog.Request{relay:q},
@@ -319,40 +416,5 @@ func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,othe
     doc=append(doc,ed25519.Sign(signer,append([]byte(catalog.Domain),doc...))...)
     must(t,s.initializeCatalog(ctx,root,policy,doc))
     p:=phoneProvisioner{ca:ca,key:caKey,Name:"issuer.test",Address:"192.0.2.1:443",PlatformCA:raw,RelayCA:raw}
-    attempt:=func(ok bool){
-        t.Helper()
-        e:=s.provisionPhone(ctx,dir,&p,review.Pair)
-        if (e==nil)!=ok{t.Fatalf("issuer decision: %v",e)}
-    }
-    if s.provisionPhone(ctx,dir,nil,review.Pair)==nil{t.Fatal("missing issuer")}
-    _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+interval '1 day' WHERE id=$1",review.Target);must(t,err)
-    attempt(false)
-    p.Slots=map[string][]string{"proof-player":{slot}}
-    p.Name="wrong.test"
-    attempt(false)
-    var count int
-    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_devices WHERE account=$1",review.Target).Scan(&count))
-    if count!=0{t.Fatal("partial failure activated a device")}
-    p.Name="issuer.test"
-    attempt(true)
-    attempt(false)
-    var device,leaf []byte
-    must(t,s.db.QueryRowContext(ctx,"SELECT device,certificate FROM rx_phone_bindings WHERE reference::text=$1 AND account=$2",review.Pair,review.Target).Scan(&device,&leaf))
-    cert,err:=x509.ParseCertificate(leaf);must(t,err)
-    if !bytes.Equal(cert.RawSubjectPublicKeyInfo,der) || !bytes.Equal(device,digest(string(leaf))) ||
-        bytes.Equal(device,digest(string(der))) || cert.CheckSignatureFrom(ca)!=nil{t.Fatal("incorrect certificate binding")}
-    v,err:=s.issuer.forPhone(ctx,s.db,[32]byte(device));must(t,err)
-    if v.delivery[relay].Peer!=[32]byte(device) || s.issuer.delivery[relay]!=q || len(v.mobile.routes)!=1{t.Fatal("invalid route scope")}
-    setup:=func(session string,ok bool){
-        t.Helper()
-        err:=s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
-            _,e:=phoneSetup(ctx,tx,a,hex.EncodeToString(device));return e
-        })
-        if (err==nil)!=ok{t.Fatal("incorrect setup decision")}
-    }
-    setup(other,false)
-    setup(player,true)
-    must(t,s.authorized(ctx,player,false,func(tx *sql.Tx,a account)error{return revokeDevice(ctx,tx,a.ID,a.ID,hex.EncodeToString(device))}))
-    setup(player,false)
-    if _,err=s.issuer.forPhone(ctx,s.db,[32]byte(device));err==nil{t.Fatal("revoked route survived")}
+    return dir,p,relay,q
 }
