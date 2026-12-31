@@ -44,7 +44,7 @@ class TransitionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "qualification pending"):
                 replay(candidate)
             with patch.object(scope, "QUALIFIED", ("123", base)), patch.object(work, "current_candidate"):
-                self.assertEqual(replay(candidate), (84, 6))
+                self.assertEqual(replay(candidate), (116, 6))
                 for bad in (candidate.rsplit("\n", 1)[0], candidate.replace("Native+Standard", "Standard"),
                             candidate.replace("desktop/qualify.ps1 | Native+Standard", "desktop/driver-free.ps1 | Native+Standard")):
                     with self.assertRaises(ValueError):
@@ -58,7 +58,7 @@ class TransitionTests(unittest.TestCase):
         block, updates, summary = scope.render(work.criteria(old.split(scope.TITLE)[0]),
                                                {"J01", "J02", "J03", "J04"})
         expanded = old.split(scope.TITLE)[0] + block + scope.MARKER + ledger
-        self.assertEqual(work.reconcile(original, expanded, state | updates, [summary], Mock()), (87, 8))
+        self.assertEqual(work.reconcile(original, expanded, state | updates, [summary], Mock()), (119, 8))
 
     def setUp(self):
         self.rows = {k: ("group", "criterion", "V") for k in

@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+U07 V confirmed on 3d3cf9f by register 52966975306 attempt 2, inventory 52966975359 and lifecycle 52966975383. See [reconciliation](POST_U07.md) for the new open work after verification. 75 engineering tasks and 8 external gates. 58 active, 17 future.
+
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
 
 U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
@@ -569,8 +571,40 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K02 | N | 0.0.1 | UPDATE1 | H04 | desktop,transport,ci-coverage |
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
+| Y01 | N | 0.0.1 | LINK1 | W03 | desktop,windows,transport |
+| Y02 | N | 0.0.1 | LINK2 | D03 | android,transport |
+| Y03 | N | 0.0.1 | LINK3 | D03 | android,transport |
+| Y04 | N | 0.0.1 | LINK4 | B03 | transport |
+| Y05 | N | 0.0.1 | LINK5 | B03 | transport |
+| Y06 | N | 0.0.1 | LINK6 | B03 | transport |
+| Y07 | N | 0.0.1 | LINK7 | B03 | transport |
+| Y08 | N | 0.0.1 | LINK8 | B03 | transport |
+| Y09 | N | 0.0.1 | LINK9 | B04 | transport |
+| Y10 | N | 0.0.1 | LINK10 | U05 | desktop,transport |
+| Y11 | N | 0.0.1 | LINK11 | U05 | android,transport |
+| Y12 | N | 0.0.1 | LINK12 | B04 | desktop,android,transport |
+| Y13 | N | 0.0.1 | LINK13 | B04 | desktop,android,transport |
+| Y14 | N | 0.0.1 | LINK14 | B04 | desktop,android,transport |
+| Y15 | N | 0.0.1 | LINK15 | B05 | desktop,android,transport |
+| Y16 | N | 0.0.1 | LINK16 | B01 | desktop,android,transport |
+| Y17 | N | 0.0.1 | LINK17 | H01 | transport,assurance |
+| Y18 | N | 0.0.1 | LINK18 | H01 | transport |
+| Y19 | N | 0.0.1 | LINK19 | H01 | transport |
+| Y20 | N | 0.0.1 | LINK20 | U05 | desktop,android,transport |
+| Y21 | N | 0.0.1 | LINK21 | R03 | desktop,android,transport |
+| Y22 | N | 0.0.1 | LINK22 | R03 | desktop,android,transport |
+| Y23 | N | 0.0.1 | LINK23 | R03 | desktop,android,transport |
+| Y24 | N | 0.0.1 | LINK24 | H03 | transport |
+| Y25 | N | 0.0.1 | LINK25 | H03 | transport |
+| Y26 | N | 0.0.1 | LINK26 | H03 | transport |
+| Y27 | N | 0.0.1 | LINK27 | H02 | transport |
+| Y28 | N | 0.0.1 | LINK28 | H02 | transport |
+| Y29 | N | 0.0.1 | LINK29 | H02 | transport |
+| Y30 | N | 0.0.1 | LINK30 | H04 | android,transport |
+| Y31 | N | 0.0.1 | LINK31 | D05 | android,transport |
+| Y32 | N | 0.0.1 | LINK32 | G02 | desktop,android,transport |
 
-43 engineering tasks and 8 external gates. 26 active, 17 future.
+75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 ## Acceptance evidence
 

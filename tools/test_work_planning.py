@@ -14,7 +14,7 @@ class PlanningTests(unittest.TestCase):
         now, later = queue.split("## Extensions ·")
         active, future = mapping.split("## Later versions")
         # Only the reference columns confer coverage. Mentions in prose don't count.
-        for source, table, column, size in ((now, active, 1, 49), (later, future, 2, 17)):
+        for source, table, column, size in ((now, active, 1, 81), (later, future, 2, 17)):
             expected = re.findall(r"^- \[[ xX]\] (\w+) ·", source, re.M)
             self.assertEqual(len(expected), size)
             self.assertEqual(len(set(expected)), size)
@@ -45,6 +45,39 @@ class PlanningTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, key):
                     work.criteria(changed)
 
+
+    def test_integration_map_and_gates(self):
+        from unittest.mock import patch
+        report = Path("docs/engineering/POST_U07.md").read_text(encoding="utf-8")
+        entries = [line.split(" | ") for line in report.splitlines() if line.startswith("| Y")]
+        self.assertCountEqual([row[0][2:] for row in entries], scope.LINKS)
+        rows, evidence = {}, {}
+        for row in entries:
+            key = row[0][2:]
+            ref, owner, suites, _ = scope.ITEMS[key]
+            self.assertEqual(row[1], ref)
+            self.assertCountEqual(row[2].split(), [owner, *scope.LINK_PREDECESSORS.get(key, ())])
+            self.assertEqual(row[3], suites)
+            self.assertTrue(row[4].startswith("routerx-") and len(row[6]) > 25 and len(row[7]) > 60)
+            rows[owner] = ("group", "criterion", "V")
+            evidence[key] = dict.fromkeys(suites.split(","), "a")
+        scope.transition(rows, evidence, {})
+        for key, suites in evidence.items():
+            owner = scope.ITEMS[key][1]
+            with self.subTest(owner=owner), self.assertRaises(ValueError):
+                scope.transition(rows | {owner: ("group", "criterion", "P")}, evidence, {})
+            for suite in suites:
+                remaining = {k: v for k, v in suites.items() if k != suite}
+                with self.subTest(key=key, suite=suite), self.assertRaises(ValueError):
+                    scope.transition(rows, evidence | {key: remaining}, {})
+                if remaining:
+                    with self.assertRaises(ValueError):
+                        scope.transition(rows, evidence | {key: suites | {suite: "b"}}, {})
+            for parent in scope.LINK_PREDECESSORS.get(key, ()):
+                with self.subTest(key=key, parent=parent), self.assertRaises(ValueError):
+                    scope.transition(rows, {k: v for k, v in evidence.items() if k != parent}, {})
+        with patch.dict(scope.LINK_PREDECESSORS, Y04={"Y05"}), self.assertRaises(ValueError):
+            scope.catalog()
 
     def test_multi_requires_child_proofs_and_matching_revisions(self):
         evidence = {k: {s: "a" for s in work.suites_for(k).split()}

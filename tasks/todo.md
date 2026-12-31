@@ -95,6 +95,43 @@ Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, 
 - [ ] REMOVE1 · K03 · Repair, reset, owned removal, profile preservation and network restoration.
 - [ ] DIST1 · K04 · Requires K01–K03. Enforce coverage, lifecycle evidence, timings and release controls.
 
+## Post-U07 integration
+
+[Findings, mandatory skills and CI requirements](../docs/engineering/POST_U07.md) apply to every row. Each LINK reference is counted once under its Y ID.
+
+- [ ] LINK1 · Y01 · Windows player bootstrap. Requires W03. Clean unmanaged install obtains trusted account configuration and device binding, changes clear sessions, managed policy wins and a rejected host never receives credentials.
+- [ ] LINK2 · Y02 · Android player bootstrap. Requires D03. Clean personal install reaches sign-in from trusted configuration without managed restrictions. Reject wrong authority, test rotation, offline restart and policy takeover.
+- [ ] LINK3 · Y03 · Phone approval completion. Requires D03. Provide a reviewed operator handoff to the existing issuer. Bind fingerprint, requester and expiry. Verify cancel, denial, duplicate, device replacement and setup delivery without exposing issuer keys.
+- [ ] LINK4 · Y04 · Gateway runtime configuration. Requires B03. Bind approved adapters to restricted configuration, validate readiness and expiry, fail closed without credentials. Use fake provider and check unhealthy fallback.
+- [ ] LINK5 · Y05 · Payment initiation. Requires B03 Y04. Dispatch one request per authorized order, issue a bounded continuation and reconcile unknown timeouts before retry. Verify Toman conversion and cross-account denial.
+- [ ] LINK6 · Y06 · Provider returns. Requires B03 Y05. Route supported returns through independent verification. Reject amount or order mismatch. Duplicate and late callbacks must issue exactly one entitlement.
+- [ ] LINK7 · Y07 · Refund and reversal handling. Requires B03 Y06. Expose audited authorized reversal for supported adapters, disable unsupported ones, reconcile repeated and out-of-order results against seats, credits and receipts.
+- [ ] LINK8 · Y08 · Abandoned checkout recovery. Requires B03 Y06. Expire or reconcile uncertain reservations before replacement. Test crash after dispatch, late success, competing tabs and retry without double charge.
+- [ ] LINK9 · Y09 · Signed-in browser payment continuation. Requires B04 Y08. Resume authenticated handoff and return to the matching order. Test cancellation, refresh, forged return and verified paid status. H05 owns public entry.
+- [ ] LINK10 · Y10 · Windows checkout return. Requires U05 Y08 Y01. Use an approved external handoff and resume after app restart or sign-in. Recheck server order and deny wrong user or stale link.
+- [ ] LINK11 · Y11 · Android checkout return. Requires U05 Y08 Y02. Exercise approved external or store flow, process death, cancelled return, duplicate intents and account switch. Trust server settlement only.
+- [ ] LINK12 · Y12 · Trial lifecycle. Requires B04. Add owner-configured trial eligibility and visible expiry with one grant per eligible account. Race claims and test paid conversion, abuse caps and unchanged routing quality.
+- [ ] LINK13 · Y13 · Native discount quote. Requires B04. Apply eligible code to authoritative Toman quote before confirmation. Test expiration between quote and order, invalid code and unchanged order on cancellation.
+- [ ] LINK14 · Y14 · Native referrals and credit history. Requires B04. Allow optional attribution, show eligible reward and reversal from ledger. Reject self-referral and duplicate credit. Keep private invitee details hidden.
+- [ ] LINK15 · Y15 · Native support diagnostics. Requires B05. Preview only permitted diagnostic categories, require explicit opt-in, deliver to assigned support and test withdrawal, retry and redaction.
+- [ ] LINK16 · Y16 · Account closure. Requires B01. Provide reauthenticated deletion with retention explanation. Prove session, device, lease and consent invalidation and idempotent completion across clients while preserving mandatory audit records.
+- [ ] LINK17 · Y17 · Privileged authentication. Requires H01. Enforce enrolled MFA before privileged access, with recovery, expiry, revocation and audited denial. Cover browser and API including publisher. Coordinate SEC20.
+- [ ] LINK18 · Y18 · Plan withdrawal. Requires H01. Authorized billing role retires and restores a plan with reason and revision. Stop new orders, preserve existing purchases and reject stale edits.
+- [ ] LINK19 · Y19 · Management record navigation. Requires H01. Expose scoped search and stable pagination for capped staff tables. Exercise over-limit datasets, ties, concurrent edits, role loss and no cross-scope records.
+- [ ] LINK20 · Y20 · Player history continuation. Requires U05. Provide stable continuation for orders, support threads, notices and receipts across native and signed-in browser. Verify older unresolved rows, concurrent arrivals and account switching.
+- [ ] LINK21 · Y21 · ISP consent controls. Requires R03. Offer separate, default-off consent and deletion on each player surface. Show server state across devices and suppress collection immediately on opt-out. Test offline withdrawal and retention.
+- [ ] LINK22 · Y22 · ISP quality submission. Requires R03 Y21. Submit bounded lease-scoped measured pairs only with consent. Test stale leases, low data mode, duplicates and revoked consent. Do not expose addresses.
+- [ ] LINK23 · Y23 · ISP advice consumption. Requires R03 Y22. Display eligible advice with freshness and uncertainty, honor manual policy, abstain on sparse samples and verify deterministic fallback. J20 and J21 own future extensions.
+- [ ] LINK24 · Y24 · Reviewed route adjustments. Requires H03. Submit trusted server measurements through a bounded review flow with decision impact, reason and rollback. Deny stale windows, wrong role and unauthorized targets.
+- [ ] LINK25 · Y25 · Quarantine and recovery controls. Requires H03. Authorized preview and confirmation for eligible target only. Test stale generation, isolation, drain, recovery, rollback and audit. Never expose arbitrary commands.
+- [ ] LINK26 · Y26 · Controller health and decision evidence. Requires H03. Distinguish configured, unavailable, degraded and deterministic fallback. Show bounded decision provenance, stale state and last failure without prompts or secrets. Simulate timeout and malformed response.
+- [ ] LINK27 · Y27 · Node lifecycle handoff. Requires H02. Link approved operator requests to protected execution and show observed completion. Test expired invitations, revocation, rotation failure and recovery. Keep trust material outside browser.
+- [ ] LINK28 · Y28 · Topology change management. Requires H02. Provide authorized versioned proposal, validation, approval, rollout feedback and rollback through the existing controller. Reject conflicts and unhealthy routes. Preserve pair review as read-only.
+- [ ] LINK29 · Y29 · Observed route utilization. Requires H02. Show measured aggregate per-route and tunnel traffic, capacity trends, stale and unknown observations separately from possible paths. Test partial outage, privacy floors and counter reset.
+- [ ] LINK30 · Y30 · Android rollout targeting. Requires H04. Support approved Android channel, build and signing identity with cohort, halt and recovery policy. Test incompatible ABI, stale target and revoked offer. No signing bypass.
+- [ ] LINK31 · Y31 · Android update discovery. Requires D05 Y30. Present verified availability and user-controlled supported update handoff. Test interrupted installs, background return, mismatch, rollback policy and retained consent.
+- [ ] LINK32 · Y32 · Display catalog delivery. Requires G02. Bind approved display metadata and rights-cleared art to signed catalog IDs and versions. Prove withdrawal, offline cache, stale revision and missing art fallback. Local artwork must never confer routing authority.
+
 ## Extensions · each version inherits preceding compatible contracts and release gates
 
 For each item retain the baseline feature, re-discover skills and qualify deltas on relevant platform, Transport, benchmark, portal and assurance workflows. Use real cohorts only after consent and applicable external authorization.

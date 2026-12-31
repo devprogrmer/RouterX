@@ -62,7 +62,39 @@ J43 MULTI8 V06 windows,driver,desktop,android,transport,benchmark 0.0.1
 K01 SETUP1 W06 desktop,ci-coverage 0.0.1
 K02 UPDATE1 H04 desktop,transport,ci-coverage 0.0.1
 K03 REMOVE1 W06 desktop,ci-coverage 0.0.1
-K04 DIST1 V06 desktop,assurance,ci-coverage 0.0.1"""
+K04 DIST1 V06 desktop,assurance,ci-coverage 0.0.1
+Y01 LINK1 W03 desktop,windows,transport 0.0.1
+Y02 LINK2 D03 android,transport 0.0.1
+Y03 LINK3 D03 android,transport 0.0.1
+Y04 LINK4 B03 transport 0.0.1
+Y05 LINK5 B03 transport 0.0.1
+Y06 LINK6 B03 transport 0.0.1
+Y07 LINK7 B03 transport 0.0.1
+Y08 LINK8 B03 transport 0.0.1
+Y09 LINK9 B04 transport 0.0.1
+Y10 LINK10 U05 desktop,transport 0.0.1
+Y11 LINK11 U05 android,transport 0.0.1
+Y12 LINK12 B04 desktop,android,transport 0.0.1
+Y13 LINK13 B04 desktop,android,transport 0.0.1
+Y14 LINK14 B04 desktop,android,transport 0.0.1
+Y15 LINK15 B05 desktop,android,transport 0.0.1
+Y16 LINK16 B01 desktop,android,transport 0.0.1
+Y17 LINK17 H01 transport,assurance 0.0.1
+Y18 LINK18 H01 transport 0.0.1
+Y19 LINK19 H01 transport 0.0.1
+Y20 LINK20 U05 desktop,android,transport 0.0.1
+Y21 LINK21 R03 desktop,android,transport 0.0.1
+Y22 LINK22 R03 desktop,android,transport 0.0.1
+Y23 LINK23 R03 desktop,android,transport 0.0.1
+Y24 LINK24 H03 transport 0.0.1
+Y25 LINK25 H03 transport 0.0.1
+Y26 LINK26 H03 transport 0.0.1
+Y27 LINK27 H02 transport 0.0.1
+Y28 LINK28 H02 transport 0.0.1
+Y29 LINK29 H02 transport 0.0.1
+Y30 LINK30 H04 android,transport 0.0.1
+Y31 LINK31 D05 android,transport 0.0.1
+Y32 LINK32 G02 desktop,android,transport 0.0.1"""
 ITEMS = {key: (ref, owner, suites, version)
          for key, ref, owner, suites, version in (line.split() for line in SPEC.splitlines())}
 
@@ -84,7 +116,25 @@ MULTI_PREDECESSORS = {
 }
 
 
+# Each integration task also requires its verified original owner.
+LINKS = {f"Y{i:02}" for i in range(1, 33)}
+LINK_PREDECESSORS = {
+    "Y05": {"Y04"},
+    "Y06": {"Y05"},
+    "Y07": {"Y06"},
+    "Y08": {"Y06"},
+    "Y09": {"Y08"},
+    "Y10": {"Y08", "Y01"},
+    "Y11": {"Y08", "Y02"},
+    "Y22": {"Y21"},
+    "Y23": {"Y22"},
+    "Y31": {"Y30"},
+}
+
+
 def validate_evidence(done, evidence):
+    for key in done & LINKS:
+        require(LINK_PREDECESSORS.get(key, set()) <= done, f"missing integration prerequisite for {key}")
     if "K04" in done:
         require({"K01", "K02", "K03"} <= done, "missing distribution prerequisite")
     for key in done:
@@ -118,9 +168,20 @@ DEPENDS = {
 
 
 def catalog():
-    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 47,
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 79,
             "duplicate or missing child")
-    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)} | {"K01", "K02", "K03", "K04"}, "child IDs")
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)} | {"K01", "K02", "K03", "K04"} | LINKS, "child IDs")
+    require(LINK_PREDECESSORS.keys() <= LINKS, "unknown integration task")
+    for key in LINKS:
+        ref, owner, suites, version = ITEMS[key]
+        names = suites.split(",")
+        require(ref == f"LINK{int(key[1:])}" and version == "0.0.1" and owner not in ITEMS,
+                "invalid integration owner or version")
+        require("transport" in names and len(names) == len(set(names))
+                and set(names) <= {"transport", "windows", "desktop", "android", "assurance"},
+                "invalid integration suites")
+        require(all(p in LINKS and p < key for p in LINK_PREDECESSORS.get(key, set())),
+                "integration dependency order")
     for key, definition in {
         "K01": ("SETUP1", "W06", "desktop,ci-coverage"),
         "K02": ("UPDATE1", "H04", "desktop,transport,ci-coverage"),
@@ -160,6 +221,8 @@ def transition(rows, evidence, reviews):
     done = ITEMS.keys() & evidence.keys()
     validate_evidence(done, evidence)
     verified = {k for k, row in rows.items() if row[-1] == "V"}
+    for key in done & LINKS:
+        require(ITEMS[key][1] in verified, f"missing integration owner for {key}")
     for key in done & DEPENDS.keys():
         require(DEPENDS[key] <= verified, f"missing dependency for {key}")
     require(reviews.keys() == verified & {"E01", "E02"}, "missing owner evidence")

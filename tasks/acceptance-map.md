@@ -68,6 +68,38 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 | UPDATE1 | K02 · H04 | Secure automatic updates · desktop,transport,ci-coverage |
 | REMOVE1 | K03 · W06 | Repair, reset and uninstall · desktop,ci-coverage |
 | DIST1 | K04 · V06 | End-to-end delivery · desktop,assurance,ci-coverage |
+| LINK1 | Y01 · W03 | Windows player bootstrap · desktop,windows,transport |
+| LINK2 | Y02 · D03 | Android player bootstrap · android,transport |
+| LINK3 | Y03 · D03 | Phone approval completion · android,transport |
+| LINK4 | Y04 · B03 | Gateway runtime configuration · transport |
+| LINK5 | Y05 · B03 Y04 | Payment initiation · transport |
+| LINK6 | Y06 · B03 Y05 | Provider returns · transport |
+| LINK7 | Y07 · B03 Y06 | Refund and reversal handling · transport |
+| LINK8 | Y08 · B03 Y06 | Abandoned checkout recovery · transport |
+| LINK9 | Y09 · B04 Y08 | Signed-in browser payment continuation · transport |
+| LINK10 | Y10 · U05 Y08 Y01 | Windows checkout return · desktop,transport |
+| LINK11 | Y11 · U05 Y08 Y02 | Android checkout return · android,transport |
+| LINK12 | Y12 · B04 | Trial lifecycle · desktop,android,transport |
+| LINK13 | Y13 · B04 | Native discount quote · desktop,android,transport |
+| LINK14 | Y14 · B04 | Native referrals and credit history · desktop,android,transport |
+| LINK15 | Y15 · B05 | Native support diagnostics · desktop,android,transport |
+| LINK16 | Y16 · B01 | Account closure · desktop,android,transport |
+| LINK17 | Y17 · H01 | Privileged authentication · transport,assurance |
+| LINK18 | Y18 · H01 | Plan withdrawal · transport |
+| LINK19 | Y19 · H01 | Management record navigation · transport |
+| LINK20 | Y20 · U05 | Player history continuation · desktop,android,transport |
+| LINK21 | Y21 · R03 | ISP consent controls · desktop,android,transport |
+| LINK22 | Y22 · R03 Y21 | ISP quality submission · desktop,android,transport |
+| LINK23 | Y23 · R03 Y22 | ISP advice consumption · desktop,android,transport |
+| LINK24 | Y24 · H03 | Reviewed route adjustments · transport |
+| LINK25 | Y25 · H03 | Quarantine and recovery controls · transport |
+| LINK26 | Y26 · H03 | Controller health and decision evidence · transport |
+| LINK27 | Y27 · H02 | Node lifecycle handoff · transport |
+| LINK28 | Y28 · H02 | Topology change management · transport |
+| LINK29 | Y29 · H02 | Observed route utilization · transport |
+| LINK30 | Y30 · H04 | Android rollout targeting · android,transport |
+| LINK31 | Y31 · D05 Y30 | Android update discovery · android,transport |
+| LINK32 | Y32 · G02 | Display catalog delivery · desktop,android,transport |
 
 ## Later versions
 
