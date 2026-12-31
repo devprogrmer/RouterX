@@ -237,7 +237,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 			LastPayment string `json:"lastPayment,omitempty"`
 			LastToman string `json:"lastToman,omitempty"`
 		}
-		summary.Seats, summary.Until = a.Seats, a.Until.Unix()
+		policy,policyErr:=accessFor(ctx,tx,a.ID)
+        if policyErr!=nil{return nil,policyErr}
+        summary.Seats, summary.Until = policy.seats, a.Until.Unix()
 		err := tx.QueryRowContext(ctx, `SELECT $2::timestamptz > clock_timestamp(),
 			(SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked),
 			(SELECT count(*) FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()),

@@ -15,3 +15,29 @@ J36 through J43 govern simultaneous application routing. Y01 through Y32 do not 
 Desktop main 52891147235 took 15m04s. Package produced all three frame inputs. Installed player took 99 seconds and frame comparison took 39 seconds sequentially. Measure the parallel path before claiming savings.
 
 Offline graph missed five SQL files and reported parser limitations in Frame.kt, PlayerPanel.kt, inventory.gradle and stage.h. Inspect SQL directly. Local automated skill reading and targeted manual review, no independent full manual certification.
+
+## Management policy audit at 7ba4c5e
+
+Pending decisions and acceptance evidence. These findings do not add verified tasks or change policy.
+
+| Control | Evidence | Remaining work |
+| --- | --- | --- |
+| Registered device limits | commerce.go registerDevice and personal.go personalProof each enforce five. Pending personal enrollment and registered devices are counted at different stages. | Track one shared editable global, plan and account policy. Resolve precedence, concurrent reservations, downgrade and renewal behavior. Test both paths against the same policy revision. |
+| Device visibility | player_center.go limits the query to five. Windows account/center.rs and Android PlayerApi.kt bound decoding at five. | Coordinate bounded pagination with Y20 before increasing the limit. Preserve old clients, stable ordering and access to every revocable device. |
+| Seats and subscription | 001.sql, commerce.go, api.go and web/src/main.tsx separate plan seats, order snapshots and admin-subscription from hardware registration. | Preserve separate concurrency accounting. Y18 owns withdrawal. Check live downgrade and plan snapshot behavior before claiming coverage. |
+| Registration, replacement and suspension | operators.go scopes admin-revoke and admin-block. commerce.go revokes a device. personal.go renews an existing key. | No editable replacement window or reversible device suspension identified in those handlers. Distinguish these from permanent revocation and account blocking. Record owner policy before implementation. |
+| Active sessions | player_center.go supports player-signout, player-stop and player-revoke. Staff grants in operators.go expire separately. | Confirm staff authority for individual player session termination and lease cleanup. No dedicated player-session command identified in the inspected staff action map. |
+| Administrative controls | operators.go checks scope and revision and records changes. web/src/main.tsx submits plan, subscription, block and revoke actions. | Reuse Y17 privileged authentication and Y19 scoped navigation. Require old and new policy values, reason, actor, target, stale-edit rejection, redaction and rollback evidence. |
+
+Review used the available catalog, automated full-text reading and targeted manual inspection. CheckPlan is structural only. Five SQL sources remain outside the graph. Verify their contents directly for affected changes.
+
+## Owner-approved server policy extension
+
+Y01 covers the backend foundation. Global defaults are five devices, five replacements per rolling 30 days and a 24-hour cooldown. Account overrides expire back to inheritance. Active paid seat snapshots take precedence over plan changes. Ordinary renewals queue in UTC. Existing bounded leases survive ordinary reductions. Immediate upgrades require separate pricing approval. Security revocation remains immediate.
+
+Open requirements tracked here without adding duplicate acceptance rows or changing the register baseline.
+
+* Management policy editing requires a dedicated follow-on beyond Y17 authentication, Y18 plan withdrawal and Y19 navigation. Include global, plan and account scope, source, expiry, reset, effective values, role checks, preview, reason, before/after audit and rollback. Require specific authorization before reducing purchased capacity. No mutation endpoint exposed by this slice.
+* Device administration and recovery require explicit suspension, reauthorization, quota reset, cooldown removal, actor and reason history and scoped session termination. Preserve security revocation. Y20 covers continuation only. Add device selection and suspension after reduction, Persian warnings, remaining quota, next eligible time, verified continuity and support recovery to the client work.
+* Map sequential term disclosure to Y04–Y11 checkout and Y20 history as applicable. Show current and upcoming UTC terms, effective date and seat changes before confirmation in Persian and English. Preserve existing immutable orders. No silent capacity stacking.
+* Confirm authorization, time boundaries, concurrent renewals, refund projection, migration and identity lifecycle on hosted PostgreSQL and installed clients before acceptance. Legacy device records lack reliable replacement timestamps. Migration retains available evidence without charging synthetic events.

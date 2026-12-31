@@ -96,7 +96,8 @@ func (s *Store) Migrate(ctx context.Context) error {
 		}
 		if v == 1 {
    _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema+"\n"+releaseSchema)
-   return err
+   if err!=nil{return err}
+   return backfillPeriods(ctx,tx)
   }
 
 		if v != 0 {

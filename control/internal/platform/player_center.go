@@ -61,10 +61,12 @@ func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p reque
         if err!=nil{return nil,err}
         return true,revokeDevice(ctx,tx,a.ID,a.ID,key)
     case "player-center":
+        policy,policyErr:=accessFor(ctx,tx,a.ID)
+        if policyErr!=nil{return nil,policyErr}
         var data json.RawMessage
         err:=tx.QueryRowContext(ctx,`SELECT json_build_object(
             'alerts',native_alerts,
-            'active',active_until>clock_timestamp(),'until',extract(epoch from active_until)::bigint,'seats',seats,
+            'active',active_until>clock_timestamp(),'until',extract(epoch from active_until)::bigint,'seats',$3::int,
             'devices',coalesce((SELECT json_agg(d) FROM (
                 SELECT encode(sha256(fingerprint),'hex') AS ref FROM rx_devices
                 WHERE account=$1 AND NOT revoked ORDER BY ref LIMIT 5) d),'[]'),
@@ -90,7 +92,7 @@ func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p reque
             'messages',coalesce((SELECT json_agg(m) FROM (
                 SELECT m.ticket,m.message,m.actor<>$1 AS staff,extract(epoch from m.created)::bigint AS created
                 FROM rx_thread m JOIN rx_tickets t ON m.ticket=t.id WHERE t.account=$1 ORDER BY m.id DESC LIMIT 100) m),'[]')
-            ) FROM rx_accounts WHERE id=$1`,a.ID,digest(raw)).Scan(&data)
+            ) FROM rx_accounts WHERE id=$1`,a.ID,digest(raw),policy.seats).Scan(&data)
         return data,err
     }
     return nil,denied

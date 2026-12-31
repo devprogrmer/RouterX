@@ -54,13 +54,7 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
     if err:=billingEvent(ctx,tx,account,sponsor,v.Order,reverse);err!=nil{return err}
     if !reverse || paid {
         if err:=projectPurchases(ctx,tx,account);err!=nil{return err}
-        // Retain at most the new allowance on a paid downgrade.
-        if !reverse {
-          _,err:=tx.ExecContext(ctx,`UPDATE rx_leases SET expires=clock_timestamp()
-            WHERE id IN (SELECT id FROM rx_leases WHERE account=$1 AND expires>clock_timestamp()
-              ORDER BY expires DESC,id OFFSET (SELECT seats FROM rx_accounts WHERE id=$1))`,account)
-          if err!=nil{return err}
-        }
+        // Paid changes govern future admissions. Existing signed leases retain their bounded expiry.
         if reverse{
             if _,err:=tx.ExecContext(ctx,"UPDATE rx_leases SET expires=now() WHERE account=$1 AND expires>now()",account);err!=nil{return err}
         }
@@ -78,6 +72,10 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
 // from non-reversed purchases in settlement order, preserving gaps and the
 // seat count on the last valid order. One plan day is 24 hours.
 func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
+ return rebuildPeriods(ctx,tx,account,true)
+}
+
+func rebuildPeriods(ctx context.Context,tx *sql.Tx,account int64,update bool)error{
  rows,err:=tx.QueryContext(ctx,`SELECT paid,days::bigint*86400 AS seconds,seats,months,id FROM rx_orders
      WHERE account=$1 AND paid IS NOT NULL AND reversed IS NULL
      UNION ALL SELECT earned,seconds,0,0,source FROM rx_credits WHERE account=$1 AND removed IS NULL
@@ -85,6 +83,8 @@ func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
  if err!=nil{return err}
  defer rows.Close()
  until,seats:=time.Unix(0,0).UTC(),1
+ type period struct{ sale string; start,end time.Time }
+ var periods []period
  for rows.Next(){
      var paid time.Time
      var seconds int64
@@ -92,10 +92,39 @@ func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
      var source string
      if err=rows.Scan(&paid,&seconds,&allowance,&months,&source);err!=nil{return err}
      if paid.After(until){until=paid.UTC()}
+     start:=until
      if allowance!=0{seats=allowance}
      if months>0{until=addTerm(until,months)}else{until=until.Add(time.Duration(seconds)*time.Second)}
+     if allowance!=0{periods=append(periods,period{source,start,until})}
  }
  if err=rows.Err();err!=nil{return err}
+ if _,err=tx.ExecContext(ctx,"DELETE FROM rx_paid_periods WHERE account=$1",account);err!=nil{return err}
+ for _,p:=range periods{
+    if _,err=tx.ExecContext(ctx,"INSERT INTO rx_paid_periods(sale,account,starts,ends) VALUES($1,$2,$3,$4)",p.sale,account,p.start,p.end);err!=nil{return err}
+ }
+ if !update{return nil}
  _,err=tx.ExecContext(ctx,"UPDATE rx_accounts SET active_until=$1,seats=$2 WHERE id=$3",until,seats,account)
  return err
+}
+
+// Migration projects only paid, unreversed evidence. Never rewrite the
+// legacy balance or infer a purchase from a plan price or a login.
+func backfillPeriods(ctx context.Context,tx *sql.Tx)error{
+ rows,err:=tx.QueryContext(ctx,`SELECT DISTINCT o.account FROM rx_orders o
+    WHERE o.paid IS NOT NULL AND o.reversed IS NULL
+    AND NOT EXISTS(SELECT FROM rx_paid_periods p WHERE p.sale=o.id) ORDER BY o.account`)
+ if err!=nil{return err}
+ defer rows.Close()
+ var ids []int64
+ for rows.Next(){
+    var id int64
+    if err=rows.Scan(&id);err!=nil{return err}
+    ids=append(ids,id)
+ }
+ if err=rows.Err();err!=nil{return err}
+ for _,id:=range ids{
+    if _,err=tx.ExecContext(ctx,"SELECT id FROM rx_accounts WHERE id=$1 FOR UPDATE",id);err!=nil{return err}
+    if err=rebuildPeriods(ctx,tx,id,false);err!=nil{return err}
+ }
+ return nil
 }

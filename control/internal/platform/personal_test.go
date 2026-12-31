@@ -116,6 +116,12 @@ func TestPersonalEnrollment(t *testing.T) {
     must(t,err)
     must(t,revokeDevice(ctx,tx,a.ID,a.ID,hex.EncodeToString(digest(string(replacement.Raw)))))
     short:=issue(proof(a,login,third))
+    if s.bindClient(ctx,tx,a,short)==nil{t.Fatal("replacement cooldown ignored")}
+    var charges int
+    must(t,tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_device_history WHERE account=$1 AND replacement",a.ID).Scan(&charges))
+    if charges!=1{t.Fatal("failed enrollment charged")}
+    _,err=tx.ExecContext(ctx,"UPDATE rx_device_history SET enrolled=statement_timestamp()-interval '24 hours' WHERE account=$1 AND replacement",a.ID)
+    must(t,err)
     must(t,s.bindClient(ctx,tx,a,short))
     s.personalNow=nil
     renewed:=issue(proof(a,login,third))
@@ -124,6 +130,8 @@ func TestPersonalEnrollment(t *testing.T) {
     if s.bindClient(ctx,tx,a,short)==nil{t.Fatal("superseded leaf accepted")}
     must(t,tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked",a.ID).Scan(&count))
     if count!=5{t.Fatal("renewal changed quota")}
+    must(t,tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_device_history WHERE account=$1 AND replacement",a.ID).Scan(&charges))
+    if charges!=2{t.Fatal("certificate renewal consumed replacement quota")}
 }
 
 func TestPersonalIngress(t *testing.T) {

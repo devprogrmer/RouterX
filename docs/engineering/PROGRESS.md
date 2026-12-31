@@ -1,5 +1,8 @@
 # Progress
 
+Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Compose follow-ups and zero sessions. Desktop 52979913298 attempt 1 missed WebView readiness with zero renderers, rerun pending. CheckPlan 119/504 structural for policy and billing. Added policy inheritance, paid period projection, registration history, seat and renewal guards. Hosted tests pending. See Y01_COVERAGE.md. No acceptance. 95 verified, 75 remaining (58 active, 17 future), 8 external gates.
+
+
 Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
 
 

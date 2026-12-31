@@ -68,16 +68,18 @@ func (s *Store) personalProof(ctx context.Context,tx *sql.Tx,a account,raw,op st
         if registered {prior=digest(string(old))}
         if prior!=nil {
             var active bool
-            if tx.QueryRowContext(ctx,"SELECT NOT revoked FROM rx_devices WHERE fingerprint=$1 AND account=$2",prior,a.ID).Scan(&active)!=nil || !active {return nil,denied}
+            if tx.QueryRowContext(ctx,"SELECT NOT revoked AND NOT suspended FROM rx_devices WHERE fingerprint=$1 AND account=$2",prior,a.ID).Scan(&active)!=nil || !active {return nil,denied}
         }
         if time.Until(cert.NotAfter)>24*time.Hour && cert.CheckSignatureFrom(s.personal.Leaf)==nil {
             return map[string]string{"certificate":hex.EncodeToString(old)},nil
         }
     } else if !errors.Is(err,sql.ErrNoRows) {return nil,err}
     if prior==nil {
+        policy,policyErr:=accessFor(ctx,tx,a.ID)
+        if policyErr!=nil{return nil,policyErr}
         var count int
         if tx.QueryRowContext(ctx,`SELECT (SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked)
-            + (SELECT count(*) FROM rx_personal_keys WHERE account=$1 AND NOT registered AND predecessor IS NULL AND pending_until>clock_timestamp() AND key_id<>$2)`,a.ID,key).Scan(&count)!=nil || count>=5 {return nil,denied}
+            + (SELECT count(*) FROM rx_personal_keys WHERE account=$1 AND NOT registered AND predecessor IS NULL AND pending_until>clock_timestamp() AND key_id<>$2)`,a.ID,key).Scan(&count)!=nil || count>=policy.devices {return nil,denied}
     }
     now:=time.Now()
     if s.personalNow!=nil {now=s.personalNow()}
@@ -114,13 +116,10 @@ func (s *Store) bindClient(ctx context.Context,tx *sql.Tx,a account,leaf *x509.C
         WHERE account=$1 AND fingerprint=$2 FOR UPDATE`,a.ID,fp).Scan(&prior,&der,&registered)!=nil || !bytes.Equal(der,leaf.Raw){return denied}
     if registered {
         var active bool
-        if tx.QueryRowContext(ctx,"SELECT NOT revoked FROM rx_devices WHERE account=$1 AND fingerprint=$2",a.ID,fp).Scan(&active)!=nil || !active{return denied}
+        if tx.QueryRowContext(ctx,"SELECT NOT revoked AND NOT suspended FROM rx_devices WHERE account=$1 AND fingerprint=$2",a.ID,fp).Scan(&active)!=nil || !active{return denied}
         return nil
     }
-    if prior!=nil {
-        if err:=revokeDevice(ctx,tx,a.ID,a.ID,hex.EncodeToString(prior));err!=nil{return err}
-    }
-    if err:=registerDevice(ctx,tx,a.ID,a.ID,fp,"personal_device_bound");err!=nil{return err}
+    if err:=enrollDevice(ctx,tx,a.ID,a.ID,fp,prior,"personal_device_bound");err!=nil{return err}
     _,err:=tx.ExecContext(ctx,"UPDATE rx_personal_keys SET registered=true,predecessor=NULL,pending_until=NULL WHERE fingerprint=$1",fp)
     return err
 }
