@@ -129,3 +129,5 @@ The integrated tree is identical to the reviewed PR head. The before and after l
 All three receipt exports ran Verify at the integrated revision. The evidence PR must independently replay the new rows. No private plans or gallery files are included.
 
 PR 13 register 52959578864 rejected the new Android comparison job. Require both U07 comparison jobs at their tested revisions and preserve historical matrices and receipts. Integrated API 35 local artwork frames show transient system navigation overlap. Replay 52960842814 reached Network, Menu and Library after resize with the original APK, then timed out at reboot. Cold diagnostic 52961735125 pending. Keep U07 Partial pending validation and E02/E03 separate.
+
+Register 52961871471 passed policy and receipt checks, then rejected historical U02/U03 producers. Restore their exact archived job names only at 69fe75e. Live submissions retain full contract checks. API 35 cold replay 52961735125 passed Network, Menu and Library after boot on the same APK. Emulator results cannot rule out OEM inset issues. Keep physical qualification open.

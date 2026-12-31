@@ -66,6 +66,13 @@ def engineering(task, runs, verified):
     return revisions.pop()
 
 
+def archived_contract(suite, sha, contract):
+    # U02 and U03 were accepted before U07 added comparison jobs.
+    legacy = (suite in ("desktop", "android")
+              and sha == "69fe75e665ea8e19c7990ef617620c6bb8672a0b")
+    return {job: () for job in contract if not (legacy and job == "frame-review")}
+
+
 def producer(suite, sha, ref, live):
     """Match the latest successful attempt, including native backend steps.
 
@@ -94,7 +101,7 @@ def producer(suite, sha, ref, live):
     contract = QUICK[suite] if suite in QUICK else JOBS[suite]
     assets = []
     if not live:
-        contract = dict.fromkeys(contract, ())
+        contract = archived_contract(suite, sha, contract)
     elif any(contract.values()):
         assets = page(f"runs/{ref}/artifacts?", "artifacts")
     validate_jobs(suite, sha, run, jobs, assets, contract, CHECKS)

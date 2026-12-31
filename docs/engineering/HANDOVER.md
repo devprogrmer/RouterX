@@ -685,3 +685,5 @@ U01 Partial. Frame source 0da71bbf085bddbd7b5dfb23773553a3ee9bedc3 passed all se
 U01 Multi in progress from 78a164f. CheckPlan 184/504. Frame simulation and architecture audit only. Hosted results pending. 38 engineering tasks (21 active, 17 future), 8 external gates.
 
 PR 13 register 52959578864 rejected the new Android comparison job. Require both U07 comparison jobs at their tested revisions and preserve historical matrices and receipts. Integrated API 35 local artwork frames show transient system navigation overlap. Replay 52960842814 reached Network, Menu and Library after resize with the original APK, then timed out at reboot. Cold diagnostic 52961735125 pending. Keep U07 Partial pending validation and E02/E03 separate.
+
+Register 52961871471 passed policy and receipt checks, then rejected historical U02/U03 producers. Restore their exact archived job names only at 69fe75e. Live submissions retain full contract checks. API 35 cold replay 52961735125 passed Network, Menu and Library after boot on the same APK. Emulator results cannot rule out OEM inset issues. Keep physical qualification open.

@@ -13,6 +13,17 @@ OTHER = "b" * 40
 
 
 class FramePolicy(unittest.TestCase):
+    def test_only_original_archived_clients_predate_comparisons(self):
+        old = "69fe75e665ea8e19c7990ef617620c6bb8672a0b"
+        for suite in ("desktop", "android"):
+            contract = levels.JOBS[suite]
+            current = levels.archived_contract(suite, SHA, contract)
+            self.assertIn("frame-review", current)
+            self.assertEqual(set(current), set(contract))
+            original = levels.archived_contract(suite, old, contract)
+            self.assertEqual(set(original), set(contract) - {"frame-review"})
+            self.assertIn("frame-review", contract)
+
     def setUp(self):
         self.runs = {}
         for key, suites in levels.PATHS.items():
