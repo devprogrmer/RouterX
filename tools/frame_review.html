@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame · Native comparisons</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#151615;color:#f7f6f2;font:1rem/1.55 system-ui,sans-serif}
+header,main{padding:1rem clamp(1rem,4vw,4rem)}
+header{border-bottom:1px solid #51534f}
+h1{font-size:1.45rem;margin:0}h1 span{color:#ffbe52}
+nav{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;margin-block:1rem}
+select,button{background:#292b27;color:inherit;border:1px solid #96988f;border-radius:.5rem;min-height:44px;padding:.5rem .8rem;font:inherit;max-width:100%}
+:focus-visible{outline:3px solid #ffbe52;outline-offset:3px}
+output{color:#ffce82}figure{margin:0;min-width:0}figcaption{padding-bottom:.6rem}
+section{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+img{display:block;max-width:100%;height:auto;margin:auto}
+[hidden]{display:none}section.full{display:block;overflow:auto}section.full img{max-width:none}
+</style>
+<header><h1><span>RouterX</span> / Frame native review</h1>
+<div id="revision"></div>
+<nav aria-label="Capture selection"><button id="prev">Previous</button>
+<select aria-label="Screen" id="screen"></select><button id="next">Next</button>
+<label><input type="checkbox" id="diff"> Show pixel difference</label>
+<label><input type="checkbox" id="full"> Actual size</label></nav>
+<output id="stats"></output></header>
+<main><section id="frames">
+<figure><figcaption>Before · U06</figcaption><img alt="U06 capture"></figure>
+<figure><figcaption>After · U07 candidate</figcaption><img alt="Candidate capture"></figure>
+<figure hidden><figcaption>Absolute difference · maximum channel</figcaption><img alt="Pixel difference"></figure>
+</section></main>
+<script>
+const report=/*REPORT*/, rows=report.pairs, byId=id=>document.getElementById(id)
+const picker=byId("screen"), figures=document.querySelectorAll("figure")
+byId("revision").textContent=report.revision.slice(0,12)+" · "+rows.length+" pairs ordered by changed area"
+rows.forEach((r,i)=>picker.add(new Option(r.key,i)))
+function show(){
+ const i=picker.selectedIndex,r=rows[i]
+ byId("stats").textContent=(i+1)+" / "+rows.length+" · "+r.size.join(" × ")+" · "+r.changed.toLocaleString()+" changed pixels ("+(100*r.changed/r.pixels).toFixed(3)+"%)"
+ figures.forEach((f,j)=>{const img=f.querySelector("img");img.src=["before","after","difference"][j]+"/"+r.key;img.alt=f.querySelector("figcaption").textContent+" · "+r.key})
+}
+for(const [id,step] of [["prev",-1],["next",1]])byId(id).onclick=()=>{picker.selectedIndex=(picker.selectedIndex+step+rows.length)%rows.length;show()}
+byId("full").onchange=e=>byId("frames").classList.toggle("full",e.target.checked)
+byId("diff").onchange=e=>figures[2].hidden=!e.target.checked
+picker.onchange=show
+show()
+</script>
+</html>

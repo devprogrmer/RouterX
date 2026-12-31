@@ -113,7 +113,7 @@ internal fun FrameShell(
                     }
                 }
             }
-            Box(Modifier.weight(1f).fillMaxWidth(),contentAlignment=Alignment.TopCenter) {
+            Box(Modifier.weight(1f).fillMaxWidth().semantics { paneTitle=labels[page] },contentAlignment=Alignment.TopCenter) {
                 if(page==1) Library(fa,games,running) { page=0; choose(it) }
                 else key(page,section) {
                     Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=6.dp),
@@ -127,9 +127,9 @@ internal fun FrameShell(
                                     LazyRow(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
                                         items(recent.size) { i ->
                                             val pkg=recent[i]
-                                            Column(Modifier.width(136.dp).clickable { page=1 }) {
+                                            Column(Modifier.width(136.dp).heightIn(min=48.dp).clickable(role=Role.Button) { page=1 }) {
                                                 AppArt(pkg)
-                                                Text(pkg,style=MaterialTheme.typography.bodySmall)
+                                                Text(pkg,style=MaterialTheme.typography.bodySmall.copy(textDirection=androidx.compose.ui.text.style.TextDirection.Ltr))
                                             }
                                         }
                                     }
@@ -376,7 +376,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
             .thenByDescending { it.pkg in pins }.thenByDescending { it.choices.isNotEmpty() }
             .thenByDescending { it.installed })
     }
-    LazyVerticalGrid(if(compact) GridCells.Fixed(1) else GridCells.Adaptive(140.dp),contentPadding=PaddingValues(14.dp),
+    LazyVerticalGrid(if(compact) GridCells.Fixed(1) else GridCells.Adaptive(140.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),contentPadding=PaddingValues(14.dp),
         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         item(span={GridItemSpan(maxLineSpan)}) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -394,7 +394,7 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
         item(span={GridItemSpan(maxLineSpan)}) {
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 listOf(t("همه","All"),t("مجاز","Approved"),t("محبوب‌ها","Favorites"),t("سنجاق‌شده","Pinned"),t("نصب‌شده","Installed")).forEachIndexed { i,name ->
-                    FilterChip(filter==i,{filter=i},{Text(name)})
+                    FilterChip(filter==i,{filter=i},{Text(name)},modifier=Modifier.sizeIn(minWidth=48.dp,minHeight=48.dp))
                 }
             }
         }
@@ -405,13 +405,19 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                     catalog?.isFailure==true -> t("فهرست در دسترس نیست.","Library unavailable.")
                     catalog?.getOrNull().isNullOrEmpty() -> t("بازی اندرویدی پیدا نشد. پس از نصب بازی دوباره بررسی کنید.","No Android games found. Check again after installing a game.")
                     else -> t("نتیجه‌ای پیدا نشد.","No matches.")
-                })
-                TextButton(onClick={query="";filter=0;retry++}) { Text(t("بررسی دوباره","Check again")) }
+                },Modifier.semantics { liveRegion=LiveRegionMode.Polite })
+                if (catalog != null) {
+                    val filtered = query.isNotBlank() || filter != 0
+                    TextButton(onClick={query="";filter=0;retry++}) {
+                        Text(if (filtered && catalog?.isSuccess == true) t("پاک کردن فیلترها","Clear filters")
+                             else t("بررسی دوباره","Check again"))
+                    }
+                }
             }
         }
         items(entries,key={it.pkg}) { entry ->
             Column(Modifier.background(MaterialTheme.colorScheme.surfaceVariant,RoundedCornerShape(12.dp)).padding(12.dp)) {
-                Column(Modifier.fillMaxWidth().clickable { selected=entry }.heightIn(min=if(compact)48.dp else 70.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.fillMaxWidth().clickable(role=Role.Button,onClickLabel=t("نمایش جزئیات","Show details")) { selected=entry }.heightIn(min=if(compact)48.dp else 70.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     if(!compact) Cover(entry.pkg,entry.installed,mediaVersion)
                     Text(entry.title,style=MaterialTheme.typography.titleMedium.copy(textDirection=androidx.compose.ui.text.style.TextDirection.ContentOrLtr))
                     Text(when { entry.pkg.startsWith("local:")->t("فقط نمایش","Listing only"); entry.choices.isNotEmpty()->t("مجاز","Approved"); entry.installed->t("نصب‌شده","Installed"); else->"Android" },style=MaterialTheme.typography.bodySmall)
@@ -419,6 +425,9 @@ private fun Library(fa:Boolean,games:List<GameChoice>,running:Boolean,choose:(Ga
                 TextButton(onClick={
                     stars=togglePackage(stars,entry.pkg)
                     prefs.edit().putStringSet("stars",stars).apply()
+                },modifier=Modifier.semantics {
+                    contentDescription=entry.title
+                    stateDescription=if (entry.pkg in stars) t("در محبوب‌ها","In favorites") else t("در محبوب‌ها نیست","Not in favorites")
                 }) { Text(if(entry.pkg in stars)t("حذف از محبوب‌ها","Unfavorite") else t("محبوب کردن","Favorite")) }
             }
         }

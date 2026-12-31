@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+U07 Partial. PR 12 review/u07-frame from f09ccfe. CheckPlan structural pass 213/504. First implementation bf4bc56 passed quick Desktop 52881444185, Android 52881444269, coverage 52881444371, assurance 52881444224 and register 52881444211. Full Android 52881444307 and Desktop 52881444287 pending. Next qualify library changes and native comparison jobs. Verify and acceptance pending. 44 engineering tasks (27 active, 17 future), 8 external gates. Preserve private reconciliation. Backend registration only after U07 verification.
+
 U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
 
 

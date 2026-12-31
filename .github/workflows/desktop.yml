@@ -2,9 +2,9 @@ name: Desktop
 on:
   push:
     branches: [main]
-    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['tools/frame_review.py', 'tools/frame_review.html', 'docs/engineering/visual-references/u06/**', 'windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   pull_request:
-    paths: ['windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
+    paths: ['tools/frame_review.py', 'tools/frame_review.html', 'docs/engineering/visual-references/u06/**', 'windows/driver/**', 'desktop/**', 'tools/confirm-frame.ps1', 'control/**', 'lab/pki.sh', 'rust-toolchain.toml', 'windows/service/**', 'src/**', 'Cargo.*', '.github/workflows/desktop.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -243,3 +243,35 @@ jobs:
           path: desktop/installed-frame/*.png
           if-no-files-found: error
           retention-days: 5
+  frame-review:
+    needs: installed-player
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distribution PNG decoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: desktop-frame
+          path: captures/desktop-frame
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: desktop-webview
+          path: captures/desktop-webview
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: desktop-installed-frame
+          path: captures/desktop-installed-frame
+      - name: Compare native captures to U06
+        run: /usr/bin/python3 tools/frame_review.py desktop-frame desktop-webview desktop-installed-frame
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: desktop-frame-comparison
+          path: frame-review/
+          if-no-files-found: error
+          retention-days: 7
