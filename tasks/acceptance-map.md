@@ -103,6 +103,8 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 
 ## Later versions
 
+Apply the [additional acceptance criteria by future parent](future-releases.md) alongside this table. Resolve overlaps against source and hosted evidence before implementation.
+
 These deferred planning references inherit the [queue controls](todo.md) and prior release gates. Future versions extend the current baseline without deferring Auto, controller safety, multipath or recovery.
 
 | Version | Reference and classification | Owner and path |

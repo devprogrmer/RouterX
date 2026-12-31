@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+For releases after 0.0.1 only, [J19–J35 checklists](../../tasks/future-releases.md) track additional acceptance under existing deferred IDs. No new active tasks.
+
 U07 Verified on 3d3cf9f. POST-U07 adds 32 open integration tasks Y01–Y32. 75 engineering tasks and 8 external gates. 58 active, 17 future. See POST_U07.md. Establish the reviewed task order before implementation. No release.
 
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.

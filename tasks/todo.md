@@ -134,6 +134,8 @@ Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, 
 
 ## Extensions · each version inherits preceding compatible contracts and release gates
 
+Track the [future release checklists](future-releases.md) under their existing deferred parents J19–J35. Keep the current release unchanged.
+
 For each item retain the baseline feature, re-discover skills and qualify deltas on relevant platform, Transport, benchmark, portal and assurance workflows. Use real cohorts only after consent and applicable external authorization.
 
 - [ ] FIX1 · 0.0.2. Triage field issues by game/build/platform. Reproduce in a disposable fixture, fix, confirm regression and upgrade results and update support matrix.
