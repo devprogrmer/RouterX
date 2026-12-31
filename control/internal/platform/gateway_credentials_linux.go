@@ -71,3 +71,5 @@ func (r fileCredentials) WithCredential(ctx context.Context, ref string, use fun
     if use(key) != nil { return zero, denied }
     return expires, nil
 }
+
+func serviceCredentials(path string) CredentialResolver { return fileCredentials{path} }

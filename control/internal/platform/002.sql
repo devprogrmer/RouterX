@@ -4,6 +4,11 @@ CREATE TABLE IF NOT EXISTS rx_gateways (
  provider text PRIMARY KEY, enabled boolean NOT NULL DEFAULT false,
  priority integer NOT NULL CHECK(priority>=0), healthy_until timestamptz
 );
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS credential_ref text GENERATED ALWAYS AS
+ (CASE WHEN provider IN ('zarinpal','zibal','idpay','payping','nextpay','vandar') THEN 'b03-' || provider END) STORED;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS credential_ok boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS credential_until timestamptz;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS reloaded_at timestamptz;
 CREATE TABLE IF NOT EXISTS rx_checkout (
  sale text PRIMARY KEY REFERENCES rx_orders, provider text NOT NULL REFERENCES rx_gateways,
  dispatched timestamptz, reference text, UNIQUE(provider,reference)

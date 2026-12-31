@@ -29,7 +29,7 @@ const tabs={
 const fields:Record<string,string>={
  channel:'کانال',sequence:'شمارهٔ انتشار',previous:'نسخهٔ قبلی',author:'ثبت‌کننده',action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
- months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
+ months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',credential_valid:'اعتبار کلید',reloaded_at:'آخرین بارگذاری موفق',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
@@ -235,7 +235,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|plan|discount|expire-discount|gateway|gateway-reload|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -351,7 +351,7 @@ function App(){
    return String(v)
  }
  function controls(row:Row){
-   if(tab==='gateways'&&admin&&row.enabled)return <button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>
+   if(tab==='gateways'&&admin)return <><button disabled={busy} onClick={()=>void action('admin-gateway-reload',{Provider:row.provider})}>{t('بارگذاری مجدد کلید','Reload credential')}</button>{row.enabled===true&&<button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>}</>
    if(tab==='discounts'&&admin)return <button disabled={busy} onClick={()=>void action('admin-expire-discount',{Discount:row.code})}>{t('پایان تخفیف','Expire discount')}</button>
    if(tab==='orders'&&!admin&&row.payment==='pending'&&data.gateways?.length&&!data.payments?.some(p=>p.sale===row.sale))return <form onSubmit={submit('checkout',{Order:row.sale})}>
      <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider"><option value="">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
