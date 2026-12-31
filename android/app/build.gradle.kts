@@ -19,7 +19,15 @@ android {
         versionName = "0.0.1-rc.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { compose = true }
+    val accountHost = providers.environmentVariable("RX_EMBEDDED_ACCOUNT_HOST").orElse("").get()
+    require(accountHost.isEmpty() || (accountHost.length in 4..253 &&
+        '.' in accountHost && accountHost.last() in 'a'..'z' &&
+        accountHost.split('.').all { label ->
+            label.length in 1..63 && label.first() != '-' && label.last() != '-' &&
+                label.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }
+        })) { "Invalid build-time account hostname" }
+    defaultConfig.buildConfigField("String", "ACCOUNT_HOST", "\"$accountHost\"")
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
