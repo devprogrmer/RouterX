@@ -1470,3 +1470,5 @@ Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 
 PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchronized active and total counts for the acceptance candidate. Hosted rerun required.
 
 Y03 Android quick 53010485025 on ca2e33e timed out at a 10 second recovery condition. Require observed panel disposal before re-entry, preserve bounds and distinguish phases using counters only. Recheck hosted.
+
+Y03 d7aca96 Android quick 53011351702 passed the four-state recovery exercise but timed out before player action 26. Y04 main 53011366288 failed at 25. Synchronize Compose after clicks and capture only counts on timeout. Same 15 second bound and all existing assertions retained. Root cause not confirmed.

@@ -293,10 +293,19 @@ class PlayerIntegrationTest {
         var step = 0
         fun awaitEnabled(label: String) {
             step++
-            val ready = hasText(label) and hasClickAction() and isEnabled()
-            // An HTTP result can arrive before Compose publishes its enabled semantics.
-            waitForAction(step, "enabled") {
-                !player.busy && ui.onAllNodes(ready).fetchSemanticsNodes().size == 1
+            val target = hasText(label) and hasClickAction()
+            val ready = target and isEnabled()
+            // Allow the dialog to settle after its contents change height.
+            // Observe the same semantics tree that will receive the click.
+            try {
+                ui.waitUntil(15_000) {
+                    ui.waitForIdle()
+                    ui.onAllNodes(ready).fetchSemanticsNodes().size==1 && !player.busy
+                }
+            } catch(failure:androidx.compose.ui.test.ComposeTimeoutException){
+                val matches=ui.onAllNodes(target).fetchSemanticsNodes().size
+                val enabled=ui.onAllNodes(ready).fetchSemanticsNodes().size
+                throw AssertionError("Player action $step busy="+player.busy+" matches="+matches+" enabled="+enabled,failure)
             }
         }
         fun click(label: String) {
@@ -306,6 +315,7 @@ class PlayerIntegrationTest {
                 button.performScrollTo()
             }
             visible(button,label,false).assertIsEnabled().performClick()
+            ui.waitForIdle()
             waitForAction(step, "completion") { !player.busy }
             ui.waitForIdle()
         }
