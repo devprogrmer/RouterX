@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+U07 Verified on 3d3cf9f. POST-U07 adds 32 open integration tasks Y01–Y32. 75 engineering tasks and 8 external gates. 58 active, 17 future. See POST_U07.md. Establish the reviewed task order before implementation. No release.
+
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
 
 
@@ -691,3 +693,5 @@ Register 52961871471 passed policy and receipt checks, then rejected historical 
 U07 remains Partial until inventory succeeds. Main has the conditional V register from evidence PR 13 at be99add and main register 52963859291, lifecycle 52963859277 and policy 52963859198. Effective count remains 44 engineering tasks (27 active, 17 future) plus 8 external gates pending inventory. Inventory 52963859361 failed on the Android accessibility report. Require its exact path and four named results and retain its digest outside the binary component list. Pending hosted inventory. No release.
 
 PR 14 at 84ccd52 validated the original APK and AAB in inventory 52965610082. Independent verification failed because the kit omitted route-accessibility.json. Copy the validated bytes and cover them with KIT.SHA256. U07 remains Partial pending independent confirmation.
+
+U07 Verified. Main 3d3cf9f passed inventory and independent comparison 52966975359, lifecycle 52966975383 and register 52966975306 attempt 2 after a GitHub API timeout. Product evidence stays bound to 0f32e83. E02 and E03 remain open. POST-U07 maps user actions to implementations and existing tasks before registering distinct gaps. No release.
