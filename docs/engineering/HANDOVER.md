@@ -1,5 +1,11 @@
 # Handover · Frame review
 
+U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
+
+
+U06 Partial. PR 10 review/u06-frame-motion a1acbf7 from 8bcf467. Desktop 52861399566, Android 52861399440, quick UI 52861399497 and 52861399446 and PR register 52861399392 passed. See U06_COVERAGE.md. Transport review 52863769646 dispatched. CheckPlan 226/504 passed. Verify incomplete. Five unchanged SQL parser gaps require direct inspection if affected. Next reconcile visual approval, individual skill evidence and integrated main runs. Keep private art local. U01–U05 V. 45 engineering tasks (28 active, 17 future), 8 external gates. Preserve post-U07 reconciliation. No U07, K or release.
+
+
 U06 Partial on review/u06-frame-motion from 8bcf467. Recovered 13 modified and two new files including DestinationMap.kt and route-motion.spec.ts. CheckPlan 226/504 structural pass. Hosted qualification, artwork rights review, visual comparison, Verify and receipts pending. Next inspect GitHub Actions for the pushed recovery commit. U01 through U05 V. 45 engineering remain (28 active, 17 future), 8 external gates. No U07 or release.
 
 
