@@ -64,6 +64,62 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 | MULTI6 | J41 · B02, J37, J40 | Usage reconciliation · transport |
 | MULTI7 | J42 · U04, J38, J39, J40 | Consent and client lifecycle · desktop,android,transport |
 | MULTI8 | J43 · V06, J41, J42 | Integrated qualification · windows,driver,desktop,android,transport,benchmark |
+| SITE01 | J44 · B01 | Public shell and design system · transport |
+| SITE02 | J45 · G01 | Games and platforms · transport |
+| SITE03 | J46 · H04 | Downloads and versions · transport,inventory |
+| SITE04 | J47 · B02 | Pricing and checkout · transport |
+| SITE05 | J48 · B01 | Account and support · transport |
+| SITE06 | J49 · O02 | Public network status · transport,monitoring |
+| SITE07 | J50 · H01 | Content and policies · transport |
+| SITE08 | J51 · V06 | Discoverability and site qualification · transport |
+| ADM01 | J52 · H01 | Operator authority · transport |
+| ADM02 | J53 · H01 | Website CMS · transport |
+| ADM03 | J54 · G01 | Media and catalog console · transport,inventory |
+| ADM04 | J55 · H04 | Application configuration · transport,desktop,android |
+| ADM05 | J56 · B04 | Campaigns and notifications · transport |
+| ADM06 | J57 · B02 | Finance and subscriptions · transport |
+| ADM07 | J58 · H02 | Fleet and analytics · transport,monitoring |
+| ADM08 | J59 · H03 | Security Center · transport,monitoring |
+| SEC01 | J60 · X02 | Architecture · X02, L01 · transport |
+| SEC02 | J61 · X02 | Threat model · X02, E07 · transport |
+| SEC03 | J62 · F02 | Service trust · F02, X05 · transport |
+| SEC04 | J63 · H01 | Access · H01, H04 · transport |
+| SEC05 | J64 · X05 | Secrets · X05, L04 · transport |
+| SEC06 | J65 · L01 | Hosts · L01–L03 · transport |
+| SEC07 | J66 · L01 | Segmentation · L01, L05 · transport |
+| SEC08 | J67 · X03 | DDoS · X03, E04 · transport,benchmark |
+| SEC09 | J68 · X03 | Resource limits · X03, V05 · transport,benchmark |
+| SEC10 | J69 · F03 | Relay containment · F03, V02 · transport |
+| SEC11 | J70 · B01 | APIs · B01 · transport |
+| SEC12 | J71 · B01 | Sign-in · B01, H01 · transport |
+| SEC13 | J72 · H01 | Ownership · B01, H01 · transport |
+| SEC14 | J73 · B02 | Sessions · B02, D03 · transport,android |
+| SEC15 | J74 · V03 | Inputs · V03, G01 · transport |
+| SEC16 | J75 · B03 | Payments · B03, E06 · transport |
+| SEC17 | J76 · B02 | Entitlements · B02, J37 · transport |
+| SEC18 | J77 · B04 | Credits · B04, B05 · transport |
+| SEC19 | J78 · D03 | Devices · D03, H01 · android,transport |
+| SEC20 | J79 · H01 | Administration · H01–H04 · transport |
+| SEC21 | J80 · T04 | Transport · T04, X05 · transport |
+| SEC22 | J81 · M01 | Multipath · M01, M02, J10 · transport |
+| SEC23 | J82 · W02 | Isolation · W02, D02, J36 · windows,android,transport |
+| SEC24 | J83 · D04 | Leak prevention · W02, D04, V01 · windows,android,transport |
+| SEC25 | J84 · V06 | Multi-app · J36–J43 · windows,android,transport |
+| SEC26 | J85 · W01 | Windows driver · W01, W02, E01, E02 · driver,windows |
+| SEC27 | J86 · W06 | Windows service · X02, W06 · windows,desktop |
+| SEC28 | J87 · U02 | Tauri and WebView · U02, X02 · desktop |
+| SEC29 | J88 · D03 | Android · D01–D05, E03 · android |
+| SEC30 | J89 · X05 | Updates · X05, H04, W06, D05 · desktop,android,transport |
+| SEC31 | J90 · L04 | PostgreSQL · L01, L04 · transport |
+| SEC32 | J91 · O02 | Privacy · O02, B05, E07 · transport,monitoring |
+| SEC33 | J92 · I04 | AI · I01–I04 · transport |
+| SEC34 | J93 · G01 | Catalog and media · G01, U06, E07 · transport,desktop,android |
+| SEC35 | J94 · L04 | Recovery · L04, E04 · transport |
+| SEC36 | J95 · V06 | CI permissions · V06 · work-register,assurance |
+| SEC37 | J96 · X04 | Supply chain · X01, X04, E01, E07 · inventory,assurance |
+| SEC38 | J97 · O03 | Detection · O01–O03, H03 · monitoring,transport |
+| SEC39 | J98 · H03 | Incident response · H03, X05, L04 · transport,monitoring |
+| SEC40 | J99 · V06 | Final decision · V06, X04, E01–E08 · inventory,assurance |
 | SETUP1 | K01 · W06 | Frame installer · desktop,ci-coverage |
 | UPDATE1 | K02 · H04 | Secure automatic updates · desktop,transport,ci-coverage |
 | REMOVE1 | K03 · W06 | Repair, reset and uninstall · desktop,ci-coverage |

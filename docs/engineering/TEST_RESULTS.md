@@ -1,5 +1,13 @@
 # Verification ledger
 
+PLAN-MERGE · Registration only. Run the combined hosted migration, planning, skill policy and acceptance checks before merging. The five known SQL parser gaps remain. No schema change.
+
+ROADMAP-GATES · [Hosted register 52487904796](https://github.com/devprogrmer/RouterX/actions/runs/52487904796) passed at 553da6e after the SEC02 correction. CheckPlan and Verify passed for 13 of 504. All 56 tasks remain open. Integrated main 18c96c4 into the planning branch only. No UI acceptance changes. The five known SQL indexing gaps are unchanged.
+
+ROADMAP-GATES · hosted run 52487694189 at 016868a rejected duplicate skill requirements for J61. Use threat-mitigation-mapping alongside security-requirement-extraction. Retain the distinct-skill assertion.
+
+ROADMAP-GATES · planning/web-admin-security from 39f3a94. Discover and CheckPlan passed for 13 of 504. planning-and-task-breakdown, security-requirement-extraction, routerx-architecture and routerx-seo-aeo-geo-aio-sxo informed scope. routerx-release-engineering, routerx-release-regression and python-testing-patterns informed the hosted checks. routerx-graphify, routerx-checkpoint, routerx-progress-tracking, routerx-project-memory, routerx-skill-security and routerx-skill-enforcement informed records and gates. Offline index omits five SQL sources, no schema changes. No child is accepted by registration.
+
 FUTURE-PLAN · Documentation only on 73b1ec2. No product tests or acceptance changes. Hosted planning validation pending. Offline graph excludes Markdown and lacks five SQL parses. Reviewed release mapping and queue directly.
 
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.

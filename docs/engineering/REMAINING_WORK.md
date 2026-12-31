@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. 95 verified. [J44–J99](../../tasks/site-admin-security.md) add 8 site, 8 administration and 40 security obligations to 0.0.1. Preserve K01–K04 and Y01–Y32. The [36 later work packages](../../tasks/future-releases.md) remain under J19–J35 only. No new acceptance or release.
+
 U07 V confirmed on 3d3cf9f by register 52966975306 attempt 2, inventory 52966975359 and lifecycle 52966975383. See [reconciliation](POST_U07.md) for the new open work after verification. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
@@ -567,6 +569,62 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J41 | N | 0.0.1 | MULTI6 | B02 | transport |
 | J42 | N | 0.0.1 | MULTI7 | U04 | desktop,android,transport |
 | J43 | N | 0.0.1 | MULTI8 | V06 | windows,driver,desktop,android,transport,benchmark |
+| J44 | N | 0.0.1 | SITE01 | B01 | transport |
+| J45 | N | 0.0.1 | SITE02 | G01 | transport |
+| J46 | N | 0.0.1 | SITE03 | H04 | transport,inventory |
+| J47 | N | 0.0.1 | SITE04 | B02 | transport |
+| J48 | N | 0.0.1 | SITE05 | B01 | transport |
+| J49 | N | 0.0.1 | SITE06 | O02 | transport,monitoring |
+| J50 | N | 0.0.1 | SITE07 | H01 | transport |
+| J51 | N | 0.0.1 | SITE08 | V06 | transport |
+| J52 | N | 0.0.1 | ADM01 | H01 | transport |
+| J53 | N | 0.0.1 | ADM02 | H01 | transport |
+| J54 | N | 0.0.1 | ADM03 | G01 | transport,inventory |
+| J55 | N | 0.0.1 | ADM04 | H04 | transport,desktop,android |
+| J56 | N | 0.0.1 | ADM05 | B04 | transport |
+| J57 | N | 0.0.1 | ADM06 | B02 | transport |
+| J58 | N | 0.0.1 | ADM07 | H02 | transport,monitoring |
+| J59 | N | 0.0.1 | ADM08 | H03 | transport,monitoring |
+| J60 | N | 0.0.1 | SEC01 | X02 | transport |
+| J61 | N | 0.0.1 | SEC02 | X02 | transport |
+| J62 | N | 0.0.1 | SEC03 | F02 | transport |
+| J63 | N | 0.0.1 | SEC04 | H01 | transport |
+| J64 | N | 0.0.1 | SEC05 | X05 | transport |
+| J65 | N | 0.0.1 | SEC06 | L01 | transport |
+| J66 | N | 0.0.1 | SEC07 | L01 | transport |
+| J67 | N | 0.0.1 | SEC08 | X03 | transport,benchmark |
+| J68 | N | 0.0.1 | SEC09 | X03 | transport,benchmark |
+| J69 | N | 0.0.1 | SEC10 | F03 | transport |
+| J70 | N | 0.0.1 | SEC11 | B01 | transport |
+| J71 | N | 0.0.1 | SEC12 | B01 | transport |
+| J72 | N | 0.0.1 | SEC13 | H01 | transport |
+| J73 | N | 0.0.1 | SEC14 | B02 | transport,android |
+| J74 | N | 0.0.1 | SEC15 | V03 | transport |
+| J75 | N | 0.0.1 | SEC16 | B03 | transport |
+| J76 | N | 0.0.1 | SEC17 | B02 | transport |
+| J77 | N | 0.0.1 | SEC18 | B04 | transport |
+| J78 | N | 0.0.1 | SEC19 | D03 | android,transport |
+| J79 | N | 0.0.1 | SEC20 | H01 | transport |
+| J80 | N | 0.0.1 | SEC21 | T04 | transport |
+| J81 | N | 0.0.1 | SEC22 | M01 | transport |
+| J82 | N | 0.0.1 | SEC23 | W02 | windows,android,transport |
+| J83 | N | 0.0.1 | SEC24 | D04 | windows,android,transport |
+| J84 | N | 0.0.1 | SEC25 | V06 | windows,android,transport |
+| J85 | N | 0.0.1 | SEC26 | W01 | driver,windows |
+| J86 | N | 0.0.1 | SEC27 | W06 | windows,desktop |
+| J87 | N | 0.0.1 | SEC28 | U02 | desktop |
+| J88 | N | 0.0.1 | SEC29 | D03 | android |
+| J89 | N | 0.0.1 | SEC30 | X05 | desktop,android,transport |
+| J90 | N | 0.0.1 | SEC31 | L04 | transport |
+| J91 | N | 0.0.1 | SEC32 | O02 | transport,monitoring |
+| J92 | N | 0.0.1 | SEC33 | I04 | transport |
+| J93 | N | 0.0.1 | SEC34 | G01 | transport,desktop,android |
+| J94 | N | 0.0.1 | SEC35 | L04 | transport |
+| J95 | N | 0.0.1 | SEC36 | V06 | work-register,assurance |
+| J96 | N | 0.0.1 | SEC37 | X04 | inventory,assurance |
+| J97 | N | 0.0.1 | SEC38 | O03 | monitoring,transport |
+| J98 | N | 0.0.1 | SEC39 | H03 | transport,monitoring |
+| J99 | N | 0.0.1 | SEC40 | V06 | inventory,assurance |
 | K01 | N | 0.0.1 | SETUP1 | W06 | desktop,ci-coverage |
 | K02 | N | 0.0.1 | UPDATE1 | H04 | desktop,transport,ci-coverage |
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
@@ -604,7 +662,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y31 | N | 0.0.1 | LINK31 | D05 | android,transport |
 | Y32 | N | 0.0.1 | LINK32 | G02 | desktop,android,transport |
 
-75 engineering tasks and 8 external gates. 58 active, 17 future.
+131 engineering tasks and 8 external gates. 114 active, 17 future.
 
 ## Acceptance evidence
 

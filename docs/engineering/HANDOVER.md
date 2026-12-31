@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. 95 verified. [J44–J99](../../tasks/site-admin-security.md) add 8 site, 8 administration and 40 security obligations to 0.0.1. Preserve K01–K04 and Y01–Y32. The [36 later work packages](../../tasks/future-releases.md) remain under J19–J35 only. No new acceptance or release. Reconcile open PRs against the expanded register before acceptance. Keep Y01 implementation separate.
+
 FUTURE-PLAN · planning/post-001-intelligence from 73b1ec2. [Future work](../../tasks/future-releases.md) expands deferred parents only. Continue the active queue independently. Review hosted planning checks before integration. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 U07 Verified on 3d3cf9f. POST-U07 adds 32 open integration tasks Y01–Y32. 75 engineering tasks and 8 external gates. 58 active, 17 future. See POST_U07.md. Establish the reviewed task order before implementation. No release.

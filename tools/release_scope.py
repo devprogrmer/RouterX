@@ -59,6 +59,62 @@ J40 MULTI5 T04 transport,windows,android 0.0.1
 J41 MULTI6 B02 transport 0.0.1
 J42 MULTI7 U04 desktop,android,transport 0.0.1
 J43 MULTI8 V06 windows,driver,desktop,android,transport,benchmark 0.0.1
+J44 SITE01 B01 transport 0.0.1
+J45 SITE02 G01 transport 0.0.1
+J46 SITE03 H04 transport,inventory 0.0.1
+J47 SITE04 B02 transport 0.0.1
+J48 SITE05 B01 transport 0.0.1
+J49 SITE06 O02 transport,monitoring 0.0.1
+J50 SITE07 H01 transport 0.0.1
+J51 SITE08 V06 transport 0.0.1
+J52 ADM01 H01 transport 0.0.1
+J53 ADM02 H01 transport 0.0.1
+J54 ADM03 G01 transport,inventory 0.0.1
+J55 ADM04 H04 transport,desktop,android 0.0.1
+J56 ADM05 B04 transport 0.0.1
+J57 ADM06 B02 transport 0.0.1
+J58 ADM07 H02 transport,monitoring 0.0.1
+J59 ADM08 H03 transport,monitoring 0.0.1
+J60 SEC01 X02 transport 0.0.1
+J61 SEC02 X02 transport 0.0.1
+J62 SEC03 F02 transport 0.0.1
+J63 SEC04 H01 transport 0.0.1
+J64 SEC05 X05 transport 0.0.1
+J65 SEC06 L01 transport 0.0.1
+J66 SEC07 L01 transport 0.0.1
+J67 SEC08 X03 transport,benchmark 0.0.1
+J68 SEC09 X03 transport,benchmark 0.0.1
+J69 SEC10 F03 transport 0.0.1
+J70 SEC11 B01 transport 0.0.1
+J71 SEC12 B01 transport 0.0.1
+J72 SEC13 H01 transport 0.0.1
+J73 SEC14 B02 transport,android 0.0.1
+J74 SEC15 V03 transport 0.0.1
+J75 SEC16 B03 transport 0.0.1
+J76 SEC17 B02 transport 0.0.1
+J77 SEC18 B04 transport 0.0.1
+J78 SEC19 D03 android,transport 0.0.1
+J79 SEC20 H01 transport 0.0.1
+J80 SEC21 T04 transport 0.0.1
+J81 SEC22 M01 transport 0.0.1
+J82 SEC23 W02 windows,android,transport 0.0.1
+J83 SEC24 D04 windows,android,transport 0.0.1
+J84 SEC25 V06 windows,android,transport 0.0.1
+J85 SEC26 W01 driver,windows 0.0.1
+J86 SEC27 W06 windows,desktop 0.0.1
+J87 SEC28 U02 desktop 0.0.1
+J88 SEC29 D03 android 0.0.1
+J89 SEC30 X05 desktop,android,transport 0.0.1
+J90 SEC31 L04 transport 0.0.1
+J91 SEC32 O02 transport,monitoring 0.0.1
+J92 SEC33 I04 transport 0.0.1
+J93 SEC34 G01 transport,desktop,android 0.0.1
+J94 SEC35 L04 transport 0.0.1
+J95 SEC36 V06 work-register,assurance 0.0.1
+J96 SEC37 X04 inventory,assurance 0.0.1
+J97 SEC38 O03 monitoring,transport 0.0.1
+J98 SEC39 H03 transport,monitoring 0.0.1
+J99 SEC40 V06 inventory,assurance 0.0.1
 K01 SETUP1 W06 desktop,ci-coverage 0.0.1
 K02 UPDATE1 H04 desktop,transport,ci-coverage 0.0.1
 K03 REMOVE1 W06 desktop,ci-coverage 0.0.1
@@ -168,9 +224,9 @@ DEPENDS = {
 
 
 def catalog():
-    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 79,
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 135,
             "duplicate or missing child")
-    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 44)} | {"K01", "K02", "K03", "K04"} | LINKS, "child IDs")
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 100)} | {"K01", "K02", "K03", "K04"} | LINKS, "child IDs")
     require(LINK_PREDECESSORS.keys() <= LINKS, "unknown integration task")
     for key in LINKS:
         ref, owner, suites, version = ITEMS[key]
@@ -189,12 +245,15 @@ def catalog():
         "K04": ("DIST1", "V06", "desktop,assurance,ci-coverage"),
     }.items():
         require(ITEMS[key] == (*definition, "0.0.1"), "distribution contract")
-    for i in range(1, 44):
+    for i in range(1, 100):
         key = f"J{i:02}"
         ref, owner, suites, version = ITEMS[key]
         require((version == "0.0.1") == (i <= 18 or i >= 36), "invalid deferral")
         require(len(set(suites.split(","))) == len(suites.split(",")), "duplicate suite")
-        if i >= 36:
+        if i >= 44:
+            family, start = ("SITE", 44) if i < 52 else (("ADM", 52) if i < 60 else ("SEC", 60))
+            require(ref == f"{family}{i-start+1:02}" and owner not in ITEMS, "invalid review task")
+        if 36 <= i <= 43:
             require(ref == f"MULTI{i-35}" and owner in DEPENDS[key], "multi ownership")
             require(all(p in ITEMS and p < key for p in MULTI_PREDECESSORS[key]), "multi dependency")
         if 4 <= i <= 18:
@@ -215,12 +274,21 @@ def record(evidence, key, result, suite, sha, detail):
     runs[suite] = sha
 
 
+def validate_review_batch(done, verified):
+    for key in done:
+        if key.startswith("J") and int(key[1:]) >= 44:
+            require(ITEMS[key][1] in verified, f"missing owner for {key}")
+    if "J99" in done:
+        require(all(f"J{i}" in done for i in range(44, 99)), "incomplete security qualification")
+
+
 def transition(rows, evidence, reviews):
     """Validate a proposed snapshot without mutating the previous register."""
     catalog()
     done = ITEMS.keys() & evidence.keys()
     validate_evidence(done, evidence)
     verified = {k for k, row in rows.items() if row[-1] == "V"}
+    validate_review_batch(done, verified)
     for key in done & LINKS:
         require(ITEMS[key][1] in verified, f"missing integration owner for {key}")
     for key in done & DEPENDS.keys():

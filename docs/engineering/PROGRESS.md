@@ -1,5 +1,7 @@
 # Progress
 
+PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. Combined 39a27af and 8cc7008 against 73b1ec2. Retain all prior evidence and receipt requirements. CheckPlan structural pass 16/504. Used Git workflow and code review to isolate the merge, Python testing for independent queue coverage, and project governance for deferred scope, graph limitations and recovery. No verification claimed.
+
 FUTURE-PLAN · Deferred planning only from 73b1ec2. CheckPlan passed structurally for 21 of 504 skills. Applied routerx-ai-controller, routerx-architecture, routerx-autonomous-workflow, routerx-benchmark-integrity, routerx-checkpoint, routerx-context-optimization, routerx-graphify, routerx-iranian-isp-analysis, routerx-isp-intelligence, routerx-multipath, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-release-engineering, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-smart-routing, documentation-and-adrs, planning-and-task-breakdown, technical-writing. Mapped future parents to acceptance checks, isolated training and field evidence, and preserved existing release and privacy constraints. No product acceptance, Verify or receipt claimed. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 U07 Verified on 3d3cf9f. POST-U07 adds 32 open integration tasks Y01–Y32. 75 engineering tasks and 8 external gates. 58 active, 17 future. See POST_U07.md. Establish the reviewed task order before implementation. No release.
