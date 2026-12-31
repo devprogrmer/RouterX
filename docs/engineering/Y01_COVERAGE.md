@@ -1,6 +1,16 @@
 # Y01 Windows player bootstrap
 
-Open. W03 verified. No Y01 acceptance entry. Preserve operator provisioning and its machine key.
+Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
+
+desktop 52995747143 desktop/installed-player.ps1 Installed unmanaged sign-in, CNG binding, restart with empty input, policy takeover and TLS rejection.
+
+windows 52995746928 windows/service/qualify.ps1 Windows service restart and WFP isolation regression.
+
+transport 52995747093 control/internal/platform/personal_test.go PostgreSQL personal enrollment, policy limits and queued subscription regression.
+
+Applied routerx-windows-networking to user identity isolation, routerx-session-recovery to restart, routerx-privacy-engineering to destination rejection, routerx-skill-enforcement to reconcile the duplicate Codex catalog alias and routerx-graphify to review the index against source. Direct SQL inspection covered 002.sql because tree_sitter_sql is unavailable. Historical audit notes below remain for traceability. Administrative UI, physical qualification and production signing remain separate.
+
+W03 verified. The following matrix records the original acceptance requirements. Preserve operator provisioning and its machine key.
 
 | Requirement | Existing coverage | Required hosted evidence |
 | --- | --- | --- |

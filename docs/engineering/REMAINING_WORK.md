@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
+
 PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. 95 verified. [J44–J99](../../tasks/site-admin-security.md) add 8 site, 8 administration and 40 security obligations to 0.0.1. Preserve K01–K04 and Y01–Y32. The [36 later work packages](../../tasks/future-releases.md) remain under J19–J35 only. No new acceptance or release.
 
 U07 V confirmed on 3d3cf9f by register 52966975306 attempt 2, inventory 52966975359 and lifecycle 52966975383. See [reconciliation](POST_U07.md) for the new open work after verification. 75 engineering tasks and 8 external gates. 58 active, 17 future.
@@ -629,7 +631,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K02 | N | 0.0.1 | UPDATE1 | H04 | desktop,transport,ci-coverage |
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
-| Y01 | N | 0.0.1 | LINK1 | W03 | desktop,windows,transport |
+| Y01 | V | 0.0.1 | LINK1 | W03 | desktop,windows,transport |
 | Y02 | N | 0.0.1 | LINK2 | D03 | android,transport |
 | Y03 | N | 0.0.1 | LINK3 | D03 | android,transport |
 | Y04 | N | 0.0.1 | LINK4 | B03 | transport |
@@ -662,7 +664,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y31 | N | 0.0.1 | LINK31 | D05 | android,transport |
 | Y32 | N | 0.0.1 | LINK32 | G02 | desktop,android,transport |
 
-131 engineering tasks and 8 external gates. 114 active, 17 future.
+130 engineering tasks and 8 external gates. 113 active, 17 future.
 
 ## Acceptance evidence
 
@@ -1041,3 +1043,6 @@ U06 | 2026-12-31 | success | 34c935d947f9e057ed29538e917cf7749367b0ae | transpor
 U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | desktop | 52891147235 | desktop/tests/frame.spec.ts | Keyboard focus and restoration, theme contrast, compact captions, installed player and native Frame comparison passed.
 U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | android | 52891147279 | android/app/src/androidTest/java/net/routerx/mobile/RouteAccessibilityTest.kt | Four route and destination cases, native comparison, dual and single family forwarding and seven migration jobs passed.
 U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | transport | 52891197151 | tests/forwarding.rs | Hosted forwarding regression via lab/verify.sh. No physical ISP or accessibility claim.
+Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | desktop | 52995747143 | desktop/installed-player.ps1 | Installed unmanaged sign-in, CNG binding, restart with empty input, policy takeover and TLS rejection.
+Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | windows | 52995746928 | windows/service/qualify.ps1 | Windows service restart and WFP isolation regression.
+Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | transport | 52995747093 | control/internal/platform/personal_test.go | PostgreSQL personal enrollment, policy limits and queued subscription regression.
