@@ -20,6 +20,10 @@ Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKe
 
 Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y03 open on engineering/y03-approval from 01434b3 alongside Y02 PR 20. CheckPlan 115/496 structural. See DECISIONS.md. Next bind Android possession challenge to panel decisions and hosted PostgreSQL verification. Merge current main before acceptance. No Y03 acceptance.
 
+Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
+Y04 LINK4 in progress from 1c2e45f. Y02 main register 53006965610 and lifecycle 53006965827 passed. CheckPlan structural 85/504. Implement provider-neutral file credentials and isolated synthetic gateway health, then operator controls and hosted checks. No live merchant or payment dispatch. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future. Y03 independent PR 21.
+
 Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
 
 Y02 merged by PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. PR passed all nine workflows including Android quick UI 53000139235. Main register 53002846876 passed. Main Android 53002846929, Transport 53002846960, Desktop 53002846779 and player 53002846874 need final checks. See Y02_COVERAGE.md. Verify receipts pending. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified.
@@ -1472,3 +1476,7 @@ PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchroniz
 Y03 Android quick 53010485025 on ca2e33e timed out at a 10 second recovery condition. Require observed panel disposal before re-entry, preserve bounds and distinguish phases using counters only. Recheck hosted.
 
 Y03 d7aca96 Android quick 53011351702 passed the four-state recovery exercise but timed out before player action 26. Y04 main 53011366288 failed at 25. Synchronize Compose after clicks and capture only counts on timeout. Same 15 second bound and all existing assertions retained. Root cause not confirmed.
+
+Y04 first slice adds TestGatewayFileCredentials for Linux synthetic envelope integrity, six references, rejected paths, mode, revocation, interrupted staging, expiry, isolation and concurrent replacement. Hosted race run pending. No runtime wiring or acceptance yet.
+
+Y04 register 53008648378 identified the missing admin-gateway-reload action in IMPLEMENTATION.md. Added the exact action. No test change. Rerun required.

@@ -182,7 +182,10 @@ func run() error {
 	roots := x509.NewCertPool()
 	roots.AddCert(ca)
  if err=s.ConfigurePersonal(dir,roots);err!=nil{return err}
-	srv := &http.Server{Addr: op, Handler: s.Handler(), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
+	if err=s.ConfigureGateways(startup,dir);err!=nil{return err}
+    refreshGateways:=time.NewTicker(20*time.Second)
+    defer refreshGateways.Stop()
+    srv := &http.Server{Addr: op, Handler: s.Handler(), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
 		WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384,
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.VerifyClientCertIfGiven}}
 	done := make(chan error, 1)
@@ -191,6 +194,10 @@ func run() error {
     defer cleanup.Stop()
     for {
 	select {
+    case <-refreshGateways.C:
+        probe,stop:=context.WithTimeout(ctx,8*time.Second)
+        if s.RefreshGateways(probe)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"gateway refresh failed")}
+        stop()
     case now:=<-cleanup.C:
         sweep,finish:=context.WithTimeout(ctx,3*time.Second)
         err:=s.PurgeTelemetry(sweep,now)

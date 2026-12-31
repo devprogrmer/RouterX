@@ -123,3 +123,9 @@ U01 Frame. Preserve the five destinations and a shared selection contract. Keep 
 ## Y03 foreground approval and explicit installation
 
 Check only a pending authenticated enrollment on entry or foreground resume. Offer manual refresh and bound retries with cooldown, deduplication and exponential backoff. No background polling or automatic download. Show bilingual, accessible pending, approved, rejected, expired, revoked, installing, installed and recoverable states. Require explicit install confirmation, fresh possession of the requesting Keystore key, matching account, request, expiry and current authorization. Preserve valid configuration on failure and support safe recovery. Clear incompatible state on account changes. Keep personal enrollment independent. Exercise the production UI and negative paths in hosted tests.
+
+## Y04 gateway credentials and operator controls
+
+The owner approved separate protected, read-only files for all six B03 providers. Keep CredentialResolver independent of adapters and permit a future central service without adding a dependency. Only opaque approved references may enter configuration in PostgreSQL. Check ownership, permissions and every path component, validate before use and handle atomic replacement, expiry, revocation and failure independently. Never expose values through logs, arguments, administrative views, diagnostics or clients. Record lifecycle events without secrets.
+
+Require audited administrator authorization for reload, activation, deactivation and priority. Show readiness, credential status and last successful reload. Include provisioning, rotation, emergency revocation and recovery instructions. Hosted tests must cover missing, invalid and insecure files, concurrent and interrupted replacement, reload failures and isolation. Only disposable synthetic facilities are permitted until E06.
