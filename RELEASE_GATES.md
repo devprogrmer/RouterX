@@ -1,5 +1,7 @@
 # Release gates
 
+Use the [version proposal and approval policy](tasks/release-sequence.md) for Q10 and H04. Keep candidate labels separate from signed sequence counters and require independent publication approval.
+
 0.0.1 requires Q01–Q12 acceptance, including the [controlled end-to-end development and release rehearsal](tasks/mcp-agents.md). Fail closed on missing authorization. The rehearsal does not grant production access or publication authority.
 
 The [client acceptance policy](docs/engineering/ACCEPTANCE_LEVELS.md) separates Engineering Verified from Release Qualified. A verified U02 or U03 closes only the corresponding engineering row. All requirements below remain mandatory. Release qualification is specific to one tested candidate and never authorizes spending, signing, deployment or publication by itself.

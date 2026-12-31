@@ -1,5 +1,7 @@
 # Verification ledger
 
+RELEASE-PLAN · Hosted test_work_version_plan covers numeric carry, candidate stage progression and malformed inputs. Pending hosted evidence. No client update or product qualification. Graphify SQL limitations remain unchanged.
+
 MCP-PLAN · Planning tests cover active version, dependency closure, owner status, required suites and matching revisions. Hosted results pending. No implementation or product acceptance. Offline Graphify lacks five SQL parses. Direct inspection of the register, tests and docs governs this change.
 
 Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
