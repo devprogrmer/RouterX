@@ -47,6 +47,17 @@ def ledger_rows(body, marker):
     return [line.strip() for line in body.split(marker, 1)[1].splitlines() if line.strip()]
 
 
+def check_task_skills(task, selected):
+    if not re.fullmatch(r'J(?:4[4-9]|[5-9][0-9])', task):
+        return
+    rules = json.loads(Path(__file__).with_name('required_task_skills.json').read_text(encoding='utf-8'))
+    required = rules.get(task)
+    need(isinstance(required, list) and len(set(required)) >= 2, f'{task}: missing skill policy')
+    applied = {item['name'] for item in selected if item['disposition'] == 'apply'}
+    missing = set(required) - applied
+    need(not missing, f'{task}: missing required skills {sorted(missing)}')
+
+
 def validate_receipt(data, task, revision, suite, run, test, git):
     need(isinstance(data, dict) and set(data) == FIELDS and type(data['version']) is int
          and data['version'] == 1, f'{task}: invalid receipt schema')
@@ -75,6 +86,7 @@ def validate_receipt(data, task, revision, suite, run, test, git):
              and item['disposition'] in ('apply', 'restricted'), f'{task}: invalid skill record')
         need(item['id_sha256'] not in seen, f'{task}: duplicate skill identity')
         seen.add(item['id_sha256'])
+    check_task_skills(task, selected)
 
 
 def require_skill_receipts(body, previous, git, register, marker, root=Path('.')):
