@@ -151,6 +151,17 @@ foreach ($item in $p.selected) {
     }
 }
 if ($selectedCount -eq 0) { throw 'No applicable skills selected. Engineering tasks require a justified selection.' }
+if ($TaskId -match '^J(4[4-9]|[5-9][0-9])$') {
+    $rules = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'required_task_skills.json') -Raw | ConvertFrom-Json
+    $required = @($rules.$TaskId)
+    if ($required.Count -lt 2 -or $TaskId -cnotmatch '^J') { throw "Missing or invalid skill policy for $TaskId" }
+    $names = foreach ($item in $p.selected) {
+        if ($item.disposition -ceq 'apply') { $index[$item.id].name }
+    }
+    foreach ($skill in $required) {
+        if ($skill -cnotin @($names)) { throw "$TaskId requires applied skill $skill" }
+    }
+}
 foreach ($group in $p.excluded_groups) {
     if ($null -eq $group) { continue }
     if ($group.kind -notin @('not-relevant','redundant','blocked')) { throw 'Invalid exclusion group kind.' }

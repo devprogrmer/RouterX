@@ -1,5 +1,8 @@
 # Handover · Frame review
 
+Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.
+
+
 Y01 open. PR 17 aacf814 passed Desktop 52983952886, Windows 52983952681, Transport 52983952677, Android 52983952668 and quick UI. Documentation fix 4d8681b passed register 52984248019. Added real installed desktop restart and empty-input assertion before existing third login. Requalify exact revision. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
 
 
@@ -20,6 +23,9 @@ Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Co
 
 Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
 
+PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. 95 verified. [J44–J99](../../tasks/site-admin-security.md) add 8 site, 8 administration and 40 security obligations to 0.0.1. Preserve K01–K04 and Y01–Y32. The [36 later work packages](../../tasks/future-releases.md) remain under J19–J35 only. No new acceptance or release. Reconcile open PRs against the expanded register before acceptance. Keep Y01 implementation separate.
+
+FUTURE-PLAN · planning/post-001-intelligence from 73b1ec2. [Future work](../../tasks/future-releases.md) expands deferred parents only. Continue the active queue independently. Review hosted planning checks before integration. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 U07 Verified on 3d3cf9f. POST-U07 adds 32 open integration tasks Y01–Y32. 75 engineering tasks and 8 external gates. 58 active, 17 future. See POST_U07.md. Establish the reviewed task order before implementation. No release.
 

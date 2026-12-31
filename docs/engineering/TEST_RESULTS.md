@@ -1,5 +1,8 @@
 # Verification ledger
 
+Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.
+
+
 Y01 open. PR 17 aacf814 passed Desktop 52983952886, Windows 52983952681, Transport 52983952677, Android 52983952668 and quick UI. Documentation fix 4d8681b passed register 52984248019. Added real installed desktop restart and empty-input assertion before existing third login. Requalify exact revision. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
 
 
@@ -20,6 +23,15 @@ Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Co
 
 Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
 
+PLAN-MERGE · Registration only. Run the combined hosted migration, planning, skill policy and acceptance checks before merging. The five known SQL parser gaps remain. No schema change.
+
+ROADMAP-GATES · [Hosted register 52487904796](https://github.com/devprogrmer/RouterX/actions/runs/52487904796) passed at 553da6e after the SEC02 correction. CheckPlan and Verify passed for 13 of 504. All 56 tasks remain open. Integrated main 18c96c4 into the planning branch only. No UI acceptance changes. The five known SQL indexing gaps are unchanged.
+
+ROADMAP-GATES · hosted run 52487694189 at 016868a rejected duplicate skill requirements for J61. Use threat-mitigation-mapping alongside security-requirement-extraction. Retain the distinct-skill assertion.
+
+ROADMAP-GATES · planning/web-admin-security from 39f3a94. Discover and CheckPlan passed for 13 of 504. planning-and-task-breakdown, security-requirement-extraction, routerx-architecture and routerx-seo-aeo-geo-aio-sxo informed scope. routerx-release-engineering, routerx-release-regression and python-testing-patterns informed the hosted checks. routerx-graphify, routerx-checkpoint, routerx-progress-tracking, routerx-project-memory, routerx-skill-security and routerx-skill-enforcement informed records and gates. Offline index omits five SQL sources, no schema changes. No child is accepted by registration.
+
+FUTURE-PLAN · Documentation only on 73b1ec2. No product tests or acceptance changes. Hosted planning validation pending. Offline graph excludes Markdown and lacks five SQL parses. Reviewed release mapping and queue directly.
 
 U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
 
