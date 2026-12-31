@@ -1,5 +1,7 @@
 # Verification ledger
 
+Y03 PR 21 at 624c85e. Register 53001530386 found two undocumented player operations. Added phone-challenge and phone-prove to the API inventory. The owner-only admin-phone operation goes through the versioned operator journal. Hosted rerun pending. No acceptance.
+
 Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
 
 Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y03 open on engineering/y03-approval from 01434b3 alongside Y02 PR 20. CheckPlan 115/496 structural. See DECISIONS.md. Next bind Android possession challenge to panel decisions and hosted PostgreSQL verification. Merge current main before acceptance. No Y03 acceptance.
