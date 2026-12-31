@@ -1454,3 +1454,5 @@ Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 
 PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchronized active and total counts for the acceptance candidate. Hosted rerun required.
 
 Y04 first slice adds TestGatewayFileCredentials for Linux synthetic envelope integrity, six references, rejected paths, mode, revocation, interrupted staging, expiry, isolation and concurrent replacement. Hosted race run pending. No runtime wiring or acceptance yet.
+
+Y04 register 53008648378 identified the missing admin-gateway-reload action in IMPLEMENTATION.md. Added the exact action. No test change. Rerun required.
