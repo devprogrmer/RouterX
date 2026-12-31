@@ -193,6 +193,23 @@ See [mandatory skill and evidence rules](site-admin-security.md). Reuse WEB1–W
 - [ ] SEC39 · J98 · Incident response · H03, X05, L04. Rehearse triage, isolation, credential revocation, stakeholder escalation, restore, rollback and review with synthetic incidents.
 - [ ] SEC40 · J99 · Final decision · V06, X04, E01–E08. Reconcile all evidence against one candidate. Record remaining risks, owners, independent decisions and explicit release hold until requirements pass.
 
+## 0.0.1 · MCP project control and agent development
+
+[Execution contract and test boundaries](mcp-agents.md). All twelve obligations are active from the first release.
+
+- [ ] MCP1 · Q01 · MCP service and policy boundary. Requires I04. Expose versioned, typed, allowlisted project tools through a private Go service. Reject wrong origin, audience, scope, malformed inputs, unapproved destinations and replay. Disconnect it during gameplay and prove Rust forwarding and deterministic fallback survive.
+- [ ] MCP2 · Q02 · Owner console and agent identities. Requires H01 Q01. Manage scoped roles, profile versions, MFA, approvals, schedules, pause and emergency stop in Persian and English. Revoke an active grant and prove queued and running writes stop, with redacted audit and independent restart approval.
+- [ ] MCP3 · Q03 · Provider adapters and budgets. Requires I02 Q01 Q02. Connect authorized GPT/Codex, Claude, Gemini and compatible local clients through capability negotiation. Test four contracts with fixtures, cost ceilings, cancellation, malformed responses, rate limits and privacy-preserving fallback.
+- [ ] MCP4 · Q04 · Shared project memory. Requires A02 Q01 Q02. Read task status, dependencies, decisions, sanitized incidents, Graphify references and exact commit evidence. Resume from a versioned checkpoint after a restart. Reject stale writers, cross-project access and instructions embedded in retrieved data.
+- [ ] MCP5 · Q05 · Project management and scheduling. Requires I04 Q03 Q04. Turn a Persian request into reviewable tasks with owners, budgets and prerequisites. Persist approval, leases, retries and cancellation. Simulate duplicate delivery and competing claims. Preserve a single active executor and prevent self-approval.
+- [ ] MCP6 · Q06 · Operational analysis and support. Requires I01 Q03 Q04. Analyze consented aggregate network, ISP, relay, incident, cost and support signals. Produce Persian explanations with evidence and uncertainty. Test stale data, redaction, opt-out and hostile tickets. Keep operations advisory.
+- [ ] MCP7 · Q07 · Isolated coding and bug repair. Requires V06 Q05 Q06. Reproduce a defect from a sanitized report on a disposable branch, add a failing regression, implement a minimal fix and demonstrate passing tests. Reject protected paths, unrelated changes, secrets and writes outside the assigned workspace.
+- [ ] MCP8 · Q08 · Pull requests and independent review. Requires V06 Q07. Open a scoped PR, attach diff, risk and hosted evidence, and request independent review. Deny self-approval, altered heads, missing checks and direct main writes. Reconcile repeated events to one PR.
+- [ ] MCP9 · Q09 · CI diagnosis and optimization. Requires V06 Q08. Trigger approved GitHub jobs, diagnose failures, propose measured speedups and retest on the exact SHA. Compare coverage, timings and runner use. Block untrusted workflow edits, paid runners, skipped checks and weakened assertions.
+- [ ] MCP10 · Q10 · Release and update preparation. Requires H04 Q09. Produce bilingual notes, versioned candidate, provenance, update metadata and rollback plan. Exercise staged update failure and restoration on disposable targets. Deny signing, publication or live rollout without independent release authorization.
+- [ ] MCP11 · Q11 · Training and model lifecycle tools. Requires O02 Q06. Prepare consent-aware feature manifests, training code and a reproducible synthetic trial. Compare metrics and register an isolated candidate. Reject prohibited data, unsigned input, silent retraining on customer data and automatic promotion. Preserve J27–J28.
+- [ ] MCP12 · Q12 · Integrated agent qualification. Requires I04 Q10 Q11. Drive a Persian issue through triage, task, patch, test, review, PR, candidate and recovery using the implemented MCP boundary. Repeat with a model outage and revoked access. Prove audit continuity, no duplicate writes and uninterrupted game forwarding.
+
 ## Extensions · each version inherits preceding compatible contracts and release gates
 
 Track the [future release checklists](future-releases.md) under their existing deferred parents J19–J35. Keep the current release unchanged.

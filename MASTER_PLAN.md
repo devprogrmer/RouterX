@@ -1,5 +1,7 @@
 # RouterX master scope — clean-slate baseline
 
+Owner scope update · [MCP project control and agent development](tasks/mcp-agents.md) starts in 0.0.1. Keep the engineering service isolated from player traffic. Existing execution rules apply.
+
 ## 0.0.1 owner amendment · 2026-12-22
 
 [PLAN-DRIVER](tasks/windows-driver-001.md) supersedes the previous driver deferral. Complete the custom WFP driver, service integration, packaging and signing preparation for 0.0.1 alongside the driver-free Standard profile. Defer only certificate procurement until pre-release with explicit owner approval. Native is the preferred public candidate subject to official signing, physical validation and all release gates. Follow the [plan](tasks/plan.md), [queue](tasks/todo.md) and [handoff](tasks/START_HERE.md).

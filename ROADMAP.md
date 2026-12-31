@@ -1,5 +1,7 @@
 # Execution and requirement traceability
 
+0.0.1 · [MCP project control and engineering agents](tasks/mcp-agents.md) · Q01–Q12 are active release requirements. Extend them in later releases without postponing the first coding, test, PR and candidate workflow.
+
 [Site, administration and security](tasks/site-admin-security.md) · J44–J99 join the 0.0.1 queue alongside [Y01–Y32](docs/engineering/POST_U07.md). Share implementation evidence where applicable and assess each obligation independently.
 
 [Deferred plans for 0.0.2 through 2.0.0](tasks/future-releases.md) expand J19–J35 only. They add no requirements to 0.0.1.

@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
+
 Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
 
 Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
@@ -665,8 +667,20 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y30 | N | 0.0.1 | LINK30 | H04 | android,transport |
 | Y31 | N | 0.0.1 | LINK31 | D05 | android,transport |
 | Y32 | N | 0.0.1 | LINK32 | G02 | desktop,android,transport |
+| Q01 | N | 0.0.1 | MCP1 | I04 | transport,assurance |
+| Q02 | N | 0.0.1 | MCP2 | H01 | transport,assurance |
+| Q03 | N | 0.0.1 | MCP3 | I02 | transport,assurance |
+| Q04 | N | 0.0.1 | MCP4 | A02 | transport,work-register |
+| Q05 | N | 0.0.1 | MCP5 | I04 | transport,assurance |
+| Q06 | N | 0.0.1 | MCP6 | I01 | transport,assurance |
+| Q07 | N | 0.0.1 | MCP7 | V06 | transport,assurance |
+| Q08 | N | 0.0.1 | MCP8 | V06 | transport,work-register,assurance |
+| Q09 | N | 0.0.1 | MCP9 | V06 | transport,assurance |
+| Q10 | N | 0.0.1 | MCP10 | H04 | transport,inventory,assurance |
+| Q11 | N | 0.0.1 | MCP11 | O02 | transport,assurance |
+| Q12 | N | 0.0.1 | MCP12 | I04 | transport,assurance,work-register |
 
-129 engineering tasks and 8 external gates. 112 active, 17 future.
+141 engineering tasks and 8 external gates. 124 active, 17 future.
 
 ## Acceptance evidence
 

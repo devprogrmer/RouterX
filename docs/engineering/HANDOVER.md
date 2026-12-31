@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
+
 Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
 
 Y04 LINK4 in progress from 1c2e45f. Y02 main register 53006965610 and lifecycle 53006965827 passed. CheckPlan structural 85/504. Implement provider-neutral file credentials and isolated synthetic gateway health, then operator controls and hosted checks. No live merchant or payment dispatch. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future. Y03 independent PR 21.
