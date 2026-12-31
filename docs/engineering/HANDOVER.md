@@ -1,5 +1,8 @@
 # Handover · Frame review
 
+Y01 PR 17 aacf814 register 52983952761 failed platform schema inventory for four new tables. Added all four to IMPLEMENTATION and corrected paid-period documentation. No contract assertion removed. CheckPlan 119/504 structural. Await hosted evidence. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
 Y01 open. On 7ba4c5e Desktop 52979913298 attempt 2 built the package and reached challenge and enrollment once but no device request. Aligned legacy CNG key identifier with creation and checked certificate public key before WinHTTP. Account 52983136080 passed all ten cases on 0aa4237. Policy, payment, phone and installed checks require integrated rerun. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
 
 

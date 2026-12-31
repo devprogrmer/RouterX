@@ -76,6 +76,7 @@ The TLS ingress also advertises v1 on the root of that version and dispatches [A
 | Gateway selection and dispatch | rx_gateways rx_checkout |
 | Billing and notifications | rx_codes rx_campaign rx_rewards rx_credits rx_notices |
 | [Support and incident compensation](../control/internal/platform/support.sql) | rx_thread rx_relief rx_affected rx_relief_history |
+| [Device and seat policy](../control/internal/platform/access_policy.go) | rx_access_policy rx_policy_membership rx_device_history rx_paid_periods |
 | Identity and reservation | rx_accounts rx_sessions rx_personal_challenges rx_personal_keys rx_devices rx_leases rx_meter rx_meter_worker rx_history_consent rx_history_scope rx_history_daily |
 | Optional ISP consent and coarse votes | rx_isp_consent rx_isp_votes |
 | Commercial obligations | rx_plans rx_discounts rx_orders rx_events rx_tickets |
