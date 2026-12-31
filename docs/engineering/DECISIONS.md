@@ -108,3 +108,9 @@ P02 · Keep the original 99 criteria immutable. Add J01–J18 for new 0.0.1 obli
 U01 private review. Use stable title IDs and separate platform state. Keep source aliases, region spellings, edition uncertainty and original permission records private. Treat unknown availability as review candidates only. Preserve the existing delivery resolver and production registry. A private background does not become an approved delivery record. Hosted screenshots use disposable data and fallback typography.
 
 U01 Frame. Preserve the five destinations and a shared selection contract. Keep platform state separate and show companion preferences without granting routing consent. Keep the original collections entry in Menu. A local URL can supply a visual in private review only. Use hosted fixture captures for comparisons and separate physical qualification from browser results. See U01_FRAME_SYSTEM.md and U01_FRAME_SCREENS.md.
+
+## Y04 gateway credentials and operator controls
+
+The owner approved separate protected, read-only files for all six B03 providers. Keep CredentialResolver independent of adapters and permit a future central service without adding a dependency. Only opaque approved references may enter configuration in PostgreSQL. Check ownership, permissions and every path component, validate before use and handle atomic replacement, expiry, revocation and failure independently. Never expose values through logs, arguments, administrative views, diagnostics or clients. Record lifecycle events without secrets.
+
+Require audited administrator authorization for reload, activation, deactivation and priority. Show readiness, credential status and last successful reload. Include provisioning, rotation, emergency revocation and recovery instructions. Hosted tests must cover missing, invalid and insecure files, concurrent and interrupted replacement, reload failures and isolation. Only disposable synthetic facilities are permitted until E06.

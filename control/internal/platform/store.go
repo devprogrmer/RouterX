@@ -38,6 +38,7 @@ type Store struct {
  personalNow func()time.Time
  releases *releasePolicy
  telemetry telemetryBudget
+ gatewayConfig gatewayRuntime
  gateways map[string]exchange
  controllerTarget string
  transportDecisions transport.Counters
