@@ -129,6 +129,7 @@ func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,err
 		err:=tx.QueryRowContext(ctx, `INSERT INTO rx_leases(id,account,device,expires)
  SELECT $1,$2,$3,least($4::timestamptz,clock_timestamp()+interval '5 minutes')
  WHERE $4::timestamptz>clock_timestamp()
+ AND EXISTS(SELECT FROM rx_accounts WHERE id=$2 AND NOT blocked AND active_until>clock_timestamp())
  AND EXISTS(SELECT FROM rx_devices WHERE fingerprint=$3 AND account=$2 AND NOT revoked)
  AND (SELECT count(*) FROM rx_leases WHERE account=$2 AND expires>clock_timestamp())<$5
  RETURNING expires`, v.ID, a.ID, device[:], a.Until, seats).Scan(&v.Until)

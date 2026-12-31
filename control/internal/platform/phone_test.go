@@ -219,4 +219,11 @@ func TestManagedPhoneEnrollment(t *testing.T) {
     var retired bool
     must(t,s.db.QueryRowContext(ctx,"SELECT revoked FROM rx_devices WHERE fingerprint=$1",prev[:]).Scan(&retired))
     if !retired{t.Fatal("previous phone still authorized")}
+    renewed:=sha256.Sum256(input["Certificate"].([]byte))
+    var continuity bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT old.slot=fresh.slot AND NOT fresh.replacement
+        AND fresh.actor=(SELECT id FROM rx_accounts WHERE handle=$3)
+        FROM rx_device_history old JOIN rx_device_history fresh USING(account)
+        WHERE old.fingerprint=$1 AND fresh.fingerprint=$2`,prev[:],renewed[:],op).Scan(&continuity))
+    if !continuity{t.Fatal("phone key continuity or operator attribution lost")}
 }

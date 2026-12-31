@@ -31,6 +31,10 @@ func TestPolicyReplacementAndInheritance(t *testing.T) {
     check(5,1)
     exec("INSERT INTO rx_plans(code,toman,days,seats) VALUES('policy-fixture',2000,2,3)")
     exec("INSERT INTO rx_access_policy(plan,devices,seats) VALUES('policy-fixture',2,4)")
+    exec("INSERT INTO rx_policy_membership(account,plan,expires) VALUES($1,'policy-fixture',now()+interval '1 day')",id)
+    check(2,4)
+    exec("UPDATE rx_policy_membership SET expires=statement_timestamp() WHERE account=$1",id)
+    check(5,1)
     sale,_,err := order(ctx,tx,account{ID:id},"policy-fixture","")
     must(t,err)
     exec("UPDATE rx_orders SET paid=clock_timestamp() WHERE id=$1",sale)
@@ -65,6 +69,10 @@ func TestPolicyReplacementAndInheritance(t *testing.T) {
     must(t,add(fourth))
     exec("DELETE FROM rx_access_policy WHERE account=$1",id)
     check(2,4)
+    exec("UPDATE rx_accounts SET active_until=statement_timestamp() WHERE id=$1",id)
+    exec("UPDATE rx_policy_membership SET expires=now()+interval '1 day' WHERE account=$1",id)
+    check(5,1)
+    if _,err:=reserve(ctx,tx,account{ID:id},[32]byte(fourth));err==nil { t.Fatal("expired access restored by policy") }
 }
 
 func TestPolicyConcurrentRegistration(t *testing.T) {

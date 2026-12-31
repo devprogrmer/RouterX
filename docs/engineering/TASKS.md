@@ -1,5 +1,8 @@
 # Task registry · 0.0.1
 
+Y01 policy at 9bc43a59e11b972761649c91189970e74ecba3ff passed hosted account 52982408936 all nine cases. Added same-key operator phone continuity and explicit plan fallback without granting service. Tenth account case and integration pending. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
 Y01 policy work on engineering/y01-policy at 8252b8a, Transport 52982047858 pending. Extended account quick contract suite from two to nine mandatory tests. Added concurrent and duplicate renewals, period reconstruction and reversal. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
 
 

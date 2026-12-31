@@ -311,3 +311,10 @@ CREATE TABLE IF NOT EXISTS rx_paid_periods (
  UNIQUE(account,starts)
 );
 CREATE INDEX IF NOT EXISTS rx_period_end ON rx_paid_periods(account,ends);
+-- An explicit plan association can supply defaults for an already entitled
+-- account without a paid snapshot. It never grants or extends service.
+CREATE TABLE IF NOT EXISTS rx_policy_membership (
+ account bigint PRIMARY KEY REFERENCES rx_accounts,
+ plan text NOT NULL REFERENCES rx_plans,
+ expires timestamptz NOT NULL
+);

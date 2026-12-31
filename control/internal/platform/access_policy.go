@@ -27,13 +27,16 @@ func accessFor(ctx context.Context, tx *sql.Tx, id int64) (accessPolicy, error) 
           AND o.paid IS NOT NULL AND o.reversed IS NULL
     )
     SELECT coalesce(u.devices,b.devices,g.devices),
-           coalesce(u.seats,o.seats,b.seats,g.seats),
+           coalesce(u.seats,o.seats,b.seats,plan.seats,g.seats),
            coalesce(u.replacements,b.replacements,g.replacements),
            coalesce(u.window_seconds,b.window_seconds,g.window_seconds),
            coalesce(u.cooldown_seconds,b.cooldown_seconds,g.cooldown_seconds)
     FROM rx_accounts a CROSS JOIN rx_access_policy g
     LEFT JOIN active o ON a.active_until>statement_timestamp()
-    LEFT JOIN rx_access_policy b ON b.plan=o.plan AND (b.expires IS NULL OR b.expires>statement_timestamp())
+    LEFT JOIN rx_policy_membership m ON m.account=a.id AND m.expires>statement_timestamp()
+        AND a.active_until>statement_timestamp()
+    LEFT JOIN rx_plans plan ON plan.code=coalesce(o.plan,m.plan)
+    LEFT JOIN rx_access_policy b ON b.plan=plan.code AND (b.expires IS NULL OR b.expires>statement_timestamp())
     LEFT JOIN rx_access_policy u ON u.account=a.id AND (u.expires IS NULL OR u.expires>statement_timestamp())
     WHERE a.id=$1 AND g.account IS NULL AND g.plan IS NULL`, id).
         Scan(&p.devices, &p.seats, &p.replacements, &p.window, &p.cooldown)
@@ -49,7 +52,8 @@ func allowPlay(ctx context.Context, tx *sql.Tx, id int64, device []byte) (int, e
     }
     var allowed bool
     err = tx.QueryRowContext(ctx, `SELECT
-        EXISTS(SELECT FROM rx_devices WHERE account=$1 AND fingerprint=$2 AND NOT revoked AND NOT suspended)
+        EXISTS(SELECT FROM rx_accounts WHERE id=$1 AND NOT blocked AND active_until>statement_timestamp())
+        AND EXISTS(SELECT FROM rx_devices WHERE account=$1 AND fingerprint=$2 AND NOT revoked AND NOT suspended)
         AND (SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked AND NOT suspended)<=$3
         AND (SELECT count(*) FROM rx_leases WHERE account=$1 AND expires>clock_timestamp())<=$4`,
         id, device, p.devices, p.seats).Scan(&allowed)
@@ -80,10 +84,12 @@ func enrollDevice(ctx context.Context, tx *sql.Tx, actor, id int64, key, prior [
         if err != nil {
             return denied
         }
-        if err = revokeDevice(ctx, tx, id, id, hex.EncodeToString(prior)); err != nil {
+        if err = revokeDevice(ctx, tx, actor, id, hex.EncodeToString(prior)); err != nil {
             return err
         }
-        reason = "personal_certificate_renewed"
+        if reason == "personal_device_bound" {
+            reason = "personal_certificate_renewed"
+        }
     } else {
         var allowed bool
         err = tx.QueryRowContext(ctx, `SELECT
