@@ -335,7 +335,7 @@ func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,othe
     must(t,s.db.QueryRowContext(ctx,"SELECT device,certificate FROM rx_phone_bindings WHERE reference::text=$1 AND account=$2",review.Pair,review.Target).Scan(&device,&leaf))
     cert,err:=x509.ParseCertificate(leaf);must(t,err)
     if !bytes.Equal(cert.RawSubjectPublicKeyInfo,der) || !bytes.Equal(device,digest(string(leaf))) ||
-        bytes.Equal(device,digest(string(der))) || cert.CheckSignatureFrom(ca)!=nil{t.Fatal("incorrect certificate binding")}
+        bytes.Equal(device,digest(string(der))) || cert.CheckSignatureFrom(p.ca)!=nil{t.Fatal("incorrect certificate binding")}
     v,err:=s.issuer.forPhone(ctx,s.db,[32]byte(device));must(t,err)
     if v.delivery[relay].Peer!=[32]byte(device) || s.issuer.delivery[relay]!=q || len(v.mobile.routes)!=1{t.Fatal("invalid route scope")}
     setup:=func(session string,ok bool){
