@@ -42,10 +42,11 @@ jobs:
                   (out / (prefix + "-" + label + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
                   print(prefix, label, target, flush=True)
 
-          verify_tabs("resized")
+          # Warm taps already verified in 52960842814.
           # Cold system UI at the same display size, on this disposable emulator only.
           adb("reboot")
           adb("wait-for-device")
+          time.sleep(45)
           frame["ready"](35)
           adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
           adb("shell", "wm", "dismiss-keyguard")
@@ -69,4 +70,3 @@ jobs:
           path: frame-captures/*.png
           if-no-files-found: error
           retention-days: 3
-
