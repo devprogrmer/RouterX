@@ -245,12 +245,12 @@ internal fun FrameDestinations(labels: List<String>, selected: Int, navigate: (I
                         val active = selected == i
                         val bg = if (active) colors.onSurface else colors.surface
                         val ink = if (active) colors.surface else colors.onSurface
-                        Column(Modifier.weight(1f).background(bg,RoundedCornerShape(10.dp))
+                        Column(Modifier.weight(if (split && i==2) 1.25f else 1f).background(bg,RoundedCornerShape(10.dp))
                             .selectable(selected=active,role=Role.Tab) { navigate(i) }
                             .heightIn(min=56.dp).padding(vertical=5.dp),
                             horizontalAlignment=Alignment.CenterHorizontally) {
                             FrameGlyph(i,ink)
-                            Text(labels[i],color=ink,fontSize=11.sp,lineHeight=16.sp,
+                            Text(labels[i],Modifier.fillMaxWidth(),color=ink,fontSize=11.sp,lineHeight=17.sp,
                                 textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                         }
                     }

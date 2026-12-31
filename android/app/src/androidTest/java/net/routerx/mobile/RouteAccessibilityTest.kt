@@ -37,7 +37,10 @@ class RouteAccessibilityTest {
             ui.onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(
                 androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
             ) { it(layouts) }
-            check(layouts.single().lineCount == 1 && !layouts.single().hasVisualOverflow)
+            val layout = layouts.single()
+            check(layout.lineCount == 1 && !layout.hasVisualOverflow) {
+                "Destination $label lines=${layout.lineCount} size=${layout.size} widthOverflow=${layout.didOverflowWidth} heightOverflow=${layout.didOverflowHeight}"
+            }
             control.performClick()
             ui.runOnIdle { check(destination == index) }
         }

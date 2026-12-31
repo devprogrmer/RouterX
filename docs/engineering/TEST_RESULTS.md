@@ -1,6 +1,6 @@
 # Verification ledger
 
-U07 Partial. PR 12 review/u07-frame, base f09ccfe. CheckPlan structural pass 213/504. At bf4bc56 mobile-build and frame passed in 52881444307. API 35 migration failed before upgrade at installed(1, English). 7006fa4 added comparisons. Enlarged label correction and accessibility tests require fresh hosted runs. Verify and receipts outstanding. 44 engineering tasks (27 active, 17 future), 8 external gates. Preserve private catalog and defer backend registration until U07 V.
+U07 Partial on review/u07-frame PR 12. CheckPlan structural pass 213/504. At 51c3550 Desktop quick 52883557341 passed. Android quick 52883557344 failed enabled assertion and Android 52883557335 failed enlarged tab overflow. Requalify fixes on hosted runners. Verify and receipts pending. Preserve U01 through U06 V, private inventory and post-U07 backend registration. 44 engineering tasks (27 active, 17 future) and 8 external gates.
 
 U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
 
