@@ -131,6 +131,10 @@ func TestInstalledPlayer(t *testing.T) {
             t.Logf("Installed player %s requests=%d", op, counts["/v1/"+op])
         }
         mu.Unlock()
+        var issued, registered int
+        if e:=s.db.QueryRowContext(ctx,"SELECT count(*),count(*) FILTER (WHERE registered) FROM rx_personal_keys").Scan(&issued,&registered);e==nil{
+            t.Logf("Personal certificates issued=%d registered=%d",issued,registered)
+        }
         t.Fatal(err)
     }
 	mu.Lock()

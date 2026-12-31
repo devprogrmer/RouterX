@@ -60,8 +60,20 @@ extern "C" int rx_personal_attach(HINTERNET request, LPCWSTR name, int provider,
     CRYPT_KEY_PROV_INFO info{};
     info.pwszContainerName=const_cast<LPWSTR>(name);
     info.pwszProvName=const_cast<LPWSTR>(provider==1?MS_PLATFORM_CRYPTO_PROVIDER:MS_KEY_STORAGE_PROVIDER);
-    info.dwKeySpec=CERT_NCRYPT_KEY_SPEC;
+    // dwProvType=0 forwards dwKeySpec as NCryptOpenKey's legacy key
+    // identifier. The persisted CNG key was created with identifier zero.
+    // CERT_NCRYPT_KEY_SPEC is instead the expected acquisition result.
+    info.dwKeySpec=0;
+    HCRYPTPROV_OR_NCRYPT_KEY_HANDLE acquired{};
+    DWORD keySpec=0;
+    BOOL callerFree=FALSE;
+    // Cache ownership stays with this transient leaf. Compare the issued certificate's
+    // public key against the user key before giving WinHTTP the certificate.
     bool ok=CertSetCertificateContextProperty(cert,CERT_KEY_PROV_INFO_PROP_ID,0,&info)
+        && CryptAcquireCertificatePrivateKey(cert,CRYPT_ACQUIRE_ONLY_NCRYPT_KEY_FLAG |
+            CRYPT_ACQUIRE_COMPARE_KEY_FLAG | CRYPT_ACQUIRE_SILENT_FLAG |
+            CRYPT_ACQUIRE_CACHE_FLAG,nullptr,&acquired,&keySpec,&callerFree)
+        && keySpec==CERT_NCRYPT_KEY_SPEC && !callerFree && acquired!=0
         && WinHttpSetOption(request,WINHTTP_OPTION_CLIENT_CERT_CONTEXT,
             const_cast<CERT_CONTEXT*>(cert),sizeof(CERT_CONTEXT));
     CertFreeCertificateContext(cert);
