@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory=$true)][string]$Leaf)
+param([Parameter(Mandatory=$true)][string]$Leaf)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
@@ -199,6 +199,26 @@ try {
     Invoke-Control 'Sign out'
     [void](Find-Control 'Signed out here. The server could not confirm sign-out.' Text)
     Invoke-Control 'Check again'
+    [void](Find-Control 'Sign in' Button -Enabled)
+    # An ordinary process restart must retain the user key without persisting
+    # account input. The Go fixture asserts one binding after all three logins.
+    Invoke-Control 'Close'
+    Invoke-Control 'Close window'
+    if (!$client.WaitForExit(8000)) {throw 'Account restart did not close cleanly'}
+    $client=Start-Process $exe -PassThru
+    for ($i=0;$i -lt 100;$i++){
+        $client.Refresh()
+        if ($client.HasExited) {throw 'Account restart exited early'}
+        if ($client.MainWindowHandle -and $client.MainWindowTitle -eq 'RouterX') {break}
+        Start-Sleep -Milliseconds 150
+    }
+    if ($i -eq 100 -or $client.Path -ne $exe) {throw 'Installed account restart unavailable'}
+    $root=[System.Windows.Automation.AutomationElement]::FromHandle($client.MainWindowHandle)
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    $fresh=Find-Control Username Edit -Enabled
+    if ($fresh.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value) {throw 'Account input survived restart'}
+    Write-Host 'Installed player restarted with empty account input'
     Set-Field Username 'desktop_player'
     Set-Field Password $password
     Invoke-Control 'Sign in'
