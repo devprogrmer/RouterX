@@ -2,9 +2,9 @@ name: Android
 on:
   push:
     branches: [main]
-    paths: ['rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
+    paths: ['tools/frame_review.py', 'tools/frame_review.html', 'docs/engineering/visual-references/u06/**', 'rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   pull_request:
-    paths: ['rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
+    paths: ['tools/frame_review.py', 'tools/frame_review.html', 'docs/engineering/visual-references/u06/**', 'rust-toolchain.toml', 'android/**', 'src/**','Cargo.*','lab/pki.sh', 'control/**', 'web/**', 'desktop/package*.json', 'desktop/tsconfig.json', 'desktop/public/mark.svg', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -164,11 +164,32 @@ jobs:
           script: |
             python3 android/v05_startup.py
             gradle -p android :app:connectedDebugAndroidTest
+      - name: Require compact and scaled route accessibility results
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          expected = {"compactPersian", "largePersian", "largeEnglish", "enlargedDestinationsStayReadable"}
+          passed = set()
+          for report in Path("android/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
+              for case in ElementTree.parse(report).iter("testcase"):
+                  if case.get("classname") != "net.routerx.mobile.RouteAccessibilityTest":
+                      continue
+                  if any(case.find(tag) is not None for tag in ("failure", "error", "skipped")):
+                      raise SystemExit(f"Unqualified accessibility result {case.get('name')}")
+                  passed.add(case.get("name"))
+          if expected - passed:
+              raise SystemExit(f"Missing accessibility results {sorted(expected - passed)}")
+          Path("android/app/build/outputs/route-accessibility.json").write_text(json.dumps(sorted(passed)))
+          PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: android-engineering
           path: |
             android/app/build/outputs/android-inputs.json
+            android/app/build/outputs/route-accessibility.json
             android/app/build/outputs/apk/debug/app-debug.apk
             android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
@@ -317,5 +338,29 @@ jobs:
         with:
           name: frame-android-review
           path: frame-captures/*.png
+          if-no-files-found: error
+          retention-days: 7
+  frame-review:
+    needs: frame
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distribution PNG decoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-pil
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          name: frame-android-review
+          path: captures/frame-android-review
+      - name: Compare native captures to U06
+        run: /usr/bin/python3 tools/frame_review.py frame-android-review
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: android-frame-comparison
+          path: frame-review/
           if-no-files-found: error
           retention-days: 7

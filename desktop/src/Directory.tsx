@@ -66,6 +66,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
  },[index,prefs,fa,cached])
  const viewport=useRef<HTMLDivElement>(null)
  const modal=useRef<HTMLDialogElement>(null)
+ const searchField=useRef<HTMLInputElement>(null)
  const [detail,show]=useState<Title>()
  const [slide,move]=useState(0)
  const gallery=images(detail)
@@ -139,7 +140,7 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
    <div className="directoryHead">
      {embedded?<strong>{t('Windows directory','فهرست ویندوز')}</strong>:<h1 className="libraryTitle" tabIndex={-1}>{title}</h1>}
      <div className="find"><Search size={19}/>
-       <input type="search" dir={fa?'rtl':'ltr'} value={query} maxLength={96} autoComplete="off" list={suggestions.some(Boolean)?'suggestions':undefined}
+       <input ref={searchField} type="search" dir={fa?'rtl':'ltr'} value={query} maxLength={96} autoComplete="off" list={suggestions.some(Boolean)?'suggestions':undefined}
          aria-label={t('Search titles','جست‌وجوی عنوان‌ها')} placeholder={t('Search games and apps','جست‌وجوی بازی‌ها و برنامه‌ها')}
          onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();update({query:''})}}}
          onChange={e=>update({query:e.target.value})}/>
@@ -209,8 +210,8 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
          </li>
        })}
      </ul>
-     {!results.length&&<div className="noResults"><p>{t('No matching titles.','عنوانی پیدا نشد.')}</p>
-       <button onClick={reset}>{t('Clear filters','پاک کردن فیلترها')}</button></div>}
+     {!results.length&&<div className="noResults"><p role="status">{t('No matching titles.','عنوانی پیدا نشد.')}</p>
+       <button onClick={()=>{reset();searchField.current?.focus()}}>{t('Clear filters','پاک کردن فیلترها')}</button></div>}
    </div>
    <div className="selection">
      <button onClick={()=>update({scope:'selected',category:'',query:''})}>
@@ -225,7 +226,15 @@ export default function Directory({fa,data,shelf,home,sessions,active,embedded}:
        event.preventDefault()
        const step=(event.key==='ArrowRight')!==fa?1:-1
        move(i=>(i+step+gallery.length)%gallery.length)
-     }} onClose={()=>show(undefined)}>
+     }} onClose={()=>{
+       show(undefined)
+       // The original tile can disappear when a filtered item changes in the dialog.
+       if(document.activeElement===document.body){
+         const target=viewport.current?.querySelector<HTMLButtonElement>('.tile[tabindex="0"]')
+         if(target)target.focus()
+         else searchField.current?.focus()
+       }
+     }}>
      {detail&&<>
        <div className="sheetHead"><small>{labels[detail.cat]} · Windows</small><button aria-label={t('Close','بستن')} onClick={()=>modal.current?.close()}><X/></button></div>
        <h3 id="detailTitle" tabIndex={-1}><bdi>{detail.name}</bdi></h3>

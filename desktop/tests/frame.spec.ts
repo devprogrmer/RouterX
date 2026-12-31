@@ -108,6 +108,45 @@ for(const lang of ['fa','en'])for(const theme of ['dark','light']){
    await expect(page.locator('html')).not.toHaveAttribute('data-unexpected',/.+/)
    await expect(page.locator('html')).toHaveAttribute('dir',fa?'rtl':'ltr')
    await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
+   const nav=page.locator('.mast nav button')
+   await expect(nav).toHaveCount(5)
+   const palette=await page.evaluate(()=>{
+     const style=getComputedStyle(document.documentElement)
+     function luminance(token:string){
+       const raw=style.getPropertyValue('--'+token).trim()
+       const hex=raw.length===4?'#'+raw.slice(1).split('').map(c=>c+c).join(''):raw
+       if(!/^#[0-9a-f]{6}$/i.test(hex))throw Error('Expected opaque theme token '+token)
+       const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255)
+         .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+       return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]
+     }
+     return ['ink','muted','accent'].flatMap(ink=>['bg','panel'].map(surface=>{
+       const a=luminance(ink),b=luminance(surface)
+       return {ink,surface,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
+     }))
+   })
+   for(const pair of palette)expect(pair.ratio,JSON.stringify(pair)).toBeGreaterThanOrEqual(4.5)
+   const evidence=[]
+   for(let i=0;i<5;i++){
+     const control=nav.nth(i)
+     await expect(control).toHaveAccessibleName(/\S/)
+     const box=await control.boundingBox()
+     expect(box!.height).toBeGreaterThanOrEqual(44)
+     expect(box!.width).toBeGreaterThanOrEqual(44)
+     if(i>=2){
+       await control.focus()
+       await page.keyboard.press('Enter')
+       const sheet=page.getByRole('dialog')
+       await expect(sheet).toHaveAccessibleName(/\S/)
+       await expect(sheet.locator('#sheetTitle')).toBeFocused()
+       await expect(sheet).toHaveCSS('animation-name','none')
+       await page.keyboard.press('Escape')
+       await expect(control).toBeFocused()
+     }
+     evidence.push({name:await control.innerText(),box,dialog:i>=2})
+   }
+   await mkdir('frame-accessibility',{recursive:true})
+   await writeFile(join('frame-accessibility',lang+'-'+theme+'.json'),JSON.stringify({palette,evidence}))
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
  })
 }
@@ -168,6 +207,11 @@ test('Windows directory never grants consent and retains only eligible rows',asy
  expect(await page.locator('.directory li').count()).toBeLessThan(40)
  await page.getByLabel('Show titles').selectOption('apps')
  await expect(page.getByText('No matching titles.')).toBeVisible()
+ await expect(page.locator('.noResults [role=status]')).toBeVisible()
+ await page.getByRole('button',{name:'Clear filters'}).click()
+ await expect(page.locator('.find input')).toBeFocused()
+ await expect(page.getByText('415 on Windows')).toBeVisible()
+ await page.getByLabel('Show titles').selectOption('apps')
  await page.getByLabel('Show titles').selectOption('all')
  await page.locator('.directory summary').click()
  const file=page.locator('.directory input[type=file]').first()
@@ -298,6 +342,10 @@ for(const lang of ['en','fa'])test('Windows shelf at catalog scale · '+lang,asy
  await page.keyboard.press('Enter')
  const detail=page.getByRole('dialog')
  await expect(detail).toContainText('Title 2966')
+ const heading=detail.locator('#detailTitle')
+ await expect(heading).toBeFocused()
+ await expect(heading).toHaveCSS('outline-style','solid')
+ await expect(heading).toHaveCSS('outline-width','3px')
  await detail.locator('.detailActions button').first().click()
  await detail.locator('.detailActions button').nth(1).click()
  await page.keyboard.press('Escape')

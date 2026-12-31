@@ -9,6 +9,9 @@ STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-mat
 ROOT = Path(".github/workflows")
 # A shared input can require more than one producer. Unknown roots must be mapped.
 RULES = {
+    "tools/frame_review.py": "desktop:frame-review android:frame-review",
+    "tools/frame_review.html": "desktop:frame-review android:frame-review",
+    "docs/engineering/visual-references/u06": "desktop:frame-review android:frame-review",
     "desktop": "desktop:package desktop:installed-player ci-coverage:required",
     "desktop/src": "desktop-quick:browser",
     "desktop/tests": "desktop-quick:browser",

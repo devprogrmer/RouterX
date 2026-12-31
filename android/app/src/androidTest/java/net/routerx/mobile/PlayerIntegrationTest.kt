@@ -119,7 +119,15 @@ class PlayerIntegrationTest {
                 throw AssertionError("U05 visibility failed at "+step,e)
             }
         }
+        fun awaitEnabled(label: String) {
+            val ready = hasText(label) and hasClickAction() and isEnabled()
+            // An HTTP result can arrive before Compose publishes its enabled semantics.
+            ui.waitUntil(15_000) {
+                !player.busy && ui.onAllNodes(ready).fetchSemanticsNodes().size == 1
+            }
+        }
         fun click(label: String) {
+            awaitEnabled(label)
             val button = ui.onNode(hasText(label) and hasClickAction())
             if (label !in setOf("Player account", "My tickets", "Close")) {
                 button.performScrollTo()
@@ -158,6 +166,7 @@ class PlayerIntegrationTest {
         click("Confirm")
         click("Disable account alerts")
         click("Confirm")
+        awaitEnabled("Allow account alerts")
         ui.onNodeWithText("Allow account alerts").assertIsEnabled()
         click("Back")
         click("Check subscription")

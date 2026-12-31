@@ -21,6 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -296,20 +298,14 @@ class MainActivity : ComponentActivity() {
                                 Measurements(fa)
                                 RouteWarning(fa,Session.expired,Session.reports.firstOrNull())
                             }
-                            else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(tr("رفت‌وبرگشت رله","Relay RTT"),style=MaterialTheme.typography.bodySmall)
-                                    Text(Session.traffic?.let { reading("${it.relayMicros/1000.0} ms",fa) }?:"—")
-                                }
-                                Column(Modifier.weight(1f)) {
-                                    Text(tr("منطقه","Region"),style=MaterialTheme.typography.bodySmall)
-                                    Text(games.map { it.region }.distinct().singleOrNull()?:tr("نامشخص","N/A"))
-                                }
-                                Column(Modifier.weight(1f)) {
-                                    Text(tr("مسیر","Route"),style=MaterialTheme.typography.bodySmall)
-                                    Text(if(game!=null)tr("تأییدشده","Verified") else tr("ندارد","None"))
-                                }
-                            }
+                            else IdleRouteSummary(
+                                tr("رفت‌وبرگشت رله","Relay RTT") to
+                                    (Session.traffic?.let { reading("${it.relayMicros/1000.0} ms",fa) } ?: "—"),
+                                tr("منطقه","Region") to
+                                    (games.map { it.region }.distinct().singleOrNull() ?: tr("نامشخص","N/A")),
+                                tr("مسیر","Route") to
+                                    (if(game!=null) tr("تأییدشده","Verified") else tr("ندارد","None"))
+                            )
                             if (!running && game!=null && !displayPrefs().getBoolean("onDemand",false)) {
                                 if(compare) Text(tr("در بازی‌های پشتیبانی‌شده، سرور بازی نشانی مستقیم شما را می‌بیند.","Supported games see your direct address during comparison."),style=MaterialTheme.typography.bodySmall)
                                 TextButton(onClick={compare=!compare}) {
@@ -375,6 +371,33 @@ class MainActivity : ComponentActivity() {
                                 tr("در بخش دستگاه‌های حساب، شروع بازی را تأیید کنید و سپس «بررسی دوباره» را بزنید.",
                                     "Approve this phone under Devices, then tap Check again.")
                             )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun IdleRouteSummary(vararg fields: Pair<String,String>) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = maxWidth < 324.dp * LocalDensity.current.fontScale
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields.forEach { (label, value) ->
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(value, Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                fields.forEach { (label, value) ->
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                        Text(label, style = MaterialTheme.typography.bodySmall)
+                        Text(value)
                     }
                 }
             }
