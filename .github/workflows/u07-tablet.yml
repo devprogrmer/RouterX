@@ -1,0 +1,72 @@
+name: U07 tablet inset replay
+on:
+  push:
+    branches: [ci/u07-tablet-evidence]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tablet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          run-id: 52891147279
+          github-token: ${{ github.token }}
+          name: android-engineering
+          path: android/app/build/outputs
+      - name: Prepare API 35 display replay
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+          cat > android/tablet_replay.py <<'PY'
+          import runpy
+          from pathlib import Path
+          import time
+
+          # Run the unmodified integrated journey including rotation and picker.
+          frame = runpy.run_path("android/frame_captures.py")
+          locate = frame["locate"]
+          adb = frame["adb"]
+          out = Path("frame-captures")
+
+          def verify_tabs(prefix):
+              for label, target in (("Network", "QUIC loss"), ("Menu", "Support"), ("Library", "All")):
+                  locate(label, True)
+                  locate(target)
+                  time.sleep(1)
+                  (out / (prefix + "-" + label + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
+                  print(prefix, label, target, flush=True)
+
+          verify_tabs("resized")
+          # Cold system UI at the same display size, on this disposable emulator only.
+          adb("reboot")
+          adb("wait-for-device")
+          frame["ready"](35)
+          adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+          adb("shell", "wm", "dismiss-keyguard")
+          print(adb("shell", "wm", "size"), flush=True)
+          adb("shell", "am", "start", "-W", "-n", frame["APP"] + "/.MainActivity")
+          locate("Boost game")
+          verify_tabs("cold")
+          PY
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          RX_RUNNER: ${{ runner.environment }}
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: python3 android/tablet_replay.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tablet-replay
+          path: frame-captures/*.png
+          if-no-files-found: error
+          retention-days: 3
+
