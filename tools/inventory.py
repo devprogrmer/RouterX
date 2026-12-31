@@ -12,7 +12,7 @@ import tarfile
 import time
 import tomllib
 import zipfile
-from package_evidence import check_tcp_open, UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
+from package_evidence import check_route_accessibility, check_tcp_open, UI_FILES, screenshot_headers, windows_declarations, check_windows_tree, check_costs, check_native, check_pe, check_mobile, check_job, check_mobile_pair, check_archive_paths
 
 if os.getenv("RUNNER_ENVIRONMENT") != "github-hosted" or os.getenv("GITHUB_REF") != "refs/heads/main":
     raise SystemExit("Standard hosted main workflow required")
@@ -109,6 +109,8 @@ def payload(name,data,component,entry,sha):
     elif name in ("windows-inputs.json", "android-inputs.json"):
         measurements[component] = inputs(name,data,sha,report["version"])
         (out/name).write_bytes(data)
+    elif component == "android" and name == "route-accessibility.json":
+        entry["route_accessibility"] = check_route_accessibility(data)
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
         (out/name).write_bytes(data)

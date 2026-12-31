@@ -67,7 +67,7 @@ def generate(report, builds, measurements=None):
     for area in ("windows","desktop","android","transport"):
         run = runs[area]
         for path,digest in sorted(run["files"].items()):
-            if path in ("android-inputs.json", "windows-inputs.json"):
+            if path in ("android-inputs.json", "windows-inputs.json", "route-accessibility.json"):
                 continue
             ref = add(area+"/"+path,"file",path,version,digest,{"revision":run["revision"]})
             edges[parent].append(ref)
