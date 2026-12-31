@@ -125,7 +125,14 @@ func TestInstalledPlayer(t *testing.T) {
 	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-File", "../../../desktop/installed-player.ps1", "-Leaf", path)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	cmd.Env = append(os.Environ(), "PGPASSWORD=")
-	must(t, cmd.Run())
+	if err := cmd.Run(); err != nil {
+        mu.Lock()
+        for _, op := range []string{"register", "login", "windows-challenge", "windows-enroll", "device", "me", "player-summary", "logout"} {
+            t.Logf("Installed player %s requests=%d", op, counts["/v1/"+op])
+        }
+        mu.Unlock()
+        t.Fatal(err)
+    }
 	mu.Lock()
 	defer mu.Unlock()
 	// Four additional authenticated panel reopens must each recheck identity.
