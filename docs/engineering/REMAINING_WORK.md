@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
+
 Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
 
 PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. 95 verified. [J44–J99](../../tasks/site-admin-security.md) add 8 site, 8 administration and 40 security obligations to 0.0.1. Preserve K01–K04 and Y01–Y32. The [36 later work packages](../../tasks/future-releases.md) remain under J19–J35 only. No new acceptance or release.
@@ -632,7 +634,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | K03 | N | 0.0.1 | REMOVE1 | W06 | desktop,ci-coverage |
 | K04 | N | 0.0.1 | DIST1 | V06 | desktop,assurance,ci-coverage |
 | Y01 | V | 0.0.1 | LINK1 | W03 | desktop,windows,transport |
-| Y02 | N | 0.0.1 | LINK2 | D03 | android,transport |
+| Y02 | V | 0.0.1 | LINK2 | D03 | android,transport |
 | Y03 | N | 0.0.1 | LINK3 | D03 | android,transport |
 | Y04 | N | 0.0.1 | LINK4 | B03 | transport |
 | Y05 | N | 0.0.1 | LINK5 | B03 | transport |
@@ -664,7 +666,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y31 | N | 0.0.1 | LINK31 | D05 | android,transport |
 | Y32 | N | 0.0.1 | LINK32 | G02 | desktop,android,transport |
 
-130 engineering tasks and 8 external gates. 113 active, 17 future.
+129 engineering tasks and 8 external gates. 112 active, 17 future.
 
 ## Acceptance evidence
 
@@ -1046,3 +1048,5 @@ U07 | 2026-12-31 | success | 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 | transpor
 Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | desktop | 52995747143 | desktop/installed-player.ps1 | Installed unmanaged sign-in, CNG binding, restart with empty input, policy takeover and TLS rejection.
 Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | windows | 52995746928 | windows/service/qualify.ps1 | Windows service restart and WFP isolation regression.
 Y01 | 2026-12-31 | success | 4dd2a8284d80559c0a7df32690f2293cd5c469cc | transport | 52995747093 | control/internal/platform/personal_test.go | PostgreSQL personal enrollment, policy limits and queued subscription regression.
+Y02 | 2026-12-31 | success | 1fdc9bcfdf02f31077e789914f993e21b4e3e217 | android | 53002846929 | android/app/src/androidTest/java/net/routerx/mobile/PlayerIntegrationTest.kt | Android regression and migration matrix. Companion quick UI 53002846874 covers trusted personal login, offline restart and policy takeover.
+Y02 | 2026-12-31 | success | 1fdc9bcfdf02f31077e789914f993e21b4e3e217 | transport | 53002846960 | control/internal/platform/player_center_test.go | Player center and HTTPS regression. Tagged Android fixture covered separately by quick UI.
