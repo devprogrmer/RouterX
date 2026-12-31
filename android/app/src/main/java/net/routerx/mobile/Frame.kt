@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
@@ -231,11 +232,10 @@ internal fun FrameShell(
                     val bg by animateColorAsState(if(active) colors.onSurface else colors.surface,label="destination")
                     val ink=if(active) colors.surface else colors.onSurface
                     Column(Modifier.weight(1f).background(bg,RoundedCornerShape(10.dp))
-                        .semantics { selected=active }.clickable(role=Role.Tab){page=i;section=0}
+                        .selectable(selected=active,role=Role.Tab){page=i;section=0}
                         .heightIn(min=56.dp).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         FrameGlyph(i,ink)
-                        if(LocalDensity.current.fontScale<=1.3f) Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp)
-                        else Spacer(Modifier.size(1.dp).semantics { contentDescription=label })
+                        Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }

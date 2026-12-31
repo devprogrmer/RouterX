@@ -148,7 +148,11 @@
 .directory li:has(img){background:var(--panel);border-top-color:transparent}
 .mast [aria-current],button.primary{transition:none}
 .mast [aria-current]:hover{background:var(--ink);color:var(--bg)}
-.dialog:focus-visible,#sheetTitle:focus,#detailTitle:focus{outline:none}
+.dialog:focus-visible{outline-offset:-5px}
+#sheetTitle:focus,#detailTitle:focus{outline:3px solid var(--accent);outline-offset:2px;scroll-margin-block:12px}
+@media(forced-colors:active){
+ #sheetTitle:focus,#detailTitle:focus,:focus-visible{outline-color:Highlight}
+}
 @media(min-width:701px) and (max-width:1120px){
  .directory{min-height:480px}
 }
@@ -246,7 +250,7 @@
 :root,body *,body .window{scrollbar-width:thin;scrollbar-color:transparent transparent}
 :root[data-scrolling],:root[data-scrolling] body *:hover,:root[data-scrolling] body .window:hover,
 :root:has(:focus-visible),body *:has(:focus-visible),body .window:has(:focus-visible){
- scrollbar-color:color-mix(in srgb,var(--muted) 74%,var(--bg)) transparent
+ scrollbar-color:var(--muted) transparent
 }
 @media(forced-colors:active),(prefers-contrast:more),(pointer:coarse){
  :root,body *,body .window{scrollbar-width:auto!important;scrollbar-color:auto!important}
