@@ -1,5 +1,7 @@
 # Defects
 
+Y01 closed the PowerShell bilingual label regression from Desktop 52987637408. Main Desktop 52995747143 passed the installed restart after restoring UTF-8 BOM and register 52995747031 passed the label contract.
+
 Y01 Desktop 52987637408 at 13c843f. After restart the third device call reused one active certificate. UI Automation then looked for a misdecoded middle dot because the script had lost its UTF-8 BOM. Restore the marker and add a hosted register assertion covering English and Persian labels. Pending rerun. Earlier CNG and Android checks passed on aacf814.
 
 
