@@ -66,7 +66,9 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
         usage=null
         player.busy=true
         message=""
-        scope.launch {
+        // Test and preview compositions may supply a non-UI dispatcher.
+        // Resume on the owning looper after each blocking API operation.
+        scope.launch(Dispatchers.Main.immediate) {
             try { work() }
             catch(e:CancellationException){throw e}
             catch(e:AccountConflict){message=t("درخواست رد شد. پیش از تلاش دوباره، اطلاعات حساب را تازه کنید.","Request declined. Refresh your account before trying again.")}

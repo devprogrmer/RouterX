@@ -120,13 +120,15 @@ internal fun rememberPhoneApproval(player:PlayerSession):PhoneApproval? {
     }
     LaunchedEffect(approval,foreground){
         if(!foreground)return@LaunchedEffect
-        try{
-            if(approval.status.isEmpty())approval.restore()
-            else if(approval.status in setOf("pending","failed"))approval.refresh()
-        }catch(e:CancellationException){throw e}
-        catch(e:HostChanged){player.name=""}
-        catch(e:PlayerDenied){player.name=""}
-        catch(_:Exception){approval.recover()}
+        withContext(Dispatchers.Main.immediate){
+            try{
+                if(approval.status.isEmpty())approval.restore()
+                else if(approval.status in setOf("pending","failed"))approval.refresh()
+            }catch(e:CancellationException){throw e}
+            catch(e:HostChanged){player.name=""}
+            catch(e:PlayerDenied){player.name=""}
+            catch(_:Exception){approval.recover()}
+        }
     }
     return approval
 }

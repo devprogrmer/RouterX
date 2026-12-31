@@ -261,7 +261,10 @@ class PlayerIntegrationTest {
                                 Text(if(persian)"حساب بازیکن" else "Player account",style=MaterialTheme.typography.titleLarge)
                                 AccountCenter(persian,api,player.busy){work->
                                     player.busy=true
-                                    scope.launch{try{work()}finally{player.busy=false}}
+                                    scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate){try{work()}finally{
+                                        check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+                                        player.busy=false
+                                    }}
                                 }
                             }
                         }
