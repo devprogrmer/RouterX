@@ -32,17 +32,19 @@ For 0.0.1 include [server-pair qualification](tunnel-preflight.md) before new li
 
 ## Release train
 
+0.0.1 → 0.0.2 → 0.0.3 → … → 0.0.9 → 0.1.0 → 0.1.1. All existing features, [J19–J35](future-releases.md), Q01–Q12 and [panel automation](operator-automation.md) ship together subject to every applicable gate. Subsequent versions cover maintenance and newly approved changes. Preserve upgrade, regression, rollback, signed artifact, compatibility and field evidence at every step.
+
 | Target | User outcome | Exit evidence |
 |---|---|---|
 | 0.0.1 | Verified supported games, first-class native UI, public website, account, billing, support, secure updates and operational readiness | All applicable register criteria, release matrix, signed artifacts, recovery rehearsal, external validation and approval before public distribution |
-| 0.0.2 | Fix actual user problems and compatibility gaps | Reproduce each issue, add regression, compare clean upgrade and rollback |
-| 0.1.0 | Wider opt-in beta and Iranian network intelligence | Privacy review, field cohorts and measurable coverage with uncertainty |
-| 0.2.0 | Detect brief stalls and anticipate bad paths | Held-out replay and field comparison against current policy |
-| 0.3.0 | Advanced modes and multi-access controls | Diverse paths, user budgets, energy and continuity evidence |
-| 0.4.0 | Operational recommendations and local diagnostics | Shadow evaluation, safe denials and tested rollback |
-| 0.5.0 | Squad and expanded commercial plans | Consent, entitlement isolation and accounting reconciliation |
-| 1.0.0 | Stable commercial qualification | Sustained reliability, incident response, independent review and ongoing driver compatibility |
-| 2.0.0 | Additional platforms and partner integrations | Each platform independently qualified for gaming-only scope, security, distribution and support |
+| 0.0.1 | Fix actual user problems and compatibility gaps | Reproduce each issue, add regression, compare clean upgrade and rollback |
+| 0.0.1 | Wider opt-in beta and Iranian network intelligence | Privacy review, field cohorts and measurable coverage with uncertainty |
+| 0.0.1 | Detect brief stalls and anticipate bad paths | Held-out replay and field comparison against current policy |
+| 0.0.1 | Advanced modes and multi-access controls | Diverse paths, user budgets, energy and continuity evidence |
+| 0.0.1 | Operational recommendations and local diagnostics | Shadow evaluation, safe denials and tested rollback |
+| 0.0.1 | Squad and expanded commercial plans | Consent, entitlement isolation and accounting reconciliation |
+| 0.0.1 | Stable commercial qualification | Sustained reliability, incident response, independent review and ongoing driver compatibility |
+| 0.0.1 | Additional platforms and partner integrations | Each platform independently qualified for gaming-only scope, security, distribution and support |
 
 Versions are planning targets. No automatic promotion. For blocked titles or platforms, publish no availability or performance claims. For every release retain a manifest of exact builds, hashes, signatures, licenses, SBOM, source SHA, run IDs, approved audiences, limitations, rollout stop conditions and rollback owner.
 

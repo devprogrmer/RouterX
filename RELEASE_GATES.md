@@ -1,5 +1,7 @@
 # Release gates
 
+0.0.1 requires [all 36 packages](tasks/future-releases.md) and [operator automation evidence](tasks/operator-automation.md) across every feature. This supersedes earlier scheduling only. Keep all independent gates.
+
 Use the [version proposal and approval policy](tasks/release-sequence.md) for Q10 and H04. Keep candidate labels separate from signed sequence counters and require independent publication approval.
 
 0.0.1 requires Q01–Q12 acceptance, including the [controlled end-to-end development and release rehearsal](tasks/mcp-agents.md). Fail closed on missing authorization. The rehearsal does not grant production access or publication authority.

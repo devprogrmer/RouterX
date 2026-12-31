@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release. [Panel contract](../../tasks/operator-automation.md). Hosted register and final skill verification pending at authoring.
+
 RELEASE-PLAN · [Incremental versions](../../tasks/release-sequence.md) under Q10/H04. No version bump, acceptance, signing or publication. 141 engineering tasks and 8 external gates. 124 active, 17 future.
 
 MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.

@@ -1,5 +1,7 @@
 # Verification ledger
 
+ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release. [Panel contract](../../tasks/operator-automation.md). Hosted register and final skill verification pending at authoring.
+
 RELEASE-PLAN · Hosted test_work_version_plan covers numeric carry, candidate stage progression and malformed inputs. Pending hosted evidence. No client update or product qualification. Graphify SQL limitations remain unchanged.
 
 MCP-PLAN · Planning tests cover active version, dependency closure, owner status, required suites and matching revisions. Hosted results pending. No implementation or product acceptance. Offline Graphify lacks five SQL parses. Direct inspection of the register, tests and docs governs this change.

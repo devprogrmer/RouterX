@@ -1,5 +1,7 @@
 # RouterX master scope — clean-slate baseline
 
+0.0.1 requires [all 36 packages](tasks/future-releases.md) and [operator automation evidence](tasks/operator-automation.md) across every feature. This supersedes earlier scheduling only. Keep all independent gates.
+
 Owner scope update · [MCP project control and agent development](tasks/mcp-agents.md) starts in 0.0.1. Keep the engineering service isolated from player traffic. Existing execution rules apply.
 
 ## 0.0.1 owner amendment · 2026-12-22

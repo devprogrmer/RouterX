@@ -121,7 +121,7 @@ Targets deploy, ops, monitoring, lab, tests and .github/workflows. Use release, 
 - [ ] LINK20 · Y20 · Player history continuation. Requires U05. Provide stable continuation for orders, support threads, notices and receipts across native and signed-in browser. Verify older unresolved rows, concurrent arrivals and account switching.
 - [ ] LINK21 · Y21 · ISP consent controls. Requires R03. Offer separate, default-off consent and deletion on each player surface. Show server state across devices and suppress collection immediately on opt-out. Test offline withdrawal and retention.
 - [ ] LINK22 · Y22 · ISP quality submission. Requires R03 Y21. Submit bounded lease-scoped measured pairs only with consent. Test stale leases, low data mode, duplicates and revoked consent. Do not expose addresses.
-- [ ] LINK23 · Y23 · ISP advice consumption. Requires R03 Y22. Display eligible advice with freshness and uncertainty, honor manual policy, abstain on sparse samples and verify deterministic fallback. J20 and J21 own future extensions.
+- [ ] LINK23 · Y23 · ISP advice consumption. Requires R03 Y22. Display eligible advice with freshness and uncertainty, honor manual policy, abstain on sparse samples and verify deterministic fallback. J20 and J21 own first-release extensions.
 - [ ] LINK24 · Y24 · Reviewed route adjustments. Requires H03. Submit trusted server measurements through a bounded review flow with decision impact, reason and rollback. Deny stale windows, wrong role and unauthorized targets.
 - [ ] LINK25 · Y25 · Quarantine and recovery controls. Requires H03. Authorized preview and confirmation for eligible target only. Test stale generation, isolation, drain, recovery, rollback and audit. Never expose arbitrary commands.
 - [ ] LINK26 · Y26 · Controller health and decision evidence. Requires H03. Distinguish configured, unavailable, degraded and deterministic fallback. Show bounded decision provenance, stale state and last failure without prompts or secrets. Simulate timeout and malformed response.
@@ -210,26 +210,28 @@ See [mandatory skill and evidence rules](site-admin-security.md). Reuse WEB1–W
 - [ ] MCP11 · Q11 · Training and model lifecycle tools. Requires O02 Q06. Prepare consent-aware feature manifests, training code and a reproducible synthetic trial. Compare metrics and register an isolated candidate. Reject prohibited data, unsigned input, silent retraining on customer data and automatic promotion. Preserve J27–J28.
 - [ ] MCP12 · Q12 · Integrated agent qualification. Requires I04 Q10 Q11. Drive a Persian issue through triage, task, patch, test, review, PR, candidate and recovery using the implemented MCP boundary. Repeat with a model outage and revoked access. Prove audit continuity, no duplicate writes and uninterrupted game forwarding.
 
-## Extensions · each version inherits preceding compatible contracts and release gates
+## 0.0.1 · J19–J35
 
-Track the [future release checklists](future-releases.md) under their existing deferred parents J19–J35. Keep the current release unchanged.
+Follow the [36 packages](future-releases.md) and [panel contract](operator-automation.md).
 
 For each item retain the baseline feature, re-discover skills and qualify deltas on relevant platform, Transport, benchmark, portal and assurance workflows. Use real cohorts only after consent and applicable external authorization.
 
-- [ ] FIX1 · 0.0.2. Triage field issues by game/build/platform. Reproduce in a disposable fixture, fix, confirm regression and upgrade results and update support matrix.
-- [ ] ISP1 · 0.1.0. Extend routing and consent records with coarse area, ISP, regional operator, fixed, fiber, TD-LTE, Wi-Fi and mobile classes. Cover MCI, Irancell, Rightel, TCI, Shatel, Asiatech, Pars Online, HiWEB, Mobinnet and regional providers as evidence permits. Test opt-out, deletion and unknown networks.
+- [ ] FIX1 · 0.0.1. Triage field issues by game/build/platform. Reproduce in a disposable fixture, fix, confirm regression and upgrade results and update support matrix.
+- [ ] ISP1 · 0.0.1. Extend routing and consent records with coarse area, ISP, regional operator, fixed, fiber, TD-LTE, Wi-Fi and mobile classes. Cover MCI, Irancell, Rightel, TCI, Shatel, Asiatech, Pars Online, HiWEB, Mobinnet and regional providers as evidence permits. Test opt-out, deletion and unknown networks.
 - [ ] ISP2 · Build route history, time-of-day trends, international path and region recommendations, carrier incident alerts and aggregate heatmaps. Suppress sparse cohorts. Compare matched direct and routed sessions by title, region and time. Report coverage gaps.
-- [ ] NET1 · 0.2.0. Extend pre-check with micro-stall and burst detection, adaptive jitter control and transparent 0–100 scoring. Replay traces with identical mean RTT but different stalls. Explain score components and withhold scores for insufficient samples.
+- [ ] NET1 · 0.0.1. Extend pre-check with micro-stall and burst detection, adaptive jitter control and transparent 0–100 scoring. Replay traces with identical mean RTT but different stalls. Explain score components and withhold scores for insufficient samples.
 - [ ] NET2 · Forecast congestion and path degradation, warm alternatives and choose protocol dynamically. Compare held-out traces for false alarms, unnecessary switches and tail latency. Apply hysteresis and switch back on harm.
 - [ ] NET3 · Tune MTU, adaptive recovery, FEC and failover under black holes, reordering and bursts. Demonstrate bounded redundancy, stable egress and deduplication. No promise of zero interruption.
-- [ ] MODE1 · 0.3.0. Auto default, Competitive, MatchShield/Stability, Low Latency, Unstable Internet, Mobile Saver, Battery Saver, Dual Internet and Advanced. Document objective and limits for each. Test persistence, unsupported modes and return to defaults.
+- [ ] MODE1 · 0.0.1. Auto default, Competitive, MatchShield/Stability, Low Latency, Unstable Internet, Mobile Saver, Battery Saver, Dual Internet and Advanced. Document objective and limits for each. Test persistence, unsupported modes and return to defaults.
 - [ ] MODE2 · Opt-in dual access, Wi-Fi plus mobile, emergency backup, selective duplication and adaptive split. Enforce metered byte and cost budgets, including retransmissions. Test cap exhaustion, shared bottlenecks and handover on independent radios.
-- [ ] AI1 · 0.4.0. Shadow recommendations for outages, anomalies, capacity, provider quality, new or underused nodes, costs and release regressions. Compare against deterministic policy, log confidence and test failure isolation. No autonomous purchases or deletion.
+- [ ] AI1 · 0.0.1. Shadow recommendations for outages, anomalies, capacity, provider quality, new or underused nodes, costs and release regressions. Compare against deterministic policy, log confidence and test failure isolation. No autonomous purchases or deletion.
 - [ ] AI2 · Persian support assistant, diagnostic summaries and personalized settings. Test redaction, misleading inputs, unsupported diagnoses, consent and human escalation. Retain offline support without paid APIs.
-- [ ] TEAM1 · 0.5.0. Squad invite, expiry, revocation, optional readiness sharing, common region and independent routes. Test a member leaving, consent withdrawal, incompatible games and mixed carrier groups.
+- [ ] TEAM1 · 0.0.1. Squad invite, expiry, revocation, optional readiness sharing, common region and independent routes. Test a member leaving, consent withdrawal, incompatible games and mixed carrier groups.
 - [ ] TEAM2 · Hourly, family and team seats, gifts, loyalty and esports reports. Test ownership, concurrent redemption, expiry, disputes, refunds and privacy boundaries.
 - [ ] TEAM3 · Gaming cafés, resellers and streamer partnerships. Test tenant isolation, attribution abuse, device turnover, settlement reconciliation and revocation without contacting real partners.
-- [ ] STABLE1 · 1.0.0. Review measured reliability, costs, driver compatibility, incident response and rollback. Require new approval for changes to trust policy.
-- [ ] PORT1 · 2.0.0. Qualify OpenWrt first, then PS5 and Xbox through supported router configurations. Prove unrelated devices and non-game traffic stay outside. Reject platforms lacking reliable isolation.
+- [ ] STABLE1 · 0.0.1. Review measured reliability, costs, driver compatibility, incident response and rollback. Require new approval for changes to trust policy.
+- [ ] PORT1 · 0.0.1. Qualify OpenWrt first, then PS5 and Xbox through supported router configurations. Prove unrelated devices and non-game traffic stay outside. Reject platforms lacking reliable isolation.
 - [ ] PORT2 · Evaluate iOS, macOS, Linux and Steam Deck separately. For each require platform permissions, distribution, recovery, resource and real-title evidence before advertising support.
 - [ ] PORT3 · Enterprise and gaming café administration, partner API and SDK. Test scoped credentials, tenant quotas, version compatibility, revocation, audit and sample integration.
+
+## Extensions · unassigned
