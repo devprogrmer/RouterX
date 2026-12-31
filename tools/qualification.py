@@ -30,7 +30,7 @@ JOBS = {
     "windows": {"verify": ("windows-service-engineering",)},
     "desktop": {"package": ("desktop-ui", "desktop-engineering-nsis", "desktop-startup", "desktop-webview", "desktop-setup-window",
                            "desktop-installed-frame", "desktop-frame", "desktop-frame-fixtures"),
-                "installed-player": ()},
+                "installed-player": (), "frame-review": ("desktop-frame-comparison",)},
     "driver": {"compile": ()},
     "checkpoint": {"checkpoint": ()},
     "android": android_jobs.JOBS,
@@ -73,10 +73,11 @@ def validate(suite, sha, run, jobs, assets):
 def validate_jobs(suite, sha, run, jobs, assets, contract, steps):
     """Shared mechanics only. Callers must validate the run origin first."""
     require(sorted(j["name"] for j in jobs) == sorted(contract), "job matrix mismatch")
-    label = "windows-2025" if suite in GROUPS["windows"] else "ubuntu-24.04"
+    default_label = "windows-2025" if suite in GROUPS["windows"] else "ubuntu-24.04"
     evidence = {}
     for job in jobs:
         name = job["name"]
+        label = "ubuntu-24.04" if suite == "desktop" and name == "frame-review" else default_label
         check_attempt(run, job)
         require(job["labels"] == [label] and job["runner_group_name"] == "GitHub Actions"
                 and job["status"] == "completed" and job["conclusion"] == "success",
