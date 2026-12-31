@@ -156,6 +156,18 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 | LINK30 | Y30 · H04 | Android rollout targeting · android,transport |
 | LINK31 | Y31 · D05 Y30 | Android update discovery · android,transport |
 | LINK32 | Y32 · G02 | Display catalog delivery · desktop,android,transport |
+| MCP1 | Q01 · I04 | MCP service and policy boundary · transport,assurance |
+| MCP2 | Q02 · H01 Q01 | Owner console and agent identities · transport,assurance |
+| MCP3 | Q03 · I02 Q01 Q02 | Provider adapters and budgets · transport,assurance |
+| MCP4 | Q04 · A02 Q01 Q02 | Shared project memory · transport,work-register |
+| MCP5 | Q05 · I04 Q03 Q04 | Project management and scheduling · transport,assurance |
+| MCP6 | Q06 · I01 Q03 Q04 | Operational analysis and support · transport,assurance |
+| MCP7 | Q07 · V06 Q05 Q06 | Isolated coding and bug repair · transport,assurance |
+| MCP8 | Q08 · V06 Q07 | Pull requests and independent review · transport,work-register,assurance |
+| MCP9 | Q09 · V06 Q08 | CI diagnosis and optimization · transport,assurance |
+| MCP10 | Q10 · H04 Q09 | Release and update preparation · transport,inventory,assurance |
+| MCP11 | Q11 · O02 Q06 | Training and model lifecycle tools · transport,assurance |
+| MCP12 | Q12 · I04 Q10 Q11 | Integrated agent qualification · transport,assurance,work-register |
 
 ## Later versions
 

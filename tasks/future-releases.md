@@ -1,5 +1,7 @@
 # RouterX roadmap after 0.0.1
 
+The [MCP engineering platform](mcp-agents.md) starts in 0.0.1 under Q01–Q12. The later packages here extend that baseline. J27–J28 retain dedicated model training and field evaluation.
+
 All entries are deferred. The [queue](todo.md) and [acceptance map](acceptance-map.md) assign these work packages to J19–J35 in the [register](../docs/engineering/REMAINING_WORK.md). Each checkbox adds a requirement to its named future parent. It has no effect on 0.0.1 scope, dates, builds, release gates or task counts. Existing G01, W01/W02, U08, H05, J15–J18, J36–J43, K and Y obligations stay in their original release. No implementation, field data collection, purchase, deployment or platform launch is authorized here.
 
 Before starting each package, inspect current clients, services, contracts, tests and hosted runs. Identify coverage by revision. Reuse demonstrated behavior and implement only the uncovered delta. Keep unknown support marked unknown. Record any infeasible platform or commercial choice for owner review. Do not silently drop it or claim completion. Compare against the original parent criteria as well as this checklist.
