@@ -9,9 +9,11 @@ publish = false
 hosted-capture = ["dep:webview2-com", "dep:windows-core"]
 
 [build-dependencies]
+cc = "=1.14.0"
 tauri-build = "2.8.1"
 
 [dependencies]
+sha2 = "=0.11.3"
 webview2-com = { version = "=0.39.1", optional = true }
 windows-core = { version = "=0.62.2", optional = true }
 tauri = {version="~2.13.1", features=["tray-icon"]}

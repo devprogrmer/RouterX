@@ -6,7 +6,7 @@ import (
     "bytes"
 	"database/sql"
 	"encoding/json"
- "encoding/hex"
+
 	"io"
 	"mime"
 	"net"
@@ -46,6 +46,7 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ Challenge,PublicKey,Signature string
  Scope,Reason,Code,Channel,Platform string
  Version int64
  Provider, Order string
@@ -73,7 +74,7 @@ type request struct {
 }
 
 func (s *Store) Handler() http.Handler {
-	var attempts limit
+	var attempts, enrollments limit
 	mux := http.NewServeMux()
  mux.HandleFunc("GET /metrics",s.metrics)
  mux.HandleFunc("GET /v1/mobile-start",observe.Ingress(observe.Android,s.mobileStart))
@@ -137,7 +138,14 @@ func (s *Store) Handler() http.Handler {
 			}
 		}
 		switch op {
-		case "register", "recover":
+		case "windows-challenge", "windows-enroll":
+            if !enrollments.allow(r.RemoteAddr) {w.WriteHeader(429);return}
+            err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+                var e error
+                result,e=s.personalProof(ctx,tx,a,raw,op,input)
+                return e
+            })
+        case "register", "recover":
 			var code string
 			if op == "register" {
 				code, err = s.register(ctx, input.Name, input.Password, input.Referral, false)
@@ -160,7 +168,7 @@ func (s *Store) Handler() http.Handler {
  case "admission": result,err=s.admit(ctx,raw,leaf,input)
  case "device":
  if input.Device!=""{w.WriteHeader(403);return}
- err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{return device(ctx,tx,a,hex.EncodeToString(key),false)})
+ err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{return s.bindClient(ctx,tx,a,leaf)})
  default:result,err=s.Acquire(ctx,raw,[32]byte(key))
  }
 		default:

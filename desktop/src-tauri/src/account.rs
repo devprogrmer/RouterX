@@ -5,6 +5,7 @@ use std::sync::Mutex;
 use winreg::{RegKey, enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY}};
 
 mod bootstrap;
+mod personal;
 mod https;
 mod center;
 type Result<T> = std::result::Result<T, &'static str>;

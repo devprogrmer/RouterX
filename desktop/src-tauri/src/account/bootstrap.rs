@@ -39,11 +39,23 @@ pub(super) fn dispatch(slot: &mut Option<Session>, input: Input) -> Result<View>
     let managed = initial.as_ref().map(|v|v.1);
     if *source != managed { *slot = None; }
     *source = managed;
+    let enroll = managed == Some(false) && matches!(input.action,Action::Login);
     let result = run(slot, initial.as_ref().map(|v|v.0.clone()), input,
         &mut |host,path,body,token| {
             if current() != initial { return Err("changed"); }
             https::post(host,path,body,token)
         });
+    if enroll {
+        if let (Ok(View::Player{name,..}),Some(s))=(&result,slot.as_ref()) {
+            if let Err(e)=personal::enroll(s,name,||current()==initial) {
+                if current()==initial {
+                    let _=https::post(&s.host,"/v1/logout",b"{}",Some(&s.token));
+                }
+                *slot=None;
+                return Err(match e {"limited"|"changed"=>e,_=>"enrollment"});
+            }
+        }
+    }
     if current() != initial || matches!(result,Err("changed")) {
         *slot = None;
         return Err("changed");

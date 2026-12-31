@@ -9,5 +9,10 @@ fn main() {
         Some(_) => panic!("unsupported account distribution"),
     };
     println!("cargo:rustc-env=RX_EMBEDDED_ACCOUNT_HOST={host}");
+    println!("cargo:rerun-if-changed=src/account/personal.cpp");
+    cc::Build::new().cpp(true).file("src/account/personal.cpp").compile("personal");
+    for lib in ["ncrypt", "crypt32", "winhttp"] {
+        println!("cargo:rustc-link-lib={lib}");
+    }
     tauri_build::build()
 }

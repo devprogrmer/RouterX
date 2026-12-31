@@ -244,3 +244,20 @@ ALTER TABLE rx_weight_reviews ADD COLUMN IF NOT EXISTS advice jsonb;
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_key bytea CHECK(octet_length(controller_key)=32);
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_changed timestamptz;
 ALTER TABLE rx_weights ADD COLUMN IF NOT EXISTS controller_policy bytea CHECK(octet_length(controller_policy)=32);
+
+-- A challenge is scoped to one live login. A new challenge replaces it.
+CREATE TABLE IF NOT EXISTS rx_personal_challenges (
+ session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ proof bytea NOT NULL CHECK(octet_length(proof)=32),
+ expires timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rx_personal_keys (
+ key_id bytea PRIMARY KEY CHECK(octet_length(key_id)=32),
+ account bigint NOT NULL REFERENCES rx_accounts,
+ certificate bytea NOT NULL,
+ fingerprint bytea UNIQUE NOT NULL CHECK(octet_length(fingerprint)=32),
+ pending_until timestamptz,
+ predecessor bytea REFERENCES rx_devices(fingerprint),
+ registered boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS rx_personal_owner ON rx_personal_keys(account);

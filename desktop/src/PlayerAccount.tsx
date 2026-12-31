@@ -25,6 +25,7 @@ export default function PlayerAccount({fa,lock,support=false}:{fa:boolean,lock:(
  const actions={login:t('Sign in','ورود'),register:t('Create account','ساخت حساب'),recover:t('Reset password','بازنشانی گذرواژه')}
  const host=result&&'host' in result?result.host:undefined
  const errors:Record<string,string>={
+   enrollment:t('Device setup could not finish. Check your connection and retry. If all five slots are in use, remove an old device from another signed-in session.','ثبت دستگاه کامل نشد. اتصال را بررسی کنید و دوباره تلاش کنید. اگر پنج دستگاه ثبت شده است، از یک نشست فعال دیگر دستگاه قدیمی را حذف کنید.'),
    invalid:t('Check the username, password length and recovery code.','نام کاربری، طول گذرواژه و کد بازیابی را بررسی کنید.'),
    denied:t('The service declined this request. Check the details and try again.','سرویس درخواست را نپذیرفت. مشخصات را بررسی کنید و دوباره تلاش کنید.'),
    limited:t('Too many requests. Wait a minute before trying again.','تعداد درخواست‌ها زیاد است. یک دقیقه دیگر دوباره تلاش کنید.'),

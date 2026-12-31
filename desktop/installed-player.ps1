@@ -23,6 +23,7 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
       [System.Windows.Automation.ControlType]::$Kind)
     for ($i=0;$i -lt 60;$i++) {
         $items=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$condition)
+        $ordinal=0
         foreach ($item in $items) {
             try {
                 # UIA may return anonymous text runs while React replaces a
@@ -30,6 +31,12 @@ function Find-Control([string]$Name,[string]$Kind,[switch]$Enabled) {
                 $label=$item.Current.Name
                 if (!$label -or $label.Trim() -cne $Name) {continue}
                 if ($Enabled -and !$item.Current.IsEnabled) {continue}
+                if ($Name -eq 'Revoke device') {
+                    $ordinal++
+                    $secondary=[IO.File]::ReadAllText("$Leaf.secondary")
+                    if ($secondary -notin @('1','2')) {throw 'Invalid secondary device index'}
+                    if ($ordinal -ne [int]$secondary) {continue}
+                }
                 Write-Host "Found installed $Kind control: $Name"
                 return $item
             } catch [System.Windows.Automation.ElementNotAvailableException] {continue}
@@ -225,6 +232,33 @@ try {
     Invoke-Control 'Sign out'
     [void](Find-Control 'Sign in' Button -Enabled)
     Invoke-Control 'Close'
+    # Deliberately switch policy after the entire unmanaged flow completed.
+    $wrong='mismatch.routerx.test'
+    if ([IO.File]::ReadAllText($hostsFile).Contains($wrong)) {throw 'Existing mismatch fixture'}
+    [IO.File]::AppendAllText($hostsFile,[Environment]::NewLine+"127.0.0.1 $wrong"+[Environment]::NewLine)
+    New-Item -Path $policy -ErrorAction Stop | Out-Null
+    $createdPolicy=$true
+    New-ItemProperty $policy -Name AccountHost -Value 'https://invalid.test' -PropertyType String | Out-Null
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    [void](Find-Control 'No account server is configured on this device. Contact your administrator.' Text)
+    Invoke-Control 'Close'
+    Set-ItemProperty $policy -Name AccountHost -Value $wrong
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Set-Field Username 'mismatch_fixture'
+    Set-Field Password ([guid]::NewGuid().ToString('N'))
+    Invoke-Control 'Sign in'
+    [void](Find-Control 'Account service unavailable. Check your connection before retrying.' Text)
+    Invoke-Control 'Close'
+    Remove-ItemProperty -LiteralPath $policy -Name AccountHost
+    Invoke-Control 'Account'
+    Invoke-Control 'Sign in or manage account'
+    Set-Field Username 'redirect_fixture'
+    Set-Field Password ([guid]::NewGuid().ToString('N'))
+    Invoke-Control 'Sign in'
+    [void](Find-Control 'Account service unavailable. Check your connection before retrying.' Text)
+    Invoke-Control 'Close'
     Invoke-Control 'Close window'
     if (!$client.WaitForExit(8000)) {throw 'Caption failed to close the installed window'}
 } catch {
@@ -236,6 +270,9 @@ try {
         $store.Remove($cert)
         if ($store.Certificates.Contains($cert)) {throw 'Fixture leaf cleanup failed'}
         Write-Host 'Removed disposable player leaf'
+    }
+    if ($createdPolicy -and (Test-Path -LiteralPath $policy)) {
+        Remove-ItemProperty -LiteralPath $policy -Name AccountHost -ErrorAction SilentlyContinue
     }
     $store.Close()
     [IO.File]::WriteAllBytes($hostsFile,$original)
