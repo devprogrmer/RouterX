@@ -18,6 +18,31 @@ import org.junit.Test
 class RouteAccessibilityTest {
     @get:Rule val ui = createComposeRule()
 
+    @Test fun enlargedDestinationsStayReadable() {
+        val labels = listOf("Home", "Library", "Multipath", "Network", "Menu")
+        var destination = -1
+        ui.setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(LocalDensity.current.density, 1.5f),
+                LocalLayoutDirection provides LayoutDirection.Ltr
+            ) {
+                MaterialTheme { Box(Modifier.width(320.dp)) { FrameDestinations(labels, 0) { destination = it } } }
+            }
+        }
+        ui.onNodeWithText("Home").assertIsSelected()
+        for ((index, label) in labels.withIndex()) {
+            val control = ui.onNodeWithText(label).assertIsDisplayed()
+                .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            ui.onNodeWithText(label, useUnmergedTree = true).performSemanticsAction(
+                androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+            ) { it(layouts) }
+            check(layouts.single().lineCount == 1 && !layouts.single().hasVisualOverflow)
+            control.performClick()
+            ui.runOnIdle { check(destination == index) }
+        }
+    }
+
     @Test fun compactPersian() = checkMetrics(true, 1f)
     @Test fun largePersian() = checkMetrics(true, 2f)
     @Test fun largeEnglish() = checkMetrics(false, 2f)

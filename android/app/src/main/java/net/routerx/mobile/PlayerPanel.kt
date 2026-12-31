@@ -8,6 +8,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -90,12 +94,12 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                     Text(t("نشانی سرویس حساب برای این گوشی تنظیم نشده است. از مدیر سرویس بخواهید آن را تنظیم کند.",
                         "No account host is configured. Ask your service administrator to set it for this phone."))
                 }else{
-                    Text(api.host,style=MaterialTheme.typography.labelLarge)
+                    Text(api.host,style=MaterialTheme.typography.labelLarge.copy(textDirection=TextDirection.Ltr))
                     when {
                         code.isNotEmpty()->{
                             Text(t("کد بازیابی را در جای امنی نگه دارید. پس از بستن این صفحه دیگر نمایش داده نمی‌شود.",
                                 "Store this recovery code privately. It disappears when you close this screen."))
-                            Text(code,style=MaterialTheme.typography.bodyMedium)
+                            Text(code,style=MaterialTheme.typography.bodyMedium.copy(textDirection=TextDirection.Ltr))
                         }
                         player.name.isEmpty()->{
                             val login=t("ورود","Sign in")
@@ -262,7 +266,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                         }
                     }
                     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if(message.isNotEmpty())Text(message)
+                    if(message.isNotEmpty())Text(message,Modifier.semantics { liveRegion=LiveRegionMode.Polite })
                 }
             }
         }

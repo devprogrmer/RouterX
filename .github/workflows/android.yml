@@ -171,7 +171,7 @@ jobs:
           from pathlib import Path
           from xml.etree import ElementTree
 
-          expected = {"compactPersian", "largePersian", "largeEnglish"}
+          expected = {"compactPersian", "largePersian", "largeEnglish", "enlargedDestinationsStayReadable"}
           passed = set()
           for report in Path("android/app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
               for case in ElementTree.parse(report).iter("testcase"):

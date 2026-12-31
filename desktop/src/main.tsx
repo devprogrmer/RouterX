@@ -525,9 +525,9 @@ function App(){
         <div key={label}><small>{label}</small><bdi dir="ltr">{number}</bdi></div>)}
     </div>)}
    </section>}
-   {!stale&&status==='ready'&&gameTimes&&<section className="measure" aria-live="polite">
+   {!stale&&status==='ready'&&gameTimes&&<section className="measure">
     <div className="leg">
-     <strong>{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {!comparable?text('Insufficient evidence','دادهٔ ناکافی'):gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
+     <strong aria-live="polite" aria-atomic="true">{fa?'پیشنهاد برای بازی بعدی':'Next match'} · {!comparable?text('Insufficient evidence','دادهٔ ناکافی'):gameTimes[0]===0?(fa?'مستقیم':'Direct'):gameTimes[0]===1?(fa?'رله فعلی':'Current relay'):(fa?'رله دوم':'Alternate relay')}</strong>
      {(fa?['اتصال مستقیم','از طریق رله','رله دوم','پاسخ بازی']:['Direct game RTT','Routed game RTT','Alternate RTT','Session response']).map((label,i)=>
       i===2&&gameTimes[3]<0?null:<div key={label}><small>{label}</small><bdi dir="ltr">{gameTimes[i+1]<0?'—':latency(fa,gameTimes[i+1])}</bdi></div>)}
     </div>

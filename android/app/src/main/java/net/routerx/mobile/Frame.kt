@@ -3,7 +3,7 @@ package net.routerx.mobile
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -226,16 +226,33 @@ internal fun FrameShell(
                 }
             }
             HorizontalDivider()
-            Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical=4.dp)) {
-                labels.forEachIndexed { i,label ->
-                    val active=page==i
-                    val bg by animateColorAsState(if(active) colors.onSurface else colors.surface,label="destination")
-                    val ink=if(active) colors.surface else colors.onSurface
-                    Column(Modifier.weight(1f).background(bg,RoundedCornerShape(10.dp))
-                        .selectable(selected=active,role=Role.Tab){page=i;section=0}
-                        .heightIn(min=56.dp).padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        FrameGlyph(i,ink)
-                        Text(label,color=ink,fontSize=11.sp,lineHeight=16.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            FrameDestinations(labels, page) { page=it; section=0 }
+        }
+    }
+}
+
+@Composable
+internal fun FrameDestinations(labels: List<String>, selected: Int, navigate: (Int) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup().padding(vertical=4.dp)) {
+        // Preserve logical traversal order when enlarged labels need a second row.
+        val split = maxWidth < 290.dp * LocalDensity.current.fontScale
+        val rows = if (split) listOf(0..1, 2..labels.lastIndex) else listOf(labels.indices)
+        Column {
+            for (indices in rows) {
+                Row(Modifier.fillMaxWidth()) {
+                    for (i in indices) {
+                        val active = selected == i
+                        val bg = if (active) colors.onSurface else colors.surface
+                        val ink = if (active) colors.surface else colors.onSurface
+                        Column(Modifier.weight(1f).background(bg,RoundedCornerShape(10.dp))
+                            .selectable(selected=active,role=Role.Tab) { navigate(i) }
+                            .heightIn(min=56.dp).padding(vertical=5.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally) {
+                            FrameGlyph(i,ink)
+                            Text(labels[i],color=ink,fontSize=11.sp,lineHeight=16.sp,
+                                textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                        }
                     }
                 }
             }
