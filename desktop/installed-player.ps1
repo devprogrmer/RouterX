@@ -86,8 +86,7 @@ try {
     $added=$true
     Write-Host 'Installed disposable player leaf'
     [IO.File]::AppendAllText($hostsFile,[Environment]::NewLine+"127.0.0.1 $site"+[Environment]::NewLine)
-    New-Item $policy -ErrorAction Stop | Out-Null
-    New-ItemProperty $policy -Name AccountHost -Value $site -PropertyType String | Out-Null
+    if (Test-Path $policy) {throw "Unmanaged player unexpectedly provisioned"}
     $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--force-renderer-accessibility'
     $env:WEBVIEW2_USER_DATA_FOLDER=Join-Path $env:RUNNER_TEMP 'identity-webview'
     $exe="$env:ProgramFiles\RouterX\routerx.exe"
@@ -240,5 +239,4 @@ try {
     }
     $store.Close()
     [IO.File]::WriteAllBytes($hostsFile,$original)
-    if (Test-Path $policy) {Remove-ItemProperty -LiteralPath $policy -Name AccountHost -ErrorAction SilentlyContinue}
 }

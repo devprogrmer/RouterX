@@ -115,6 +115,7 @@ jobs:
             # Package the frontend already tested by Edge.
             $config=Join-Path $env:RUNNER_TEMP 'candidate.json'
             Set-Content $config '{"build":{"beforeBuildCommand":null}}' -Encoding utf8NoBOM
+            $env:RX_ACCOUNT_DISTRIBUTION="hosted-y01"
             npm run tauri -- build --bundles nsis --config $config -- --locked
             if ($LASTEXITCODE) {throw 'Candidate package failed'}
             cargo test --release --locked --manifest-path src-tauri/Cargo.toml
@@ -244,7 +245,7 @@ jobs:
           if-no-files-found: error
           retention-days: 5
   frame-review:
-    needs: installed-player
+    needs: package
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

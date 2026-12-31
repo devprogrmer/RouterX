@@ -933,3 +933,6 @@ U07 remains Partial until inventory succeeds. Main has the conditional V registe
 PR 14 at 84ccd52 validated the original APK and AAB in inventory 52965610082. Independent verification failed because the kit omitted route-accessibility.json. Copy the validated bytes and cover them with KIT.SHA256. U07 remains Partial pending independent confirmation.
 
 U07 Verified. Main 3d3cf9f passed inventory and independent comparison 52966975359, lifecycle 52966975383 and register 52966975306 attempt 2 after a GitHub API timeout. Product evidence stays bound to 0f32e83. E02 and E03 remain open. POST-U07 maps user actions to implementations and existing tasks before registering distinct gaps. No release.
+
+## Y01 Windows player bootstrap
+Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, managed override, automatic authenticated user CNG enrollment, 5 devices and separate seat reservation. CheckPlan 94/496 structural. See Y01_COVERAGE.md. No acceptance or release. 75 engineering tasks and 8 external gates. 58 active, 17 future.

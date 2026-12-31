@@ -1,9 +1,10 @@
-//! UX2 player identity. Only the installed machine policy specifies a host.
+//! UX2 player identity. Managed policy overrides the distributor host.
 //! No process, service, entitlement or routing command consumes this session.
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
 use winreg::{RegKey, enums::{HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_64KEY}};
 
+mod bootstrap;
 mod https;
 mod center;
 type Result<T> = std::result::Result<T, &'static str>;
@@ -87,13 +88,6 @@ fn host_valid(host: &str) -> bool {
         && host.split('.').all(|part| !part.is_empty() && part.len() <= 63
             && !part.starts_with('-') && !part.ends_with('-')
             && part.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'))
-}
-
-fn configured() -> Option<String> {
-    let policy = RegKey::predef(HKEY_LOCAL_MACHINE)
-        .open_subkey_with_flags(r"SOFTWARE\Policies\RouterX", KEY_READ | KEY_WOW64_64KEY).ok()?;
-    let host: String = policy.get_value("AccountHost").ok()?;
-    host_valid(&host).then_some(host)
 }
 
 fn handle(name: &str) -> bool {
@@ -247,7 +241,7 @@ pub(super) async fn account(window:tauri::WebviewWindow,input:Input) -> Result<V
     }
     tauri::async_runtime::spawn_blocking(move||{
         let mut session=SESSION.try_lock().map_err(|_|"busy")?;
-        run(&mut session,configured(),input,&mut https::post)
+        bootstrap::dispatch(&mut session,input)
     }).await.map_err(|_|"unavailable")?
 }
 
