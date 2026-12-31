@@ -1,5 +1,7 @@
 # Progress
 
+U07 engineering acceptance at integrated main 0f32e831a1d9d2bc4adbb22b049b6c6f499f32f6 (PR #12). All eight workflows passed, including Desktop 52891147235, Android 52891147279 and Transport 52891197151. CheckPlan and Verify passed structurally for 213/504 with three receipts. See U07_COVERAGE.md and U07_VISUAL.csv. Promotion takes effect only after hosted register validation and merge. U01 through U06 remain V. 43 engineering tasks and 8 external gates. 26 active, 17 future. Next reconcile clients, website and panels with backend contracts. Physical E02 and E03 remain open. No production release.
+
 U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
 
 
