@@ -111,6 +111,7 @@ def payload(name,data,component,entry,sha):
         (out/name).write_bytes(data)
     elif component == "android" and name == "route-accessibility.json":
         entry["route_accessibility"] = check_route_accessibility(data)
+        (out/name).write_bytes(data)
     elif name.endswith(".json"):
         require(json.loads(data)["components"],"missing component inventory")
         (out/name).write_bytes(data)
@@ -266,7 +267,7 @@ sums.append(binary_inventory.save(report,linux_builds,out,measurements))
 (out/"SHA256SUMS").write_text("\n".join(sorted(sums))+"\n")
 # Keep the kit verifiable by itself. SHA256SUMS also lists binaries and
 # archives from the independent jobs that are not copied into this kit.
-members = ["manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "windows-licenses.json", "frame-cost.json"]
+members = ["route-accessibility.json", "manifest.json", "SHA256SUMS", "binary.cdx.json", "windows.cdx.json", "windows-licenses.json", "frame-cost.json"]
 members.extend("operations/"+name for name in kit.values())
 members.extend(extras)
 local = [digest((out/name).read_bytes())+"  "+name for name in sorted(members)]
