@@ -1,5 +1,9 @@
 # Verification ledger
 
+Y05 candidate on d3e99dc. New checkout service with unique attempt, immutable policy snapshots, operator controls and player status timer. TestCheckoutService and existing B03 tests require hosted validation. CheckPlan 85/504. Reviewed 002.sql directly since SQL graph remains incomplete. E06 excluded. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
+Y05 preparation on d3e99dc, Y04 PR 23 merged, main Transport 53011366238 and final acceptance pending. Y03 independent. CheckPlan structural 85/504. Record payment policies before implementation. Offline graph excludes SQL and has partial Android and driver coverage. Check affected sources directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
 Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
 
 Y04 LINK4 in progress from 1c2e45f. Y02 main register 53006965610 and lifecycle 53006965827 passed. CheckPlan structural 85/504. Implement provider-neutral file credentials and isolated synthetic gateway health, then operator controls and hosted checks. No live merchant or payment dispatch. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future. Y03 independent PR 21.

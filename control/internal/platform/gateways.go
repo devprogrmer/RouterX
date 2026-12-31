@@ -177,22 +177,32 @@ func (s *Store) gatewayHealth(ctx context.Context,provider string,healthy bool)e
 // or switch gateways after dispatch, including after a timeout or restart.
 func reserveCheckout(ctx context.Context,tx *sql.Tx,a account,order,choice string)(string,error){
     var selected string
-    err:=tx.QueryRowContext(ctx,`INSERT INTO rx_checkout(sale,provider)
-        SELECT o.id,g.provider FROM rx_orders o CROSS JOIN rx_gateways g
+    err:=tx.QueryRowContext(ctx,`INSERT INTO rx_checkout(sale,provider,reserved_until,continuation_minutes)
+        SELECT o.id,g.provider,clock_timestamp()+make_interval(mins=>coalesce(p.reservation_minutes,d.reservation_minutes)),
+            coalesce(p.continuation_minutes,d.continuation_minutes)
+        FROM rx_orders o CROSS JOIN rx_gateways g
+        JOIN rx_checkout_policy d ON d.scope='global'
+        LEFT JOIN rx_checkout_policy p ON p.scope=g.provider
         WHERE o.id=$1 AND o.account=$2 AND o.paid IS NULL AND o.reversed IS NULL AND g.enabled
-        AND g.healthy_until>now() AND ($3='' OR g.provider=$3)
+        AND g.healthy_until>clock_timestamp() AND ($3='' OR g.provider=$3)
         ORDER BY g.priority,g.provider LIMIT 1 RETURNING provider`,order,a.ID,choice).Scan(&selected)
     if err!=nil{return "",denied}
     return selected,audit(ctx,tx,a.ID,a.ID,"checkout_"+selected)
 }
 
 func (s *Store) initiate(ctx context.Context,order,callback string)error{
+    return s.dispatchCheckout(ctx,order,callback,"")
+}
+
+func (s *Store) dispatchCheckout(ctx context.Context,order,callback,attempt string)error{
     var c checkout
-    err:=s.db.QueryRowContext(ctx,`UPDATE rx_checkout c SET dispatched=now()
+    err:=s.db.QueryRowContext(ctx,`UPDATE rx_checkout c SET dispatched=clock_timestamp(),
+        continue_until=clock_timestamp()+make_interval(mins=>c.continuation_minutes)
         FROM rx_orders o WHERE c.sale=$1 AND o.id=c.sale AND c.dispatched IS NULL
+        AND ($2='' OR c.attempt::text=$2) AND c.reserved_until>clock_timestamp()
         AND o.paid IS NULL AND o.reversed IS NULL AND EXISTS(SELECT FROM rx_gateways g
-        WHERE g.provider=c.provider AND enabled AND healthy_until>now())
-        RETURNING o.id,o.toman,c.provider`,order).Scan(&c.Order,&c.Toman,&c.Provider)
+        WHERE g.provider=c.provider AND enabled AND healthy_until>clock_timestamp())
+        RETURNING o.id,o.toman,c.provider`,order,attempt).Scan(&c.Order,&c.Toman,&c.Provider)
     if err!=nil{return denied}
     if _,err=rial(c.Toman);err!=nil{return err}
     adapter,ok:=processors[c.Provider]

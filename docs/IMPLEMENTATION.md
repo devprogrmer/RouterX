@@ -57,7 +57,7 @@ POST /v1/isp/{operation}
 POST /v1/{action}
 ```
 
-The action set is windows-challenge windows-enroll player-center player-alerts player-read player-signout player-revoke player-stop player-draft player-save player-discard follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway admin-gateway-reload register recover login lease device admission logout me player-summary player-history history-enable history-erase submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
+The action set is windows-challenge windows-enroll player-center player-alerts player-read player-signout player-revoke player-stop player-draft player-save player-discard follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway admin-gateway-reload admin-checkout-policy checkout-status register recover login lease device admission logout me player-summary player-history history-enable history-erase submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
 
 The player-center read returns a bounded view of the authenticated player's subscription, plans, orders, devices, sign-in sessions, play reservations, notices and support history. It does not consume a delivery attempt. The native clients receive one-way references for device and session actions. The player-revoke, player-stop and player-signout operations require consent and recheck ownership. A player cannot terminate the current sign-in through the remote session operation. The player-read action acknowledges only the caller's notice. The player-alerts preference defaults off and remains separate from OS permission.
 
@@ -73,7 +73,7 @@ The TLS ingress also advertises v1 on the root of that version and dispatches [A
 
 | Data boundary | Tables |
 |---|---|
-| Gateway selection and dispatch | rx_gateways rx_checkout |
+| Gateway selection and dispatch | rx_gateways rx_checkout rx_checkout_policy |
 | Billing and notifications | rx_codes rx_campaign rx_rewards rx_credits rx_notices |
 | [Support and incident compensation](../control/internal/platform/support.sql) | rx_thread rx_relief rx_affected rx_relief_history |
 | [Device and seat policy](../control/internal/platform/access_policy.go) | rx_access_policy rx_policy_membership rx_device_history rx_paid_periods |

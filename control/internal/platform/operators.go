@@ -27,7 +27,7 @@ var permissions=map[string]string{
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-checkout-policy":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
@@ -158,6 +158,7 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))+" / "+decimal(int64(p.Days))+"d / "+decimal(int64(p.Months))+"m"}
   if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
   if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
+  if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))}
   if op=="admin-gateway-reload"{detail=p.Provider}
   if op=="admin-gateway"{detail=p.Provider+" / "+decimal(int64(p.Priority))}
   if op=="admin-block"&& !p.Blocked{detail="unblock"}
