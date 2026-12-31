@@ -97,6 +97,84 @@ class PlayerIntegrationTest {
         } finally { file.writeBytes(good) }
     }
 
+    @Test fun managedApprovalRecovery(){
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val pending=android.util.AtomicFile(java.io.File(app.noBackupFilesDir,"phone-request.v1"))
+        pending.delete()
+        val state=java.util.concurrent.atomic.AtomicReference("pending")
+        val reads=java.util.concurrent.atomic.AtomicInteger()
+        val installs=java.util.concurrent.atomic.AtomicInteger()
+        val user=java.util.concurrent.atomic.AtomicReference("first_phone")
+        val api=PlayerApi("player.example",{"player.example"}){_,action,_,_->
+            when(action){
+                PlayerAction.Login->PlayerReply("true","__Host-rx="+"1".repeat(64)+"; Path=/; Secure; HttpOnly; Max-Age=28800; SameSite=Strict")
+                PlayerAction.Identity->PlayerReply(org.json.JSONObject().put("Name",user.get()).put("Role","player").toString())
+                PlayerAction.PhoneChallenge->PlayerReply(org.json.JSONObject().put("challenge","2".repeat(64)).toString())
+                PlayerAction.PhoneProve->PlayerReply(org.json.JSONObject.quote(java.util.UUID.randomUUID().toString()))
+                PlayerAction.PhoneStatus->{
+                    reads.incrementAndGet()
+                    if(state.get()=="offline")throw java.io.IOException()
+                    PlayerReply(org.json.JSONObject.quote(state.get()))
+                }
+                PlayerAction.PhoneSetup->{installs.incrementAndGet();throw java.io.IOException()}
+                else->error("unexpected operation")
+            }
+        }
+        val player=PlayerSession(api)
+        fun login()=api.authenticate(PlayerAction.Login,user.get(),java.util.UUID.randomUUID().toString(),"")
+        player.name=login()
+        var showing by mutableStateOf(true)
+        ui.setContent { MaterialTheme { if(showing)PlayerPanel(false,player,false) } }
+        fun press(text:String){
+            val target=hasText(text) and hasClickAction() and isEnabled()
+            ui.waitUntil(12000){!player.busy && ui.onAllNodes(target).fetchSemanticsNodes().size==1}
+            if(text!="Player account")ui.onNode(target).performScrollTo()
+            ui.onNode(target).performClick()
+            ui.waitUntil(12000){!player.busy}
+            ui.waitForIdle()
+        }
+        fun enter(){
+            ui.runOnIdle{showing=false}
+            ui.waitForIdle()
+            ui.runOnIdle{showing=true}
+            press("Player account")
+        }
+        try{
+            press("Player account")
+            check(reads.get()==0)
+            val request="Request managed phone enrollment"
+            val refresh="Check approval status"
+            press(request)
+            state.set("offline")
+            press(refresh)
+            check(reads.get()==3 && installs.get()==0)
+            press(refresh)
+            check(reads.get()==3)
+            state.set("approved")
+            enter()
+            press("Install configuration on this device")
+            check(installs.get()==1)
+            ui.onNodeWithText("Check approval status again.").assertExists()
+            state.set("revoked")
+            enter()
+            ui.waitUntil(10000){ui.onAllNodesWithText("Device authorization revoked.").fetchSemanticsNodes().isNotEmpty()}
+            for((result,label) in listOf("rejected" to "Request rejected.","expired" to "Request expired.")){
+                state.set(result)
+                press(request)
+                enter()
+                ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+            }
+            press(request)
+            val before=reads.get()
+            user.set("second_phone")
+            val second=login()
+            ui.runOnIdle{player.name=second}
+            ui.waitUntil(10000){!pending.baseFile.exists()}
+            check(reads.get()==before && installs.get()==1)
+            ui.onNodeWithText("Install configuration on this device").assertDoesNotExist()
+        }finally{pending.delete()}
+    }
+
     @Test fun playerContract(){
         val args=InstrumentationRegistry.getArguments()
         val leaf=args.getString("rxLeaf")

@@ -34,8 +34,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     var open by remember { mutableStateOf(false) }
     val title=if(support)t("درخواست‌های من","My tickets") else t("حساب بازیکن","Player account")
     OutlinedButton(onClick={open=true}) { Text(title) }
-    val approval=if(!support)rememberPhoneApproval(player) else null
-    if(!open && approval?.status=="approved")Text(t("تأیید شد. حساب بازیکن را برای نصب باز کنید.","Approved. Open Player account to install."),Modifier.semantics{liveRegion=LiveRegionMode.Polite})
+    val approval=if(!support)LocalPhoneApproval.current ?: rememberPhoneApproval(player) else null
     if(!open)return
     val scope=rememberCoroutineScope()
     var action by remember { mutableStateOf(PlayerAction.Login) }

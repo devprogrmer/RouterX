@@ -75,7 +75,8 @@ internal class PlayerApi(
             // once on the same managed host, never replay the rejected action.
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
                     PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
-                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp)){
+                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
+                    PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
                 val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
                     catch(expired:PlayerDenied){token=null;throw expired}

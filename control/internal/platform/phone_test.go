@@ -280,6 +280,11 @@ func TestManagedPhoneDecisions(t *testing.T) {
         }
         ref:=call(player,"phone-prove",p,true).(string)
         call(player,"phone-prove",p,false)
+        p.Challenge=call(player,"phone-challenge",p,true).(map[string]string)["challenge"]
+        sum=sha256.Sum256([]byte("RouterX managed phone v1\n"+p.Challenge))
+        sig,e=ecdsa.SignASN1(rand.Reader,key,sum[:]);must(t,e)
+        p.Signature=base64.StdEncoding.EncodeToString(sig)
+        if call(player,"phone-prove",p,true)!=ref{t.Fatal("new request on retry")}
         review:=request{Pair:ref,Name:decision,Reason:"review",Device:hex.EncodeToString(digest(string(der)))}
         must(t,s.db.QueryRowContext(ctx,`SELECT account,expires,version FROM rx_phone_requests CROSS JOIN rx_operator_head
           WHERE reference::text=$1 AND verified_at IS NOT NULL`,ref).Scan(&review.Target,&review.Ends,&review.Version))
@@ -294,6 +299,10 @@ func TestManagedPhoneDecisions(t *testing.T) {
         must(t,s.db.QueryRowContext(ctx,`SELECT decision FROM rx_phone_requests WHERE reference::text=$1
             AND decided_by IS NOT NULL AND (approved_until IS NOT NULL)=(decision='approved')`,ref).Scan(&status))
         if status!=decision{t.Fatal("decision was not durable")}
+        p.Pair=ref
+        want:="rejected"
+        if decision=="approved"{want="pending"}
+        if call(player,"phone-status",p,true)!=want{t.Fatal("setup available before issuance")}
         if decision=="approved"{verifyManagedPhoneIssuance(t,s,review,player,other,der,key,admin,call);continue}
         call(player,"cancel-phone-key",request{Pair:ref},true)
     }

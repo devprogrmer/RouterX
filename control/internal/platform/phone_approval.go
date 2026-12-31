@@ -36,6 +36,13 @@ func phoneProof(ctx context.Context,tx *sql.Tx,a account,raw,op string,p request
     if tx.QueryRowContext(ctx,`DELETE FROM rx_phone_challenges WHERE session_digest=$1 AND proof=$2
         AND public_key=$3 AND expires>clock_timestamp() RETURNING 1`,digest(raw),digest(p.Challenge),der).Scan(&consumed)!=nil{return nil,denied}
     var ref string
+    // A fresh possession proof recovers a lost reply without another review.
+    err:=tx.QueryRowContext(ctx,`SELECT reference::text FROM rx_phone_requests
+        WHERE account=$1 AND public_key=$2 AND verified_at IS NOT NULL AND expires>clock_timestamp()
+        AND (decision='pending' OR (decision='approved' AND approved_until>clock_timestamp()))
+        FOR UPDATE`,a.ID,der).Scan(&ref)
+    if err==nil{return ref,nil}
+    if err!=sql.ErrNoRows{return nil,denied}
     // An existing portal request may only be upgraded for the exact key.
     if tx.QueryRowContext(ctx,`SELECT reference::text FROM rx_phone_requests WHERE account=$1 AND
        public_key=$2 AND expires>clock_timestamp() AND verified_at IS NULL AND decision='pending' FOR UPDATE`,a.ID,der).Scan(&ref)==sql.ErrNoRows{

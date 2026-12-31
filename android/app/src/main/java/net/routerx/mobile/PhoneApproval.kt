@@ -15,6 +15,8 @@ import kotlinx.coroutines.*
 import java.io.IOException
 import java.security.MessageDigest
 
+internal val LocalPhoneApproval=compositionLocalOf<PhoneApproval?> { null }
+
 internal class PhoneApproval(private val app:Context,private val account:String,private val api:PlayerApi){
     private val file=android.util.AtomicFile(java.io.File(app.noBackupFilesDir,"phone-request.v1"))
     private val identity=MessageDigest.getInstance("SHA-256").digest((api.host+"\n"+account).toByteArray())
@@ -23,6 +25,8 @@ internal class PhoneApproval(private val app:Context,private val account:String,
         private set
     private var last=-10000L
     private var working=false
+    var restoring by mutableStateOf(true)
+        private set
 
     private fun save(id:String){
         val out=file.startWrite()
@@ -34,17 +38,23 @@ internal class PhoneApproval(private val app:Context,private val account:String,
     }
 
     suspend fun restore(){
+        try { restoreReference() } finally { restoring=false }
+    }
+
+    private suspend fun restoreReference(){
         ref=withContext(Dispatchers.IO){
-            if(!file.baseFile.exists())return@withContext ""
-            val data=file.readFully()
+            val data=try{file.readFully()}catch(_:java.io.FileNotFoundException){return@withContext ""}
             if(data.size!=68 || !MessageDigest.isEqual(identity,data.copyOf(32))){
                 file.delete()
                 return@withContext ""
             }
-            java.util.UUID.fromString(data.decodeToString(32)).toString()
+            try{java.util.UUID.fromString(data.decodeToString(32)).toString()}
+            catch(_:IllegalArgumentException){file.delete();""}
         }
         if(ref.isNotEmpty()){status="pending";refresh()}
     }
+
+    fun recover(){status=if(ref.isEmpty())"" else "failed"}
 
     suspend fun request(){
         if(ref.isNotEmpty())return
@@ -116,8 +126,7 @@ internal fun rememberPhoneApproval(player:PlayerSession):PhoneApproval? {
         }catch(e:CancellationException){throw e}
         catch(e:HostChanged){player.name=""}
         catch(e:PlayerDenied){player.name=""}
-        catch(_:IOException){ /* Manual check remains available. */ }
-        catch(_:IllegalArgumentException){ /* Invalid local reference cannot authorize a download. */ }
+        catch(_:Exception){approval.recover()}
     }
     return approval
 }
@@ -125,6 +134,7 @@ internal fun rememberPhoneApproval(player:PlayerSession):PhoneApproval? {
 @Composable
 internal fun PhoneControls(fa:Boolean,approval:PhoneApproval,busy:Boolean,submit:(suspend ()->Unit)->Unit){
     fun t(p:String,e:String)=if(fa)p else e
+    if(approval.restoring)return
     val state=approval.status
     val label=when(state){
         "approved"->t("درخواست تأیید شد. تنظیمات آمادهٔ نصب است.","Approved. Configuration ready to install.")

@@ -103,6 +103,8 @@ internal fun FrameShell(
             if (page==3 || page==4) value=withContext(Dispatchers.IO) { session.value }
         }
     }
+    val managedApproval=player?.let { rememberPhoneApproval(it) }
+    CompositionLocalProvider(LocalPhoneApproval provides managedApproval) {
     BackHandler(page!=0) { if(section!=0) section=0 else page=0 }
     Surface(Modifier.fillMaxSize().background(Color(0xFF151615)).safeDrawingPadding()) {
         Column(Modifier.imePadding()) {
@@ -122,6 +124,11 @@ internal fun FrameShell(
                         drawCircle(colors.onSurface,4*u,Offset(12*u,7*u),style=Stroke(1.7f*u))
                         drawArc(colors.onSurface,180f,180f,false,Offset(4*u,14*u),androidx.compose.ui.geometry.Size(16*u,14*u),style=Stroke(1.7f*u))
                     }
+                }
+            }
+            if(managedApproval?.status=="approved"){
+                TextButton(onClick={page=4;section=1},modifier=Modifier.semantics { liveRegion=LiveRegionMode.Polite }){
+                    Text(t("گوشی تأیید شد. برای نصب به حساب بازیکن بروید.","Phone approved. Open Player account to install."))
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().semantics { paneTitle=labels[page] },contentAlignment=Alignment.TopCenter) {
@@ -239,6 +246,7 @@ internal fun FrameShell(
             HorizontalDivider()
             FrameDestinations(labels, page) { page=it; section=0 }
         }
+    }
     }
 }
 
