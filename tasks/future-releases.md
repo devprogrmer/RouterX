@@ -1,25 +1,21 @@
-# RouterX roadmap after 0.0.1
+# First release features · 0.0.1
 
-Milestone headings omit intermediate patches. Follow the [incremental release sequence](release-sequence.md) between them.
-
-The [MCP engineering platform](mcp-agents.md) starts in 0.0.1 under Q01–Q12. The later packages here extend that baseline. J27–J28 retain dedicated model training and field evaluation.
-
-All entries are deferred. The [queue](todo.md) and [acceptance map](acceptance-map.md) assign these work packages to J19–J35 in the [register](../docs/engineering/REMAINING_WORK.md). Each checkbox adds a requirement to its named future parent. It has no effect on 0.0.1 scope, dates, builds, release gates or task counts. Existing G01, W01/W02, U08, H05, J15–J18, J36–J43, K and Y obligations stay in their original release. No implementation, field data collection, purchase, deployment or platform launch is authorized here.
+All 36 packages under J19–J35 require [panel automation](operator-automation.md). Use candidate builds and authorized pre-release reports for FIX1. Synthetic checks cannot replace field gates. Prepare stability evidence before Z03 and close J32 after Z03. Deliver working integrations for each platform below. Evaluation alone cannot close a port. Record blocked targets individually. No spending, deployment or publication authority.
 
 Before starting each package, inspect current clients, services, contracts, tests and hosted runs. Identify coverage by revision. Reuse demonstrated behavior and implement only the uncovered delta. Keep unknown support marked unknown. Record any infeasible platform or commercial choice for owner review. Do not silently drop it or claim completion. Compare against the original parent criteria as well as this checklist.
 
-## 0.0.2 · J19 / FIX1 · Field regression coverage
+## 0.0.1 · J19 / FIX1 · Field regression coverage
 
-- [ ] FIX1.a Reconcile the comparison inventory with shipped builds. Publish a support matrix by title, launcher, helper, version, platform and region with last check, compatibility, limitations and a request path for missing games. Reproduce one supported and one incompatible case, verify a withdrawn catalog entry stays withdrawn offline and after upgrade (G01, Y32).
+- [ ] FIX1.a Reconcile the comparison inventory with candidate builds. Publish a support matrix by title, launcher, helper, version, platform and region with last check, compatibility, limitations and a request path for missing games. Reproduce one supported and one incompatible case, verify a withdrawn catalog entry stays withdrawn offline and after upgrade (G01, Y32).
 - [ ] FIX1.b Distinguish transparent game capture, automatic connection, parallel titles, protocol choice, link failover and physical adapter selection. Record separate Windows and Android evidence for each. Reproduce a disconnect, check game-only protection against unintended fallback, then restore normal networking on exit. Refer existing defects back to their owners. Preserve W01/W02, J15–J18 and J36–J43.
 
-## 0.1.0 · J20–J21 · Iranian access networks
+## 0.0.1 · J20–J21 · Iranian access networks
 
 - [ ] ISP1.a After R03 and Y21–Y22, version the consented measurements for ISP/ASN, coarse region, access type, title, destination region, time bucket and build. Include fixed, fiber, TD-LTE, mobile and regional operators from ISP1. Separate local Wi-Fi from upstream access. Test unknown providers, opt-out, deletion and re-identification risk in small areas.
 - [ ] ISP2.a After ISP1, R04 and Y23, build a quality map with per-game, per-region and time-of-day trends, provider incidents, comparison history and alternative regions. Show sample count, recency, uncertainty and coverage. Suppress sparse, stale or biased rankings. Replay an outage and a recovery and show when advice is withheld.
 - [ ] ISP2.b Offer a pre-purchase test against authorized endpoints and per-game recommendations including staying direct when permitted. Keep direct probes opt-in, explain address exposure, preserve manual policy and hide estimates without comparable samples. Test a slower routed path, an unknown ISP and refusal. Real Iranian performance claims require E05.
 
-## 0.2.0 · J22–J24 · Diagnostics, routing and gaming
+## 0.0.1 · J22–J24 · Diagnostics, routing and gaming
 
 - [ ] NET1.a Extend U04 and Y15 with a pre-game analyzer and live RTT, jitter, loss, spikes, stalls, throughput, upload/download totals, ISP/ASN, per-path health, region diagram and route reasons. Distinguish measured segments from inferred geography. Diagnose Wi-Fi, local load, ISP, international transit, relay, game outage and device issues with confidence and an unknown state. Replay ambiguous failures and matching mean RTT with different tails.
 - [ ] NET1.b Build session reports and history with paired direct/routed median and P95/P99 RTT, jitter, loss, spikes, switches, outages, recovery time and overhead bytes. Match title, region, endpoint and time window. Show unavailable comparisons and regressions. Test interrupted sessions, missing baselines, deletion and unauthorized access. Keep 0–100 score inputs visible.
@@ -27,14 +23,14 @@ Before starting each package, inspect current clients, services, contracts, test
 - [ ] NET2.a After NET1 and T04, predict congestion and failure, prewarm alternatives and compare protocol policies by game. Include a no-switch decision, hysteresis, cooldown, stale evidence and deterministic recovery. Measure false alarms, excessive switches, lost sessions and tail latency against the existing selector.
 - [ ] NET3.a After NET1, M01–M04 and C04, compare single, dual and three-or-more independent relay paths where resources permit. Exercise bounded FEC, adaptive duplication, reorder deadlines, MTU, bufferbloat under competing downloads, common bottlenecks and partial outages. Quantify extra bytes, CPU and recovery gaps. Require unique delivery and stable egress where supported.
 
-## 0.3.0 · J25–J26 · User control of multiple internet connections
+## 0.0.1 · J25–J26 · User control of multiple internet connections
 
 - [ ] MODE1.a Extend existing profiles with unstable-network, mobile saver, battery saver, dual internet and advanced modes. Persist per-game automatic/manual priorities and allow reset. On Windows enumerate Ethernet, Wi-Fi and USB tethering. On Android expose only permitted Wi-Fi and cellular combinations. Explain unavailable options and restore preferences safely after adapter changes.
 - [ ] MODE2.a After MODE1, NET3, M01 and D04, bind each game path to the selected physical interface. Prove two independent uplinks with per-interface counters and distinct observed egress where applicable. Evaluate three and four uplinks separately on capable Windows hardware. Do not infer multiple ISPs from two relay sockets. Reject silent substitution of a disallowed interface.
 - [ ] MODE2.b Exercise active-active balancing, priority backup, selective replication and emergency mobile fallback on loss or congestion. Show each link's RTT, health, role and bytes. Count retries, probes and parity against per-interface daily byte and cost limits. Test cap exhaustion, restart, reset boundary, cellular opt-out, unplug, reconnect, sleep, NAT change and correlated failure. Measure continuity and explain when a game must reconnect. Qualify hardware separately under E02/E03/E05.
 - [ ] MODE1.b Offer optional PC diagnostics for bandwidth-heavy applications, background downloads, CPU, RAM, frame time and probable FPS drops. Suggest reversible changes with consent, record restoration and compare a low-resource mode against U08. Verify resource overhead, no interference with unrelated apps and no weakening of OS protections. Withhold FPS claims without matched measurements.
 
-## 0.4.0 · J27–J28 · Dedicated RouterX intelligence
+## 0.0.1 · J27–J28 · Dedicated RouterX intelligence
 
 J27 owns AI-A through AI-I and technical evaluation in AI-K. J28 owns AI-J, user support and administrative explanations. Preserve I01–I04 and Y23–Y26. Rust keeps packet handling and immediate failure recovery. Go validates bounded recommendations through versioned contracts. Python is the proposed offline training environment. Review dependencies, licenses, reproducibility and resource cost before adoption. No external provider or GPU dependency for basic operation.
 
@@ -50,7 +46,7 @@ J27 owns AI-A through AI-I and technical evaluation in AI-K. J28 owns AI-J, user
 - [ ] AI-J After AI-A and B05, provide Persian support with consented diagnostics, probable causes, personalized settings, human escalation and offline help. Extend the admin panel with model status, decision history, forecast error, ISP trends, retraining schedules, retention, thresholds, resource consumption, shadow comparison, approval, rollback and a kill switch. Explain capacity, load distribution, outages, node placement, cost and release regressions. Exercise role isolation, redaction, ambiguous input, unsafe advice and restoration.
 - [ ] AI-K Define thresholds before evaluation. Compare direct, single path, deterministic multipath and candidate policies on matched workloads with failures included. Report absolute tails, prediction errors, calibration, jitter, loss, recovery, switch rate, bytes, CPU, memory, battery and share helped or harmed per cohort. Require offline replay, shadow comparison, independent approval, authorized limited rollout and rollback rehearsal in that order. Keep physical and ISP evidence separate. Reject improvements based solely on global means.
 
-## 0.5.0 · J29–J31 · Groups and commercial features
+## 0.0.1 · J29–J31 · Groups and commercial features
 
 - [ ] TEAM1.a After G01 and J36–J43, qualify invitations, independent route choices, common game regions, optional readiness and per-member consent. Test leaving mid-session, mixed ISPs, incompatible games, expiry and revocation without disclosing another player's location or credentials.
 - [ ] TEAM2.a After B02/B04 and Y04–Y14, evaluate hourly, metered, family and team plans, independent membership, gift cards, loyalty, esports reports and voluntary subscription pause. Extend configurable trials, coupons, referral credit and self-service devices only for gaps beyond Y. Test concurrent claims, usage accounting, refunds, gifting abuse and role isolation. Keep existing sales rules until separately approved.
@@ -58,12 +54,12 @@ J27 owns AI-A through AI-I and technical evaluation in AI-K. J28 owns AI-J, user
 - [ ] TEAM2.c Publish a sanitized regional service and incident status page with timestamps, affected products, restoration history and unknown state. Define configurable outage compensation based on verified service impact. Replay overlapping incidents, delayed recovery, corrections and duplicate credits. Require audited approval, reconciliation and appeal before money or credit changes.
 - [ ] TEAM3.a Design café seats, reseller administration, affiliate and streamer attribution, partner settlement and revocation. Exercise tenant isolation, device turnover, attribution fraud and disputed payouts using disposable fixtures. Real payment qualification stays under E06.
 
-## 1.0.0 · J32 / STABLE1 · Reliability review
+## 0.0.1 · J32 / STABLE1 · Reliability review
 
 - [ ] STABLE1.a Review the compatibility matrix, incident response, operational cost, support escalation, driver lifecycle, regional service quality and rollback for each included feature. Compare only matching versions, titles, ISP cohorts, time windows and regions. Report failed attempts, sample sizes and uncertainty. Distinguish advertised competitor features from independently measured performance. No comparative claim without authorized evidence.
 - [ ] STABLE1.b Rehearse degraded operation with AI disabled, a failed relay, stale catalog, unavailable payments and interrupted updates. Record remaining limitations and owner decisions against the exact release candidate. Retain prior signing, privacy, hardware, title rights and distribution gates.
 
-## 2.0.0 · J33–J35 · Platform expansion
+## 0.0.1 · J33–J35 · Platform expansion
 
 - [ ] PORT1.a Qualify OpenWrt first. Then evaluate PS4, PS5, Xbox and Nintendo Switch individually through supported router or PC connection sharing. Prove per-device and per-game isolation, unrelated traffic exclusion, NAT behavior, recovery, removal and compatibility on physical hardware. Decline unsupported configurations.
 - [ ] PORT1.b Assess a dedicated gaming router only after PORT1.a. Compare existing hardware with custom equipment on latency, throughput, concurrent devices, updates, secure recovery, lifecycle cost and maintenance. Record a build-or-defer decision. No procurement or manufacturing authorization.

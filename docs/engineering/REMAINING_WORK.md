@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release. [Panel contract](../../tasks/operator-automation.md). Hosted register and final skill verification pending at authoring.
+
 MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
 
 Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
@@ -550,23 +552,23 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | J16 | N | 0.0.1 | AUTO5 | M02 | transport |
 | J17 | N | 0.0.1 | AUTO6 | U04 | desktop,android,transport |
 | J18 | N | 0.0.1 | AUTO7 | V06 | windows,desktop,android,transport |
-| J19 | D | 0.0.2 | FIX1 | V04 | inventory |
-| J20 | D | 0.1.0 | ISP1 | R03 | transport |
-| J21 | D | 0.1.0 | ISP2 | R04 | transport |
-| J22 | D | 0.2.0 | NET1 | U04 | transport |
-| J23 | D | 0.2.0 | NET2 | R01 | transport |
-| J24 | D | 0.2.0 | NET3 | C04 | transport |
-| J25 | D | 0.3.0 | MODE1 | U02 | desktop,android |
-| J26 | D | 0.3.0 | MODE2 | M01 | transport,android |
-| J27 | D | 0.4.0 | AI1 | I01 | transport |
-| J28 | D | 0.4.0 | AI2 | B05 | transport |
-| J29 | D | 0.5.0 | TEAM1 | G01 | transport |
-| J30 | D | 0.5.0 | TEAM2 | B02 | transport |
-| J31 | D | 0.5.0 | TEAM3 | H01 | transport |
-| J32 | D | 1.0.0 | STABLE1 | Z03 | inventory |
-| J33 | D | 2.0.0 | PORT1 | G01 | transport |
-| J34 | D | 2.0.0 | PORT2 | X02 | transport |
-| J35 | D | 2.0.0 | PORT3 | H01 | transport |
+| J19 | N | 0.0.1 | FIX1 | V04 | inventory |
+| J20 | N | 0.0.1 | ISP1 | R03 | transport |
+| J21 | N | 0.0.1 | ISP2 | R04 | transport |
+| J22 | N | 0.0.1 | NET1 | U04 | transport |
+| J23 | N | 0.0.1 | NET2 | R01 | transport |
+| J24 | N | 0.0.1 | NET3 | C04 | transport |
+| J25 | N | 0.0.1 | MODE1 | U02 | desktop,android |
+| J26 | N | 0.0.1 | MODE2 | M01 | transport,android |
+| J27 | N | 0.0.1 | AI1 | I01 | transport |
+| J28 | N | 0.0.1 | AI2 | B05 | transport |
+| J29 | N | 0.0.1 | TEAM1 | G01 | transport |
+| J30 | N | 0.0.1 | TEAM2 | B02 | transport |
+| J31 | N | 0.0.1 | TEAM3 | H01 | transport |
+| J32 | N | 0.0.1 | STABLE1 | Z03 | inventory |
+| J33 | N | 0.0.1 | PORT1 | G01 | transport |
+| J34 | N | 0.0.1 | PORT2 | X02 | transport |
+| J35 | N | 0.0.1 | PORT3 | H01 | transport |
 | J36 | N | 0.0.1 | MULTI1 | G01 | windows,android,transport |
 | J37 | N | 0.0.1 | MULTI2 | B02 | transport |
 | J38 | N | 0.0.1 | MULTI3 | W02 | windows,driver,desktop |
@@ -680,7 +682,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Q11 | N | 0.0.1 | MCP11 | O02 | transport,assurance |
 | Q12 | N | 0.0.1 | MCP12 | I04 | transport,assurance,work-register |
 
-141 engineering tasks and 8 external gates. 124 active, 17 future.
+141 engineering tasks and 8 external gates. 141 active, 0 future.
 
 ## Acceptance evidence
 

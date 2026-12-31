@@ -4,22 +4,7 @@ The first final target is **0.0.1**. The existing 0.0.1-rc.1 package stays a can
 
 ## Release sequence
 
-| Series | Planned sequence and focus |
-|---|---|
-| 0.0.x | 0.0.1 core product and Q01–Q12 MCP, 0.0.2 field fixes (J19), 0.0.3 performance, 0.0.4 network stability, 0.0.5 UX, 0.0.6 resource usage, 0.0.7 operator improvements, 0.0.8 reporting, 0.0.9 stabilization |
-| 0.1.x | 0.1.0 ISP baseline (J20–J21), 0.1.1 provider recognition, 0.1.2 map refinements, 0.1.3 regional detail, 0.1.4 route advice, 0.1.5 incidents, 0.1.6 peak hours, 0.1.7 prediction quality, 0.1.8 data quality, 0.1.9 stabilization |
-| 0.2.0–0.2.9 | Network diagnostics and prediction (J22–J24) |
-| 0.3.0–0.3.9 | Multiple connections and link control (J25–J26) |
-| 0.4.0–0.4.9 | Dedicated model evaluation and support (J27–J28) |
-| 0.5.0–0.5.9 | Team and commercial features (J29–J31) |
-| 0.6.0–0.6.9 | Specialist profiles and review isolation |
-| 0.7.0–0.7.9 | Learning and drift evaluation |
-| 0.8.0–0.8.9 | Controlled staging automation |
-| 0.9.0–0.9.9 | Reliability, security and readiness |
-| 1.0.0 → 1.0.1 | J32 stability review, then maintenance |
-| 1.9.9 → 2.0.0 | J33–J35 platform expansion after qualification |
-
-Intermediate patches refine the baseline. Keep every existing acceptance requirement at its assigned version. Do not ship empty builds to reach a target or postpone urgent fixes to a thematic slot. Hold a proposed milestone until qualified. Escalate an urgent out-of-sequence release to the owner. Preserve the [future checklists](future-releases.md) and [MCP contract](mcp-agents.md).
+0.0.1 → 0.0.2 → 0.0.3 → … → 0.0.9 → 0.1.0 → 0.1.1. All existing features, [J19–J35](future-releases.md), Q01–Q12 and [panel automation](operator-automation.md) ship together subject to every applicable gate. Subsequent versions cover maintenance and newly approved changes. Preserve upgrade, regression, rollback, signed artifact, compatibility and field evidence at every step.
 
 ## Release management contract
 

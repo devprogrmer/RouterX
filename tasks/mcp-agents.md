@@ -32,16 +32,16 @@ Q10 must suggest the [next release](release-sequence.md) and request independent
 
 For each Q task run the [mapped suites](acceptance-map.md) at one SHA and add missing functional jobs before acceptance. Exercise the operator UI through hosted browser tests, including RTL, permission denials and error recovery. Attach sanitized run links, evaluated policy, artifact digests and per-task receipts. A green register test proves only the mapping. Follow full skill discovery for each task including controller, architecture, agent and MCP security, privacy, code review, CI/CD and release guidance as applicable. Preserve E01–E08. Real provider use, user data processing, staging access, live operations and publication need their own approvals.
 
-## Growth after the first release
+## Required first release integrations
 
 | Target | Additional work after Q12 | Evidence before enabling |
 |---|---|---|
-| 0.0.2–0.1.0 | Link regression reports and approved ISP cohorts to memory and diagnostics | Reproduce a reported issue and suppress sparse or stale cohorts. |
-| 0.2.0–0.3.0 | Extend advisory tools to route prediction and multi-internet diagnostics | Show abstention and enforce per-link consent and budgets. |
-| 0.4.0 | Connect J27–J28 to training, model evaluation and Persian support | Compare models in shadow mode and rehearse rollback. |
-| 0.5.0 | Extend development and support to team and partner workflows | Test tenant isolation and independent review. |
-| 0.6.0–0.7.0 | Evaluate multiple reviewers, specialist scheduling and drift-triggered training proposals | Require owner approval for concurrency and prove isolation, quality gains and cost bounds. |
-| 0.8.0–0.9.0 | Rehearse limited staging automation, outage recovery and security review | Use authorized staging only and exercise kill switch, canary and rollback. |
-| 1.0.0 and later | Evaluate bounded commercial operations, custom model substitution and later platform ports | Retain human release gates and prove operation without external models. |
+| 0.0.1 | Link regression reports and approved ISP cohorts to memory and diagnostics | Reproduce a reported issue and suppress sparse or stale cohorts. |
+| 0.0.1 | Extend advisory tools to route prediction and multi-internet diagnostics | Show abstention and enforce per-link consent and budgets. |
+| 0.0.1 | Connect J27–J28 to training, model evaluation and Persian support | Compare models in shadow mode and rehearse rollback. |
+| 0.0.1 | Extend development and support to team and partner workflows | Test tenant isolation and independent review. |
+| 0.0.1 | Evaluate multiple reviewers, specialist scheduling and drift-triggered training proposals | Require owner approval for concurrency and prove isolation, quality gains and cost bounds. |
+| 0.0.1 | Rehearse limited staging automation, outage recovery and security review | Use authorized staging only and exercise kill switch, canary and rollback. |
+| 0.0.1 | Evaluate bounded commercial operations, custom model substitution and platform ports | Retain human release gates and prove operation without external models. |
 
-These extensions guide later planning. Only the twelve Q tasks add new register rows. They leave the 36 deferred packages and their parent IDs intact.
+All rows require [operator controls](operator-automation.md) in 0.0.1.

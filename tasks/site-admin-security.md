@@ -1,5 +1,7 @@
 # Website, operator console and security delivery
 
+J52–J59 also require [OP01–OP12](operator-automation.md) in 0.0.1.
+
 This queue extends WEB1–WEB6. H05 owns the public journey. H01–H04 already cover operational foundations. Preserve published acceptance evidence. The [queue](todo.md) gives individual acceptance cases, the [map](acceptance-map.md) lists accountable parents and suites, and the [security plan](../docs/engineering/SECURITY_ROADMAP.md) defines risk priorities. Use the J ID for governance, tests and receipts.
 
 ## Order and scope
