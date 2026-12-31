@@ -1,5 +1,9 @@
 # Verification ledger
 
+Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
+
+Y02 merged by PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. PR passed all nine workflows including Android quick UI 53000139235. Main register 53002846876 passed. Main Android 53002846929, Transport 53002846960, Desktop 53002846779 and player 53002846874 need final checks. See Y02_COVERAGE.md. Verify receipts pending. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified.
+
 Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y02 open on engineering/y02-bootstrap. D03 verified. CheckPlan structural pass 82/496. Build-time account host, independent Android Keystore protection, managed authority precedence, no production domain. Next review the Android diff and run hosted Android, account and Transport checks. No Y02 acceptance.
 
 Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
@@ -1442,3 +1446,5 @@ POST-U07 reviewed revision 3d3cf9f. CheckPlan and structural Verify passed for 4
 Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, managed override, automatic authenticated user CNG enrollment, 5 devices and separate seat reservation. CheckPlan 94/496 structural. See Y01_COVERAGE.md. No acceptance or release. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 and register 52972889343. PR 17 first slice 7a7bcc1 passed assurance 52973997557, quick UI 52973997577, lifecycle 52973997699 and register 52973997641. Extended CheckPlan 100/496 for Windows CNG, authenticated issuance, installed TLS, Transport and parallel register. Hosted qualification pending. No acceptance. 75 engineering tasks and 8 external gates. 58 active, 17 future.
+
+PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchronized active and total counts for the acceptance candidate. Hosted rerun required.
