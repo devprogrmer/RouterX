@@ -130,12 +130,19 @@ class PlayerIntegrationTest {
             ui.waitUntil(12000){!player.busy && ui.onAllNodes(target).fetchSemanticsNodes().size==1}
             if(text!="Player account")ui.onNode(target).performScrollTo()
             ui.onNode(target).performClick()
+            ui.waitForIdle()
             ui.waitUntil(12000){!player.busy}
             ui.waitForIdle()
         }
+        fun awaitState(phase:String,condition:()->Boolean){
+            try{ui.waitUntil(10000){condition()}}
+            catch(e:androidx.compose.ui.test.ComposeTimeoutException){
+                throw AssertionError("Approval phase $phase, checks="+reads.get()+", installs="+installs.get()+", pending="+pending.baseFile.exists(),e)
+            }
+        }
         fun enter(){
             ui.runOnIdle{showing=false}
-            ui.waitForIdle()
+            awaitState("leave"){ui.onAllNodesWithText("Player account").fetchSemanticsNodes().isEmpty()}
             ui.runOnIdle{showing=true}
             press("Player account")
         }
@@ -157,19 +164,19 @@ class PlayerIntegrationTest {
             ui.onNodeWithText("Check approval status again.").assertExists()
             state.set("revoked")
             enter()
-            ui.waitUntil(10000){ui.onAllNodesWithText("Device authorization revoked.").fetchSemanticsNodes().isNotEmpty()}
+            awaitState("revoked"){ui.onAllNodesWithText("Device authorization revoked.").fetchSemanticsNodes().isNotEmpty()}
             for((result,label) in listOf("rejected" to "Request rejected.","expired" to "Request expired.")){
                 state.set(result)
                 press(request)
                 enter()
-                ui.waitUntil(10000){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+                awaitState(result){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
             }
             press(request)
             val before=reads.get()
             user.set("second_phone")
             val second=login()
             ui.runOnIdle{player.name=second}
-            ui.waitUntil(10000){!pending.baseFile.exists()}
+            awaitState("account-change"){!pending.baseFile.exists()}
             check(reads.get()==before && installs.get()==1)
             ui.onNodeWithText("Install configuration on this device").assertDoesNotExist()
         }finally{pending.delete()}

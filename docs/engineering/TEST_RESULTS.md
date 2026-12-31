@@ -1468,3 +1468,5 @@ Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, m
 Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 and register 52972889343. PR 17 first slice 7a7bcc1 passed assurance 52973997557, quick UI 52973997577, lifecycle 52973997699 and register 52973997641. Extended CheckPlan 100/496 for Windows CNG, authenticated issuance, installed TLS, Transport and parallel register. Hosted qualification pending. No acceptance. 75 engineering tasks and 8 external gates. 58 active, 17 future.
 
 PR 22 register 53006378843 caught a stale machine count (130 vs 129). Synchronized active and total counts for the acceptance candidate. Hosted rerun required.
+
+Y03 Android quick 53010485025 on ca2e33e timed out at a 10 second recovery condition. Require observed panel disposal before re-entry, preserve bounds and distinguish phases using counters only. Recheck hosted.
