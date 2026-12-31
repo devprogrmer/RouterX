@@ -47,6 +47,15 @@ internal object DeviceKey {
         return publicKey
     }
 
+    fun proveManagedEnrollment(challenge: String): ByteArray {
+        require(challenge.matches(Regex("[0-9a-f]{64}")))
+        return Signature.getInstance("SHA256withECDSA").run {
+            initSign(store().getKey(ALIAS, null) as PrivateKey)
+            update(("RouterX managed phone v1\n"+challenge).toByteArray())
+            sign()
+        }
+    }
+
     fun handshake(data: ByteArray): ByteArray {
         // TLS 1.3 client CertificateVerify with a SHA-256 or SHA-384 transcript.
         val prefix = ByteArray(64) { 32 } + "TLS 1.3, client CertificateVerify".toByteArray() + byteArrayOf(0)

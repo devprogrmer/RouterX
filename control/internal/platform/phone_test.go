@@ -227,3 +227,57 @@ func TestManagedPhoneEnrollment(t *testing.T) {
         WHERE old.fingerprint=$1 AND fresh.fingerprint=$2`,prev[:],renewed[:],op).Scan(&continuity))
     if !continuity{t.Fatal("phone key continuity or operator attribution lost")}
 }
+
+func TestManagedPhoneDecisions(t *testing.T) {
+    ctx:=t.Context()
+    s:=database(t)
+    register:=func(name string)string{
+        secret:=token()
+        _,err:=s.register(ctx,name,secret,"",false);must(t,err)
+        session,err:=s.login(ctx,name,secret);must(t,err)
+        return session
+    }
+    player,other,admin:=register("proof-player"),register("proof-other"),register("proof-admin")
+    _,err:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle='proof-admin'")
+    must(t,err)
+    key,err:=ecdsa.GenerateKey(elliptic.P256(),rand.Reader);must(t,err)
+    der,err:=x509.MarshalPKIXPublicKey(&key.PublicKey);must(t,err)
+    call:=func(raw,op string,p request,ok bool)any{
+        t.Helper()
+        var result any
+        e:=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+            var issue error
+            result,issue=s.operate(ctx,tx,a,op,p,raw)
+            return issue
+        })
+        if (e==nil)!=ok{t.Fatalf("unexpected %s decision: %v",op,e)}
+        return result
+    }
+    for _,decision:=range []string{"rejected","cancelled","approved"}{
+        p:=request{Device:base64.StdEncoding.EncodeToString(der)}
+        call(admin,"phone-challenge",p,false)
+        p.Challenge=call(player,"phone-challenge",p,true).(map[string]string)["challenge"]
+        sum:=sha256.Sum256([]byte("RouterX managed phone v1\n"+p.Challenge))
+        sig,e:=ecdsa.SignASN1(rand.Reader,key,sum[:]);must(t,e)
+        call(player,"phone-prove",p,false)
+        p.Signature=base64.StdEncoding.EncodeToString(sig)
+        call(other,"phone-prove",p,false)
+        ref:=call(player,"phone-prove",p,true).(string)
+        call(player,"phone-prove",p,false)
+        review:=request{Pair:ref,Name:decision,Reason:"review",Device:hex.EncodeToString(digest(string(der)))}
+        must(t,s.db.QueryRowContext(ctx,`SELECT account,expires,version FROM rx_phone_requests CROSS JOIN rx_operator_head
+          WHERE reference::text=$1 AND verified_at IS NOT NULL`,ref).Scan(&review.Target,&review.Ends,&review.Version))
+        call(other,"admin-phone",review,false)
+        bad:=review;bad.Device=token();call(admin,"admin-phone",bad,false)
+        bad=review;bad.Ends=bad.Ends.Add(time.Second);call(admin,"admin-phone",bad,false)
+        bad=review;bad.Target++;call(admin,"admin-phone",bad,false)
+        call(admin,"admin-phone",review,true)
+        review.Version++
+        call(admin,"admin-phone",review,false)
+        var status string
+        must(t,s.db.QueryRowContext(ctx,`SELECT decision FROM rx_phone_requests WHERE reference::text=$1
+            AND decided_by IS NOT NULL AND (approved_until IS NOT NULL)=(decision='approved')`,ref).Scan(&status))
+        if status!=decision{t.Fatal("decision was not durable")}
+        call(player,"cancel-phone-key",request{Pair:ref},true)
+    }
+}

@@ -132,6 +132,13 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                         }
                         else->{
                             Text(player.name,style=MaterialTheme.typography.titleMedium)
+                            if(!support){
+                                val app=androidx.compose.ui.platform.LocalContext.current.applicationContext
+                                OutlinedButton(enabled=!busy,onClick={submit{
+                                    withContext(Dispatchers.IO){api.requestManagedPhone(app)}
+                                    message=t("درخواست ثبت مدیریتی ارسال شد. منتظر تأیید مدیر بمانید.","Managed enrollment requested. Awaiting administrator approval.")
+                                }}){Text(t("درخواست ثبت مدیریتی گوشی","Request managed phone enrollment"))}
+                            }
                             if(support){
                                 OutlinedButton(enabled=!busy,onClick={submit{
                                     tickets=null

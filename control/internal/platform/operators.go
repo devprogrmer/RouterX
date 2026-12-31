@@ -27,7 +27,7 @@ var permissions=map[string]string{
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-phone":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
@@ -142,6 +142,9 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  detail:=required
  var result any=true
  switch op{
+ case "admin-phone":
+  result,err=phoneDecision(ctx,tx,a,p)
+  detail=p.Name+" / "+p.Pair+" / "+p.Device
  case "admin-grant":
   detail=p.Scope
   err=assignScope(ctx,tx,p)

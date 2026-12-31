@@ -235,7 +235,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -356,11 +356,24 @@ function App(){
    if(tab==='orders'&&!admin&&row.payment==='pending'&&data.gateways?.length&&!data.payments?.some(p=>p.sale===row.sale))return <form onSubmit={submit('checkout',{Order:row.sale})}>
      <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider"><option value="">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
      <button disabled={busy}>{t('انتخاب درگاه','Choose gateway')}</button></form>
-   if(tab==='phone_requests')return admin?
-     <button disabled={busy} onClick={()=>void action('download-phone-key',{Pair:row.reference,Device:row.key_hash})}>{t('دریافت کلید عمومی','Download public key')}</button>:
+   if(tab==='phone_requests'&&admin){
+     if(row.decision!=='pending')return <span>{row.decision==='approved'?t('تأیید شد؛ در انتظار صدور','Approved, awaiting issuance'):row.decision==='rejected'?t('رد شد','Rejected'):t('لغو شد','Cancelled')}</span>
+     const decide=(Name:string,label:string)=>{
+       if(confirm([label,row.player,row.key_hash,row.expires].join('\n')))
+         void action('admin-phone',{Name,Target:row.account,Pair:row.reference,Device:row.key_hash,Ends:row.expires})
+     }
+     return <div>
+       <p>{row.proven?t('مالکیت کلید تأیید شده','Key possession verified'):t('در انتظار اثبات مالکیت در برنامه','Awaiting proof in the app')}</p>
+       <button disabled={busy||!row.proven} onClick={()=>decide('approved',t('ثبت گوشی تأیید شود؟','Approve enrollment?'))}>{t('تأیید','Approve')}</button>
+       <button disabled={busy} onClick={()=>decide('rejected',t('درخواست رد شود؟','Reject request?'))}>{t('رد درخواست','Reject')}</button>
+       <button disabled={busy} onClick={()=>decide('cancelled',t('درخواست لغو شود؟','Cancel request?'))}>{t('لغو درخواست','Cancel request')}</button>
+       <button disabled={busy} onClick={()=>void action('download-phone-key',{Pair:row.reference,Device:row.key_hash})}>{t('دریافت کلید عمومی','Download public key')}</button>
+     </div>
+   }
+   if(tab==='phone_requests')return (
      <button disabled={busy} onClick={()=>{
        if(confirm(t('درخواست ثبت گوشی لغو شود؟','Cancel this phone request?')))void action('cancel-phone-key',{Pair:row.reference})
-     }}>{t('لغو درخواست','Cancel request')}</button>
+     }}>{t('لغو درخواست','Cancel request')}</button>)
    const Target=row.id
    if(tab==='reservations')return <button disabled={busy} onClick={()=>{
      const message=t('جایگاه اتصال این دستگاه آزاد شود؟ ممکن است بازی در حال اجرا قطع شود.','Free this device’s seat? This may interrupt the current game.')

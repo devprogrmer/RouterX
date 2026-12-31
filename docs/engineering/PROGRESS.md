@@ -1,5 +1,9 @@
 # Progress
 
+Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y03 open on engineering/y03-approval from 01434b3 alongside Y02 PR 20. CheckPlan 115/496 structural. See DECISIONS.md. Next bind Android possession challenge to panel decisions and hosted PostgreSQL verification. Merge current main before acceptance. No Y03 acceptance.
+
 Y01 Windows player bootstrap on integrated PR #17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc after planning PR #18. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified subject to hosted register validation and merge. All ten main workflows passed including Desktop 52995747143, Windows 52995746928, Transport 52995747093, Android 52995746993, account 52995747043 and lifecycle 52995747075. CheckPlan and Verify structural pass for 118 of 496 skills. Three receipts list selected skills. See Y01_COVERAGE.md. Next verify integrated register then Y02. No release.
 
 Y01 integrated by PR 17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc. All ten PR checks passed at e69487b. Windows 52990273673, Desktop 52990273696 including installed restart, Transport 52990273756. Main verification and receipts pending. Structural Verify 119/504 for the PR. No success ledger entry yet. 95 verified, 131 remaining (114 active, 17 future) and 8 external gates. Next Y02 after Y01 acceptance.

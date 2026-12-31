@@ -86,7 +86,8 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         if input.Request!="" {
             if !input.Personal || len(input.Request)!=36{return denied}
             updated,e:=tx.ExecContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1
-                AND reference::text=$2 AND public_key=$3 AND expires>clock_timestamp()`,player.ID,input.Request,input.Public)
+                AND reference::text=$2 AND public_key=$3 AND expires>clock_timestamp()
+                AND verified_at IS NULL AND decision='pending'`,player.ID,input.Request,input.Public)
             if e!=nil{return e}
             if n,e:=updated.RowsAffected();e!=nil||n!=1{return denied}
         } else if input.Personal {
@@ -171,7 +172,7 @@ func phoneRequest(ctx context.Context,tx *sql.Tx,a account,op string,p request)(
         if _,e=tx.ExecContext(ctx,"DELETE FROM rx_phone_requests WHERE expires<=clock_timestamp()");e!=nil{return nil,e}
         var ref string
         if e=tx.QueryRowContext(ctx,`INSERT INTO rx_phone_requests(account,public_key,expires)
-            VALUES($1,$2,clock_timestamp()+interval '24 hours') ON CONFLICT DO NOTHING
+            SELECT $1,$2,clock_timestamp()+make_interval(secs=>request_seconds) FROM rx_phone_policy WHERE singleton ON CONFLICT DO NOTHING
             RETURNING reference::text`,a.ID,der).Scan(&ref);e!=nil{return nil,denied}
         return ref,audit(ctx,tx,a.ID,a.ID,"phone_key_submitted")
     }

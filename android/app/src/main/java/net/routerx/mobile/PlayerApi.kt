@@ -32,6 +32,7 @@ internal fun sessionCookie(value: String): String {
 }
 
 internal enum class PlayerAction(val path:String) {
+    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"),
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
@@ -276,6 +277,14 @@ internal class PlayerApi(
         require(id>0)
         val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
         check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
+    }
+    fun requestManagedPhone(context:Context) {
+        fun encode(bytes:ByteArray)=android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP)
+        val data=JSONObject().put("Device",encode(DeviceKey.prepare(context)))
+        val nonce=JSONObject(call(PlayerAction.PhoneChallenge,data).body).getString("challenge")
+        val signature=DeviceKey.proveManagedEnrollment(nonce)
+        val result=call(PlayerAction.PhoneProve,data.put("Challenge",nonce).put("Signature",encode(signature)))
+        java.util.UUID.fromString(org.json.JSONTokener(result.body).nextValue() as String)
     }
     fun logout(){check(call(PlayerAction.Logout).body.trim()=="true")}
 }

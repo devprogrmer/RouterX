@@ -63,6 +63,7 @@ class PlayerIntegrationTest {
         check(api.authenticate(PlayerAction.Recover,name,second,code)!=code)
         check(runCatching { api.authenticate(PlayerAction.Login,name,first,"") }.exceptionOrNull() is PlayerDenied)
         check(api.authenticate(PlayerAction.Login,name,second,"")==name)
+        api.requestManagedPhone(InstrumentationRegistry.getInstrumentation().targetContext)
         val firstSummary=api.summary()
         check(firstSummary.open==0 && firstSummary.pending==1 && firstSummary.undelivered==1)
         check(firstSummary.lastPayment=="pending" && firstSummary.lastToman==12000L)
