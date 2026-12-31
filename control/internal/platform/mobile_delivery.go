@@ -165,6 +165,7 @@ func (s *Store) changeMobile(w http.ResponseWriter,r *http.Request,method string
            FOR UPDATE`,device[:]).Scan(&id)
         if err!=nil {return err}
         if method==http.MethodPost {
+            if _,err=allowPlay(ctx,tx,id,device[:]);err!=nil{return err}
             return v.extendMobile(ctx,tx,id,device,ref,expiry,r.TLS.PeerCertificates[0].NotAfter)
         }
         err=tx.QueryRowContext(ctx,`UPDATE rx_leases l SET expires=clock_timestamp()

@@ -43,7 +43,34 @@ func TestDeviceSeatDowngrade(t *testing.T){
  }
  check(2)
  must(t,s.applyPayment(ctx,purchases[1],false))
- check(1)
+ check(2)
+ // The next purchase cannot reduce the paid term already in progress.
+ checkPolicy:=func(want int,renew bool){
+  t.Helper()
+  must(t,s.authorized(ctx,session,false,func(tx *sql.Tx,a account)error{
+   p,e:=accessFor(ctx,tx,a.ID)
+   if e!=nil{return e}
+   if p.seats!=want{t.Fatalf("effective seats=%d, want %d",p.seats,want)}
+   _,e=allowPlay(ctx,tx,a.ID,peers[0][:])
+   if (e==nil)!=renew{t.Fatal("incorrect renewal decision")}
+   return nil
+  }))
+ }
+ checkPolicy(2,true)
+ must(t,s.applyPayment(ctx,purchases[1],false))
+ must(t,s.Migrate(ctx))
+ checkPolicy(2,true)
+ var contiguous bool
+ must(t,s.db.QueryRowContext(ctx,`SELECT x.ends=y.starts FROM rx_paid_periods x,rx_paid_periods y
+ WHERE x.sale=$1 AND y.sale=$2`,purchases[0].Order,purchases[1].Order).Scan(&contiguous))
+ if !contiguous{t.Fatal("renewal gap or overlap")}
+ // Advance the isolated schedule, preserving the exact shared boundary.
+ _,err=s.db.ExecContext(ctx,`UPDATE rx_paid_periods SET starts=starts-interval '10 days 1 minute',
+    ends=ends-interval '10 days 1 minute' WHERE account=$1`,subject)
+ must(t,err)
+ checkPolicy(1,false)
+ if _,err=s.Acquire(ctx,session,peers[2]);err==nil{t.Fatal("admitted above reduced allowance")}
+ check(2)
  must(t,s.applyPayment(ctx,purchases[1],true))
  check(0)
  _,err=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp() WHERE id=$1",subject);must(t,err)

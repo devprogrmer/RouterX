@@ -244,3 +244,77 @@ ALTER TABLE rx_weight_reviews ADD COLUMN IF NOT EXISTS advice jsonb;
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_key bytea CHECK(octet_length(controller_key)=32);
 ALTER TABLE rx_fabric_heads ADD COLUMN IF NOT EXISTS controller_changed timestamptz;
 ALTER TABLE rx_weights ADD COLUMN IF NOT EXISTS controller_policy bytea CHECK(octet_length(controller_policy)=32);
+
+-- A challenge is scoped to one live login. A new challenge replaces it.
+CREATE TABLE IF NOT EXISTS rx_personal_challenges (
+ session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ proof bytea NOT NULL CHECK(octet_length(proof)=32),
+ expires timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rx_personal_keys (
+ key_id bytea PRIMARY KEY CHECK(octet_length(key_id)=32),
+ account bigint NOT NULL REFERENCES rx_accounts,
+ certificate bytea NOT NULL,
+ fingerprint bytea UNIQUE NOT NULL CHECK(octet_length(fingerprint)=32),
+ pending_until timestamptz,
+ predecessor bytea REFERENCES rx_devices(fingerprint),
+ registered boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS rx_personal_owner ON rx_personal_keys(account);
+
+-- An absent field inherits. Scope keys are exclusive and preserve existing
+-- account, plan, order and lease identities during an idempotent upgrade.
+CREATE TABLE IF NOT EXISTS rx_access_policy (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ account bigint REFERENCES rx_accounts,
+ plan text REFERENCES rx_plans,
+ devices int CHECK (devices BETWEEN 1 AND 100),
+ seats int CHECK (seats BETWEEN 1 AND 10),
+ replacements int CHECK (replacements BETWEEN 0 AND 100),
+ window_seconds int CHECK (window_seconds BETWEEN 1 AND 31536000),
+ cooldown_seconds int CHECK (cooldown_seconds BETWEEN 0 AND 2592000),
+ expires timestamptz,
+ CHECK (account IS NULL OR plan IS NULL),
+ CHECK (account IS NOT NULL OR plan IS NOT NULL OR
+        (devices IS NOT NULL AND seats IS NOT NULL AND replacements IS NOT NULL AND window_seconds IS NOT NULL AND cooldown_seconds IS NOT NULL AND expires IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_policy_global ON rx_access_policy ((1)) WHERE account IS NULL AND plan IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_policy_player ON rx_access_policy (account) WHERE account IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_policy_plan ON rx_access_policy (plan) WHERE plan IS NOT NULL;
+INSERT INTO rx_access_policy(devices,seats,replacements,window_seconds,cooldown_seconds) VALUES(5,1,5,2592000,86400) ON CONFLICT DO NOTHING;
+ALTER TABLE rx_devices ADD COLUMN IF NOT EXISTS suspended boolean NOT NULL DEFAULT false;
+
+-- Keep slot lineage after revocation. Historical devices have no reliable
+-- replacement timestamps. Never synthesize a charge during migration.
+CREATE TABLE IF NOT EXISTS rx_device_history (
+ fingerprint bytea PRIMARY KEY REFERENCES rx_devices(fingerprint),
+ account bigint NOT NULL REFERENCES rx_accounts,
+ slot bigint NOT NULL CHECK(slot>0),
+ actor bigint REFERENCES rx_accounts,
+ reason text NOT NULL,
+ enrolled timestamptz,
+ replacement boolean NOT NULL,
+ CHECK (NOT replacement OR (enrolled IS NOT NULL AND actor IS NOT NULL))
+);
+INSERT INTO rx_device_history(fingerprint,account,slot,reason,replacement)
+ SELECT d.fingerprint,d.account,row_number() OVER(PARTITION BY d.account ORDER BY d.revoked,d.fingerprint),'legacy',false
+ FROM rx_devices d WHERE NOT EXISTS (SELECT FROM rx_device_history h WHERE h.fingerprint=d.fingerprint)
+ ON CONFLICT DO NOTHING;
+CREATE INDEX IF NOT EXISTS rx_slot_history ON rx_device_history(account,slot);
+CREATE INDEX IF NOT EXISTS rx_replacements ON rx_device_history(account,enrolled) WHERE replacement;
+-- Derived schedule only. Paid orders retain the original term and seats.
+CREATE TABLE IF NOT EXISTS rx_paid_periods (
+ sale text PRIMARY KEY REFERENCES rx_orders,
+ account bigint NOT NULL REFERENCES rx_accounts,
+ starts timestamptz NOT NULL,
+ ends timestamptz NOT NULL CHECK (ends>starts),
+ UNIQUE(account,starts)
+);
+CREATE INDEX IF NOT EXISTS rx_period_end ON rx_paid_periods(account,ends);
+-- An explicit plan association can supply defaults for an already entitled
+-- account without a paid snapshot. It never grants or extends service.
+CREATE TABLE IF NOT EXISTS rx_policy_membership (
+ account bigint PRIMARY KEY REFERENCES rx_accounts,
+ plan text NOT NULL REFERENCES rx_plans,
+ expires timestamptz NOT NULL
+);

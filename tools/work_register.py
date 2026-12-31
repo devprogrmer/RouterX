@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 import release_scope as scope
@@ -284,6 +285,21 @@ def reconcile(original, body, state, summaries, lookup=hosted, *, fresh=None):
     return remaining
 
 
+def verify_runs(requests, verify):
+    """Validate every distinct run contract within this invocation only."""
+    distinct = dict.fromkeys(requests)
+    print(f"Hosted evidence: {len(requests)} references, {len(distinct)} distinct contracts", flush=True)
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = [pool.submit(verify, *contract) for contract in distinct]
+        try:
+            for result in futures:
+                result.result()
+        except BaseException:
+            for pending in futures:
+                pending.cancel()
+            raise
+
+
 def main():
     check(os.getenv("RUNNER_ENVIRONMENT") == "github-hosted", "hosted runners only")
     from review_status import report
@@ -318,7 +334,10 @@ def main():
     receipt_count = require_skill_receipts(body, previous, git, REGISTER, LEDGER)
     print(f"Skill receipts checked: {receipt_count}")
     # routerx-skill-receipt-v1:end
-    eng, ext = reconcile(original, body, state, [read("HANDOVER.md"), read("TASKS.md")], fresh=fresh)
+    requests = []
+    eng, ext = reconcile(original, body, state, [read("HANDOVER.md"), read("TASKS.md")],
+                         lookup=lambda *contract: requests.append(contract), fresh=fresh)
+    verify_runs(requests, hosted)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
         print(f"**{eng} engineering tasks and {ext} external gates open**\n", file=out)
         print("| Client | Engineering | Tested revision | Release | Candidate |", file=out)

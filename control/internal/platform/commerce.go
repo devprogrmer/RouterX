@@ -45,7 +45,7 @@ func placeOrder(ctx context.Context,tx *sql.Tx,a account,code,discount,key strin
         if err!=sql.ErrNoRows{return "",0,err}
     }
 	var days, seats, months int
-	if err := tx.QueryRowContext(ctx, "SELECT toman,days,seats,months FROM rx_plans WHERE code=$1 AND available", code).Scan(&amount, &days, &seats,&months); err != nil {
+	if err := tx.QueryRowContext(ctx, "SELECT p.toman,p.days,coalesce(b.seats,p.seats),p.months FROM rx_plans p LEFT JOIN rx_access_policy b ON b.plan=p.code AND (b.expires IS NULL OR b.expires>statement_timestamp()) WHERE p.code=$1 AND p.available", code).Scan(&amount, &days, &seats,&months); err != nil {
 		return "", 0, denied
 	}
 	if discount != "" {
@@ -75,14 +75,7 @@ func device(ctx context.Context, tx *sql.Tx, a account, fingerprint string, revo
 // Called only with the subject account locked. Preserve the actual actor
 // when enrollment was performed by an operator on behalf of the player.
 func registerDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,key []byte,kind string)error{
-		var n int
-		if err := tx.QueryRowContext(ctx, "SELECT count(*) FROM rx_devices WHERE account=$1 AND NOT revoked", subject).Scan(&n); err != nil || n >= 5 {
-			return denied
-		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO rx_devices(fingerprint,account) VALUES($1,$2)", key, subject); err != nil {
-			return err
-		}
-		return audit(ctx,tx,actor,subject,kind)
+    return enrollDevice(ctx,tx,actor,subject,key,nil,kind)
 }
 
 func revokeDevice(ctx context.Context,tx *sql.Tx,actor,subject int64,fingerprint string)error{
@@ -130,13 +123,16 @@ func (s *Store) Usage(ctx context.Context, id string, received, sent int64) erro
 
 func reserve(ctx context.Context,tx *sql.Tx,a account,device [32]byte)(Lease,error){
  var v Lease
+ seats,policyErr:=allowPlay(ctx,tx,a.ID,device[:])
+ if policyErr!=nil{return v,policyErr}
  v.ID = token()
 		err:=tx.QueryRowContext(ctx, `INSERT INTO rx_leases(id,account,device,expires)
  SELECT $1,$2,$3,least($4::timestamptz,clock_timestamp()+interval '5 minutes')
  WHERE $4::timestamptz>clock_timestamp()
+ AND EXISTS(SELECT FROM rx_accounts WHERE id=$2 AND NOT blocked AND active_until>clock_timestamp())
  AND EXISTS(SELECT FROM rx_devices WHERE fingerprint=$3 AND account=$2 AND NOT revoked)
  AND (SELECT count(*) FROM rx_leases WHERE account=$2 AND expires>clock_timestamp())<$5
- RETURNING expires`, v.ID, a.ID, device[:], a.Until, a.Seats).Scan(&v.Until)
+ RETURNING expires`, v.ID, a.ID, device[:], a.Until, seats).Scan(&v.Until)
  return v,err
 }
 

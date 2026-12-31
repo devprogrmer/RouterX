@@ -15,6 +15,13 @@ PLATFORM = "control/internal/platform/"
 
 
 class ContractTests(unittest.TestCase):
+    def test_installed_player_windows_powershell_encoding(self):
+        # powershell.exe 5.1 interprets an unmarked script using the ANSI code page.
+        script = source("desktop/installed-player.ps1")
+        self.assertTrue(script.startswith("\ufeff"), "Keep the UTF-8 BOM for Windows PowerShell")
+        self.assertIn("Resume · Subscription", script)
+        self.assertIn("ورود و مدیریت حساب", script)
+
     def test_ownership_and_tests(self):
         ids = []
         for line in DOC.splitlines():

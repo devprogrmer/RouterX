@@ -2,9 +2,9 @@ name: Windows service
 on:
   push:
     branches: [main]
-    paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
+    paths: ['desktop/src-tauri/src/account/**', 'desktop/msi-lab/personal-proof.*', 'windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
   pull_request:
-    paths: ['windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
+    paths: ['desktop/src-tauri/src/account/**', 'desktop/msi-lab/personal-proof.*', 'windows/service/**', 'windows/driver/*.h', 'src/**', 'Cargo.*', 'lab/pki.sh', '.github/workflows/windows.yml', 'rust-toolchain.toml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,6 +50,8 @@ jobs:
       - run: cargo test --locked --release --bin routerx-service
       - run: cargo test --locked --release --example controller
       - run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Windows user CNG proof and isolation
+        run: ../../desktop/msi-lab/personal-proof.ps1
       - run: ./qualify.ps1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -119,10 +119,20 @@ class PlayerIntegrationTest {
                 throw AssertionError("U05 visibility failed at "+step,e)
             }
         }
+        // Report only the action index. Labels can include server identifiers.
+        fun waitForAction(index: Int, phase: String, ready: () -> Boolean) {
+            try {
+                ui.waitUntil(15_000) { ready() }
+            } catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+                throw AssertionError("Player action $index timed out waiting for $phase", failure)
+            }
+        }
+        var step = 0
         fun awaitEnabled(label: String) {
+            step++
             val ready = hasText(label) and hasClickAction() and isEnabled()
             // An HTTP result can arrive before Compose publishes its enabled semantics.
-            ui.waitUntil(15_000) {
+            waitForAction(step, "enabled") {
                 !player.busy && ui.onAllNodes(ready).fetchSemanticsNodes().size == 1
             }
         }
@@ -133,7 +143,7 @@ class PlayerIntegrationTest {
                 button.performScrollTo()
             }
             visible(button,label,false).assertIsEnabled().performClick()
-            ui.waitUntil(15_000) { !player.busy }
+            waitForAction(step, "completion") { !player.busy }
             ui.waitForIdle()
         }
         click("Player account")

@@ -94,6 +94,9 @@ func(s *Store)windowsBooking(w http.ResponseWriter,r *http.Request){
     return audit(ctx,tx,a.ID,a.ID,"windows_seat_released")
    }
   }
+  if !start {
+   if _,err=allowPlay(ctx,tx,a.ID,peer[:]);err!=nil{return err}
+  }
   now:=time.Now()
   end:=min(now.Unix()+90,a.Until.Unix(),leaf.NotAfter.Unix(),catalogEnd.Unix(),b.Until)
   if end<=now.Unix() || (!start && end<seat.Until.Unix()){return denied}

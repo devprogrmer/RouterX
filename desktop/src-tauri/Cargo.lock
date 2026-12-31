@@ -2247,8 +2247,10 @@ dependencies = [
 name = "routerx"
 version = "0.0.1-rc.1"
 dependencies = [
+ "cc",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
  "webview2-com",

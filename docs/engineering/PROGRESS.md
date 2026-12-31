@@ -1,5 +1,31 @@
 # Progress
 
+Y01 PR 17 13c843f integrated planning PR 18. Desktop 52987637408 reused the same certificate across process restart but failed a misdecoded UI label. Restore the original Windows PowerShell UTF-8 marker and check both locales in hosted contract tests. Structural Verify 119/504 on prior review, final integrated evidence pending. 95 verified, 131 engineering remain (114 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.
+
+
+Y01 open. PR 17 aacf814 passed Desktop 52983952886, Windows 52983952681, Transport 52983952677, Android 52983952668 and quick UI. Documentation fix 4d8681b passed register 52984248019. Added real installed desktop restart and empty-input assertion before existing third login. Requalify exact revision. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 PR 17 aacf814 register 52983952761 failed platform schema inventory for four new tables. Added all four to IMPLEMENTATION and corrected paid-period documentation. No contract assertion removed. CheckPlan 119/504 structural. Await hosted evidence. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open. On 7ba4c5e Desktop 52979913298 attempt 2 built the package and reached challenge and enrollment once but no device request. Aligned legacy CNG key identifier with creation and checked certificate public key before WinHTTP. Account 52983136080 passed all ten cases on 0aa4237. Policy, payment, phone and installed checks require integrated rerun. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 policy at 9bc43a59e11b972761649c91189970e74ecba3ff passed hosted account 52982408936 all nine cases. Added same-key operator phone continuity and explicit plan fallback without granting service. Tenth account case and integration pending. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 policy work on engineering/y01-policy at 8252b8a, Transport 52982047858 pending. Extended account quick contract suite from two to nine mandatory tests. Added concurrent and duplicate renewals, period reconstruction and reversal. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Compose follow-ups and zero sessions. Desktop 52979913298 attempt 1 missed WebView readiness with zero renderers, rerun pending. CheckPlan 119/504 structural for policy and billing. Added policy inheritance, paid period projection, registration history, seat and renewal guards. Hosted tests pending. See Y01_COVERAGE.md. No acceptance. 95 verified, 75 remaining (58 active, 17 future), 8 external gates.
+
+
+Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
+
 PLAN-MERGE · 131 engineering tasks and 8 external gates. 114 active, 17 future. Combined 39a27af and 8cc7008 against 73b1ec2. Retain all prior evidence and receipt requirements. CheckPlan structural pass 16/504. Used Git workflow and code review to isolate the merge, Python testing for independent queue coverage, and project governance for deferred scope, graph limitations and recovery. No verification claimed.
 
 FUTURE-PLAN · Deferred planning only from 73b1ec2. CheckPlan passed structurally for 21 of 504 skills. Applied routerx-ai-controller, routerx-architecture, routerx-autonomous-workflow, routerx-benchmark-integrity, routerx-checkpoint, routerx-context-optimization, routerx-graphify, routerx-iranian-isp-analysis, routerx-isp-intelligence, routerx-multipath, routerx-privacy-engineering, routerx-progress-tracking, routerx-project-memory, routerx-release-engineering, routerx-session-recovery, routerx-skill-enforcement, routerx-skill-security, routerx-smart-routing, documentation-and-adrs, planning-and-task-breakdown, technical-writing. Mapped future parents to acceptance checks, isolated training and field evidence, and preserved existing release and privacy constraints. No product acceptance, Verify or receipt claimed. 75 engineering tasks and 8 external gates. 58 active, 17 future.
@@ -456,3 +482,8 @@ U01-Expansion selected guidance (retained Frame study plus library). routerx-ai-
 Application evidence in studies/U01/Frame/SkillEvidence.md, Library.html, library.js, Sync.ps1, private-frame.mjs and library-test.mjs. Frame dark surface and amber action, typography fallback, dialog focus, logical RTL layout, bounded card rendering, local-only metadata and clean hosted fixtures. Existing native, protocol, account and motion guidance is limited to retaining prior study boundaries. No new native implementation, model calls, external tools from skills, generated media or real network tests. Catalog fingerprint unchanged. Reused the existing classification and prior application records. Provider and plugin metadata considered separately. UTF-8 plan encoding corrected and structural checks repeated. Structural evidence cannot attest exhaustive application of every instruction or replace user review.
 
 Frame U01 Partial. Four before-and-after comparisons through 0da71bb. Runs 52379992605, 52382556827, 52384065573 and 52385602957 passed all seven jobs. 132 final captures. U01-Polish selected 151 of 504. The initial CheckPlan at f8c73ce was retained. Windows PowerShell misread a Unicode excerpt in the updated private plan. Restoring explicit UTF-8 and renewing the plan digest with the same scope and selections resolved the two Verify failures. CheckPlan and Verify passed. Names and decisions in U01_FRAME_SKILLS.md. Offline Graphify has five SQL parse failures without the SQL grammar, plus known partial build and header coverage. Inspected affected study paths directly. No added parser. 38 engineering tasks (21 active, 17 future), 8 external gates.
+
+## Y01 Windows player bootstrap
+Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, managed override, automatic authenticated user CNG enrollment, 5 devices and separate seat reservation. CheckPlan 94/496 structural. See Y01_COVERAGE.md. No acceptance or release. 75 engineering tasks and 8 external gates. 58 active, 17 future.
+
+Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 and register 52972889343. PR 17 first slice 7a7bcc1 passed assurance 52973997557, quick UI 52973997577, lifecycle 52973997699 and register 52973997641. Extended CheckPlan 100/496 for Windows CNG, authenticated issuance, installed TLS, Transport and parallel register. Hosted qualification pending. No acceptance. 75 engineering tasks and 8 external gates. 58 active, 17 future.

@@ -3,6 +3,7 @@
 package platform
 
 import (
+ "crypto/tls"
  "github.com/devprogrmer/RouterX/control/internal/transport"
 	"context"
 	"crypto/rand"
@@ -33,6 +34,8 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ personal *tls.Certificate
+ personalNow func()time.Time
  releases *releasePolicy
  telemetry telemetryBudget
  gateways map[string]exchange
@@ -93,7 +96,8 @@ func (s *Store) Migrate(ctx context.Context) error {
 		}
 		if v == 1 {
    _,err:=tx.ExecContext(ctx,incidents+"\n"+billing+"\n"+support+"\n"+operatorSchema+"\n"+releaseSchema)
-   return err
+   if err!=nil{return err}
+   return backfillPeriods(ctx,tx)
   }
 
 		if v != 0 {

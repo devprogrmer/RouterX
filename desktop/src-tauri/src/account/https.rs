@@ -42,6 +42,11 @@ fn cookie(request:&Handle)->Result<String> {
 }
 
 pub(super) fn post(host:&str,path:&'static str,body:&[u8],token:Option<&str>)->Result<Reply>{
+    send(host,path,body,token,None)
+}
+
+pub(super) fn send(host:&str,path:&'static str,body:&[u8],token:Option<&str>,
+    leaf:Option<&super::personal::Leaf>)->Result<Reply>{
     let started=Instant::now();
     if !super::host_valid(host) || body.len()>8192 || token.is_some_and(|t|!secret(t)){
         return Err("invalid")
@@ -65,6 +70,13 @@ pub(super) fn post(host:&str,path:&'static str,body:&[u8],token:Option<&str>)->R
         let disable:u32=WINHTTP_DISABLE_REDIRECTS|WINHTTP_DISABLE_COOKIES|WINHTTP_DISABLE_AUTHENTICATION;
         ok(WinHttpSetOption(request.0,WINHTTP_OPTION_DISABLE_FEATURE,
             std::ptr::addr_of!(disable).cast(),4))?;
+        if let Some(cert)=leaf {
+            if path!="/v1/device" {return Err("invalid")}
+            cert.attach(request.0)?;
+        } else {
+            // WINHTTP_NO_CLIENT_CERT_CONTEXT. No ambient identity on login.
+            ok(WinHttpSetOption(request.0,WINHTTP_OPTION_CLIENT_CERT_CONTEXT,null(),0))?;
+        }
         let len=body.len() as u32;
         ok(WinHttpSendRequest(request.0,headers.as_ptr(),(headers.len()-1) as u32,
             body.as_ptr().cast(),len,len,0))?;

@@ -1,5 +1,31 @@
 # Verification ledger
 
+Y01 PR 17 13c843f integrated planning PR 18. Desktop 52987637408 reused the same certificate across process restart but failed a misdecoded UI label. Restore the original Windows PowerShell UTF-8 marker and check both locales in hosted contract tests. Structural Verify 119/504 on prior review, final integrated evidence pending. 95 verified, 131 engineering remain (114 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.
+
+
+Y01 open. PR 17 aacf814 passed Desktop 52983952886, Windows 52983952681, Transport 52983952677, Android 52983952668 and quick UI. Documentation fix 4d8681b passed register 52984248019. Added real installed desktop restart and empty-input assertion before existing third login. Requalify exact revision. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 PR 17 aacf814 register 52983952761 failed platform schema inventory for four new tables. Added all four to IMPLEMENTATION and corrected paid-period documentation. No contract assertion removed. CheckPlan 119/504 structural. Await hosted evidence. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open. On 7ba4c5e Desktop 52979913298 attempt 2 built the package and reached challenge and enrollment once but no device request. Aligned legacy CNG key identifier with creation and checked certificate public key before WinHTTP. Account 52983136080 passed all ten cases on 0aa4237. Policy, payment, phone and installed checks require integrated rerun. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 policy at 9bc43a59e11b972761649c91189970e74ecba3ff passed hosted account 52982408936 all nine cases. Added same-key operator phone continuity and explicit plan fallback without granting service. Tenth account case and integration pending. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 policy work on engineering/y01-policy at 8252b8a, Transport 52982047858 pending. Extended account quick contract suite from two to nine mandatory tests. Added concurrent and duplicate renewals, period reconstruction and reversal. CheckPlan 119/504 structural. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. No acceptance.
+
+
+Y01 open. PR 17 at 7ba4c5e Android Quick 52979913275 passed including API and Compose follow-ups and zero sessions. Desktop 52979913298 attempt 1 missed WebView readiness with zero renderers, rerun pending. CheckPlan 119/504 structural for policy and billing. Added policy inheritance, paid period projection, registration history, seat and renewal guards. Hosted tests pending. See Y01_COVERAGE.md. No acceptance. 95 verified, 75 remaining (58 active, 17 future), 8 external gates.
+
+
+Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
+
 PLAN-MERGE · Registration only. Run the combined hosted migration, planning, skill policy and acceptance checks before merging. The five known SQL parser gaps remain. No schema change.
 
 ROADMAP-GATES · [Hosted register 52487904796](https://github.com/devprogrmer/RouterX/actions/runs/52487904796) passed at 553da6e after the SEC02 correction. CheckPlan and Verify passed for 13 of 504. All 56 tasks remain open. Integrated main 18c96c4 into the planning branch only. No UI acceptance changes. The five known SQL indexing gaps are unchanged.
@@ -1404,3 +1430,8 @@ PR 14 at 84ccd52 validated the original APK and AAB in inventory 52965610082. In
 U07 Verified. Main 3d3cf9f passed inventory and independent comparison 52966975359, lifecycle 52966975383 and register 52966975306 attempt 2 after a GitHub API timeout. Product evidence stays bound to 0f32e83. E02 and E03 remain open. POST-U07 maps user actions to implementations and existing tasks before registering distinct gaps. No release.
 
 POST-U07 reviewed revision 3d3cf9f. CheckPlan and structural Verify passed for 45 of 504 files including two Graphify entries. Corrected transposed Tauri IPC and technical writing evidence before Verify. Catalog and skill text review used automated local reading with targeted manual inspection, without independent line-by-line certification. Applied compatible planning guidance only. Excluded live scans, fuzzing, external services and delegation. SQL coverage required direct inspection. Source, decisions and mandatory task-specific criteria are in POST_U07.md. The 32 new tasks are open, with no new success receipts or client changes.
+
+## Y01 Windows player bootstrap
+Y01 open on main 73b1ec2 after PR 16. Owner selected build-time personal host, managed override, automatic authenticated user CNG enrollment, 5 devices and separate seat reservation. CheckPlan 94/496 structural. See Y01_COVERAGE.md. No acceptance or release. 75 engineering tasks and 8 external gates. 58 active, 17 future.
+
+Y01 personal enrollment under review. Main 73b1ec2 passed lifecycle 52972889292 and register 52972889343. PR 17 first slice 7a7bcc1 passed assurance 52973997557, quick UI 52973997577, lifecycle 52973997699 and register 52973997641. Extended CheckPlan 100/496 for Windows CNG, authenticated issuance, installed TLS, Transport and parallel register. Hosted qualification pending. No acceptance. 75 engineering tasks and 8 external gates. 58 active, 17 future.
