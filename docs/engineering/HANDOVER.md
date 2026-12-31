@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y03 PR 21 reconciled with Y02 acceptance 1c2e45f. At 3acd4c0 account 53004987865, Android quick 53004987871 and Transport 53004987903 passed. CheckPlan structural pass 115/504. Five SQL files missing from offline graph, reviewed 002.sql directly. Require fresh integrated checks and receipts. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
 Y03 PR 21 cd7c356 account 53004621892 failed the shared test CA reference during compilation. Use the fixture provisioner CA and require TestManagedPhoneDecisions in fast account checks. Await fresh hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
 
 Y03 PR 21 follow-up to 92b6996. Quick Android 53003448469 and register 53003448440 passed before the expanded fixture. Added signed replacement handling, atomic recovery, changed-authority denial, two issuer attempts, expiry and policy tests. Android player now requests, downloads and installs setup from disposable local issuance. Require fresh hosted verification. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
@@ -13,6 +15,10 @@ Y03 PR 21 at 624c85e. Register 53001530386 found two undocumented player operati
 Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
 
 Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y03 open on engineering/y03-approval from 01434b3 alongside Y02 PR 20. CheckPlan 115/496 structural. See DECISIONS.md. Next bind Android possession challenge to panel decisions and hosted PostgreSQL verification. Merge current main before acceptance. No Y03 acceptance.
+
+Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.
+
+Y02 merged by PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. PR passed all nine workflows including Android quick UI 53000139235. Main register 53002846876 passed. Main Android 53002846929, Transport 53002846960, Desktop 53002846779 and player 53002846874 need final checks. See Y02_COVERAGE.md. Verify receipts pending. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified.
 
 Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y02 open on engineering/y02-bootstrap. D03 verified. CheckPlan structural pass 82/496. Build-time account host, independent Android Keystore protection, managed authority precedence, no production domain. Next review the Android diff and run hosted Android, account and Transport checks. No Y02 acceptance.
 

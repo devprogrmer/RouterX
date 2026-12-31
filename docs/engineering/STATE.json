@@ -1,9 +1,13 @@
 {
+  "y03_reconcile": "Y03 PR 21 reconciled with Y02 acceptance 1c2e45f. At 3acd4c0 account 53004987865, Android quick 53004987871 and Transport 53004987903 passed. CheckPlan structural pass 115/504. Five SQL files missing from offline graph, reviewed 002.sql directly. Require fresh integrated checks and receipts. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.",
   "y03_fixture_fix": "Y03 PR 21 cd7c356 account 53004621892 failed the shared test CA reference during compilation. Use the fixture provisioner CA and require TestManagedPhoneDecisions in fast account checks. Await fresh hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
   "y03_renewal": "Y03 PR 21 follow-up to 92b6996. Quick Android 53003448469 and register 53003448440 passed before the expanded fixture. Added signed replacement handling, atomic recovery, changed-authority denial, two issuer attempts, expiry and policy tests. Android player now requests, downloads and installs setup from disposable local issuance. Require fresh hosted verification. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
   "y03_worker": "Y03 partial follow-up to e9f5e44. Register 53001790039 and Android quick UI 53001789991 passed before worker changes. Standalone phone-issuer uses private local credentials, approval locks, scoped gameplay selector and atomic enrollment. Policy limits editable by owner. Added disposable CA and scoped route, retry and revocation assertions to TestManagedPhoneDecisions. Reconcile Y02 main 1fdc9bc and run hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
   "y03_contract": "Y03 PR 21 at 624c85e. Register 53001530386 found two undocumented player operations. Added phone-challenge and phone-prove to the API inventory. The owner-only admin-phone operation goes through the versioned operator journal. Hosted rerun pending. No acceptance.",
   "y03_initial": "Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
+
+  "y02_evidence": "Y02 Android account bootstrap merged in PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. All nine main workflows passed including Android 53002846929, quick player 53002846874, Transport 53002846960 and Desktop 53002846779. CheckPlan and Verify passed structurally for 82 of 504 skills. Two receipts list skills. See Y02_COVERAGE.md for evidence and SQL parser limits. 129 engineering tasks and 8 external gates. 112 active, 17 future. 97 verified subject to hosted acceptance integration. Next Y03 PR 21. No release.",
+  "y02_main_pending": "Y02 merged by PR 20 at 1fdc9bcfdf02f31077e789914f993e21b4e3e217. PR passed all nine workflows including Android quick UI 53000139235. Main register 53002846876 passed. Main Android 53002846929, Transport 53002846960, Desktop 53002846779 and player 53002846874 need final checks. See Y02_COVERAGE.md. Verify receipts pending. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified.",
   "y01_before_main_verification": "Y01 integrated by PR 17 at 4dd2a8284d80559c0a7df32690f2293cd5c469cc. All ten PR checks passed at e69487b. Windows 52990273673, Desktop 52990273696 including installed restart, Transport 52990273756. Main verification and receipts pending. Structural Verify 119/504 for the PR. No success ledger entry yet. 95 verified, 131 remaining (114 active, 17 future) and 8 external gates. Next Y02 after Y01 acceptance.",
   "y01_20261231185501": "Y01 PR 17 13c843f integrated planning PR 18. Desktop 52987637408 reused the same certificate across process restart but failed a misdecoded UI label. Restore the original Windows PowerShell UTF-8 marker and check both locales in hosted contract tests. Structural Verify 119/504 on prior review, final integrated evidence pending. 95 verified, 131 engineering remain (114 active, 17 future), 8 external gates. No acceptance.",
   "y01_20261231183711": "Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.",
@@ -191,6 +195,7 @@
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
   "next_action": "Review Y03 trust boundary and qualify on hosted Android and Transport.",
+
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
   "ipc_regression": "b09bf47 run 50765813627 accepted the old approval after same-game recovery. Disconnect not reached.",
   "last_test": "Y01 acceptance main 01434b3 register and lifecycle passed.",
@@ -209,9 +214,9 @@
   "updated_at": "2026-12-31",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
   "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
-  "engineering_remaining": 130,
+  "engineering_remaining": 129,
   "external_remaining": 8,
-  "active_engineering": 113,
+  "active_engineering": 112,
   "future_engineering": 17,
   "register_version": 2
 }
