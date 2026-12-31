@@ -1,5 +1,8 @@
 # Progress
 
+U06 Engineering Verified on integrated main 34c935d947f9e057ed29538e917cf7749367b0ae (PR #10). Desktop 52864168674, Android 52864168587 and Transport 52864216724 passed. All eight main workflows passed. Owner approved the Windows phase strip and Android destination diagram. U01 through U05 remain Verified. CheckPlan and Verify passed structurally for 226 of 504 with three receipts. See U06_COVERAGE.md for limitations. 44 engineering tasks and 8 external gates. 27 active, 17 future. Hold U07, K and release. Preserve the full post-U07 client and backend reconciliation.
+
+
 U05 Engineering Verified on integrated main 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee (PR #8). Nine workflows passed. Desktop 52852720043, Android 52852720049, Transport 52852720145. Android quick UI 52852720113 passed on attempt 2 after an intermittent enabled-state assertion. See [U05 coverage](U05_COVERAGE.md). CheckPlan and Verify passed for 217 of 504 skills, with three receipts. U01–U04 remain V. 45 engineering tasks and 8 external gates. 28 active, 17 future. Hold further product work and release.
 
 U05 Partial after d292d1e on review/u05-account, PR 8. CheckPlan 217 of 504 after review. Register 52842902409, Android 52842902404, account 52842902473 and Transport 52842902433 passed. Desktop 52842902329 packaged but installed-player used the wrong automation pattern. Android player visibility failure 52842902765 corrected at 6a1a0f9 in 52843903575. Requalify the refined layouts, session conflict and response-loss tests. No Verify or receipts. U01–U04 retain V. 46 engineering tasks (29 active, 17 future), 8 external gates. U05 only. Reconcile after U07.
