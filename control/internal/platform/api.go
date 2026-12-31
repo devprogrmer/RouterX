@@ -262,7 +262,11 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
         return phoneProof(ctx,tx,a,raw,op,p)
     case "submit-phone-key","cancel-phone-key","download-phone-key":
         return phoneRequest(ctx,tx,a,op,p)
+    case "phone-status","phone-install":
+        return s.managedPhone(ctx,tx,a,raw,op,p)
     case "phone-setup":
+        var managed bool
+        if tx.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_phone_bindings WHERE encode(device,'hex')=lower($1))",p.Device).Scan(&managed)!=nil || managed{return nil,denied}
         return s.phoneSetup(ctx,tx,a,p.Device)
     case "allow-mobile-start","cancel-mobile-start":
         return true,mobilePermission(ctx,tx,a,p.Device,raw,op=="allow-mobile-start")
@@ -392,7 +396,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
             FROM rx_phone_requests r JOIN rx_accounts a ON r.account=a.id
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
             ORDER BY r.expires LIMIT 100`,
-        "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
+        "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT EXISTS(SELECT FROM rx_phone_bindings b WHERE b.device=x.device) AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
         "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
         "payments": `SELECT sale,provider,dispatched,
             CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'uncertain' ELSE 'pending' END AS en,

@@ -120,13 +120,19 @@ class PlayerIntegrationTest {
         val personal=requireNotNull(AccountBootstrap.current(app))
         check(personal==AccountAuthority("player.example",false))
         check(PlayerSession(app).api?.host==personal.host)
+        var delivered:Pair<ByteArray,String>?=null
         val api=PlayerApi(personal.host,{AccountBootstrap.current(app)?.takeIf { it==personal }?.host}) { host,op,data,token->
             check(host==personal.host)
             val url=URL("https://127.0.0.1:$port/v1/${op.path}")
             val c=url.openConnection(Proxy.NO_PROXY) as HttpsURLConnection
             // Only this test connection trusts the exact temporary server certificate.
             c.sslSocketFactory=tls.socketFactory
-            playerExchange(c,op,data,token)
+            playerExchange(c,op,data,token).also { reply ->
+                if(op==PlayerAction.PhoneSetup){
+                    val result=org.json.JSONObject(reply.body)
+                    delivered=android.util.Base64.decode(result.getString("File"),android.util.Base64.NO_WRAP) to result.getString("Code")
+                }
+            }
         }
         val name="android_player"
         val first=java.util.UUID.randomUUID().toString()
@@ -309,11 +315,18 @@ class PlayerIntegrationTest {
         ui.onNodeWithText("Hosted Android question").assertDoesNotExist()
         ui.onNodeWithText("Sign in").assertIsNotEnabled()
         check(runCatching { api.messages() }.exceptionOrNull() is PlayerDenied)
-        check(api.authenticate(PlayerAction.Login,name,second,"")==name)
-        api.requestManagedPhone(app)
-        val setup=api.managedSetup()
+        click("Close")
+        click("Player account")
+        inputs[0].performTextReplacement(name)
+        inputs[1].performTextReplacement(second)
+        click("Sign in")
+        click("Request managed phone enrollment")
+        click("Check approval status")
+        check(delivered==null)
+        click("Install configuration on this device")
+        ui.onNodeWithText("Configuration installed on this device.").assertExists()
+        val setup=requireNotNull(delivered)
         check(runCatching { Enrollment.pair(app,setup.first,"0".repeat(32)) }.isFailure)
-        Enrollment.pair(app,setup.first,setup.second)
         check(Enrollment.sync(app))
         val original=java.io.File(app.gameHome(),"leaf.der").readBytes()
         check(runCatching { Enrollment.pair(app,setup.first,setup.second) }.isFailure)

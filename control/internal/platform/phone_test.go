@@ -347,6 +347,20 @@ func verifyManagedPhoneIssuance(t *testing.T,s *Store,review request,player,othe
     }
     setup(other,false)
     setup(player,true)
+    install:=request{Pair:review.Pair,Device:base64.StdEncoding.EncodeToString(der)}
+    if call(player,"phone-status",install,true)!="approved"{t.Fatal("missing approval")}
+    if call(other,"phone-status",install,true)=="approved"{t.Fatal("account substitution")}
+    call(player,"phone-setup",request{Device:hex.EncodeToString(device)},false)
+    install.Challenge=call(player,"phone-challenge",install,true).(map[string]string)["challenge"]
+    proof:=sha256.Sum256([]byte("RouterX managed install v1\n"+install.Pair+"\n"+install.Challenge))
+    signature,signErr:=ecdsa.SignASN1(rand.Reader,key,proof[:]);must(t,signErr)
+    install.Signature=base64.StdEncoding.EncodeToString(signature)
+    wrong:=install
+    wrong.Device=base64.StdEncoding.EncodeToString(make([]byte,len(der)))
+    call(player,"phone-install",wrong,false)
+    call(other,"phone-install",install,false)
+    call(player,"phone-install",install,true)
+    call(player,"phone-install",install,false)
     delete(s.issuer.delivery,relay)
     setup(player,false)
     s.issuer.delivery[relay]=q

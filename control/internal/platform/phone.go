@@ -97,11 +97,12 @@ func (s *Store) enrollPhone(ctx context.Context,dir string,body []byte,job *appr
             AND role='player' AND NOT blocked FOR UPDATE`,input.Player).Scan(&player.ID);err!=nil{return denied}
         if job!=nil {
             if player.ID!=job.owner || admin.ID!=job.admin{return denied}
-            var consumed int
+            var consumed time.Time
             if tx.QueryRowContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1 AND reference::text=$2
                AND public_key=$3 AND decided_by=$4 AND verified_at IS NOT NULL AND decision='approved'
-               AND least(expires,approved_until)>clock_timestamp() AND approved_until IS NOT NULL RETURNING 1`,
+               AND least(expires,approved_until)>clock_timestamp() AND approved_until IS NOT NULL RETURNING expires`,
                player.ID,job.ref,input.Public,admin.ID).Scan(&consumed)!=nil{return denied}
+            job.requestExpiry=consumed
         } else if input.Request!="" {
             if !input.Personal || len(input.Request)!=36{return denied}
             updated,e:=tx.ExecContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1
@@ -151,6 +152,7 @@ func (s *Store) enrollPhone(ctx context.Context,dir string,body []byte,job *appr
         if !input.Personal{return nil}
         if _,e:=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE expires<=clock_timestamp()");e!=nil{return e}
         deadline:=min(time.Now().Add(24*time.Hour).Unix(),leaf.NotAfter.Unix())
+        if job!=nil{deadline=min(deadline,job.requestExpiry.Unix())}
         payload,e:=json.Marshal(struct{
             Expires int64
             Profile json.RawMessage

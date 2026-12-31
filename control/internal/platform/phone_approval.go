@@ -65,3 +65,40 @@ func phoneDecision(ctx context.Context,tx *sql.Tx,a account,p request)(any,error
         p.Name,a.ID,owner,p.Pair,key,p.Ends).Scan(&ref)!=nil{return nil,denied}
     return true,audit(ctx,tx,a.ID,owner,"phone_request_"+p.Name)
 }
+
+// A status read returns no setup bytes. Installation needs fresh proof over
+// the exact approval reference and nonce, not the original enrollment proof.
+func (s *Store) managedPhone(ctx context.Context,tx *sql.Tx,a account,raw,op string,p request)(any,error){
+    if a.Role!="player" || len(p.Pair)!=36 || len(p.Device)!=124{return nil,denied}
+    der,e:=base64.StdEncoding.Strict().DecodeString(p.Device)
+    if e!=nil || len(der)!=91{return nil,denied}
+    var device,state string
+    err:=tx.QueryRowContext(ctx,`SELECT encode(b.device,'hex'),CASE
+        WHEN d.revoked OR d.suspended THEN 'revoked'
+        WHEN b.expires<=clock_timestamp() OR x.expires IS NULL OR x.expires<=clock_timestamp() THEN 'expired'
+        ELSE 'approved' END
+        FROM rx_phone_bindings b JOIN rx_devices d ON d.fingerprint=b.device AND d.account=b.account
+        LEFT JOIN rx_phone_setup x ON x.device=b.device
+        WHERE b.account=$1 AND b.reference::text=$2 AND b.key_hash=sha256($3::bytea)
+        FOR SHARE OF b,d`,a.ID,p.Pair,der).Scan(&device,&state)
+    if err==sql.ErrNoRows && op=="phone-status"{
+        err=tx.QueryRowContext(ctx,`SELECT CASE WHEN expires<=clock_timestamp() OR approved_until<=clock_timestamp()
+            THEN 'expired' WHEN decision IN ('cancelled','rejected') THEN 'rejected' ELSE 'pending' END
+            FROM rx_phone_requests WHERE account=$1 AND reference::text=$2 AND public_key=$3 AND verified_at IS NOT NULL`,
+            a.ID,p.Pair,der).Scan(&state)
+        if err==sql.ErrNoRows {return "expired",nil}
+    }
+    if err!=nil{return nil,denied}
+    if op=="phone-status"{return state,nil}
+    if op!="phone-install" || state!="approved" || len(raw)!=64 || len(p.Challenge)!=64 || len(p.Signature)>100{return nil,denied}
+    parsed,e:=x509.ParsePKIXPublicKey(der)
+    pub,ok:=parsed.(*ecdsa.PublicKey)
+    if e!=nil || !ok || pub.Curve!=elliptic.P256(){return nil,denied}
+    sig,e:=base64.StdEncoding.Strict().DecodeString(p.Signature)
+    sum:=sha256.Sum256([]byte("RouterX managed install v1\n"+p.Pair+"\n"+p.Challenge))
+    if e!=nil || !ecdsa.VerifyASN1(pub,sum[:],sig){return nil,denied}
+    var consumed int
+    if tx.QueryRowContext(ctx,`DELETE FROM rx_phone_challenges WHERE session_digest=$1 AND proof=$2
+        AND public_key=$3 AND expires>clock_timestamp() RETURNING 1`,digest(raw),digest(p.Challenge),der).Scan(&consumed)!=nil{return nil,denied}
+    return s.phoneSetup(ctx,tx,a,device)
+}

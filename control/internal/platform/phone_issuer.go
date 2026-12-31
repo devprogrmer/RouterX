@@ -21,6 +21,7 @@ import (
 type approvedPhone struct{
     tx *sql.Tx
     ref,player string
+    requestExpiry time.Time
     owner,admin int64
     public,leaf,previous,selector []byte
     relay [32]byte

@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y03 owner extension after cef507c. Added pending-only foreground approval, explicit installation through the player UI and fresh request-specific Keystore proof. Account substitution, fingerprint-only download and replay denial tests added. Hosted validation and interruption coverage pending. CheckPlan structural 115/504. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
 Y03 PR 21 reconciled with Y02 acceptance 1c2e45f. At 3acd4c0 account 53004987865, Android quick 53004987871 and Transport 53004987903 passed. CheckPlan structural pass 115/504. Five SQL files missing from offline graph, reviewed 002.sql directly. Require fresh integrated checks and receipts. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
 
 Y03 PR 21 cd7c356 account 53004621892 failed the shared test CA reference during compilation. Use the fixture provisioner CA and require TestManagedPhoneDecisions in fast account checks. Await fresh hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.

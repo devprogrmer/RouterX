@@ -32,7 +32,7 @@ internal fun sessionCookie(value: String): String {
 }
 
 internal enum class PlayerAction(val path:String) {
-    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"), PhoneSetup("phone-setup"),
+    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"), PhoneSetup("phone-install"), PhoneStatus("phone-status"),
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
@@ -278,21 +278,29 @@ internal class PlayerApi(
         val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
         check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
     }
-    fun managedSetup():Pair<ByteArray,String>{
-        val devices=JSONObject(call(PlayerAction.Messages).body).getJSONArray("devices")
-        val ready=(0 until devices.length()).map { devices.getJSONObject(it) }.single { it.optBoolean("setup_ready") }
-        val digest=ready.getString("fingerprint")
-        require(secret.matches(digest))
-        val response=JSONObject(call(PlayerAction.PhoneSetup,JSONObject().put("Device",digest)).body)
+    private fun phoneData(context:Context,ref:String?=null):JSONObject {
+        val key=android.util.Base64.encodeToString(DeviceKey.prepare(context),android.util.Base64.NO_WRAP)
+        return JSONObject().put("Device",key).also { if(ref!=null)it.put("Pair",ref) }
+    }
+    private fun provePhone(context:Context,ref:String?):JSONObject {
+        val data=phoneData(context,ref)
+        val nonce=JSONObject(call(PlayerAction.PhoneChallenge,data).body).getString("challenge")
+        val signature=DeviceKey.proveManagedEnrollment(nonce,ref)
+        return data.put("Challenge",nonce).put("Signature",android.util.Base64.encodeToString(signature,android.util.Base64.NO_WRAP))
+    }
+    fun managedSetup(context:Context,ref:String):Pair<ByteArray,String>{
+        val response=JSONObject(call(PlayerAction.PhoneSetup,provePhone(context,ref)).body)
         return android.util.Base64.decode(response.getString("File"),android.util.Base64.NO_WRAP) to response.getString("Code")
     }
-    fun requestManagedPhone(context:Context) {
-        fun encode(bytes:ByteArray)=android.util.Base64.encodeToString(bytes,android.util.Base64.NO_WRAP)
-        val data=JSONObject().put("Device",encode(DeviceKey.prepare(context)))
-        val nonce=JSONObject(call(PlayerAction.PhoneChallenge,data).body).getString("challenge")
-        val signature=DeviceKey.proveManagedEnrollment(nonce)
-        val result=call(PlayerAction.PhoneProve,data.put("Challenge",nonce).put("Signature",encode(signature)))
-        java.util.UUID.fromString(org.json.JSONTokener(result.body).nextValue() as String)
+    fun managedStatus(context:Context,ref:String):String {
+        val result=call(PlayerAction.PhoneStatus,phoneData(context,ref))
+        return (org.json.JSONTokener(result.body).nextValue() as String).also {
+            require(it in setOf("pending","approved","expired","revoked","rejected"))
+        }
+    }
+    fun requestManagedPhone(context:Context):String {
+        val result=call(PlayerAction.PhoneProve,provePhone(context,null))
+        return java.util.UUID.fromString(org.json.JSONTokener(result.body).nextValue() as String).toString()
     }
     fun logout(){check(call(PlayerAction.Logout).body.trim()=="true")}
 }
