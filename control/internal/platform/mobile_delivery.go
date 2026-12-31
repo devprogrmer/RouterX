@@ -49,7 +49,9 @@ func (s *Store) deliverMobile(w http.ResponseWriter,r *http.Request){
     }
     ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
     defer cancel()
-    assignment,err:=v.assigned(ctx,s.db,device)
+    scoped,scopeErr:=v.forPhone(ctx,s.db,device)
+    if scopeErr!=nil{w.WriteHeader(403);return}
+    assignment,err:=scoped.assigned(ctx,s.db,device)
     if err!=nil{
         switch{
         case errors.Is(err,sql.ErrNoRows): w.WriteHeader(http.StatusNoContent)
@@ -166,7 +168,9 @@ func (s *Store) changeMobile(w http.ResponseWriter,r *http.Request,method string
         if err!=nil {return err}
         if method==http.MethodPost {
             if _,err=allowPlay(ctx,tx,id,device[:]);err!=nil{return err}
-            return v.extendMobile(ctx,tx,id,device,ref,expiry,r.TLS.PeerCertificates[0].NotAfter)
+            scoped,e:=v.forPhone(ctx,tx,device)
+            if e!=nil{return denied}
+            return scoped.extendMobile(ctx,tx,id,device,ref,expiry,r.TLS.PeerCertificates[0].NotAfter)
         }
         err=tx.QueryRowContext(ctx,`UPDATE rx_leases l SET expires=clock_timestamp()
             FROM rx_mobile_profiles p,rx_devices d

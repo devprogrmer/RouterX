@@ -386,7 +386,9 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
         "credits":"SELECT split_part(source,':',1) AS kind,seconds,earned,removed FROM rx_credits WHERE account=$1 ORDER BY earned DESC LIMIT 100",
         "referrals":"SELECT code FROM rx_codes WHERE account=$1",
 		"phone_requests":`SELECT r.reference,a.handle AS player,encode(sha256(r.public_key),'hex') AS key_hash,r.expires,
-            r.account,r.requested_at,r.verified_at IS NOT NULL AS proven,r.decision,r.approved_until,'Android P-256' AS device_type
+            r.account,r.requested_at,r.verified_at IS NOT NULL AS proven,CASE WHEN r.decision='approved' AND r.approved_until<=clock_timestamp() THEN 'expired'
+            WHEN r.decision='approved' AND r.attempted_at IS NOT NULL THEN 'retry' ELSE r.decision END AS decision,
+            r.approved_until,'Android P-256' AS device_type
             FROM rx_phone_requests r JOIN rx_accounts a ON r.account=a.id
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
             ORDER BY r.expires LIMIT 100`,
@@ -415,6 +417,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
 	}
 	if admin {
   views["releases"]="SELECT channel,revision,sequence,version,previous,author,actor,action,state,percent,reason,recorded FROM rx_releases ORDER BY recorded DESC,revision DESC LIMIT 100"
+  views["phone_policy"]="SELECT request_seconds,approval_seconds FROM rx_phone_policy WHERE singleton"
   views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
   if scope!=""{
    allow:=" "+sections[scope]+" "

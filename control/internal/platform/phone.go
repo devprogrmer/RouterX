@@ -23,6 +23,12 @@ import (
 // Local provisioning only. The operator supplies a separately issued leaf.
 // No key generation, signing authority or client private key on this path.
 func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,error) {
+    return s.enrollPhone(ctx,dir,body,nil)
+}
+
+// The worker passes an already locked decision and a transaction. No public
+// field can select this path or replace the administrator's live session.
+func (s *Store) enrollPhone(ctx context.Context,dir string,body []byte,job *approvedPhone)([]byte,error){
     var input struct {
         Session, Player, Address, Name string
         Personal bool
@@ -67,6 +73,12 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
     v:=s.issuer
     if v==nil || v.mobile==nil || id==s.observation.fingerprint{return nil,denied}
     if _,relay:=v.delivery[id];relay{return nil,denied}
+    if job!=nil {
+        if !input.Personal || input.Request!=job.ref || input.Player!=job.player ||
+           !bytes.Equal(input.Public,job.public) || !bytes.Equal(input.Certificate,job.leaf){return nil,denied}
+        v,err=v.scopedPhone(id,job.relay,job.selector)
+        if err!=nil{return nil,denied}
+    }
     matched:=false
     for q:=range v.mobile.routes{
         if q.Peer==id && q.Category=="gameplay"{matched=true;break}
@@ -78,12 +90,19 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         "catalog.pub":v.mobile.key.Public().(ed25519.PublicKey),"authority.pub":v.signer.Public().(ed25519.PublicKey),
     })
     if err!=nil || len(policy)>49152{return nil,denied}
-    err=s.authorized(ctx,input.Session,true,func(tx *sql.Tx,admin account)error{
+    commit:=func(tx *sql.Tx,admin account)error{
         if v.authorize(ctx,tx)!=nil{return denied}
         var player account
         if err:=tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE handle=$1
             AND role='player' AND NOT blocked FOR UPDATE`,input.Player).Scan(&player.ID);err!=nil{return denied}
-        if input.Request!="" {
+        if job!=nil {
+            if player.ID!=job.owner || admin.ID!=job.admin{return denied}
+            var consumed int
+            if tx.QueryRowContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1 AND reference::text=$2
+               AND public_key=$3 AND decided_by=$4 AND verified_at IS NOT NULL AND decision='approved'
+               AND least(expires,approved_until)>clock_timestamp() AND approved_until IS NOT NULL RETURNING 1`,
+               player.ID,job.ref,input.Public,admin.ID).Scan(&consumed)!=nil{return denied}
+        } else if input.Request!="" {
             if !input.Personal || len(input.Request)!=36{return denied}
             updated,e:=tx.ExecContext(ctx,`DELETE FROM rx_phone_requests WHERE account=$1
                 AND reference::text=$2 AND public_key=$3 AND expires>clock_timestamp()
@@ -112,7 +131,14 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
             policy,e=json.Marshal(struct{Replacement []byte}{append(body,ed25519.Sign(v.mobile.key,body)...)})
             if e!=nil || len(policy)>65536{return denied}
         }
+        if job!=nil{predecessor=job.previous}
         if e:=enrollDevice(ctx,tx,admin.ID,player.ID,id[:],predecessor,"operator_enrolled_phone");e!=nil{return e}
+        if job!=nil{
+            if _,e:=tx.ExecContext(ctx,`INSERT INTO rx_phone_bindings
+              (device,account,reference,key_hash,certificate,authority,relay,selector,expires)
+              VALUES($1,$2,$3,sha256($4::bytea),$5,$6,$7,$8,$9)`,id[:],player.ID,job.ref,input.Public,
+              leaf.Raw,[]byte(v.root),job.relay[:],job.selector,leaf.NotAfter);e!=nil{return e}
+        }
         if !input.Personal{return nil}
         if _,e:=tx.ExecContext(ctx,"DELETE FROM rx_phone_setup WHERE expires<=clock_timestamp()");e!=nil{return e}
         deadline:=min(time.Now().Add(24*time.Hour).Unix(),leaf.NotAfter.Unix())
@@ -124,7 +150,12 @@ func (s *Store) EnrollPhone(ctx context.Context,dir string,body []byte)([]byte,e
         _,e=tx.ExecContext(ctx,`INSERT INTO rx_phone_setup(device,payload,expires,issuer_root) VALUES($1,$2,$3,$4)`,
             id[:],payload,time.Unix(deadline,0),[]byte(v.root))
         return e
-    })
+    }
+    if job==nil{
+        err=s.authorized(ctx,input.Session,true,commit)
+    }else{
+        err=commit(job.tx,account{ID:job.admin,Role:"admin"})
+    }
     if err!=nil{return nil,denied}
     return policy,nil
 }

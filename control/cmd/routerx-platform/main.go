@@ -152,6 +152,7 @@ func run() error {
  }else if !errors.Is(err,os.ErrNotExist){return err}
  if err=s.ConfigureEnrollment(dir);err!=nil{return err}
  if err=s.ConfigureMonitoring(dir);err!=nil{return err}
+ if op=="phone-issuer" {return s.RunPhoneIssuer(ctx,dir)}
  if op=="enroll-phone" {
   in,e:=os.Stdin.Stat()
   if e!=nil || in.Mode()&os.ModeCharDevice!=0{return bad}

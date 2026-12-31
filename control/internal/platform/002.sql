@@ -210,6 +210,7 @@ ALTER TABLE rx_phone_requests ADD COLUMN IF NOT EXISTS decision text NOT NULL DE
  CHECK(decision IN ('pending','approved','rejected','cancelled'));
 ALTER TABLE rx_phone_requests ADD COLUMN IF NOT EXISTS decided_by bigint REFERENCES rx_accounts(id);
 ALTER TABLE rx_phone_requests ADD COLUMN IF NOT EXISTS decided_at timestamptz;
+ALTER TABLE rx_phone_requests ADD COLUMN IF NOT EXISTS attempted_at timestamptz;
 ALTER TABLE rx_phone_requests ADD COLUMN IF NOT EXISTS approved_until timestamptz;
 CREATE TABLE IF NOT EXISTS rx_phone_challenges (
  session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
@@ -217,6 +218,18 @@ CREATE TABLE IF NOT EXISTS rx_phone_challenges (
  public_key bytea NOT NULL CHECK(octet_length(public_key)=91),
  expires timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rx_phone_bindings (
+ device bytea PRIMARY KEY REFERENCES rx_devices(fingerprint),
+ account bigint NOT NULL REFERENCES rx_accounts(id),
+ reference uuid NOT NULL UNIQUE,
+ key_hash bytea NOT NULL CHECK(octet_length(key_hash)=32),
+ certificate bytea NOT NULL CHECK(sha256(certificate)=device),
+ authority bytea NOT NULL CHECK(octet_length(authority)=32),
+ relay bytea NOT NULL CHECK(octet_length(relay)=32),
+ selector bytea NOT NULL CHECK(octet_length(selector)=32),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_phone_binding_owner ON rx_phone_bindings(account,key_hash);
 CREATE TABLE IF NOT EXISTS rx_phone_policy (
  singleton boolean PRIMARY KEY CHECK(singleton),
  request_seconds int NOT NULL CHECK(request_seconds BETWEEN 300 AND 86400),

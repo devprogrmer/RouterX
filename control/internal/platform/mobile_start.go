@@ -154,7 +154,9 @@ func (s *Store) mobileStart(w http.ResponseWriter,r *http.Request) {
             WHERE m.device=$1 AND s.account=$2 AND d.account=$2 AND NOT d.revoked
             AND least(s.expires,m.expires)>clock_timestamp() FOR UPDATE OF m`,peer[:],a.ID).Scan(&nonce)
         if err!=nil {return denied}
-        choices,err:=v.choices(ctx,tx,peer,nonce,automatic)
+        scoped,err:=v.forPhone(ctx,tx,peer)
+        if err!=nil{return denied}
+        choices,err:=scoped.choices(ctx,tx,peer,nonce,automatic)
         if err!=nil || len(choices)==0 {return denied}
         if !post {
             if len(choices)>1024 { return denied }

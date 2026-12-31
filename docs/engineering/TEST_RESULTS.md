@@ -1,5 +1,7 @@
 # Verification ledger
 
+Y03 partial follow-up to e9f5e44. Register 53001790039 and Android quick UI 53001789991 passed before worker changes. Standalone phone-issuer uses private local credentials, approval locks, scoped gameplay selector and atomic enrollment. Policy limits editable by owner. Added disposable CA and scoped route, retry and revocation assertions to TestManagedPhoneDecisions. Reconcile Y02 main 1fdc9bc and run hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
 Y03 PR 21 at 624c85e. Register 53001530386 found two undocumented player operations. Added phone-challenge and phone-prove to the API inventory. The owner-only admin-phone operation goes through the versioned operator journal. Hosted rerun pending. No acceptance.
 
 Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.

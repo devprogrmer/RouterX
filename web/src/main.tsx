@@ -31,7 +31,7 @@ const fields:Record<string,string>={
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
  months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
- reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
+ requested_at:'زمان ثبت درخواست',proven:'اثبات مالکیت کلید',decision:'وضعیت بررسی',approved_until:'مهلت صدور',device_type:'نوع دستگاه',reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
  renew_until:'مجوز تمدید تا',used:'ثبت گره',valid_until:'اعتبار گواهی',node:'گره',state:'وضعیت',region:'منطقه',outbound:'گره‌های بعدی',links:'پیوندها',capacity:'ظرفیت پیوند',generation:'نسخه',expires:'انقضا',
  load_pct:'درصد بار',link:'وضعیت پیوند',observed:'زمان مشاهده',
@@ -235,7 +235,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -335,7 +335,11 @@ function App(){
      return label?label[fa?0:1]:'—'
    }
    if(k==='renew_until'&&v==null)return t('غیرفعال','Disabled')
-   if(["start_until","updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
+   if(tab==='phone_requests'&&k==='decision'){
+     const labels:Record<string,string>={approved:t('تأیید شد؛ در انتظار صدور','Approved, awaiting issuance'),rejected:t('رد شد','Rejected'),cancelled:t('لغو شد','Cancelled'),pending:t('در انتظار بررسی','Pending review'),retry:t('صدور ناموفق؛ تلاش دوباره','Issuance pending retry'),expired:t('مهلت صدور تمام شد','Approval expired')}
+     return labels[String(v)]||'—'
+   }
+   if(["requested_at","approved_until","start_until","updated","expires","used","valid_until","renew_until"].includes(k)&&v!=null)return new Date(String(v)).toLocaleString(fa?"fa-IR":"en-GB")
    if(tab==="incidents"&&k==="revision")return [t("در حال بررسی","Investigating"),t("زیر نظر","Monitoring"),t("برطرف شد","Resolved")][Number(v)-1]
    if(v==null)return '—'
    if(typeof v==='boolean')return v?t('بله','Yes'):t('خیر','No')
@@ -357,7 +361,7 @@ function App(){
      <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider"><option value="">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
      <button disabled={busy}>{t('انتخاب درگاه','Choose gateway')}</button></form>
    if(tab==='phone_requests'&&admin){
-     if(row.decision!=='pending')return <span>{row.decision==='approved'?t('تأیید شد؛ در انتظار صدور','Approved, awaiting issuance'):row.decision==='rejected'?t('رد شد','Rejected'):t('لغو شد','Cancelled')}</span>
+     if(row.decision!=='pending')return <span>{value('decision',row.decision)}</span>
      const decide=(Name:string,label:string)=>{
        if(confirm([label,row.player,row.key_hash,row.expires].join('\n')))
          void action('admin-phone',{Name,Target:row.account,Pair:row.reference,Device:row.key_hash,Ends:row.expires})
@@ -487,11 +491,16 @@ function App(){
  {input('Target',t('شناسهٔ بازیکن','Player ID'),1,Number.MAX_SAFE_INTEGER)}
  {input('Days',t('روزهای جبرانی','Credit days'),1,31)}
  <button disabled={busy}>{t('تمدید اشتراک','Extend subscription')}</button></form>}
+ {tab==="phone_requests"&&admin&&data.phone_policy?.[0]&&<form key={String(data.head?.[0]?.version)} onSubmit={submit('admin-phone-policy')}>
+   <label>{t('مهلت درخواست به ثانیه','Request lifetime in seconds')}<input type="number" name="Seconds" required min={300} max={86400} defaultValue={Number(data.phone_policy[0].request_seconds)}/></label>
+   <label>{t('مهلت صدور پس از تأیید به ثانیه','Issuance window in seconds')}<input type="number" name="MinimumSeconds" required min={60} max={3600} defaultValue={Number(data.phone_policy[0].approval_seconds)}/></label>
+   <button disabled={busy}>{t('ذخیره برای درخواست‌های بعدی','Save for future requests')}</button>
+ </form>}
  {tab==="phone_requests"&&<aside className="pairing">
    <strong>{admin?t('بررسی هویت گوشی','Verify phone identity'):t('ثبت گوشی شخصی','Register a personal phone')}</strong>
    <p>{admin?t('پیش از صدور گواهی، هویت بازیکن و اثر انگشت کلید را جداگانه بررسی کنید.','Confirm the player and key fingerprint independently before issuing a certificate.'):
-    t('در برنامه، کلید عمومی دستگاه را ذخیره و فقط همان فایل را ارسال کنید. درخواست یک روز اعتبار دارد. پس از تأیید، فایل اتصال را از بخش دستگاه‌ها بگیرید.',
-    'Use Save device public key in RouterX. Submit only that file. Requests expire in 24 hours. After approval, open Devices to download setup.')}</p>
+    t('در برنامه، کلید عمومی دستگاه را ذخیره و فقط همان فایل را ارسال کنید. مهلت درخواست را در جدول ببینید. مالکیت کلید را از برنامه تأیید کنید. پس از تأیید، فایل اتصال را از بخش دستگاه‌ها بگیرید.',
+    'Use Save device public key in RouterX. Submit only that file. Check the displayed deadline and prove key possession in the app. After approval, open Devices to download setup.')}</p>
    {!admin&&!rows.length&&<form onSubmit={event=>{
      event.preventDefault()
      const form=event.currentTarget
