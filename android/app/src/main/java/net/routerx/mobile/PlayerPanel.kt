@@ -23,9 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal class PlayerSession(val api:PlayerApi?){
-    constructor(context:Context):this(context.applicationContext.let { app ->
-        managedAccountHost(app)?.let { PlayerApi(it,{managedAccountHost(app)}) }
-    })
+    constructor(context:Context):this(AccountBootstrap.open(context.applicationContext))
     var name by mutableStateOf("")
     var busy by mutableStateOf(false)
 }

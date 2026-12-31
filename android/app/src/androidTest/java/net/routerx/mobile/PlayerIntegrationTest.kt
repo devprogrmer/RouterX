@@ -30,6 +30,73 @@ import javax.net.ssl.TrustManagerFactory
 class PlayerIntegrationTest {
     @get:Rule val ui = createComposeRule()
 
+    @Test fun offlinePersonalRestart(){
+        val args=InstrumentationRegistry.getArguments()
+        val phase=args.getString("rxOffline") ?: return
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val file=java.io.File(app.noBackupFilesDir,"account-authority.v1")
+        val before=if(phase=="restart") file.readBytes() else null
+        val session=PlayerSession(app)
+        check(session.api?.host=="player.example" && session.name.isEmpty())
+        if (before!=null) check(file.readBytes().contentEquals(before))
+        else check(phase=="fresh" && file.isFile)
+        ui.setContent { MaterialTheme { PlayerPanel(false,session,false) } }
+        ui.onNodeWithText("Player account").performClick()
+        ui.onNodeWithText("player.example").assertExists()
+        ui.onNodeWithText("Sign in").assertIsNotEnabled()
+    }
+
+    @Test fun accountAuthorityRotation(){
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val policy=android.os.Bundle()
+        val host="player.example"
+        fun resolve()=AccountBootstrap.resolve(policy,host)
+        val personal=requireNotNull(resolve())
+        check(!personal.managed && personal.host==host)
+        check(AccountBootstrap.resolve(policy,"")==null)
+        val accountKey="routerx_account_host"
+        policy.putString("routerx_device_v1","relay.example")
+        check(resolve()==personal)
+        var calls=0
+        val original=PlayerApi(host,{resolve()?.takeIf { it==personal }?.host}) { _,_,_,_->
+            calls++
+            error("unexpected credential delivery")
+        }
+        policy.putString(accountKey,host)
+        check(resolve()==AccountAuthority(host,true))
+        check(runCatching { original.authenticate(PlayerAction.Login,"fixture","fixture-password","") }
+            .exceptionOrNull() is HostChanged && calls==0)
+        policy.putString(accountKey,"office.example")
+        val managed=requireNotNull(resolve())
+        check(managed==AccountAuthority("office.example",true))
+        for (bad in listOf("", "https://other.example","evil.example/a","a.example:80","a.example@evil.test","127.0.0.1")) {
+            policy.putString(accountKey,bad)
+            check(resolve()==null)
+        }
+        policy.putInt(accountKey,1)
+        check(resolve()==null)
+        policy.remove(accountKey)
+        policy.putBoolean("restrictions_pending",true)
+        check(resolve()==null)
+        policy.clear()
+        check(resolve()==personal)
+        // Use the real Keystore and no-backup file without making a network request.
+        AccountBootstrap.bind(app,personal)
+        val file=java.io.File(app.noBackupFilesDir,"account-authority.v1")
+        val saved=file.readBytes()
+        check(!saved.decodeToString().contains(host))
+        AccountBootstrap.bind(app,personal)
+        check(saved.contentEquals(file.readBytes()))
+        AccountBootstrap.bind(app,managed)
+        check(!saved.contentEquals(file.readBytes()))
+        AccountBootstrap.bind(app,personal)
+        val good=file.readBytes()
+        try {
+            file.writeBytes(good.copyOf().also { it[it.lastIndex]=(it.last().toInt() xor 1).toByte() })
+            check(runCatching { AccountBootstrap.bind(app,personal) }.isFailure)
+        } finally { file.writeBytes(good) }
+    }
+
     @Test fun playerContract(){
         val args=InstrumentationRegistry.getArguments()
         val leaf=args.getString("rxLeaf")
@@ -49,7 +116,12 @@ class PlayerIntegrationTest {
         }
         val managers=TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }
         val tls=SSLContext.getInstance("TLS").apply { init(null,managers.trustManagers,null) }
-        val api=PlayerApi("player.example",{"player.example"}) { _,op,data,token->
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val personal=requireNotNull(AccountBootstrap.current(app))
+        check(personal==AccountAuthority("player.example",false))
+        check(PlayerSession(app).api?.host==personal.host)
+        val api=PlayerApi(personal.host,{AccountBootstrap.current(app)?.takeIf { it==personal }?.host}) { host,op,data,token->
+            check(host==personal.host)
             val url=URL("https://127.0.0.1:$port/v1/${op.path}")
             val c=url.openConnection(Proxy.NO_PROXY) as HttpsURLConnection
             // Only this test connection trusts the exact temporary server certificate.

@@ -69,6 +69,7 @@ func TestAndroidPlayer(t *testing.T) {
         "-Pandroid.testInstrumentationRunnerArguments.class=net.routerx.mobile.PlayerIntegrationTest",
         "-Pandroid.testInstrumentationRunnerArguments.rxPort="+port,
         "-Pandroid.testInstrumentationRunnerArguments.rxLeaf="+hex.EncodeToString(der))
+    cmd.Env=append(os.Environ(),"RX_EMBEDDED_ACCOUNT_HOST=player.example")
     cmd.Stdout,cmd.Stderr=os.Stdout,os.Stderr
     deviceErr:=cmd.Run()
     var tickets,followups,panel,sessions int
