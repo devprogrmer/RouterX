@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Leaf)
+﻿param([Parameter(Mandatory=$true)][string]$Leaf)
 $ErrorActionPreference='Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Hosted only'}
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes

@@ -1,5 +1,8 @@
 # Defects
 
+Y01 Desktop 52987637408 at 13c843f. After restart the third device call reused one active certificate. UI Automation then looked for a misdecoded middle dot because the script had lost its UTF-8 BOM. Restore the marker and add a hosted register assertion covering English and Persian labels. Pending rerun. Earlier CNG and Android checks passed on aacf814.
+
+
 Y01 open on PR 17 at 31f1c017b973d921bf1da92195966770de1ce26a. Android Quick 52976422245 timed out before Compose follow-up. Desktop 52976422271 failed Check session. Added bounded action diagnostics and fixed-name fixture counters. CheckPlan 108/504 structural after account catalog change. Offline graph supplemented by direct SQL review. No acceptance. 95 verified, 75 engineering remain (58 active, 17 future), 8 external gates. Preserve original checkout. Continue Y01 then eligible Y02-Y32. K and release excluded.
 
 

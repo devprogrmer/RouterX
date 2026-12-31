@@ -1,5 +1,8 @@
 # Progress
 
+Y01 PR 17 13c843f integrated planning PR 18. Desktop 52987637408 reused the same certificate across process restart but failed a misdecoded UI label. Restore the original Windows PowerShell UTF-8 marker and check both locales in hosted contract tests. Structural Verify 119/504 on prior review, final integrated evidence pending. 95 verified, 131 engineering remain (114 active, 17 future), 8 external gates. No acceptance.
+
+
 Y01 open, integrating 780067d PR 18 planning into PR 17. Records from both branches retained. Counts before PLAN-MERGE are historical. 95 verified, 131 remaining (114 active, 17 future), 8 external gates. Policy UI tracked under J52/J57/J59 with Y17–Y20 and checkout. No J or K implementation. Requalify the merged head before integration. No acceptance.
 
 
