@@ -1,3 +1,4 @@
+import OwnerSetup,{prove} from './OwnerSetup'
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {KeyRound,Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
@@ -258,6 +259,7 @@ function App(){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
+     if(op==='login'&&result?.publicKey)await api('privileged/assert',{Response:await prove(result.publicKey)})
      if(op==='desk-code'){setDesk(result);return}
      if(op==='download-phone-key'){
        if(typeof result!=='string'||result.length!==124)throw Error('invalid')
@@ -453,7 +455,7 @@ function App(){
  <h1>{t('مسیر مخصوص','A private route')}<br/><em>{t('بازی تو','for your game')}</em></h1>
  <p>{t('شبکه اختصاصی بازی برای ویندوز و اندروید. فقط بازی‌های تأییدشده از مسیر بازی عبور می‌کنند.','A dedicated gaming network for Windows and Android. Only approved game traffic uses the game route.')}</p></div></article>
  <aside>
- {recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
+ {location.hash==='#owner-setup'?<OwnerSetup t={t}/>:recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
  <><small><ShieldCheck size={18}/>{t('حساب روترایکس','RouterX account')}</small><h2>{mode==='login'?login:mode==='register'?register:reset}</h2>
  <form key={mode} onSubmit={submit(mode)}>
  <label>{t('نام کاربری','Username')}<input name="Name" autoComplete="username" required pattern={"[a-z0-9][a-z0-9_\\-]{2,31}"} dir="ltr" placeholder="player_01"/></label>

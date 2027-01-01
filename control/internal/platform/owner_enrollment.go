@@ -171,9 +171,7 @@ func(p *privilegedService) acceptStep(st *ceremonyState,in enrollmentInput,r *ht
     backup:=strings.HasSuffix(st.Stage,"-backup")
     u:=st.User
     if !register{u.Keys=u.Keys[len(u.Keys)-1:]}
-    proof:=r.Clone(r.Context())
-    proof.Body=io.NopCloser(bytes.NewReader(in.Response))
-    proof.ContentLength=int64(len(in.Response))
+    proof:=requestForProof(r,in.Response)
     key,err:=u.finish(p.rp,st.Session,proof,register,backup)
     if err!=nil{return false}
     if register{
@@ -184,4 +182,10 @@ func(p *privilegedService) acceptStep(st *ceremonyState,in enrollmentInput,r *ht
         if backup{st.Stage="complete"}else{st.Stage="approve-backup"}
     }
     return true
+}
+func requestForProof(r *http.Request,data []byte)*http.Request{
+    proof:=r.Clone(r.Context())
+    proof.Body=io.NopCloser(bytes.NewReader(data))
+    proof.ContentLength=int64(len(data))
+    return proof
 }

@@ -413,3 +413,14 @@ After login, POST /v1/windows-challenge returns a single session-bound 90-second
 Each setting inherits independently from the active plan and then the global default when there is no valid account override. Paid seat snapshots precede plan settings. A fresh installation defaults to five registered devices and five replacements per rolling 30 days with 24 hours between replacements. Initial enrollment prefers unused capacity. The database records successful replacements, not attempted requests. A renewed certificate with verified key continuity keeps the same slot. Revocation remains available during cooldown. Suspension retains history and blocks play. Above the device allowance, new admissions and extensions wait for an authorized device selection.
 
 The implementation currently provides storage and admission controls. Policy editing, preview, rollback, quota recovery, device selection and upcoming renewal disclosures remain open in [Y01 coverage](engineering/Y01_COVERAGE.md).
+
+## First owner passkeys (Y17 draft, disposable qualification only)
+
+Set RX_PRIVILEGED_ORIGIN on the platform service to the single trusted HTTPS portal origin including any nondefault port and no path. Do not derive it from an incoming Host or proxy header. Migrate the platform database before enrollment. Use the existing account bootstrap procedure once to establish the initial owner. Keep the server console restricted to authorized system administrators.
+
+1. On a private authenticated root console without recording, run the installed platform binary with arguments `owner-permit <credential-directory>`. Enter the owner handle when prompted. The process and secret appear together on the controlling terminal. Do not redirect, log, message or save the permit.
+2. Open `/#owner-setup` on the configured HTTPS origin in a browser supporting WebAuthn JSON conversion. Enter the owner handle, password and console permit. Complete all steps within ten minutes of issuance.
+3. Register the primary passkey and prove possession with user verification. Confirm separate physical storage and then register and test a distinct, non-syncable backup. The server checks eligibility and backup state. It cannot establish physical separation.
+4. A failed proof invalidates the unfinished enrollment. If interrupted, allow an outstanding permit to expire before requesting a fresh one. After successful enrollment all existing sessions expire and the console cannot reopen enrollment. Lost keys require the independent recovery process. Never use first enrollment for recovery.
+
+Do not activate privileged access in production. Full authorization, emergency recovery and release gates remain pending.

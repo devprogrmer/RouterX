@@ -389,3 +389,6 @@ CREATE TABLE IF NOT EXISTS rx_privileged_keys (
  revoked timestamptz
 );
 CREATE INDEX IF NOT EXISTS rx_live_keys ON rx_privileged_keys(account) WHERE revoked IS NULL;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS privileged_challenge bytea;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_key bytea REFERENCES rx_privileged_keys(credential_id);
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_at timestamptz;

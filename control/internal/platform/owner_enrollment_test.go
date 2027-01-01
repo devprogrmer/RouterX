@@ -3,6 +3,7 @@ package platform
 import (
     "bytes"
     "crypto/ecdsa"
+    "database/sql"
     "crypto/elliptic"
     "crypto/rand"
     "crypto/sha256"
@@ -119,4 +120,45 @@ func TestOwnerCeremony(t *testing.T){
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=$1 AND revoked IS NULL",id).Scan(&active))
     if active!=2{t.Fatal("missing tested key")}
     if _,e:=s.IssueOwnerPermit(ctx,name);e==nil{t.Fatal("permit after enrollment")}
+    access:=func(raw string)bool{
+        return s.authorized(ctx,raw,true,func(*sql.Tx,account)error{return nil})==nil
+    }
+    attempt:=func() (string,string){
+        raw,e:=s.login(ctx,name,pass)
+        must(t,e)
+        if access(raw){t.Fatal("password-only access")}
+        options,e:=s.beginPrivilegedLogin(ctx,raw)
+        must(t,e)
+        b,e:=json.Marshal(options)
+        must(t,e)
+        var v struct{PublicKey struct{Challenge string}}
+        must(t,json.Unmarshal(b,&v))
+        if v.PublicKey.Challenge==""{t.Fatal("missing login challenge")}
+        return raw,v.PublicKey.Challenge
+    }
+    assert:=func(raw string,proof json.RawMessage,want int)string{
+        data,e:=json.Marshal(map[string]any{"Response":proof})
+        must(t,e)
+        req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/assert",bytes.NewReader(data))
+        req.Header.Set("X-RouterX","1")
+        req.Header.Set("Content-Type","application/json")
+        req.Header.Set("Origin",fixtureOrigin)
+        req.AddCookie(&http.Cookie{Name:cookie,Value:raw})
+        w:=httptest.NewRecorder()
+        h.ServeHTTP(w,req)
+        if w.Code!=want{t.Fatalf("assertion HTTP %d expected %d",w.Code,want)}
+        if want!=200{return ""}
+        return w.Result().Cookies()[0].Value
+    }
+    raw,nonce:=attempt()
+    assert(raw,primary.answer(t,nonce,false,1),403)
+    assert(raw,primary.answer(t,nonce,false,5),403)
+    raw,nonce=attempt()
+    proof:=backup.answer(t,nonce,false,5)
+    verified:=assert(raw,proof,200)
+    if verified==raw || access(raw) || !access(verified){t.Fatal("session rotation")}
+    assert(raw,proof,403)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_privileged_keys SET revoked=clock_timestamp() WHERE account=$1 AND backup",id)
+    must(t,err)
+    if access(verified){t.Fatal("revoked credential retained authority")}
 }

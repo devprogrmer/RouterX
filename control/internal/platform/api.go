@@ -78,6 +78,7 @@ func (s *Store) Handler() http.Handler {
 	var attempts, enrollments limit
 	mux := http.NewServeMux()
     mux.HandleFunc("POST /v1/privileged/enrollment",s.enrollOwner)
+    mux.HandleFunc("POST /v1/privileged/assert",s.finishPrivilegedLogin)
     returns := new(limit)
     mux.HandleFunc("GET /return/{attempt}", s.checkoutReturn(returns))
     mux.HandleFunc("POST /return/{attempt}", s.checkoutReturn(returns))
@@ -164,6 +165,7 @@ func (s *Store) Handler() http.Handler {
 			result = map[string]string{"recovery": code}
 		case "login":
 			raw, err = s.login(ctx, input.Name, input.Password)
+            if err==nil{result,err=s.beginPrivilegedLogin(ctx,raw)}
 		case "lease","device","admission":
 			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
 				w.WriteHeader(403)
