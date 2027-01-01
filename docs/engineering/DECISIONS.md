@@ -235,3 +235,7 @@ Keep the chosen provider. Never substitute without consent. On unavailability ex
 Poll after 5, 10, 20, 30 and 60 seconds within provider limits. Continue reconciliation on the backend without initiating payment. Provide bounded owner retry controls, priorities, optional fallback suggestions, failure thresholds, unhealthy cooldown and automatic restoration after successful health checks. Filter and rank by health, amount, fees, platform and distribution channel. Show success, latency, errors and unknown transactions.
 
 The first Android distribution option uses direct distribution and a vendor-independent store billing contract with synthetic tests. Keep unapproved stores disabled. All gateway testing stays synthetic on hosted runners.
+
+## Y11 owner approval · integrated recovery evidence
+
+Preserve 1f3dd28 as historical evidence. Close gaps with an independent corrective PR and complete Android and Transport on the same integrated revision before acceptance. Use fresh skill verification and receipts for that revision. Apply the same rule to incomplete evidence in the authorized scope.

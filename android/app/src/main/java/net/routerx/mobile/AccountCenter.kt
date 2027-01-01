@@ -32,8 +32,8 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
     val pages=listOf(t("تمدید اشتراک","Renew subscription"),t("دستگاه‌ها و نشست‌ها","Devices and sessions"),t("مرکز اعلان‌ها","Notification center"))
     var resume by remember { mutableIntStateOf(prefs.getInt("section",-1)) }
     var page by remember { mutableIntStateOf(-1) }
-    var data by remember { mutableStateOf<JSONObject?>(null) }
-    var pending by remember { mutableStateOf<CenterChange?>(null) }
+    var data by remember(api) { mutableStateOf<JSONObject?>(null) }
+    var pending by remember(api) { mutableStateOf<CenterChange?>(null) }
     val locale=remember(fa){Locale(if(fa)"fa" else "en")}
     val number=remember(locale){NumberFormat.getIntegerInstance(locale)}
     val dates=remember(locale){DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT,locale)}
