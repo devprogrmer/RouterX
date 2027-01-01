@@ -50,6 +50,12 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
     var output any
     err=s.authorized(ctx,c.Value,false,func(tx *sql.Tx,a account)error{
         switch cmd.Action{
+        case "recovery-start","recovery-approve","recovery-withdraw","recovery-object","recovery-status":
+            if cmd.Action!="recovery-object" || a.Role!="admin"{
+                var recoveryErr error
+                output,recoveryErr=s.trusteeAction(ctx,tx,a,c.Value,cmd,r)
+                return recoveryErr
+            }
         case "invitations":
             if cmd.Target!="" || len(cmd.Response)!=0{return denied}
             var listErr error
@@ -82,7 +88,10 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
         }
         invite:=cmd.Action=="revoke-invite" || strings.HasPrefix(cmd.Action,"invite-")
         officer:=cmd.Action=="appoint-officer" || cmd.Action=="suspend-officer" || cmd.Action=="resume-officer" || cmd.Action=="revoke-officer"
-        if officer || invite{
+        if cmd.Action=="trustees-propose" || cmd.Action=="recovery-object"{
+            if a.Role!="admin" || !initialOwner(ctx,tx,id){return denied}
+            if cmd.Action=="trustees-propose" && !rosterIDs(cmd.Target) || cmd.Action=="recovery-object" && !checkoutAttempt.MatchString(cmd.Target){return denied}
+        }else if officer || invite{
             if a.Role!="admin" || !initialOwner(ctx,tx,id) || !checkoutAttempt.MatchString(cmd.Target){return audit(ctx,tx,id,id,"officer_denied")}
         }else if cmd.Action=="logout-all" || cmd.Action=="add-primary" || cmd.Action=="add-backup"{
             if cmd.Target!=""{return denied}
@@ -119,6 +128,15 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
             WHERE account=$2 AND credential_id=$3 AND revoked IS NULL`,data,id,key.ID);e!=nil{return e}
         if officer{
             output,err=changeOfficer(ctx,tx,id,cmd)
+            return err
+        }
+        if cmd.Action=="trustees-propose"{
+            output,err=proposeRoster(ctx,tx,a,cmd.Target)
+            return err
+        }
+        if cmd.Action=="recovery-object"{
+            if _,err=lockRecovery(ctx,tx);err!=nil{return err}
+            output,err=trusteeDecision(ctx,tx,id,id,cmd.Target,cmd.Action)
             return err
         }
         if invite{

@@ -482,3 +482,42 @@ CREATE UNIQUE INDEX IF NOT EXISTS rx_invite_pending ON rx_staff_invitations(reci
 -- Scope is assigned only by completed invited enrollment. A desk grant
 -- remains session-specific, time limited and separately revocable.
 ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS enrolled_scope text;
+
+CREATE TABLE IF NOT EXISTS rx_trustee_rosters (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ first_case uuid NOT NULL REFERENCES rx_identity_cases,
+ second_case uuid NOT NULL REFERENCES rx_identity_cases,
+ third_case uuid NOT NULL REFERENCES rx_identity_cases,
+ proposed timestamptz NOT NULL DEFAULT clock_timestamp(),
+ active_at timestamptz,
+ retired timestamptz,
+ CHECK(first_case<>second_case AND first_case<>third_case AND second_case<>third_case),
+ CHECK(active_at IS NULL OR active_at>=proposed+interval '168 hours')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_roster_active ON rx_trustee_rosters(owner_id) WHERE retired IS NULL AND active_at IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_roster_wait ON rx_trustee_rosters(owner_id) WHERE retired IS NULL AND active_at IS NULL;
+CREATE TABLE IF NOT EXISTS rx_owner_recoveries (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ roster uuid NOT NULL REFERENCES rx_trustee_rosters,
+ initiator bigint NOT NULL REFERENCES rx_accounts,
+ opened timestamptz NOT NULL DEFAULT clock_timestamp(),
+ window_start timestamptz,
+ quorum_until timestamptz,
+ objected timestamptz,
+ completed timestamptz,
+ CHECK(owner_id<>initiator),
+ CHECK(completed IS NULL OR (objected IS NULL AND window_start IS NOT NULL
+     AND completed>=window_start+interval '48 hours' AND quorum_until>completed))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_one_recovery ON rx_owner_recoveries(owner_id) WHERE objected IS NULL AND completed IS NULL;
+CREATE TABLE IF NOT EXISTS rx_recovery_recipients (
+ request_id uuid NOT NULL REFERENCES rx_owner_recoveries,
+ recipient bigint NOT NULL REFERENCES rx_accounts,
+ delivery_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+ delivered timestamptz,
+ approved timestamptz,
+ withdrawn timestamptz,
+ PRIMARY KEY(request_id,recipient)
+);

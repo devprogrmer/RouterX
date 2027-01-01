@@ -1,4 +1,4 @@
-import {AccountSecurity,IdentityCase,OfficerActions,Invitations} from './AccountSecurity'
+import {AccountSecurity,IdentityCase,OfficerActions,Invitations,TrusteePanel} from './AccountSecurity'
 import OwnerSetup,{prove} from './OwnerSetup'
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -473,6 +473,7 @@ function App(){
  {!admin&&location.hash==='#staff-identity'&&<IdentityCase t={t} api={api}/> }
  {(account.Role==='admin'||location.hash==='#identity-review')&&<OfficerActions owner={account.Role==='admin'} t={t} api={api}/> }
  {(account.Role==='admin'||location.hash==='#staff-identity')&&<Invitations owner={account.Role==='admin'} t={t} api={api}/> }
+ {(account.Role==='admin'||location.hash==='#trustee')&&<TrusteePanel owner={account.Role==='admin'} t={t} api={api}/> }
  {admin&&<AccountSecurity fa={fa} t={t} api={api}/>}
  {admin?<label>{t('دلیل تغییر','Change reason')}
  <select value={reason} onChange={e=>setReason(e.target.value)}>

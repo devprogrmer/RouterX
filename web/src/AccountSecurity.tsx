@@ -197,3 +197,63 @@ export function Invitations({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolean})
    </>}
  </details>
 }
+
+type RecoveryStatus={Roster:string,ID?:string,Delivered:number,Votes:number,Window?:{Time:string,Valid:boolean},Ready:boolean}
+export function TrusteePanel({t,owner,api}:Pick<Props,'t'|'api'>&{owner:boolean}){
+ const [members,setMembers]=useState(['','',''])
+ const [status,setStatus]=useState<RecoveryStatus>()
+ const [busy,setBusy]=useState(false)
+ const [message,setMessage]=useState('')
+ const endpoint='privileged/security'
+ async function send(Action:string,Target:string,label:string){
+   if(busy||Action!=='recovery-status'&&!window.confirm(label+'?'))return
+   setBusy(true)
+   setMessage('')
+   try{
+     if(Action!=='recovery-status'){
+       const payload={Action,Target}
+       const options=await api(endpoint,payload)
+       await api(endpoint,{...payload,Response:await prove(options.publicKey)})
+       if(Action==='trustees-propose'){
+         setMembers(['','',''])
+         setMessage(t('درخواست ثبت شد. تغییر پس از هفت روز قابل اعمال است.','Change recorded. It cannot take effect for seven days.'))
+         return
+       }
+       setMessage(t('عملیات ثبت شد.','Action recorded.'))
+     }
+     setStatus(await api(endpoint,{Action:'recovery-status'}))
+   }catch{
+     setStatus(undefined)
+     setMessage(t('عملیات تأیید نشد. عضویت فعال و کلید خود را بررسی کنید.','Denied. Check active membership and your passkey.'))
+   }finally{setBusy(false)}
+ }
+ function button(op:string,id:string,label:string,disabled=false){
+   return <button type="button" disabled={busy||disabled} onClick={()=>void send(op,id,label)}>{label}</button>
+ }
+ return <details>
+   <summary>{t('امین‌های بازیابی مالک','Owner recovery trustees')}</summary>
+   <p role="status">{message}</p>
+   {owner&&<fieldset disabled={busy}>
+     <legend>{t('تغییر امین‌ها با مهلت هفت روزه','Change trustees after a seven-day wait')}</legend>
+     {members.map((value,i)=><label key={i}>{t('شناسهٔ پروندهٔ امین','Trustee case ID')} {i+1}
+       <input dir="ltr" autoComplete="off" maxLength={36} value={value} onChange={e=>setMembers(members.map((v,j)=>i===j?e.target.value:v))}/>
+     </label>)}
+     {button('trustees-propose',members.join(','),t('ثبت سه امین','Propose three trustees'),new Set(members).size!==3||members.some(v=>v.length!==36)||!!status?.ID)}
+   </fieldset>}
+   {button('recovery-status','',t('بررسی وضعیت بازیابی','Check recovery status'))}
+   {status&&!status.ID&&<p>{t('درخواست فعالی وجود ندارد.','No active request.')}</p>}
+   {!owner&&status&&!status.ID&&<>
+     <p>{t('شروع بازیابی رأی محسوب نمی‌شود.','Starting recovery does not count as a vote.')}</p>
+     {button('recovery-start',status.Roster,t('شروع بازیابی مالک','Start owner recovery'))}
+   </>}
+   {status?.ID&&<>
+     <p>{t('تحویل تأییدشده','Confirmed deliveries')} {status.Delivered}/4 · {t('تأییدهای معتبر','Valid approvals')} {status.Votes}/2</p>
+     <p>{status.Window?.Valid?t('آغاز مهلت ۴۸ ساعتهٔ اعتراض','Start of the 48-hour objection period')+' '+new Date(status.Window.Time).toLocaleString():t('مهلت اعتراض هنوز شروع نشده است.','The objection period has not started.')}</p>
+     {!owner&&<>
+       {button('recovery-approve',status.ID,t('تأیید مستقل هفت‌روزه','Approve separately for seven days'))}
+       {button('recovery-withdraw',status.ID,t('پس گرفتن رأی','Withdraw approval'))}
+     </>}
+     {button('recovery-object',status.ID,t('اعتراض و توقف بازیابی','Object and stop recovery'))}
+   </>}
+ </details>
+}

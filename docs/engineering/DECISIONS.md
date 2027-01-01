@@ -171,3 +171,7 @@ For privileged access only, establish identity independently of the inviter befo
 ## Y17 independent identity officers · 2027-01-01
 
 The strongly reauthenticated owner appoints the first identity officer after an in-person check and registration of the officer's personal key. Keep this narrow role separate from administration, publishing and finance. Support appointment, suspension and revocation from the panel. For each subsequent privileged enrollment require three distinct people as inviter, recipient and officer. Require a signed in-person outcome bound to the case ID, recipient identity, personal key and time. Stop new privileged enrollment without an independent active officer. AI and MCP cannot certify identity. Protect the audit history. Retain no document image, national identifier or unnecessary sensitive data. Allow future trusted providers without requiring one now. Exclude ordinary players, buyers and subscribers.
+
+## Trustee initiation · 2027-01-01
+
+Only one of the three current trustees may start the sole active recovery for an owner, using fresh WebAuthn with user verification. Starting is not a vote. The initiator may approve separately with new proof. Require distinct voters, verified delivery to all four, a full objection period, protection against concurrent and repeated requests and independent owner identity proof at re-enrollment. Existing role, objection, timing and anti-bypass rules remain binding. Trustees receive no administrative power. Completion only authorizes replacing the owner's credentials.
