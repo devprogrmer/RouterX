@@ -22,13 +22,14 @@ const tabs={
  messages:[Ticket,'گفت‌وگوها','Messages'],relief:[RadioTower,'جبران اختلال','Outage policy'],affected:[Users,'بررسی اعتبار','Credit review'],
  notices:[History,'پیام‌ها','Inbox'],credits:[Wallet,'اعتبارها','Credits'],referrals:[Users,'کد معرفی','Referral code'],
  campaign:[Users,'پاداش معرفی','Referral policy'],discounts:[Wallet,'تخفیف‌ها','Discounts'],
- refunds:[Wallet,'بازپرداخت‌ها','Refunds'],gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
+ notice_history:[Wallet,'تحویل اعلان‌ها','Notification delivery'],refunds:[Wallet,'بازپرداخت‌ها','Refunds'],gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
  phone_requests:[KeyRound,'درخواست‌های گوشی','Phone requests'],
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  reservations:[Gamepad2,'اتصال‌های بازی','Game sessions'],devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
+ request_id:'شناسه درخواست',sensitive:'حساس',requested:'زمان درخواست',closed:'زمان بسته شدن',
  channel:'کانال',sequence:'شمارهٔ انتشار',previous:'نسخهٔ قبلی',author:'ثبت‌کننده',action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
  months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',credential_valid:'اعتبار کلید',reloaded_at:'آخرین بارگذاری موفق',reservation_minutes:'رزرو (دقیقه)',continuation_minutes:'ادامهٔ پرداخت (دقیقه)',default_reservation:'پیش‌فرض رزرو',default_continuation:'پیش‌فرض ادامهٔ پرداخت',dispatched:'ارسال',
@@ -63,7 +64,7 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
  if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
      'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
-     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-refund-policy','admin-refund-dispatch','admin-refund-approve','admin-refund-submit','admin-refund-initiate','admin-refund-finance','admin-stop-renewal',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-notice-policy','admin-notice-test','admin-refund-policy','admin-refund-dispatch','admin-refund-approve','admin-refund-submit','admin-refund-initiate','admin-refund-finance','admin-stop-renewal',
      'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
    headers['X-RouterX-Proof']='begin'
    const challenge=await send()
@@ -269,7 +270,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|refund-policy|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|notice-policy|notice-test|refund-policy|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -314,6 +315,8 @@ function App(){
      if(op==='logout'){setPlayerClock(undefined);setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
+     else if(op==='admin-refund-dispatch')notify(result==='confirmed'?t('بازپرداخت تأیید شد.','Refund confirmed.'):t('پاسخ درگاه نامشخص است. درخواست را دوباره ارسال نکنید.','Provider result unknown. Do not dispatch again.'))
+     else if(op==='admin-refund-submit'||op==='admin-refund-initiate')notify(t('شناسه درخواست بازپرداخت','Refund request ID')+' '+String(result))
      else if(op==='checkout'||op==='checkout-status')notify(t('وضعیت را در بخش پرداخت‌ها بررسی کنید.','Check the Payments tab for the latest status.'))
      else if(op==='allow-mobile-start')notify(t('در اندروید «بررسی دوباره» را بزنید و بازی را انتخاب کنید.','Tap Check again on Android and choose a game.'))
      else if(op==='cancel-mobile-start')notify(t('مجوز شروع لغو شد.','Approval cancelled.'))
@@ -344,6 +347,7 @@ function App(){
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
  const refundCapacity=data.refund_capacity?.[0]
+ const route=data.notice_route?.[0]
  const channel=data.release_policy?.[0]?.channel
  const release=data.releases?.find(r=>r.channel===channel)
  const publisher=account?.Scope==='publisher'
@@ -360,6 +364,11 @@ function App(){
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
  function value(k:string,v:Row[string]){
+   if(tab==='refunds'&&k==='state'){
+     const labels:Record<string,string>={review:t('در انتظار بررسی مالی','Awaiting finance'),finance:t('در انتظار مالک','Awaiting owner'),approved:t('رزرو شده','Reserved'),uncertain:t('نیاز به تطبیق با درگاه','Reconciliation required'),confirmed:t('تأیید شده','Confirmed'),expired:t('منقضی','Expired'),declined:t('رد شده','Declined')}
+     return labels[String(v)]||'—'
+   }
+   if(tab==='refunds'&&['requested','closed'].includes(k))return v?new Date(String(v)).toLocaleString(fa?'fa-IR':'en-GB'):'—'
    if(fa&&((tab==='topology'&&['role','state'].includes(k))||(tab==='weights'&&k==='source'))){
      const terms:Record<string,string>={active:'فعال',drain:'در حال تخلیه',quarantine:'قرنطینه',ingress:'ورودی',egress:'خروجی',relay:'رله',model:'مدل',hold:'بدون تغییر',rollback:'بازگردانی',deterministic:'قواعد ثابت'}
      return terms[String(v)]||'—'
@@ -622,6 +631,25 @@ function App(){
  <label>{t('شناسه سفارش برای بازپرداخت کامل','Order ID for full refund')}<input required dir="ltr" name="Order"/></label>
  {input('Toman',t('مبلغ کامل (تومان)','Full amount (Toman)'),1,Number.MAX_SAFE_INTEGER)}
  <button disabled={busy}>{t('ثبت برای بررسی مستقل','Submit for independent review')}</button></form>}
+ {tab==='notice_history'&&account?.Role==='admin'&&route&&<>
+ <form key={String(route.revision)} onSubmit={submit('admin-notice-policy')}>
+ <h3>{t('تحویل اعلان‌ها','Notification delivery')}</h3>
+ <p>{t('اعلان‌های حیاتی همیشه در صندوق داخلی ثبت می‌شوند. کانال‌های بیرونی به سرویس تأییدشده نیاز دارند.','Critical alerts always stay in the inbox. External channels require a verified service.')}</p>
+ {(['Channel','Fallback'] as const).map(key=><label key={key}>{key==='Channel'?t('کانال اصلی','Primary channel'):t('کانال جایگزین','Fallback channel')}
+ <select name={key} defaultValue={String(route[key.toLowerCase()])}>
+ <option value="inbox">{t('صندوق داخلی','Inbox')}</option><option value="email">{t('ایمیل','Email')}</option>
+ <option value="sms">{t('پیامک','SMS')}</option><option value="push">{t('اعلان دستگاه','Push')}</option></select></label>)}
+ <label>{t('گیرندگان مجاز','Authorized recipients')}<select name="Audience" defaultValue={String(route.audience)}>
+ <option value="owner">{t('مالک','Owner')}</option><option value="owner_finance">{t('مالک و مالی برای رویدادهای مجاز','Owner and finance for permitted events')}</option></select></label>
+ <label>{t('پیام فارسی بدون اطلاعات مالی','Persian message without financial data')}<input name="Persian" dir="rtl" maxLength={240} required defaultValue={String(route.fa)}/></label>
+ <label>{t('پیام انگلیسی بدون اطلاعات مالی','English message without financial data')}<input name="English" dir="ltr" maxLength={240} required defaultValue={String(route.en)}/></label>
+ {([['QuietStart','quiet_start',t('شروع سکوت، دقیقه از نیمه‌شب','Quiet start, minutes after midnight'),0,1439],
+ ['QuietEnd','quiet_end',t('پایان سکوت، دقیقه از نیمه‌شب','Quiet end, minutes after midnight'),0,1439],
+ ['RepeatMinutes','repeat_minutes',t('فاصله یادآوری (دقیقه)','Reminder interval (minutes)'),1,43200],
+ ['Reminders','reminders',t('تعداد یادآوری','Reminder count'),0,20]] as const).map(([name,key,label,min,max])=>
+ <label key={name}>{label}<input type="number" required name={name} min={min} max={max} defaultValue={Number(route[key])}/></label>)}
+ <button disabled={busy}>{t('تأیید و ذخیره تنظیمات','Authenticate and save settings')}</button></form>
+ <button disabled={busy} onClick={()=>void action('admin-notice-test')}>{t('ارسال اعلان آزمایشی','Send test alert')}</button></>}
  {tab==='gateways'&&account?.Role==='admin'&&data.refund_policy?.[0]&&
  <form key={String(data.refund_policy[0].revision)} onSubmit={submit('admin-refund-policy')}>
  <h3>{t('سیاست بازپرداخت','Refund policy')}</h3>
@@ -632,7 +660,8 @@ function App(){
    return <div key={period}><strong>{period==='Day'?t('روز مالی','Financial day'):t('ماه مالی','Financial month')}</strong>
    <p>{t('مصرف و رزرو','Used and reserved')} {money(used)} · {t('باقی‌مانده','Remaining')} {money(Math.max(0,limit-used))}</p>
    <p>{t('تعداد مصرف‌شده','Count used')} {count} · {t('تعداد باقی‌مانده','Count remaining')} {Math.max(0,max-count)}</p>
-   <p>{t('پایان دوره','Period end')} <bdi>{String(refundCapacity[period+'End'])}</bdi></p></div>
+   <p>{t('پایان دوره','Period end')} <bdi>{String(refundCapacity[period+'End'])}</bdi></p>
+   <p>{t('آزادسازی بعدی مبالغ قطعی','Next confirmed capacity release')} <bdi>{refundCapacity[period+'Release']?String(refundCapacity[period+'Release']):t('زمان قطعی ندارد','None scheduled')}</bdi></p></div>
  })}
  <p>{t('رزروهای تعیین‌تکلیف‌نشده در پایان دوره آزاد نمی‌شوند.','Unresolved reservations remain held across periods.')}</p>
  </section>}

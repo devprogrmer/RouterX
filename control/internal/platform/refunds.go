@@ -32,8 +32,13 @@ func submitRefund(ctx context.Context,tx *sql.Tx,a account,p request)(string,err
 // A separate, bounded sweep never touches a dispatched provider operation.
 func (s *Store) ExpireRefunds(ctx context.Context)error{
     return s.transaction(ctx,func(tx *sql.Tx)error{
-        // Invalidate approvals after loss of either authority. Preserve the
-        // financial review only while the exact grant remains live.
+        // A lost authority or expired permission requires a new review.
+
+        if _,e:=tx.ExecContext(ctx,`SELECT rx_critical_alert('refund.unknown',request_id::text,
+            'A refund needs reconciliation. Do not resend.','نتیجه بازپرداخت نامشخص است. دوباره ارسال نکنید.')
+            FROM rx_refunds r WHERE state='uncertain' AND dispatched<statement_timestamp()-interval '10 seconds'
+            AND NOT EXISTS(SELECT FROM rx_notices WHERE event='critical.refund.unknown.'||r.request_id::text)
+            ORDER BY dispatched LIMIT 100`);e!=nil{return e}
         _,e:=tx.ExecContext(ctx,`WITH invalid AS (
             SELECT r.request_id FROM rx_refunds r WHERE r.state IN ('finance','approved')
             AND r.expires>statement_timestamp() AND (
@@ -89,6 +94,7 @@ type refundCapacity struct {
     DayUsed,MonthUsed,DayCount,MonthCount int64
     DayLimit,MonthLimit,DayMax,MonthMax,PerSale int64
     DayEnd,MonthEnd time.Time
+    DayRelease,MonthRelease *time.Time
 }
 
 // Serialize reservations across all policies. A confirmed refund counts until
@@ -109,12 +115,15 @@ func capacity(ctx context.Context,tx *sql.Tx,policy int64,lock bool)(refundCapac
     if e!=nil{return c,e}
     c.DayEnd,c.MonthEnd=w.NextDay,w.NextMonth
     e=tx.QueryRowContext(ctx,`WITH counted AS (
-        SELECT toman,state<>'confirmed' OR day_release>$1 OR closed>=$2 AS today,
+        SELECT toman,state,closed,day_release,month_release,state<>'confirmed' OR day_release>$1 OR closed>=$2 AS today,
         state<>'confirmed' OR month_release>$1 OR closed>=$3 AS this_month
         FROM rx_refunds WHERE state IN ('approved','uncertain','confirmed')
     ) SELECT coalesce(sum(toman) FILTER(WHERE today),0),coalesce(sum(toman) FILTER(WHERE this_month),0),
-        count(*) FILTER(WHERE today),count(*) FILTER(WHERE this_month) FROM counted`,at,w.Day,w.Month).
-        Scan(&c.DayUsed,&c.MonthUsed,&c.DayCount,&c.MonthCount)
+        count(*) FILTER(WHERE today),count(*) FILTER(WHERE this_month),
+        min(greatest(day_release,CASE WHEN closed>=$2 THEN $4::timestamptz END)) FILTER(WHERE today AND state='confirmed'),
+        min(greatest(month_release,CASE WHEN closed>=$3 THEN $5::timestamptz END)) FILTER(WHERE this_month AND state='confirmed')
+        FROM counted`,at,w.Day,w.Month,w.NextDay,w.NextMonth).
+        Scan(&c.DayUsed,&c.MonthUsed,&c.DayCount,&c.MonthCount,&c.DayRelease,&c.MonthRelease)
     return c,e
 }
 
@@ -142,6 +151,9 @@ func authorizeRefund(ctx context.Context,tx *sql.Tx,a account,p request,raw stri
         AND EXISTS(SELECT FROM rx_live_refund_finance f WHERE f.grant_id=r.finance_grant AND f.account=r.finance)
         RETURNING r.requester`,a.ID,p.RequestKey,p.Order,p.Toman,p.Provider,digest(raw),c.DayEnd,c.MonthEnd,policy).Scan(&requester)
     if e!=nil{return denied}
+    if c.DayUsed+p.Toman>=c.DayLimit || c.MonthUsed+p.Toman>=c.MonthLimit || c.DayCount+1>=c.DayMax || c.MonthCount+1>=c.MonthMax{
+        if _,e=tx.ExecContext(ctx,`SELECT rx_critical_alert('refund.limit',$1,'A refund limit was reached.','سقف بازپرداخت تکمیل شد.')`,p.RequestKey);e!=nil{return e}
+    }
     return notice(ctx,tx,requester,"refund.approved."+p.RequestKey,"Owner approved. Dispatch permission lasts at most 15 minutes.","مالک تأیید کرد. مهلت ارسال حداکثر ۱۵ دقیقه است.")
 }
 

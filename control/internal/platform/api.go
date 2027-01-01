@@ -52,6 +52,8 @@ type request struct {
  Provider, Order string
  ReservationMinutes, ContinuationMinutes int
  CalendarName, ZoneName string
+ Fallback, Audience string
+ QuietStart, QuietEnd, RepeatMinutes, Reminders int
  StartMinute int
  NormalMinutes, SensitiveMinutes, DailyCount, MonthlyCount int
  HighToman, TransactionToman, DailyToman, MonthlyToman int64

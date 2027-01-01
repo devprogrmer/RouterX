@@ -223,6 +223,9 @@ func run() error {
         err:=s.PurgeTelemetry(sweep,now)
         finish()
         if err!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"telemetry retention sweep failed")}
+        alerts,cancelAlerts:=context.WithTimeout(ctx,3*time.Second)
+        if s.DeliverAlerts(alerts)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"notification delivery sweep failed")}
+        cancelAlerts()
 	case <-ctx.Done():
 		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
 		defer end()

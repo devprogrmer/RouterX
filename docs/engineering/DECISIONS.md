@@ -199,3 +199,9 @@ Provide strongly authenticated, historically audited owner controls for high-val
 Default to Jalali calendar, Asia/Tehran, midnight local day start and midnight on the first day of each Jalali month. Persist UTC instants. Respect leap years and official timezone transitions. The owner may select Jalali or Gregorian, timezone and day start. Show consumed and remaining limits and exact next release times. Changes must never create duplicate capacity or release an existing restriction early.
 
 Count reservations and unresolved operations across period boundaries until explicitly resolved. Use elapsed time for request and authorization validity independently of calendar boundaries. Cover concurrent requests, timezone transitions, day, month, year and leap boundaries on hosted fixtures.
+
+### Y07 shared notification policy
+
+Always record critical events internally. Require owner review requests, successful, failed and uncertain refunds, high-value refunds, reached caps, suspected or duplicate operations, financial policy or limit changes, finance access changes and critical delivery failure alerts. Routing can change but mandatory delivery cannot be disabled. Never disclose sensitive financial details. Keep audit history independent and never retry a financial action on delivery failure.
+
+Optional categories are approaching expiry, daily, weekly and monthly reports, financial activity summaries, near-limit warnings, repeat reminders and analytical reports. Owner controls include inbox, email, SMS and push, scope-based recipients, Persian and English templates, schedule, reminder interval and count, non-critical quiet hours, fallback, delivery history and test delivery. Require fresh WebAuthn and versioned audit for sensitive edits. Share notification infrastructure across RouterX. Only synthetic delivery is authorized here.

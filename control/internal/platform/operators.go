@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS rx_operator_log(
  detail text NOT NULL, recorded timestamptz NOT NULL DEFAULT clock_timestamp());`
 
 var permissions=map[string]string{
- "admin-refund-dispatch":"owner","admin-refund-approve":"owner","admin-refund-submit":"support","admin-refund-initiate":"billing","admin-refund-finance":"billing",
+ "admin-notice-policy":"owner","admin-notice-test":"owner","admin-refund-dispatch":"owner","admin-refund-approve":"owner","admin-refund-submit":"support","admin-refund-initiate":"billing","admin-refund-finance":"billing",
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
@@ -115,6 +115,12 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
     limits,e:=capacity(ctx,tx,current[0].Revision,false)
     if e!=nil{return nil,e}
     views["refund_capacity"],err=json.Marshal([]refundCapacity{limits})
+    if err==nil{
+     var route,history json.RawMessage
+     err=tx.QueryRowContext(ctx,`SELECT (SELECT json_agg(p) FROM (SELECT * FROM rx_notice_routes ORDER BY revision DESC LIMIT 1) p),
+         (SELECT coalesce(json_agg(h),'[]') FROM (SELECT sequence,channel,status,recorded FROM rx_notice_history ORDER BY sequence DESC LIMIT 100) h)`).Scan(&route,&history)
+     if err==nil{views["notice_route"]=route;views["notice_history"]=history}
+    }
    }
   }
   if err==nil && role=="catalog-review" && s.issuer==nil {
@@ -173,6 +179,14 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if role!=required{return nil,denied}
   detail,err=submitRefund(ctx,tx,a,p)
   result=detail
+ case "admin-notice-policy":
+  if strings.TrimSpace(p.English)=="" || strings.TrimSpace(p.Persian)==""{return nil,denied}
+  _,err=tx.ExecContext(ctx,`INSERT INTO rx_notice_routes(revision,channel,fallback,audience,quiet_start,quiet_end,repeat_minutes,reminders,en,fa)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,p.Version,p.Channel,p.Fallback,p.Audience,p.QuietStart,p.QuietEnd,p.RepeatMinutes,p.Reminders,p.English,p.Persian)
+  detail="notice policy revision "+decimal(p.Version)
+ case "admin-notice-test":
+  _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('test',$1,'Test notification.','پیام آزمایشی.')`,decimal(p.Version))
+  detail="test notice"
  case "admin-refund-dispatch":
   result,err=s.claimRefund(ctx,tx,a,p,raw)
   detail=p.RequestKey
@@ -216,6 +230,9 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-campaign"&&!p.Available{detail="disable"}
  }
  if err!=nil{return nil,err}
+ if op=="admin-refund-policy" || op=="admin-notice-policy"{
+  if _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('policy',$1,'A protected policy changed. Review the audit log.','سیاست محافظت‌شده تغییر کرد. سابقه تغییرات را بررسی کنید.')`,decimal(p.Version));err!=nil{return nil,err}
+ }
  if err=logOperation(ctx,tx,a.ID,op,p,detail);err!=nil{return nil,err}
  return result,nil
 }
