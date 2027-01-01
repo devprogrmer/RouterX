@@ -46,6 +46,8 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ TrialMinutes,TrialDevices,TrialThreshold,TrialRetention int
+ TrialLifetime int64
  Challenge,PublicKey,Signature string
  Scope,Reason,Code,Channel,Platform string
  Version int64
@@ -355,6 +357,10 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,p.Version,p.NormalMinutes,p.SensitiveMinutes,
             p.HighToman,p.TransactionToman,p.DailyToman,p.MonthlyToman,p.DailyCount,p.MonthlyCount,p.CalendarName,p.ZoneName,p.StartMinute,p.SingleOwner)
         return true,err
+    case "admin-trial-policy":
+        return true,changeTrialPolicy(ctx,tx,a,p)
+    case "admin-trial-review":
+        return true,decideTrial(ctx,tx,a,p)
     case "admin-checkout-policy":
         return true,s.changeCheckoutPolicy(ctx,tx,p)
     case "admin-gateway-reload":

@@ -707,3 +707,7 @@ CREATE TABLE IF NOT EXISTS rx_trial_reviews (
  decision boolean, reason text, decided timestamptz, reviewer bigint REFERENCES rx_accounts,
  CHECK(decision IS NULL OR (reviewer IS NOT NULL AND decided IS NOT NULL AND reason IS NOT NULL AND length(trim(reason)) BETWEEN 1 AND 500))
 );
+CREATE TABLE IF NOT EXISTS rx_trial_history (
+ revision bigint PRIMARY KEY, actor bigint NOT NULL REFERENCES rx_accounts,
+ changed timestamptz NOT NULL DEFAULT clock_timestamp(), policy jsonb NOT NULL
+);

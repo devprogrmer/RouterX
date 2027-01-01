@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y12 partial after 74bf2f0. Native account PostgreSQL 53200034671 passed trial regression and queued conversion. Added owner-only policy, review, audit and conversion views with bilingual controls. Pending hosted verification, native lifecycle, expiry cleanup and additional restrictions. 105 verified, 133 remaining, 8 external gates.
+
 Y12 partial after 00844c7. Account 53199718529 failed with a busy PostgreSQL connection in four regression tests. Read the trial before opening payment rows and require all three trial tests in the account suite. Hosted recheck pending. 105 verified, 133 remaining, 8 external gates.
 
 Y12 partial after 8d1c162. Trace 53199076355 found a missing table in the implementation contract. Listed all trial tables and added serialized grant, caps, review and queued conversion tests. No public claim route. Pending hosted evidence, controls, cleanup, admission limits and clients. 105 verified, 133 remaining, 8 external gates.

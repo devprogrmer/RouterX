@@ -146,3 +146,37 @@ func TestTrialClaims(t *testing.T) {
         FROM rx_paid_periods p JOIN rx_trial_grants t USING(account) WHERE p.account=$1`,id).Scan(&queued))
     if !queued{t.Fatal("paid duration lost")}
 }
+
+func TestTrialAdministration(t *testing.T) {
+    ctx:=t.Context()
+    s:=database(t)
+    tx,err:=s.db.BeginTx(ctx,nil)
+    must(t,err)
+    defer tx.Rollback()
+    for _,op:=range []string{"admin-trial-policy","admin-trial-review"}{
+        if !protectedMutation(op)||permissions[op]!="owner"{t.Fatal("unprotected trial administration")}
+    }
+    owner:=account{Role:"admin"}
+    player:=account{Role:"player"}
+    for _,a:=range []*account{&owner,&player}{
+        must(t,tx.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+            VALUES($1,$2,$3,$4,$5) RETURNING id`,token(),digest(token()),digest(token()),digest(token()),a.Role).Scan(&a.ID))
+    }
+    now:=time.Now().UTC()
+    p:=request{Reason:"policy",Starts:now,Ends:now.Add(time.Hour),TrialMinutes:60,TrialDevices:2,Seats:1,
+        TrialRetention:90,TrialThreshold:1,DailyCount:5,MonthlyCount:10,TrialLifetime:100}
+    must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&p.Version))
+    if changeTrialPolicy(ctx,tx,player,p)==nil{t.Fatal("player changed policy")}
+    invalid:=p
+    invalid.TrialRetention=181
+    if changeTrialPolicy(ctx,tx,owner,invalid)==nil{t.Fatal("retention accepted")}
+    _,err=s.operate(ctx,tx,owner,"admin-trial-policy",p,"")
+    must(t,err)
+    _,err=tx.ExecContext(ctx,"INSERT INTO rx_trial_reviews(account,opened) VALUES($1,now())",player.ID)
+    must(t,err)
+    review:=request{Reason:"review",Target:player.ID,Available:true}
+    must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&review.Version))
+    _,err=s.operate(ctx,tx,owner,"admin-trial-review",review,"")
+    must(t,err)
+    if decideTrial(ctx,tx,owner,review)==nil{t.Fatal("review decision overwritten")}
+}
