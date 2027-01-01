@@ -10,7 +10,7 @@ Build two profiles from one reviewed source revision. **Native** is the intended
 
 ## Engineering checklist for 0.0.1
 
-These are acceptance details under existing IDs. Do not renumber historical rows, double count work or inherit a pass from another profile.
+Include [DR01–DR15](driver-acceptance.md) under their assigned parents. These are acceptance details under existing IDs. Do not renumber historical rows, double count work or inherit a pass from another profile.
 
 1. **W01 · Driver and service.** Inspect windows/driver, windows/service/native and the Rust service. Complete package build, INF and catalog generation, WFP callout lifecycle, verified service-to-driver binding and version compatibility. Enforce least privilege, bounded inputs and authenticated policy scoped to game build, PID, logon, target, protocol and expiry. Reject missing, untrusted or mismatched components. Test startup failure, partial registration, revocation and cleanup.
 2. **W02 · Traffic isolation.** Complete transparent TCP and UDP redirection for IPv4 and IPv6. Restore original destinations, prevent loops and isolate simultaneous users, reused ports and process replacement. Prove unrelated apps, downloads and updates remain direct even on shared destinations. Exercise malformed requests, crash, sleep, interface changes, stop and reboot. Retain W03–W05 consent, recovery and tray behavior. Never report acceleration without actual authorized forwarding.

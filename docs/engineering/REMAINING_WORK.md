@@ -1,5 +1,9 @@
 # RouterX 0.0.1 remaining work
 
+Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
+
+Y08 integrated at 8d2191fae1d96b0f606227d082af27362cfb5f49. Transport 53168502149 passed. PR 40 covers expired unsent checkout replacement and recovery without redispatch. Synthetic gateway only. CheckPlan and Verify passed structurally for 46/504. See Y08_COVERAGE.md and sanitized receipt. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future.
+
 Y07 integrated at 5198cbc03e2eb9df617d42037ceba5fa30209ac7. Transport 53164267331 passed. PR 39 covers owner-approved reversals, concurrent quota, uncertain dispatch and signed reconciliation. Synthetic adapters only. CheckPlan and Verify passed structurally for 90/504. See Y07_COVERAGE.md and sanitized receipt. 103 verified. 135 engineering tasks and 8 external gates. 135 active, 0 future.
 
 Y17 integrated via PR 33 at 1019dc8b85efd3d978238acd26cf82b2e296395b. Transport 53148586937 and Source assurance 53148586945 passed. CheckPlan and Verify passed structurally for 89 of 504 entries. See Y17_COVERAGE.md and both sanitized receipts. Synthetic recipients only. 102 verified. 136 engineering tasks and 8 external gates. 136 active, 0 future.
@@ -656,8 +660,8 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y05 | V | 0.0.1 | LINK5 | B03 | transport |
 | Y06 | V | 0.0.1 | LINK6 | B03 | transport |
 | Y07 | V | 0.0.1 | LINK7 | B03 | transport |
-| Y08 | N | 0.0.1 | LINK8 | B03 | transport |
-| Y09 | N | 0.0.1 | LINK9 | B04 | transport |
+| Y08 | V | 0.0.1 | LINK8 | B03 | transport |
+| Y09 | V | 0.0.1 | LINK9 | B04 | transport |
 | Y10 | N | 0.0.1 | LINK10 | U05 | desktop,transport |
 | Y11 | N | 0.0.1 | LINK11 | U05 | android,transport |
 | Y12 | N | 0.0.1 | LINK12 | B04 | desktop,android,transport |
@@ -694,7 +698,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Q11 | N | 0.0.1 | MCP11 | O02 | transport,assurance |
 | Q12 | N | 0.0.1 | MCP12 | I04 | transport,assurance,work-register |
 
-135 engineering tasks and 8 external gates. 135 active, 0 future.
+133 engineering tasks and 8 external gates. 133 active, 0 future.
 
 ## Acceptance evidence
 
@@ -1086,3 +1090,5 @@ Y06 | 2027-01-01 | success | 65455fd1fb434992ccd5089942da69da69fc1ab2 | transpor
 Y17 | 2027-01-01 | success | 1019dc8b85efd3d978238acd26cf82b2e296395b | transport | 53148586937 | control/internal/platform/owner_enrollment_test.go | TestOwnerCeremony, TestIdentityCase, TestInvitationBrowser, TestTrusteeRecovery and TestOwnerReplacement cover admission, invitations, expiry, revocation, delivery, audit and replacement. See Y17_COVERAGE.md.
 Y17 | 2027-01-01 | success | 1019dc8b85efd3d978238acd26cf82b2e296395b | assurance | 53148586945 | .github/workflows/assurance.yml | Revision history, component and license inventory and dependency advisory gates passed.
 Y07 | 2027-01-01 | success | 5198cbc03e2eb9df617d42037ceba5fa30209ac7 | transport | 53164267331 | control/internal/platform/refunds_test.go | TestRefundReservation and TestRefundConcurrentLimits cover approval, replay, concurrent limits and reconciliation. See Y07_COVERAGE.md for gateway, subscription, browser, clock and alert fixtures.
+Y08 | 2027-01-01 | success | 8d2191fae1d96b0f606227d082af27362cfb5f49 | transport | 53168502149 | control/internal/platform/checkout_service_test.go | TestCheckoutService covers stale workers, competing replacements, ambiguous dispatch, verified recovery, expiry and six late returns yielding one persisted grant.
+Y09 | 2027-01-01 | success | b3d0631c810f609b4daa4888b7e7e0d024dcbc6d | transport | 53170674469 | control/internal/platform/checkout_service_test.go | TestCheckoutService covers single-use handoff, foreign and expired proofs, cancellation, refresh, forged return and verified payment with web/checkout-browser.mjs.
