@@ -1,0 +1,122 @@
+package platform
+
+import (
+    "bytes"
+    "crypto/ecdsa"
+    "crypto/elliptic"
+    "crypto/rand"
+    "crypto/sha256"
+    "encoding/base64"
+    "encoding/binary"
+    "encoding/json"
+    "net/http"
+    "net/http/httptest"
+    "testing"
+
+    "github.com/fxamacker/cbor/v2"
+)
+
+// Synthetic ES256 authenticator. No bypass of client data, RP, signature,
+// challenge, UV or counter validation in the production ceremony.
+type keyFixture struct{
+    id []byte
+    key *ecdsa.PrivateKey
+    count uint32
+}
+func newKeyFixture(t *testing.T)*keyFixture{
+    k,err:=ecdsa.GenerateKey(elliptic.P256(),rand.Reader)
+    must(t,err)
+    return &keyFixture{id:digest(token()),key:k}
+}
+const fixtureOrigin="https://relay.routerx.test:39509"
+func(k *keyFixture) answer(t *testing.T,challenge string,register bool,flags byte)json.RawMessage{
+    t.Helper()
+    enc:=base64.RawURLEncoding.EncodeToString
+    kind:="webauthn.get"
+    if register{kind="webauthn.create";flags|=0x40}
+    client,err:=json.Marshal(map[string]any{"type":kind,"origin":fixtureOrigin,"challenge":challenge,"crossOrigin":false})
+    must(t,err)
+    reply:=map[string]any{"clientDataJSON":enc(client)}
+    k.count++
+    data:=append(digest("relay.routerx.test"),flags)
+    data=binary.BigEndian.AppendUint32(data,k.count)
+    if register{
+        data=append(data,make([]byte,16)...)
+        data=binary.BigEndian.AppendUint16(data,uint16(len(k.id)))
+        data=append(data,k.id...)
+        pub:=k.key.PublicKey
+        cose,e:=cbor.Marshal(map[int]any{1:2,3:-7,-1:1,-2:pub.X.FillBytes(make([]byte,32)),-3:pub.Y.FillBytes(make([]byte,32))})
+        must(t,e)
+        att,e:=cbor.Marshal(map[string]any{"fmt":"none","attStmt":map[string]any{},"authData":append(data,cose...)})
+        must(t,e)
+        reply["attestationObject"]=enc(att)
+    }else{
+        reply["authenticatorData"]=enc(data)
+        h:=sha256.Sum256(client)
+        signed:=sha256.Sum256(append(data,h[:]...))
+        sig,e:=ecdsa.SignASN1(rand.Reader,k.key,signed[:])
+        must(t,e)
+        reply["signature"]=enc(sig)
+    }
+    raw,err:=json.Marshal(map[string]any{"id":enc(k.id),"rawId":enc(k.id),"type":"public-key","response":reply,"clientExtensionResults":map[string]any{}})
+    must(t,err)
+    return raw
+}
+
+func TestOwnerCeremony(t *testing.T){
+    ctx:=t.Context()
+    s:=database(t)
+    must(t,s.ConfigurePrivileged(fixtureOrigin))
+    h:=s.Handler()
+    var session *http.Cookie
+    call:=func(in enrollmentInput,want int)string{
+        t.Helper()
+        payload,err:=json.Marshal(in)
+        must(t,err)
+        req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/enrollment",bytes.NewReader(payload))
+        req.Header.Set("Content-Type","application/json")
+        req.Header.Set("Origin",fixtureOrigin)
+        req.Header.Set("X-RouterX","1")
+        if session!=nil{req.AddCookie(session)}
+        w:=httptest.NewRecorder()
+        h.ServeHTTP(w,req)
+        if w.Code!=want{t.Fatalf("%s status %d expected %d",in.Action,w.Code,want)}
+        if want!=200{return ""}
+        if cookies:=w.Result().Cookies();len(cookies)>0{session=cookies[0]}
+        var output struct{
+            Stage string
+            Options struct{PublicKey struct{Challenge string}}
+        }
+        must(t,json.Unmarshal(w.Body.Bytes(),&output))
+        if output.Stage==""{t.Fatal("missing enrollment stage")}
+        return output.Options.PublicKey.Challenge
+    }
+    name,pass:="enroll-owner",token()
+    _,err:=s.register(ctx,name,pass,"",false)
+    must(t,err)
+    var id int64
+    must(t,s.db.QueryRowContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle=$1 RETURNING id",name).Scan(&id))
+    defer func(){_,e:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='player' WHERE id=$1",id);must(t,e)}()
+    begin:=func()string{
+        p,e:=s.IssueOwnerPermit(ctx,name)
+        must(t,e)
+        return call(enrollmentInput{Action:"claim",Name:name,Password:pass,Permit:p.Process+"."+p.Secret},200)
+    }
+    primary,backup:=newKeyFixture(t),newKeyFixture(t)
+    challenge:=begin()
+    call(enrollmentInput{Action:"register-primary",Response:primary.answer(t,challenge,true,1)},403)
+    challenge=begin()
+    create:=enrollmentInput{Action:"register-primary",Response:primary.answer(t,challenge,true,5)}
+    challenge=call(create,200)
+    call(create,403)
+    call(enrollmentInput{Action:"test-primary",Response:primary.answer(t,challenge,false,5)},200)
+    challenge=call(enrollmentInput{Action:"approve-backup",Separated:true},200)
+    challenge=call(enrollmentInput{Action:"register-backup",Response:backup.answer(t,challenge,true,5)},200)
+    finish:=enrollmentInput{Action:"test-backup",Response:backup.answer(t,challenge,false,5)}
+    call(finish,200)
+    call(finish,403)
+    var active int
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=$1 AND revoked IS NULL",id).Scan(&active))
+    if active!=2{t.Fatal("missing tested key")}
+    if _,e:=s.IssueOwnerPermit(ctx,name);e==nil{t.Fatal("permit after enrollment")}
+}

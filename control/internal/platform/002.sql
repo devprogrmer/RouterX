@@ -378,3 +378,14 @@ CREATE TABLE IF NOT EXISTS rx_owner_permits (
  expires timestamptz NOT NULL,
  CHECK ((permit IS NULL) <> (enrollment IS NULL))
 );
+ALTER TABLE rx_owner_permits ADD COLUMN IF NOT EXISTS ceremony bytea;
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS privileged_handle bytea UNIQUE;
+CREATE TABLE IF NOT EXISTS rx_privileged_keys (
+ credential_id bytea PRIMARY KEY,
+ account bigint NOT NULL REFERENCES rx_accounts,
+ credential bytea NOT NULL,
+ backup boolean NOT NULL,
+ tested timestamptz NOT NULL,
+ revoked timestamptz
+);
+CREATE INDEX IF NOT EXISTS rx_live_keys ON rx_privileged_keys(account) WHERE revoked IS NULL;

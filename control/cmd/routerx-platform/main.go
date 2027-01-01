@@ -199,6 +199,9 @@ func run() error {
 	if err=s.ConfigureGateways(startup,dir);err!=nil{return err}
     refreshGateways:=time.NewTicker(20*time.Second)
     defer refreshGateways.Stop()
+    if origin:=os.Getenv("RX_PRIVILEGED_ORIGIN");origin!=""{
+        if s.ConfigurePrivileged(origin)!=nil{return bad}
+    }
     srv := &http.Server{Addr: op, Handler: s.Handler(), ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 8 * time.Second,
 		WriteTimeout: 10 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 16384,
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS13, ClientCAs: roots, ClientAuth: tls.VerifyClientCertIfGiven}}

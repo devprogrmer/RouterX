@@ -22,7 +22,7 @@ func (s *Store) IssueOwnerPermit(ctx context.Context, name string) (OwnerPermit,
             result,e:=tx.ExecContext(ctx,`INSERT INTO rx_owner_permits(account,process,permit,expires)
                 VALUES($1,$2,$3,clock_timestamp()+interval '10 minutes')
                 ON CONFLICT(account) DO UPDATE SET process=excluded.process,permit=excluded.permit,
-                expires=excluded.expires,enrollment=NULL WHERE rx_owner_permits.expires<=clock_timestamp()`,
+                expires=excluded.expires,enrollment=NULL,ceremony=NULL WHERE rx_owner_permits.expires<=clock_timestamp()`,
                 id,digest(p.Process),digest(p.Secret))
             if e!=nil{return e}
             n,e:=result.RowsAffected()

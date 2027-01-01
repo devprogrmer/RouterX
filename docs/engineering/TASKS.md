@@ -1027,3 +1027,5 @@ Y17 dependency review branch engineering/y17-webauthn from ef99f1d. CheckPlan 60
 Y17 draft PR 33. Candidate module review 53112570233 and govulncheck passed. Pinned v0.18.2 and reviewed module notices. Added root tty issue, hashed one-use permit and claim transaction plus WebAuthn options and policy tests. Hosted rerun pending. Ceremony persistence, panel and global privilege enforcement, emergency recovery and client tests still open. No acceptance. 100 verified, 138 remaining, eight external gates.
 
 PR 33 f6fcff6. Locked dependency review 53113094913 and native account 53113094966 passed. Coverage 53113095027 and register 53113094859 failed because .github/dependabot.yml lacked a CI owner. Added workflow and module ownership, path triggers and a regression test. Recheck on hosted Actions. 100 verified, 138 engineering remaining and eight external gates.
+
+PR 33 997f4a1 coverage 53113473021 and trace 53113472925 corrected. Added enrollment endpoint and synthetic ES256 two-key HTTP test. The draft still needs authorization integration, browser UI, recovery and revocation. No deployment or acceptance. 100 verified, 138 remaining, eight external gates.
