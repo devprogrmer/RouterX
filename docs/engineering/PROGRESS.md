@@ -1,5 +1,7 @@
 # Progress
 
+Y17 integrated via PR 33 at 1019dc8b85efd3d978238acd26cf82b2e296395b. Transport 53148586937 and Source assurance 53148586945 passed. CheckPlan and Verify passed structurally for 89 of 504 entries. See Y17_COVERAGE.md and both sanitized receipts. Synthetic recipients only. 102 verified. 136 engineering tasks and 8 external gates. 136 active, 0 future.
+
 Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
 
 Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
