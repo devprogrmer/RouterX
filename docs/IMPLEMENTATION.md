@@ -36,6 +36,8 @@ The diagram shows permitted interactions. No uniform multi-hop client selector e
 ```text
 GET /metrics
 POST /v1/privileged/enrollment
+GET /return/{attempt}
+POST /return/{attempt}
 GET /health
 GET /
 GET /v1/mobile-start
@@ -57,6 +59,8 @@ POST /v1/node-capability
 POST /v1/isp/{operation}
 POST /v1/{action}
 ```
+
+The two TLS return routes consume bounded query or form hints without session credentials. Only a dispatched attempt with a stored reference can trigger independent provider verification. A duplicate may acknowledge an existing result. The authenticated checkout status remains authoritative. E06 remains closed.
 
 The action set is windows-challenge windows-enroll player-center player-alerts player-read player-signout player-revoke player-stop player-draft player-save player-discard follow-up inbox ack retry-notice admin-resolve admin-relief admin-preview-relief admin-approve-relief admin-campaign admin-expire-discount checkout admin-gateway admin-gateway-reload admin-checkout-policy checkout-status register recover login lease device admission logout me player-summary player-history history-enable history-erase phone-challenge phone-prove phone-status phone-install submit-phone-key cancel-phone-key download-phone-key phone-setup allow-mobile-start cancel-mobile-start end-play revoke order ticket dashboard admin-end-play admin-stop-renewal admin-publish admin-revoke admin-overview admin-pair-prepare admin-pair-check admin-pair-retest admin-pair-cancel admin-weight admin-rollback admin-quarantine admin-recover-node admin-plan admin-discount admin-reply admin-block.
 
