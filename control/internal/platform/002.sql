@@ -668,3 +668,15 @@ ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS fee_bps integer NOT NULL DEFAUL
 ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS surface text NOT NULL DEFAULT 'all' CHECK(surface IN ('all','web','windows','android'));
 ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS distribution text NOT NULL DEFAULT 'direct' CHECK(distribution IN ('direct','store'));
 CREATE INDEX IF NOT EXISTS rx_expired_by_sale ON rx_expired_checkouts(sale);
+
+-- Trial evidence is separate from the permanent grant ledger so expiry
+-- never re-enables a second grant to the same account.
+CREATE TABLE IF NOT EXISTS rx_trial_signals (
+ account bigint PRIMARY KEY REFERENCES rx_accounts ON DELETE CASCADE,
+ installation bytea NOT NULL CHECK(octet_length(installation)=32),
+ registered_key bytea NOT NULL CHECK(octet_length(registered_key)=32),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_trial_installations ON rx_trial_signals(installation,expires);
+CREATE INDEX IF NOT EXISTS rx_trial_keys ON rx_trial_signals(registered_key,expires);
+CREATE INDEX IF NOT EXISTS rx_trial_cleanup ON rx_trial_signals(expires);

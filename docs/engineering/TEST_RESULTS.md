@@ -1,5 +1,7 @@
 # Verification ledger
 
+Y12 partial on 9a17831. CheckPlan 130/504. Added eligibility windows and caps, account-bound trial signal checks and expiry tests. No public entry. Pending hosted Transport, campaign locking, grants, administration, cleanup and clients. Y09 integrated register 53198385969 passed. 105 verified, 133 remaining, 8 external gates.
+
 Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
 
 DR-PLAN on b3d0631. [DR01–DR15](../../tasks/driver-acceptance.md) required for 0.0.1 under W01/W02/W06. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future. Planning only. Keep Y work intact. Next driver step DR01. Hosted planning checks and final skill Verify pending at authoring. No Native acceptance.
