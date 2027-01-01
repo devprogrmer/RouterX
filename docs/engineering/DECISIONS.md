@@ -235,3 +235,9 @@ Keep the chosen provider. Never substitute without consent. On unavailability ex
 Poll after 5, 10, 20, 30 and 60 seconds within provider limits. Continue reconciliation on the backend without initiating payment. Provide bounded owner retry controls, priorities, optional fallback suggestions, failure thresholds, unhealthy cooldown and automatic restoration after successful health checks. Filter and rank by health, amount, fees, platform and distribution channel. Show success, latency, errors and unknown transactions.
 
 The first Android distribution option uses direct distribution and a vendor-independent store billing contract with synthetic tests. Keep unapproved stores disabled. All gateway testing stays synthetic on hosted runners.
+
+### Y12 owner approval · trial signals and review
+
+Use a random installation ID and registered device key. Protect server-side pseudonymous signals for 90 days from the last grant by default. The owner may configure 30–180 days subject to privacy requirements. No IP, MAC, IMEI, hardware serial or hidden fingerprinting. Reinstallation can evade matching. Apply Y16 erasure and protect pseudonymous data.
+
+Prior trials and successful purchases exclude ordinary eligibility. Cross-account similarity only queues review, never a permanent block. Allow a reasoned exception or rejection. Provide owner threshold, retention, review queue, decision reasons, abuse and false-positive reporting and automatic expiry cleanup. Test shared devices, reinstall, multiple accounts, expiry and concurrent claims on hosted fixtures.
