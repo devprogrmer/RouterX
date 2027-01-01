@@ -182,6 +182,14 @@ When the password and both keys are lost, permit replacement only after two vali
 
 Activate all three changes atomically after both tests pass. Failure leaves no partial activation. Invalidate all previous owner passwords, keys, sessions and authentication tokens. Require a new login with the replacement password and key. Notify the owner and all trustees of the outcome and audit each step without secrets or unnecessary personal data. Trustees have no access to replacement credentials. Preserve the trustee roster and owner privileges. Keep bootstrap closed. No administrator or MCP override is permitted. Require hosted positive, failure, expiration, concurrent and replay coverage.
 
+## Y09–Y11 owner approval · external checkout
+
+The backend creates the order and attempt and issues a short-lived single-use link to an approved official gateway. RouterX never handles card data. No sensitive data in URLs. Reject forged, replayed, cross-account, wrong amount and off-domain handoffs. A client or return link cannot establish payment. Independently verify with the provider before automatic activation. Never repeat an uncertain dispatch or grant twice.
+
+Web returns to the matched order and restores state after refresh or closure. Windows opens the default browser and safely resumes with automatic status checks on return, restart or sign-in. Android uses a secure browser or Custom Tabs where allowed, verified App Links, channel-compliant store billing and recovery after process loss or network change. Show pending, checking, successful, failed, cancelled and expired states, continue and refresh controls, history and receipts.
+
+Administration covers approved gateway enablement and priority, deadlines, retry policy, pre-dispatch fallback, health, errors, success rates, unresolved payments and automatic reconciliation. GitHub Actions synthetic fixtures only. Live merchant activation and operational verification remain E06.
+
 ## Y07 owner decision, 2027-01-01
 
 Default financial request validity is 24 hours. The owner may set 15 minutes through 72 hours and a shorter validity for high-value refunds. Snapshot the applicable policy when creating each request. Policy edits affect new requests only. Automatically close expired undispatched requests.
