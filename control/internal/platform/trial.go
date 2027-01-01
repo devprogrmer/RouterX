@@ -53,17 +53,20 @@ func trialEvidence(ctx context.Context, tx *sql.Tx, account int64, installation 
     if err != nil {
         return signals, denied
     }
-    var registered int64
-    if err = tx.QueryRowContext(ctx, `SELECT account FROM rx_devices
-        WHERE account=$1 AND fingerprint=$2 AND NOT revoked AND NOT suspended
-        FOR SHARE`, account, key).Scan(&registered); err != nil {
+    var registered []byte
+    if err = tx.QueryRowContext(ctx, `SELECT coalesce(p.key_id,b.key_hash,d.fingerprint)
+        FROM rx_devices d
+        LEFT JOIN rx_personal_keys p ON p.fingerprint=d.fingerprint AND p.account=d.account AND p.registered
+        LEFT JOIN rx_phone_bindings b ON b.device=d.fingerprint AND b.account=d.account
+        WHERE d.account=$1 AND d.fingerprint=$2 AND NOT d.revoked AND NOT d.suspended
+        FOR SHARE OF d`, account, key).Scan(&registered); err != nil {
         if err == sql.ErrNoRows {
             return signals, denied
         }
         return signals, err
     }
     signals.installation = digest("trial-install-v1:"+string(raw))
-    signals.registeredKey = digest("trial-key-v1:"+string(key))
+    signals.registeredKey = digest("trial-key-v1:"+string(registered))
     return signals, nil
 }
 
@@ -127,13 +130,19 @@ func claimTrial(ctx context.Context, tx *sql.Tx, a account, installation string,
     h.matches, err = signals.matches(ctx, tx, a.ID)
     if err != nil { return result, err }
     result.State = p.eligibility(now,h)
+    if result.State=="eligible" && !decision.Valid {
+        var pending bool
+        if err=tx.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_trial_reviews WHERE account=$1 AND decision IS NULL)",a.ID).Scan(&pending);err!=nil{return result,err}
+        if pending {return trialResult{State:"review"},nil}
+    }
+    if decision.Valid && !decision.Bool {return trialResult{State:"declined"},nil}
     if result.State == "review" {
         if !decision.Valid {
             _, err = tx.ExecContext(ctx, `INSERT INTO rx_trial_reviews(account,opened)
                 VALUES($1,$2) ON CONFLICT DO NOTHING`, a.ID,now)
             return result,err
         }
-        if !decision.Bool { return trialResult{State:"declined"}, nil }
+
     } else if result.State != "eligible" { return result,nil }
     end := now.Add(p.duration)
     if _, err = tx.ExecContext(ctx, `INSERT INTO rx_trial_grants(account,revision,starts,ends,devices,seats)
@@ -143,4 +152,57 @@ func claimTrial(ctx context.Context, tx *sql.Tx, a account, installation string,
         return result,err
     }
     return trialResult{State:"granted",Until:end.Unix()},audit(ctx,tx,a.ID,a.ID,"trial.granted")
+}
+
+// SweepTrials is safe to repeat. A late sweep never extends access or the
+// matching window, both of which are enforced at read time.
+func (s *Store) SweepTrials(ctx context.Context) error {
+    return s.transaction(ctx,func(tx *sql.Tx)error{
+        if _,err:=tx.ExecContext(ctx,`DELETE FROM rx_trial_signals WHERE account IN
+            (SELECT account FROM rx_trial_signals WHERE expires<=statement_timestamp()
+            ORDER BY expires LIMIT 500 FOR UPDATE SKIP LOCKED)`);err!=nil{return err}
+        _,err:=tx.ExecContext(ctx,`INSERT INTO rx_notices(account,event,en,fa)
+            SELECT g.account,'trial.expiring','Your trial is ending soon. Check your subscription for the end time.',
+            'دورهٔ آزمایشی شما به‌زودی پایان می‌یابد. زمان پایان را در بخش اشتراک ببینید.'
+            FROM rx_trial_grants g WHERE g.stopped IS NULL AND g.ends>statement_timestamp()
+            AND g.ends<=statement_timestamp()+least(interval '24 hours',(g.ends-g.starts)/4)
+            AND NOT EXISTS(SELECT FROM rx_notices n WHERE n.account=g.account AND n.event='trial.expiring')
+            ORDER BY g.ends LIMIT 500 ON CONFLICT(account,event) DO NOTHING`)
+        return err
+    })
+}
+
+// Never surrender remaining trial time on an order retry or a return hint.
+// A separate confirmed action requires a paid period already queued.
+func activatePurchased(ctx context.Context,tx *sql.Tx,a account,consent bool)error{
+    if a.Role!="player" || !consent{return denied}
+    var stopped time.Time
+    err:=tx.QueryRowContext(ctx,`UPDATE rx_trial_grants g SET stopped=statement_timestamp()
+        WHERE account=$1 AND stopped IS NULL AND starts<=statement_timestamp() AND ends>statement_timestamp()
+        AND EXISTS(SELECT FROM rx_paid_periods p JOIN rx_orders o ON o.id=p.sale
+            WHERE p.account=g.account AND p.starts>=g.ends AND o.account=g.account
+            AND o.paid IS NOT NULL AND o.reversed IS NULL)
+        RETURNING stopped`,a.ID).Scan(&stopped)
+    if err!=nil{return err}
+    if err=projectPurchases(ctx,tx,a.ID);err!=nil{return err}
+    return audit(ctx,tx,a.ID,a.ID,"trial.converted")
+}
+
+func trialStatus(ctx context.Context,tx *sql.Tx,id int64)(trialResult,error){
+    var result trialResult
+    err:=tx.QueryRowContext(ctx,`SELECT CASE
+        WHEN g.stopped IS NOT NULL THEN 'converted'
+        WHEN g.ends<=statement_timestamp() THEN 'expired'
+        WHEN g.ends IS NOT NULL AND EXISTS(SELECT FROM rx_paid_periods p
+            WHERE p.account=$1 AND p.starts>=g.ends) THEN 'queued'
+        WHEN g.ends IS NOT NULL THEN 'active'
+        WHEN NOT t.enabled OR t.starts>statement_timestamp() OR t.ends<=statement_timestamp() THEN 'unavailable'
+        WHEN EXISTS(SELECT FROM rx_orders WHERE account=$1 AND paid IS NOT NULL) THEN 'ineligible'
+        WHEN r.decision IS FALSE THEN 'declined'
+        WHEN r.account IS NOT NULL AND r.decision IS NULL THEN 'review'
+        ELSE 'available' END,
+        coalesce(extract(epoch FROM coalesce(g.stopped,g.ends))::bigint,0)
+        FROM rx_trial_policy t LEFT JOIN rx_trial_grants g ON g.account=$1
+        LEFT JOIN rx_trial_reviews r ON r.account=$1 WHERE t.singleton`,id).Scan(&result.State,&result.Until)
+    return result,err
 }

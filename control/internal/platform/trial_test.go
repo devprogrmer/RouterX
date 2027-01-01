@@ -104,6 +104,15 @@ func TestTrialClaims(t *testing.T) {
         })
         return out,e
     }
+    checkStatus:=func(want string){
+        t.Helper()
+        must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+            got,e:=trialStatus(ctx,tx,a.ID)
+            if e==nil && got.State!=want{t.Fatalf("trial status %s, expected %s",got.State,want)}
+            return e
+        }))
+    }
+    checkStatus("unavailable")
     before,e:=claim()
     must(t,e)
     if before.State!="unavailable"{ t.Fatal("default enabled") }
@@ -133,6 +142,7 @@ func TestTrialClaims(t *testing.T) {
         }
     }
     if grants!=1{t.Fatalf("grants %d",grants)}
+    checkStatus("active")
     var sale Settlement
     must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
         if _,e:=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('trial-convert',1000,7,2)");e!=nil{return e}
@@ -145,6 +155,28 @@ func TestTrialClaims(t *testing.T) {
     must(t,s.db.QueryRowContext(ctx,`SELECT p.starts=t.ends AND p.ends-p.starts=interval '7 days'
         FROM rx_paid_periods p JOIN rx_trial_grants t USING(account) WHERE p.account=$1`,id).Scan(&queued))
     if !queued{t.Fatal("paid duration lost")}
+    checkStatus("queued")
+    convert:=func(consent bool)error{
+        return s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+            return activatePurchased(ctx,tx,a,consent)
+        })
+    }
+    if convert(false)==nil{t.Fatal("converted without consent")}
+    must(t,convert(true))
+    checkStatus("converted")
+    if convert(true)==nil{t.Fatal("repeated conversion")}
+    must(t,s.db.QueryRowContext(ctx,`SELECT p.starts=t.stopped AND p.ends-p.starts=interval '7 days'
+        FROM rx_paid_periods p JOIN rx_trial_grants t USING(account) WHERE p.account=$1`,id).Scan(&queued))
+    if !queued{t.Fatal("early conversion lost paid time")}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_trial_signals SET expires=now() WHERE account=$1",id)
+    must(t,err)
+    must(t,s.SweepTrials(ctx))
+    must(t,s.SweepTrials(ctx))
+    var clean bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT EXISTS(SELECT FROM rx_trial_grants WHERE account=$1)
+        AND NOT EXISTS(SELECT FROM rx_trial_signals WHERE account=$1)
+        AND NOT EXISTS(SELECT FROM rx_notices WHERE account=$1 AND event='trial.expiring')`,id).Scan(&clean))
+    if !clean{t.Fatal("retention or converted reminder")}
 }
 
 func TestTrialAdministration(t *testing.T) {

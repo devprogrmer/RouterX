@@ -189,7 +189,7 @@ func (s *Store) Handler() http.Handler {
 		case "login":
 			raw, err = s.login(ctx, input.Name, input.Password)
             if err==nil{result,err=s.beginPrivilegedLogin(ctx,raw)}
-		case "lease","device","admission":
+		case "lease","device","admission","trial-claim":
 			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
 				w.WriteHeader(403)
 				return
@@ -199,6 +199,13 @@ func (s *Store) Handler() http.Handler {
  if s.issuer!=nil{if _,relay:=s.issuer.delivery[[32]byte(key)];relay{w.WriteHeader(403);return}}
  if [32]byte(key)==s.observation.fingerprint{w.WriteHeader(403);return}
  switch op{
+ case "trial-claim":
+    if !input.Consent || input.Device!="" {w.WriteHeader(403);return}
+    err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        var e error
+        result,e=claimTrial(ctx,tx,a,input.RequestKey,key)
+        return e
+    })
  case "admission": result,err=s.admit(ctx,raw,leaf,input)
  case "device":
  if input.Device!=""{w.WriteHeader(403);return}
@@ -268,7 +275,12 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return playerHistory(ctx, tx, a.ID)
 	case "player-draft", "player-save", "player-discard", "player-center", "player-alerts", "player-read", "player-signout", "player-revoke", "player-stop":
 		return playerCenter(ctx, tx, a, op, p, raw)
-	case "player-summary":
+	case "trial-status":
+        if a.Role!="player"{return nil,denied}
+        return trialStatus(ctx,tx,a.ID)
+    case "trial-activate-paid":
+        return true,activatePurchased(ctx,tx,a,p.Consent)
+    case "player-summary":
 		if a.Role != "player" {
 			return nil, denied
 		}
