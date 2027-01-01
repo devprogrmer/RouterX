@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+Y17 integrated via PR 33 at 1019dc8b85efd3d978238acd26cf82b2e296395b. Transport 53148586937 and Source assurance 53148586945 passed. CheckPlan and Verify passed structurally for 89 of 504 entries. See Y17_COVERAGE.md and both sanitized receipts. Synthetic recipients only. 102 verified. 136 engineering tasks and 8 external gates. 136 active, 0 future.
+
 Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
 
 Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
@@ -661,7 +663,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y14 | N | 0.0.1 | LINK14 | B04 | desktop,android,transport |
 | Y15 | N | 0.0.1 | LINK15 | B05 | desktop,android,transport |
 | Y16 | N | 0.0.1 | LINK16 | B01 | desktop,android,transport |
-| Y17 | N | 0.0.1 | LINK17 | H01 | transport,assurance |
+| Y17 | V | 0.0.1 | LINK17 | H01 | transport,assurance |
 | Y18 | N | 0.0.1 | LINK18 | H01 | transport |
 | Y19 | N | 0.0.1 | LINK19 | H01 | transport |
 | Y20 | N | 0.0.1 | LINK20 | U05 | desktop,android,transport |
@@ -690,7 +692,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Q11 | N | 0.0.1 | MCP11 | O02 | transport,assurance |
 | Q12 | N | 0.0.1 | MCP12 | I04 | transport,assurance,work-register |
 
-137 engineering tasks and 8 external gates. 137 active, 0 future.
+136 engineering tasks and 8 external gates. 136 active, 0 future.
 
 ## Acceptance evidence
 
@@ -1079,3 +1081,5 @@ Y03 | 2027-01-01 | success | da21a80ae3d17aa0145feb98efd11e37f3f99cbd | transpor
 Y04 | 2027-01-01 | success | da21a80ae3d17aa0145feb98efd11e37f3f99cbd | transport | 53073616710 | control/internal/platform/gateway_runtime_test.go | Gateway runtime isolation, credential leases, audited reload, restricted Linux file rotation and unhealthy provider selection in the race-enabled platform suite.
 Y05 | 2027-01-01 | success | 0093a72b44e8ea1154ef052311653df7eae3669c | transport | 53080253168 | control/internal/platform/checkout_service_test.go | TestCheckoutService covers one durable dispatch under concurrency, Toman conversion, deadline snapshots, account isolation, throttled authenticated timeout lookup and no automatic retry.
 Y06 | 2027-01-01 | success | 65455fd1fb434992ccd5089942da69da69fc1ab2 | transport | 53113899974 | control/internal/platform/checkout_service_test.go | TestCheckoutService rejects a provider amount mismatch and races six late HTTP returns against one persisted grant. TestGatewayContracts exercises six adapters, wrong order and duplicate returns.
+Y17 | 2027-01-01 | success | 1019dc8b85efd3d978238acd26cf82b2e296395b | transport | 53148586937 | control/internal/platform/owner_enrollment_test.go | TestOwnerCeremony, TestIdentityCase, TestInvitationBrowser, TestTrusteeRecovery and TestOwnerReplacement cover admission, invitations, expiry, revocation, delivery, audit and replacement. See Y17_COVERAGE.md.
+Y17 | 2027-01-01 | success | 1019dc8b85efd3d978238acd26cf82b2e296395b | assurance | 53148586945 | .github/workflows/assurance.yml | Revision history, component and license inventory and dependency advisory gates passed.
