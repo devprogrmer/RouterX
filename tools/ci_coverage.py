@@ -9,6 +9,10 @@ STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-mat
 ROOT = Path(".github/workflows")
 # A shared input can require more than one producer. Unknown roots must be mapped.
 RULES = {
+    ".github/dependabot.yml": "auth-dependencies:modules ci-coverage:coverage",
+    ".github/workflows/auth-dependencies.yml": "auth-dependencies:modules",
+    "control/go.mod": "auth-dependencies:modules",
+    "control/go.sum": "auth-dependencies:modules",
     "tools/frame_review.py": "desktop:frame-review android:frame-review",
     "tools/frame_review.html": "desktop:frame-review android:frame-review",
     "docs/engineering/visual-references/u06": "desktop:frame-review android:frame-review",

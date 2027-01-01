@@ -1,10 +1,10 @@
 name: Go authentication dependency review
 on:
   pull_request:
-    paths: ['.github/workflows/auth-dependencies.yml', 'control/go.*', 'control/internal/platform/**']
+    paths: ['.github/dependabot.yml', '.github/workflows/auth-dependencies.yml', 'control/go.*', 'control/internal/platform/**']
   push:
     branches: [main]
-    paths: ['.github/workflows/auth-dependencies.yml', 'control/go.*', 'control/internal/platform/**']
+    paths: ['.github/dependabot.yml', '.github/workflows/auth-dependencies.yml', 'control/go.*', 'control/internal/platform/**']
   schedule:
     - cron: '27 5 * * 2'
   workflow_dispatch:
