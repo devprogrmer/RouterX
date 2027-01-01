@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y08 integrated at 8d2191fae1d96b0f606227d082af27362cfb5f49. Transport 53168502149 passed. PR 40 covers expired unsent checkout replacement and recovery without redispatch. Synthetic gateway only. CheckPlan and Verify passed structurally for 46/504. See Y08_COVERAGE.md and sanitized receipt. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future.
+
 Y07 integrated at 5198cbc03e2eb9df617d42037ceba5fa30209ac7. Transport 53164267331 passed. PR 39 covers owner-approved reversals, concurrent quota, uncertain dispatch and signed reconciliation. Synthetic adapters only. CheckPlan and Verify passed structurally for 90/504. See Y07_COVERAGE.md and sanitized receipt. 103 verified. 135 engineering tasks and 8 external gates. 135 active, 0 future.
 
 Y17 integrated via PR 33 at 1019dc8b85efd3d978238acd26cf82b2e296395b. Transport 53148586937 and Source assurance 53148586945 passed. CheckPlan and Verify passed structurally for 89 of 504 entries. See Y17_COVERAGE.md and both sanitized receipts. Synthetic recipients only. 102 verified. 136 engineering tasks and 8 external gates. 136 active, 0 future.

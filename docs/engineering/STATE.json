@@ -231,7 +231,8 @@
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
-  "branch": "engineering/y07-evidence",
+  "y08_integrated": "Y08 integrated at 8d2191fae1d96b0f606227d082af27362cfb5f49. Transport 53168502149 passed. PR 40 covers expired unsent checkout replacement and recovery without redispatch. Synthetic gateway only. CheckPlan and Verify passed structurally for 46/504. See Y08_COVERAGE.md and sanitized receipt. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future.",
+  "branch": "engineering/y08-evidence",
   "y03_prior_current": "Y03 PR 21 integrates worker bab7248 with Y02 PR 20 main 1fdc9bc. All nine Y02 PR workflows passed. Main register 53002846876 passed, other main jobs pending. Next inspect hosted worker and Android results. Keep both Y02 and Y03 open until acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
 
   "admin_plan_snapshot": "ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release.",
@@ -241,7 +242,7 @@
   "U04_checkpoint": "U04 Engineering Verified · PR #6 merged at b13ca056134842329af1e0a034bc9f2293b84833. Desktop 52833088036, Android 52833088137 and Transport 52833088169. See U04_COVERAGE.md and the three U04 receipts for the 206 skills selected from 504. CheckPlan and Verify passed. U01–U03 retain V. 46 engineering tasks and 8 external gates. 29 active, 17 future. Hold U05, K work and production release.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Verify PR 40 and Y08 on integrated main. Continue Y09 through Y16.",
+  "next_action": "Verify Y09 PR 42 and continue Y10 through Y16.",
 
   "planning_next_action": "Reconcile active Y branches with the expanded register. Q01 starts the MCP project control track. Preserve single-agent execution.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
@@ -262,9 +263,9 @@
   "updated_at": "2027-01-01",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
   "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
-  "engineering_remaining": 135,
+  "engineering_remaining": 134,
   "external_remaining": 8,
-  "active_engineering": 135,
+  "active_engineering": 134,
   "future_engineering": 0,
   "register_version": 2
 }
