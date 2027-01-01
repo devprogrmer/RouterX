@@ -207,6 +207,8 @@ func TestCheckoutService(t *testing.T){
         WHERE o.id=$1 AND o.receipt='zibal_314159' AND o.paid IS NOT NULL AND e.kind='subscription_paid'`,id).Scan(&events))
     if events!=1{t.Fatal("expected exactly one persisted grant")}
     browser(true)
+    // A completed purchase must stay private after changing accounts.
+    view(other,id)
     p.Order=sale()
     _,err=s.startCheckout(ctx,raw,p);must(t,err)
     if got:=view(raw,p.Order);got.State!="pending_verification"||got.Continuation!=""{t.Fatal("timeout treated as failure")}
