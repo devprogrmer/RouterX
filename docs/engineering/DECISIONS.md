@@ -249,3 +249,6 @@ Count tunneled game payload in both directions including tunneled voice and matc
 Configure MB or GB limits or unlimited use per campaign, with configurable warnings defaulting to 80% and 95%. Report user consumption separately from actual infrastructure cost. Show used and remaining traffic in the apps. Enforce on the server without double charging on reconnection or path changes or overspending through concurrent devices or sessions. On exhaustion explain the stop, end only trial service, preserve ordinary Internet access and apply eligible paid service under the approved purchase policy.
 
 Require hosted coverage for multiple devices and uplinks, path changes, disconnects, server restarts and simultaneous exhaustion.
+## Y11 owner approval · integrated recovery evidence
+
+Preserve 1f3dd28 as historical evidence. Close gaps with an independent corrective PR and complete Android and Transport on the same integrated revision before acceptance. Use fresh skill verification and receipts for that revision. Apply the same rule to incomplete evidence in the authorized scope.

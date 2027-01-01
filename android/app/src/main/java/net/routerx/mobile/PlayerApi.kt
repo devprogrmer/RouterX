@@ -73,6 +73,7 @@ internal class PlayerApi(
         if(action==PlayerAction.Logout)token=null
         val reply=try { send(host,action,data,session) }
         catch(e:PlayerDenied){
+            if(session!=null && action!=PlayerAction.Logout && session!=token)throw AccountConflict()
             // A stale target and an expired cookie both return 403. Probe identity
             // once on the same managed host, never replay the rejected action.
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
@@ -83,7 +84,7 @@ internal class PlayerApi(
                     PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
                 val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
-                    catch(expired:PlayerDenied){token=null;throw expired}
+                    catch(expired:PlayerDenied){if(token==session)token=null;throw expired}
                 checkHost()
                 if(JSONObject(identity.body).optString("Role")=="player")throw AccountConflict()
             }
@@ -91,6 +92,7 @@ internal class PlayerApi(
             throw e
         }
         checkHost()
+        if(session!=null && action!=PlayerAction.Logout && session!=token)throw AccountConflict()
         return reply
     }
     fun authenticate(action:PlayerAction,name:String,password:String,recovery:String):String {
