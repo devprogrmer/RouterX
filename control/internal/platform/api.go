@@ -51,6 +51,15 @@ type request struct {
  Version int64
  Provider, Order string
  ReservationMinutes, ContinuationMinutes int
+ RefundReason string
+ SingleOwner bool
+ CalendarName, ZoneName string
+ Fallback, Audience string
+ QuietStart, QuietEnd, RepeatMinutes, Reminders, ScheduleMinute int
+ DailyReport, WeeklyReport, MonthlyReport, ActivitySummary, AnalyticsReport, NearLimit bool
+ StartMinute int
+ NormalMinutes, SensitiveMinutes, DailyCount, MonthlyCount int
+ HighToman, TransactionToman, DailyToman, MonthlyToman int64
  RequestKey string
  Diagnostic string
  Consent bool
@@ -196,11 +205,26 @@ func (s *Store) Handler() http.Handler {
 				return e
 			})
 		}
-		if err != nil {
+		if err!=nil && strings.HasPrefix(op,"admin-refund-") && protectedMutation(op){
+            // The failed business transaction has rolled back. Only requests
+            // that passed the operation proof reach this point.
+            if _,e:=s.db.ExecContext(ctx,`SELECT rx_critical_alert('refund.rejected',gen_random_uuid()::text,
+                'A refund operation was rejected. Check for duplicates or changed details.',
+                'عملیات بازپرداخت رد شد. تکرار درخواست یا تغییر اطلاعات را بررسی کنید.')`);e!=nil{
+                w.WriteHeader(503)
+                return
+            }
+        }
+        if err != nil {
 			w.WriteHeader(403)
 			return
 		}
-		if op == "login" || op == "logout" {
+		if op=="admin-refund-dispatch"{
+            claimed,ok:=result.(checkout)
+            if !ok{w.WriteHeader(403);return}
+            result=s.sendClaimedRefund(ctx,claimed)
+        }
+        if op == "login" || op == "logout" {
 			age := 28800
 			if op == "logout" {
 				age = -1
@@ -315,7 +339,18 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-checkout-policy":
+	case "admin-refund-policy":
+        if a.Role!="admin" || p.Version<=0{return nil,denied}
+        if p.SingleOwner && (p.HighToman<=0 || p.TransactionToman<=0 || p.DailyToman<=0 ||
+            p.MonthlyToman<=0 || p.DailyCount<=0 || p.MonthlyCount<=0){return nil,denied}
+        clock:=financialClock{p.CalendarName,p.ZoneName,p.StartMinute}
+        if _,e:=clock.window(time.Now());e!=nil{return nil,denied}
+        _,err:=tx.ExecContext(ctx,`INSERT INTO rx_refund_policy
+            (revision,normal_minutes,sensitive_minutes,high_toman,transaction_toman,daily_toman,monthly_toman,daily_count,monthly_count,calendar_name,zone_name,start_minute,single_owner)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,p.Version,p.NormalMinutes,p.SensitiveMinutes,
+            p.HighToman,p.TransactionToman,p.DailyToman,p.MonthlyToman,p.DailyCount,p.MonthlyCount,p.CalendarName,p.ZoneName,p.StartMinute,p.SingleOwner)
+        return true,err
+    case "admin-checkout-policy":
         return true,s.changeCheckoutPolicy(ctx,tx,p)
     case "admin-gateway-reload":
         return true,s.reloadGateway(ctx,tx,p.Provider,true)
@@ -446,6 +481,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
 	if admin {
   views["releases"]="SELECT channel,revision,sequence,version,previous,author,actor,action,state,percent,reason,recorded FROM rx_releases ORDER BY recorded DESC,revision DESC LIMIT 100"
   views["phone_policy"]="SELECT request_seconds,approval_seconds FROM rx_phone_policy WHERE singleton"
+  views["refunds"]="SELECT request_id,sale,provider,toman,sensitive,refund_reason,solo,(NOT sensitive AND (SELECT single_owner FROM rx_refund_policy WHERE revision=rx_refunds.policy)) AS single_allowed,state,requested,expires,approved,dispatched,closed FROM rx_refunds ORDER BY (closed IS NULL) DESC,requested DESC LIMIT 100"
   views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
   if scope!=""{
    allow:=" "+sections[scope]+" "

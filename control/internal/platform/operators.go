@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS rx_staff(
  scope text NOT NULL, until_at timestamptz NOT NULL);
 ALTER TABLE rx_staff ADD COLUMN IF NOT EXISTS grant_id bigint GENERATED ALWAYS AS IDENTITY;
 CREATE UNIQUE INDEX IF NOT EXISTS rx_staff_grant ON rx_staff(grant_id);
+CREATE OR REPLACE VIEW rx_live_refund_finance AS
+ SELECT g.grant_id,s.account FROM rx_staff g JOIN rx_sessions s ON s.digest=g.session_digest
+ JOIN rx_accounts a ON a.id=s.account JOIN rx_privileged_keys k ON k.account=a.id AND k.credential_id=s.verified_key
+ WHERE g.scope='billing' AND a.enrolled_scope='billing' AND a.role='player' AND NOT a.blocked
+ AND a.privileged_enrolled_at IS NOT NULL AND g.until_at>clock_timestamp() AND s.expires>clock_timestamp()
+ AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL AND k.revoked IS NULL;
 CREATE TABLE IF NOT EXISTS rx_operator_head(singleton boolean PRIMARY KEY CHECK(singleton), version bigint NOT NULL);
 INSERT INTO rx_operator_head VALUES(true,1) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS rx_operator_log(
@@ -24,15 +30,16 @@ CREATE TABLE IF NOT EXISTS rx_operator_log(
  detail text NOT NULL, recorded timestamptz NOT NULL DEFAULT clock_timestamp());`
 
 var permissions=map[string]string{
+ "admin-notice-policy":"owner","admin-notice-test":"owner","admin-refund-own":"owner","admin-refund-single":"owner","admin-refund-dispatch":"owner","admin-refund-approve":"owner","admin-refund-submit":"support","admin-refund-initiate":"billing","admin-refund-finance":"billing",
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-checkout-policy":"owner","admin-phone":"owner","admin-phone-policy":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-refund-policy":"owner","admin-checkout-policy":"owner","admin-phone":"owner","admin-phone-policy":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
  "publisher":"releases","users":"accounts","subscriptions":"accounts","devices":"devices",
- "billing":"plans discounts orders","referrals":"campaign","support":"tickets messages","audit":"journal",
+ "billing":"plans discounts orders refunds","referrals":"campaign","support":"tickets messages","audit":"journal",
 }
 func deskCode(raw string)string{return hex.EncodeToString(digest("desk/"+string(digest(raw))))[:24]}
 func deskScope(ctx context.Context,tx *sql.Tx,a account,raw string)(string,error){
@@ -98,6 +105,24 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  if op=="admin-overview"{
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
+  if err==nil && role=="owner"{
+   var policy json.RawMessage
+   err=tx.QueryRowContext(ctx,`SELECT json_agg(p) FROM (SELECT * FROM rx_refund_policy ORDER BY revision DESC LIMIT 1) p`).Scan(&policy)
+   if err==nil{
+    views["refund_policy"]=policy
+    var current []struct{Revision int64}
+    if json.Unmarshal(policy,&current)!=nil || len(current)!=1{return nil,denied}
+    limits,e:=capacity(ctx,tx,current[0].Revision,false)
+    if e!=nil{return nil,e}
+    views["refund_capacity"],err=json.Marshal([]refundCapacity{limits})
+    if err==nil{
+     var route,history json.RawMessage
+     err=tx.QueryRowContext(ctx,`SELECT (SELECT json_agg(p) FROM (SELECT * FROM rx_notice_routes ORDER BY revision DESC LIMIT 1) p),
+         (SELECT coalesce(json_agg(h),'[]') FROM (SELECT sequence,channel,status,recorded FROM rx_notice_history ORDER BY sequence DESC LIMIT 100) h)`).Scan(&route,&history)
+     if err==nil{views["notice_route"]=route;views["notice_history"]=history}
+    }
+   }
+  }
   if err==nil && role=="catalog-review" && s.issuer==nil {
    // Keep the scoped view stable without exposing another authority.
    views["catalog"]=json.RawMessage("[]")
@@ -150,6 +175,33 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  detail:=required
  var result any=true
  switch op{
+ case "admin-refund-single":
+  err=authorizeRefundMode(ctx,tx,a,p,raw,true)
+  detail=p.RequestKey
+ case "admin-refund-own","admin-refund-submit","admin-refund-initiate":
+  if role!=required{return nil,denied}
+  detail,err=submitRefund(ctx,tx,a,p)
+  result=detail
+ case "admin-notice-policy":
+  if strings.TrimSpace(p.English)=="" || strings.TrimSpace(p.Persian)==""{return nil,denied}
+  _,err=tx.ExecContext(ctx,`INSERT INTO rx_notice_routes(revision,channel,fallback,audience,quiet_start,quiet_end,repeat_minutes,reminders,en,fa,
+      schedule_minute,daily,weekly,monthly,summary,analytics,near_limit)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,p.Version,p.Channel,p.Fallback,p.Audience,p.QuietStart,p.QuietEnd,p.RepeatMinutes,p.Reminders,p.English,p.Persian,
+      p.ScheduleMinute,p.DailyReport,p.WeeklyReport,p.MonthlyReport,p.ActivitySummary,p.AnalyticsReport,p.NearLimit)
+  detail="notice policy revision "+decimal(p.Version)
+ case "admin-notice-test":
+  _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('test',$1,'Test notification.','پیام آزمایشی.')`,decimal(p.Version))
+  detail="test notice"
+ case "admin-refund-dispatch":
+  result,err=s.claimRefund(ctx,tx,a,p,raw)
+  detail=p.RequestKey
+ case "admin-refund-approve":
+  err=authorizeRefund(ctx,tx,a,p,raw)
+  detail=p.RequestKey
+ case "admin-refund-finance":
+  if role!="billing"{return nil,denied}
+  err=financeRefund(ctx,tx,a,p,raw)
+  detail=p.RequestKey
  case "admin-phone-policy":
   if a.Role!="admin" || p.Seconds<300 || p.Seconds>86400 || p.MinimumSeconds<60 || p.MinimumSeconds>3600{return nil,denied}
   var prior,priorApproval int64
@@ -175,6 +227,7 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))+" / "+decimal(int64(p.Days))+"d / "+decimal(int64(p.Months))+"m"}
   if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
   if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
+  if op=="admin-refund-policy"{detail="refund policy revision "+decimal(p.Version)}
   if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))}
   if op=="admin-gateway-reload"{detail=p.Provider}
   if op=="admin-gateway"{detail=p.Provider+" / "+decimal(int64(p.Priority))}
@@ -182,6 +235,9 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-campaign"&&!p.Available{detail="disable"}
  }
  if err!=nil{return nil,err}
+ if op=="admin-refund-policy" || op=="admin-notice-policy"{
+  if _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('policy',$1,'A protected policy changed. Review the audit log.','سیاست محافظت‌شده تغییر کرد. سابقه تغییرات را بررسی کنید.')`,decimal(p.Version));err!=nil{return nil,err}
+ }
  if err=logOperation(ctx,tx,a.ID,op,p,detail);err!=nil{return nil,err}
  return result,nil
 }

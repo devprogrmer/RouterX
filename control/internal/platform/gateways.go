@@ -229,6 +229,19 @@ func (s *Store) reconcileCheckout(ctx context.Context,provider,order,reference,e
     adapter,ok:=processors[provider]
     if !ok{return denied}
     path,p:=adapter.verify(c,extra,reverse)
+    if path=="" || p==nil{return denied}
+    if reverse{
+        // Commit before network I/O. Even a timeout or a failed local projection
+        // leaves the attempt fenced for independent reconciliation.
+        if !paid || s.gateways[provider]==nil{return denied}
+        var claimed string
+        err=s.db.QueryRowContext(ctx,`UPDATE rx_checkout AS c SET reversal_dispatched=clock_timestamp()
+            FROM rx_orders AS o WHERE c.sale=$1 AND c.provider=$2 AND c.reference=$3
+            AND c.reversal_dispatched IS NULL AND o.id=c.sale AND o.toman=$4
+            AND o.paid IS NOT NULL AND o.reversed IS NULL AND o.receipt=$5
+            RETURNING c.sale`,order,provider,reference,c.Toman,provider+"_"+reference).Scan(&claimed)
+        if err!=nil{return denied}
+    }
     m,err:=callProvider(ctx,s.gateways[provider],path,p,200)
     if err!=nil || !adapter.settled(c,m,reverse){return denied}
     return s.applyPayment(ctx,Settlement{order,provider+"_"+reference,c.Toman},reverse)

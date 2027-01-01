@@ -558,3 +558,85 @@ CREATE TABLE IF NOT EXISTS rx_replacement_grants (
  closed timestamptz,
  CHECK(closed IS NULL OR (ceremony IS NULL AND session_digest IS NULL))
 );
+
+-- A lost provider response must never turn into another refund attempt.
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS reversal_dispatched timestamptz;
+
+-- Each request pins a revision. New settings never rewrite prior approvals.
+CREATE TABLE IF NOT EXISTS rx_refund_policy (
+ revision bigint PRIMARY KEY CHECK(revision>=0),
+ calendar_name text NOT NULL DEFAULT 'jalali' CHECK(calendar_name IN ('jalali','gregorian')),
+ zone_name text NOT NULL DEFAULT 'Asia/Tehran' CHECK(length(zone_name) BETWEEN 1 AND 64),
+ start_minute integer NOT NULL DEFAULT 0 CHECK(start_minute BETWEEN 0 AND 1439),
+ normal_minutes integer NOT NULL DEFAULT 1440 CHECK(normal_minutes BETWEEN 15 AND 4320),
+ sensitive_minutes integer NOT NULL DEFAULT 1440 CHECK(sensitive_minutes BETWEEN 15 AND normal_minutes),
+ high_toman bigint NOT NULL DEFAULT 0 CHECK(high_toman BETWEEN 0 AND 9007199254740991),
+ transaction_toman bigint NOT NULL DEFAULT 0 CHECK(transaction_toman BETWEEN 0 AND 9007199254740991),
+ daily_toman bigint NOT NULL DEFAULT 0 CHECK(daily_toman BETWEEN 0 AND 9007199254740991),
+ monthly_toman bigint NOT NULL DEFAULT 0 CHECK(monthly_toman BETWEEN 0 AND 9007199254740991),
+ daily_count integer NOT NULL DEFAULT 0 CHECK(daily_count>=0),
+ monthly_count integer NOT NULL DEFAULT 0 CHECK(monthly_count>=0),
+ recorded timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+INSERT INTO rx_refund_policy(revision) VALUES(0) ON CONFLICT DO NOTHING;
+
+ALTER TABLE rx_refund_policy ADD COLUMN IF NOT EXISTS single_owner boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS rx_refunds (
+ request_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ sale text NOT NULL REFERENCES rx_checkout(sale),
+ buyer bigint NOT NULL REFERENCES rx_accounts,
+ provider text NOT NULL CHECK(provider IN ('zarinpal','nextpay')),
+ reference text NOT NULL,
+ toman bigint NOT NULL CHECK(toman>0),
+ policy bigint NOT NULL REFERENCES rx_refund_policy,
+ sensitive boolean NOT NULL,
+ requester bigint NOT NULL REFERENCES rx_accounts,
+ requested timestamptz NOT NULL,
+ expires timestamptz NOT NULL CHECK(expires>requested),
+ finance bigint REFERENCES rx_accounts,
+ finance_grant bigint,
+ owner_id bigint REFERENCES rx_accounts,
+ owner_session uuid,
+ approved timestamptz,
+ dispatched timestamptz,
+ closed timestamptz,
+ state text NOT NULL CHECK(state IN ('review','finance','approved','uncertain','confirmed','expired','declined')),
+ CHECK((state IN ('expired','declined','confirmed'))=(closed IS NOT NULL)),
+ CHECK((state IN ('uncertain','confirmed'))=(dispatched IS NOT NULL)),
+ refund_reason text NOT NULL CHECK(refund_reason IN ('duplicate','service','purchase_error','customer_request')),
+ solo boolean NOT NULL DEFAULT false,
+ CHECK(owner_id IS NULL OR (solo AND NOT sensitive AND finance IS NULL) OR
+       (NOT solo AND finance IS NOT NULL AND finance<>owner_id AND requester<>owner_id)),
+ CHECK(finance IS NULL OR finance<>buyer),
+ CHECK(owner_id IS NULL OR owner_id<>buyer)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_refund_open ON rx_refunds(sale) WHERE closed IS NULL;
+CREATE INDEX IF NOT EXISTS rx_refund_deadline ON rx_refunds(expires) WHERE dispatched IS NULL AND closed IS NULL;
+ALTER TABLE rx_refunds ADD COLUMN IF NOT EXISTS day_release timestamptz;
+ALTER TABLE rx_refunds ADD COLUMN IF NOT EXISTS month_release timestamptz;
+CREATE INDEX IF NOT EXISTS rx_refund_capacity ON rx_refunds(state,month_release)
+ WHERE state IN ('approved','uncertain','confirmed');
+
+CREATE TABLE IF NOT EXISTS rx_refund_history (
+ sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ request_id uuid NOT NULL REFERENCES rx_refunds,
+ state text NOT NULL, finance bigint, owner_id bigint, solo boolean NOT NULL,
+ recorded timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE OR REPLACE FUNCTION rx_refund_record() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF TG_OP='UPDATE' THEN
+  IF OLD.closed IS NOT NULL OR
+   (OLD.request_id,OLD.sale,OLD.buyer,OLD.provider,OLD.reference,OLD.toman,OLD.policy,OLD.sensitive,OLD.requester,OLD.refund_reason)
+   IS DISTINCT FROM
+   (NEW.request_id,NEW.sale,NEW.buyer,NEW.provider,NEW.reference,NEW.toman,NEW.policy,NEW.sensitive,NEW.requester,NEW.refund_reason)
+   OR (OLD.dispatched IS NOT NULL AND NEW.dispatched IS DISTINCT FROM OLD.dispatched) THEN
+   RAISE EXCEPTION 'refund identity is immutable';
+  END IF;
+  IF OLD.state=NEW.state THEN RETURN NEW; END IF;
+ END IF;
+ INSERT INTO rx_refund_history(request_id,state,finance,owner_id,solo)
+ VALUES(NEW.request_id,NEW.state,NEW.finance,NEW.owner_id,NEW.solo);
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER rx_refund_record AFTER INSERT OR UPDATE ON rx_refunds FOR EACH ROW EXECUTE FUNCTION rx_refund_record();

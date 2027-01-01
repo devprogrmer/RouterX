@@ -181,3 +181,31 @@ Only one of the three current trustees may start the sole active recovery for an
 When the password and both keys are lost, permit replacement only after two valid votes from three trustees, four confirmed deliveries, the entire 48-hour objection window and independent owner identity verification. Revalidate every condition at issuance and completion. Bind a single-use 15-minute authorization to this owner and recovery case. Its only powers are choosing a new password and registering and testing a new primary key and a new independent backup. It grants no panel session or administrative operation.
 
 Activate all three changes atomically after both tests pass. Failure leaves no partial activation. Invalidate all previous owner passwords, keys, sessions and authentication tokens. Require a new login with the replacement password and key. Notify the owner and all trustees of the outcome and audit each step without secrets or unnecessary personal data. Trustees have no access to replacement credentials. Preserve the trustee roster and owner privileges. Keep bootstrap closed. No administrator or MCP override is permitted. Require hosted positive, failure, expiration, concurrent and replay coverage.
+
+## Y07 owner decision, 2027-01-01
+
+Default financial request validity is 24 hours. The owner may set 15 minutes through 72 hours and a shorter validity for high-value refunds. Snapshot the applicable policy when creating each request. Policy edits affect new requests only. Automatically close expired undispatched requests.
+
+Require fresh transaction-specific WebAuthn approval. Dispatch permission ends at the earlier of request expiry and 15 minutes after owner approval. Role revocation immediately invalidates permission. Any transaction detail change requires fresh approval. Preserve independent approval and the existing protected exception and aggregation rules. Never automatically redispatch uncertain operations. Keep those cases available for reconciliation even after the original deadline. Provide administrative controls, notifications and audit history.
+
+### Y07 conservative limits and owner administration
+
+Until high-value and aggregate limits are configured, classify every refund as sensitive. Default validity remains 24 hours. Require independent finance and owner approval with fresh transaction-specific WebAuthn. Disable single-owner and automatic refunds. Never interpret an unset limit as unlimited. Permit submission and review but block execution until aggregate limits exist.
+
+Provide strongly authenticated, historically audited owner controls for high-value threshold, per-transaction, daily and monthly aggregate amounts, refund count limits, regular and sensitive validity, approval and notification policies. Enforce limits server-side across concurrent operations. Preserve the earlier independent approval, exception safeguards and prospective policy requirements.
+
+### Y07 financial periods
+
+Default to Jalali calendar, Asia/Tehran, midnight local day start and midnight on the first day of each Jalali month. Persist UTC instants. Respect leap years and official timezone transitions. The owner may select Jalali or Gregorian, timezone and day start. Show consumed and remaining limits and exact next release times. Changes must never create duplicate capacity or release an existing restriction early.
+
+Count reservations and unresolved operations across period boundaries until explicitly resolved. Use elapsed time for request and authorization validity independently of calendar boundaries. Cover concurrent requests, timezone transitions, day, month, year and leap boundaries on hosted fixtures.
+
+### Y07 shared notification policy
+
+Always record critical events internally. Require owner review requests, successful, failed and uncertain refunds, high-value refunds, reached caps, suspected or duplicate operations, financial policy or limit changes, finance access changes and critical delivery failure alerts. Routing can change but mandatory delivery cannot be disabled. Never disclose sensitive financial details. Keep audit history independent and never retry a financial action on delivery failure.
+
+Optional categories are approaching expiry, daily, weekly and monthly reports, financial activity summaries, near-limit warnings, repeat reminders and analytical reports. Owner controls include inbox, email, SMS and push, scope-based recipients, Persian and English templates, schedule, reminder interval and count, non-critical quiet hours, fallback, delivery history and test delivery. Require fresh WebAuthn and versioned audit for sensitive edits. Share notification infrastructure across RouterX. Only synthetic delivery is authorized here.
+
+### Y07 explicitly enabled single-owner exception
+
+Disabled by default. Only after all limits are configured and the owner explicitly enables the exception with strong authentication, allow the owner to submit an ordinary below-limit request. Finance may initiate. Support may only submit for review. Submission, approval and dispatch are separate actions. Require a refund reason and fresh transaction-specific WebAuthn. Only the owner approves and dispatches under this exception. Enforce every amount and count limit, aggregate against splitting and require independent approval for high-value and bulk operations. Audit operations and policy changes. The owner can disable the exception with strong authentication. No MCP agent has independent approval authority.

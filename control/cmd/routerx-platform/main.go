@@ -216,10 +216,16 @@ func run() error {
         if s.RefreshGateways(probe)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"gateway refresh failed")}
         stop()
     case now:=<-cleanup.C:
+        refunds,release:=context.WithTimeout(ctx,3*time.Second)
+        if s.ExpireRefunds(refunds)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"refund expiry sweep failed")}
+        release()
         sweep,finish:=context.WithTimeout(ctx,3*time.Second)
         err:=s.PurgeTelemetry(sweep,now)
         finish()
         if err!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"telemetry retention sweep failed")}
+        alerts,cancelAlerts:=context.WithTimeout(ctx,3*time.Second)
+        if s.DeliverAlerts(alerts)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"notification delivery sweep failed")}
+        cancelAlerts()
 	case <-ctx.Done():
 		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
 		defer end()
