@@ -532,3 +532,29 @@ ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_attempts in
 ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS next_dispatch timestamptz NOT NULL DEFAULT clock_timestamp();
 ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_state text NOT NULL DEFAULT 'pending'
  CHECK(dispatch_state IN ('pending','submitted','unconfirmed','delivered'));
+
+-- The pairing digest is public to the in-person reviewer. Only the owner's
+-- original HttpOnly cookie can redeem it. Keep the signed decision immutable.
+CREATE TABLE IF NOT EXISTS rx_replacement_reviews (
+ pairing text PRIMARY KEY CHECK(length(pairing)=64),
+ request_id uuid NOT NULL REFERENCES rx_owner_recoveries,
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ officer_case uuid NOT NULL REFERENCES rx_identity_officers,
+ generation bigint NOT NULL,
+ window_start timestamptz NOT NULL,
+ issued timestamptz NOT NULL DEFAULT clock_timestamp(),
+ challenge text UNIQUE NOT NULL,
+ assertion bytea NOT NULL
+);
+CREATE OR REPLACE TRIGGER rx_replacement_history BEFORE UPDATE OR DELETE OR TRUNCATE
+ ON rx_replacement_reviews FOR EACH STATEMENT EXECUTE FUNCTION rx_protect_attestation();
+
+CREATE TABLE IF NOT EXISTS rx_replacement_grants (
+ pairing text PRIMARY KEY REFERENCES rx_replacement_reviews,
+ expires timestamptz NOT NULL DEFAULT (clock_timestamp()+interval '15 minutes'),
+ session_digest bytea UNIQUE CHECK(octet_length(session_digest)=32),
+ ceremony bytea,
+ claimed timestamptz,
+ closed timestamptz,
+ CHECK(closed IS NULL OR (ceremony IS NULL AND session_digest IS NULL))
+);

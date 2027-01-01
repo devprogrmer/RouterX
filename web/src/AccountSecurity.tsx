@@ -107,7 +107,7 @@ export function OfficerActions({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolea
    ['suspend-officer',t('تعلیق مسئول','Suspend officer')],
    ['resume-officer',t('فعال‌سازی مجدد','Resume officer')],
    ['revoke-officer',t('لغو دائم دسترسی مسئول','Revoke officer permanently')]
- ]:[['attest-in-person',t('امضای نتیجهٔ احراز هویت حضوری','Sign in-person verification')]]
+ ]:[['attest-in-person',t('امضای نتیجهٔ احراز هویت حضوری','Sign in-person verification')],['attest-owner-replacement',t('هویت مالک و شناسهٔ روی دستگاه او را حضوری بررسی کردم. مجوز ۱۵ دقیقه‌ای صادر شود','I verified the owner and the reference on their device in person. Issue a 15-minute replacement permit')]]
  async function act(Action:string,title:string){
    const Target=target.trim()
    if(busy||!window.confirm(title+' — '+Target+'?'))return
@@ -127,8 +127,8 @@ export function OfficerActions({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolea
  return <details>
    <summary>{owner?t('مدیریت مسئولان احراز هویت','Manage identity officers'):t('بررسی حضوری متقاضی','In-person identity review')}</summary>
    <p>{t('شناسه را حضوری با دارندهٔ کلید تطبیق دهید. اطلاعات مدرک هویتی را وارد نکنید.','Match the case ID in person with the key holder. Do not enter document details.')}</p>
-   <label>{t('شناسهٔ پرونده','Case ID')}<input autoComplete="off" maxLength={36} dir="ltr" value={target} disabled={busy} onChange={e=>setTarget(e.target.value)}/></label>
-   {controls.map(([action,title])=><button key={action} type="button" disabled={busy||target.trim().length!==36} onClick={()=>void act(action,title)}>{title}</button>)}
+   <label>{t('شناسهٔ پرونده','Case ID')}<input autoComplete="off" maxLength={owner?36:64} dir="ltr" value={target} disabled={busy} onChange={e=>setTarget(e.target.value)}/></label>
+   {controls.map(([action,title])=><button key={action} type="button" disabled={busy||target.trim().length!==(action==='attest-owner-replacement'?64:36)} onClick={()=>void act(action,title)}>{title}</button>)}
    <p role="status">{result}</p>
  </details>
 }

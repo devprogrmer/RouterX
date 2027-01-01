@@ -78,6 +78,7 @@ func (s *Store) Handler() http.Handler {
 	var attempts, enrollments limit
 	mux := http.NewServeMux()
     mux.HandleFunc("POST /v1/privileged/enrollment",s.enrollOwner)
+    mux.HandleFunc("POST /v1/privileged/replacement",s.replaceOwner)
     mux.HandleFunc("POST /v1/privileged/assert",s.finishPrivilegedLogin)
     mux.HandleFunc("POST /v1/privileged/security",s.securityManagement)
     returns := new(limit)

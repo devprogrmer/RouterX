@@ -65,7 +65,7 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
             var inviteErr error
             output,inviteErr=s.redeemInvitation(ctx,tx,a,c.Value,cmd,r)
             return inviteErr
-        case "attest-in-person":
+        case "attest-in-person","attest-owner-replacement":
             var reviewErr error
             output,reviewErr=s.attestIdentity(ctx,tx,a,c.Value,cmd,r)
             return reviewErr

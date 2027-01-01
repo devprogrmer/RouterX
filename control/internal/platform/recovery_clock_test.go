@@ -48,10 +48,13 @@ func TestRecoveryClock(t *testing.T){
     if ok || !next.Started.Time.Equal(now.Add(voteDuration)){t.Fatal("unobserved quorum lapse")}
 }
 
-func TestTrusteeRecovery(t *testing.T){
+func TestTrusteeRecovery(t *testing.T){exerciseRecovery(t,false)}
+
+func exerciseRecovery(t *testing.T,replace bool){
+    oldPassword:=token()
     ctx:=t.Context()
     s:=ownerDatabase(t)
-    _,err:=s.Bootstrap(ctx,"trust-owner",token())
+    _,err:=s.Bootstrap(ctx,"trust-owner",oldPassword)
     must(t,err)
     var owner int64
     must(t,s.db.QueryRowContext(ctx,"SELECT account FROM rx_initial_owner").Scan(&owner))
@@ -195,6 +198,7 @@ func TestTrusteeRecovery(t *testing.T){
          (SELECT recipient FROM rx_recovery_recipients WHERE request_id=$1))=4
         FROM rx_owner_recoveries WHERE id=$1`,id,opened.Time).Scan(&unchanged))
     if !unchanged { t.Fatal("duplicate changed window or history") }
+    if replace{exerciseReplacement(t,s,id,owner,oldPassword);return}
     decide(persons[2],"recovery-object",true)
     if confirm(receipts[3])==nil { t.Fatal("receipt after objection") }
     decide(initiator,"recovery-withdraw",false)

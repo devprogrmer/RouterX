@@ -95,6 +95,7 @@ function App(){
  const [fa,language]=useState(localStorage.getItem('language')!=='en')
  const t=(f:string,e:string)=>fa?f:e
  const [mode,setMode]=useState('login')
+ const [replaceOwner,setReplaceOwner]=useState(location.hash==='#owner-recovery')
  const [account,setAccount]=useState<User>()
  const [tab,select]=useState<Tab>('plans')
  const [data,setData]=useState<Data>({})
@@ -465,7 +466,7 @@ function App(){
  <h1>{t('مسیر مخصوص','A private route')}<br/><em>{t('بازی تو','for your game')}</em></h1>
  <p>{t('شبکه اختصاصی بازی برای ویندوز و اندروید. فقط بازی‌های تأییدشده از مسیر بازی عبور می‌کنند.','A dedicated gaming network for Windows and Android. Only approved game traffic uses the game route.')}</p></div></article>
  <aside>
- {location.hash==='#owner-setup'?<OwnerSetup t={t}/>:recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
+ {location.hash==='#owner-setup'||replaceOwner?<OwnerSetup t={t} replacement={replaceOwner}/>:recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
  <><small><ShieldCheck size={18}/>{t('حساب روترایکس','RouterX account')}</small><h2>{mode==='login'?login:mode==='register'?register:reset}</h2>
  <form key={mode} onSubmit={submit(mode)}>
  <label>{t('نام کاربری','Username')}<input name="Name" autoComplete="username" required pattern={"[a-z0-9][a-z0-9_\\-]{2,31}"} dir="ltr" placeholder="player_01"/></label>
@@ -473,7 +474,7 @@ function App(){
  {mode==='recover'&&<label>{t('کد بازیابی','Recovery code')}<input name="Recovery" type="password" dir="ltr" required/></label>}
  <label>{t('گذرواژه','Password')}<input type="password" name="Password" required minLength={12} dir="ltr" autoComplete={mode==='login'?'current-password':'new-password'} placeholder={t('حداقل ۱۲ نویسه','12 or more characters')}/></label>
  <button disabled={busy} className="primary">{mode==='login'?login:mode==='register'?register:reset}<ArrowUpRight size={19}/></button>
- </form><div className="links">{['login','register','recover'].filter(op=>op!==mode).map(op=><button key={op} disabled={busy} onClick={()=>{setMode(op);notify('')}}>{op==='login'?login:op==='register'?register:reset}</button>)}</div></>}
+ </form><div className="links">{['login','register','recover'].filter(op=>op!==mode).map(op=><button key={op} disabled={busy} onClick={()=>{setMode(op);notify('')}}>{op==='login'?login:op==='register'?register:reset}</button>)}</div>{mode==='recover'&&<button type="button" onClick={()=>setReplaceOwner(true)}>{t('بازیابی مالک با امین‌ها','Recover owner credentials with trustees')}</button>}</>}
  </aside></section>:<section className="console">
  <div className="bar"><div><small dir="ltr">{admin?'ROUTERX / OPS':'ROUTERX / PLAYER'} · {account.Name}</small>
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>

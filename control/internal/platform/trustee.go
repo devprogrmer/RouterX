@@ -114,6 +114,8 @@ func trusteeDecision(ctx context.Context,tx *sql.Tx,owner,actor int64,id,action 
     if action=="recovery-object"{
         _,e=tx.ExecContext(ctx,"UPDATE rx_owner_recoveries SET objected=clock_timestamp() WHERE id=$1",id)
         if e!=nil{return nil,e}
+        if _,e=tx.ExecContext(ctx,`UPDATE rx_replacement_grants g SET closed=clock_timestamp(),session_digest=NULL,ceremony=NULL
+            FROM rx_replacement_reviews r WHERE r.pairing=g.pairing AND r.request_id=$1 AND g.closed IS NULL`,id);e!=nil{return nil,e}
         return struct{}{},audit(ctx,tx,actor,owner,"recovery_objected")
     }
     if actor==owner{return nil,denied}
