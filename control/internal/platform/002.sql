@@ -355,3 +355,16 @@ CREATE TABLE IF NOT EXISTS rx_policy_membership (
  plan text NOT NULL REFERENCES rx_plans,
  expires timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rx_checkout_policy (
+ scope text PRIMARY KEY CHECK(scope IN ('global','zarinpal','zibal','idpay','payping','nextpay','vandar')),
+ reservation_minutes integer CHECK(reservation_minutes BETWEEN 5 AND 60),
+ continuation_minutes integer CHECK(continuation_minutes BETWEEN 5 AND 60),
+ CHECK(scope<>'global' OR (reservation_minutes IS NOT NULL AND continuation_minutes IS NOT NULL))
+);
+INSERT INTO rx_checkout_policy VALUES('global',15,15) ON CONFLICT DO NOTHING;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS attempt uuid NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS reserved_until timestamptz;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continuation_minutes integer CHECK(continuation_minutes BETWEEN 5 AND 60);
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continue_until timestamptz;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS lookup_after timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_checkout_attempt ON rx_checkout(attempt);

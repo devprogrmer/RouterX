@@ -50,6 +50,7 @@ type request struct {
  Scope,Reason,Code,Channel,Platform string
  Version int64
  Provider, Order string
+ ReservationMinutes, ContinuationMinutes int
  RequestKey string
  Diagnostic string
  Consent bool
@@ -145,6 +146,10 @@ func (s *Store) Handler() http.Handler {
                 result,e=s.personalProof(ctx,tx,a,raw,op,input)
                 return e
             })
+        case "checkout-status":
+            result,err=s.checkoutProgress(ctx,raw,input)
+        case "checkout":
+            result,err=s.startCheckout(ctx,raw,input)
         case "register", "recover":
 			var code string
 			if op == "register" {
@@ -277,8 +282,8 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 	case "order":
 		id, price, err := placeOrder(ctx, tx, a, p.Plan, p.Discount,p.RequestKey)
 		return map[string]any{"order": id, "toman": price}, err
-	case "checkout":
-		return reserveCheckout(ctx,tx,a,p.Order,p.Provider)
+	case "checkout-status":
+        return checkoutStatus(ctx,tx,a,p.Order)
 	case "ticket":
         return openTicket(ctx,tx,a,p)
     case "follow-up":
@@ -297,7 +302,9 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-gateway-reload":
+	case "admin-checkout-policy":
+        return true,s.changeCheckoutPolicy(ctx,tx,p)
+    case "admin-gateway-reload":
         return true,s.reloadGateway(ctx,tx,p.Provider,true)
     case "admin-gateway":
         if _,ok:=processors[p.Provider];!ok || (p.Available && s.gateways[p.Provider]==nil){return nil,denied}
@@ -399,10 +406,12 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
             ORDER BY r.expires LIMIT 100`,
         "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT EXISTS(SELECT FROM rx_phone_bindings b WHERE b.device=x.device) AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
-        "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy,CASE WHEN $2 THEN credential_ok AND coalesce(credential_until>now(),false) END AS credential_valid,CASE WHEN $2 THEN reloaded_at END AS reloaded_at FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
+        "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy,CASE WHEN $2 THEN credential_ok AND coalesce(credential_until>now(),false) END AS credential_valid,CASE WHEN $2 THEN reloaded_at END AS reloaded_at,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS reservation_minutes,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS continuation_minutes,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_reservation,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_continuation FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
         "payments": `SELECT sale,provider,dispatched,
-            CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'uncertain' ELSE 'pending' END AS en,
-            CASE WHEN reversed IS NOT NULL THEN 'برگشت خورده' WHEN paid IS NOT NULL THEN 'پرداخت شده' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'نامشخص' ELSE 'در انتظار پرداخت' END AS fa
+            CASE WHEN paid IS NULL AND reversed IS NULL AND (dispatched IS NULL OR reference IS NOT NULL)
+            THEN CASE WHEN dispatched IS NULL THEN reserved_until ELSE continue_until END END AS expires,
+            CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'Pending verification' WHEN coalesce(continue_until,reserved_until)<=clock_timestamp() THEN 'Expired' ELSE 'Pending' END AS en,
+            CASE WHEN reversed IS NOT NULL THEN 'برگشت خورده' WHEN paid IS NOT NULL THEN 'پرداخت شده' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'در انتظار تأیید پرداخت' WHEN coalesce(continue_until,reserved_until)<=clock_timestamp() THEN 'مهلت پایان یافت' ELSE 'در انتظار پرداخت' END AS fa
             FROM rx_checkout JOIN rx_orders ON id=sale WHERE account=$1 OR $2 ORDER BY created DESC LIMIT 50`,
 		"tickets": "SELECT * FROM rx_tickets WHERE account=$1 OR $2 ORDER BY resolved IS NOT NULL,id DESC LIMIT 50",
 		"events":  "SELECT id,kind,at,subject FROM rx_events WHERE subject=$1 OR ($2 AND left(kind,5)<>'pair_') ORDER BY id DESC LIMIT 50",

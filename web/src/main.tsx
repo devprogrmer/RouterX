@@ -29,7 +29,7 @@ const tabs={
 const fields:Record<string,string>={
  channel:'کانال',sequence:'شمارهٔ انتشار',previous:'نسخهٔ قبلی',author:'ثبت‌کننده',action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
- months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',credential_valid:'اعتبار کلید',reloaded_at:'آخرین بارگذاری موفق',dispatched:'ارسال',
+ months:'ماه',discount:'کد تخفیف',percent:'درصد',sale:'سفارش',receipt:'رسید',seconds:'ثانیه',earned:'ثبت اعتبار',removed:'لغو اعتبار',enabled:'فعال',starts:'شروع',ends:'پایان',minimum:'حداقل خرید',inviter:'روزهای معرف',invited:'روزهای کاربر جدید',monthly:'سقف ماهانه',provider:'درگاه',priority:'اولویت',healthy:'در دسترس',credential_valid:'اعتبار کلید',reloaded_at:'آخرین بارگذاری موفق',reservation_minutes:'رزرو (دقیقه)',continuation_minutes:'ادامهٔ پرداخت (دقیقه)',default_reservation:'پیش‌فرض رزرو',default_continuation:'پیش‌فرض ادامهٔ پرداخت',dispatched:'ارسال',
  device:'دستگاه',assignments:'رله‌های تخصیص‌یافته',games:'بازی‌ها',rules:'قوانین',id:'شناسه',handle:'نام کاربری',role:'نقش',active_until:'پایان اشتراک',account:'حساب',blocked:'مسدود',plan:'طرح',seats:'اتصال هم‌زمان',
  requested_at:'زمان ثبت درخواست',proven:'اثبات مالکیت کلید',decision:'وضعیت بررسی',approved_until:'مهلت صدور',device_type:'نوع دستگاه',reference:'شناسه درخواست',player:'بازیکن',key_hash:'اثر انگشت کلید عمومی',code:'کد',toman:'تومان',days:'روز',available:'فعال',start_until:'مهلت شروع بازی',fingerprint:'اثر انگشت گواهی',revoked:'لغو شده',created:'ثبت',payment:'وضعیت پرداخت',paid:'پرداخت',reversed:'برگشت کامل وجه',
  question:'پیام',reply:'پاسخ',opened:'تاریخ',kind:'نوع',subject:'حساب',at:'زمان',sent:'ارسال (بایت)',received:'دریافت (بایت)',active:'فعال',
@@ -60,6 +60,25 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  if(!response.ok)throw Error(String(response.status))
  serverTime?.(Date.parse(response.headers.get('Date')||''))
  return response.json()
+}
+function CheckoutTimer({expiry,clock,fa}:{expiry:number,clock:{server:number,monotonic:number},fa:boolean}){
+ const remaining=()=>Math.max(0,Math.ceil((expiry-clock.server-performance.now()+clock.monotonic)/1000))
+ const [seconds,setSeconds]=useState(remaining)
+ useEffect(()=>{
+   let id:number|undefined
+   function update(){
+     window.clearTimeout(id)
+     const left=remaining()
+     setSeconds(left)
+     if(left>0&&!document.hidden)id=window.setTimeout(update,1000)
+   }
+   update()
+   document.addEventListener('visibilitychange',update)
+   return ()=>{window.clearTimeout(id);document.removeEventListener('visibilitychange',update)}
+ },[clock,expiry])
+ const digits=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US',{minimumIntegerDigits:2})
+ return seconds?<span>{seconds<=180?(fa?'زمان کمی مانده است ':'Expiring soon '):null}<bdi>{digits(Math.floor(seconds/60))}:{digits(seconds%60)}</bdi></span>
+ :<span>{fa?'مهلت پایان یافت. وضعیت را بررسی کنید.':'Expired. Refresh payment status.'}</span>
 }
 function App(){
  const [fa,language]=useState(localStorage.getItem('language')!=='en')
@@ -235,7 +254,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -279,6 +298,7 @@ function App(){
      if(op==='logout'){setPlayerClock(undefined);setReportClock(undefined);setLease(undefined);setAccount(undefined);setData({});filter('');return}
      if(op==='register'||op==='recover'){show(result.recovery);setMode('login');return}
      if(op==='order')notify(t('سفارش ثبت شد. پرداخت هنوز انجام نشده است.','Order saved. Payment is pending.'))
+     else if(op==='checkout'||op==='checkout-status')notify(t('وضعیت را در بخش پرداخت‌ها بررسی کنید.','Check the Payments tab for the latest status.'))
      else if(op==='allow-mobile-start')notify(t('در اندروید «بررسی دوباره» را بزنید و بازی را انتخاب کنید.','Tap Check again on Android and choose a game.'))
      else if(op==='cancel-mobile-start')notify(t('مجوز شروع لغو شد.','Approval cancelled.'))
      else if(op==='end-play'||op==='admin-end-play')notify(t('جایگاه آزاد شد. دسترسی آفلاین ممکن است تا انقضا ادامه یابد.','Seat released. Offline access may continue until expiry.'))
@@ -295,7 +315,7 @@ function App(){
    const values:Input={...extra}
    for(const input of Array.from(form.elements)){
      if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
-     if(input instanceof HTMLSelectElement && input.name)values[input.name]=input.name==='Months'?Number(input.value):input.value
+     if(input instanceof HTMLSelectElement && input.name)values[input.name]=['Months','ReservationMinutes','ContinuationMinutes'].includes(input.name)?Number(input.value):input.value
    }
    if(op==='order'){
      form.dataset.retry??=crypto.randomUUID()
@@ -355,6 +375,9 @@ function App(){
    return String(v)
  }
  function controls(row:Row){
+   if(tab==='payments'&&!admin)return <>
+     {playerClock&&row.expires!=null&&<CheckoutTimer expiry={Date.parse(String(row.expires))} clock={playerClock} fa={fa}/>}
+     <button disabled={busy} onClick={()=>void action('checkout-status',{Order:row.sale})}>{t('بررسی وضعیت پرداخت','Refresh payment status')}</button></>
    if(tab==='gateways'&&admin)return <><button disabled={busy} onClick={()=>void action('admin-gateway-reload',{Provider:row.provider})}>{t('بارگذاری مجدد کلید','Reload credential')}</button>{row.enabled===true&&<button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>}</>
    if(tab==='discounts'&&admin)return <button disabled={busy} onClick={()=>void action('admin-expire-discount',{Discount:row.code})}>{t('پایان تخفیف','Expire discount')}</button>
    if(tab==='orders'&&!admin&&row.payment==='pending'&&data.gateways?.length&&!data.payments?.some(p=>p.sale===row.sale))return <form onSubmit={submit('checkout',{Order:row.sale})}>
@@ -562,6 +585,16 @@ function App(){
  {input('Monthly',t('سقف ماهانه برای هر معرف','Monthly limit per inviter'),1,2147483647)}
  <button disabled={busy}>{t('ذخیره و فعال‌سازی','Save and enable')}</button></form>
  <button disabled={busy} onClick={()=>void action('admin-campaign',{Available:false})}>{t('غیرفعال کردن پاداش','Disable rewards')}</button></>}
+ {tab==='gateways'&&admin&&<form onSubmit={submit('admin-checkout-policy')}>
+ <label>{t('دامنهٔ تنظیمات','Policy scope')}<select name="Provider">
+ <option value="global">{t('پیش‌فرض همهٔ درگاه‌ها','Global defaults')}</option>
+ {data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
+ {(['ReservationMinutes','ContinuationMinutes'] as const).map(key=><label key={key}>
+ {key==='ReservationMinutes'?t('مهلت رزرو (دقیقه)','Reservation minutes'):t('مهلت ادامهٔ پرداخت (دقیقه)','Continuation minutes')}
+ <select name={key} required defaultValue=""><option disabled value="">{t('انتخاب کنید','Select duration')}</option>
+ <option value="0">{t('ارث‌بری از پیش‌فرض برای این درگاه','Inherit default for this provider')}</option>
+ {Array.from({length:56},(_,i)=><option value={i+5} key={i}>{(i+5).toLocaleString(fa?'fa-IR':'en-US')}</option>)}</select></label>)}
+ <button disabled={busy}>{t('ذخیره برای پرداخت‌های جدید','Save for new checkouts')}</button></form>}
  {tab==='gateways'&&admin&&<form onSubmit={submit('admin-gateway',{Available:true})}>
  <label>{t('شناسه درگاه','Provider ID')}<input name="Provider" required dir="ltr"/></label>{input('Priority',t('اولویت','Priority'),0,2147483647)}
  <button disabled={busy}>{t('فعال‌سازی درگاه','Enable gateway')}</button></form>}
