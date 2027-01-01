@@ -166,6 +166,8 @@ jobs:
           script: |
             python3 android/v05_startup.py
             gradle -p android :app:connectedDebugAndroidTest
+            gradle -p android :app:installDebug :app:installDebugAndroidTest
+            python3 android/payment_process.py
       - name: Require compact and scaled route accessibility results
         run: |
           python3 - <<'PY'
