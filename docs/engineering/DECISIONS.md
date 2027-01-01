@@ -187,3 +187,15 @@ Activate all three changes atomically after both tests pass. Failure leaves no p
 Default financial request validity is 24 hours. The owner may set 15 minutes through 72 hours and a shorter validity for high-value refunds. Snapshot the applicable policy when creating each request. Policy edits affect new requests only. Automatically close expired undispatched requests.
 
 Require fresh transaction-specific WebAuthn approval. Dispatch permission ends at the earlier of request expiry and 15 minutes after owner approval. Role revocation immediately invalidates permission. Any transaction detail change requires fresh approval. Preserve independent approval and the existing protected exception and aggregation rules. Never automatically redispatch uncertain operations. Keep those cases available for reconciliation even after the original deadline. Provide administrative controls, notifications and audit history.
+
+### Y07 conservative limits and owner administration
+
+Until high-value and aggregate limits are configured, classify every refund as sensitive. Default validity remains 24 hours. Require independent finance and owner approval with fresh transaction-specific WebAuthn. Disable single-owner and automatic refunds. Never interpret an unset limit as unlimited. Permit submission and review but block execution until aggregate limits exist.
+
+Provide strongly authenticated, historically audited owner controls for high-value threshold, per-transaction, daily and monthly aggregate amounts, refund count limits, regular and sensitive validity, approval and notification policies. Enforce limits server-side across concurrent operations. Preserve the earlier independent approval, exception safeguards and prospective policy requirements.
+
+### Y07 financial periods
+
+Default to Jalali calendar, Asia/Tehran, midnight local day start and midnight on the first day of each Jalali month. Persist UTC instants. Respect leap years and official timezone transitions. The owner may select Jalali or Gregorian, timezone and day start. Show consumed and remaining limits and exact next release times. Changes must never create duplicate capacity or release an existing restriction early.
+
+Count reservations and unresolved operations across period boundaries until explicitly resolved. Use elapsed time for request and authorization validity independently of calendar boundaries. Cover concurrent requests, timezone transitions, day, month, year and leap boundaries on hosted fixtures.

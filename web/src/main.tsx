@@ -63,7 +63,7 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
  if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
      'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
-     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-stop-renewal',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-refund-policy','admin-stop-renewal',
      'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
    headers['X-RouterX-Proof']='begin'
    const challenge=await send()
@@ -269,7 +269,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|refund-policy|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -606,6 +606,26 @@ function App(){
  {input('Monthly',t('سقف ماهانه برای هر معرف','Monthly limit per inviter'),1,2147483647)}
  <button disabled={busy}>{t('ذخیره و فعال‌سازی','Save and enable')}</button></form>
  <button disabled={busy} onClick={()=>void action('admin-campaign',{Available:false})}>{t('غیرفعال کردن پاداش','Disable rewards')}</button></>}
+ {tab==='gateways'&&account?.Role==='admin'&&data.refund_policy?.[0]&&
+ <form key={String(data.refund_policy[0].revision)} onSubmit={submit('admin-refund-policy')}>
+ <h3>{t('سیاست بازپرداخت','Refund policy')}</h3>
+ <label>{t('تقویم مالی','Financial calendar')}<select required name="CalendarName" defaultValue={String(data.refund_policy[0].calendar_name)}>
+ <option value="jalali">{t('هجری شمسی','Jalali')}</option><option value="gregorian">{t('میلادی','Gregorian')}</option></select></label>
+ <label>{t('منطقه زمانی','Time zone')}<input required name="ZoneName" dir="ltr" maxLength={64} defaultValue={String(data.refund_policy[0].zone_name)}/></label>
+ <p>{t('صفر یعنی تعیین نشده و مجوز نامحدود نمی‌دهد. تغییرات فقط برای درخواست‌های جدید است.','Zero means unset and never grants unlimited access. Changes apply only to new requests.')}</p>
+ {([
+ ['StartMinute','start_minute',t('شروع روز مالی (دقیقه پس از نیمه‌شب)','Day start (minutes from midnight)'),0,1439],
+ ['NormalMinutes','normal_minutes',t('اعتبار عادی (دقیقه)','Regular validity (minutes)'),15,4320],
+ ['SensitiveMinutes','sensitive_minutes',t('اعتبار حساس (دقیقه)','Sensitive validity (minutes)'),15,4320],
+ ['HighToman','high_toman',t('آستانه مبلغ بالا (تومان)','High-value threshold (Toman)'),0,Number.MAX_SAFE_INTEGER],
+ ['TransactionToman','transaction_toman',t('سقف هر تراکنش (تومان)','Transaction limit (Toman)'),0,Number.MAX_SAFE_INTEGER],
+ ['DailyToman','daily_toman',t('سقف روزانه (تومان)','Daily limit (Toman)'),0,Number.MAX_SAFE_INTEGER],
+ ['MonthlyToman','monthly_toman',t('سقف ماهانه (تومان)','Monthly limit (Toman)'),0,Number.MAX_SAFE_INTEGER],
+ ['DailyCount','daily_count',t('حداکثر تعداد روزانه','Daily count limit'),0,2147483647],
+ ['MonthlyCount','monthly_count',t('حداکثر تعداد ماهانه','Monthly count limit'),0,2147483647]
+ ] as const).map(([name,field,label,min,max])=><label key={name}>{label}
+ <input name={name} type="number" dir="ltr" required min={min} max={max} defaultValue={Number(data.refund_policy[0][field])}/></label>)}
+ <button disabled={busy}>{t('تأیید و ذخیره سیاست','Authenticate and save policy')}</button></form>}
  {tab==='gateways'&&admin&&<form onSubmit={submit('admin-checkout-policy')}>
  <label>{t('دامنهٔ تنظیمات','Policy scope')}<select name="Provider">
  <option value="global">{t('پیش‌فرض همهٔ درگاه‌ها','Global defaults')}</option>

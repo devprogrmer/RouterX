@@ -51,6 +51,10 @@ type request struct {
  Version int64
  Provider, Order string
  ReservationMinutes, ContinuationMinutes int
+ CalendarName, ZoneName string
+ StartMinute int
+ NormalMinutes, SensitiveMinutes, DailyCount, MonthlyCount int
+ HighToman, TransactionToman, DailyToman, MonthlyToman int64
  RequestKey string
  Diagnostic string
  Consent bool
@@ -315,7 +319,16 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return nil, denied
 	}
 	switch op {
-	case "admin-checkout-policy":
+	case "admin-refund-policy":
+        if a.Role!="admin" || p.Version<=0{return nil,denied}
+        clock:=financialClock{p.CalendarName,p.ZoneName,p.StartMinute}
+        if _,e:=clock.window(time.Now());e!=nil{return nil,denied}
+        _,err:=tx.ExecContext(ctx,`INSERT INTO rx_refund_policy
+            (revision,normal_minutes,sensitive_minutes,high_toman,transaction_toman,daily_toman,monthly_toman,daily_count,monthly_count,calendar_name,zone_name,start_minute)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,p.Version,p.NormalMinutes,p.SensitiveMinutes,
+            p.HighToman,p.TransactionToman,p.DailyToman,p.MonthlyToman,p.DailyCount,p.MonthlyCount,p.CalendarName,p.ZoneName,p.StartMinute)
+        return true,err
+    case "admin-checkout-policy":
         return true,s.changeCheckoutPolicy(ctx,tx,p)
     case "admin-gateway-reload":
         return true,s.reloadGateway(ctx,tx,p.Provider,true)

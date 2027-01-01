@@ -80,6 +80,8 @@ func TestOperatorBoundaries(t *testing.T) {
    t.Fatal("unconfigured issuer must expose only an empty catalog and the operator head")
   }
   for _,key:=range strings.Fields(allowed){if view[key]==nil{t.Fatalf("missing %s",key)}}
+  if view["refund_policy"]!=nil{t.Fatal("refund settings exposed to staff")}
+  call(staff,"admin-refund-policy",request{Version:base,Reason:"policy",NormalMinutes:1440,SensitiveMinutes:60},false)
   call(staff,"admin-history",request{},scope=="audit")
   call(staff,"admin-grant",grant,false)
   call(staff,"admin-publish",request{English:"test",Persian:"آزمایش"},false)
@@ -138,4 +140,41 @@ func TestOperatorRollback(t *testing.T){
  var found bool
  must(t,s.db.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_plans WHERE code='rollback-test')").Scan(&found))
  if found{t.Fatal("partial commit")}
+}
+
+func TestRefundPolicy(t *testing.T){
+ ctx:=t.Context()
+ s:=database(t)
+ tx,err:=s.db.BeginTx(ctx,nil)
+ must(t,err)
+ defer tx.Rollback()
+ if !protectedMutation("admin-refund-policy") || permissions["admin-refund-policy"]!="owner"{t.Fatal("missing proof or owner restriction")}
+ root:=account{Role:"admin"}
+ must(t,tx.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+ VALUES($1,$2,$3,$4,'admin') RETURNING id`,token(),digest(token()),digest(token()),digest(token())).Scan(&root.ID))
+ var defaults bool
+ must(t,tx.QueryRowContext(ctx,`SELECT normal_minutes=1440 AND sensitive_minutes=1440 AND high_toman=0
+ AND transaction_toman=0 AND daily_toman=0 AND monthly_toman=0 AND daily_count=0 AND monthly_count=0
+ FROM rx_refund_policy WHERE revision=0`).Scan(&defaults))
+ if !defaults{t.Fatal("unsafe default policy")}
+ p:=request{Reason:"policy",CalendarName:"jalali",ZoneName:"Asia/Tehran",NormalMinutes:4320,SensitiveMinutes:15,HighToman:500,TransactionToman:800,
+ DailyToman:2000,MonthlyToman:3000,DailyCount:5,MonthlyCount:10}
+ must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&p.Version))
+ for _,pair:=range [][2]int{{14,14},{4321,15},{90,91},{1440,0}}{
+  invalid:=p
+  invalid.NormalMinutes,invalid.SensitiveMinutes=pair[0],pair[1]
+  _,err=tx.ExecContext(ctx,"SAVEPOINT invalid_ttl")
+  must(t,err)
+  if _,e:=s.operate(ctx,tx,root,"admin-refund-policy",invalid,"");e==nil{t.Fatal("invalid duration",pair)}
+  _,err=tx.ExecContext(ctx,"ROLLBACK TO invalid_ttl")
+  must(t,err)
+ }
+ _,err=s.operate(ctx,tx,root,"admin-refund-policy",p,"")
+ must(t,err)
+ var logged bool
+ must(t,tx.QueryRowContext(ctx,`SELECT EXISTS(SELECT FROM rx_operator_log l JOIN rx_refund_policy r
+ ON l.version=r.revision+1 WHERE l.actor=$1 AND l.action='admin-refund-policy' AND r.revision=$2
+ AND r.normal_minutes=4320 AND r.sensitive_minutes=15 AND r.daily_count=5 AND r.monthly_toman=3000)`,root.ID,p.Version).Scan(&logged))
+ if !logged{t.Fatal("policy history missing")}
+ if _,e:=s.operate(ctx,tx,root,"admin-refund-policy",p,"");e==nil{t.Fatal("policy replay")}
 }

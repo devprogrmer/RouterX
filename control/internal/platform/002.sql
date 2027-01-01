@@ -561,3 +561,21 @@ CREATE TABLE IF NOT EXISTS rx_replacement_grants (
 
 -- A lost provider response must never turn into another refund attempt.
 ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS reversal_dispatched timestamptz;
+
+-- Each request pins a revision. New settings never rewrite prior approvals.
+CREATE TABLE IF NOT EXISTS rx_refund_policy (
+ revision bigint PRIMARY KEY CHECK(revision>=0),
+ calendar_name text NOT NULL DEFAULT 'jalali' CHECK(calendar_name IN ('jalali','gregorian')),
+ zone_name text NOT NULL DEFAULT 'Asia/Tehran' CHECK(length(zone_name) BETWEEN 1 AND 64),
+ start_minute integer NOT NULL DEFAULT 0 CHECK(start_minute BETWEEN 0 AND 1439),
+ normal_minutes integer NOT NULL DEFAULT 1440 CHECK(normal_minutes BETWEEN 15 AND 4320),
+ sensitive_minutes integer NOT NULL DEFAULT 1440 CHECK(sensitive_minutes BETWEEN 15 AND normal_minutes),
+ high_toman bigint NOT NULL DEFAULT 0 CHECK(high_toman BETWEEN 0 AND 9007199254740991),
+ transaction_toman bigint NOT NULL DEFAULT 0 CHECK(transaction_toman BETWEEN 0 AND 9007199254740991),
+ daily_toman bigint NOT NULL DEFAULT 0 CHECK(daily_toman BETWEEN 0 AND 9007199254740991),
+ monthly_toman bigint NOT NULL DEFAULT 0 CHECK(monthly_toman BETWEEN 0 AND 9007199254740991),
+ daily_count integer NOT NULL DEFAULT 0 CHECK(daily_count>=0),
+ monthly_count integer NOT NULL DEFAULT 0 CHECK(monthly_count>=0),
+ recorded timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+INSERT INTO rx_refund_policy(revision) VALUES(0) ON CONFLICT DO NOTHING;

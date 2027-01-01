@@ -27,7 +27,7 @@ var permissions=map[string]string{
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-checkout-policy":"owner","admin-phone":"owner","admin-phone-policy":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-refund-policy":"owner","admin-checkout-policy":"owner","admin-phone":"owner","admin-phone-policy":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
@@ -98,6 +98,11 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  if op=="admin-overview"{
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
+  if err==nil && role=="owner"{
+   var policy json.RawMessage
+   err=tx.QueryRowContext(ctx,`SELECT json_agg(p) FROM (SELECT * FROM rx_refund_policy ORDER BY revision DESC LIMIT 1) p`).Scan(&policy)
+   if err==nil{views["refund_policy"]=policy}
+  }
   if err==nil && role=="catalog-review" && s.issuer==nil {
    // Keep the scoped view stable without exposing another authority.
    views["catalog"]=json.RawMessage("[]")
@@ -175,6 +180,7 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-plan"{detail=p.Plan+" / "+decimal(p.Toman)+" / "+decimal(int64(p.Seats))+" / "+decimal(int64(p.Days))+"d / "+decimal(int64(p.Months))+"m"}
   if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
   if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
+  if op=="admin-refund-policy"{detail="refund policy revision "+decimal(p.Version)}
   if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))}
   if op=="admin-gateway-reload"{detail=p.Provider}
   if op=="admin-gateway"{detail=p.Provider+" / "+decimal(int64(p.Priority))}
