@@ -103,6 +103,7 @@ func TestIdentityCase(t *testing.T){
     signed:=officer.answer(t,challenge,false,5)
     call(officerSession,"attest-in-person",signed,200)
     call(officerSession,"attest-in-person",signed,403)
+    exerciseInvitations(t,s,owner,staff,id,k,first,second,officerSession)
     transition(owner,"revoke-officer",true)
     transition(owner,"resume-officer",false)
     call(officerSession,"attest-in-person",nil,403)
@@ -111,4 +112,90 @@ func TestIdentityCase(t *testing.T){
     if outcomes!=1{t.Fatal("expected one signed outcome")}
     if _,e:=s.db.ExecContext(ctx,"UPDATE rx_identity_attestations SET generation=generation+1 WHERE subject_case=$1",id);e==nil{t.Fatal("mutable attestation")}
     if e:=s.authorized(ctx,officerSession,true,func(*sql.Tx,account)error{return nil});e==nil{t.Fatal("officer gained admin rights")}
+}
+
+func exerciseInvitations(t *testing.T,s *Store,owner,officer int64,caseID string,k *keyFixture,first,second,other string){
+    t.Helper()
+    ctx:=t.Context()
+    manage:=func(actor int64,action,target string,want bool)string{
+        t.Helper()
+        var output any
+        must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+            var e error
+            output,e=manageInvitation(ctx,tx,account{ID:actor,Role:"admin"},securityCommand{Action:action,Target:target})
+            return e
+        }))
+        if (output!=nil)!=want{t.Fatalf("unexpected invitation result %s",action)}
+        if item,ok:=output.(map[string]string);ok{return item["ID"]}
+        return ""
+    }
+    manage(officer,"invite-publisher",caseID,false)
+    manage(owner,"invite-owner",caseID,false)
+    id:=manage(owner,"invite-publisher",caseID,true)
+    manage(owner,"invite-billing",caseID,false)
+    invoke:=func(raw,action string,proof json.RawMessage)(any,error){
+        var output any
+        r:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/security",nil)
+        r.Header.Set("Origin",fixtureOrigin)
+        e:=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+            var err error
+            output,err=s.redeemInvitation(ctx,tx,a,raw,securityCommand{Action:action,Target:id,Response:proof,Separated:action=="staff-approve-backup"},r)
+            return err
+        })
+        return output,e
+    }
+    call:=func(raw,action string,proof json.RawMessage,want bool)string{
+        t.Helper()
+        result,e:=invoke(raw,action,proof)
+        must(t,e)
+        if (result!=nil)!=want{t.Fatalf("unexpected response %s",action)}
+        if !want{return ""}
+        data,e:=json.Marshal(result)
+        must(t,e)
+        var view struct{Stage string;PublicKey struct{Challenge string};Options struct{PublicKey struct{Challenge string}}}
+        must(t,json.Unmarshal(data,&view))
+        if view.PublicKey.Challenge!=""{return view.PublicKey.Challenge}
+        return view.Options.PublicKey.Challenge
+    }
+    call(other,"accept-invite",nil,false)
+    manage(owner,"revoke-invite",id,true)
+    call(first,"accept-invite",nil,false)
+    id=manage(owner,"invite-publisher",caseID,true)
+    _,e:=s.db.ExecContext(ctx,"UPDATE rx_staff_invitations SET expires=clock_timestamp() WHERE id=$1",id)
+    must(t,e)
+    call(first,"accept-invite",nil,false)
+    id=manage(owner,"invite-publisher",caseID,true)
+    challenge:=call(first,"accept-invite",nil,true)
+    call(first,"accept-invite",newKeyFixture(t).answer(t,challenge,false,5),false)
+    type outcome struct{raw string;value any;err error}
+    results:=make(chan outcome,2)
+    ready:=make(chan struct{})
+    for _,raw:=range []string{first,second}{
+        proof:=k.answer(t,call(raw,"accept-invite",nil,true),false,5)
+        go func(){<-ready;v,e:=invoke(raw,"accept-invite",proof);results<-outcome{raw,v,e}}()
+    }
+    close(ready)
+    a,b:=<-results,<-results
+    must(t,a.err);must(t,b.err)
+    if (a.value==nil)==(b.value==nil){t.Fatal("expected exactly one invitation claim")}
+    if a.value==nil{a=b}
+    call(a.raw,"accept-invite",nil,false)
+    manage(owner,"revoke-invite",id,true)
+    call(a.raw,"staff-register-primary",nil,false)
+    id=manage(owner,"invite-publisher",caseID,true)
+    challenge=call(first,"accept-invite",nil,true)
+    challenge=call(first,"accept-invite",k.answer(t,challenge,false,5),true)
+    primary,backup:=newKeyFixture(t),newKeyFixture(t)
+    challenge=call(first,"staff-register-primary",primary.answer(t,challenge,true,5),true)
+    call(first,"staff-test-primary",primary.answer(t,challenge,false,5),true)
+    challenge=call(first,"staff-approve-backup",nil,true)
+    challenge=call(first,"staff-register-backup",backup.answer(t,challenge,true,5),true)
+    var keys int
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=(SELECT recipient FROM rx_staff_invitations WHERE id=$1)",id).Scan(&keys))
+    if keys!=0{t.Fatal("access before backup proof")}
+    call(first,"staff-test-backup",backup.answer(t,challenge,false,5),true)
+    var notices int
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_notices WHERE event=$1","enrolled-"+id).Scan(&notices))
+    if notices!=2{t.Fatal("missing enrollment notices")}
+    if _,e=invoke(first,"accept-invite",nil);e==nil{t.Fatal("stale session survived activation")}
 }

@@ -457,3 +457,24 @@ END
 $fn$;
 CREATE OR REPLACE TRIGGER rx_attestation_history BEFORE UPDATE OR DELETE OR TRUNCATE
  ON rx_identity_attestations FOR EACH STATEMENT EXECUTE FUNCTION rx_protect_attestation();
+
+CREATE TABLE IF NOT EXISTS rx_staff_invitations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ issuer bigint NOT NULL REFERENCES rx_accounts,
+ recipient bigint NOT NULL REFERENCES rx_accounts,
+ attestation uuid NOT NULL REFERENCES rx_identity_attestations,
+ scope text NOT NULL,
+ issued timestamptz NOT NULL DEFAULT clock_timestamp(),
+ expires timestamptz NOT NULL,
+ claimed timestamptz,
+ claim_session bytea,
+ ceremony bytea,
+ revoked timestamptz,
+ activated timestamptz,
+ CHECK(issuer<>recipient),
+ CHECK(activated IS NULL OR (claimed IS NOT NULL AND revoked IS NULL)),
+ CHECK(expires<=issued+interval '10 minutes')
+);
+CREATE INDEX IF NOT EXISTS rx_invite_recipient ON rx_staff_invitations(recipient,issued DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_invite_pending ON rx_staff_invitations(recipient)
+ WHERE revoked IS NULL AND activated IS NULL;

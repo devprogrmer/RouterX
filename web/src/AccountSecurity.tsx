@@ -132,3 +132,68 @@ export function OfficerActions({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolea
    <p role="status">{result}</p>
  </details>
 }
+
+type Invitation={ID:string,Case:string,Scope:string,Status:string,Expires:string}
+export function Invitations({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolean}){
+ const [rows,setRows]=useState<Invitation[]>([])
+ const [target,setTarget]=useState('')
+ const [scope,setScope]=useState('')
+ const [busy,setBusy]=useState(false)
+ const [message,setMessage]=useState('')
+ const [pending,setPending]=useState<{Stage:string,Options?:{publicKey:unknown},ID:string}>()
+ const endpoint='privileged/security'
+ const scopes:Record<string,string>={
+   publisher:t('انتشار','Publishing'),users:t('کاربران','Users'),subscriptions:t('اشتراک‌ها','Subscriptions'),
+   devices:t('دستگاه‌ها','Devices'),billing:t('مالی','Billing'),referrals:t('معرفی','Referrals'),
+   support:t('پشتیبانی','Support'),audit:t('ممیزی','Audit'),'catalog-review':t('بررسی فهرست','Catalog review')
+ }
+ const states:Record<string,string>={active:t('فعال','Active'),claimed:t('در حال ثبت','Claimed'),pending:t('در انتظار','Pending'),expired:t('منقضی','Expired'),revoked:t('لغوشده','Revoked')}
+ const steps:Record<string,string>={
+   'staff-register-primary':t('ثبت کلید اصلی','Register primary key'),
+   'staff-test-primary':t('آزمایش کلید اصلی','Test primary key'),
+   'staff-approve-backup':t('نگهداری جداگانهٔ کلید پشتیبان را تأیید می‌کنم','I will store my backup separately'),
+   'staff-register-backup':t('ثبت کلید پشتیبان غیرقابل همگام‌سازی','Register device-bound backup'),
+   'staff-test-backup':t('آزمایش پشتیبان و تکمیل ثبت','Test backup and complete enrollment')
+ }
+ async function send(Action:string,Target=''){
+   if(busy)return
+   setBusy(true)
+   setMessage('')
+   try{
+     if(Action!=='invitations'){
+       const payload={Action,Target}
+       const separate=Action==='staff-approve-backup'
+       const options=separate?null:pending?.Options??await api(endpoint,payload)
+       const answer=separate?{Separated:true}:{Response:await prove(options.publicKey,Action.startsWith('staff-register-'))}
+       const response=await api(endpoint,{...payload,...answer})
+       if(response.Stage==='complete'){location.replace('/');return}
+       if(response.Stage){setPending({...response,ID:Target});return}
+       setMessage(t('عملیات ثبت شد.','Action recorded.'))
+     }
+     setRows(await api(endpoint,{Action:'invitations'}))
+   }catch{
+     setMessage(t('تأیید نشد. وضعیت دعوت، کلید و نشست را بررسی کنید.','Denied. Check invitation status, key and session.'))
+   }finally{setBusy(false)}
+ }
+ return <details>
+   <summary>{t('دعوت‌های دسترسی ممتاز','Privileged invitations')}</summary>
+   <p>{t('دعوت فقط ده دقیقه معتبر است. ثبت کلیدها پیش از دریافت دسترسی الزامی است.','Invitations expire after ten minutes. Both keys must be proven before access.')}</p>
+   <p role="status">{message}</p>
+   {pending?<button disabled={busy} onClick={()=>void send(pending.Stage,pending.ID)}>{steps[pending.Stage]}</button>:<>
+     {owner&&<>
+       <label>{t('شناسهٔ پروندهٔ تأییدشده','Verified case ID')}<input dir="ltr" maxLength={36} value={target} onChange={e=>setTarget(e.target.value)} disabled={busy}/></label>
+       <label>{t('دامنهٔ دسترسی','Access scope')}<select disabled={busy} value={scope} onChange={e=>setScope(e.target.value)}>
+         <option value="">{t('انتخاب کنید','Choose scope')}</option>
+         {Object.entries(scopes).map(([code,title])=><option key={code} value={code}>{title}</option>)}
+       </select></label>
+       <button disabled={busy||!scope||target.length!==36} onClick={()=>void send('invite-'+scope,target)}>{t('صدور دعوت با تأیید کلید','Verify and invite')}</button>
+     </>}
+     <button disabled={busy} onClick={()=>void send('invitations')}>{t('نمایش سوابق دعوت','Load invitation history')}</button>
+     {rows.map(row=><div key={row.ID}>
+       <p><bdi>{row.Case}</bdi> · {scopes[row.Scope]} · {states[row.Status]} · <time dateTime={row.Expires}>{new Date(row.Expires).toLocaleString()}</time></p>
+       {owner&&['pending','claimed'].includes(row.Status)&&<button disabled={busy} onClick={()=>void send('revoke-invite',row.ID)}>{t('لغو فوری دعوت','Revoke invitation')}</button>}
+       {!owner&&row.Status==='pending'&&<button disabled={busy} onClick={()=>void send('accept-invite',row.ID)}>{t('پذیرش با کلید شخصی','Accept with personal key')}</button>}
+     </div>)}
+   </>}
+ </details>
+}

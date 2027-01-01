@@ -5,6 +5,7 @@ import (
     "database/sql"
     "encoding/json"
     "net/http"
+    "strings"
     "time"
 
     wa "github.com/go-webauthn/webauthn/webauthn"
@@ -49,6 +50,15 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
     var output any
     err=s.authorized(ctx,c.Value,false,func(tx *sql.Tx,a account)error{
         switch cmd.Action{
+        case "invitations":
+            if cmd.Target!="" || len(cmd.Response)!=0{return denied}
+            var listErr error
+            output,listErr=invitations(ctx,tx,a)
+            return listErr
+        case "accept-invite","staff-register-primary","staff-test-primary","staff-approve-backup","staff-register-backup","staff-test-backup":
+            var inviteErr error
+            output,inviteErr=s.redeemInvitation(ctx,tx,a,c.Value,cmd,r)
+            return inviteErr
         case "attest-in-person":
             var reviewErr error
             output,reviewErr=s.attestIdentity(ctx,tx,a,c.Value,cmd,r)
@@ -70,8 +80,9 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
             output,err=s.newKeyStep(ctx,tx,id,c.Value,u,cmd,r)
             return err
         }
+        invite:=cmd.Action=="revoke-invite" || strings.HasPrefix(cmd.Action,"invite-")
         officer:=cmd.Action=="appoint-officer" || cmd.Action=="suspend-officer" || cmd.Action=="resume-officer" || cmd.Action=="revoke-officer"
-        if officer{
+        if officer || invite{
             if a.Role!="admin" || !initialOwner(ctx,tx,id) || !checkoutAttempt.MatchString(cmd.Target){return audit(ctx,tx,id,id,"officer_denied")}
         }else if cmd.Action=="logout-all" || cmd.Action=="add-primary" || cmd.Action=="add-backup"{
             if cmd.Target!=""{return denied}
@@ -108,6 +119,10 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
             WHERE account=$2 AND credential_id=$3 AND revoked IS NULL`,data,id,key.ID);e!=nil{return e}
         if officer{
             output,err=changeOfficer(ctx,tx,id,cmd)
+            return err
+        }
+        if invite{
+            output,err=manageInvitation(ctx,tx,a,cmd)
             return err
         }
         if cmd.Action=="add-primary" || cmd.Action=="add-backup"{
