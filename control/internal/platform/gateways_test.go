@@ -69,6 +69,7 @@ func TestGatewayContracts(t *testing.T){
             if s.initiate(ctx,sale,"") == nil || count!=1{t.Fatal("reissued")}
             apply:=func(ref string,reverse bool)error{return s.reconcileCheckout(ctx,f.name,sale,ref,"27",reverse)}
             if apply("wrong",false)==nil || count!=1 || apply(f.ref,false)==nil{t.Fatal("unverified callback")}
+            if apply(f.ref,true)==nil || count!=2{t.Fatal("unpaid reversal reached provider")}
             fail=false
             values:=map[string]string{"order_id":sale,"Status":"OK","Authority":f.ref,"trackId":f.ref,
                 "success":"1","trans_id":f.ref,"status":"10","id":f.ref,"payment_status":"OK","token":f.ref,
@@ -94,11 +95,39 @@ func TestGatewayContracts(t *testing.T){
             if count!=3{t.Fatal("duplicate verification")}
             if f.refund!=""{
                 must(t,apply(f.ref,true))
+                must(t,apply(f.ref,true))
+                if count!=4{t.Fatal("duplicate reversal dispatch")}
                 must(t,apply(f.ref,false))
             }
+            if f.refund=="" && (apply(f.ref,true)==nil || count!=3){t.Fatal("unsupported reversal reached provider")}
             var active bool
             must(t,s.db.QueryRowContext(ctx,"SELECT active_until>now() FROM rx_accounts WHERE handle=$1",name).Scan(&active))
             if active!=(f.refund==""){t.Fatal("entitlement mismatch")}
+            if f.name=="zarinpal"{
+                // A second settled sale loses the provider response. Reopening
+                // reconciliation must neither dispatch again nor revoke access.
+                must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+                    var e error
+                    sale,_,e=order(ctx,tx,a,"gateway-plan","")
+                    if e!=nil{return e}
+                    _,e=reserveCheckout(ctx,tx,a,sale,f.name)
+                    return e
+                }))
+                ref:="A00000000000000000000000000000000002"
+                _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET dispatched=now(),reference=$2 WHERE sale=$1",sale,ref)
+                must(t,err)
+                must(t,apply(ref,false))
+                calls:=0
+                s.gateways[f.name]=func(context.Context,string,params)(int,[]byte,error){
+                    calls++
+                    return 0,nil,context.DeadlineExceeded
+                }
+                if apply(ref,true)==nil || apply(ref,true)==nil || calls!=1{t.Fatal("ambiguous refund replay")}
+                var pending bool
+                must(t,s.db.QueryRowContext(ctx,`SELECT reversal_dispatched IS NOT NULL AND reversed IS NULL
+                    FROM rx_checkout JOIN rx_orders ON id=sale WHERE sale=$1`,sale).Scan(&pending))
+                if !pending{t.Fatal("lost uncertain reversal")}
+            }
             must(t,s.gatewayHealth(ctx,f.name,false))
         })
     }

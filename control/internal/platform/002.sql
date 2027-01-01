@@ -558,3 +558,6 @@ CREATE TABLE IF NOT EXISTS rx_replacement_grants (
  closed timestamptz,
  CHECK(closed IS NULL OR (ceremony IS NULL AND session_digest IS NULL))
 );
+
+-- A lost provider response must never turn into another refund attempt.
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS reversal_dispatched timestamptz;
