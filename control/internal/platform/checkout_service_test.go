@@ -111,9 +111,9 @@ func TestCheckoutService(t *testing.T){
     must(t,s.db.QueryRowContext(ctx,"SELECT paid IS NULL AND receipt IS NULL FROM rx_orders WHERE id=$1",id).Scan(&unpaid))
     if !unpaid{t.Fatal("mismatch changed order")}
     confirmed.Store(true)
-    results:=make(chan int,6)
-    for range 6{go func(){results<-deliver()}()}
-    for range 6{if <-results!=204{t.Error("concurrent return")}}
+    returnCodes:=make(chan int,6)
+    for range 6{go func(){returnCodes<-deliver()}()}
+    for range 6{if <-returnCodes!=204{t.Error("concurrent return")}}
     var events int
     must(t,s.db.QueryRowContext(ctx,`SELECT count(*) FROM rx_orders o JOIN rx_events e ON e.subject=o.account
         WHERE o.id=$1 AND o.receipt='zibal_314159' AND o.paid IS NOT NULL AND e.kind='subscription_paid'`,id).Scan(&events))
