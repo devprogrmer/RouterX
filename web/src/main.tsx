@@ -728,10 +728,15 @@ function App(){
  <h2>{t('دورهٔ آزمایشی','Free trial')}</h2>
  <p>{t('دوره‌های اعطاشده','Grants')} {String(trial.grants)} · {t('تبدیل به خرید','Conversions')} {String(trial.conversions)}</p>
  <form key={'trial-'+trial.revision} onSubmit={submit('admin-trial-policy')}>
+ <label>{t('حجم دوره (صفر یعنی نامحدود)','Trial volume (zero for unlimited)')}
+ <input required type="number" name="TrialVolume" min={0} max={9000000000} defaultValue={Number(trial.quota_mb)}/></label>
+ <label>{t('واحد حجم','Volume unit')}<select name="TrialUnit"><option>MB</option><option>GB</option></select></label>
  <label><input type="checkbox" name="Available" defaultChecked={trial.enabled===true}/>{t('فعال در بازهٔ تعیین‌شده','Enable during this window')}</label>
  <label>{t('شروع به وقت محلی','Local start')}<input required name="Starts" type="datetime-local" defaultValue={trialTime(trial.starts)}/></label>
  <label>{t('پایان به وقت محلی','Local end')}<input required name="Ends" type="datetime-local" defaultValue={trialTime(trial.ends)}/></label>
  {([
+ ['TrialWarnFirst','warn_first',t('هشدار اول مصرف (درصد)','First usage warning (%)')],
+ ['TrialWarnLast','warn_last',t('هشدار دوم مصرف (درصد)','Second usage warning (%)')],
  ['TrialMinutes','minutes',t('مدت به دقیقه','Duration in minutes')],
  ['TrialDevices','devices',t('سقف دستگاه','Device limit')],
  ['Seats','seats',t('بازی هم‌زمان','Concurrent games')],

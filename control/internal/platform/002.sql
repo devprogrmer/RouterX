@@ -714,3 +714,24 @@ CREATE TABLE IF NOT EXISTS rx_trial_history (
 -- Only the device established with a client certificate in this session
 -- can back a Windows claim. A new sign-in must bind again.
 ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS trial_device bytea CHECK(octet_length(trial_device)=32);
+
+-- Campaign revisions are immutable in rx_trial_history. Snapshot the
+-- allowance at grant time so a later campaign cannot reprice active play.
+ALTER TABLE rx_trial_policy
+ ADD COLUMN IF NOT EXISTS quota_mb bigint NOT NULL DEFAULT 0 CHECK(quota_mb BETWEEN 0 AND 9000000000),
+ ADD COLUMN IF NOT EXISTS warn_first integer NOT NULL DEFAULT 80 CHECK(warn_first BETWEEN 1 AND 98),
+ ADD COLUMN IF NOT EXISTS warn_last integer NOT NULL DEFAULT 95 CHECK(warn_last BETWEEN 2 AND 99);
+ALTER TABLE rx_trial_grants
+ ADD COLUMN IF NOT EXISTS quota_bytes bigint NOT NULL DEFAULT 0 CHECK(quota_bytes BETWEEN 0 AND 9000000000000000),
+ ADD COLUMN IF NOT EXISTS warn_first integer NOT NULL DEFAULT 80,
+ ADD COLUMN IF NOT EXISTS warn_last integer NOT NULL DEFAULT 95,
+ ADD COLUMN IF NOT EXISTS used_bytes bigint NOT NULL DEFAULT 0 CHECK(used_bytes>=0),
+ ADD COLUMN IF NOT EXISTS held_bytes bigint NOT NULL DEFAULT 0 CHECK(held_bytes>=0);
+CREATE TABLE IF NOT EXISTS rx_trial_windows (
+ account bigint NOT NULL REFERENCES rx_trial_grants(account) ON DELETE CASCADE,
+ worker bytea NOT NULL CHECK(octet_length(worker)=32),
+ consumed bigint NOT NULL CHECK(consumed>=0),
+ ceiling bigint NOT NULL CHECK(ceiling>=consumed),
+ closed boolean NOT NULL,
+ PRIMARY KEY(account,worker)
+);

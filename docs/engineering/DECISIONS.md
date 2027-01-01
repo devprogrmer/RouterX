@@ -241,3 +241,11 @@ The first Android distribution option uses direct distribution and a vendor-inde
 Use a random installation ID and registered device key. Protect server-side pseudonymous signals for 90 days from the last grant by default. The owner may configure 30–180 days subject to privacy requirements. No IP, MAC, IMEI, hardware serial or hidden fingerprinting. Reinstallation can evade matching. Apply Y16 erasure and protect pseudonymous data.
 
 Prior trials and successful purchases exclude ordinary eligibility. Cross-account similarity only queues review, never a permanent block. Allow a reasoned exception or rejection. Provide owner threshold, retention, review queue, decision reasons, abuse and false-positive reporting and automatic expiry cleanup. Test shared devices, reinstall, multiple accounts, expiry and concurrent claims on hosted fixtures.
+
+## Y12 owner approval · trial traffic accounting
+
+Count tunneled game payload in both directions including tunneled voice and matchmaking across all devices and sessions of a grant. Exclude tunnel headers, encryption overhead, multipath duplicates, FEC, tunnel retransmissions, health checks, keepalives, ping tests, control and authentication traffic, direct traffic and RouterX updates.
+
+Configure MB or GB limits or unlimited use per campaign, with configurable warnings defaulting to 80% and 95%. Report user consumption separately from actual infrastructure cost. Show used and remaining traffic in the apps. Enforce on the server without double charging on reconnection or path changes or overspending through concurrent devices or sessions. On exhaustion explain the stop, end only trial service, preserve ordinary Internet access and apply eligible paid service under the approved purchase policy.
+
+Require hosted coverage for multiple devices and uplinks, path changes, disconnects, server restarts and simultaneous exhaustion.

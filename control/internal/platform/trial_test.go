@@ -200,10 +200,20 @@ func TestTrialAdministration(t *testing.T) {
     must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&p.Version))
     if changeTrialPolicy(ctx,tx,player,p)==nil{t.Fatal("player changed policy")}
     invalid:=p
+    invalid.TrialVolume,invalid.TrialUnit=9000001,"GB"
+    if changeTrialPolicy(ctx,tx,owner,invalid)==nil{t.Fatal("oversized quota accepted")}
+    invalid=p
+    invalid.TrialWarnFirst,invalid.TrialWarnLast=95,90
+    if changeTrialPolicy(ctx,tx,owner,invalid)==nil{t.Fatal("reversed warnings accepted")}
+    invalid=p
+    p.TrialVolume,p.TrialUnit=2,"GB"
     invalid.TrialRetention=181
     if changeTrialPolicy(ctx,tx,owner,invalid)==nil{t.Fatal("retention accepted")}
     _,err=s.operate(ctx,tx,owner,"admin-trial-policy",p,"")
     must(t,err)
+    var mb,first,last int
+    must(t,tx.QueryRowContext(ctx,"SELECT quota_mb,warn_first,warn_last FROM rx_trial_policy").Scan(&mb,&first,&last))
+    if mb!=2000 || first!=80 || last!=95{t.Fatal("campaign volume or warning defaults")}
     _,err=tx.ExecContext(ctx,"INSERT INTO rx_trial_reviews(account,opened) VALUES($1,now())",player.ID)
     must(t,err)
     review:=request{Reason:"review",Target:player.ID,Available:true}
@@ -211,4 +221,56 @@ func TestTrialAdministration(t *testing.T) {
     _,err=s.operate(ctx,tx,owner,"admin-trial-review",review,"")
     must(t,err)
     if decideTrial(ctx,tx,owner,review)==nil{t.Fatal("review decision overwritten")}
+}
+
+func TestTrialQuota(t *testing.T){
+    ctx:=t.Context()
+    s:=database(t)
+    var id int64
+    must(t,s.db.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
+        VALUES($1,$2,$3,$4,'player') RETURNING id`,token(),digest(token()),digest(token()),digest(token())).Scan(&id))
+    _,err:=s.db.ExecContext(ctx,`INSERT INTO rx_trial_grants(account,revision,starts,ends,devices,seats,quota_bytes)
+        VALUES($1,1,now(),now()+interval '1 hour',4,4,1000)`,id)
+    must(t,err)
+    type response struct { worker []byte; ceiling int64; err error }
+    window:=func(worker []byte,used,want int64,final bool)response{
+        r:=response{worker:worker}
+        r.err=s.transaction(ctx,func(tx *sql.Tx)error{
+            var e error
+            r.ceiling,e=trialWindow(ctx,tx,id,worker,used,want,final)
+            return e
+        })
+        return r
+    }
+    results:=make(chan response,8)
+    for range 8{go func(){results<-window(digest(token()),0,300,false)}()}
+    var sum int64
+    var workers []response
+    for range 8{
+        r:=<-results
+        must(t,r.err)
+        sum+=r.ceiling
+        if r.ceiling>0{workers=append(workers,r)}
+    }
+    if sum!=1000 || len(workers)!=4{t.Fatal("concurrent budget oversubscription")}
+    for _,r:=range workers{
+        if window(r.worker,r.ceiling+1,r.ceiling+1,false).err==nil{t.Fatal("accepted overspend")}
+        for range 2{
+            replay:=window(r.worker,r.ceiling,2000,false)
+            must(t,replay.err)
+            if replay.ceiling!=r.ceiling{t.Fatal("replayed window")}
+        }
+    }
+    for _,r:=range workers{go func(){results<-window(r.worker,r.ceiling,r.ceiling,true)}()}
+    for range workers{must(t,(<-results).err)}
+    for _,r:=range workers{
+        must(t,window(r.worker,r.ceiling,r.ceiling,true).err)
+        if window(r.worker,0,100,false).err==nil{t.Fatal("closed incarnation reopened")}
+    }
+    restart:=window(digest(token()),0,100,false)
+    must(t,restart.err)
+    if restart.ceiling!=0{t.Fatal("new worker bypassed exhaustion")}
+    var used,held int64
+    must(t,s.db.QueryRowContext(ctx,"SELECT used_bytes,held_bytes FROM rx_trial_grants WHERE account=$1",id).Scan(&used,&held))
+    if used!=1000 || held!=0{t.Fatal("incorrect persisted consumption")}
 }

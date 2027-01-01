@@ -57,10 +57,20 @@ def capture(name, label):
     locate(label)
     if name.startswith("local-"):
         check_artwork(name in ("local-linked", "local-persisted"))
-    png = adb("exec-out", "screencap", "-p")
-    if not png.startswith(b"\x89PNG\r\n\x1a\n") or len(png) < 10000:
-        raise RuntimeError(f"Invalid frame {name}")
-    (OUT / f"{name}.png").write_bytes(png)
+    # The accessibility tree can precede the first composited frame.
+    # Reconfirm the same screen on each retry and require a complete PNG.
+    sizes = []
+    for attempt in range(4):
+        if attempt:
+            time.sleep(.5)
+            locate(label)
+        png = adb("exec-out", "screencap", "-p")
+        sizes.append(len(png))
+        if (png.startswith(b"\x89PNG\r\n\x1a\n") and len(png) >= 10000
+                and png.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82")):
+            (OUT / f"{name}.png").write_bytes(png)
+            return
+    raise RuntimeError(f"Invalid frame {name}, capture sizes {sizes}")
 
 
 ready(35)

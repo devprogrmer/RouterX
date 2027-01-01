@@ -48,6 +48,9 @@ func (l *limit) allow(addr string) bool {
 type request struct {
  TrialMinutes,TrialDevices,TrialThreshold,TrialRetention,TrialDaily,TrialMonthly int
  TrialLifetime int64
+ TrialVolume int64
+ TrialUnit string
+ TrialWarnFirst,TrialWarnLast int
  Challenge,PublicKey,Signature string
  Scope,Reason,Code,Channel,Platform string
  Version int64

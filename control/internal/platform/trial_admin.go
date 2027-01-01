@@ -15,13 +15,25 @@ func changeTrialPolicy(ctx context.Context,tx *sql.Tx,a account,p request)error{
         p.TrialDaily<1 || p.TrialMonthly<p.TrialDaily || p.TrialLifetime<int64(p.TrialMonthly) {
         return denied
     }
+    mb:=p.TrialVolume
+    if mb<0 || mb>9000000000 {return denied}
+    switch p.TrialUnit {
+    case "GB": mb*=1000
+    case "MB":
+    case "": if mb!=0{return denied}
+    default: return denied
+    }
+    if mb>9000000000{return denied}
+    first,last:=p.TrialWarnFirst,p.TrialWarnLast
+    if first==0 && last==0 {first,last=80,95}
+    if first<1 || first>=last || last>=100{return denied}
     _,err:=tx.ExecContext(ctx,`WITH changed AS (
         UPDATE rx_trial_policy SET revision=revision+1,enabled=$1,starts=$2,ends=$3,minutes=$4,
-        devices=$5,seats=$6,daily=$7,monthly=$8,lifetime=$9,retention=$10,threshold=$11
+        devices=$5,seats=$6,daily=$7,monthly=$8,lifetime=$9,retention=$10,threshold=$11,quota_mb=$13,warn_first=$14,warn_last=$15
         WHERE singleton RETURNING *
     ) INSERT INTO rx_trial_history(revision,actor,policy) SELECT revision,$12,to_jsonb(changed) FROM changed`,
         p.Available,p.Starts,p.Ends,p.TrialMinutes,p.TrialDevices,p.Seats,p.TrialDaily,p.TrialMonthly,
-        p.TrialLifetime,p.TrialRetention,p.TrialThreshold,a.ID)
+        p.TrialLifetime,p.TrialRetention,p.TrialThreshold,a.ID,mb,first,last)
     return err
 }
 

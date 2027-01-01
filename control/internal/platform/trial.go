@@ -95,6 +95,7 @@ func (s trialSignals) retain(ctx context.Context, tx *sql.Tx, account int64, day
 type trialResult struct {
     State string
     Until int64
+    QuotaBytes, UsedBytes int64
 }
 
 // authorized already holds the account lock. The singleton row serializes
@@ -145,8 +146,8 @@ func claimTrial(ctx context.Context, tx *sql.Tx, a account, installation string,
 
     } else if result.State != "eligible" { return result,nil }
     end := now.Add(p.duration)
-    if _, err = tx.ExecContext(ctx, `INSERT INTO rx_trial_grants(account,revision,starts,ends,devices,seats)
-        VALUES($1,$2,$3,$4,$5,$6)`,a.ID,revision,now,end,devices,seats); err != nil { return result,err }
+    if _, err = tx.ExecContext(ctx, `INSERT INTO rx_trial_grants(account,revision,starts,ends,devices,seats,quota_bytes,warn_first,warn_last)
+        SELECT $1,$2,$3,$4,$5,$6,quota_mb*1000000,warn_first,warn_last FROM rx_trial_policy WHERE singleton`,a.ID,revision,now,end,devices,seats); err != nil { return result,err }
     if err = signals.retain(ctx, tx, a.ID,p.retentionDays); err != nil { return result,err }
     if _, err = tx.ExecContext(ctx, "UPDATE rx_accounts SET active_until=$2,seats=$3 WHERE id=$1",a.ID,end,seats); err != nil {
         return result,err
@@ -201,8 +202,8 @@ func trialStatus(ctx context.Context,tx *sql.Tx,id int64)(trialResult,error){
         WHEN r.decision IS FALSE THEN 'declined'
         WHEN r.account IS NOT NULL AND r.decision IS NULL THEN 'review'
         ELSE 'available' END,
-        coalesce(extract(epoch FROM coalesce(g.stopped,g.ends))::bigint,0)
+        coalesce(extract(epoch FROM coalesce(g.stopped,g.ends))::bigint,0),coalesce(g.quota_bytes,0),coalesce(g.used_bytes,0)
         FROM rx_trial_policy t LEFT JOIN rx_trial_grants g ON g.account=$1
-        LEFT JOIN rx_trial_reviews r ON r.account=$1 WHERE t.singleton`,id).Scan(&result.State,&result.Until)
+        LEFT JOIN rx_trial_reviews r ON r.account=$1 WHERE t.singleton`,id).Scan(&result.State,&result.Until,&result.QuotaBytes,&result.UsedBytes)
     return result,err
 }
