@@ -10,6 +10,7 @@ import socket
 import ssl
 import subprocess as sp
 import time
+import sys
 import atexit
 from pathlib import Path
 
@@ -34,9 +35,11 @@ class Platform:
         self.run(self.bin, 'migrate', self.dir)
         password = secrets.token_hex(32)
         self.run(self.bin, 'bootstrap', self.dir, data=f'operator\n{password}\n'.encode())
+        self.staff_db = db
+        self.enroll_fixture("mobile-owner")
         self.keys()
         self.routes()
-        self.server = sp.Popen([self.bin, '127.0.0.1:39502', self.dir])
+        self.server = sp.Popen([self.bin, '127.0.0.1:39502', self.dir], env=dict(os.environ, RX_PRIVILEGED_ORIGIN='https://relay.routerx.test:39502'))
         atexit.register(self.close)
         for _ in range(60):
             if self.server.poll() is not None:
@@ -52,6 +55,7 @@ class Platform:
         self.admin = admin
         reviewer = dict(Name='mobile-reviewer', Password=secrets.token_hex(32))
         self.request('register', reviewer)
+        self.enroll_fixture('mobile-reviewer')
         self.reviewer = self.request('login', reviewer)
         reviewer_id = self.request('me', {}, self.reviewer)['ID']
         code = self.request('desk-code', {}, self.reviewer)
@@ -268,6 +272,12 @@ class Platform:
         self.request('logout',{},self.approval)
         print(f'Confirmed paired Android admission at catalog {version}',flush=True)
 
+    def enroll_fixture(self, actor):
+        env = dict(os.environ, RX_STAFF_LAB=str(self.root.resolve()),
+                   RX_STAFF_ACTOR=actor, RX_STAFF_DATABASE=self.staff_db)
+        sp.run(['out/staff.test', '-test.run', '^TestHostedStaffSetup$'],
+               env=env, check=True, timeout=30)
+
     def request(self, action, body, session=None, identity='client',revision=None,expected=200):
         name = 'relay.routerx.test'
         ctx = ssl.create_default_context(cafile=str(self.root/'server.crt'))
@@ -277,6 +287,8 @@ class Platform:
         with socket.create_connection(('127.0.0.1',39502),timeout=5) as local:
             conn.sock = ctx.wrap_socket(local,server_hostname=name)
             headers = {'Content-Type':'application/json','X-RouterX':'1'}
+            if action == 'privileged/assert':
+                headers['Origin'] = 'https://relay.routerx.test:39502'
             if session:
                 headers['Cookie'] = session
             try:
@@ -298,8 +310,18 @@ class Platform:
                     return
                 if action=='relay-grant':
                     return data
-                if action=='login':
-                    return response.getheader('Set-Cookie').split(';',1)[0]
+                if action in ('login', 'privileged/assert'):
+                    cookie = response.getheader('Set-Cookie').split(';',1)[0]
+                    if action == 'login' and body['Name'] in ('operator', 'mobile-reviewer'):
+                        if body['Name'] == 'operator':
+                            self.request('admin-overview', {}, cookie, expected=403)
+                        proof = self.run(sys.executable, 'lab/staff_assertion.py',
+                                         self.root, body['Name'], data=data)
+                        verified = self.request('privileged/assert', dict(Response=json.loads(proof)), cookie)
+                        if verified == cookie:
+                            raise RuntimeError('Session was not rotated')
+                        return verified
+                    return cookie
                 return json.loads(data)
             finally:
                 conn.close()

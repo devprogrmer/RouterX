@@ -6,15 +6,12 @@ import (
     "database/sql"
     "crypto/elliptic"
     "crypto/rand"
-    "crypto/sha256"
-    "encoding/base64"
-    "encoding/binary"
     "encoding/json"
     "net/http"
     "net/http/httptest"
     "testing"
 
-    "github.com/fxamacker/cbor/v2"
+    "github.com/devprogrmer/RouterX/control/internal/testdata/authenticator"
 )
 
 // Synthetic ES256 authenticator. No bypass of client data, RP, signature,
@@ -29,39 +26,10 @@ func newKeyFixture(t *testing.T)*keyFixture{
     must(t,err)
     return &keyFixture{id:digest(token()),key:k}
 }
-const fixtureOrigin="https://relay.routerx.test:39509"
+const fixtureOrigin=authenticator.Origin
 func(k *keyFixture) answer(t *testing.T,challenge string,register bool,flags byte)json.RawMessage{
     t.Helper()
-    enc:=base64.RawURLEncoding.EncodeToString
-    kind:="webauthn.get"
-    if register{kind="webauthn.create";flags|=0x40}
-    client,err:=json.Marshal(map[string]any{"type":kind,"origin":fixtureOrigin,"challenge":challenge,"crossOrigin":false})
-    must(t,err)
-    reply:=map[string]any{"clientDataJSON":enc(client)}
-    k.count++
-    data:=append(digest("relay.routerx.test"),flags)
-    data=binary.BigEndian.AppendUint32(data,k.count)
-    if register{
-        data=append(data,make([]byte,16)...)
-        data=binary.BigEndian.AppendUint16(data,uint16(len(k.id)))
-        data=append(data,k.id...)
-        pub:=k.key.PublicKey
-        cose,e:=cbor.Marshal(map[int]any{1:2,3:-7,-1:1,-2:pub.X.FillBytes(make([]byte,32)),-3:pub.Y.FillBytes(make([]byte,32))})
-        must(t,e)
-        att,e:=cbor.Marshal(map[string]any{"fmt":"none","attStmt":map[string]any{},"authData":append(data,cose...)})
-        must(t,e)
-        reply["attestationObject"]=enc(att)
-    }else{
-        reply["authenticatorData"]=enc(data)
-        h:=sha256.Sum256(client)
-        signed:=sha256.Sum256(append(data,h[:]...))
-        sig,e:=ecdsa.SignASN1(rand.Reader,k.key,signed[:])
-        must(t,e)
-        reply["signature"]=enc(sig)
-    }
-    raw,err:=json.Marshal(map[string]any{"id":enc(k.id),"rawId":enc(k.id),"type":"public-key","response":reply,"clientExtensionResults":map[string]any{}})
-    must(t,err)
-    return raw
+    return authenticator.Answer(t,k.key,k.id,&k.count,challenge,register,flags)
 }
 
 func TestOwnerCeremony(t *testing.T){

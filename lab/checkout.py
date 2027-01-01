@@ -11,6 +11,7 @@ import ssl
 import subprocess
 import sys
 import time
+from staff_assertion import staff_assertion
 
 if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GITHUB_ACTIONS") != "true":
     raise SystemExit("disposable hosted VM required")
@@ -52,29 +53,6 @@ def setup():
     (operator/"payment.merchant").write_text(secrets.token_hex(32))
 
 
-def staff_assertion(options):
-    # Independent, disposable systemd fixture. Never log proof material.
-    origin = "https://relay.routerx.test:39502"
-    key = json.loads((work/"operator.fixture").read_text())
-    def encode(data):
-        return base64.urlsafe_b64encode(data).decode().rstrip("=")
-    client = json.dumps(dict(type="webauthn.get",origin=origin,challenge=options["publicKey"]["challenge"],
-                             crossOrigin=False),separators=(",",":")).encode()
-    counter = work/"staff-counter"
-    count = int(counter.read_text())+1 if counter.exists() else 10
-    counter.write_text(str(count))
-    auth = hashlib.sha256(b"relay.routerx.test").digest()+bytes([5])+count.to_bytes(4,"big")
-    import tempfile
-    with tempfile.NamedTemporaryFile(dir=work) as signer:
-        signer.write(base64.b64decode(key["privateKey"]))
-        signer.flush()
-        signature = subprocess.check_output(["openssl","dgst","-sha256","-keyform","DER","-sign",signer.name],
-                                            input=auth+hashlib.sha256(client).digest())
-    key_id = encode(base64.b64decode(key["credentialId"]))
-    return dict(id=key_id,rawId=key_id,type="public-key",clientExtensionResults={},
-                response=dict(authenticatorData=encode(auth),clientDataJSON=encode(client),signature=encode(signature)))
-
-
 def request(action, payload=None, session=None, expected=200, identity="client", change=None, conditions=None):
     portal = sys.argv[2]=="portal-game"
     port = 39509 if portal else 39502
@@ -103,7 +81,7 @@ def request(action, payload=None, session=None, expected=200, identity="client",
                 return raw,resp.getheader("ETag")
             if action=="login" and payload.get("Name")=="operator":
                 raw_session=resp.getheader("Set-Cookie").split(";",1)[0]
-                return request("privileged/assert",dict(Response=staff_assertion(json.loads(raw))),raw_session,
+                return request("privileged/assert",dict(Response=staff_assertion(work,"operator",json.loads(raw))),raw_session,
                                conditions={"Origin":"https://relay.routerx.test:39502"})
             if action in ("login","privileged/assert"):
                 return resp.getheader("Set-Cookie").split(";",1)[0]

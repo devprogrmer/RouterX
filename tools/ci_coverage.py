@@ -30,6 +30,7 @@ RULES = {
     "control/internal/platform": "account:postgres android:mobile android:qualify android-ui:player",
     "api": "transport:verify",
     "web": "transport:verify", "deploy": "transport:verify",
+    "lab/staff_assertion.py": "transport:verify android:qualify",
     "lab": "transport:verify", "examples": "transport:verify",
     "ops": "transport:verify", "tests": "transport:verify", "transports": "transport:native-udp",
     "monitoring": "monitoring:verify", "studies/U01": "visual:compare",

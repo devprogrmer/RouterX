@@ -12,7 +12,7 @@ import (
     "testing"
 )
 
-// Only compiled as a test binary in Transport. Seed disposable identities for
+// Only compiled as a test binary in hosted workflows. Seed disposable identities for
 // downstream portal and systemd tests. Production binaries cannot run this path.
 func TestHostedStaffSetup(t *testing.T){
     if os.Getenv("RUNNER_ENVIRONMENT")!="github-hosted" || os.Getenv("GITHUB_ACTIONS")!="true"{t.Fatal("hosted fixture required")}
@@ -25,6 +25,10 @@ func TestHostedStaffSetup(t *testing.T){
         name,scope="release_staff","publisher"
     case "checkout":
         folder,db="platform","rx_fixture"
+    case "mobile-owner","mobile-reviewer":
+        folder,db="platform",os.Getenv("RX_STAFF_DATABASE")
+        if db!="rx_personal" && db!="rx_android"{t.Fatal("unknown mobile lab")}
+        if os.Getenv("RX_STAFF_ACTOR")=="mobile-reviewer"{name,scope="mobile-reviewer","catalog-review"}
     default:t.Fatal("unknown lab")
     }
     dsn,e:=os.ReadFile(filepath.Join(work,folder,"database"))
