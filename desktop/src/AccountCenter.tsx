@@ -1,5 +1,5 @@
 import {invoke} from '@tauri-apps/api/core'
-import {useState,useRef} from 'react'
+import {useState,useRef,useEffect} from 'react'
 
 type Center={
  active:boolean,until:number,seats:number,alerts:boolean,
@@ -11,7 +11,7 @@ type Center={
  tickets:{id:number,question:string,reply:string|null,closed:boolean,opened:number}[],
  messages:{ticket:number,message:string,staff:boolean,created:number}[]
 }
-type Change={action:'renew'|'checkout'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'ticket'|'followup',text?:string,target?:number,key?:string}
+type Change={action:'renew'|'checkout'|'pay'|'payment'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'ticket'|'followup',text?:string,target?:number,key?:string}
 const sections=['plan','devices','support','notices'] as const
 type Section=typeof sections[number]
 const resumeKey='frame.account.section'
@@ -48,6 +48,14 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
    </button>
  }
  const active=useRef(false)
+ const browserOrder=useRef<string|undefined>(undefined)
+ const [outcomes,updatePayments]=useState<Record<string,string>>({})
+ const paymentText:Record<string,string>={
+   reserved:t('Awaiting dispatch','در انتظار ارسال'),continue:t('Ready to pay','آمادهٔ پرداخت'),
+   successful:t('Payment verified','پرداخت تأیید شد'),reversed:t('Reversed','برگشت خورد'),
+   pending_verification:t('Checking with gateway','در حال بررسی درگاه'),expired:t('Expired','منقضی شده'),
+   failed:t('Payment failed','پرداخت ناموفق'),cancelled:t('Cancelled','لغو شده')
+ }
  const resume=interrupted()
  const date=(s:number)=>new Date(s*1000).toLocaleString(fa?'fa-IR':'en',{dateStyle:'medium',timeStyle:'short'})
  const num=(n:string|number)=>Number(n).toLocaleString(fa?'fa-IR':'en')
@@ -58,20 +66,42 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
    status(t('Updating account…','در حال به‌روزرسانی حساب…'))
    const request=(body:object)=>invoke<{state:string,data:Center}>('account',{input:{expected:host,...body}})
    try{
-     if(change){
+     if(change&&change.action!=='payment'){
        const ack=await request({...change,consent:true})
        if(ack.state!=='sent')throw Error()
+       if(change.action==='pay')browserOrder.current=change.text
        if(change.action==='followup'||change.action==='ticket')setDraft(undefined)
      }
      const reply=await request({action:'center'})
      if(reply.state!=='center'||!reply.data)throw Error()
      setData(reply.data);status('')
+     if(section==='plan'){
+       const reserved=reply.data.orders.filter(o=>o.state==='reserved')
+       const order=reserved.find(o=>o.id===change?.text)??reserved[0]
+       if(order){
+         const check=await invoke<{state:string,outcome:string}>('account',{input:{expected:host,action:'payment',text:order.id}})
+         if(check.state!=='payment'||!paymentText[check.outcome])throw Error()
+         updatePayments(previous=>({...previous,[order.id]:check.outcome}))
+       }
+     }
    }catch(e){
      if(e==='denied'||e==='changed'){expired();return}
      if(e==='conflict'){status(t('Request declined. Refresh before trying again.','درخواست رد شد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'));return}
      status(change?t('Result unconfirmed. Refresh before trying again.','نتیجه تأیید نشد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'):t('Account unavailable. Check your connection and retry.','حساب در دسترس نیست. اتصال را بررسی کنید و دوباره تلاش کنید.'))
    }finally{active.current=false;lock(false)}
  }
+ // Explicit Resume loads fresh orders after sign-in or restart.
+ useEffect(()=>{
+   // Ordinary WebView focus changes must not tear down an order confirmation.
+   const returned=()=>{
+     const order=browserOrder.current
+     if(!order||active.current||busy||page!=='plan'||pending)return
+     browserOrder.current=undefined
+     void refresh('plan',{action:'payment',text:order})
+   }
+   window.addEventListener('focus',returned)
+   return ()=>window.removeEventListener('focus',returned)
+ },[busy,page,pending,host])
  function ask(label:string,change:Change,detail:string){
    return <button type="button" onClick={()=>confirm({change,label:label+' · '+detail})}>{label}</button>
  }
@@ -114,8 +144,12 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
            {data.orders.map(o=><article key={o.id}>
              <small><bdi dir="ltr">#{o.id.slice(-8)}</bdi> · {date(o.created)}</small>
              <div><bdi>{o.plan}</bdi> · {price(o.toman)}</div>
-             <p>{states[o.state]}</p>
-             {o.state==='pending'&&ask(t('Reserve checkout','رزرو درگاه پرداخت'),{action:'checkout',text:o.id},'#'+o.id.slice(-8)+' · '+price(o.toman))}
+             <p>{o.state==='reserved'&&outcomes[o.id]?paymentText[outcomes[o.id]]:states[o.state]}</p>
+             {o.state==='reserved'&&<>
+               <button type="button" onClick={()=>void refresh('plan',{action:'payment',text:o.id})}>{t('Check payment status','بررسی وضعیت پرداخت')}</button>
+               {outcomes[o.id]==='continue'&&ask(t('Continue in default browser','ادامه در مرورگر پیش‌فرض'),{action:'pay',text:o.id},'#'+o.id.slice(-8)+' · '+price(o.toman))}
+             </>}
+             {o.state==='pending'&&ask(t('Reserve checkout with automatic gateway selection','رزرو پرداخت با انتخاب خودکار درگاه'),{action:'checkout',text:o.id},'#'+o.id.slice(-8)+' · '+price(o.toman))}
            </article>)}
          </details>}
        </>}

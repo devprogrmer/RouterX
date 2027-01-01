@@ -75,7 +75,7 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
             ("/v1/follow-up",json!({"Target":target,"Text":text})),
         Action::Renew if input.consent && !text.is_empty() && text.len()<=128 && secret(&input.key)=>
             ("/v1/order",json!({"Plan":text,"RequestKey":input.key})),
-        Action::Checkout if confirmed=>("/v1/checkout",json!({"Order":text})),
+        Action::Checkout if confirmed=>("/v1/checkout",json!({"Order":text,"Platform":"windows"})),
         _=>return Err("invalid")
     };
     let bytes=serde_json::to_vec(&body).map_err(|_|"invalid")?;

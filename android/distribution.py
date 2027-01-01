@@ -162,7 +162,12 @@ def migrate(folder):
         # Never replay a mutation with an unknown commit outcome.
         ready(api)
         print(f"Migration API {api} installing {path.stem}", flush=True)
-        require("Success" in run("adb", "install", "--no-streaming", "--no-incremental", "-r", path),
+        # A cold API 29 package manager can exceed the shared 60s command
+        # timeout after transfer. Bound this one call without replaying it.
+        result = subprocess.check_output(
+            ["adb", "install", "--no-streaming", "--no-incremental", "-r", path],
+            timeout=120, text=True)
+        require("Success" in result,
                 "Install failed")
 
     def uninstall():
