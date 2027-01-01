@@ -49,6 +49,10 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
     var output any
     err=s.authorized(ctx,c.Value,false,func(tx *sql.Tx,a account)error{
         switch cmd.Action{
+        case "attest-in-person":
+            var reviewErr error
+            output,reviewErr=s.attestIdentity(ctx,tx,a,c.Value,cmd,r)
+            return reviewErr
         case "identity-start","identity-register","identity-test","identity-status":
             var caseErr error
             output,caseErr=s.personalCase(ctx,tx,a,c.Value,cmd,r)
@@ -66,7 +70,10 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
             output,err=s.newKeyStep(ctx,tx,id,c.Value,u,cmd,r)
             return err
         }
-        if cmd.Action=="logout-all" || cmd.Action=="add-primary" || cmd.Action=="add-backup"{
+        officer:=cmd.Action=="appoint-officer" || cmd.Action=="suspend-officer" || cmd.Action=="resume-officer" || cmd.Action=="revoke-officer"
+        if officer{
+            if a.Role!="admin" || !initialOwner(ctx,tx,id) || !checkoutAttempt.MatchString(cmd.Target){return audit(ctx,tx,id,id,"officer_denied")}
+        }else if cmd.Action=="logout-all" || cmd.Action=="add-primary" || cmd.Action=="add-backup"{
             if cmd.Target!=""{return denied}
         }else if cmd.Action!="test-key" && cmd.Action!="revoke-key" && cmd.Action!="revoke-session" || !checkoutAttempt.MatchString(cmd.Target){return denied}
         if cmd.Action=="test-key"{
@@ -99,6 +106,10 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
         if e!=nil{return e}
         if _,e=tx.ExecContext(ctx,`UPDATE rx_privileged_keys SET credential=$1,tested=clock_timestamp()
             WHERE account=$2 AND credential_id=$3 AND revoked IS NULL`,data,id,key.ID);e!=nil{return e}
+        if officer{
+            output,err=changeOfficer(ctx,tx,id,cmd)
+            return err
+        }
         if cmd.Action=="add-primary" || cmd.Action=="add-backup"{
             if cmd.Action=="add-backup" && (a.Role!="admin" || !cmd.Separated){return audit(ctx,tx,id,id,"security_denied")}
             output,err=s.prepareKeyStep(ctx,tx,id,c.Value,u,"register-"+cmd.Action[4:])

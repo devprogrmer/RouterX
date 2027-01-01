@@ -430,3 +430,30 @@ CREATE TABLE IF NOT EXISTS rx_identity_cases (
  revoked timestamptz
 );
 CREATE UNIQUE INDEX IF NOT EXISTS rx_identity_live ON rx_identity_cases(account) WHERE revoked IS NULL;
+
+CREATE TABLE IF NOT EXISTS rx_identity_officers (
+ case_id uuid PRIMARY KEY REFERENCES rx_identity_cases,
+ appointed_by bigint NOT NULL REFERENCES rx_accounts,
+ status text NOT NULL CHECK(status IN ('active','suspended','revoked')),
+ generation bigint NOT NULL DEFAULT 1 CHECK(generation>0),
+ changed timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS rx_identity_attestations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ subject_case uuid NOT NULL REFERENCES rx_identity_cases,
+ officer_case uuid NOT NULL REFERENCES rx_identity_officers,
+ generation bigint NOT NULL,
+ subject_key bytea NOT NULL CHECK(octet_length(subject_key)=32),
+ verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ challenge text NOT NULL UNIQUE,
+ assertion bytea NOT NULL,
+ CHECK(subject_case<>officer_case),
+ UNIQUE(subject_case,officer_case,generation)
+);
+CREATE OR REPLACE FUNCTION rx_protect_attestation() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+ RAISE EXCEPTION 'identity attestations are append-only';
+END
+$fn$;
+CREATE OR REPLACE TRIGGER rx_attestation_history BEFORE UPDATE OR DELETE OR TRUNCATE
+ ON rx_identity_attestations FOR EACH STATEMENT EXECUTE FUNCTION rx_protect_attestation();

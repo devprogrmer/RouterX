@@ -1,4 +1,4 @@
-import {AccountSecurity,IdentityCase} from './AccountSecurity'
+import {AccountSecurity,IdentityCase,OfficerActions} from './AccountSecurity'
 import OwnerSetup,{prove} from './OwnerSetup'
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -471,6 +471,7 @@ function App(){
  {!admin&&<p>{paid?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
  {!admin&&location.hash==='#staff-identity'&&<IdentityCase t={t} api={api}/> }
+ {(account.Role==='admin'||location.hash==='#identity-review')&&<OfficerActions owner={account.Role==='admin'} t={t} api={api}/> }
  {admin&&<AccountSecurity fa={fa} t={t} api={api}/>}
  {admin?<label>{t('دلیل تغییر','Change reason')}
  <select value={reason} onChange={e=>setReason(e.target.value)}>
