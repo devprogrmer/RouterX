@@ -104,3 +104,9 @@ Use trusted server UTC. Each distinct single-use trustee approval lasts seven da
 ### J57, J58 and J56 / Y12
 
 Verify owner-only trial configuration and campaigns, limits and authorized exception history, enforceable entitlements, duplicate prevention and purchase timing in J57. Verify aggregate conversion reporting and privacy-preserving abuse review in J58. Exercise timely bilingual reminders, expiration and delivery retries in J56. Retain the full owner policy in the engineering decisions and require end-to-end Y12 evidence on all three clients.
+
+### Y17 / J59 · Existing privileged account enrollment · 0.0.1
+
+Require the invitation policy in DECISIONS.md on browser, API and automation routes. Distinguish the bootstrap owner from delegated roles. Test wrong recipient, missing independent proof, stale owner assertion, self-authorization, blocked account, expired and revoked requests, two simultaneous claims, replay, cancellation during enrollment and failure before commit on disposable hosted PostgreSQL. Confirm exactly one activation, no premature privileged session and two durable success notices. Verify Persian and English controls, audit redaction and retries. No privileged enrollment by MCP delegation.
+
+Include independent pre-invitation identity onboarding and personal key registration for new candidates. Pin verified identity, credential, role and scope through activation. Exercise impersonation, stolen invitations, role changes, revoked credentials and unchanged ordinary registration in GitHub Actions. Include invitation management, expiry, revocation and history in the administrative panel.

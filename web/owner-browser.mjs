@@ -1,0 +1,53 @@
+import {chromium,expect} from '@playwright/test'
+import {readFileSync} from 'node:fs'
+
+const [origin,name,password,permit]=JSON.parse(readFileSync(0,'utf8'))
+const browser=await chromium.launch({channel:'chrome'})
+const checkpoint=()=>process.stdout.write('.')
+try {
+  const page=await browser.newPage({ignoreHTTPSErrors:true})
+  page.setDefaultTimeout(8000)
+  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
+  const cdp=await page.context().newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const add=()=>cdp.send('WebAuthn.addVirtualAuthenticator',{options:{
+    protocol:'ctap2',transport:'usb',hasUserVerification:true,isUserVerified:true,
+    hasResidentKey:true,automaticPresenceSimulation:true
+  }})
+  const click=name=>page.getByRole('button',{name,exact:true}).click()
+  const fill=(key,value)=>page.locator('input[name="'+key+'"]').fill(value)
+  const first=await add()
+  await page.goto(origin+'/#owner-setup')
+  await expect(page.locator('html')).toHaveAttribute('dir','rtl')
+  await expect(page.locator('#owner-title')).toHaveText('بررسی مجوز کنسول')
+  await click('English')
+  checkpoint()
+  await fill('Name',name)
+  await fill('Password',password)
+  await fill('Permit',permit)
+  await click('Check console permit')
+  await click('Register primary passkey')
+  await click('Test primary passkey')
+  await page.getByRole('checkbox').check()
+  checkpoint()
+  await cdp.send('WebAuthn.removeVirtualAuthenticator',first)
+  await add()
+  await click('Confirm separate storage')
+  await click('Register backup passkey')
+  await click('Test backup passkey')
+  await expect(page.locator('#owner-title')).toHaveText('Both passkeys are active')
+  checkpoint()
+  await page.getByRole('link',{name:'Return to sign in'}).click()
+  await fill('Name',name)
+  await fill('Password',password)
+  await click('Sign in')
+  await page.getByText('Passkeys and sessions',{exact:true}).click()
+  await click('Show status')
+  const revoke=page.getByRole('button',{name:'Revoke key',exact:true})
+  await expect(revoke).toHaveCount(2)
+  await expect(revoke.first()).toBeDisabled()
+  await expect(revoke.last()).toBeDisabled()
+  checkpoint()
+} finally {
+  await browser.close()
+}

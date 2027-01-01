@@ -161,3 +161,9 @@ Design-only alternative for a sole owner pending security review before activati
 ## Recovery delivery and timing approved 2027-01-01
 
 J56 owns the shared inbox and verified email, SMS and push outbox. J59 and Y17 own recovery security. See tasks/site-admin-security.md for binding 0.0.1 acceptance. Require confirmed delivery to the owner and three trustees independently from approval. Seven-day trustee changes, seven-day approvals and a full 48-hour objection window use server UTC. Start only with two approvals having more than 48 hours remaining. Freeze changes during recovery, invalidate on roster changes and restart the clock after quorum loss. Synthetic adapters only until separate owner approval.
+
+## Y17 existing privileged accounts · 2027-01-01
+
+Only the owner may issue a single-use enrollment invitation after fresh WebAuthn verification for that action. Bind it to the intended verified account, require independent recipient identity verification and expire it after ten minutes. Prevent delegation, replay and concurrent redemption. The owner may revoke immediately. Administrators and publishers cannot authorize their own enrollment. Deny privileged access until both independent credentials have been registered and tested. Audit each step and notify both parties upon success. Preserve first-owner console bootstrap and the separate trustee recovery policy.
+
+For privileged access only, establish identity independently of the inviter before issuance. Bind a personal WebAuthn credential to that identity beforehand and require user verification at redemption. Pin the invitation to the person, role and exact scope. Missing, changed or revoked evidence fails closed. Email, phone, SMS or device ownership alone never suffices. Provide separate identity and personal key onboarding for new candidates. Require both tested privileged keys after redemption. Ordinary player registration remains unchanged. No administrative or MCP override.
