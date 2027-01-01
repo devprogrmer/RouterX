@@ -90,12 +90,8 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      status(change?t('Result unconfirmed. Refresh before trying again.','نتیجه تأیید نشد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'):t('Account unavailable. Check your connection and retry.','حساب در دسترس نیست. اتصال را بررسی کنید و دوباره تلاش کنید.'))
    }finally{active.current=false;lock(false)}
  }
- const restored=useRef(false)
+ // Explicit Resume loads fresh orders after sign-in or restart.
  useEffect(()=>{
-   if(!busy&&!restored.current){
-     restored.current=true
-     if(resume==='plan')void refresh('plan')
-   }
    // Ordinary WebView focus changes must not tear down an order confirmation.
    const returned=()=>{
      const order=browserOrder.current

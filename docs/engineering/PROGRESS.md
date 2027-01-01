@@ -1,5 +1,7 @@
 # Progress
 
+Y10 after 787bca6. Installed player 53198543125 passed Create order and Confirm, then missed Resume. Automatic plan restore hid the explicit action. Restore the section on user Resume and read current authenticated orders. No test changes. Hosted checks pending. 105 verified, 133 remaining, 8 external gates.
+
 Y10 PR 43. Installed run 53169225307 lost Confirm after Create order. Restrict focus refresh to the order opened in the browser. Keep UIA checks intact. Integrated da6539c. CheckPlan 113/504. Hosted regression pending. 105 verified, 133 remaining, 8 external gates.
 
 Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
