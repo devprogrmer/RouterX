@@ -16,7 +16,7 @@ import (
 func protectedMutation(op string)bool{
     switch op{
     case "admin-campaign","admin-grant","admin-block","admin-revoke","admin-subscription","admin-release",
-        "admin-gateway","admin-gateway-reload","admin-checkout-policy","admin-refund-policy","admin-stop-renewal",
+        "admin-gateway","admin-gateway-reload","admin-checkout-policy","admin-refund-policy","admin-refund-dispatch","admin-refund-approve","admin-refund-submit","admin-refund-initiate","admin-refund-finance","admin-stop-renewal",
         "admin-approve-relief","admin-relief","admin-end-play","admin-phone","admin-phone-policy":
         return true
     }
@@ -38,7 +38,7 @@ func (s *Store) operationProof(ctx context.Context,r *http.Request,raw,op string
         // Apply the separate author and publisher IP budgets after resolving
         // the verified role, without trusting any client-supplied role.
         return s.boundProof(ctx,r,raw,op,body,proof)
-    case "admin-subscription","admin-gateway","admin-gateway-reload","admin-checkout-policy","admin-refund-policy",
+    case "admin-subscription","admin-gateway","admin-gateway-reload","admin-checkout-policy","admin-refund-policy","admin-refund-dispatch","admin-refund-approve","admin-refund-submit","admin-refund-initiate","admin-refund-finance",
         "admin-campaign","admin-approve-relief","admin-relief":budget=&p.financeAttempts
     case "admin-stop-renewal","admin-phone","admin-phone-policy","admin-end-play":budget=&p.serviceAttempts
     }

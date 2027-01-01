@@ -22,7 +22,7 @@ const tabs={
  messages:[Ticket,'گفت‌وگوها','Messages'],relief:[RadioTower,'جبران اختلال','Outage policy'],affected:[Users,'بررسی اعتبار','Credit review'],
  notices:[History,'پیام‌ها','Inbox'],credits:[Wallet,'اعتبارها','Credits'],referrals:[Users,'کد معرفی','Referral code'],
  campaign:[Users,'پاداش معرفی','Referral policy'],discounts:[Wallet,'تخفیف‌ها','Discounts'],
- gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
+ refunds:[Wallet,'بازپرداخت‌ها','Refunds'],gateways:[Wallet,'درگاه‌ها','Gateways'],payments:[Wallet,'پرداخت‌ها','Payments'],
  phone_requests:[KeyRound,'درخواست‌های گوشی','Phone requests'],
  accounts:[Users,'بازیکنان','Accounts'],plans:[Wallet,'طرح‌ها','Plans'],tickets:[Ticket,'پشتیبانی','Support'],
  reservations:[Gamepad2,'اتصال‌های بازی','Game sessions'],devices:[Monitor,'دستگاه‌ها','Devices'],orders:[Gamepad2,'سفارش‌ها','Orders'],usage:[Activity,'مصرف','Usage'],
@@ -63,7 +63,7 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
  if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
      'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
-     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-refund-policy','admin-stop-renewal',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-refund-policy','admin-refund-dispatch','admin-refund-approve','admin-refund-submit','admin-refund-initiate','admin-refund-finance','admin-stop-renewal',
      'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
    headers['X-RouterX-Proof']='begin'
    const challenge=await send()
@@ -269,7 +269,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|refund-policy|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|refund-policy|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
@@ -343,6 +343,7 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
+ const refundCapacity=data.refund_capacity?.[0]
  const channel=data.release_policy?.[0]?.channel
  const release=data.releases?.find(r=>r.channel===channel)
  const publisher=account?.Scope==='publisher'
@@ -391,6 +392,16 @@ function App(){
    return String(v)
  }
  function controls(row:Row){
+   if(tab==='refunds'&&account?.Role==='admin'&&row.state==='approved')return <button disabled={busy}
+     onClick={()=>{if(confirm(t('بازپرداخت کامل ارسال شود؟','Send full refund?')+' '+row.sale+' / '+money(Number(row.toman))))
+       void action('admin-refund-dispatch',{RequestKey:row.request_id,Order:row.sale,Toman:row.toman,Provider:row.provider})}}>
+     {t('ارسال به درگاه','Dispatch to provider')}</button>
+   if(tab==='refunds'&&account?.Role==='admin'&&row.state==='finance')return <button disabled={busy}
+     onClick={()=>void action('admin-refund-approve',{RequestKey:row.request_id,Order:row.sale,Toman:row.toman,Provider:row.provider})}>
+     {t('تأیید مالک و رزرو ظرفیت','Approve and reserve capacity')}</button>
+   if(tab==='refunds'&&account?.Scope==='billing'&&row.state==='review')return <button disabled={busy}
+     onClick={()=>void action('admin-refund-finance',{RequestKey:row.request_id,Order:row.sale,Toman:row.toman,Provider:row.provider})}>
+     {t('تأیید مالی با کلید امنیتی','Approve as finance with security key')}</button>
    if(tab==='payments'&&!admin)return <>
      {playerClock&&row.expires!=null&&<CheckoutTimer expiry={Date.parse(String(row.expires))} clock={playerClock} fa={fa}/>}
      <button disabled={busy} onClick={()=>void action('checkout-status',{Order:row.sale})}>{t('بررسی وضعیت پرداخت','Refresh payment status')}</button></>
@@ -606,9 +617,25 @@ function App(){
  {input('Monthly',t('سقف ماهانه برای هر معرف','Monthly limit per inviter'),1,2147483647)}
  <button disabled={busy}>{t('ذخیره و فعال‌سازی','Save and enable')}</button></form>
  <button disabled={busy} onClick={()=>void action('admin-campaign',{Available:false})}>{t('غیرفعال کردن پاداش','Disable rewards')}</button></>}
+ {((tab==='refunds'&&account?.Scope==='billing')||(tab==='tickets'&&account?.Scope==='support'))&&
+ <form onSubmit={submit(account.Scope==='billing'?'admin-refund-initiate':'admin-refund-submit')}>
+ <label>{t('شناسه سفارش برای بازپرداخت کامل','Order ID for full refund')}<input required dir="ltr" name="Order"/></label>
+ {input('Toman',t('مبلغ کامل (تومان)','Full amount (Toman)'),1,Number.MAX_SAFE_INTEGER)}
+ <button disabled={busy}>{t('ثبت برای بررسی مستقل','Submit for independent review')}</button></form>}
  {tab==='gateways'&&account?.Role==='admin'&&data.refund_policy?.[0]&&
  <form key={String(data.refund_policy[0].revision)} onSubmit={submit('admin-refund-policy')}>
  <h3>{t('سیاست بازپرداخت','Refund policy')}</h3>
+ {refundCapacity&&<section aria-label={t('ظرفیت بازپرداخت','Refund capacity')}>
+ {(['Day','Month'] as const).map(period=>{
+   const used=Number(refundCapacity[period+'Used']),limit=Number(refundCapacity[period+'Limit'])
+   const count=Number(refundCapacity[period+'Count']),max=Number(refundCapacity[period+'Max'])
+   return <div key={period}><strong>{period==='Day'?t('روز مالی','Financial day'):t('ماه مالی','Financial month')}</strong>
+   <p>{t('مصرف و رزرو','Used and reserved')} {money(used)} · {t('باقی‌مانده','Remaining')} {money(Math.max(0,limit-used))}</p>
+   <p>{t('تعداد مصرف‌شده','Count used')} {count} · {t('تعداد باقی‌مانده','Count remaining')} {Math.max(0,max-count)}</p>
+   <p>{t('پایان دوره','Period end')} <bdi>{String(refundCapacity[period+'End'])}</bdi></p></div>
+ })}
+ <p>{t('رزروهای تعیین‌تکلیف‌نشده در پایان دوره آزاد نمی‌شوند.','Unresolved reservations remain held across periods.')}</p>
+ </section>}
  <label>{t('تقویم مالی','Financial calendar')}<select required name="CalendarName" defaultValue={String(data.refund_policy[0].calendar_name)}>
  <option value="jalali">{t('هجری شمسی','Jalali')}</option><option value="gregorian">{t('میلادی','Gregorian')}</option></select></label>
  <label>{t('منطقه زمانی','Time zone')}<input required name="ZoneName" dir="ltr" maxLength={64} defaultValue={String(data.refund_policy[0].zone_name)}/></label>

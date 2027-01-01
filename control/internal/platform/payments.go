@@ -64,6 +64,16 @@ func (s *Store) applyPayment(ctx context.Context,v Settlement,reverse bool)error
             if err:=audit(ctx,tx,account,*sponsor,kind);err!=nil{return err}
         }
     }
+    if reverse{
+        if _,err:=tx.ExecContext(ctx,`WITH done AS (
+            UPDATE rx_refunds SET state='confirmed',closed=clock_timestamp()
+            WHERE sale=$1 AND buyer=$2 AND toman=$3 AND provider||'_'||reference=$4 AND state='uncertain'
+            RETURNING request_id,requester,owner_id,buyer,finance
+        ) INSERT INTO rx_notices(account,event,en,fa)
+          SELECT DISTINCT recipient,'refund.confirmed.'||request_id::text,'Refund confirmed.','بازپرداخت تأیید شد.'
+          FROM done CROSS JOIN LATERAL unnest(ARRAY[requester,owner_id,buyer,finance]) AS recipients(recipient)
+          WHERE recipient IS NOT NULL ON CONFLICT(account,event) DO NOTHING`,v.Order,account,amount,v.Receipt);err!=nil{return err}
+    }
     return audit(ctx,tx,account,account,action)
  })
 }

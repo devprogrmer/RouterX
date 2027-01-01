@@ -204,7 +204,12 @@ func (s *Store) Handler() http.Handler {
 			w.WriteHeader(403)
 			return
 		}
-		if op == "login" || op == "logout" {
+		if op=="admin-refund-dispatch"{
+            claimed,ok:=result.(checkout)
+            if !ok{w.WriteHeader(403);return}
+            result=s.sendClaimedRefund(ctx,claimed)
+        }
+        if op == "login" || op == "logout" {
 			age := 28800
 			if op == "logout" {
 				age = -1
@@ -459,6 +464,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
 	if admin {
   views["releases"]="SELECT channel,revision,sequence,version,previous,author,actor,action,state,percent,reason,recorded FROM rx_releases ORDER BY recorded DESC,revision DESC LIMIT 100"
   views["phone_policy"]="SELECT request_seconds,approval_seconds FROM rx_phone_policy WHERE singleton"
+  views["refunds"]="SELECT request_id,sale,provider,toman,sensitive,state,requested,expires,approved,dispatched,closed FROM rx_refunds ORDER BY (closed IS NULL) DESC,requested DESC LIMIT 100"
   views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
   if scope!=""{
    allow:=" "+sections[scope]+" "

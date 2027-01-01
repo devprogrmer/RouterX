@@ -579,3 +579,36 @@ CREATE TABLE IF NOT EXISTS rx_refund_policy (
  recorded timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 INSERT INTO rx_refund_policy(revision) VALUES(0) ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS rx_refunds (
+ request_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ sale text NOT NULL REFERENCES rx_checkout(sale),
+ buyer bigint NOT NULL REFERENCES rx_accounts,
+ provider text NOT NULL CHECK(provider IN ('zarinpal','nextpay')),
+ reference text NOT NULL,
+ toman bigint NOT NULL CHECK(toman>0),
+ policy bigint NOT NULL REFERENCES rx_refund_policy,
+ sensitive boolean NOT NULL,
+ requester bigint NOT NULL REFERENCES rx_accounts,
+ requested timestamptz NOT NULL,
+ expires timestamptz NOT NULL CHECK(expires>requested),
+ finance bigint REFERENCES rx_accounts,
+ finance_grant bigint,
+ owner_id bigint REFERENCES rx_accounts,
+ owner_session uuid,
+ approved timestamptz,
+ dispatched timestamptz,
+ closed timestamptz,
+ state text NOT NULL CHECK(state IN ('review','finance','approved','uncertain','confirmed','expired','declined')),
+ CHECK((state IN ('expired','declined','confirmed'))=(closed IS NOT NULL)),
+ CHECK((state IN ('uncertain','confirmed'))=(dispatched IS NOT NULL)),
+ CHECK(owner_id IS NULL OR (finance IS NOT NULL AND finance<>owner_id AND requester<>owner_id)),
+ CHECK(finance IS NULL OR finance<>buyer),
+ CHECK(owner_id IS NULL OR owner_id<>buyer)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_refund_open ON rx_refunds(sale) WHERE closed IS NULL;
+CREATE INDEX IF NOT EXISTS rx_refund_deadline ON rx_refunds(expires) WHERE dispatched IS NULL AND closed IS NULL;
+ALTER TABLE rx_refunds ADD COLUMN IF NOT EXISTS day_release timestamptz;
+ALTER TABLE rx_refunds ADD COLUMN IF NOT EXISTS month_release timestamptz;
+CREATE INDEX IF NOT EXISTS rx_refund_capacity ON rx_refunds(state,month_release)
+ WHERE state IN ('approved','uncertain','confirmed');
