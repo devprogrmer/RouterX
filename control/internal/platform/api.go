@@ -77,6 +77,9 @@ type request struct {
 func (s *Store) Handler() http.Handler {
 	var attempts, enrollments limit
 	mux := http.NewServeMux()
+    returns := new(limit)
+    mux.HandleFunc("GET /return/{attempt}", s.checkoutReturn(returns))
+    mux.HandleFunc("POST /return/{attempt}", s.checkoutReturn(returns))
  mux.HandleFunc("GET /metrics",s.metrics)
  mux.HandleFunc("GET /v1/mobile-start",observe.Ingress(observe.Android,s.mobileStart))
  mux.HandleFunc("POST /v1/mobile-start",observe.Ingress(observe.Android,s.mobileStart))

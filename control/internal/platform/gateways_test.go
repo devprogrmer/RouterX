@@ -4,6 +4,9 @@ import (
     "context"
     "database/sql"
     "fmt"
+    "net/http/httptest"
+    "net/url"
+    "strings"
     "testing"
 )
 
@@ -70,7 +73,23 @@ func TestGatewayContracts(t *testing.T){
             values:=map[string]string{"order_id":sale,"Status":"OK","Authority":f.ref,"trackId":f.ref,
                 "success":"1","trans_id":f.ref,"status":"10","id":f.ref,"payment_status":"OK","token":f.ref,
                 "clientRefId":sale,"paymentCode":f.ref,"paymentRefId":"27"}
-            must(t,s.paymentReturn(ctx,f.name,sale,values))
+            var attempt string
+            must(t,s.db.QueryRowContext(ctx,"UPDATE rx_checkout SET continue_until=now()-interval '1 hour' WHERE sale=$1 RETURNING attempt::text",sale).Scan(&attempt))
+            h:=s.Handler()
+            form:=url.Values{}
+            for k,v:=range values{form.Set(k,v)}
+            send:=func(method,query string)int{
+                target:="https://checkout.invalid/return/"+attempt
+                body:=""
+                if method=="GET"{target+="?"+query}else{body=query}
+                r:=httptest.NewRequest(method,target,strings.NewReader(body))
+                if method=="POST"{r.Header.Set("Content-Type","application/x-www-form-urlencoded")}
+                w:=httptest.NewRecorder()
+                h.ServeHTTP(w,r)
+                return w.Code
+            }
+            if send("GET",form.Encode()+"&order_id=other")!=400 || send("POST","order_id=other")!=400 || count!=2{t.Fatal("ambiguous or mismatched return")}
+            if send("POST",form.Encode())!=204 || send("GET",form.Encode())!=204{t.Fatal("late or repeated return")}
             must(t,apply(f.ref,false))
             if count!=3{t.Fatal("duplicate verification")}
             if f.refund!=""{
