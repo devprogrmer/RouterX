@@ -1,5 +1,9 @@
 # Verification ledger
 
+Y10 after 787bca6. Installed player 53198543125 passed Create order and Confirm, then missed Resume. Automatic plan restore hid the explicit action. Restore the section on user Resume and read current authenticated orders. No test changes. Hosted checks pending. 105 verified, 133 remaining, 8 external gates.
+
+Y10 PR 43. Installed run 53169225307 lost Confirm after Create order. Restrict focus refresh to the order opened in the browser. Keep UIA checks intact. Integrated da6539c. CheckPlan 113/504. Hosted regression pending. 105 verified, 133 remaining, 8 external gates.
+
 Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
 
 DR-PLAN on b3d0631. [DR01–DR15](../../tasks/driver-acceptance.md) required for 0.0.1 under W01/W02/W06. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future. Planning only. Keep Y work intact. Next driver step DR01. Hosted planning checks and final skill Verify pending at authoring. No Native acceptance.
@@ -1598,3 +1602,7 @@ Y09 starts on Y08 36d69e3 pending PR 40. CheckPlan 95/504. Implement session-bou
 Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session, attempt, amount, deadline and origin checks. Added return matching, bilingual continuation and TestCheckoutService browser fixture. Hosted results pending. Remaining adapter controls, reconciliation and cancellation. Y07 register 53166335858 passed on 2ead6bb. Graphify six SQL files missing and four partial source parses. 103 verified, 135 remaining, 8 external gates.
 
 Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.
+
+Y10 starts on f34dcb2 pending Y09. Y08 integrated at 8d2191f and Transport 53168502149 pending. Y10 CheckPlan 113/504. Scope Windows session-bound handoff and return. 103 verified, 135 remaining, 8 external gates.
+
+Y10 partial on f34dcb2. Windows account center checks server checkout status after restoring subscription view, on focus and before explicit launch. Native tests inject the opener and reject untrusted destinations and stale attempts. No OS or merchant qualification claimed. Hosted checks pending. Graphify fallback for six SQL and four partially parsed sources. 103 verified, 135 remaining, 8 external gates.
