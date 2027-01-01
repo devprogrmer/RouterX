@@ -1,5 +1,7 @@
 # Verification ledger
 
+Y04 integrated at da21a80ae3d17aa0145feb98efd11e37f3f99cbd. PR 23 integrated at d3e99dc with independent Transport 53011366238. Later full main qualification passed. The reviewed gap to 774f11fc622f7c402426414bd082a5df94e2b46b contains Y03 documentation and receipts only. No change to source, tests, workflows or Y04 requirements. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y04_COVERAGE.md and sanitized receipts for run IDs and skill selections. 99 verified. 139 engineering tasks and 8 external gates. 139 active, 0 future.
+
 Register 53075750153 rejected the stale numeric state count. Synchronized active and remaining values with 140 outstanding tasks. No test changes.
 
 Y03 integrated at da21a80ae3d17aa0145feb98efd11e37f3f99cbd. Phone approval completion from PR 21. Android quick UI 53073616686 covers PlayerIntegrationTest and TestAndroidPlayer. Original PR dual-stack shortfall and offline first-launch failure did not recur on integrated main. No release. CheckPlan and Verify passed structurally for 115 of 504 skills. See Y03_COVERAGE.md and sanitized receipts for run IDs and skill selections. 98 verified. 140 engineering tasks and 8 external gates. 140 active, 0 future.
