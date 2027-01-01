@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
+
 DR-PLAN on b3d0631. [DR01–DR15](../../tasks/driver-acceptance.md) required for 0.0.1 under W01/W02/W06. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future. Planning only. Keep Y work intact. Next driver step DR01. Hosted planning checks and final skill Verify pending at authoring. No Native acceptance.
 
 Y08 integrated at 8d2191fae1d96b0f606227d082af27362cfb5f49. Transport 53168502149 passed. PR 40 covers expired unsent checkout replacement and recovery without redispatch. Synthetic gateway only. CheckPlan and Verify passed structurally for 46/504. See Y08_COVERAGE.md and sanitized receipt. 104 verified. 134 engineering tasks and 8 external gates. 134 active, 0 future.
