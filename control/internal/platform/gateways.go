@@ -176,6 +176,12 @@ func (s *Store) gatewayHealth(ctx context.Context,provider string,healthy bool)e
 // Reserve exactly one attempt under the account lock. Never retry issuance
 // or switch gateways after dispatch, including after a timeout or restart.
 func reserveCheckout(ctx context.Context,tx *sql.Tx,a account,order,choice string)(string,error){
+    return reserveCheckoutFor(ctx,tx,a,order,choice,"web")
+}
+
+func reserveCheckoutFor(ctx context.Context,tx *sql.Tx,a account,order,choice,surface string)(string,error){
+    if surface==""{surface="web"}
+    if surface!="web" && surface!="windows" && surface!="android"{return "",denied}
     // Retire only an owned, expired reservation that never left the server.
     // A concurrent dispatch must win the same row lock. Failure to select or
     // validate a replacement rolls back both the archive and the deletion.
@@ -183,21 +189,24 @@ func reserveCheckout(ctx context.Context,tx *sql.Tx,a account,order,choice strin
         DELETE FROM rx_checkout c USING rx_orders o
         WHERE c.sale=$1 AND o.id=c.sale AND o.account=$2 AND o.paid IS NULL AND o.reversed IS NULL
         AND c.reserved_until<=clock_timestamp() AND c.dispatched IS NULL AND c.reference IS NULL
+        AND c.retry_after<=clock_timestamp() AND (SELECT count(*) FROM rx_expired_checkouts h WHERE h.sale=c.sale)<c.retry_limit
         AND c.continue_until IS NULL AND c.reversal_dispatched IS NULL
         RETURNING c.attempt,c.sale,c.provider,c.reserved_until,c.continuation_minutes
     ) INSERT INTO rx_expired_checkouts(attempt,sale,provider,reserved_until,continuation_minutes)
         SELECT attempt,sale,provider,reserved_until,continuation_minutes FROM retired`,order,a.ID)
     if e!=nil{return "",denied}
     var selected string
-    err:=tx.QueryRowContext(ctx,`INSERT INTO rx_checkout(sale,provider,reserved_until,continuation_minutes)
+    err:=tx.QueryRowContext(ctx,`INSERT INTO rx_checkout(sale,provider,reserved_until,continuation_minutes,retry_after,retry_limit,suggest_alternative)
         SELECT o.id,g.provider,clock_timestamp()+make_interval(mins=>coalesce(p.reservation_minutes,d.reservation_minutes)),
-            coalesce(p.continuation_minutes,d.continuation_minutes)
+            coalesce(p.continuation_minutes,d.continuation_minutes),clock_timestamp()+make_interval(secs=>d.retry_seconds),d.retry_limit,d.suggest_alternative
         FROM rx_orders o CROSS JOIN rx_gateways g
         JOIN rx_checkout_policy d ON d.scope='global'
         LEFT JOIN rx_checkout_policy p ON p.scope=g.provider
         WHERE o.id=$1 AND o.account=$2 AND o.paid IS NULL AND o.reversed IS NULL AND g.enabled
         AND g.healthy_until>clock_timestamp() AND ($3='' OR g.provider=$3)
-        ORDER BY g.priority,g.provider LIMIT 1 RETURNING provider`,order,a.ID,choice).Scan(&selected)
+        AND g.distribution='direct' AND (g.surface='all' OR g.surface=$4)
+        AND o.toman>=g.min_toman AND (g.max_toman IS NULL OR o.toman<=g.max_toman)
+        ORDER BY g.priority,g.fee_bps,g.provider LIMIT 1 RETURNING provider`,order,a.ID,choice,surface).Scan(&selected)
     if err!=nil{return "",denied}
     return selected,audit(ctx,tx,a.ID,a.ID,"checkout_"+selected)
 }

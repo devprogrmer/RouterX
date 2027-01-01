@@ -52,6 +52,26 @@ func TestGatewayCredentialRuntime(t *testing.T){
     var count int
     must(t,tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_gateways WHERE healthy_until>now() AND healthy_until<=credential_until").Scan(&count))
     if count!=4{t.Fatal("provider isolation")}
+    health,e:=s.db.BeginTx(ctx,nil)
+    must(t,e)
+    defer health.Rollback()
+    _,e=health.ExecContext(ctx,"UPDATE rx_gateways SET failure_threshold=1 WHERE provider='zibal'")
+    must(t,e)
+    must(t,s.reloadGateway(ctx,health,"zibal",false))
+    var held bool
+    must(t,health.QueryRowContext(ctx,"SELECT healthy_until IS NULL AND blocked_until>now() AND probe_ms>=0 FROM rx_gateways WHERE provider='zibal'").Scan(&held))
+    if !held{t.Fatal("failed provider not removed")}
+    v[credentialRef("zibal")]=g.transports["zibal"].(testGatewayEndpoint).want
+    must(t,s.reloadGateway(ctx,health,"zibal",false))
+    must(t,health.QueryRowContext(ctx,"SELECT healthy_until IS NULL FROM rx_gateways WHERE provider='zibal'").Scan(&held))
+    if !held{t.Fatal("early restoration")}
+    _,e=health.ExecContext(ctx,"UPDATE rx_gateways SET blocked_until=now() WHERE provider='zibal'")
+    must(t,e)
+    must(t,s.reloadGateway(ctx,health,"zibal",false))
+    must(t,health.QueryRowContext(ctx,"SELECT healthy_until>now() AND blocked_until IS NULL FROM rx_gateways WHERE provider='zibal'").Scan(&held))
+    if !held{t.Fatal("healthy provider not restored")}
+    delete(v,credentialRef("zibal"))
+    must(t,health.Rollback())
     root:=account{Role:"admin"}
     must(t,tx.QueryRowContext(ctx,`INSERT INTO rx_accounts(handle,salt,digest,recovery,role)
         VALUES($1,$2,$3,$4,'admin') RETURNING id`,token(),digest(token()),digest(token()),digest(token())).Scan(&root.ID))

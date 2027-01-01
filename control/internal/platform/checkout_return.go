@@ -67,6 +67,12 @@ func (s *Store) checkoutReturn(l *limit) http.HandlerFunc {
             w.WriteHeader(400)
             return
         }
+        // Browsers return to a fixed local page. The fragment is only a
+        // display hint matched against the authenticated account dashboard.
+        if r.Header.Get("Sec-Fetch-Mode")=="navigate" {
+            http.Redirect(w,r,"/#"+attempt,http.StatusSeeOther)
+            return
+        }
         w.WriteHeader(204)
     }
 }

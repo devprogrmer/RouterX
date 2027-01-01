@@ -646,3 +646,25 @@ CREATE TABLE IF NOT EXISTS rx_expired_checkouts (
  continuation_minutes integer NOT NULL CHECK(continuation_minutes BETWEEN 5 AND 60),
  expired_at timestamptz NOT NULL DEFAULT clock_timestamp() CHECK(expired_at>=reserved_until)
 );
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_proof bytea;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_session bytea;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_until timestamptz;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_toman bigint;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS provider_outcome text CHECK(provider_outcome IN ('cancelled','failed'));
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS retry_after timestamptz NOT NULL DEFAULT clock_timestamp();
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS retry_limit integer NOT NULL DEFAULT 3 CHECK(retry_limit BETWEEN 0 AND 3);
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS suggest_alternative boolean NOT NULL DEFAULT true;
+ALTER TABLE rx_checkout_policy ADD COLUMN IF NOT EXISTS retry_limit integer NOT NULL DEFAULT 3 CHECK(retry_limit BETWEEN 0 AND 3);
+ALTER TABLE rx_checkout_policy ADD COLUMN IF NOT EXISTS retry_seconds integer NOT NULL DEFAULT 10 CHECK(retry_seconds BETWEEN 10 AND 300);
+ALTER TABLE rx_checkout_policy ADD COLUMN IF NOT EXISTS suggest_alternative boolean NOT NULL DEFAULT true;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS failure_threshold integer NOT NULL DEFAULT 3 CHECK(failure_threshold BETWEEN 1 AND 10);
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS cooldown_seconds integer NOT NULL DEFAULT 60 CHECK(cooldown_seconds BETWEEN 10 AND 3600);
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS failure_streak integer NOT NULL DEFAULT 0;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS blocked_until timestamptz;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS probe_ms bigint;
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS min_toman bigint NOT NULL DEFAULT 0 CHECK(min_toman>=0);
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS max_toman bigint CHECK(max_toman>=min_toman);
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS fee_bps integer NOT NULL DEFAULT 0 CHECK(fee_bps BETWEEN 0 AND 10000);
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS surface text NOT NULL DEFAULT 'all' CHECK(surface IN ('all','web','windows','android'));
+ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS distribution text NOT NULL DEFAULT 'direct' CHECK(distribution IN ('direct','store'));
+CREATE INDEX IF NOT EXISTS rx_expired_by_sale ON rx_expired_checkouts(sale);

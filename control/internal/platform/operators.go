@@ -228,7 +228,12 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
   if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
   if op=="admin-refund-policy"{detail="refund policy revision "+decimal(p.Version)}
-  if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))}
+  if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))
+    if p.RetrySeconds!=0 || p.FailureThreshold!=0{
+      policy,err:=json.Marshal([]any{p.RetryLimit,p.RetrySeconds,p.SuggestAlternative,p.FailureThreshold,p.CooldownSeconds,p.MinToman,p.MaxToman,p.FeeBps,p.Platform,p.Channel})
+      if err==nil{detail+=" / policy "+string(policy)}
+    }
+  }
   if op=="admin-gateway-reload"{detail=p.Provider}
   if op=="admin-gateway"{detail=p.Provider+" / "+decimal(int64(p.Priority))}
   if op=="admin-block"&& !p.Blocked{detail="unblock"}
