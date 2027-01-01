@@ -1,10 +1,29 @@
 # Task registry · 0.0.1
 
+Y03 PR 21 reconciles b143a14 with e8543d8. Preserve Q01–Q12 and OP01–OP12 in 0.0.1. 97 verified, 141 active engineering tasks remaining, 0 deferred and 8 external gates. Android 53013091873 attempt 1 failed in verify_pair with 2 of 4 relay disconnects. Failed job retried separately. CheckPlan structural pass 115/504. Require integrated Android and Transport results before acceptance. Offline Graphify has incomplete SQL parsing for 001, 002, billing, support and reverse-indexes. Inspect SQL directly and retry indexing on refresh.
+
 ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release. [Panel contract](../../tasks/operator-automation.md). Hosted register and final skill verification pending at authoring.
 
 RELEASE-PLAN · [Incremental versions](../../tasks/release-sequence.md) under Q10/H04. No version bump, acceptance, signing or publication. 141 engineering tasks and 8 external gates. 124 active, 17 future.
 
 MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
+Y03 b0a0574 Android quick 53009801436 and native account 53009801420 passed. Follow-up adds shared foreground notification, idempotent pending proof and synthetic UI recovery cases. Require fresh hosted checks. CheckPlan structural 115/504. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
+Y03 owner extension after cef507c. Added pending-only foreground approval, explicit installation through the player UI and fresh request-specific Keystore proof. Account substitution, fingerprint-only download and replay denial tests added. Hosted validation and interruption coverage pending. CheckPlan structural 115/504. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
+Y03 PR 21 reconciled with Y02 acceptance 1c2e45f. At 3acd4c0 account 53004987865, Android quick 53004987871 and Transport 53004987903 passed. CheckPlan structural pass 115/504. Five SQL files missing from offline graph, reviewed 002.sql directly. Require fresh integrated checks and receipts. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
+
+Y03 PR 21 cd7c356 account 53004621892 failed the shared test CA reference during compilation. Use the fixture provisioner CA and require TestManagedPhoneDecisions in fast account checks. Await fresh hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y03 PR 21 follow-up to 92b6996. Quick Android 53003448469 and register 53003448440 passed before the expanded fixture. Added signed replacement handling, atomic recovery, changed-authority denial, two issuer attempts, expiry and policy tests. Android player now requests, downloads and installs setup from disposable local issuance. Require fresh hosted verification. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y03 PR 21 integrates worker bab7248 with Y02 PR 20 main 1fdc9bc. All nine Y02 PR workflows passed. Main register 53002846876 passed, other main jobs pending. Next inspect hosted worker and Android results. Keep both Y02 and Y03 open until acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y03 partial follow-up to e9f5e44. Register 53001790039 and Android quick UI 53001789991 passed before worker changes. Standalone phone-issuer uses private local credentials, approval locks, scoped gameplay selector and atomic enrollment. Policy limits editable by owner. Added disposable CA and scoped route, retry and revocation assertions to TestManagedPhoneDecisions. Reconcile Y02 main 1fdc9bc and run hosted evidence. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y03 partial. Android signs the domain-separated 90-second challenge via DeviceKey, the server checks session and key, and the owner panel submits a versioned audited decision. TestManagedPhoneDecisions, TestManagedPhoneEnrollment and PlayerIntegrationTest require hosted execution. Issuer, routing, recovery and final approval lifecycle remain open. No acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.
+
+Y01 confirmed on integrated main 01434b369871946eedc58b6206e4fc418c70f804 by register 52999390181 and lifecycle 52999390256. 130 engineering tasks and 8 external gates. 113 active, 17 future. 96 verified. Y03 open on engineering/y03-approval from 01434b3 alongside Y02 PR 20. CheckPlan 115/496 structural. See DECISIONS.md. Next bind Android possession challenge to panel decisions and hosted PostgreSQL verification. Merge current main before acceptance. No Y03 acceptance.
 
 Y04 runtime candidate after 0323f2a. Synthetic file resolver, status lease, operator reload and runbook in docs/engineering/Y04_GATEWAYS.md. Hosted race, migration and admin results pending. Offline graph omits five SQL files including 002.sql reviewed directly. No acceptance. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
 

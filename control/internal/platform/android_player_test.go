@@ -4,6 +4,7 @@ package platform
 
 import (
     "context"
+    "database/sql"
     "crypto/ecdsa"
     "crypto/elliptic"
     "crypto/rand"
@@ -39,6 +40,11 @@ func TestAndroidPlayer(t *testing.T) {
     }
     der,err:=x509.CreateCertificate(rand.Reader,leaf,leaf,&key.PublicKey,key)
     must(t,err)
+    dir,worker,relay,_:=managedFixture(t,s,"android_player")
+    worker.Slots=map[string][]string{"android_player":{hex.EncodeToString(relay[:])}}
+    secret:=token()
+    _,err=s.register(t.Context(),"android_approver",secret,"",false);must(t,err)
+    _,err=s.db.Exec("UPDATE rx_accounts SET role='admin' WHERE handle='android_approver'");must(t,err)
     api:=s.Handler()
     var once sync.Once
     var seedErr error
@@ -53,6 +59,30 @@ func TestAndroidPlayer(t *testing.T) {
         if r.URL.Path=="/v1/player-summary"{
             once.Do(func(){seedErr=seedPlayerActivity(r.Context(),s,"android_player")})
             if seedErr!=nil {w.WriteHeader(500);return}
+        }
+        if r.URL.Path=="/v1/phone-prove"{
+            recorded:=httptest.NewRecorder()
+            api.ServeHTTP(recorded,r)
+            if recorded.Code!=200{w.WriteHeader(recorded.Code);return}
+            // The test administrator authenticates independently. No administrator
+            // session or issuer material is sent to the emulator.
+            ctx:=r.Context()
+            admin,e:=s.login(ctx,"android_approver",secret)
+            if e!=nil{t.Error("fixture operator login");w.WriteHeader(500);return}
+            review:=request{Name:"approved",Reason:"review"}
+            e=s.db.QueryRowContext(ctx,`SELECT r.reference::text,r.account,r.expires,encode(sha256(r.public_key),'hex'),h.version
+                FROM rx_phone_requests r JOIN rx_accounts a ON a.id=r.account CROSS JOIN rx_operator_head h
+                WHERE a.handle='android_player' AND verified_at IS NOT NULL`).Scan(&review.Pair,&review.Target,&review.Ends,&review.Device,&review.Version)
+            if e==nil{e=s.authorized(ctx,admin,true,func(tx *sql.Tx,a account)error{
+                if _,err:=s.operate(ctx,tx,a,"admin-phone",review,admin);err!=nil{return err}
+                _,err:=s.execute(ctx,tx,a,"logout",request{},admin);return err
+            })}
+            if e!=nil{t.Error("fixture administrator decision");w.WriteHeader(500);return}
+            if _,e=s.db.ExecContext(ctx,"UPDATE rx_accounts SET active_until=clock_timestamp()+interval '1 day' WHERE id=$1",review.Target);e!=nil{t.Error("fixture entitlement");w.WriteHeader(500);return}
+            if e=s.processPhones(ctx,dir,&worker);e!=nil{t.Error("fixture worker");w.WriteHeader(500);return}
+            w.Header().Set("Content-Type","application/json")
+            w.Write(recorded.Body.Bytes())
+            return
         }
         api.ServeHTTP(w,r)
     }))

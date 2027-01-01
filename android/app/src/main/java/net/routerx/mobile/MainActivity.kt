@@ -265,6 +265,8 @@ class MainActivity : ComponentActivity() {
                             else -> tr("جایگاه رزروشده‌ای برای این گوشی پیدا نشد.","No seat reservation found for this phone.")
                         })
                         if(unconfigured) Button(onClick={pairing=true}) { Text(tr("افزودن گوشی","Add this phone")) }
+                        if(!unconfigured && !running && !syncing && java.io.File(filesDir,"personal").isDirectory)
+                            OutlinedButton(onClick={pairing=true}) { Text(tr("تمدید گواهی گوشی","Renew phone certificate")) }
                         if(reservation!=null && !running && !syncing) OutlinedButton(onClick={confirming=reservation}) {
                             Text(tr("آزادسازی ظرفیت","Release seat"))
                         }

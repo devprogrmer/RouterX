@@ -38,17 +38,30 @@ internal object Enrollment {
         require(MessageDigest.isEqual(expected, actual))
         val parent = context.filesDir
         val target = File(parent, "personal")
-        check(!File(parent,"retiring").exists() && !target.exists() && !File(parent,"managed").exists() && managed(context) == null)
+        check(!File(parent,"retiring").exists() && !File(parent,"personal.previous").exists() && !File(parent,"managed").exists() && managed(context) == null)
         check(!File(parent,"leaf.der").exists() && !File(parent,"platform.addr").exists())
         val envelope = JSONObject(bytes.decodeToString(throwOnInvalidSequence = true))
         require(envelope.keys().asSequence().toSet() == setOf("Profile","Expires"))
         val now = System.currentTimeMillis() / 1000
         require(envelope.getLong("Expires") in (now+1)..(now+86400+300))
         val publicKey = DeviceKey.prepare(context)
-        install(parent, target, envelope.getJSONObject("Profile").toString(), publicKey)
+        val profile=envelope.getJSONObject("Profile")
+        require(target.exists()==profile.has("Replacement"))
+        if(target.exists()){
+            val saved=context.getSharedPreferences("phone-integrity",Context.MODE_PRIVATE)
+            check(saved.getString("personal",null)==fingerprint(target))
+        }
+        val serialized=if(target.exists()){
+            require(profile.length()==1)
+            val encoded=profile.getString("Replacement")
+            require(encoded.matches(Regex("[A-Za-z0-9+/]+={0,2}")))
+            """{"Replacement":"$encoded"}"""
+        }else profile.toString()
+        install(parent, target, serialized, publicKey)
         val stamp = fingerprint(target)
         check(context.getSharedPreferences("phone-integrity", Context.MODE_PRIVATE)
             .edit().putString("personal", stamp).commit())
+        discardRetired(parent,"personal.previous")
         allowed = false
     }
 
@@ -59,6 +72,21 @@ internal object Enrollment {
             val retired = File(parent, "retiring")
             val active = File(parent, "managed")
             if (retired.exists() && !active.exists()) check(retired.renameTo(active))
+            val previous=File(parent,"personal.previous")
+            if(previous.exists()){
+                val home=File(parent,"personal")
+                val saved=context.getSharedPreferences("phone-integrity",Context.MODE_PRIVATE)
+                    .getString("personal",null)
+                if(!home.exists()){
+                    check(saved==fingerprint(previous) && previous.renameTo(home))
+                }else if(saved==fingerprint(home)){
+                    discardRetired(parent,"personal.previous")
+                }else{
+                    check(saved==fingerprint(previous))
+                    val staging=File(parent,"enrolling")
+                    check(!staging.exists() && home.renameTo(staging) && previous.renameTo(home))
+                }
+            }
             val publicKey = DeviceKey.prepare(context)
             val policy = managed(context)
             val target = File(context.filesDir, "managed")
@@ -117,7 +145,7 @@ internal object Enrollment {
         require(policy.length in 1..65536)
         val outer = JSONObject(policy)
         val record = if (outer.has("Replacement")) {
-            require(target.name == "managed" && target.isDirectory)
+            require(target.name in setOf("managed","personal") && target.isDirectory)
             val encoded = outer.get("Replacement") as String
             require(policy == "{\"Replacement\":\"$encoded\"}")
             val raw = Base64.decode(encoded, Base64.NO_WRAP)
@@ -170,7 +198,7 @@ internal object Enrollment {
             val next = factory.generateCertificate(inputs.getValue("leaf.der").inputStream()) as X509Certificate
             require(previous.publicKey.encoded.contentEquals(publicKey) && next.notAfter.after(previous.notAfter))
             require(inputs.getValue("catalog.pub").contentEquals(File(target, "catalog.pub").readBytes()))
-            discardRetired(parent)
+            if(target.name=="managed") discardRetired(parent)
         }
         val staging = File(parent, "enrolling")
         require(staging.isDirectory || staging.mkdir())
@@ -181,7 +209,7 @@ internal object Enrollment {
                 out.fd.sync()
             }
         }
-        val retired = File(parent, "retiring")
+        val retired = File(parent, if(target.name=="personal") "personal.previous" else "retiring")
         if (target.exists()) check(target.renameTo(retired))
         if (!staging.renameTo(target)) {
             if (retired.exists()) check(retired.renameTo(target))
@@ -190,8 +218,8 @@ internal object Enrollment {
         if (target.name == "managed") discardRetired(parent)
     }
 
-    private fun discardRetired(parent: File) {
-        val dir = File(parent, "retiring")
+    private fun discardRetired(parent: File, name:String="retiring") {
+        val dir = File(parent, name)
         if (!dir.exists()) return
         val files = requireNotNull(dir.listFiles())
         require(files.all { it.name in fields && it.isFile })

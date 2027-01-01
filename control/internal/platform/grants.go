@@ -103,8 +103,8 @@ func automaticTransport(raw []byte, root ed25519.PublicKey, revision int64, q ca
 
 // Hold the account lock through reservation, both deliveries and the audit.
 func(s *Store)issueGame(ctx context.Context,tx *sql.Tx,a account,leaf *x509.Certificate,p request,req catalog.Request,out *Admission)error{
- v:=s.issuer
- if v.authorize(ctx,tx)!=nil{return denied}
+ v,scopeErr:=s.issuer.forPhone(ctx,tx,req.Peer)
+ if scopeErr!=nil || (v!=s.issuer && !p.Android) || v.authorize(ctx,tx)!=nil{return denied}
  var latest []byte
  var revision int64
  if e:=tx.QueryRowContext(ctx,"SELECT revision,policy FROM rx_catalog WHERE authority=$1 AND expires>clock_timestamp() FOR SHARE",[]byte(v.root)).Scan(&revision,&latest);e!=nil || revision<1 || uint64(revision)<v.revision{return denied}

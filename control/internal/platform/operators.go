@@ -27,7 +27,7 @@ var permissions=map[string]string{
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-phone":"owner","admin-phone-policy":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
@@ -142,6 +142,15 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  detail:=required
  var result any=true
  switch op{
+ case "admin-phone-policy":
+  if a.Role!="admin" || p.Seconds<300 || p.Seconds>86400 || p.MinimumSeconds<60 || p.MinimumSeconds>3600{return nil,denied}
+  var prior,priorApproval int64
+  if tx.QueryRowContext(ctx,"SELECT request_seconds,approval_seconds FROM rx_phone_policy WHERE singleton FOR UPDATE").Scan(&prior,&priorApproval)!=nil{return nil,denied}
+  _,err=tx.ExecContext(ctx,"UPDATE rx_phone_policy SET request_seconds=$1,approval_seconds=$2 WHERE singleton",p.Seconds,p.MinimumSeconds)
+  detail=decimal(prior)+"/"+decimal(priorApproval)+" -> "+decimal(p.Seconds)+"/"+decimal(p.MinimumSeconds)
+ case "admin-phone":
+  result,err=phoneDecision(ctx,tx,a,p)
+  detail=p.Name+" / "+p.Pair+" / "+p.Device
  case "admin-grant":
   detail=p.Scope
   err=assignScope(ctx,tx,p)

@@ -97,6 +97,91 @@ class PlayerIntegrationTest {
         } finally { file.writeBytes(good) }
     }
 
+    @Test fun managedApprovalRecovery(){
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val pending=android.util.AtomicFile(java.io.File(app.noBackupFilesDir,"phone-request.v1"))
+        pending.delete()
+        val state=java.util.concurrent.atomic.AtomicReference("pending")
+        val reads=java.util.concurrent.atomic.AtomicInteger()
+        val installs=java.util.concurrent.atomic.AtomicInteger()
+        val user=java.util.concurrent.atomic.AtomicReference("first_phone")
+        val api=PlayerApi("player.example",{"player.example"}){_,action,_,_->
+            when(action){
+                PlayerAction.Login->PlayerReply("true","__Host-rx="+"1".repeat(64)+"; Path=/; Secure; HttpOnly; Max-Age=28800; SameSite=Strict")
+                PlayerAction.Identity->PlayerReply(org.json.JSONObject().put("Name",user.get()).put("Role","player").toString())
+                PlayerAction.PhoneChallenge->PlayerReply(org.json.JSONObject().put("challenge","2".repeat(64)).toString())
+                PlayerAction.PhoneProve->PlayerReply(org.json.JSONObject.quote(java.util.UUID.randomUUID().toString()))
+                PlayerAction.PhoneStatus->{
+                    reads.incrementAndGet()
+                    if(state.get()=="offline")throw java.io.IOException()
+                    PlayerReply(org.json.JSONObject.quote(state.get()))
+                }
+                PlayerAction.PhoneSetup->{installs.incrementAndGet();throw java.io.IOException()}
+                else->error("unexpected operation")
+            }
+        }
+        val player=PlayerSession(api)
+        fun login()=api.authenticate(PlayerAction.Login,user.get(),java.util.UUID.randomUUID().toString(),"")
+        player.name=login()
+        var showing by mutableStateOf(true)
+        ui.setContent { MaterialTheme { if(showing)PlayerPanel(false,player,false) } }
+        fun press(text:String){
+            val target=hasText(text) and hasClickAction() and isEnabled()
+            ui.waitUntil(12000){!player.busy && ui.onAllNodes(target).fetchSemanticsNodes().size==1}
+            if(text!="Player account")ui.onNode(target).performScrollTo()
+            ui.onNode(target).performClick()
+            ui.waitForIdle()
+            ui.waitUntil(12000){!player.busy}
+            ui.waitForIdle()
+        }
+        fun awaitState(phase:String,condition:()->Boolean){
+            try{ui.waitUntil(10000){condition()}}
+            catch(e:androidx.compose.ui.test.ComposeTimeoutException){
+                throw AssertionError("Approval phase $phase, checks="+reads.get()+", installs="+installs.get()+", pending="+pending.baseFile.exists(),e)
+            }
+        }
+        fun enter(){
+            ui.runOnIdle{showing=false}
+            awaitState("leave"){ui.onAllNodesWithText("Player account").fetchSemanticsNodes().isEmpty()}
+            ui.runOnIdle{showing=true}
+            press("Player account")
+        }
+        try{
+            press("Player account")
+            check(reads.get()==0)
+            val request="Request managed phone enrollment"
+            val refresh="Check approval status"
+            press(request)
+            state.set("offline")
+            press(refresh)
+            check(reads.get()==3 && installs.get()==0)
+            press(refresh)
+            check(reads.get()==3)
+            state.set("approved")
+            enter()
+            press("Install configuration on this device")
+            check(installs.get()==1)
+            ui.onNodeWithText("Check approval status again.").assertExists()
+            state.set("revoked")
+            enter()
+            awaitState("revoked"){ui.onAllNodesWithText("Device authorization revoked.").fetchSemanticsNodes().isNotEmpty()}
+            for((result,label) in listOf("rejected" to "Request rejected.","expired" to "Request expired.")){
+                state.set(result)
+                press(request)
+                enter()
+                awaitState(result){ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()}
+            }
+            press(request)
+            val before=reads.get()
+            user.set("second_phone")
+            val second=login()
+            ui.runOnIdle{player.name=second}
+            awaitState("account-change"){!pending.baseFile.exists()}
+            check(reads.get()==before && installs.get()==1)
+            ui.onNodeWithText("Install configuration on this device").assertDoesNotExist()
+        }finally{pending.delete()}
+    }
+
     @Test fun playerContract(){
         val args=InstrumentationRegistry.getArguments()
         val leaf=args.getString("rxLeaf")
@@ -120,13 +205,19 @@ class PlayerIntegrationTest {
         val personal=requireNotNull(AccountBootstrap.current(app))
         check(personal==AccountAuthority("player.example",false))
         check(PlayerSession(app).api?.host==personal.host)
+        var delivered:Pair<ByteArray,String>?=null
         val api=PlayerApi(personal.host,{AccountBootstrap.current(app)?.takeIf { it==personal }?.host}) { host,op,data,token->
             check(host==personal.host)
             val url=URL("https://127.0.0.1:$port/v1/${op.path}")
             val c=url.openConnection(Proxy.NO_PROXY) as HttpsURLConnection
             // Only this test connection trusts the exact temporary server certificate.
             c.sslSocketFactory=tls.socketFactory
-            playerExchange(c,op,data,token)
+            playerExchange(c,op,data,token).also { reply ->
+                if(op==PlayerAction.PhoneSetup){
+                    val result=org.json.JSONObject(reply.body)
+                    delivered=android.util.Base64.decode(result.getString("File"),android.util.Base64.NO_WRAP) to result.getString("Code")
+                }
+            }
         }
         val name="android_player"
         val first=java.util.UUID.randomUUID().toString()
@@ -170,7 +261,10 @@ class PlayerIntegrationTest {
                                 Text(if(persian)"حساب بازیکن" else "Player account",style=MaterialTheme.typography.titleLarge)
                                 AccountCenter(persian,api,player.busy){work->
                                     player.busy=true
-                                    scope.launch{try{work()}finally{player.busy=false}}
+                                    scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate){try{work()}finally{
+                                        check(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())
+                                        player.busy=false
+                                    }}
                                 }
                             }
                         }
@@ -202,10 +296,19 @@ class PlayerIntegrationTest {
         var step = 0
         fun awaitEnabled(label: String) {
             step++
-            val ready = hasText(label) and hasClickAction() and isEnabled()
-            // An HTTP result can arrive before Compose publishes its enabled semantics.
-            waitForAction(step, "enabled") {
-                !player.busy && ui.onAllNodes(ready).fetchSemanticsNodes().size == 1
+            val target = hasText(label) and hasClickAction()
+            val ready = target and isEnabled()
+            // Allow the dialog to settle after its contents change height.
+            // Observe the same semantics tree that will receive the click.
+            try {
+                ui.waitUntil(15_000) {
+                    ui.waitForIdle()
+                    ui.onAllNodes(ready).fetchSemanticsNodes().size==1 && !player.busy
+                }
+            } catch(failure:androidx.compose.ui.test.ComposeTimeoutException){
+                val matches=ui.onAllNodes(target).fetchSemanticsNodes().size
+                val enabled=ui.onAllNodes(ready).fetchSemanticsNodes().size
+                throw AssertionError("Player action $step busy="+player.busy+" matches="+matches+" enabled="+enabled,failure)
             }
         }
         fun click(label: String) {
@@ -215,6 +318,7 @@ class PlayerIntegrationTest {
                 button.performScrollTo()
             }
             visible(button,label,false).assertIsEnabled().performClick()
+            ui.waitForIdle()
             waitForAction(step, "completion") { !player.busy }
             ui.waitForIdle()
         }
@@ -309,5 +413,22 @@ class PlayerIntegrationTest {
         ui.onNodeWithText("Hosted Android question").assertDoesNotExist()
         ui.onNodeWithText("Sign in").assertIsNotEnabled()
         check(runCatching { api.messages() }.exceptionOrNull() is PlayerDenied)
+        click("Close")
+        click("Player account")
+        inputs[0].performTextReplacement(name)
+        inputs[1].performTextReplacement(second)
+        click("Sign in")
+        click("Request managed phone enrollment")
+        click("Check approval status")
+        check(delivered==null)
+        click("Install configuration on this device")
+        ui.onNodeWithText("Configuration installed on this device.").assertExists()
+        val setup=requireNotNull(delivered)
+        check(runCatching { Enrollment.pair(app,setup.first,"0".repeat(32)) }.isFailure)
+        check(Enrollment.sync(app))
+        val original=java.io.File(app.gameHome(),"leaf.der").readBytes()
+        check(runCatching { Enrollment.pair(app,setup.first,setup.second) }.isFailure)
+        check(java.io.File(app.gameHome(),"leaf.der").readBytes().contentEquals(original))
+        api.logout()
     }
 }
