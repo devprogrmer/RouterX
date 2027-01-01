@@ -63,3 +63,37 @@ export function AccountSecurity({fa,t,api}:Props){
    </>}
  </details>
 }
+
+export function IdentityCase({t,api}:Pick<Props,'t'|'api'>){
+ const [next,setNext]=useState<{Stage:string,Options:{publicKey:unknown}}>()
+ const [id,setID]=useState('')
+ const [busy,setBusy]=useState(false)
+ const [message,setMessage]=useState('')
+ async function submit(){
+   if(busy)return
+   setBusy(true)
+   setMessage('')
+   try{
+     const endpoint='privileged/security'
+     if(!next){
+       const existing=await api(endpoint,{Action:'identity-status'})
+       if(existing.Case){setID(existing.Case);return}
+     }
+     const result=next?await api(endpoint,{Action:next.Stage,Response:await prove(next.Options.publicKey,next.Stage==='identity-register')}):await api(endpoint,{Action:'identity-start'})
+     if(result.Case){setID(result.Case);setNext(undefined)}
+     else setNext(result)
+   }catch{
+     setNext(undefined)
+     setMessage(t('ثبت کلید انجام نشد. دوباره تلاش کنید.','Key setup failed. Please try again.'))
+   }finally{setBusy(false)}
+ }
+ return <section aria-labelledby="candidate-title">
+   <h2 id="candidate-title">{t('پروندهٔ احراز هویت همکاران','Staff identity case')}</h2>
+   <p>{t('این مرحله فقط برای متقاضیان دسترسی ممتاز است. برای بازی یا خرید اشتراک لازم نیست.','Only for privileged access candidates. Playing and buying a subscription require no identity case.')}</p>
+   <p role="status">{message}</p>
+   {id?<p>{t('شناسهٔ پرونده برای بررسی حضوری','Case ID for in-person review')} <bdi>{id}</bdi></p>:
+    <button disabled={busy} onClick={()=>void submit()}>{!next?t('بررسی پرونده یا شروع ثبت','Check case or start setup'):next.Stage==='identity-register'?t('ثبت کلید شخصی','Register personal key'):t('اثبات مالکیت کلید','Prove key ownership')}</button>}
+   <p>{t('ثبت کلید به‌تنهایی دسترسی ممتاز ایجاد نمی‌کند.','Registering a key grants no privileged access.')}</p>
+   <a href="/">{t('بازگشت به حساب','Return to account')}</a>
+ </section>
+}

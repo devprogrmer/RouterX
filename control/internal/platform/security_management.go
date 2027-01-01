@@ -48,6 +48,12 @@ func(s *Store) securityManagement(w http.ResponseWriter,r *http.Request){
     defer cancel()
     var output any
     err=s.authorized(ctx,c.Value,false,func(tx *sql.Tx,a account)error{
+        switch cmd.Action{
+        case "identity-start","identity-register","identity-test","identity-status":
+            var caseErr error
+            output,caseErr=s.personalCase(ctx,tx,a,c.Value,cmd,r)
+            return caseErr
+        }
         id,u,err:=privilegedIdentity(ctx,tx,c.Value)
         if err!=nil || a.ID!=id || len(u.Handle)!=32{return denied}
         if cmd.Action=="list" && cmd.Target=="" && len(cmd.Response)==0{

@@ -72,7 +72,7 @@ func TestOwnerCeremony(t *testing.T){
 // Each journey uses its own store and stays within the production request budget.
 func exerciseOwnerCeremony(t *testing.T,rotate bool){
     ctx:=t.Context()
-    s:=database(t)
+    s:=ownerDatabase(t)
     must(t,s.ConfigurePrivileged(fixtureOrigin))
     h:=s.Handler()
     var session *http.Cookie
@@ -100,10 +100,10 @@ func exerciseOwnerCeremony(t *testing.T,rotate bool){
     }
     name,pass:="enroll-owner",token()
     if rotate{name="rotate-owner"}
-    _,err:=s.register(ctx,name,pass,"",false)
+    _,err:=s.Bootstrap(ctx,name,pass)
     must(t,err)
     var id int64
-    must(t,s.db.QueryRowContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle=$1 RETURNING id",name).Scan(&id))
+    must(t,s.db.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE handle=$1 AND role='admin'",name).Scan(&id))
     defer func(){_,e:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='player' WHERE id=$1",id);must(t,e)}()
     begin:=func()string{
         p,e:=s.IssueOwnerPermit(ctx,name)

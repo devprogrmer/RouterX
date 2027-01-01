@@ -17,7 +17,7 @@ func (s *Store) IssueOwnerPermit(ctx context.Context, name string) (OwnerPermit,
         var id int64
         var enrolled bool
         if e:=tx.QueryRowContext(ctx,`SELECT id, privileged_enrolled_at IS NOT NULL
-            FROM rx_accounts WHERE handle=$1 AND role='admin' AND NOT blocked FOR UPDATE`,name).Scan(&id,&enrolled);e!=nil{return denied}
+            FROM rx_accounts WHERE handle=$1 AND role='admin' AND id=(SELECT account FROM rx_initial_owner) AND NOT blocked FOR UPDATE`,name).Scan(&id,&enrolled);e!=nil{return denied}
         if !enrolled {
             result,e:=tx.ExecContext(ctx,`INSERT INTO rx_owner_permits(account,process,permit,expires)
                 VALUES($1,$2,$3,clock_timestamp()+interval '10 minutes')
@@ -41,7 +41,7 @@ func (s *Store) claimOwnerPermit(ctx context.Context,name,password string,p Owne
     var id int64
     var salt,want []byte
     if s.db.QueryRowContext(ctx,`SELECT id,salt,digest FROM rx_accounts
-        WHERE handle=$1 AND role='admin' AND NOT blocked AND privileged_enrolled_at IS NULL`,name).Scan(&id,&salt,&want)!=nil{return "",denied}
+        WHERE handle=$1 AND role='admin' AND id=(SELECT account FROM rx_initial_owner) AND NOT blocked AND privileged_enrolled_at IS NULL`,name).Scan(&id,&salt,&want)!=nil{return "",denied}
     got,err:=s.hash(password,salt)
     match:=err==nil && subtle.ConstantTimeCompare(want,got)==1
     grant:=token()
@@ -49,7 +49,7 @@ func (s *Store) claimOwnerPermit(ctx context.Context,name,password string,p Owne
     err=s.transaction(ctx,func(tx *sql.Tx)error{
         var locked int64
         if tx.QueryRowContext(ctx,`SELECT id FROM rx_accounts WHERE id=$1 AND digest=$2
-            AND role='admin' AND NOT blocked AND privileged_enrolled_at IS NULL FOR UPDATE`,id,want).Scan(&locked)!=nil{return denied}
+            AND role='admin' AND id=(SELECT account FROM rx_initial_owner) AND NOT blocked AND privileged_enrolled_at IS NULL FOR UPDATE`,id,want).Scan(&locked)!=nil{return denied}
         if match{
             result,e:=tx.ExecContext(ctx,`UPDATE rx_owner_permits SET permit=NULL,enrollment=$1
                 WHERE account=$2 AND process=$3 AND permit=$4 AND expires>clock_timestamp() AND enrollment IS NULL`,

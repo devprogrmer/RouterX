@@ -16,12 +16,12 @@ import (
 func TestOwnerBrowser(t *testing.T) {
     ctx,cancel:=context.WithTimeout(t.Context(),90*time.Second)
     defer cancel()
-    s:=database(t)
+    s:=ownerDatabase(t)
     name,password:="browser-owner",token()
-    _,err:=s.register(ctx,name,password,"",false)
+    _,err:=s.Bootstrap(ctx,name,password)
     must(t,err)
     var id int64
-    must(t,s.db.QueryRowContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle=$1 RETURNING id",name).Scan(&id))
+    must(t,s.db.QueryRowContext(ctx,"SELECT id FROM rx_accounts WHERE handle=$1 AND role='admin'",name).Scan(&id))
     defer func(){
         _,e:=s.db.Exec("UPDATE rx_accounts SET role='player' WHERE id=$1",id)
         must(t,e)

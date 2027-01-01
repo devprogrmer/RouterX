@@ -401,3 +401,32 @@ CREATE TABLE IF NOT EXISTS rx_security_requests (
  ceremony bytea NOT NULL,
  expires timestamptz NOT NULL
 );
+
+-- Only trusted initial bootstrap can assign this identity. A role change never
+-- elects another owner. A pre-upgrade database must have exactly one admin.
+DO $bootstrap$
+BEGIN
+ IF to_regclass('rx_initial_owner') IS NULL THEN
+   CREATE TABLE rx_initial_owner (
+     singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+     account bigint NOT NULL UNIQUE REFERENCES rx_accounts
+   );
+   INSERT INTO rx_initial_owner(account)
+     SELECT min(id) FROM rx_accounts WHERE role='admin' HAVING count(*)=1;
+ END IF;
+END
+$bootstrap$;
+
+-- An opt-in personal authenticator is separate from both privileged keys.
+-- A pending case confers no desk or operator rights.
+CREATE TABLE IF NOT EXISTS rx_identity_cases (
+ case_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ account bigint NOT NULL REFERENCES rx_accounts,
+ user_handle bytea NOT NULL UNIQUE CHECK(octet_length(user_handle)=32),
+ key_id bytea NOT NULL UNIQUE,
+ key_fingerprint bytea NOT NULL UNIQUE CHECK(octet_length(key_fingerprint)=32),
+ credential bytea NOT NULL,
+ registered timestamptz NOT NULL DEFAULT clock_timestamp(),
+ revoked timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_identity_live ON rx_identity_cases(account) WHERE revoked IS NULL;

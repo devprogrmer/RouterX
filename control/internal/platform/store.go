@@ -164,7 +164,10 @@ func (s *Store) register(ctx context.Context, name, password, referrer string, a
 		if err := tx.QueryRowContext(ctx, "INSERT INTO rx_accounts(handle,salt,digest,recovery,role,invited_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", name, salt, hash, digest(recovery), role, sponsor).Scan(&id); err != nil {
 			return err
 		}
-		return audit(ctx, tx, id, id, "registered")
+		if admin {
+            if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_initial_owner(account) VALUES($1)",id);err!=nil{return err}
+        }
+        return audit(ctx, tx, id, id, "registered")
 	})
 	if err != nil {
 		return "", err

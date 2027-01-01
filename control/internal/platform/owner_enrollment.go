@@ -95,7 +95,7 @@ func(s *Store) advanceOwner(ctx context.Context,grant string,in enrollmentInput,
         var name string
         if tx.QueryRowContext(ctx,`SELECT id,handle FROM rx_accounts WHERE id=(
             SELECT account FROM rx_owner_permits WHERE enrollment=$1)
-            AND privileged_enrolled_at IS NULL AND role='admin' AND NOT blocked FOR UPDATE`,digest(grant)).Scan(&id,&name)!=nil{return denied}
+            AND privileged_enrolled_at IS NULL AND role='admin' AND id=(SELECT account FROM rx_initial_owner) AND NOT blocked FOR UPDATE`,digest(grant)).Scan(&id,&name)!=nil{return denied}
         var data []byte
         if tx.QueryRowContext(ctx,`SELECT ceremony FROM rx_owner_permits WHERE account=$1 AND enrollment=$2
             AND expires>clock_timestamp() FOR UPDATE`,id,digest(grant)).Scan(&data)!=nil{return denied}
