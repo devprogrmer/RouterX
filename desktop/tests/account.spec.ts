@@ -78,3 +78,41 @@ test('Unconfigured installations never request credentials',async({page})=>{
  await expect(page.getByText('No account server',{exact:false})).toBeVisible()
  await expect(page.getByRole('dialog').locator('input')).toHaveCount(0)
 })
+
+test('subscription resume reads the current player again without launching checkout',async({page})=>{
+ await page.addInitScript(()=>{
+   localStorage.language='en'
+   localStorage.setItem('frame.account.section','plan')
+   const host='accounts.example.test'
+   const other=sessionStorage.getItem('switch-player')==='yes'
+   const calls:string[]=[]
+   Object.assign(window,{paymentCalls:calls})
+   Object.defineProperty(window,'__TAURI_INTERNALS__',{value:{invoke:async(cmd:string,args:any)=>{
+     if(cmd==='interface_ready')return
+     if(cmd==='discovery')return 'offline'
+     if(cmd!=='account')throw Error(cmd)
+     const {input}=args
+     calls.push(input.action)
+     if(input.action==='status')return {state:'player',host,name:other?'second':'first'}
+     if(input.expected!==host)throw 'changed'
+     if(input.action==='center')return {state:'center',data:{orders:other?[]:[{id:'a'.repeat(64),state:'reserved'}]}}
+     if(!other&&input.action==='payment'&&input.text==='a'.repeat(64))return {state:'payment',outcome:'successful'}
+     throw 'denied'
+   }}})
+ })
+ const open=async()=>{
+   await page.getByRole('button',{name:'Account',exact:true}).click()
+   await page.getByRole('button',{name:'Sign in or manage account',exact:true}).click()
+   await expect(page.getByRole('button',{name:'Resume · Subscription'})).toBeVisible()
+ }
+ await page.goto('/')
+ await open()
+ await expect(page.getByText('Payment verified',{exact:true})).toBeVisible()
+ const actions=()=>page.evaluate(()=>(window as any).paymentCalls.filter((x:string)=>x!=='status'))
+ expect(await actions()).toEqual(['center','payment'])
+ await page.evaluate(()=>sessionStorage.setItem('switch-player','yes'))
+ await page.reload()
+ await open()
+ await expect.poll(actions).toEqual(['center'])
+ await expect(page.getByText('Payment verified',{exact:true})).toHaveCount(0)
+})

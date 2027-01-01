@@ -1,5 +1,6 @@
 # Task registry · 0.0.1
 
+Y10 recovery from 1f3dd28. Restore payment status from the current account after sign-in without replay or navigation. Preserve explicit Resume. Hosted reload and second-account checks pending. CheckPlan 113/496. No acceptance yet. 105 verified, 133 remaining, 8 external gates.
 Y11 correction from 1f3dd28. Reject stale session responses, isolate account UI state and test emulator process termination, synthetic recovery, interrupted network, late status and post-settlement ownership. Hosted checks and skill application evidence pending. 105 verified, 133 remaining, 8 external gates.
 
 Y11 on e9d0d11. Android 53198572474 passed API 29 through 35 on attempt 2. API 29 previously timed out installing the old fixture, API 33 had a corrupt SDK download. Give one non-replayed install a bounded 120 seconds. Desktop 53198572463 last failed WebView readiness before integrating Y10. Full checks pending. 105 verified, 133 remaining, 8 external gates.

@@ -62,6 +62,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
  const price=(n:string)=>num(n)+t(' toman',' تومان')
  async function refresh(section:Section,change?:Change){
    if(active.current||busy)return
+   interacted.current=true
    active.current=true;lock(true);setPage(section);remember(section);confirm(undefined);setData(undefined)
    status(t('Updating account…','در حال به‌روزرسانی حساب…'))
    const request=(body:object)=>invoke<{state:string,data:Center}>('account',{input:{expected:host,...body}})
@@ -90,7 +91,31 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      status(change?t('Result unconfirmed. Refresh before trying again.','نتیجه تأیید نشد. پیش از تلاش دوباره، اطلاعات را تازه کنید.'):t('Account unavailable. Check your connection and retry.','حساب در دسترس نیست. اتصال را بررسی کنید و دوباره تلاش کنید.'))
    }finally{active.current=false;lock(false)}
  }
- // Explicit Resume loads fresh orders after sign-in or restart.
+ // Remember only the section. An order identifier must come from this
+ // signed-in session, even if a different player previously used the PC.
+ const resumePlan=useRef(resume==='plan')
+ const interacted=useRef(false)
+ useEffect(()=>{
+   if(!resumePlan.current)return
+   let live=true
+   const current=()=>live&&!interacted.current
+   async function restore(){
+     try{
+       const reply=await invoke<{state:string,data:Center}>('account',{input:{expected:host,action:'center'}})
+       if(!current()||reply.state!=='center')return
+       const order=reply.data.orders.find(o=>o.state==='reserved')
+       if(!order)return
+       const check=await invoke<{state:string,outcome:string}>('account',{input:{expected:host,action:'payment',text:order.id}})
+       if(current()&&check.state==='payment'&&paymentText[check.outcome]){
+         status(paymentText[check.outcome])
+       }
+     }catch{
+       if(current())status(t('Resume to refresh payment status.','برای بررسی وضعیت پرداخت، ادامه را بزنید.'))
+     }
+   }
+   void restore()
+   return ()=>{live=false}
+ },[host,fa])
  useEffect(()=>{
    // Ordinary WebView focus changes must not tear down an order confirmation.
    const returned=()=>{
