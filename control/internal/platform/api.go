@@ -209,7 +209,9 @@ func (s *Store) Handler() http.Handler {
  case "admission": result,err=s.admit(ctx,raw,leaf,input)
  case "device":
  if input.Device!=""{w.WriteHeader(403);return}
- err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{return s.bindClient(ctx,tx,a,leaf)})
+ err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{if e:=s.bindClient(ctx,tx,a,leaf);e!=nil{return e}
+    _,e:=tx.ExecContext(ctx,"UPDATE rx_sessions SET trial_device=$1 WHERE digest=$2 AND account=$3",key,digest(raw),a.ID)
+    return e})
  default:result,err=s.Acquire(ctx,raw,[32]byte(key))
  }
 		default:
@@ -275,7 +277,14 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return playerHistory(ctx, tx, a.ID)
 	case "player-draft", "player-save", "player-discard", "player-center", "player-alerts", "player-read", "player-signout", "player-revoke", "player-stop":
 		return playerCenter(ctx, tx, a, op, p, raw)
-	case "trial-status":
+	case "trial-windows":
+        if !p.Consent || p.Device!="" || a.Role!="player"{return nil,denied}
+        var key []byte
+        if err:=tx.QueryRowContext(ctx,`SELECT s.trial_device FROM rx_sessions s
+            JOIN rx_personal_keys k ON k.fingerprint=s.trial_device AND k.account=s.account AND k.registered
+            WHERE s.account=$1 AND s.digest=$2 AND s.expires>clock_timestamp()`,a.ID,digest(raw)).Scan(&key);err!=nil{return nil,denied}
+        return claimTrial(ctx,tx,a,p.RequestKey,key)
+    case "trial-status":
         if a.Role!="player"{return nil,denied}
         return trialStatus(ctx,tx,a.ID)
     case "trial-activate-paid":

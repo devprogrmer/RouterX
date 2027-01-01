@@ -711,3 +711,6 @@ CREATE TABLE IF NOT EXISTS rx_trial_history (
  revision bigint PRIMARY KEY, actor bigint NOT NULL REFERENCES rx_accounts,
  changed timestamptz NOT NULL DEFAULT clock_timestamp(), policy jsonb NOT NULL
 );
+-- Only the device established with a client certificate in this session
+-- can back a Windows claim. A new sign-in must bind again.
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS trial_device bytea CHECK(octet_length(trial_device)=32);

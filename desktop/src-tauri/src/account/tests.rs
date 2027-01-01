@@ -172,3 +172,27 @@ fn center_denied_action_checks_identity_once_without_replay() {
     assert_eq!(requests,1);
     assert_eq!(result.err(),Some("unavailable"));
 }
+
+#[test]
+fn trial_requires_consent_and_only_accepts_known_server_states(){
+    let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+    for action in [Action::Claimtrial,Action::Converttrial]{
+        assert!(matches!(run(&mut slot,host(),fixture(action),&mut |_,_,_,_|panic!()),Err("invalid")));
+    }
+    let mut input=fixture(Action::Claimtrial);
+    input.consent=true;
+    input.key="e".repeat(64);
+    let reply=run(&mut slot,host(),input,&mut |_,path,body,token|{
+        assert_eq!(path,"/v1/trial-windows");
+        assert!(token.is_some());
+        let request:serde_json::Value=serde_json::from_slice(body).unwrap();
+        assert_eq!(request["Consent"],true);
+        assert!(request.get("Device").is_none());
+        Ok(Reply{cookie:None,body:br#"{"State":"review","Until":0}"#.to_vec()})
+    });
+    assert!(matches!(reply,Ok(View::Trial{outcome,..}) if outcome=="review"));
+    let reply=run(&mut slot,host(),fixture(Action::Trial),&mut |_,_,_,_|{
+        Ok(Reply{cookie:None,body:br#"{"State":"untrusted","Until":0}"#.to_vec()})
+    });
+    assert!(matches!(reply,Err("response")));
+}
