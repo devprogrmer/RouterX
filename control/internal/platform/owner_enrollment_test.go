@@ -111,10 +111,11 @@ func exerciseOwnerCeremony(t *testing.T,rotate bool){
         if v.PublicKey.Challenge==""{t.Fatal("missing login challenge")}
         return raw,v.PublicKey.Challenge
     }
-    assert:=func(raw string,proof json.RawMessage,want int)string{
+    assertFrom:=func(address,raw string,proof json.RawMessage,want int)string{
         data,e:=json.Marshal(map[string]any{"Response":proof})
         must(t,e)
         req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/assert",bytes.NewReader(data))
+        if address!=""{req.RemoteAddr=address}
         req.Header.Set("X-RouterX","1")
         req.Header.Set("Content-Type","application/json")
         req.Header.Set("Origin",fixtureOrigin)
@@ -124,6 +125,10 @@ func exerciseOwnerCeremony(t *testing.T,rotate bool){
         if w.Code!=want{t.Fatalf("assertion HTTP %d expected %d",w.Code,want)}
         if want!=200{return ""}
         return w.Result().Cookies()[0].Value
+    }
+    assert:=func(raw string,proof json.RawMessage,want int)string{
+        t.Helper()
+        return assertFrom("",raw,proof,want)
     }
     raw,nonce:=attempt()
     assert(raw,primary.answer(t,nonce,false,1),403)
@@ -168,7 +173,9 @@ func exerciseOwnerCeremony(t *testing.T,rotate bool){
         manage("test-key",target,answer,403)
 
         raw,nonce=attempt()
-        other:=assert(raw,primary.answer(t,nonce,false,5),200)
+        // The remote device has its own address. Enrollment, replay and
+        // subsequent login still share the original 15-request IP budget.
+        other:=assertFrom("192.0.2.10:1234",raw,primary.answer(t,nonce,false,5),200)
         must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
         if len(inventory.Sessions)!=2 || !access(other){t.Fatal("second session missing")}
         var remote string

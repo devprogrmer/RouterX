@@ -6,9 +6,15 @@ import (
     "encoding/json"
     "net/http"
     "strings"
+    "time"
 
     wa "github.com/go-webauthn/webauthn/webauthn"
 )
+
+type recoveryOutcome struct{
+    Opened,Closed time.Time
+    Objected bool
+}
 
 func rosterIDs(raw string)bool{
     parts:=strings.Split(raw,",")
@@ -140,7 +146,8 @@ func(s *Store) trusteeAction(ctx context.Context,tx *sql.Tx,a account,raw string
     owner,e:=lockRecovery(ctx,tx)
     if e!=nil{return nil,e}
     roster,e:=currentRoster(ctx,tx,owner)
-    if e!=nil{return nil,e}
+    status:=cmd.Action=="recovery-status" && cmd.Target=="" && len(cmd.Response)==0
+    if e!=nil && !(e==sql.ErrNoRows && status && a.ID==owner && a.Role=="admin"){return nil,e}
     var c privilegedUser
     var key wa.Credential
     var encoded []byte
@@ -156,12 +163,35 @@ func(s *Store) trusteeAction(ctx context.Context,tx *sql.Tx,a account,raw string
         if e!=nil || json.Unmarshal(encoded,&key)!=nil{return nil,denied}
         c.Keys=[]wa.Credential{key}
     }
-    if cmd.Action=="recovery-status" && cmd.Target=="" && len(cmd.Response)==0{
+    if status{
+        result:=map[string]any{"Roster":roster}
+        if a.ID==owner{
+            if a.Role!="admin"{return nil,denied}
+            var pending sql.NullTime
+            if err:=tx.QueryRowContext(ctx,`SELECT min(proposed+interval '168 hours') FROM rx_trustee_rosters
+                WHERE owner_id=$1 AND active_at IS NULL AND retired IS NULL`,owner).Scan(&pending);err!=nil{return nil,err}
+            if pending.Valid{result["PendingAfter"]=pending.Time.UTC()}
+            // Do not expose case IDs, approvers, destinations or receipt material.
+            rows,err:=tx.QueryContext(ctx,`SELECT opened,COALESCE(objected,completed),objected IS NOT NULL
+                FROM rx_owner_recoveries WHERE owner_id=$1 AND (objected IS NOT NULL OR completed IS NOT NULL)
+                ORDER BY opened DESC,id DESC LIMIT 20`,owner)
+            if err!=nil{return nil,err}
+            defer rows.Close()
+            history:=[]recoveryOutcome{}
+            for rows.Next(){
+                var item recoveryOutcome
+                if err=rows.Scan(&item.Opened,&item.Closed,&item.Objected);err!=nil{return nil,err}
+                history=append(history,item)
+            }
+            if err=rows.Err();err!=nil{return nil,err}
+            result["History"]=history
+        }
+        if roster==""{return result,nil}
         var id string
         var start sql.NullTime
         var deliveries,votes int
         e=tx.QueryRowContext(ctx,"SELECT id::text FROM rx_owner_recoveries WHERE roster=$1 AND completed IS NULL AND objected IS NULL",roster).Scan(&id)
-        if e==sql.ErrNoRows{return map[string]string{"Roster":roster},nil}
+        if e==sql.ErrNoRows{return result,nil}
         if e!=nil{return nil,e}
         ready,e:=refreshRecovery(ctx,tx,id)
         if e!=nil{return nil,e}
@@ -170,7 +200,8 @@ func(s *Store) trusteeAction(ctx context.Context,tx *sql.Tx,a account,raw string
             AND p.approved+interval '168 hours'>clock_timestamp()) FROM rx_owner_recoveries q JOIN rx_recovery_recipients p
             ON p.request_id=q.id WHERE q.id=$1 GROUP BY q.window_start`,id).Scan(&start,&deliveries,&votes)
         if e!=nil{return nil,e}
-        result:=map[string]any{"Roster":roster,"ID":id,"Delivered":deliveries,"Votes":votes,"Window":start,"Ready":ready}
+        result["ID"],result["Delivered"],result["Votes"]=id,deliveries,votes
+        result["Window"],result["Ready"]=start,ready
         if a.ID==owner{
             slots,err:=recoveryDeliveryStatus(ctx,tx,id)
             if err!=nil{return nil,err}

@@ -5,6 +5,7 @@ import (
     "crypto/ed25519"
     "crypto/rand"
     "database/sql"
+    "encoding/json"
     "testing"
     "time"
 )
@@ -62,9 +63,12 @@ func exerciseRecovery(t *testing.T,mode string){
     var persons [3]int64
     var cases [3]string
     for i,name:=range []string{"trust-a","trust-b","trust-c"}{
+        identity,_:=fixtureCredentials(t)
+        credential,e:=json.Marshal(identity.Keys[0])
+        must(t,e)
         _,err=s.register(ctx,name,token(),"",false)
         must(t,err)
-        must(t,s.db.QueryRowContext(ctx,"INSERT INTO rx_identity_cases(account,user_handle,key_id,key_fingerprint,credential) SELECT id,$1,$2,$3,$4 FROM rx_accounts WHERE handle=$5 RETURNING case_id::text,account",digest(token()),digest(token()),digest(token()),digest(token()),name).Scan(&cases[i],&persons[i]))
+        must(t,s.db.QueryRowContext(ctx,"INSERT INTO rx_identity_cases(account,user_handle,key_id,key_fingerprint,credential) SELECT id,$1,$2,$3,$4 FROM rx_accounts WHERE handle=$5 RETURNING case_id::text,account",identity.Handle,identity.Keys[0].ID,digest(string(identity.Keys[0].PublicKey)),credential,name).Scan(&cases[i],&persons[i]))
     }
     target:=cases[0]+","+cases[1]+","+cases[2]
     propose:=func(tx *sql.Tx)error{
@@ -74,6 +78,20 @@ func exerciseRecovery(t *testing.T,mode string){
         return nil
     }
     must(t,s.transaction(ctx,propose))
+    statusFor:=func(actor account)map[string]any{
+        t.Helper()
+        var view map[string]any
+        must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+            result,e:=s.trusteeAction(ctx,tx,actor,"",securityCommand{Action:"recovery-status"},nil)
+            if e!=nil{return e}
+            view=result.(map[string]any)
+            return nil
+        }))
+        return view
+    }
+    administrator:=account{ID:owner,Role:"admin"}
+    pending:=statusFor(administrator)
+    if pending["Roster"]!="" || pending["PendingAfter"]==nil || pending["ID"]!=nil{t.Fatal("initial roster wait not visible")}
     if s.transaction(ctx,func(tx *sql.Tx)error{_,e:=currentRoster(ctx,tx,owner);return e})==nil{t.Fatal("early roster")}
     _,err=s.db.ExecContext(ctx,"UPDATE rx_trustee_rosters SET proposed=clock_timestamp()-interval '168 hours' WHERE id=$1",roster)
     must(t,err)
@@ -200,6 +218,12 @@ func exerciseRecovery(t *testing.T,mode string){
     if !unchanged { t.Fatal("duplicate changed window or history") }
     if mode!="trustee"{exerciseReplacement(t,s,id,owner,oldPassword,mode=="browser");return}
     decide(persons[2],"recovery-object",true)
+    closed:=statusFor(administrator)
+    history:=closed["History"].([]recoveryOutcome)
+    if len(history)!=1 || !history[0].Objected || history[0].Closed.Before(history[0].Opened) ||
+        closed["ID"]!=nil || closed["PendingAfter"]!=nil{t.Fatal("objection history mismatch")}
+    limited:=statusFor(account{ID:persons[0],Role:"player"})
+    if limited["History"]!=nil || limited["PendingAfter"]!=nil || limited["DeliverySlots"]!=nil{t.Fatal("private recovery detail visible to trustee")}
     if confirm(receipts[3])==nil { t.Fatal("receipt after objection") }
     decide(initiator,"recovery-withdraw",false)
 }

@@ -198,7 +198,7 @@ export function Invitations({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolean})
  </details>
 }
 
-type RecoveryStatus={Roster:string,ID?:string,Delivered:number,DeliverySlots?:boolean[],Votes:number,Window?:{Time:string,Valid:boolean},Ready:boolean}
+type RecoveryStatus={PendingAfter?:string,History?:{Opened:string,Closed:string,Objected:boolean}[],Roster:string,ID?:string,Delivered:number,DeliverySlots?:boolean[],Votes:number,Window?:{Time:string,Valid:boolean},Ready:boolean}
 export function TrusteePanel({t,owner,api}:Pick<Props,'t'|'api'>&{owner:boolean}){
  const [members,setMembers]=useState(['','',''])
  const [status,setStatus]=useState<RecoveryStatus>()
@@ -238,9 +238,15 @@ export function TrusteePanel({t,owner,api}:Pick<Props,'t'|'api'>&{owner:boolean}
      {members.map((value,i)=><label key={i}>{t('شناسهٔ پروندهٔ امین','Trustee case ID')} {i+1}
        <input dir="ltr" autoComplete="off" maxLength={36} value={value} onChange={e=>setMembers(members.map((v,j)=>i===j?e.target.value:v))}/>
      </label>)}
-     {button('trustees-propose',members.join(','),t('ثبت سه امین','Propose three trustees'),new Set(members).size!==3||members.some(v=>v.length!==36)||!!status?.ID)}
+     {button('trustees-propose',members.join(','),t('ثبت سه امین','Propose three trustees'),new Set(members).size!==3||members.some(v=>v.length!==36)||!!status?.ID||!!status?.PendingAfter)}
    </fieldset>}
    {button('recovery-status','',t('بررسی وضعیت بازیابی','Check recovery status'))}
+   {owner&&status?.PendingAfter&&<p>{t('زودترین زمان اعمال تغییر امین‌ها','Trustee change eligible from')} <time dateTime={status.PendingAfter}>{new Date(status.PendingAfter).toLocaleString(t('fa-IR','en-US'))}</time></p>}
+   {owner&&status?.History?.length? <ol aria-label={t('سوابق بازیابی مالک','Owner recovery history')}>
+     {status.History.map((event,index)=><li key={index}>
+       {event.Objected?t('توقف با اعتراض','Stopped by objection'):t('بازیابی تکمیل شد','Recovery completed')} · <time dateTime={event.Opened}>{new Date(event.Opened).toLocaleString(t('fa-IR','en-US'))}</time> – <time dateTime={event.Closed}>{new Date(event.Closed).toLocaleString(t('fa-IR','en-US'))}</time>
+     </li>)}
+   </ol>:null}
    {status&&!status.ID&&<p>{t('درخواست فعالی وجود ندارد.','No active request.')}</p>}
    {!owner&&status&&!status.ID&&<>
      <p>{t('شروع بازیابی رأی محسوب نمی‌شود.','Starting recovery does not count as a vote.')}</p>
