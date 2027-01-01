@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y12 partial after 30712a8. PostgreSQL 53200473322 passed. Transport 53200473305 failed in the owner browser. Trial and refund caps shared field names. Separate names and require trial controls alongside the unchanged refund flow. Hosted recheck pending. 105 verified, 133 remaining, 8 external gates.
+
 Y12 partial after 74bf2f0. Native account PostgreSQL 53200034671 passed trial regression and queued conversion. Added owner-only policy, review, audit and conversion views with bilingual controls. Pending hosted verification, native lifecycle, expiry cleanup and additional restrictions. 105 verified, 133 remaining, 8 external gates.
 
 Y12 partial after 00844c7. Account 53199718529 failed with a busy PostgreSQL connection in four regression tests. Read the trial before opening payment rows and require all three trial tests in the account suite. Hosted recheck pending. 105 verified, 133 remaining, 8 external gates.

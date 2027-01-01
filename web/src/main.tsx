@@ -735,8 +735,8 @@ function App(){
  ['TrialMinutes','minutes',t('مدت به دقیقه','Duration in minutes')],
  ['TrialDevices','devices',t('سقف دستگاه','Device limit')],
  ['Seats','seats',t('بازی هم‌زمان','Concurrent games')],
- ['DailyCount','daily',t('سقف روزانه','Daily cap')],
- ['MonthlyCount','monthly',t('سقف ماهانه','Monthly cap')],
+ ['TrialDaily','daily',t('سقف روزانه','Daily cap')],
+ ['TrialMonthly','monthly',t('سقف ماهانه','Monthly cap')],
  ['TrialLifetime','lifetime',t('سقف کل','Lifetime cap')],
  ['TrialThreshold','threshold',t('آستانهٔ بررسی دستگاه مشترک','Shared device review threshold')],
  ['TrialRetention','retention',t('نگهداری نشانه‌ها به روز','Signal retention in days')]

@@ -164,7 +164,7 @@ func TestTrialAdministration(t *testing.T) {
     }
     now:=time.Now().UTC()
     p:=request{Reason:"policy",Starts:now,Ends:now.Add(time.Hour),TrialMinutes:60,TrialDevices:2,Seats:1,
-        TrialRetention:90,TrialThreshold:1,DailyCount:5,MonthlyCount:10,TrialLifetime:100}
+        TrialRetention:90,TrialThreshold:1,TrialDaily:5,TrialMonthly:10,TrialLifetime:100}
     must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&p.Version))
     if changeTrialPolicy(ctx,tx,player,p)==nil{t.Fatal("player changed policy")}
     invalid:=p
