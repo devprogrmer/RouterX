@@ -137,6 +137,11 @@ func (s *Store) Handler() http.Handler {
 		op := r.PathValue("action")
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
+        if priceMutation(op) {
+            options,e:=s.priceProof(ctx,r,raw,op,body)
+            if e!=nil { w.WriteHeader(403);return }
+            if options!=nil { json.NewEncoder(w).Encode(options);return }
+        }
 		var result any = struct{}{}
 		if op == "register" || op == "login" || op == "recover" {
 			if !attempts.allow(r.RemoteAddr) {

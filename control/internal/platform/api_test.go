@@ -3,7 +3,8 @@ package platform
 import (
 	"bytes"
     "database/sql"
-	"encoding/json"
+	"encoding/base64"
+    "encoding/json"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -49,6 +50,36 @@ func TestPlatformHTTP(t *testing.T) {
 		req.Header.Set("X-RouterX", "1")
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", srv.URL)
+        if priceMutation(op) && code==200 {
+            req.Host="relay.routerx.test:39509"
+            req.Header.Set("Origin",fixtureOrigin)
+            attempt:=func(payload []byte, proof string, want int)string{
+                t.Helper()
+                q:=req.Clone(t.Context())
+                q.Body=io.NopCloser(bytes.NewReader(payload))
+                q.ContentLength=int64(len(payload))
+                if proof!=""{q.Header.Set("X-RouterX-Proof",proof)}
+                res,e:=client.Do(q)
+                must(t,e)
+                defer res.Body.Close()
+                if res.StatusCode!=want{t.Fatalf("price proof status %d want %d",res.StatusCode,want)}
+                if proof!="begin"{return ""}
+                var opts struct{PublicKey struct{Challenge string}}
+                must(t,json.NewDecoder(res.Body).Decode(&opts))
+                return base64.StdEncoding.EncodeToString(signers[0].answer(t,opts.PublicKey.Challenge,false,5))
+            }
+            attempt(data,"",403)
+            if op=="admin-plan"{
+                stale:=attempt(data,"begin",200)
+                changed:=p
+                changed.Toman++
+                altered,e:=json.Marshal(changed)
+                must(t,e)
+                attempt(altered,stale,403)
+                attempt(data,stale,403)
+            }
+            req.Header.Set("X-RouterX-Proof",attempt(data,"begin",200))
+        }
 		resp, err := client.Do(req)
 		must(t, err)
 		defer resp.Body.Close()

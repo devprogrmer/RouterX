@@ -24,6 +24,7 @@ RULES = {
     "windows/service": "windows:verify desktop:package",
     "android": "android:mobile android:qualify android:migration android:screens android:frame",
     "android/app": "android-ui:compose android-ui:player",
+    "android/ci_offline_restart.sh": "android-ui:player",
     "android/test_frame_directory.py": "android-ui:compose",
     "android/frame_captures.py": "android-ui:compose",
     "control/registry/directory.json": "android-ui:compose android:frame",

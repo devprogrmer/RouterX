@@ -54,6 +54,11 @@ def setup():
 
 
 def request(action, payload=None, session=None, expected=200, identity="client", change=None, conditions=None):
+    if action=="admin-plan" and conditions is None:
+        conditions={"Origin":"https://relay.routerx.test:39502","X-RouterX-Proof":"begin"}
+        options=request(action,payload,session,conditions=conditions)
+        signed=staff_assertion(work,"operator",options)
+        conditions["X-RouterX-Proof"]=base64.b64encode(json.dumps(signed).encode()).decode("ascii")
     portal = sys.argv[2]=="portal-game"
     port = 39509 if portal else 39502
     context = ssl.create_default_context(cafile=str(work/("web.crt" if portal else "server.crt")))

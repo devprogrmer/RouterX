@@ -278,7 +278,12 @@ class Platform:
         sp.run(['out/staff.test', '-test.run', '^TestHostedStaffSetup$'],
                env=env, check=True, timeout=30)
 
-    def request(self, action, body, session=None, identity='client',revision=None,expected=200):
+    def request(self, action, body, session=None, identity='client',revision=None,expected=200,proof=None):
+        if action == 'admin-plan' and proof is None:
+            options = self.request(action, body, session, proof='begin')
+            signed = self.run(sys.executable, 'lab/staff_assertion.py', self.root,
+                              'operator', data=json.dumps(options).encode())
+            proof = base64.b64encode(signed).decode('ascii')
         name = 'relay.routerx.test'
         ctx = ssl.create_default_context(cafile=str(self.root/'server.crt'))
         ctx.minimum_version = ssl.TLSVersion.TLSv1_3
@@ -287,7 +292,9 @@ class Platform:
         with socket.create_connection(('127.0.0.1',39502),timeout=5) as local:
             conn.sock = ctx.wrap_socket(local,server_hostname=name)
             headers = {'Content-Type':'application/json','X-RouterX':'1'}
-            if action == 'privileged/assert':
+            if proof:
+                headers['X-RouterX-Proof'] = proof
+            if proof or action == 'privileged/assert':
                 headers['Origin'] = 'https://relay.routerx.test:39502'
             if session:
                 headers['Cookie'] = session

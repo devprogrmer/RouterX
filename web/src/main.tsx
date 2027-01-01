@@ -58,7 +58,16 @@ const reviews:Record<string,[string,string]>={
 }
 type Tab=keyof typeof tabs
 async function api(action:string,body:Input={},serverTime?:(value:number)=>void){
- const response=await fetch('/v1/'+action,{method:'POST',headers:{'X-RouterX':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=JSON.stringify(body)
+ const headers:Record<string,string>={'X-RouterX':'1','Content-Type':'application/json'}
+ const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
+ if(['admin-plan','admin-discount','admin-expire-discount'].includes(action)){
+   headers['X-RouterX-Proof']='begin'
+   const challenge=await send()
+   if(!challenge.ok)throw Error(String(challenge.status))
+   headers['X-RouterX-Proof']=btoa(JSON.stringify(await prove((await challenge.json()).publicKey)))
+ }
+ const response=await send()
  if(!response.ok)throw Error(String(response.status))
  serverTime?.(Date.parse(response.headers.get('Date')||''))
  return response.json()

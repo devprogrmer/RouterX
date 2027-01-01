@@ -175,3 +175,9 @@ The strongly reauthenticated owner appoints the first identity officer after an 
 ## Trustee initiation · 2027-01-01
 
 Only one of the three current trustees may start the sole active recovery for an owner, using fresh WebAuthn with user verification. Starting is not a vote. The initiator may approve separately with new proof. Require distinct voters, verified delivery to all four, a full objection period, protection against concurrent and repeated requests and independent owner identity proof at re-enrollment. Existing role, objection, timing and anti-bypass rules remain binding. Trustees receive no administrative power. Completion only authorizes replacing the owner's credentials.
+
+## Y17 full owner credential loss · 2027-01-01
+
+When the password and both keys are lost, permit replacement only after two valid votes from three trustees, four confirmed deliveries, the entire 48-hour objection window and independent owner identity verification. Revalidate every condition at issuance and completion. Bind a single-use 15-minute authorization to this owner and recovery case. Its only powers are choosing a new password and registering and testing a new primary key and a new independent backup. It grants no panel session or administrative operation.
+
+Activate all three changes atomically after both tests pass. Failure leaves no partial activation. Invalidate all previous owner passwords, keys, sessions and authentication tokens. Require a new login with the replacement password and key. Notify the owner and all trustees of the outcome and audit each step without secrets or unnecessary personal data. Trustees have no access to replacement credentials. Preserve the trustee roster and owner privileges. Keep bootstrap closed. No administrator or MCP override is permitted. Require hosted positive, failure, expiration, concurrent and replay coverage.
