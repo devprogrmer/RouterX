@@ -1,5 +1,7 @@
 # RouterX 0.0.1 remaining work
 
+Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
+
 Y04 integrated at da21a80ae3d17aa0145feb98efd11e37f3f99cbd. PR 23 integrated at d3e99dc with independent Transport 53011366238. Later full main qualification passed. The reviewed gap to 774f11fc622f7c402426414bd082a5df94e2b46b contains Y03 documentation and receipts only. No change to source, tests, workflows or Y04 requirements. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y04_COVERAGE.md and sanitized receipts for run IDs and skill selections. 99 verified. 139 engineering tasks and 8 external gates. 139 active, 0 future.
 
 Y03 integrated at da21a80ae3d17aa0145feb98efd11e37f3f99cbd. Phone approval completion from PR 21. Android quick UI 53073616686 covers PlayerIntegrationTest and TestAndroidPlayer. Original PR dual-stack shortfall and offline first-launch failure did not recur on integrated main. No release. CheckPlan and Verify passed structurally for 115 of 504 skills. See Y03_COVERAGE.md and sanitized receipts for run IDs and skill selections. 98 verified. 140 engineering tasks and 8 external gates. 140 active, 0 future.
@@ -645,7 +647,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Y02 | V | 0.0.1 | LINK2 | D03 | android,transport |
 | Y03 | V | 0.0.1 | LINK3 | D03 | android,transport |
 | Y04 | V | 0.0.1 | LINK4 | B03 | transport |
-| Y05 | N | 0.0.1 | LINK5 | B03 | transport |
+| Y05 | V | 0.0.1 | LINK5 | B03 | transport |
 | Y06 | N | 0.0.1 | LINK6 | B03 | transport |
 | Y07 | N | 0.0.1 | LINK7 | B03 | transport |
 | Y08 | N | 0.0.1 | LINK8 | B03 | transport |
@@ -686,7 +688,7 @@ PLAN-DRIVER activates W01 integration, W02 transparent interception and W06 driv
 | Q11 | N | 0.0.1 | MCP11 | O02 | transport,assurance |
 | Q12 | N | 0.0.1 | MCP12 | I04 | transport,assurance,work-register |
 
-139 engineering tasks and 8 external gates. 139 active, 0 future.
+138 engineering tasks and 8 external gates. 138 active, 0 future.
 
 ## Acceptance evidence
 
@@ -1073,3 +1075,4 @@ Y02 | 2026-12-31 | success | 1fdc9bcfdf02f31077e789914f993e21b4e3e217 | transpor
 Y03 | 2027-01-01 | success | da21a80ae3d17aa0145feb98efd11e37f3f99cbd | android | 53073616646 | android/qualification.py | Paired relay release, expired approval refusal, managed enrollment and migration regression. Player instrumentation covered separately in Android quick UI.
 Y03 | 2027-01-01 | success | da21a80ae3d17aa0145feb98efd11e37f3f99cbd | transport | 53073616710 | control/internal/platform/phone_test.go | Managed phone decisions, possession proof, cancellation, expiry, replacement, issuance, scoped routes and revocation against disposable PostgreSQL.
 Y04 | 2027-01-01 | success | da21a80ae3d17aa0145feb98efd11e37f3f99cbd | transport | 53073616710 | control/internal/platform/gateway_runtime_test.go | Gateway runtime isolation, credential leases, audited reload, restricted Linux file rotation and unhealthy provider selection in the race-enabled platform suite.
+Y05 | 2027-01-01 | success | 0093a72b44e8ea1154ef052311653df7eae3669c | transport | 53080253168 | control/internal/platform/checkout_service_test.go | TestCheckoutService covers one durable dispatch under concurrency, Toman conversion, deadline snapshots, account isolation, throttled authenticated timeout lookup and no automatic retry.
