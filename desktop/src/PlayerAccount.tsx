@@ -87,6 +87,9 @@ export default function PlayerAccount({fa,lock,support=false}:{fa:boolean,lock:(
        <input dir="ltr" name="name" autoComplete="username" required minLength={3} maxLength={32} pattern="[a-z0-9][a-z0-9_\x2d]{2,31}" aria-describedby="accountName"/>
      </label>
      <small id="accountName">{t('3–32 lowercase English letters, digits, hyphens or underscores. Start with a letter or digit.','۳ تا ۳۲ نویسه شامل حروف کوچک انگلیسی، رقم، خط تیره یا زیرخط. با حرف یا رقم شروع کنید.')}</small>
+     {mode==='register'&&<label>{t('Referral code (optional)','کد معرفی (اختیاری)')}
+       <input name="referral" dir="ltr" autoComplete="off" maxLength={23} pattern="RX[.][0-9a-f]{20}"/>
+     </label>}
      {mode==='recover'&&<label>{t('Recovery code','کد بازیابی')}
        <input name="recovery" dir="ltr" type="password" autoComplete="off" maxLength={64} pattern="[a-f0-9]{64}" required/>
      </label>}

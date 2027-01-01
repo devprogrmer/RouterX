@@ -16,7 +16,8 @@ record!(Order {id:String,plan:String,toman:String,created:i64,state:String});
 record!(Message {ticket:i64,message:String,staff:bool,created:i64});
 record!(Ticket {id:i64,question:String,reply:Option<String>,closed:bool,opened:i64});
 record!(Alert {id:i64,en:String,fa:String,seen:bool});
-record!(Center {alerts:bool,active:bool,until:i64,seats:u8,devices:Vec<Device>,
+record!(Credit {seconds:i64,earned:i64,reversed:bool,referral:bool});
+record!(Center {referral:Option<String>,credits:Option<Vec<Credit>>,alerts:bool,active:bool,until:i64,seats:u8,devices:Vec<Device>,
     sessions:Vec<Login>,leases:Vec<Play>,plans:Vec<Plan>,orders:Vec<Order>,
     notices:Vec<Alert>,tickets:Vec<Ticket>,messages:Vec<Message>});
 
@@ -25,6 +26,8 @@ fn amount(s:&str)->bool {s.parse::<u64>().is_ok_and(|n| n>0 && n<=1_000_000_000 
 impl Center {
     fn valid(&self)->bool {
         (1..=10).contains(&self.seats) && (0..=253402300799).contains(&self.until)
+        && self.referral.as_deref().map_or(true,referral_valid)
+        && self.credits.as_ref().map_or(true,|rows|rows.len()<=100 && rows.iter().all(|r|valid_id(r.seconds)&&valid_id(r.earned)))
         && self.devices.len()<=5 && self.sessions.len()<=50 && self.leases.len()<=10
         && self.plans.len()<=50 && self.orders.len()<=20 && self.notices.len()<=50
         && self.tickets.len()<=50 && self.messages.len()<=100
@@ -48,7 +51,7 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
     let confirmed=input.consent && secret(text);
     let (path,body)=match input.action {
         Action::Center=>{
-            let reply=send(host,"/v1/player-center",b"{}",token)?;
+            let reply=send(host,"/v1/player-center",br#"{"Scope":"credits"}"#,token)?;
             let data:Center=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
             if !data.valid(){return Err("response")}
             return Ok(View::Center{data:Box::new(data)})

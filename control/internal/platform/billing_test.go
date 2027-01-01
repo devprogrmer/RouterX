@@ -2,6 +2,7 @@ package platform
 
 import (
     "database/sql"
+    "encoding/json"
     "testing"
     "time"
 )
@@ -72,6 +73,24 @@ func TestBillingLifecycle(t *testing.T){
     expect("SELECT count(*) FROM rx_rewards",1)
     expect("SELECT count(*) FROM rx_credits WHERE removed IS NULL AND seconds IN (172800,259200)",2)
     expect("SELECT count(*) FROM rx_accounts WHERE handle='reward-buyer' AND active_until>now()+interval '90 days' AND seats=2",1)
+    ledger:=func(reversed bool){
+        t.Helper()
+        must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+            payload,e:=playerCenter(ctx,tx,inviter,"player-center",request{Scope:"credits"},"")
+            if e!=nil{return e}
+            var view struct{
+                Referral string
+                Credits []map[string]any
+            }
+            if e=json.Unmarshal(payload.(json.RawMessage),&view);e!=nil{return e}
+            if view.Referral!=code || len(view.Credits)!=1{t.Fatal("wrong referral ledger")}
+            row:=view.Credits[0]
+            if len(row)!=4 || row["referral"]!=true || row["reversed"]!=reversed ||
+                row["earned"]==nil || row["seconds"]==nil{t.Fatal("wrong or overexposed reward")}
+            return nil
+        }))
+    }
+    ledger(false)
     other,err:=place(second,"","cap")
     must(t,err)
     must(t,s.applyPayment(ctx,other,false))
@@ -79,6 +98,7 @@ func TestBillingLifecycle(t *testing.T){
     must(t,s.applyPayment(ctx,v,true))
     must(t,s.applyPayment(ctx,v,true))
     must(t,s.applyPayment(ctx,v,false))
+    ledger(true)
     expect("SELECT count(*) FROM rx_credits WHERE removed IS NULL AND source LIKE 'referral:%'",0)
     expect("SELECT count(*) FROM rx_accounts WHERE handle IN ('reward-owner','reward-buyer') AND active_until>now()",0)
     expect("SELECT count(*) FROM rx_notices n JOIN rx_accounts a ON a.id=n.account WHERE a.handle='reward-buyer'",4)

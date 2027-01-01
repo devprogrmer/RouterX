@@ -93,12 +93,17 @@ internal class PlayerApi(
         if(session!=null && action!=PlayerAction.Logout && session!=token)throw AccountConflict()
         return reply
     }
-    fun authenticate(action:PlayerAction,name:String,password:String,recovery:String):String {
+    fun authenticate(action:PlayerAction,name:String,password:String,recovery:String,referral:String=""):String {
         require(action in listOf(PlayerAction.Login,PlayerAction.Register,PlayerAction.Recover))
         require(name.matches(Regex("[a-z0-9][a-z0-9_-]{2,31}")) && password.toByteArray().size in 12..256)
         require(if(action==PlayerAction.Recover) secret.matches(recovery) else recovery.isEmpty())
         token=null
-        val result=call(action,JSONObject().put("Name",name).put("Password",password).put("Recovery",recovery))
+        val data=JSONObject().put("Name",name).put("Password",password).put("Recovery",recovery)
+        if(referral.isNotEmpty()){
+            require(action==PlayerAction.Register && referral.matches(Regex("RX[.][0-9a-f]{20}")))
+            data.put("Referral",referral)
+        }
+        val result=call(action,data)
         if(action!=PlayerAction.Login)return JSONObject(result.body).getString("recovery").also { require(secret.matches(it)) }
         token=sessionCookie(requireNotNull(result.cookie))
         try {
@@ -204,7 +209,17 @@ internal class PlayerApi(
         check(call(PlayerAction.DiscardDraft,JSONObject().put("Version",version).put("Consent",true)).body.trim()=="true")
     }
     fun center():JSONObject {
-        val view=JSONObject(call(PlayerAction.Center).body)
+        val view=JSONObject(call(PlayerAction.Center,JSONObject().put("Scope","credits")).body)
+        if(view.has("referral")){
+            require(view.getString("referral").matches(Regex("RX[.][0-9a-f]{20}")))
+            val rows=view.getJSONArray("credits")
+            require(rows.length()<=100)
+            repeat(rows.length()){
+                val row=rows.getJSONObject(it)
+                require(row.getLong("seconds")>0 && row.getLong("earned") in 1..253402300799L)
+                require(row.get("reversed") is Boolean && row.get("referral") is Boolean)
+            }
+        }
         require(view.getInt("seats") in 1..10 && view.getLong("until") in 0..253402300799L)
         require(view.get("active") is Boolean && view.get("alerts") is Boolean)
         for((name,limit) in mapOf("devices" to 5,"sessions" to 50,"leases" to 10,"orders" to 20,"plans" to 50,"notices" to 50)){

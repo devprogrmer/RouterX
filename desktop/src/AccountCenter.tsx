@@ -2,6 +2,7 @@ import {invoke} from '@tauri-apps/api/core'
 import {useState,useRef,useEffect} from 'react'
 
 type Center={
+ referral?:string,credits?:{seconds:number,earned:number,reversed:boolean,referral:boolean}[],
  active:boolean,until:number,seats:number,alerts:boolean,
  plans:{code:string,toman:string,days:number,months:number,seats:number}[],
  orders:{id:string,plan:string,toman:string,state:'pending'|'reserved'|'paid'|'reversed',created:number}[],
@@ -127,6 +128,12 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
          <h4>{data.active?t('Active until','معتبر تا'):data.until>0?t('Expired on','پایان اعتبار'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
          <p>{t('Seats','ظرفیت')} · {num(data.seats)}</p>
          <h4>{t('Renew subscription','تمدید اشتراک')}</h4>
+         {data.referral&&<details>
+           <summary>{t('Referral code and credit history','کد معرفی و سابقهٔ اعتبار')}</summary>
+           <p><bdi dir="ltr">{data.referral}</bdi></p>
+           {!data.credits?.length&&empty}
+           {data.credits?.map((c,i)=><p key={i}>{date(c.earned)} · {c.referral?t('Referral','معرفی'):t('Credit','اعتبار')} · {num(c.seconds)} {t('seconds','ثانیه')} · {c.reversed?t('Reversed','برگشت خورد'):t('Earned','ثبت شد')}</p>)}
+         </details>}
          {!data.plans.length&&empty}
          {data.plans.map(p=>{
            const unpaid=data.orders.some(o=>o.plan===p.code&&(o.state==='pending'||o.state==='reserved'))

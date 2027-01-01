@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y14 partial on f21df4f. Added optional registration referral codes, opt-in account response shape and bounded private time-credit history with reversals. Existing billing tests extended to check privacy and duplicate grants. CheckPlan 131/496. Reviewed billing.sql directly after parser gap. Hosted validation pending. 105 verified, 133 remaining, 8 external gates.
+
 Y11 correction from 1f3dd28. Reject stale session responses, isolate account UI state and test emulator process termination, synthetic recovery, interrupted network, late status and post-settlement ownership. Hosted checks and skill application evidence pending. 105 verified, 133 remaining, 8 external gates.
 
 Y11 on e9d0d11. Android 53198572474 passed API 29 through 35 on attempt 2. API 29 previously timed out installing the old fixture, API 33 had a corrupt SDK download. Give one non-replayed install a bounded 120 seconds. Desktop 53198572463 last failed WebView readiness before integrating Y10. Full checks pending. 105 verified, 133 remaining, 8 external gates.

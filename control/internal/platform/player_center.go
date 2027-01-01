@@ -61,6 +61,11 @@ func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p reque
         if err!=nil{return nil,err}
         return true,revokeDevice(ctx,tx,a.ID,a.ID,key)
     case "player-center":
+        // Older native players deny unknown response fields. Add the
+        // private ledger only when this version is explicitly requested.
+        if p.Scope=="credits" {
+            if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_codes VALUES($1,$2) ON CONFLICT(account) DO NOTHING",a.ID,"RX."+token()[:20]);err!=nil{return nil,err}
+        }
         policy,policyErr:=accessFor(ctx,tx,a.ID)
         if policyErr!=nil{return nil,policyErr}
         var data json.RawMessage
@@ -92,7 +97,14 @@ func playerCenter(ctx context.Context, tx *sql.Tx, a account, op string, p reque
             'messages',coalesce((SELECT json_agg(m) FROM (
                 SELECT m.ticket,m.message,m.actor<>$1 AS staff,extract(epoch from m.created)::bigint AS created
                 FROM rx_thread m JOIN rx_tickets t ON m.ticket=t.id WHERE t.account=$1 ORDER BY m.id DESC LIMIT 100) m),'[]')
-            ) FROM rx_accounts WHERE id=$1`,a.ID,digest(raw),policy.seats).Scan(&data)
+            )::jsonb || CASE WHEN $4::boolean THEN jsonb_build_object(
+                'referral',(SELECT code FROM rx_codes WHERE account=$1),
+                'credits',coalesce((SELECT jsonb_agg(c) FROM (
+                    SELECT seconds,extract(epoch FROM earned)::bigint AS earned,
+                        removed IS NOT NULL AS reversed,source LIKE 'referral:%' AS referral
+                    FROM rx_credits WHERE account=$1 ORDER BY earned DESC,source LIMIT 100
+                ) c),'[]'::jsonb)) ELSE '{}'::jsonb END
+            FROM rx_accounts WHERE id=$1`,a.ID,digest(raw),policy.seats,p.Scope=="credits").Scan(&data)
         return data,err
     }
     return nil,denied

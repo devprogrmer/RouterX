@@ -103,6 +103,9 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                             Text(code,style=MaterialTheme.typography.bodyMedium.copy(textDirection=TextDirection.Ltr))
                         }
                         player.name.isEmpty()->{
+                            var referral by remember(action){mutableStateOf("")}
+                            if(action==PlayerAction.Register)OutlinedTextField(referral,{referral=it.take(23)},
+                                enabled=!busy,singleLine=true,label={Text(t("کد معرفی (اختیاری)","Referral code (optional)"))})
                             val login=t("ورود","Sign in")
                             val register=t("ساخت حساب","Create account")
                             val recover=t("بازیابی حساب","Recover account")
@@ -119,11 +122,12 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                                 label={Text(t("کد بازیابی","Recovery code"))})
                             Button(enabled=!busy && name.length>=3 && password.toByteArray().size in 12..256,
                                 onClick={
+                                    val sponsor=referral.trim()
                                     val pass=password
                                     val key=recovery
                                     password="";recovery=""
                                     submit {
-                                        val result=withContext(Dispatchers.IO){api.authenticate(action,name,pass,key)}
+                                        val result=withContext(Dispatchers.IO){api.authenticate(action,name,pass,key,sponsor)}
                                         if(action==PlayerAction.Login)player.name=result else code=result
                                     }
                                 }){Text(actions.getValue(action))}

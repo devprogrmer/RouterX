@@ -62,7 +62,7 @@ fn explicit_notice_delivery_is_session_bound() {
 
 fn fixture(action:Action)->Input {
     let code=if matches!(action,Action::Recover) {"a".repeat(64)} else {String::new()};
-    Input{action,version:0,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
+    Input{action,referral:String::new(),version:0,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
 }
 fn host()->Option<String>{Some("accounts.example.test".to_owned())}
 
@@ -171,4 +171,19 @@ fn center_denied_action_checks_identity_once_without_replay() {
     let result=run(&mut slot,host(),input,&mut |_,_,_,_|{requests+=1;Err("unavailable")});
     assert_eq!(requests,1);
     assert_eq!(result.err(),Some("unavailable"));
+}
+
+#[test]
+fn referral_is_optional_and_registration_only(){
+    let mut input=fixture(Action::Register);
+    let code=format!("RX.{}","a".repeat(20));
+    input.referral=code.clone();
+    let (_,bytes)=request(&input).unwrap();
+    let body:serde_json::Value=serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["Referral"],code);
+    input.action=Action::Login;
+    assert!(request(&input).is_err());
+    input.action=Action::Register;
+    input.referral="not-a-code".into();
+    assert!(request(&input).is_err());
 }

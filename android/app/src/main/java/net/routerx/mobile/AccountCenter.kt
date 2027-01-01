@@ -139,6 +139,21 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
             }
             Text(validity+" · "+t("ظرفیت: ","Seats: ")+number.format(view.getInt("seats")),
                 style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
+            if(view.has("referral")){
+                Text(t("کد معرفی","Referral code")+" · "+view.getString("referral"))
+                var showCredits by remember(api){mutableStateOf(false)}
+                TextButton(onClick={showCredits=!showCredits}){Text(t("سابقهٔ اعتبار","Credit history"))}
+                if(showCredits){
+                    val credits=rows("credits")
+                    if(credits.isEmpty())Text(empty)
+                    for(row in credits){
+                        val kind=if(row.getBoolean("referral"))t("معرفی","Referral") else t("اعتبار","Credit")
+                        val state=if(row.getBoolean("reversed"))t("برگشت خورد","Reversed") else t("ثبت شد","Earned")
+                        Text(dates.format(Date(row.getLong("earned")*1000))+" · "+kind+" · "+
+                            number.format(row.getLong("seconds"))+t(" ثانیه"," seconds")+" · "+state)
+                    }
+                }
+            }
             val plans=rows("plans")
             val orders=rows("orders")
             if(plans.isEmpty())Text(empty)

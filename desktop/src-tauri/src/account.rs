@@ -24,6 +24,7 @@ pub(super) struct Input {
     #[serde(default)] key: String,
     #[serde(default)] expected: Option<String>,
     #[serde(default)] name: String,
+    #[serde(default)] referral: String,
     #[serde(default)] password: String,
     #[serde(default)] recovery: String,
     #[serde(default)] text: String,
@@ -101,6 +102,10 @@ fn secret(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
+fn referral_valid(value:&str)->bool{
+    value.strip_prefix("RX.").is_some_and(|s|s.len()==20 && s.bytes().all(|b|b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+}
+
 fn request(input: &Input) -> Result<(&'static str, Vec<u8>)> {
     if !handle(&input.name) || !(12..=256).contains(&input.password.len()) {return Err("invalid")}
     let path=match input.action {
@@ -111,9 +116,11 @@ fn request(input: &Input) -> Result<(&'static str, Vec<u8>)> {
     };
     #[derive(Serialize)]
     #[serde(rename_all="PascalCase")]
-    struct Credentials<'a> {name:&'a str, password:&'a str, recovery:&'a str}
+    struct Credentials<'a> {name:&'a str, password:&'a str, recovery:&'a str, #[serde(skip_serializing_if="Option::is_none")] referral:Option<&'a str>}
+    let referral=input.referral.trim();
+    if !referral.is_empty() && (!matches!(input.action,Action::Register) || !referral_valid(referral)){return Err("invalid")}
     let bytes=serde_json::to_vec(&Credentials{
-        name:&input.name, password:&input.password, recovery:&input.recovery
+        name:&input.name, password:&input.password, recovery:&input.recovery,referral:(!referral.is_empty()).then_some(referral)
     }).map_err(|_|"invalid")?;
     Ok((path, bytes))
 }
