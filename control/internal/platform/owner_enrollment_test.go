@@ -65,6 +65,12 @@ func(k *keyFixture) answer(t *testing.T,challenge string,register bool,flags byt
 }
 
 func TestOwnerCeremony(t *testing.T){
+    t.Run("reproof",func(t *testing.T){exerciseOwnerCeremony(t,false)})
+    t.Run("rotation",func(t *testing.T){exerciseOwnerCeremony(t,true)})
+}
+
+// Each journey uses its own store and stays within the production request budget.
+func exerciseOwnerCeremony(t *testing.T,rotate bool){
     ctx:=t.Context()
     s:=database(t)
     must(t,s.ConfigurePrivileged(fixtureOrigin))
@@ -93,6 +99,7 @@ func TestOwnerCeremony(t *testing.T){
         return output.Options.PublicKey.Challenge
     }
     name,pass:="enroll-owner",token()
+    if rotate{name="rotate-owner"}
     _,err:=s.register(ctx,name,pass,"",false)
     must(t,err)
     var id int64
@@ -181,39 +188,43 @@ func TestOwnerCeremony(t *testing.T){
     for _,k:=range inventory.Keys{if k.Backup{target=k.ID}}
     if target==""{t.Fatal("no backup")}
     var opts struct{PublicKey struct{Challenge string}}
-    must(t,json.Unmarshal(manage("revoke-key",target,nil,200),&opts))
-    answer:=primary.answer(t,opts.PublicKey.Challenge,false,5)
-    manage("revoke-key",target,answer,403)
-    if !access(verified){t.Fatal("last backup lost")}
-    must(t,json.Unmarshal(manage("test-key",target,nil,200),&opts))
-    answer=backup.answer(t,opts.PublicKey.Challenge,false,5)
-    manage("test-key",target,answer,200)
-    manage("test-key",target,answer,403)
-    // Registration alone must never activate a new credential.
-    var oldPrimary string
-    for _,k:=range inventory.Keys{if !k.Backup{oldPrimary=k.ID}}
-    if oldPrimary==""{t.Fatal("missing original primary")}
-    next:=newKeyFixture(t)
-    must(t,json.Unmarshal(manage("add-primary","",nil,200),&opts))
-    var step struct{Stage string; Options struct{PublicKey struct{Challenge string}}}
-    must(t,json.Unmarshal(manage("add-primary","",primary.answer(t,opts.PublicKey.Challenge,false,5),200),&step))
-    if step.Stage!="register-primary"{t.Fatal("missing registration challenge")}
-    registration:=next.answer(t,step.Options.PublicKey.Challenge,true,5)
-    must(t,json.Unmarshal(manage(step.Stage,"",registration,200),&step))
-    if step.Stage!="prove-primary"{t.Fatal("missing replacement proof")}
-    must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
-    if len(inventory.Keys)!=2{t.Fatal("unproven key activated")}
-    activation:=next.answer(t,step.Options.PublicKey.Challenge,false,5)
-    manage(step.Stage,"",activation,200)
-    manage(step.Stage,"",activation,403)
-    must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
-    if len(inventory.Keys)!=3{t.Fatal("new primary not persisted exactly once")}
-    must(t,json.Unmarshal(manage("revoke-key",oldPrimary,nil,200),&opts))
-    manage("revoke-key",oldPrimary,next.answer(t,opts.PublicKey.Challenge,false,5),200)
-    must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
-    if len(inventory.Keys)!=2 || !access(verified){t.Fatal("backup session lost during primary rotation")}
-    for _,k:=range inventory.Keys{if k.ID==oldPrimary{t.Fatal("revoked primary still listed")}}
-    primary=next
+    var answer json.RawMessage
+    if !rotate{
+        must(t,json.Unmarshal(manage("revoke-key",target,nil,200),&opts))
+        answer=primary.answer(t,opts.PublicKey.Challenge,false,5)
+        manage("revoke-key",target,answer,403)
+        if !access(verified){t.Fatal("last backup lost")}
+        must(t,json.Unmarshal(manage("test-key",target,nil,200),&opts))
+        answer=backup.answer(t,opts.PublicKey.Challenge,false,5)
+        manage("test-key",target,answer,200)
+        manage("test-key",target,answer,403)
+    }else{
+        // Registration alone must never activate a new credential.
+        var oldPrimary string
+        for _,k:=range inventory.Keys{if !k.Backup{oldPrimary=k.ID}}
+        if oldPrimary==""{t.Fatal("missing original primary")}
+        next:=newKeyFixture(t)
+        must(t,json.Unmarshal(manage("add-primary","",nil,200),&opts))
+        var step struct{Stage string; Options struct{PublicKey struct{Challenge string}}}
+        must(t,json.Unmarshal(manage("add-primary","",primary.answer(t,opts.PublicKey.Challenge,false,5),200),&step))
+        if step.Stage!="register-primary"{t.Fatal("missing registration challenge")}
+        registration:=next.answer(t,step.Options.PublicKey.Challenge,true,5)
+        must(t,json.Unmarshal(manage(step.Stage,"",registration,200),&step))
+        if step.Stage!="prove-primary"{t.Fatal("missing replacement proof")}
+        must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
+        if len(inventory.Keys)!=2{t.Fatal("unproven key activated")}
+        activation:=next.answer(t,step.Options.PublicKey.Challenge,false,5)
+        manage(step.Stage,"",activation,200)
+        manage(step.Stage,"",activation,403)
+        must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
+        if len(inventory.Keys)!=3{t.Fatal("new primary not persisted exactly once")}
+        must(t,json.Unmarshal(manage("revoke-key",oldPrimary,nil,200),&opts))
+        manage("revoke-key",oldPrimary,next.answer(t,opts.PublicKey.Challenge,false,5),200)
+        must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
+        if len(inventory.Keys)!=2 || !access(verified){t.Fatal("backup session lost during primary rotation")}
+        for _,k:=range inventory.Keys{if k.ID==oldPrimary{t.Fatal("revoked primary still listed")}}
+        primary=next
+    }
     must(t,json.Unmarshal(manage("logout-all","",nil,200),&opts))
     answer=primary.answer(t,opts.PublicKey.Challenge,false,5)
     manage("logout-all","",answer,200)
