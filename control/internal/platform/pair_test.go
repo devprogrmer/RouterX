@@ -70,6 +70,7 @@ func TestPairReviewIsolation(t *testing.T) {
         }
         must(t,err)
         session,err:=s.login(ctx,user,pass)
+        if err==nil && admin{qualifyFixtureSession(t,s,session,"")}
         must(t,err)
         return session
     }

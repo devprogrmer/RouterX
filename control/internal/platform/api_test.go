@@ -2,6 +2,7 @@ package platform
 
 import (
 	"bytes"
+    "database/sql"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -22,7 +23,14 @@ func TestPlatformHTTP(t *testing.T) {
 	if _, err = s.Bootstrap(t.Context(), "other", pass); err == nil {
 		t.Fatal("second bootstrap")
 	}
-	srv := httptest.NewTLSServer(s.Handler())
+	must(t,s.ConfigurePrivileged(fixtureOrigin))
+    ownerKeys,signers:=fixtureCredentials(t)
+    must(t,s.transaction(t.Context(),func(tx *sql.Tx)error{
+        var id int64
+        if e:=tx.QueryRow("SELECT account FROM rx_initial_owner").Scan(&id);e!=nil{return e}
+        return storeFixtureCredentials(t.Context(),tx,id,"",ownerKeys)
+    }))
+    srv := httptest.NewTLSServer(s.Handler())
 	defer srv.Close()
 	client := srv.Client()
 	client.Jar, _ = cookiejar.New(nil)
@@ -55,7 +63,26 @@ func TestPlatformHTTP(t *testing.T) {
 		}
 		out, err := io.ReadAll(resp.Body)
 		must(t, err)
-		return out
+		if op=="login" && code==200{
+            if p.Name=="operator"{
+                var opts struct{PublicKey struct{Challenge string}}
+                must(t,json.Unmarshal(out,&opts))
+                if opts.PublicKey.Challenge==""{t.Fatal("missing owner assertion")}
+                proof:=signers[0].answer(t,opts.PublicKey.Challenge,false,5)
+                body,e:=json.Marshal(map[string]any{"Response":proof})
+                must(t,e)
+                req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/assert",bytes.NewReader(body))
+                req.Header.Set("Content-Type","application/json")
+                req.Header.Set("Origin",fixtureOrigin)
+                req.Header.Set("X-RouterX","1")
+                req.AddCookie(resp.Cookies()[0])
+                w:=httptest.NewRecorder()
+                s.Handler().ServeHTTP(w,req)
+                if w.Code!=200{t.Fatalf("owner assertion status %d",w.Code)}
+                client.Jar.SetCookies(resp.Request.URL,w.Result().Cookies())
+            }
+        }
+        return out
 	}
 	player := request{Name: "second-player", Password: token()}
 	call("register", player, 200)
@@ -70,6 +97,10 @@ func TestPlatformHTTP(t *testing.T) {
 	var me account
 	must(t, json.Unmarshal(call("me", request{}, 200), &me))
 	call("dashboard", request{}, 200)
+ // The ordinary session alone must not qualify for staff access.
+ location,e:=http.NewRequest("GET",srv.URL,nil);must(t,e)
+ raw:=client.Jar.Cookies(location.URL)[0].Value
+ qualifyFixtureSession(t,s,raw,"audit")
  var staffCode string
  must(t,json.Unmarshal(call("desk-code",request{},200),&staffCode))
  playerJar:=client.Jar

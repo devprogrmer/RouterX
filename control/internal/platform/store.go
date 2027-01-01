@@ -223,7 +223,7 @@ func (s *Store) recover(ctx context.Context, name, code, password string) (strin
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
 		var id int64
-		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET salt=$1,digest=$2,recovery=$3 WHERE handle=$4 AND recovery=$5 AND NOT blocked AND privileged_enrolled_at IS NULL RETURNING id", salt, hash, digest(next), name, digest(code)).Scan(&id); err != nil {
+		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET salt=$1,digest=$2,recovery=$3 WHERE handle=$4 AND recovery=$5 AND NOT blocked AND role='player' AND privileged_enrolled_at IS NULL RETURNING id", salt, hash, digest(next), name, digest(code)).Scan(&id); err != nil {
 			return denied
 		}
 		if err := invalidate(ctx, tx, id); err != nil {
@@ -265,7 +265,7 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 			return denied
 		}
 		        var requires,verified bool
-        if err:=tx.QueryRowContext(ctx,`SELECT a.privileged_enrolled_at IS NOT NULL,
+        if err:=tx.QueryRowContext(ctx,`SELECT a.role='admin' OR a.privileged_enrolled_at IS NOT NULL,
             EXISTS(SELECT FROM rx_privileged_keys k WHERE k.account=a.id AND k.credential_id=s.verified_key
                 AND k.revoked IS NULL AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL)
             FROM rx_accounts a JOIN rx_sessions s ON a.id=s.account WHERE a.id=$1 AND s.digest=$2`,

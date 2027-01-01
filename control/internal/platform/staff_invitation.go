@@ -140,7 +140,7 @@ func(s *Store) redeemInvitation(ctx context.Context,tx *sql.Tx,a account,raw str
             if err!=nil{return nil,err}
             if _,err=tx.ExecContext(ctx,"INSERT INTO rx_privileged_keys(credential_id,account,credential,backup,tested) VALUES($1,$2,$3,$4,clock_timestamp())",k.ID,a.ID,data,i==1);err!=nil{return nil,err}
         }
-        if _,e=tx.ExecContext(ctx,"UPDATE rx_accounts SET privileged_handle=$1,privileged_enrolled_at=clock_timestamp() WHERE id=$2",st.User.Handle,a.ID);e!=nil{return nil,e}
+        if _,e=tx.ExecContext(ctx,"UPDATE rx_accounts SET privileged_handle=$1,privileged_enrolled_at=clock_timestamp(),enrolled_scope=$3 WHERE id=$2",st.User.Handle,a.ID,scope);e!=nil{return nil,e}
         if e=tx.QueryRowContext(ctx,"UPDATE rx_staff_invitations SET activated=clock_timestamp(),claim_session=NULL,ceremony=NULL WHERE id=$1 AND expires>clock_timestamp() RETURNING issuer",cmd.Target).Scan(&issuer);e!=nil{return nil,e}
         if e=invalidate(ctx,tx,a.ID);e!=nil{return nil,e}
         for _,id:=range []int64{issuer,a.ID}{

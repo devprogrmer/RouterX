@@ -4,9 +4,22 @@ import {writeFileSync,readFileSync} from 'node:fs'
 import {execFileSync,spawnSync} from 'node:child_process'
 import {join} from 'node:path'
 test.use({channel:'chrome',ignoreHTTPSErrors:true,viewport:{width:1440,height:940}})
+async function attachStaffKey(page:import('@playwright/test').Page,name:string,count:number){
+ const lab=process.env.RX_PAYMENT_FIXTURE!
+ const cdp=await page.context().newCDPSession(page)
+ await cdp.send('WebAuthn.enable')
+ const {authenticatorId}=await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{
+   protocol:'ctap2',transport:'usb',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true
+ }})
+ const key=JSON.parse(readFileSync(join(lab,name+'.fixture'),'utf8'))
+ try{
+   await cdp.send('WebAuthn.addCredential',{authenticatorId,credential:{...key,rpId:'localhost',isResidentCredential:true,signCount:count}})
+ }catch{throw Error('Cannot attach disposable staff authenticator')}
+}
+
 test('player order and support to operator and back',async({page})=>{
  test.setTimeout(60_000)
- const base='https://127.0.0.1:39509'
+ const base='https://localhost:39509'
  const errors:string[]=[]
  page.on('pageerror',err=>errors.push(err.message))
  await page.route('**/*',route=>route.request().url().startsWith(base+'/')?route.continue():route.abort())
@@ -28,6 +41,7 @@ test('player order and support to operator and back',async({page})=>{
    if(result.error||result.stderr||result.stdout.includes(session))throw Error('Unsafe CLI output or command failure')
    return {ok:result.status===0,text:result.stdout}
  }
+ await attachStaffKey(page,'operator',5)
  await page.clock.install()
  await page.goto(base)
  await expect(page.locator('html')).toHaveAttribute('dir','rtl')
@@ -394,7 +408,7 @@ test('player order and support to operator and back',async({page})=>{
 })
 
 test('separate release author and publisher with signed hosted records',async({page,browser})=>{
- const base='https://127.0.0.1:39509'
+ const base='https://localhost:39509'
  const other=await browser.newContext({ignoreHTTPSErrors:true})
  try{
   const publisher=await other.newPage()
@@ -406,16 +420,28 @@ test('separate release author and publisher with signed hosted records',async({p
    if(status===200)return response.json()
    expect(await response.text()).toBe('')
   }
-  await post(page,'login',{Name:'operator',Password:process.env.OPERATOR_PASS})
+  const staffLogin=async(who:typeof page,name:string,password:string)=>{
+    await attachStaffKey(who,name,50)
+    await who.goto(base)
+    await who.getByRole('button',{name:'English',exact:true}).click()
+    await who.locator('input[name=Name]').fill(name)
+    await who.locator('input[name=Password]').fill(password)
+    await who.getByRole('button',{name:'Sign in',exact:true}).click()
+    await expect(who.getByRole('button',{name:'Sign out',exact:true})).toBeVisible()
+  }
+  await staffLogin(page,'operator',process.env.OPERATOR_PASS!)
   await post(publisher,'register',account)
-  await post(publisher,'login',account)
+  const lab=process.env.RX_PAYMENT_FIXTURE!
+  execFileSync(join(lab,'staff.test'),['-test.run','^TestHostedStaffSetup$'],{
+    env:{...process.env,RX_STAFF_LAB:lab,RX_STAFF_ACTOR:'release'},stdio:'ignore',timeout:30000
+  })
+  await staffLogin(publisher,account.Name,account.Password)
   const {ID}=await post(publisher,'me')
   const Code=await post(publisher,'desk-code')
   const prepare={Name:'prepare',Target:21,Reason:'policy',Channel:'hosted-lab',Revision:0}
   await post(publisher,'admin-release',prepare,403)
   const start=async(who:typeof page)=>{
    await who.goto(base)
-   await who.getByRole('button',{name:'English',exact:true}).click()
    await who.getByRole('button',{name:'Releases',exact:true}).click()
   }
   await start(page)

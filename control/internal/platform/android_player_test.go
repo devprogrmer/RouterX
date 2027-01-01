@@ -44,6 +44,7 @@ func TestAndroidPlayer(t *testing.T) {
     worker.Slots=map[string][]string{"android_player":{hex.EncodeToString(relay[:])}}
     secret:=token()
     _,err=s.register(t.Context(),"android_approver",secret,"",false);must(t,err)
+    approverKeys,_:=fixtureCredentials(t)
     _,err=s.db.Exec("UPDATE rx_accounts SET role='admin' WHERE handle='android_approver'");must(t,err)
     api:=s.Handler()
     var once sync.Once
@@ -68,6 +69,7 @@ func TestAndroidPlayer(t *testing.T) {
             // session or issuer material is sent to the emulator.
             ctx:=r.Context()
             admin,e:=s.login(ctx,"android_approver",secret)
+            if e==nil{e=s.transaction(ctx,func(tx *sql.Tx)error{return fixtureSession(ctx,tx,admin,"",approverKeys)})}
             if e!=nil{t.Error("fixture operator login");w.WriteHeader(500);return}
             review:=request{Name:"approved",Reason:"review"}
             e=s.db.QueryRowContext(ctx,`SELECT r.reference::text,r.account,r.expires,encode(sha256(r.public_key),'hex'),h.version

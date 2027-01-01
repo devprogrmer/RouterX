@@ -478,3 +478,7 @@ CREATE TABLE IF NOT EXISTS rx_staff_invitations (
 CREATE INDEX IF NOT EXISTS rx_invite_recipient ON rx_staff_invitations(recipient,issued DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS rx_invite_pending ON rx_staff_invitations(recipient)
  WHERE revoked IS NULL AND activated IS NULL;
+
+-- Scope is assigned only by completed invited enrollment. A desk grant
+-- remains session-specific, time limited and separately revocable.
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS enrolled_scope text;

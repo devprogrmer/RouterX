@@ -188,6 +188,7 @@ func TestNativeAdmission(t *testing.T){
  must(t,err)
  defer s.db.Exec("UPDATE rx_accounts SET role='player' WHERE handle='catalog-operator'")
  admin,err:=s.login(ctx,"catalog-operator",operatorPass)
+ if err==nil{qualifyFixtureSession(t,s,admin,"")}
  must(t,err)
  sign:=func(version uint64,until int64,rules ...catalog.Rule)[]byte{
   body,e:=json.Marshal(catalog.Catalog{Version:version,Expires:until,Rules:rules})
@@ -672,6 +673,7 @@ func TestNativeAdmission(t *testing.T){
  reviewerPass:=token()
  _,e=s.register(ctx,"title-reviewer",reviewerPass,"",false);must(t,e)
  reviewer,e:=s.login(ctx,"title-reviewer",reviewerPass);must(t,e)
+ qualifyFixtureSession(t,s,reviewer,"catalog-review")
  grantReviewer:=func(scope string){
   t.Helper()
   must(t,s.transaction(ctx,func(tx *sql.Tx)error{

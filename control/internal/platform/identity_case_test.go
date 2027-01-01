@@ -63,8 +63,12 @@ func TestIdentityCase(t *testing.T){
     var unchanged bool
     must(t,s.db.QueryRowContext(ctx,"SELECT role='player' AND privileged_enrolled_at IS NULL AND NOT EXISTS(SELECT FROM rx_staff JOIN rx_sessions ON digest=session_digest WHERE account=a.id) FROM rx_accounts a WHERE handle='identity-candidate'").Scan(&unchanged))
     if !unchanged{t.Fatal("personal registration elevated access")}
-    _,err=s.Bootstrap(ctx,"case-owner",token())
+    ownerPassword:=token()
+    _,err=s.Bootstrap(ctx,"case-owner",ownerPassword)
     must(t,err)
+    rawOwner,loginErr:=s.login(ctx,"case-owner",ownerPassword)
+    must(t,loginErr)
+    if e:=s.authorized(ctx,rawOwner,true,func(*sql.Tx,account)error{return nil});e==nil{t.Fatal("password-only administrator")}
     var owner int64
     must(t,s.db.QueryRowContext(ctx,"SELECT account FROM rx_initial_owner").Scan(&owner))
     _,err=s.register(ctx,"case-officer",password,"",false)
@@ -194,6 +198,9 @@ func exerciseInvitations(t *testing.T,s *Store,owner,officer int64,caseID string
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=(SELECT recipient FROM rx_staff_invitations WHERE id=$1)",id).Scan(&keys))
     if keys!=0{t.Fatal("access before backup proof")}
     call(first,"staff-test-backup",backup.answer(t,challenge,false,5),true)
+    var enrolledScope string
+    must(t,s.db.QueryRowContext(ctx,"SELECT enrolled_scope FROM rx_accounts WHERE id=(SELECT recipient FROM rx_staff_invitations WHERE id=$1)",id).Scan(&enrolledScope))
+    if enrolledScope!="publisher"{t.Fatal("invitation scope lost")}
     var notices int
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_notices WHERE event=$1","enrolled-"+id).Scan(&notices))
     if notices!=2{t.Fatal("missing enrollment notices")}

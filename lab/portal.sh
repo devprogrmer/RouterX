@@ -11,7 +11,7 @@ openssl req -x509 -newkey ed25519 -nodes -days 2 -subj /CN=isolated-enrollment -
 # Web PKI uses an ephemeral browser-compatible P-256 chain.
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj /CN=portal-ca -keyout "$work/web.key" -out "$work/web.crt"
 openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=relay.routerx.test -keyout "$work/server/key.pem" -out "$work/web.csr"
-printf "extendedKeyUsage=serverAuth\nsubjectAltName=DNS:relay.routerx.test,IP:127.0.0.1\n" > "$work/web.ext"
+printf "extendedKeyUsage=serverAuth\nsubjectAltName=DNS:relay.routerx.test,DNS:localhost,IP:127.0.0.1\n" > "$work/web.ext"
 openssl x509 -req -in "$work/web.csr" -CA "$work/web.crt" -CAkey "$work/web.key" -CAcreateserial -days 1 -extfile "$work/web.ext" -out "$work/server/leaf.pem"
 sudo -u postgres createdb -O "$USER" routerx_portal
 echo 'host=/var/run/postgresql dbname=routerx_portal sslmode=disable' > "$work/server/database"
@@ -20,6 +20,9 @@ echo 'host=/var/run/postgresql dbname=routerx_portal sslmode=disable' > "$work/s
 export OPERATOR_PASS=$(openssl rand -hex 32)
 echo "::add-mask::$OPERATOR_PASS"
 printf 'operator\n%s\n' "$OPERATOR_PASS" | "$work/platform" bootstrap "$work/server"
+(cd control && go test -c -tags hosted_staff -o "$work/staff.test" ./internal/platform)
+RX_STAFF_LAB="$work" RX_STAFF_ACTOR=portal "$work/staff.test" -test.run '^TestHostedStaffSetup$'
+export RX_PRIVILEGED_ORIGIN=https://localhost:39509
 node lab/release-fixture.mjs "$work/server"
 "$work/platform" 127.0.0.1:39509 "$work/server" &
 pid=$!

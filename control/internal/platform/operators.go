@@ -39,7 +39,11 @@ func deskScope(ctx context.Context,tx *sql.Tx,a account,raw string)(string,error
  if a.Role=="admin"{return "owner",nil}
  var role string
  err:=tx.QueryRowContext(ctx,`SELECT scope FROM rx_staff JOIN rx_sessions ON digest=session_digest
- WHERE account=$1 AND digest=$2 AND until_at>clock_timestamp() FOR SHARE OF rx_staff`,a.ID,digest(raw)).Scan(&role)
+ WHERE account=$1 AND digest=$2 AND until_at>clock_timestamp() AND expires>clock_timestamp()
+ AND verified_at IS NOT NULL AND privileged_challenge IS NULL
+ AND EXISTS(SELECT FROM rx_accounts a JOIN rx_privileged_keys k ON k.account=a.id
+   WHERE a.id=$1 AND a.enrolled_scope=rx_staff.scope AND a.privileged_enrolled_at IS NOT NULL
+   AND k.credential_id=rx_sessions.verified_key AND k.revoked IS NULL) FOR SHARE OF rx_staff`,a.ID,digest(raw)).Scan(&role)
  if err==sql.ErrNoRows{return "",nil}
  if err!=nil||sections[role]==""{return "",denied}
  return role,nil
@@ -59,13 +63,10 @@ func assignScope(ctx context.Context,tx *sql.Tx,p request)error{
  // Compare only a domain-separated digest derived from the session digest.
  res,err=tx.ExecContext(ctx,`INSERT INTO rx_staff(session_digest,scope,until_at) SELECT digest,$1,least(expires,clock_timestamp()+interval '1 hour')
  FROM rx_sessions s WHERE account=$2 AND expires>clock_timestamp()
- AND (NOT EXISTS(SELECT FROM rx_identity_cases c WHERE c.account=$2) OR (
-  s.verified_at IS NOT NULL AND s.verified_key IS NOT NULL AND EXISTS(
-    SELECT FROM rx_staff_invitations i JOIN rx_identity_attestations t ON t.id=i.attestation
-    JOIN rx_identity_cases c ON c.case_id=t.subject_case
-    WHERE i.recipient=$2 AND i.scope=$1 AND i.activated IS NOT NULL AND i.revoked IS NULL
-      AND c.account=$2 AND c.revoked IS NULL AND c.key_fingerprint=t.subject_key
-  )))
+ AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL
+ AND EXISTS(SELECT FROM rx_accounts a JOIN rx_privileged_keys k ON k.account=a.id
+     WHERE a.id=$2 AND a.enrolled_scope=$1 AND a.privileged_enrolled_at IS NOT NULL
+     AND k.credential_id=s.verified_key AND k.revoked IS NULL)
  AND left(encode(sha256(convert_to('desk/','UTF8')||digest),'hex'),24)=$3`,p.Scope,id,p.Code)
  if err!=nil{return err}
  if n,e:=res.RowsAffected();e!=nil||n!=1{return denied}
