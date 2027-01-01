@@ -226,6 +226,9 @@ func run() error {
         alerts,cancelAlerts:=context.WithTimeout(ctx,3*time.Second)
         if s.DeliverAlerts(alerts)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"notification delivery sweep failed")}
         cancelAlerts()
+        payment,stopPayment:=context.WithTimeout(ctx,4*time.Second)
+        if s.ReconcilePendingCheckout(payment)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"checkout verification remains pending")}
+        stopPayment()
 	case <-ctx.Done():
 		drain, end := context.WithTimeout(context.Background(), 8*time.Second)
 		defer end()

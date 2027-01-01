@@ -41,7 +41,7 @@ func (s *Store) checkoutHandoff(ctx context.Context,raw string,p request,redeem 
         e:=tx.QueryRowContext(ctx,`SELECT c.sale,c.provider,c.attempt::text,o.toman,c.reference
             FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale JOIN rx_gateways g ON g.provider=c.provider
             WHERE c.sale=$1 AND o.account=$2 AND c.attempt=$3 AND o.paid IS NULL AND o.reversed IS NULL
-            AND c.dispatched IS NOT NULL AND c.reference IS NOT NULL AND c.continue_until>clock_timestamp()
+            AND c.provider_outcome IS NULL AND c.dispatched IS NOT NULL AND c.reference IS NOT NULL AND c.continue_until>clock_timestamp()
             AND g.enabled AND g.healthy_until>clock_timestamp() FOR UPDATE OF o,c`,p.Order,a.ID,p.RequestKey).
             Scan(&target.Order,&target.Provider,&target.Attempt,&target.Toman,&ref)
         if e!=nil{return denied}

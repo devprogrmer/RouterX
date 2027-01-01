@@ -29,6 +29,8 @@ const tabs={
  catalog:[Gamepad2,'فهرست بازی‌ها','Game catalog'],enrollments:[KeyRound,'ثبت گره‌ها','Enrollment'],link_health:[Activity,'گزارش پیوندها','Link reports'],topology:[Network,'توپولوژی مصوب','Desired topology'],incidents:[RadioTower,'وضعیت شبکه','Network status'],weights:[Route,'سیاست مسیر','Route policy'],events:[History,'رویدادها','Events']
 } as const
 const fields:Record<string,string>={
+ probe_ms:'زمان پاسخ (میلی‌ثانیه)',failure_streak:'خطاهای پیاپی',blocked_until:'توقف تا',failure_threshold:'آستانهٔ خطا',cooldown_seconds:'زمان توقف (ثانیه)',min_toman:'کمینهٔ مبلغ',max_toman:'بیشینهٔ مبلغ',fee_bps:'کارمزد (صدم درصد)',surface:'پلتفرم',distribution:'کانال انتشار',retry_limit:'سقف تلاش مجدد',retry_seconds:'فاصلهٔ تلاش (ثانیه)',suggest_alternative:'پیشنهاد جایگزین',
+ dispatched_count:'تعداد ارسال‌ها',unresolved:'پرداخت‌های بلاتکلیف',missing_response:'بدون پاسخ درگاه',success_percent:'درصد پرداخت موفق',
  refund_reason:'دلیل بازپرداخت',solo:'تک‌مالک',single_allowed:'مجاز برای تک‌مالک',request_id:'شناسه درخواست',sensitive:'حساس',requested:'زمان درخواست',closed:'زمان بسته شدن',
  channel:'کانال',sequence:'شمارهٔ انتشار',previous:'نسخهٔ قبلی',author:'ثبت‌کننده',action:'عملیات',target:'شناسهٔ هدف',detail:'جزئیات',recorded:'زمان ثبت',scope:'دسترسی',until_at:'پایان دسترسی',
  ticket:'درخواست',message:'پیام',staff:'پشتیبانی',resolved:'زمان حل مشکل',diagnostic:'کد عیب‌یابی',attempts:'تعداد تلاش',delivered:'تحویل',incident:'اختلال',minimum_seconds:'حداقل مدت به ثانیه',approved:'زمان تأیید',approved_by:'تأییدکننده',version:'نسخه',
@@ -102,6 +104,7 @@ function App(){
  const [replaceOwner,setReplaceOwner]=useState(location.hash==='#owner-recovery')
  const [account,setAccount]=useState<User>()
  const [tab,select]=useState<Tab>('plans')
+ const [policyScope,setPolicyScope]=useState('global')
  const [data,setData]=useState<Data>({})
  const [busy,working]=useState(true)
  const [message,notify]=useState('')
@@ -353,9 +356,10 @@ function App(){
    const form=event.currentTarget
    const values:Input={...extra}
    for(const input of Array.from(form.elements)){
-     if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='checkbox'&&(op==='admin-notice-policy'||op==='admin-refund-policy')?input.checked:input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
+     if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='checkbox'&&(op==='admin-notice-policy'||op==='admin-refund-policy'||op==='admin-checkout-policy')?input.checked:input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
      if(input instanceof HTMLSelectElement && input.name)values[input.name]=['Months','ReservationMinutes','ContinuationMinutes'].includes(input.name)?Number(input.value):input.value
    }
+   if(op==='checkout'&&values.Provider==='auto')values.Provider=''
    if(op==='order'){
      form.dataset.retry??=crypto.randomUUID()
      values.RequestKey=form.dataset.retry
@@ -366,6 +370,28 @@ function App(){
  const login=t('ورود','Sign in'),register=t('ساخت حساب','Create account'),reset=t('بازیابی حساب','Recover account')
  const input=(key:string,label:string,min=1,max=366)=><label>{label}<input required name={key} type="number" min={min} max={max}/></label>
  const rows=data[tab]||[]
+ const policyRow=data.gateways?.find(g=>g.provider===policyScope)??data.gateways?.[0]
+ const watching=tab==='payments'&&account?.Role==='player'?rows.find(r=>r.dispatched&&!r.receipt&&r.en!=='failed'&&r.en!=='cancelled'&&(!query||r.sale===query))?.sale:null
+ useEffect(()=>{
+   if(!watching)return
+   let stopped=false,step=0,timer=0
+   const schedule=()=>{
+     if(stopped||step>=5)return
+     timer=window.setTimeout(async()=>{
+       try{
+         const status=await api('checkout-status',{Order:watching})
+         if(stopped)return
+         const current:Data=await api('dashboard')
+         if(stopped)return
+         if(current.payments?.some(r=>r.sale===watching))setData(previous=>({...previous,payments:current.payments,orders:current.orders}))
+         if(['successful','reversed','cancelled','failed'].includes(status.State))return
+       }catch{ /* The backend continues reconciliation. */ }
+       schedule()
+     },[5,10,20,30,60][step++]*1000)
+   }
+   schedule()
+   return ()=>{stopped=true;window.clearTimeout(timer)}
+ },[watching,account?.ID])
  const refundCapacity=data.refund_capacity?.[0]
  const route=data.notice_route?.[0]
  const channel=data.release_policy?.[0]?.channel
@@ -379,7 +405,7 @@ function App(){
    if(!confirm(question))return
    void action('admin-release',{Name:name,Channel:channel,Target:release.sequence,Revision:release.revision,Reason:reason,Percent})
  }
- const keys=Object.keys(rows[0]||{}).filter(k=>!['attempt','retryable','resumable'].includes(k)&&k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>!(tab==='payments'&&['attempt','retryable','resumable','suggest_alternative'].includes(k))&&k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
@@ -436,13 +462,19 @@ function App(){
      {t('تأیید مالی با کلید امنیتی','Approve as finance with security key')}</button>
    if(tab==='payments'&&!admin)return <>
      {row.resumable===true&&<button disabled={busy} onClick={()=>void action('checkout-ticket',{Order:row.sale,RequestKey:row.attempt})}>{t('ادامهٔ پرداخت در درگاه','Continue to payment')}</button>}
-     {row.retryable===true&&<button disabled={busy} onClick={()=>void action('checkout',{Order:row.sale,Provider:row.provider})}>{t('رزرو دوبارهٔ پرداخت','Reserve payment again')}</button>}
+     {row.retryable===true&&(data.gateways?.some(g=>g.provider===row.provider)?
+       <button disabled={busy} onClick={()=>void action('checkout',{Order:row.sale,Provider:row.provider})}>{t('رزرو دوبارهٔ پرداخت','Reserve payment again')}</button>:
+       <><p>{t('درگاه انتخابی در دسترس نیست.','The selected gateway is unavailable.')}</p>
+       {row.suggest_alternative===true&&!!data.gateways?.length&&<form onSubmit={submit('checkout',{Order:row.sale})}>
+        <label>{t('انتخاب درگاه جایگزین','Choose an alternative gateway')}<select required name="Provider" defaultValue=""><option value="" disabled>{t('انتخاب کنید','Select provider')}</option>
+        {data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
+        <button disabled={busy}>{t('تأیید تغییر درگاه','Confirm gateway change')}</button></form>}</>)}
      {playerClock&&row.expires!=null&&<CheckoutTimer expiry={Date.parse(String(row.expires))} clock={playerClock} fa={fa}/>}
      <button disabled={busy} onClick={()=>void action('checkout-status',{Order:row.sale})}>{t('بررسی وضعیت پرداخت','Refresh payment status')}</button></>
    if(tab==='gateways'&&admin)return <><button disabled={busy} onClick={()=>void action('admin-gateway-reload',{Provider:row.provider})}>{t('بارگذاری مجدد کلید','Reload credential')}</button>{row.enabled===true&&<button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>}</>
    if(tab==='discounts'&&admin)return <button disabled={busy} onClick={()=>void action('admin-expire-discount',{Discount:row.code})}>{t('پایان تخفیف','Expire discount')}</button>
    if(tab==='orders'&&!admin&&row.payment==='pending'&&data.gateways?.length&&!data.payments?.some(p=>p.sale===row.sale))return <form onSubmit={submit('checkout',{Order:row.sale})}>
-     <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider"><option value="">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
+     <label>{t('درگاه پرداخت','Payment gateway')}<select name="Provider" required defaultValue=""><option value="" disabled>{t('انتخاب کنید','Choose a provider')}</option><option value="auto">{t('انتخاب خودکار','Automatic')}</option>{data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
      <button disabled={busy}>{t('انتخاب درگاه','Choose gateway')}</button></form>
    if(tab==='phone_requests'&&admin){
      if(row.decision!=='pending')return <span>{value('decision',row.decision)}</span>
@@ -721,7 +753,7 @@ function App(){
  <input name={name} type="number" dir="ltr" required min={min} max={max} defaultValue={Number(data.refund_policy[0][field])}/></label>)}
  <button disabled={busy}>{t('تأیید و ذخیره سیاست','Authenticate and save policy')}</button></form>}
  {tab==='gateways'&&admin&&<form onSubmit={submit('admin-checkout-policy')}>
- <label>{t('دامنهٔ تنظیمات','Policy scope')}<select name="Provider">
+ <label>{t('دامنهٔ تنظیمات','Policy scope')}<select name="Provider" value={policyScope} onChange={e=>setPolicyScope(e.target.value)}>
  <option value="global">{t('پیش‌فرض همهٔ درگاه‌ها','Global defaults')}</option>
  {data.gateways.map(g=><option key={String(g.provider)}>{String(g.provider)}</option>)}</select></label>
  {(['ReservationMinutes','ContinuationMinutes'] as const).map(key=><label key={key}>
@@ -729,6 +761,17 @@ function App(){
  <select name={key} required defaultValue=""><option disabled value="">{t('انتخاب کنید','Select duration')}</option>
  <option value="0">{t('ارث‌بری از پیش‌فرض برای این درگاه','Inherit default for this provider')}</option>
  {Array.from({length:56},(_,i)=><option value={i+5} key={i}>{(i+5).toLocaleString(fa?'fa-IR':'en-US')}</option>)}</select></label>)}
+ <fieldset key={policyScope}>
+ {policyScope==='global'?<>
+ <label>{t('سقف تلاش مجدد','Retry limit')}<input type="number" name="RetryLimit" required min={0} max={3} defaultValue={Number(policyRow?.retry_limit??3)}/></label>
+ <label>{t('فاصلهٔ تلاش (ثانیه)','Retry interval in seconds')}<input type="number" name="RetrySeconds" required min={10} max={300} defaultValue={Number(policyRow?.retry_seconds??10)}/></label>
+ <label><input type="checkbox" name="SuggestAlternative" defaultChecked={policyRow?.suggest_alternative!==false}/>{t('پیشنهاد درگاه جایگزین','Suggest an alternative gateway')}</label>
+ </>:<>
+ {([['FailureThreshold','failure_threshold',1,10],['CooldownSeconds','cooldown_seconds',10,3600],['MinToman','min_toman',0,1000000000000],['MaxToman','max_toman',0,1000000000000],['FeeBps','fee_bps',0,10000]] as const).map(([name,key,min,max])=><label key={name}>{fa?fields[key]:key.replaceAll('_',' ')}<input type="number" required name={name} min={min} max={max} defaultValue={Number(policyRow?.[key]??min)}/></label>)}
+ <label>{t('پلتفرم','Platform')}<select name="Platform" defaultValue={String(policyRow?.surface??'all')}><option value="all">{t('همه','All')}</option><option value="web">{t('وب','Web')}</option><option value="windows">Windows</option><option value="android">Android</option></select></label>
+ <label>{t('کانال انتشار','Distribution')}<select name="Channel" defaultValue={String(policyRow?.distribution??'direct')}><option value="direct">{t('مستقیم','Direct')}</option><option value="store">{t('فروشگاه (تا تأیید غیرفعال)','Store (disabled pending approval)')}</option></select></label>
+ </>}
+ </fieldset>
  <button disabled={busy}>{t('ذخیره برای پرداخت‌های جدید','Save for new checkouts')}</button></form>}
  {tab==='gateways'&&admin&&<form onSubmit={submit('admin-gateway',{Available:true})}>
  <label>{t('شناسه درگاه','Provider ID')}<input name="Provider" required dir="ltr"/></label>{input('Priority',t('اولویت','Priority'),0,2147483647)}

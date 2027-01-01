@@ -40,6 +40,12 @@ func TestCheckoutService(t *testing.T){
         return raw
     }
     raw,other:=login("checkout-owner"),login("checkout-other")
+    for _,limits:=range [][2]int{{4,10},{3,9},{-1,10},{1,301}}{
+        e:=s.transaction(ctx,func(tx *sql.Tx)error{
+            return s.changeCheckoutPolicy(ctx,tx,request{Provider:"global",ReservationMinutes:15,ContinuationMinutes:15,RetryLimit:limits[0],RetrySeconds:limits[1]})
+        })
+        if e==nil{t.Fatal("unsafe retry policy")}
+    }
     _,err:=s.db.ExecContext(ctx,`INSERT INTO rx_plans VALUES('checkout-plan',12000,7,1,true);
         INSERT INTO rx_gateways(provider,enabled,priority,healthy_until)
         VALUES('zibal',true,1,now()+interval '1 minute')
@@ -83,6 +89,25 @@ func TestCheckoutService(t *testing.T){
         return 200,[]byte(`{"trackId":314159,"result":100}`),nil
     }}
     id:=sale()
+    policyTx,e:=s.db.BeginTx(ctx,nil)
+    must(t,e)
+    defer policyTx.Rollback()
+    var buyer account
+    must(t,policyTx.QueryRowContext(ctx,"SELECT account FROM rx_orders WHERE id=$1",id).Scan(&buyer.ID))
+    must(t,s.changeCheckoutPolicy(ctx,policyTx,request{Provider:"zibal",FailureThreshold:2,CooldownSeconds:60,FeeBps:15,Platform:"windows",Channel:"direct",MinToman:100,MaxToman:15000}))
+    if _,e=reserveCheckoutFor(ctx,policyTx,buyer,id,"zibal","web");e==nil{t.Fatal("wrong platform")}
+    _,e=reserveCheckoutFor(ctx,policyTx,buyer,id,"zibal","windows")
+    must(t,e)
+    for retry:=0;retry<3;retry++{
+        _,e=policyTx.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now(),retry_after=now() WHERE sale=$1",id)
+        must(t,e)
+        _,e=reserveCheckoutFor(ctx,policyTx,buyer,id,"zibal","windows")
+        must(t,e)
+    }
+    _,e=policyTx.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now(),retry_after=now() WHERE sale=$1",id)
+    must(t,e)
+    if _,e=reserveCheckoutFor(ctx,policyTx,buyer,id,"zibal","windows");e==nil{t.Fatal("fourth retry")}
+    must(t,policyTx.Rollback())
     p:=request{Order:id,Provider:"zibal"}
     if _,e:=s.startCheckout(ctx,other,p);e==nil{t.Fatal("foreign checkout")}
     results:=make(chan error,2)
@@ -151,6 +176,22 @@ func TestCheckoutService(t *testing.T){
     var unpaid bool
     must(t,s.db.QueryRowContext(ctx,"SELECT paid IS NULL AND receipt IS NULL FROM rx_orders WHERE id=$1",id).Scan(&unpaid))
     if !unpaid{t.Fatal("mismatch changed order")}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET dispatched=now()-interval '10 years' WHERE sale=$1",id)
+    must(t,err)
+    if s.ReconcilePendingCheckout(ctx)==nil{t.Fatal("mismatched payment accepted by sweep")}
+    var retryHeld bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT c.lookup_after>now() AND o.paid IS NULL AND c.reference='314159'
+        FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale WHERE c.sale=$1`,id).Scan(&retryHeld))
+    if !retryHeld || sent.Load()!=1{t.Fatal("failed verification did not retain one pending attempt")}
+    for _,outcome:=range []string{"cancelled","failed"}{
+        nav.outcome=outcome
+        nav.want=digest("checkout-fixture")
+        s.gatewayConfig.resolver=testGatewayVault{credentialRef("zibal"):nav.want}
+        _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET lookup_after=NULL WHERE sale=$1",id)
+        must(t,err)
+        must(t,s.ReconcilePendingCheckout(ctx))
+        if view(raw,id).State!=outcome || sent.Load()!=1{t.Fatal("wrong authenticated outcome")}
+    }
     confirmed.Store(true)
     returnCodes:=make(chan int,6)
     for range 6{go func(){returnCodes<-deliver()}()}
@@ -204,6 +245,9 @@ func TestCheckoutService(t *testing.T){
     var stale string
     must(t,s.db.QueryRowContext(ctx,"SELECT attempt::text FROM rx_checkout WHERE sale=$1",id).Scan(&stale))
     p.Order=id
+    if _,e:=s.startCheckout(ctx,raw,p);e==nil{t.Fatal("early retry")}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET retry_after=now() WHERE sale=$1",id)
+    must(t,err)
     if _,e:=s.startCheckout(ctx,other,p);e==nil{t.Fatal("foreign replacement")}
     if _,e:=s.startCheckout(ctx,raw,request{Order:id,Provider:"disabled"});e==nil{t.Fatal("invalid replacement")}
     // Pause the new worker before dispatch. The stale worker must be denied
@@ -215,7 +259,7 @@ func TestCheckoutService(t *testing.T){
     if view(raw,id).State!="reserved" || s.dispatchCheckout(ctx,id,"",stale)==nil || sent.Load()!=2{
         t.Fatal("stale worker claimed the new reservation")
     }
-    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now() WHERE sale=$1",id)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now(),retry_after=now() WHERE sale=$1",id)
     must(t,err)
     // Both tabs see the same expired reservation after reopening checkout.
     for range 2{go func(){_,e:=s.startCheckout(ctx,raw,p);results<-e}()}
@@ -234,7 +278,7 @@ func TestCheckoutService(t *testing.T){
 }
 type fixtureNavigator struct{
     testGatewayEndpoint
-    link string
+    link,outcome string
 }
 func (*fixtureNavigator) checkoutOrigin()string{return "https://gateway.invalid"}
 func (n *fixtureNavigator) navigation(_ context.Context,id checkoutIdentity,ref string,end time.Time)(string,error){
@@ -248,4 +292,7 @@ func TestPaymentDestination(t *testing.T){
         origin+path+"?redirect=x",origin+path+"#x",origin+"/pay/../"+path,origin+"/pay/%61bcdef1234567890"}{
         if trustedPaymentURL(origin,link){t.Fatal("unsafe destination")}
     }
+}
+func (n *fixtureNavigator) disposition(_ context.Context,_ []byte,id checkoutIdentity,ref string)(checkoutIdentity,string,string,error){
+    return id,ref,n.outcome,nil
 }

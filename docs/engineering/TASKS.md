@@ -1109,3 +1109,5 @@ Y08 PR 40 after main 2ead6bb. Transport 53164905931 passed the Go step on 0f8612
 Y09 starts on Y08 36d69e3 pending PR 40. CheckPlan 95/504. Implement session-bound external handoff under the approved Y09–Y11 policy. No live transport. 103 verified, 135 remaining, 8 external gates.
 
 Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session, attempt, amount, deadline and origin checks. Added return matching, bilingual continuation and TestCheckoutService browser fixture. Hosted results pending. Remaining adapter controls, reconciliation and cancellation. Y07 register 53166335858 passed on 2ead6bb. Graphify six SQL files missing and four partial source parses. 103 verified, 135 remaining, 8 external gates.
+
+Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.

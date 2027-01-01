@@ -28,6 +28,17 @@ func (s *Store) changeCheckoutPolicy(ctx context.Context, tx *sql.Tx,p request) 
         VALUES($1,NULLIF($2::int,0),NULLIF($3::int,0)) ON CONFLICT(scope) DO UPDATE
         SET reservation_minutes=excluded.reservation_minutes,continuation_minutes=excluded.continuation_minutes`,
         p.Provider,p.ReservationMinutes,p.ContinuationMinutes);err!=nil{return denied}
+    if p.Provider=="global" && p.RetrySeconds!=0{
+        if _,err:=tx.ExecContext(ctx,`UPDATE rx_checkout_policy SET retry_limit=$1,retry_seconds=$2,suggest_alternative=$3
+            WHERE scope='global'`,p.RetryLimit,p.RetrySeconds,p.SuggestAlternative);err!=nil{return denied}
+    }
+    if p.Provider!="global" && p.FailureThreshold!=0{
+        result,err:=tx.ExecContext(ctx,`UPDATE rx_gateways SET failure_threshold=$2,cooldown_seconds=$3,
+            min_toman=$4,max_toman=nullif($5::bigint,0),fee_bps=$6,surface=$7,distribution=$8 WHERE provider=$1`,
+            p.Provider,p.FailureThreshold,p.CooldownSeconds,p.MinToman,p.MaxToman,p.FeeBps,p.Platform,p.Channel)
+        if err!=nil{return denied}
+        if n,e:=result.RowsAffected();e!=nil || n!=1{return denied}
+    }
     for name:=range processors{
         var r,c int
         if tx.QueryRowContext(ctx,`SELECT coalesce(o.reservation_minutes,g.reservation_minutes),
@@ -47,7 +58,7 @@ func (s *Store) startCheckout(ctx context.Context,raw string,p request)(string,e
     err:=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
         if a.Role!="player"{return denied}
         var e error
-        provider,e=reserveCheckout(ctx,tx,a,p.Order,p.Provider)
+        provider,e=reserveCheckoutFor(ctx,tx,a,p.Order,p.Provider,p.Platform)
         if e!=nil || s.gateways[provider]==nil{return denied}
         var minutes int
         if tx.QueryRowContext(ctx,"SELECT attempt::text,continuation_minutes FROM rx_checkout WHERE sale=$1",p.Order).Scan(&attempt,&minutes)!=nil ||
@@ -101,21 +112,8 @@ func (s *Store) checkoutProgress(ctx context.Context, raw string, p request) (ch
     })
     if err != nil { return checkoutView{}, denied }
     if target.Order == "" { return view, nil }
-    g := s.gatewayConfig
-    transport := g.transports[target.Provider]
-    reader, ok := transport.(initiationReader)
-    if !ok || g.resolver == nil { return view, nil }
-    probe, cancel := context.WithTimeout(ctx, 2*time.Second)
-    defer cancel()
-    var ref string
-    until, err := g.resolver.WithCredential(probe, credentialRef(target.Provider), func(key []byte) error {
-        if transport.ready(probe, key) != nil { return denied }
-        match, value, err := reader.lookup(probe, key, target)
-        if err != nil || match != target || value == "null" || !receiptID.MatchString(value) { return denied }
-        ref = value
-        return nil
-    })
-    if err != nil || probe.Err() != nil || !until.After(time.Now()) || ref == "" { return view, nil }
+    ref:=s.lookupCheckout(ctx,target)
+    if ref==""{return view,nil}
     err = s.authorized(ctx, raw, false, func(tx *sql.Tx, a account) error {
         if a.Role != "player" { return denied }
         _, err := tx.ExecContext(ctx, `UPDATE rx_checkout c SET reference=$1
@@ -143,7 +141,7 @@ func checkoutStatus(ctx context.Context,tx *sql.Tx,a account,sale string)(checko
     var id string
     err:=tx.QueryRowContext(ctx,`SELECT c.attempt::text,clock_timestamp(),
         CASE WHEN c.dispatched IS NULL THEN c.reserved_until ELSE c.continue_until END,
-        CASE WHEN o.reversed IS NOT NULL THEN 'reversed' WHEN o.paid IS NOT NULL THEN 'successful'
+        CASE WHEN o.reversed IS NOT NULL THEN 'reversed' WHEN o.paid IS NOT NULL THEN 'successful' WHEN c.provider_outcome IS NOT NULL THEN c.provider_outcome
             WHEN c.dispatched IS NOT NULL AND c.reference IS NULL THEN 'pending_verification'
             WHEN c.dispatched IS NULL THEN 'reserved' ELSE 'continue' END
         FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale WHERE c.sale=$1 AND o.account=$2`,
@@ -155,4 +153,81 @@ func checkoutStatus(ctx context.Context,tx *sql.Tx,a account,sale string)(checko
     }
     if v.State=="continue"{v.Continuation=id}
     return v,nil
+}
+
+func (s *Store) lookupCheckout(ctx context.Context,target checkoutIdentity)string{
+    g := s.gatewayConfig
+    transport := g.transports[target.Provider]
+    reader, ok := transport.(initiationReader)
+    if !ok || g.resolver == nil { return "" }
+    probe, cancel := context.WithTimeout(ctx, 2*time.Second)
+    defer cancel()
+    var ref string
+    until, err := g.resolver.WithCredential(probe, credentialRef(target.Provider), func(key []byte) error {
+        if transport.ready(probe, key) != nil { return denied }
+        match, value, err := reader.lookup(probe, key, target)
+        if err != nil || match != target || value == "null" || !receiptID.MatchString(value) { return denied }
+        ref = value
+        return nil
+    })
+    if err != nil || probe.Err() != nil || !until.After(time.Now()) || ref == "" { return "" }
+    return ref
+}
+
+// Claim a bounded, read-only verification probe. A failed verification is not
+// evidence of cancellation and never authorizes another payment initiation.
+func (s *Store) ReconcilePendingCheckout(ctx context.Context)error{
+    var id checkoutIdentity
+    var ref string
+    err:=s.db.QueryRowContext(ctx,`WITH candidate AS (
+        SELECT c.sale,o.toman FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale
+        JOIN rx_gateways g ON g.provider=c.provider
+        WHERE c.dispatched<=clock_timestamp()-interval '1 minute'
+        AND o.paid IS NULL AND o.reversed IS NULL AND g.healthy_until>clock_timestamp()
+        AND (c.lookup_after IS NULL OR c.lookup_after<=clock_timestamp())
+        ORDER BY c.lookup_after NULLS FIRST,c.dispatched,c.sale LIMIT 1 FOR UPDATE OF c SKIP LOCKED
+    ) UPDATE rx_checkout c SET lookup_after=clock_timestamp()+interval '5 minutes'
+        FROM candidate x WHERE c.sale=x.sale
+        RETURNING c.provider,c.sale,c.attempt::text,x.toman,coalesce(c.reference,'')`).
+        Scan(&id.Provider,&id.Order,&id.Attempt,&id.Toman,&ref)
+    if err==sql.ErrNoRows{return nil}
+    if err!=nil{return err}
+    if ref==""{
+        ref=s.lookupCheckout(ctx,id)
+        if ref==""{return nil}
+        result,e:=s.db.ExecContext(ctx,`UPDATE rx_checkout c SET reference=$1 FROM rx_orders o
+            WHERE c.sale=$2 AND c.provider=$3 AND c.attempt=$4 AND c.reference IS NULL
+            AND o.id=c.sale AND o.toman=$5 AND o.paid IS NULL AND o.reversed IS NULL`,
+            ref,id.Order,id.Provider,id.Attempt,id.Toman)
+        if e!=nil{return e}
+        if n,e:=result.RowsAffected();e!=nil || n!=1{return e}
+    }
+    g:=s.gatewayConfig
+    transport:=g.transports[id.Provider]
+    if reader,ok:=transport.(dispositionReader);ok && g.resolver!=nil{
+        var state string
+        until,e:=g.resolver.WithCredential(ctx,credentialRef(id.Provider),func(key []byte)error{
+            if transport.ready(ctx,key)!=nil{return denied}
+            match,receipt,value,e:=reader.disposition(ctx,key,id,ref)
+            if e!=nil || match!=id || receipt!=ref{return denied}
+            state=value
+            return nil
+        })
+        if e==nil && until.After(time.Now()) && (state=="cancelled" || state=="failed"){
+            _,e=s.db.ExecContext(ctx,`UPDATE rx_checkout c SET provider_outcome=$1
+                FROM rx_orders o WHERE c.sale=$2 AND c.provider=$3 AND c.attempt=$4 AND c.reference=$5
+                AND o.id=c.sale AND o.toman=$6 AND o.paid IS NULL AND o.reversed IS NULL`,
+                state,id.Order,id.Provider,id.Attempt,ref,id.Toman)
+            return e
+        }
+    }
+    // PayPing needs the provider return's additional paymentRefId.
+    if id.Provider=="payping"{return nil}
+    return s.reconcileCheckout(ctx,id.Provider,id.Order,ref,"",false)
+}
+
+// Authenticated observations only. A negative outcome never reopens dispatch,
+// and cannot prevent a verified late settlement from taking precedence.
+type dispositionReader interface{
+    disposition(context.Context,[]byte,checkoutIdentity,string)(checkoutIdentity,string,string,error)
 }
