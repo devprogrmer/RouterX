@@ -392,3 +392,12 @@ CREATE INDEX IF NOT EXISTS rx_live_keys ON rx_privileged_keys(account) WHERE rev
 ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS privileged_challenge bytea;
 ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_key bytea REFERENCES rx_privileged_keys(credential_id);
 ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_at timestamptz;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS public_id uuid UNIQUE NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE rx_privileged_keys ADD COLUMN IF NOT EXISTS public_id uuid UNIQUE NOT NULL DEFAULT gen_random_uuid();
+CREATE TABLE IF NOT EXISTS rx_security_requests (
+ session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ action text NOT NULL,
+ target text NOT NULL,
+ ceremony bytea NOT NULL,
+ expires timestamptz NOT NULL
+);

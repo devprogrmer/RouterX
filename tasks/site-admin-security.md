@@ -84,3 +84,23 @@ These are acceptance details for existing owners. The implementation in PR 17 re
 - [ ] J52/J57 with Y17–Y19. Show the effective policy, origin, expiry and reset at account, plan and global scope. Preview affected accounts, require specific authorization for reductions below purchased capacity and audit actor, reason, previous and new values. Deny stale edits and test rollback. Keep device slots separate from game reservations.
 - [ ] J59 with Y01/Y20. Cover reversible device suspension, device selection after reduction, reauthorization, replacement quota reset, cooldown removal and scoped session termination. Keep emergency revocation immediate. Test Persian warnings, remaining replacements, next eligible time, key continuity, lost-device recovery and unauthorized actions on installed clients.
 - [ ] J57 with Y04–Y11 and Y20. Show current and scheduled UTC periods, effective dates and seat changes in Persian and English before confirmation and in history. Preserve immutable order snapshots without stacking seats. Rehearse simultaneous renewals, refunds, exact expiry and migration on disposable hosted PostgreSQL. Do not charge invented legacy replacement events.
+
+## Required 0.0.1 notification and security acceptance
+
+### J56 / ADM05 and OP07
+
+Deliver a durable inbox and outbox shared by security notifications and trial reminders. Support separately configurable email, SMS and push adapters, verified destinations, ordered fallback, multiple routes, localized messages and redacted tracking. Restrict configuration by role, require fresh strong verification and delayed activation for security-sensitive changes. Keep security notices independent of marketing preferences. Preserve campaign consent and frequency limits.
+
+Persist the event and each recipient in the initiating transaction. Immediately notify the owner and each of three trustees on a recovery request. Record attempts, provider receipt identifiers, authenticated delivery confirmations, retry schedule and terminal errors independently of recovery approvals. Show per-recipient status and protected history in the panel. Require idempotency across scheduled, event-driven and manual retries. Use bounded exponential backoff, fallback delivery, alerting and emergency review on exhaustion. A provider acceptance response alone never counts as delivery. Neither an operator nor MCP may synthesize delivery evidence.
+
+Use only synthetic receivers in hosted qualification. Cover partial delivery, duplicate and forged receipts, reordered events, disconnected adapters, restarts between send and acknowledgment, fallback and exhaustion, stale policy writes, bilingual notices, redaction and denied roles. Prove no double notification or unintended recovery advancement. Require separately authorized real adapter integration and delivery qualification before 0.0.1 operation.
+
+### J52, J59 / Y17 and SEC20
+
+Require fresh owner WebAuthn before trustee changes. Apply additions, replacements and removals only after seven days, notifying the owner and all outgoing and incoming trustees. Freeze membership during active recovery. Changing the roster invalidates all related requests and approvals. Require equivalent protection and a waiting period for destination and security settings. Show pending policy changes, delivery, objections and recovery history without exposing secrets.
+
+Use trusted server UTC. Each distinct single-use trustee approval lasts seven days. Start a full 48-hour objection window only after confirmed delivery to all four recipients and two independent approvals with strictly more than 48 hours remaining. A secure objection stops completion. Revalidate quorum and membership on completion. Quorum loss stops the timer and requires a new full window after restoration. Snapshot policy so edits cannot shorten active protection. Deny unilateral administrative and MCP overrides. Exercise equality boundaries, simultaneous changes, cancellation, replay, lost quorum and notification failures in hosted tests. Preserve the separately reviewed sole-owner contingency as disabled pending security review.
+
+### J57, J58 and J56 / Y12
+
+Verify owner-only trial configuration and campaigns, limits and authorized exception history, enforceable entitlements, duplicate prevention and purchase timing in J57. Verify aggregate conversion reporting and privacy-preserving abuse review in J58. Exercise timely bilingual reminders, expiration and delivery retries in J56. Retain the full owner policy in the engineering decisions and require end-to-end Y12 evidence on all three clients.

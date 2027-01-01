@@ -158,6 +158,43 @@ func TestOwnerCeremony(t *testing.T){
     verified:=assert(raw,proof,200)
     if verified==raw || access(raw) || !access(verified){t.Fatal("session rotation")}
     assert(raw,proof,403)
+    manage:=func(action,target string,answer json.RawMessage,want int)[]byte{
+        t.Helper()
+        payload,e:=json.Marshal(map[string]any{"Action":action,"Target":target})
+        if len(answer)>0{payload,e=json.Marshal(map[string]any{"Action":action,"Target":target,"Response":answer})}
+        must(t,e)
+        req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/security",bytes.NewReader(payload))
+        req.RemoteAddr="192.0.2.9:1234"
+        req.Header.Set("X-RouterX","1")
+        req.Header.Set("Content-Type","application/json")
+        req.Header.Set("Origin",fixtureOrigin)
+        req.AddCookie(&http.Cookie{Name:cookie,Value:verified})
+        w:=httptest.NewRecorder()
+        h.ServeHTTP(w,req)
+        if w.Code!=want{t.Fatalf("security %s HTTP %d expected %d",action,w.Code,want)}
+        return w.Body.Bytes()
+    }
+    var inventory struct{Keys,Sessions []securityItem}
+    must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
+    if len(inventory.Keys)!=2 || len(inventory.Sessions)!=1{t.Fatal("security inventory")}
+    var target string
+    for _,k:=range inventory.Keys{if k.Backup{target=k.ID}}
+    if target==""{t.Fatal("no backup")}
+    var opts struct{PublicKey struct{Challenge string}}
+    must(t,json.Unmarshal(manage("revoke-key",target,nil,200),&opts))
+    answer:=primary.answer(t,opts.PublicKey.Challenge,false,5)
+    manage("revoke-key",target,answer,403)
+    if !access(verified){t.Fatal("last backup lost")}
+    must(t,json.Unmarshal(manage("test-key",target,nil,200),&opts))
+    answer=backup.answer(t,opts.PublicKey.Challenge,false,5)
+    manage("test-key",target,answer,200)
+    manage("test-key",target,answer,403)
+    must(t,json.Unmarshal(manage("logout-all","",nil,200),&opts))
+    answer=primary.answer(t,opts.PublicKey.Challenge,false,5)
+    manage("logout-all","",answer,200)
+    if access(verified){t.Fatal("forced logout failed")}
+    raw,nonce=attempt()
+    verified=assert(raw,backup.answer(t,nonce,false,5),200)
     _,err=s.db.ExecContext(ctx,"UPDATE rx_privileged_keys SET revoked=clock_timestamp() WHERE account=$1 AND backup",id)
     must(t,err)
     if access(verified){t.Fatal("revoked credential retained authority")}

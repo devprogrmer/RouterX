@@ -1,3 +1,4 @@
+import {AccountSecurity} from './AccountSecurity'
 import OwnerSetup,{prove} from './OwnerSetup'
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -469,6 +470,7 @@ function App(){
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
  {!admin&&<p>{paid?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
+ {admin&&<AccountSecurity fa={fa} t={t} api={api}/>}
  {admin?<label>{t('دلیل تغییر','Change reason')}
  <select value={reason} onChange={e=>setReason(e.target.value)}>
  <option value="review">{t('بازبینی','Review')}</option><option value="support">{t('درخواست پشتیبانی','Support request')}</option>
