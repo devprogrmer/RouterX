@@ -640,3 +640,9 @@ BEGIN
  RETURN NEW;
 END $$;
 CREATE OR REPLACE TRIGGER rx_refund_record AFTER INSERT OR UPDATE ON rx_refunds FOR EACH ROW EXECUTE FUNCTION rx_refund_record();
+CREATE TABLE IF NOT EXISTS rx_expired_checkouts (
+ attempt uuid PRIMARY KEY, sale text NOT NULL REFERENCES rx_orders,
+ provider text NOT NULL REFERENCES rx_gateways, reserved_until timestamptz NOT NULL,
+ continuation_minutes integer NOT NULL CHECK(continuation_minutes BETWEEN 5 AND 60),
+ expired_at timestamptz NOT NULL DEFAULT clock_timestamp() CHECK(expired_at>=reserved_until)
+);

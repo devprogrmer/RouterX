@@ -176,6 +176,18 @@ func (s *Store) gatewayHealth(ctx context.Context,provider string,healthy bool)e
 // Reserve exactly one attempt under the account lock. Never retry issuance
 // or switch gateways after dispatch, including after a timeout or restart.
 func reserveCheckout(ctx context.Context,tx *sql.Tx,a account,order,choice string)(string,error){
+    // Retire only an owned, expired reservation that never left the server.
+    // A concurrent dispatch must win the same row lock. Failure to select or
+    // validate a replacement rolls back both the archive and the deletion.
+    _,e:=tx.ExecContext(ctx,`WITH retired AS (
+        DELETE FROM rx_checkout c USING rx_orders o
+        WHERE c.sale=$1 AND o.id=c.sale AND o.account=$2 AND o.paid IS NULL AND o.reversed IS NULL
+        AND c.reserved_until<=clock_timestamp() AND c.dispatched IS NULL AND c.reference IS NULL
+        AND c.continue_until IS NULL AND c.reversal_dispatched IS NULL
+        RETURNING c.attempt,c.sale,c.provider,c.reserved_until,c.continuation_minutes
+    ) INSERT INTO rx_expired_checkouts(attempt,sale,provider,reserved_until,continuation_minutes)
+        SELECT attempt,sale,provider,reserved_until,continuation_minutes FROM retired`,order,a.ID)
+    if e!=nil{return "",denied}
     var selected string
     err:=tx.QueryRowContext(ctx,`INSERT INTO rx_checkout(sale,provider,reserved_until,continuation_minutes)
         SELECT o.id,g.provider,clock_timestamp()+make_interval(mins=>coalesce(p.reservation_minutes,d.reservation_minutes)),
