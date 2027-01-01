@@ -61,7 +61,10 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  const data=JSON.stringify(body)
  const headers:Record<string,string>={'X-RouterX':'1','Content-Type':'application/json'}
  const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
- if(['admin-plan','admin-discount','admin-expire-discount'].includes(action)){
+ if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
+     'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-stop-renewal',
+     'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
    headers['X-RouterX-Proof']='begin'
    const challenge=await send()
    if(!challenge.ok)throw Error(String(challenge.status))

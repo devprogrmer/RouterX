@@ -36,6 +36,7 @@ The diagram shows permitted interactions. No uniform multi-hop client selector e
 ```text
 GET /metrics
 POST /v1/privileged/enrollment
+POST /v1/privileged/replacement
 POST /v1/privileged/assert
 POST /v1/privileged/security
 GET /return/{attempt}

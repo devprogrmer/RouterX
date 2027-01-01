@@ -82,20 +82,32 @@ def inspect_packages(folder):
 
 
 def language(label, tap=False):
-    for _ in range(10):
-        shell("uiautomator", "dump", "/sdcard/d05.xml")
+    # A long install sequence can leave the hosted display asleep. Never
+    # accept a dump left by an earlier version or replay a language tap.
+    deadline = time.monotonic() + 45
+    app_seen = alternate_seen = False
+    while time.monotonic() < deadline:
+        shell("rm", "-f", "/sdcard/d05.xml")
+        result = shell("uiautomator", "dump", "/sdcard/d05.xml")
+        if "dumped to" not in result:
+            time.sleep(.4)
+            continue
         for item in ET.fromstring(shell("cat", "/sdcard/d05.xml")).iter("node"):
+            if item.get("package") == APP:
+                app_seen = True
+                alternate_seen |= item.get("text") in ("English", "فارسی")
             if item.get("package") == APP and item.get("text") == label:
                 if tap:
                     l, t, r, b = map(int, re.findall(r"\d+", item.get("bounds")))
                     shell("input", "tap", str((l+r)//2), str((t+b)//2))
                 return
         time.sleep(.4)
-    raise RuntimeError("Missing release preference")
+    raise RuntimeError(f"Missing release preference app_seen={app_seen} alternate_seen={alternate_seen}")
 
 
 def installed(code, label="فارسی"):
     require(re.search(rf"\bversionCode={code}\b", shell("dumpsys", "package", APP)), "Version changed")
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("am", "force-stop", APP)
     require("Status: ok" in shell("am", "start", "-W", "-n", APP+"/.MainActivity"), "Launch failed")
     language(label)

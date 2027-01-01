@@ -19,6 +19,8 @@ type privilegedService struct{
     rp *wa.WebAuthn
     origin string
     attempts limit
+    catalogPublish,catalogReview,catalogPublishProof,catalogReviewProof limit
+    accessAttempts,releaseAttempts,authorAttempts,financeAttempts,serviceAttempts,actorAttempts limit
 }
 
 func(s *Store) ConfigurePrivileged(origin string)error{

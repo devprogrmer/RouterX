@@ -71,6 +71,9 @@ func TestIdentityCase(t *testing.T){
     if e:=s.authorized(ctx,rawOwner,true,func(*sql.Tx,account)error{return nil});e==nil{t.Fatal("password-only administrator")}
     var owner int64
     must(t,s.db.QueryRowContext(ctx,"SELECT account FROM rx_initial_owner").Scan(&owner))
+    var deniedCount int
+    must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_events WHERE actor=$1 AND subject=$1 AND kind='privileged_session_denied'",owner).Scan(&deniedCount))
+    if deniedCount!=1{t.Fatal("password-only denial missing from history")}
     _,err=s.register(ctx,"case-officer",password,"",false)
     must(t,err)
     officerSession,err=s.login(ctx,"case-officer",password)

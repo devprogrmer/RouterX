@@ -10,9 +10,11 @@ import (
     "testing"
 )
 
-func TestOwnerReplacement(t *testing.T){exerciseRecovery(t,true)}
+func TestOwnerReplacement(t *testing.T){exerciseRecovery(t,"api")}
 
-func exerciseReplacement(t *testing.T,s *Store,id string,owner int64,oldPassword string){
+func TestReplacementBrowser(t *testing.T){exerciseRecovery(t,"browser")}
+
+func exerciseReplacement(t *testing.T,s *Store,id string,owner int64,oldPassword string,browser bool){
     t.Helper()
     ctx:=t.Context()
     must(t,s.ConfigurePrivileged(fixtureOrigin))
@@ -89,6 +91,7 @@ func exerciseReplacement(t *testing.T,s *Store,id string,owner int64,oldPassword
     _,e=s.db.ExecContext(ctx,`UPDATE rx_recovery_recipients SET approved=approved-interval '49 hours',
         delivered=delivered-interval '49 hours' WHERE request_id=$1`,id)
     must(t,e)
+    if browser{exerciseReplacementBrowser(t,s,officer,keys[0],officerPassword);return}
     issue(ref)
     password:=token()
     claim:=enrollmentInput{Action:"claim",Password:password}

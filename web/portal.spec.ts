@@ -414,8 +414,25 @@ test('separate release author and publisher with signed hosted records',async({p
   const publisher=await other.newPage()
   const headers={'X-RouterX':'1'}
   const account={Name:'release_staff',Password:randomBytes(24).toString('hex')}
+  const verified=async(who:typeof page,op:string,payload:object)=>{
+    const data=JSON.stringify(payload)
+    const url=base+'/v1/'+op
+    const common={...headers,Origin:base,'Content-Type':'application/json'}
+    const start=await who.request.post(url,{headers:{...common,'X-RouterX-Proof':'begin'},data})
+    expect(start.status()).toBe(200)
+    const proof=await who.evaluate(async options=>{
+      const pk=PublicKeyCredential as typeof PublicKeyCredential & {
+        parseRequestOptionsFromJSON:(options:unknown)=>PublicKeyCredentialRequestOptions
+      }
+      const key=await navigator.credentials.get({publicKey:pk.parseRequestOptionsFromJSON(options)}) as PublicKeyCredential
+      return btoa(JSON.stringify(key))
+    },(await start.json()).publicKey)
+    return ()=>who.request.post(url,{headers:{...common,'X-RouterX-Proof':proof},data})
+  }
+  let granted=false
   const post=async(who:typeof page,op:string,data:object={},status=200)=>{
-   const response=await who.request.post(base+'/v1/'+op,{headers,data})
+   const needsProof=op==='admin-grant'||op==='admin-release'&&(who===page||granted)
+   const response=needsProof?await (await verified(who,op,data))():await who.request.post(base+'/v1/'+op,{headers,data})
    expect(response.status()).toBe(status)
    if(status===200)return response.json()
    expect(await response.text()).toBe('')
@@ -452,6 +469,7 @@ test('separate release author and publisher with signed hosted records',async({p
   await post(page,'admin-release',promote,403)
   const {head}=await post(page,'admin-overview')
   await post(page,'admin-grant',{Target:ID,Code,Scope:'publisher',Reason:'review',Version:head[0].version})
+  granted=true
   await start(publisher)
   await expect(publisher.getByRole('button',{name:'Accounts',exact:true})).toHaveCount(0)
   await post(publisher,'admin-release',prepare,403)
@@ -462,7 +480,8 @@ test('separate release author and publisher with signed hosted records',async({p
   }
   await act('Promote to 5%','active')
   await post(publisher,'admin-release',promote,403)
-  const race=await Promise.all([1,2].map(()=>publisher.request.post(base+'/v1/admin-release',{headers,data:{...promote,Revision:2,Percent:25}})))
+  const send=await verified(publisher,'admin-release',{...promote,Revision:2,Percent:25})
+  const race=await Promise.all([send(),send()])
   expect(race.map(r=>r.status()).sort()).toEqual([200,403])
   await publisher.getByRole('button',{name:'Refresh',exact:true}).click()
   await expect(publisher.getByRole('button',{name:'Promote to 50%'})).toBeVisible()

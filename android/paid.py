@@ -279,7 +279,18 @@ class Platform:
                env=env, check=True, timeout=30)
 
     def request(self, action, body, session=None, identity='client',revision=None,expected=200,proof=None):
-        if action == 'admin-plan' and proof is None:
+        if action in ('admin-catalog','admin-catalog-approve') and proof is None:
+            reviewer = session == self.reviewer
+            if reviewer != (action == 'admin-catalog-approve'):
+                if expected != 403:
+                    raise RuntimeError('Wrong catalog role')
+                return self.request(action, body, session, revision=revision, expected=403, proof='begin')
+            options = self.request(action, body, session, revision=revision, proof='begin')
+            actor = 'mobile-reviewer' if reviewer else 'operator'
+            signed = self.run(sys.executable, 'lab/staff_assertion.py', self.root, actor,
+                              data=json.dumps(options).encode())
+            proof = base64.b64encode(signed).decode('ascii')
+        if action in ('admin-plan', 'admin-grant') and proof is None:
             options = self.request(action, body, session, proof='begin')
             signed = self.run(sys.executable, 'lab/staff_assertion.py', self.root,
                               'operator', data=json.dumps(options).encode())
@@ -313,6 +324,8 @@ class Platform:
                 data = response.read()
                 if response.status != expected:
                     raise RuntimeError(f'{action} returned {response.status}')
+                if proof == 'begin' and expected == 200:
+                    return json.loads(data)
                 if action in ('admin-catalog','admin-catalog-approve') or expected==403:
                     return
                 if action=='relay-grant':

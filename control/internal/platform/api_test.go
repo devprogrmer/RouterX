@@ -50,7 +50,15 @@ func TestPlatformHTTP(t *testing.T) {
 		req.Header.Set("X-RouterX", "1")
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", srv.URL)
-        if priceMutation(op) && code==200 {
+        transport:=client
+        if protectedMutation(op) && (code==200 || op=="admin-stop-renewal" && p.Revision!=1 || op=="admin-revoke" && p.Device!="") {
+            // Login used the loopback test server. Forward its current secure
+            // session only to the same TLS server with the configured RP Host.
+            var session *http.Cookie
+            for _,c:=range client.Jar.Cookies(req.URL){if c.Name==cookie{session=c}}
+            if session==nil{t.Fatal("missing test session")}
+            req.AddCookie(session)
+            transport=&http.Client{Transport:client.Transport,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
             req.Host="relay.routerx.test:39509"
             req.Header.Set("Origin",fixtureOrigin)
             attempt:=func(payload []byte, proof string, want int)string{
@@ -59,10 +67,10 @@ func TestPlatformHTTP(t *testing.T) {
                 q.Body=io.NopCloser(bytes.NewReader(payload))
                 q.ContentLength=int64(len(payload))
                 if proof!=""{q.Header.Set("X-RouterX-Proof",proof)}
-                res,e:=client.Do(q)
+                res,e:=transport.Do(q)
                 must(t,e)
                 defer res.Body.Close()
-                if res.StatusCode!=want{t.Fatalf("price proof status %d want %d",res.StatusCode,want)}
+                if res.StatusCode!=want{t.Fatalf("%s proof begin=%t status %d want %d",op,proof=="begin",res.StatusCode,want)}
                 if proof!="begin"{return ""}
                 var opts struct{PublicKey struct{Challenge string}}
                 must(t,json.NewDecoder(res.Body).Decode(&opts))
@@ -80,7 +88,7 @@ func TestPlatformHTTP(t *testing.T) {
             }
             req.Header.Set("X-RouterX-Proof",attempt(data,"begin",200))
         }
-		resp, err := client.Do(req)
+		resp, err := transport.Do(req)
 		must(t, err)
 		defer resp.Body.Close()
 		if resp.StatusCode != code {

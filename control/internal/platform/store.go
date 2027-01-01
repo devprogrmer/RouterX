@@ -254,7 +254,8 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 	if len(raw) != 64 {
 		return denied
 	}
-	return s.transaction(ctx, func(tx *sql.Tx) error {
+	var refused bool
+    err:=s.transaction(ctx, func(tx *sql.Tx) error {
 		var a account
 		// Lock the account first, then recheck the session after any competing revocation.
 		if err := tx.QueryRowContext(ctx, "SELECT id,handle,role,active_until,seats FROM rx_accounts WHERE id=(SELECT account FROM rx_sessions WHERE digest=$1) AND NOT blocked FOR UPDATE", digest(raw)).Scan(&a.ID, &a.Name, &a.Role, &a.Until, &a.Seats); err != nil || (admin && a.Role != "admin") {
@@ -269,7 +270,15 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
             EXISTS(SELECT FROM rx_privileged_keys k WHERE k.account=a.id AND k.credential_id=s.verified_key
                 AND k.revoked IS NULL AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL)
             FROM rx_accounts a JOIN rx_sessions s ON a.id=s.account WHERE a.id=$1 AND s.digest=$2`,
-            a.ID,digest(raw)).Scan(&requires,&verified);err!=nil || requires && !verified{return denied}
+            a.ID,digest(raw)).Scan(&requires,&verified);err!=nil{return denied}
+        if requires && !verified{
+            // Commit the denial alone. Never call the requested operation,
+            // including if the audit write or its commit fails.
+            refused=true
+            return audit(ctx,tx,a.ID,a.ID,"privileged_session_denied")
+        }
         return fn(tx, a)
 	})
+    if refused{return denied}
+    return err
 }
