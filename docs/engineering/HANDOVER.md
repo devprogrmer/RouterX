@@ -1,5 +1,12 @@
 # Handover · Frame review
 
+Y03 PR 21 reconciles b143a14 with e8543d8. Preserve Q01–Q12 and OP01–OP12 in 0.0.1. 97 verified, 141 active engineering tasks remaining, 0 deferred and 8 external gates. Android 53013091873 attempt 1 failed in verify_pair with 2 of 4 relay disconnects. Failed job retried separately. CheckPlan structural pass 115/504. Require integrated Android and Transport results before acceptance. Offline Graphify has incomplete SQL parsing for 001, 002, billing, support and reverse-indexes. Inspect SQL directly and retry indexing on refresh.
+
+ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release. [Panel contract](../../tasks/operator-automation.md). Hosted register and final skill verification pending at authoring.
+
+RELEASE-PLAN · [Incremental versions](../../tasks/release-sequence.md) under Q10/H04. No version bump, acceptance, signing or publication. 141 engineering tasks and 8 external gates. 124 active, 17 future.
+
+MCP-PLAN · 141 engineering tasks and 8 external gates. 124 active, 17 future. [Q01–Q12](../../tasks/mcp-agents.md) are open from 0.0.1. Project control and the coding-to-candidate workflow are required in the first release. Preserve Y work, J19–J35 and independent approvals. No new success entries.
 Y03 b0a0574 Android quick 53009801436 and native account 53009801420 passed. Follow-up adds shared foreground notification, idempotent pending proof and synthetic UI recovery cases. Require fresh hosted checks. CheckPlan structural 115/504. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
 
 Y03 owner extension after cef507c. Added pending-only foreground approval, explicit installation through the player UI and fresh request-specific Keystore proof. Account substitution, fingerprint-only download and replay denial tests added. Hosted validation and interruption coverage pending. CheckPlan structural 115/504. 97 verified, 129 engineering tasks and 8 external gates. 112 active, 17 future.
