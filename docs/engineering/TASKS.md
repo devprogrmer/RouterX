@@ -1111,3 +1111,7 @@ Y09 starts on Y08 36d69e3 pending PR 40. CheckPlan 95/504. Implement session-bou
 Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session, attempt, amount, deadline and origin checks. Added return matching, bilingual continuation and TestCheckoutService browser fixture. Hosted results pending. Remaining adapter controls, reconciliation and cancellation. Y07 register 53166335858 passed on 2ead6bb. Graphify six SQL files missing and four partial source parses. 103 verified, 135 remaining, 8 external gates.
 
 Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.
+
+Y10 starts on f34dcb2 pending Y09. Y08 integrated at 8d2191f and Transport 53168502149 pending. Y10 CheckPlan 113/504. Scope Windows session-bound handoff and return. 103 verified, 135 remaining, 8 external gates.
+
+Y10 partial on f34dcb2. Windows account center checks server checkout status after restoring subscription view, on focus and before explicit launch. Native tests inject the opener and reject untrusted destinations and stale attempts. No OS or merchant qualification claimed. Hosted checks pending. Graphify fallback for six SQL and four partially parsed sources. 103 verified, 135 remaining, 8 external gates.

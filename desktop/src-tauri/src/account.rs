@@ -8,11 +8,12 @@ mod bootstrap;
 mod personal;
 mod https;
 mod center;
+mod payment;
 type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Renew, Checkout, Loaddraft, Savedraft, Discarddraft }
+pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Renew, Checkout, Payment, Pay, Loaddraft, Savedraft, Discarddraft }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -71,6 +72,7 @@ pub(super) enum View {
     Overview { data:Summary },
     Draft { text:String, target:i64, version:i64 },
     Center { data:Box<center::Center> },
+    Payment { outcome:String },
     Sent,
     Inbox { notices:Vec<Notice> },
     Acknowledged,
@@ -140,6 +142,7 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
                 Err(e)=>Err(e)
             }
         }
+        Action::Payment | Action::Pay => payment::execute(&input,&host,slot.as_ref().ok_or("denied")?,send),
         Action::Center | Action::Revoke | Action::Signout | Action::Stopplay | Action::Readnotice | Action::Alerts | Action::Followup | Action::Renew | Action::Checkout | Action::Loaddraft | Action::Savedraft | Action::Discarddraft => center::execute(&input,&host,slot.as_ref().ok_or("denied")?,send),
         Action::History | Action::Enablehistory | Action::Erasehistory => {
             let session=slot.as_ref().ok_or("denied")?;
