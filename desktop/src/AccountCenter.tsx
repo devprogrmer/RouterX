@@ -11,7 +11,7 @@ type Center={
  tickets:{id:number,question:string,reply:string|null,closed:boolean,opened:number}[],
  messages:{ticket:number,message:string,staff:boolean,created:number}[]
 }
-type Change={action:'renew'|'checkout'|'pay'|'payment'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'ticket'|'followup',text?:string,target?:number,key?:string}
+type Change={action:'renew'|'checkout'|'pay'|'payment'|'revoke'|'signout'|'stopplay'|'alerts'|'readnotice'|'ticket'|'followup',text?:string,target?:number,key?:string,discount?:string,toman?:number}
 const sections=['plan','devices','support','notices'] as const
 type Section=typeof sections[number]
 const resumeKey='frame.account.section'
@@ -55,6 +55,22 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
    successful:t('Payment verified','پرداخت تأیید شد'),reversed:t('Reversed','برگشت خورد'),
    pending_verification:t('Checking with gateway','در حال بررسی درگاه'),expired:t('Expired','منقضی شده'),
    failed:t('Payment failed','پرداخت ناموفق'),cancelled:t('Cancelled','لغو شده')
+ }
+ const [discount,setDiscount]=useState('')
+ async function quote(plan:string,warning:string){
+   if(active.current||busy)return
+   const code=discount.trim()
+   active.current=true;lock(true);status(t('Checking discount…','در حال بررسی کد تخفیف…'))
+   try{
+     const result=await invoke<{state:string,toman:number}>('account',{input:{action:'quote',expected:host,text:plan,discount:code}})
+     if(result.state!=='quote'||!Number.isSafeInteger(result.toman)||result.toman<=0)throw Error()
+     status('')
+     confirm({label:warning+' · '+plan+' · '+code+' · '+price(String(result.toman)),change:{
+       action:'renew',text:plan,discount:code,toman:result.toman,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})
+   }catch(e){
+     if(e==='changed'||e==='denied'){expired();return}
+     status(t('Could not apply this code. Check the code and try again.','کد تخفیف اعمال نشد. کد را بررسی و دوباره تلاش کنید.'))
+   }finally{active.current=false;lock(false)}
  }
  const resume=interrupted()
  const date=(s:number)=>new Date(s*1000).toLocaleString(fa?'fa-IR':'en',{dateStyle:'medium',timeStyle:'short'})
@@ -127,6 +143,9 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
          <h4>{data.active?t('Active until','معتبر تا'):data.until>0?t('Expired on','پایان اعتبار'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
          <p>{t('Seats','ظرفیت')} · {num(data.seats)}</p>
          <h4>{t('Renew subscription','تمدید اشتراک')}</h4>
+         {!!data.plans.length&&<label>{t('Discount code (optional)','کد تخفیف (اختیاری)')}
+           <input dir="ltr" maxLength={32} value={discount} onChange={e=>setDiscount(e.target.value)}/>
+         </label>}
          {!data.plans.length&&empty}
          {data.plans.map(p=>{
            const unpaid=data.orders.some(o=>o.plan===p.code&&(o.state==='pending'||o.state==='reserved'))
@@ -135,7 +154,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
              <strong><bdi>{p.code}</bdi></strong>
              <span>{p.months?num(p.months)+t(' months',' ماه'):num(p.days)+t(' days',' روز')} · {t('Seats','ظرفیت')} {num(p.seats)}</span>
              <strong>{price(p.toman)}</strong>
-             <button onClick={()=>confirm({label:warning+' · '+p.code+' · '+price(p.toman),change:{action:'renew',text:p.code,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})}>{t('Create order','ثبت سفارش')}</button>
+             <button onClick={()=>discount.trim()?void quote(p.code,warning):confirm({label:warning+' · '+p.code+' · '+price(p.toman),change:{action:'renew',text:p.code,key:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','')}})}>{t('Create order','ثبت سفارش')}</button>
            </article>
          })}
          <small>{t('Creating an order does not charge you or extend access.','ثبت سفارش به‌تنهایی هزینه‌ای ندارد و اشتراک را تمدید نمی‌کند.')}</small>

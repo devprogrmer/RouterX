@@ -33,30 +33,52 @@ func order(ctx context.Context, tx *sql.Tx, a account, code, discount string) (s
 }
 
 func placeOrder(ctx context.Context,tx *sql.Tx,a account,code,discount,key string)(string,int64,error){
+    return confirmedOrder(ctx,tx,a,code,discount,key,0)
+}
+
+type quotedPlan struct {
+    amount int64
+    days,seats,months int
+}
+
+// Lock only while reading or confirming. No transaction or reservation is
+// held across the user's confirmation dialog.
+func quotePlan(ctx context.Context,tx *sql.Tx,a account,code,discount string)(quotedPlan,error){
+    var q quotedPlan
+    if err:=tx.QueryRowContext(ctx,`SELECT p.toman,p.days,coalesce(b.seats,p.seats),p.months
+        FROM rx_plans p LEFT JOIN rx_access_policy b ON b.plan=p.code
+        AND (b.expires IS NULL OR b.expires>statement_timestamp())
+        WHERE p.code=$1 AND p.available FOR SHARE OF p`,code).
+        Scan(&q.amount,&q.days,&q.seats,&q.months);err!=nil{return q,denied}
+    if discount!=""{
+        var percent int64
+        if err:=tx.QueryRowContext(ctx,`SELECT percent FROM rx_discounts
+            WHERE code=$1 AND expires>clock_timestamp()
+            AND NOT EXISTS(SELECT FROM rx_orders WHERE account=$2 AND discount=$1)
+            FOR SHARE`,discount,a.ID).Scan(&percent);err!=nil{return q,denied}
+        q.amount-=q.amount*percent/100
+    }
+    return q,nil
+}
+
+func confirmedOrder(ctx context.Context,tx *sql.Tx,a account,code,discount,key string,expected int64)(string,int64,error){
 	var amount int64
     if key!=""{
         if !receiptID.MatchString(key){return "",0,denied}
         var prior,plan,promo string
         err:=tx.QueryRowContext(ctx,"SELECT id,toman,plan,coalesce(discount,'') FROM rx_orders WHERE account=$1 AND request_key=$2",a.ID,key).Scan(&prior,&amount,&plan,&promo)
         if err==nil{
-            if plan!=code || promo!=discount{return "",0,denied}
+            if plan!=code || promo!=discount || (expected!=0 && expected!=amount){return "",0,denied}
             return prior,amount,nil
         }
         if err!=sql.ErrNoRows{return "",0,err}
     }
-	var days, seats, months int
-	if err := tx.QueryRowContext(ctx, "SELECT p.toman,p.days,coalesce(b.seats,p.seats),p.months FROM rx_plans p LEFT JOIN rx_access_policy b ON b.plan=p.code AND (b.expires IS NULL OR b.expires>statement_timestamp()) WHERE p.code=$1 AND p.available", code).Scan(&amount, &days, &seats,&months); err != nil {
-		return "", 0, denied
-	}
-	if discount != "" {
-		var percent int64
-		if err := tx.QueryRowContext(ctx, "SELECT percent FROM rx_discounts WHERE code=$1 AND expires>now()", discount).Scan(&percent); err != nil {
-			return "", 0, denied
-		}
-		amount -= amount * percent / 100
-	}
-	id := token()
-	_, err := tx.ExecContext(ctx, `INSERT INTO rx_orders(id,account,plan,toman,days,seats,months,discount,request_key)
+	q,err:=quotePlan(ctx,tx,a,code,discount)
+    if err!=nil || (expected!=0 && expected!=q.amount){return "",0,denied}
+    amount=q.amount
+    days,seats,months:=q.days,q.seats,q.months
+    id := token()
+	_, err = tx.ExecContext(ctx, `INSERT INTO rx_orders(id,account,plan,toman,days,seats,months,discount,request_key)
         VALUES($1,$2,$3,$4,$5,$6,$7,nullif($8,''),nullif($9,''))`, id, a.ID, code, amount, days, seats,months,discount,key)
 	return id, amount, err
 }

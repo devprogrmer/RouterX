@@ -97,6 +97,32 @@ class PlayerIntegrationTest {
         } finally { file.writeBytes(good) }
     }
 
+    @Test fun discountPreviewAndConsent(){
+        var orders=0
+        val api=PlayerApi("player.example",{"player.example"}){_,action,input,_->
+            when(action){
+                PlayerAction.Login->PlayerReply("true","__Host-rx="+"1".repeat(64)+"; Path=/; Secure; HttpOnly; Max-Age=28800; SameSite=Strict")
+                PlayerAction.Identity->PlayerReply("""{"Role":"player","Name":"payer"}""")
+                PlayerAction.Quote->{
+                    check(!input.has("RequestKey") && input.getString("Discount")=="saving")
+                    PlayerReply("""{"toman":9001}""")
+                }
+                PlayerAction.ConfirmOrder->{
+                    check(input.getLong("Toman")==9001L && input.getBoolean("Consent"))
+                    check(input.getString("Plan")=="calendar" && input.getString("Discount")=="saving")
+                    orders++
+                    PlayerReply("""{"order":"${"a".repeat(64)}","toman":9001}""")
+                }
+                else->error("unexpected order action")
+            }
+        }
+        api.authenticate(PlayerAction.Login,"payer","1".repeat(16),"")
+        val amount=api.quote("calendar","saving")
+        check(amount==9001L && orders==0)
+        api.confirmQuote("calendar","saving",amount,java.util.UUID.randomUUID().toString())
+        check(orders==1)
+    }
+
     @Test fun paymentReturnCannotAuthorizeOrRepeat(){
         val attempt="11111111-1111-4111-8111-111111111111"
         val order="a".repeat(64)

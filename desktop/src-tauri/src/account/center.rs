@@ -73,7 +73,12 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
         Action::Alerts if text=="off" || (text=="on" && input.consent)=>("/v1/player-alerts",json!({"Scope":text,"Consent":input.consent})),
         Action::Followup if valid_id(target) && !text.is_empty() && text.len()<=3000 && !text.contains('\0') =>
             ("/v1/follow-up",json!({"Target":target,"Text":text})),
-        Action::Renew if input.consent && !text.is_empty() && text.len()<=128 && secret(&input.key)=>
+        Action::Quote if !text.is_empty() && text.len()<=128 && (3..=32).contains(&input.discount.len())=>
+            ("/v1/order-quote",json!({"Plan":text,"Discount":input.discount})),
+        Action::Renew if !input.discount.is_empty() && input.consent && secret(&input.key) &&
+            input.discount.len()<=32 && !text.is_empty() && text.len()<=128 && (1..=1000000000).contains(&input.toman)=>
+            ("/v1/order-confirm",json!({"Plan":text,"Discount":input.discount,"RequestKey":input.key,"Toman":input.toman,"Consent":true})),
+        Action::Renew if input.discount.is_empty() && input.toman==0 && input.consent && !text.is_empty() && text.len()<=128 && secret(&input.key)=>
             ("/v1/order",json!({"Plan":text,"RequestKey":input.key})),
         Action::Checkout if confirmed=>("/v1/checkout",json!({"Order":text,"Platform":"windows"})),
         _=>return Err("invalid")
@@ -88,9 +93,13 @@ pub(super) fn execute(input:&Input,host:&str,session:&Session,send:&mut SendRequ
         other=>other?,
     };
     let value:serde_json::Value=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+    if matches!(input.action,Action::Quote){
+        let toman=value["toman"].as_u64().filter(|n|(1..=1000000000).contains(n)).ok_or("response")?;
+        return Ok(View::Quote{toman})
+    }
     let accepted=match input.action {
         Action::Savedraft=>value.as_i64().is_some_and(valid_id),
-        Action::Renew=>value["order"].as_str().is_some_and(secret) && value["toman"].as_u64().is_some_and(|n|n>0),
+        Action::Renew=>(input.toman==0 || value["toman"].as_u64()==Some(input.toman)) && value["order"].as_str().is_some_and(secret) && value["toman"].as_u64().is_some_and(|n|n>0),
         Action::Checkout=>value.as_str().is_some_and(|p|!p.is_empty()),
         _=>value.as_bool()==Some(true),
     };

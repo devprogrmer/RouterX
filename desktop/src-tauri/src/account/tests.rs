@@ -62,7 +62,7 @@ fn explicit_notice_delivery_is_session_bound() {
 
 fn fixture(action:Action)->Input {
     let code=if matches!(action,Action::Recover) {"a".repeat(64)} else {String::new()};
-    Input{action,version:0,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
+    Input{action,discount:String::new(),toman:0,version:0,consent:false,key:String::new(),target:None,text:String::new(),expected:host(),name:"player_1".into(),password:"x".repeat(12),recovery:code}
 }
 fn host()->Option<String>{Some("accounts.example.test".to_owned())}
 
@@ -171,4 +171,38 @@ fn center_denied_action_checks_identity_once_without_replay() {
     let result=run(&mut slot,host(),input,&mut |_,_,_,_|{requests+=1;Err("unavailable")});
     assert_eq!(requests,1);
     assert_eq!(result.err(),Some("unavailable"));
+}
+
+#[test]
+fn discounted_quote_is_read_only_until_consent_and_checks_the_response_total(){
+    let mut slot=Some(Session{host:host().unwrap(),token:"c".repeat(64)});
+    let mut preview=fixture(Action::Quote);
+    preview.text="calendar".into();
+    preview.discount="saving".into();
+    let quote=run(&mut slot,host(),preview,&mut |_,op,body,session|{
+        assert_eq!(op,"/v1/order-quote");
+        assert!(session.is_some());
+        let input:serde_json::Value=serde_json::from_slice(body).unwrap();
+        assert_eq!(input["Discount"],"saving");
+        assert!(input.get("RequestKey").is_none());
+        Ok(Reply{cookie:None,body:br#"{"toman":9001}"#.to_vec()})
+    });
+    assert!(matches!(quote,Ok(View::Quote{toman:9001})));
+    for consent in [false,true]{
+        let mut buy=fixture(Action::Renew);
+        buy.text="calendar".into();
+        buy.discount="saving".into();
+        buy.key="d".repeat(64);
+        buy.toman=9001;
+        buy.consent=consent;
+        let outcome=run(&mut slot,host(),buy,&mut |_,op,body,_|{
+            assert!(consent);
+            assert_eq!(op,"/v1/order-confirm");
+            let payload:serde_json::Value=serde_json::from_slice(body).unwrap();
+            assert_eq!(payload["Toman"],9001);
+            let reply=serde_json::json!({"toman":9002,"order":"a".repeat(64)});
+            Ok(Reply{cookie:None,body:serde_json::to_vec(&reply).unwrap()})
+        });
+        assert!(matches!(outcome,Err("invalid")|Err("response")));
+    }
 }

@@ -22,7 +22,7 @@ import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 
-private data class CenterChange(val action:PlayerAction,val value:String,val label:String)
+private data class CenterChange(val action:PlayerAction,val value:String,val label:String,val code:String="",val total:Long=0,val key:String="")
 
 @Composable
 internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend ()->Unit)->Unit){
@@ -33,6 +33,7 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
     var resume by remember { mutableIntStateOf(prefs.getInt("section",-1)) }
     var page by remember { mutableIntStateOf(-1) }
     var data by remember(api) { mutableStateOf<JSONObject?>(null) }
+    var discount by remember(api){mutableStateOf("")}
     var pending by remember(api) { mutableStateOf<CenterChange?>(null) }
     val locale=remember(fa){Locale(if(fa)"fa" else "en")}
     val number=remember(locale){NumberFormat.getIntegerInstance(locale)}
@@ -62,6 +63,8 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                         check(owner?.lifecycle?.currentState==Lifecycle.State.RESUMED)
                         context.startActivity(externalPayment(link))
                     }
+                }else if(change?.action==PlayerAction.ConfirmOrder){
+                    api.confirmQuote(change.value,change.code,change.total,change.key)
                 }else if(change!=null && change.action!=PlayerAction.PaymentStatus){
                     api.changeCenter(change.action,change.value,true)
                 }
@@ -141,6 +144,8 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                 style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
             val plans=rows("plans")
             val orders=rows("orders")
+            if(plans.isNotEmpty())OutlinedTextField(value=discount,onValueChange={if(it.length<=32)discount=it},
+                label={Text(t("کد تخفیف (اختیاری)","Discount code (optional)"))},singleLine=true,enabled=!busy)
             if(plans.isEmpty())Text(empty)
             plans.forEach {p->
                 val duration=if(p.getInt("months")>0) number.format(p.getInt("months"))+t(" ماه"," months") else number.format(p.getInt("days"))+t(" روز"," days")
@@ -153,7 +158,16 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                         Text(code,style=MaterialTheme.typography.titleMedium)
                         Text(title,style=MaterialTheme.typography.bodyMedium,color=colors.onSurfaceVariant)
                         Text(price(p),style=MaterialTheme.typography.headlineSmall,color=colors.primary)
-                        Button(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={pending=CenterChange(PlayerAction.Order,p.getString("code"),warning+"\n"+code+" · "+price(p))}){Text(t("ثبت سفارش","Create order"))}
+                        Button(modifier=Modifier.fillMaxWidth(),enabled=!busy,onClick={
+                            val promo=discount.trim()
+                            val plan=p.getString("code")
+                            if(promo.isEmpty())pending=CenterChange(PlayerAction.Order,plan,warning+"\n"+code+" · "+price(p))
+                            else submit{
+                                val total=withContext(Dispatchers.IO){api.quote(plan,promo)}
+                                pending=CenterChange(PlayerAction.ConfirmOrder,plan,warning+"\n"+code+" · "+promo+" · "+
+                                    number.format(total)+t(" تومان"," toman"),promo,total,java.util.UUID.randomUUID().toString())
+                            }
+                        }){Text(t("ثبت سفارش","Create order"))}
                     }
                 }
             }

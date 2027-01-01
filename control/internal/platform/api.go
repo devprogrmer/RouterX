@@ -328,7 +328,16 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
         return true,endPlay(ctx,tx,a,p,false)
     case "revoke":
 		return true, device(ctx, tx, a, p.Device, op == "revoke")
-	case "order":
+	case "order-quote":
+        if a.Role!="player" || !handle.MatchString(p.Discount){return nil,denied}
+        q,err:=quotePlan(ctx,tx,a,p.Plan,p.Discount)
+        if err!=nil{return nil,err}
+        return map[string]any{"toman":q.amount},nil
+    case "order-confirm":
+        if a.Role!="player" || !handle.MatchString(p.Discount) || p.Toman<=0 || p.RequestKey=="" || !p.Consent{return nil,denied}
+        id,price,err:=confirmedOrder(ctx,tx,a,p.Plan,p.Discount,p.RequestKey,p.Toman)
+        return map[string]any{"order":id,"toman":price},err
+    case "order":
 		id, price, err := placeOrder(ctx, tx, a, p.Plan, p.Discount,p.RequestKey)
 		return map[string]any{"order": id, "toman": price}, err
 	case "checkout-status":

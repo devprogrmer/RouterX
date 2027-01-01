@@ -38,7 +38,7 @@ internal enum class PlayerAction(val path:String) {
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
     LoadDraft("player-draft"), SaveDraft("player-save"), DiscardDraft("player-discard"),
     Center("player-center"), ReadNotice("player-read"), Alerts("player-alerts"), Revoke("player-revoke"),
-    SignOut("player-signout"), StopPlay("player-stop"), Order("order"), Checkout("checkout"),
+    SignOut("player-signout"), StopPlay("player-stop"), Quote("order-quote"), ConfirmOrder("order-confirm"), Order("order"), Checkout("checkout"),
     PaymentStatus("checkout-status"), PaymentTicket("checkout-ticket"), PaymentOpen("checkout-open"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
@@ -77,7 +77,7 @@ internal class PlayerApi(
             // once on the same managed host, never replay the rejected action.
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
                     PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
-                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
+                    PlayerAction.ReadNotice,PlayerAction.Quote,PlayerAction.ConfirmOrder,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
                     PlayerAction.PaymentStatus,PlayerAction.PaymentTicket,PlayerAction.PaymentOpen,
                     PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
@@ -238,6 +238,18 @@ internal class PlayerApi(
         return view
     }
 
+    fun quote(plan:String,discount:String):Long{
+        require(plan.length in 1..128 && discount.length in 3..32)
+        val reply=call(PlayerAction.Quote,JSONObject().put("Plan",plan).put("Discount",discount))
+        return JSONObject(reply.body).getLong("toman").also{require(it in 1..1000000000L)}
+    }
+    fun confirmQuote(plan:String,discount:String,toman:Long,key:String){
+        require(plan.length in 1..128 && discount.length in 3..32 && toman in 1..1000000000L)
+        val reply=call(PlayerAction.ConfirmOrder,JSONObject().put("Plan",plan).put("Discount",discount)
+            .put("Consent",true).put("RequestKey",key).put("Toman",toman))
+        val data=JSONObject(reply.body)
+        require(secret.matches(data.getString("order")) && data.getLong("toman")==toman)
+    }
     fun changeCenter(action:PlayerAction,value:String,consent:Boolean){
         val data=JSONObject()
         when(action){

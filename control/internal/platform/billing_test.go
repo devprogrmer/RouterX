@@ -33,6 +33,25 @@ func TestBillingLifecycle(t *testing.T){
     _,err:=s.db.ExecContext(ctx,`INSERT INTO rx_plans VALUES('calendar',10001,1,2,true,3);
         INSERT INTO rx_discounts VALUES('saving',10,now()+interval '1 day'),('ended',5,now()-interval '1 day')`)
     must(t,err)
+    // A quote is read-only. Cancel, invalid code, changed price and expiry
+    // before consent must not create orders or consume a code.
+    must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+        if _,e:=tx.ExecContext(ctx,"INSERT INTO rx_discounts VALUES('shortquote',10,now()+interval '1 day')");e!=nil{return e}
+        p:=request{Plan:"calendar",Discount:"shortquote"}
+        result,e:=s.execute(ctx,tx,buyer,"order-quote",p,"")
+        if e!=nil{return e}
+        if result.(map[string]any)["toman"]!=int64(9001){t.Fatal("wrong Toman quote")}
+        if _,e=quotePlan(ctx,tx,buyer,"calendar","unknown");e==nil{t.Fatal("invalid code")}
+        p.RequestKey,p.Consent,p.Toman="quote-test",true,9002
+        if _,e=s.execute(ctx,tx,buyer,"order-confirm",p,"");e==nil{t.Fatal("accepted changed total")}
+        p.Toman=9001
+        if _,e=tx.ExecContext(ctx,"UPDATE rx_discounts SET expires=clock_timestamp() WHERE code='shortquote'");e!=nil{return e}
+        if _,e=s.execute(ctx,tx,buyer,"order-confirm",p,"");e==nil{t.Fatal("accepted expired quote")}
+        var n int
+        if e=tx.QueryRowContext(ctx,"SELECT count(*) FROM rx_orders WHERE account=$1",buyer.ID).Scan(&n);e!=nil{return e}
+        if n!=0{t.Fatal("quote or failed confirmation created order")}
+        return nil
+    }))
     place:=func(a account,promo,key string)(Settlement,error){
         var v Settlement
         err:=s.transaction(ctx,func(tx *sql.Tx)error{

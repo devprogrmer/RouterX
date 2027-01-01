@@ -13,7 +13,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Renew, Checkout, Payment, Pay, Loaddraft, Savedraft, Discarddraft }
+pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Quote, Renew, Checkout, Payment, Pay, Loaddraft, Savedraft, Discarddraft }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -22,6 +22,8 @@ pub(super) struct Input {
     #[serde(default)] version: i64,
     #[serde(default)] consent: bool,
     #[serde(default)] key: String,
+    #[serde(default)] discount: String,
+    #[serde(default)] toman: u64,
     #[serde(default)] expected: Option<String>,
     #[serde(default)] name: String,
     #[serde(default)] password: String,
@@ -73,6 +75,7 @@ pub(super) enum View {
     Draft { text:String, target:i64, version:i64 },
     Center { data:Box<center::Center> },
     Payment { outcome:String },
+    Quote { toman:u64 },
     Sent,
     Inbox { notices:Vec<Notice> },
     Acknowledged,
@@ -143,7 +146,7 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
             }
         }
         Action::Payment | Action::Pay => payment::execute(&input,&host,slot.as_ref().ok_or("denied")?,send),
-        Action::Center | Action::Revoke | Action::Signout | Action::Stopplay | Action::Readnotice | Action::Alerts | Action::Followup | Action::Renew | Action::Checkout | Action::Loaddraft | Action::Savedraft | Action::Discarddraft => center::execute(&input,&host,slot.as_ref().ok_or("denied")?,send),
+        Action::Center | Action::Revoke | Action::Signout | Action::Stopplay | Action::Readnotice | Action::Alerts | Action::Followup | Action::Quote | Action::Renew | Action::Checkout | Action::Loaddraft | Action::Savedraft | Action::Discarddraft => center::execute(&input,&host,slot.as_ref().ok_or("denied")?,send),
         Action::History | Action::Enablehistory | Action::Erasehistory => {
             let session=slot.as_ref().ok_or("denied")?;
             if input.expected.as_ref()!=Some(&host) {return Err("changed")}
