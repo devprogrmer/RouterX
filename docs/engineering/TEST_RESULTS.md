@@ -1504,3 +1504,5 @@ Y04 first slice adds TestGatewayFileCredentials for Linux synthetic envelope int
 Y04 register 53008648378 identified the missing admin-gateway-reload action in IMPLEMENTATION.md. Added the exact action. No test change. Rerun required.
 
 Y17 dependency review branch engineering/y17-webauthn from ef99f1d. CheckPlan 60/504. Hosted module candidate and license collection pending. Pin v0.18.2 only after review. No authentication implementation accepted. See Y12 and Y17 owner amendments. Retain PR 31 decisions on integration. 100 verified, 138 remaining, eight external gates.
+
+Y17 draft PR 33. Candidate module review 53112570233 and govulncheck passed. Pinned v0.18.2 and reviewed module notices. Added root tty issue, hashed one-use permit and claim transaction plus WebAuthn options and policy tests. Hosted rerun pending. Ceremony persistence, panel and global privilege enforcement, emergency recovery and client tests still open. No acceptance. 100 verified, 138 remaining, eight external gates.

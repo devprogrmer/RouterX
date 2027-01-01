@@ -117,7 +117,21 @@ func run() error {
   return s.RotateNodeCA(startup,dir)
 	case "migrate":
 		return s.Migrate(startup)
-	case "bootstrap":
+	    case "owner-permit":
+        // Require the local privileged console. Do not accept redirected
+        // permit output or pass a credential via argv, stdout or the journal.
+        if os.Geteuid()!=0 || os.Getenv("CI")!="" || os.Getenv("GITHUB_ACTIONS")!="" {return bad}
+        tty,e:=os.OpenFile("/dev/tty",os.O_RDWR,0)
+        if e!=nil{return bad}
+        defer tty.Close()
+        if _,e=fmt.Fprint(tty,"Owner handle: ");e!=nil{return bad}
+        input:=bufio.NewScanner(tty)
+        if !input.Scan(){return bad}
+        permit,e:=s.IssueOwnerPermit(ctx,strings.TrimSpace(input.Text()))
+        if e!=nil{return bad}
+        _,e=fmt.Fprintln(tty,permit.Process+"."+permit.Secret)
+        return e
+    case "bootstrap":
 		// Two lines from a secure pipe. Refuse terminal input or an output path
 		// that could leak the initial recovery secret to the journal.
 		st, err := os.Stdin.Stat()

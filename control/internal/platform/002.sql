@@ -368,3 +368,13 @@ ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continuation_minutes integer CH
 ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continue_until timestamptz;
 ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS lookup_after timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS rx_checkout_attempt ON rx_checkout(attempt);
+
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS privileged_enrolled_at timestamptz;
+CREATE TABLE IF NOT EXISTS rx_owner_permits (
+ account bigint PRIMARY KEY REFERENCES rx_accounts,
+ process bytea UNIQUE NOT NULL CHECK(octet_length(process)=32),
+ permit bytea UNIQUE CHECK(octet_length(permit)=32),
+ enrollment bytea UNIQUE CHECK(octet_length(enrollment)=32),
+ expires timestamptz NOT NULL,
+ CHECK ((permit IS NULL) <> (enrollment IS NULL))
+);

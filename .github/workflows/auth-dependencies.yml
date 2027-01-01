@@ -28,12 +28,12 @@ jobs:
         with:
           go-version: '1.27.5'
           cache-dependency-path: control/go.sum
-      - name: Resolve candidate for lock review
+      - name: Verify locked modules and collect license notices
         run: |
-          go get github.com/go-webauthn/webauthn/webauthn@v0.18.2
+          go mod edit -json | jq -e '.Require[] | select(.Path == "github.com/go-webauthn/webauthn" and (.Indirect != true))'
           go mod download
           go mod verify
-          git diff -- go.mod go.sum > "$RUNNER_TEMP/modules.patch"
+          git diff --exit-code -- go.mod go.sum
           go list -m -mod=readonly all > "$RUNNER_TEMP/modules.txt"
           go mod download -json > "$RUNNER_TEMP/downloads.json"
           python3 - <<'PY'
@@ -60,7 +60,6 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: |
-            ${{ runner.temp }}/modules.patch
             ${{ runner.temp }}/modules.txt
             ${{ runner.temp }}/license-review.json
       - name: Check reachable Go vulnerabilities
