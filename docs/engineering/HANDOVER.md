@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
+
 Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
 
 Y05 checkout status now reconciles a missing initiation reference by optional authenticated provider lookup. An owner-only order query claims a 30-second cooldown. An exact provider, order, attempt and Toman match is required. No redispatch, settlement or deadline extension. TestCheckoutService adds mismatch, timeout, duplicate poll and recovery cases. Hosted results pending. 139 engineering tasks and 8 external gates.
@@ -803,3 +805,7 @@ PR 31, 99cb4c0. Register 53110618800 identified missing route documentation. Nat
 Draft PR 33 from integrated 65455fd. Y17 expanded browser CheckPlan structural 83/504. Owner setup form, server instructions, enrollment, assertion and session rotation added. New synthetic login and revocation cases pending hosted evidence. Unenrolled owner and staff enforcement, policy, lifecycle and emergency recovery remain open. No release. 100 verified, 138 remaining, eight external gates.
 
 Y17 0bf6d26. Transport 53114805379 first attempt passed TestOwnerPermit, TestPrivilegedKeyPolicy and TestOwnerCeremony but TestPairCreateRecover/success returned pair authorization denied. Cause unconfirmed. Retry initiated with no threshold changes. Added authenticated key/session management, reproof, replacement and last-backup denial plus J56 and J59 delivery criteria. Test updates pending. No Y17 acceptance.
+
+Y06-CI on engineering/y06-transport-ci from 689aece PR 31. CheckPlan 25/504. Require TestCheckoutService and TestGatewayContracts in race logs. Run snapshot fuzz concurrently with three sequential contract targets and join failures, retaining seeds. No reduction in durations or benchmark coverage. No timing claim. Hosted validation pending. 100 verified, 138 engineering remaining and eight external gates.
+
+Y17 draft PR 33 reconciled with main 4ec0b50 after Y06 PR 34 and CI PR 32. Main register 53116950480 passed on 254ac25. CI CheckPlan and Verify 25/504 on 3440aef, Transport 53111686240 passed. Y17 CheckPlan 83/504. Added hosted primary replacement and session continuity assertions. Pending hosted validation, mandatory role enforcement and trustee recovery. Graphify misses SQL ASTs, reviewed 002.sql directly. 101 verified, 137 engineering remaining and 8 external gates.
