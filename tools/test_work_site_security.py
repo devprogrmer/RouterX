@@ -40,10 +40,10 @@ class TaskSkills(unittest.TestCase):
 
     def test_planning_merge_preserves_separate_release_queues(self):
         deferred = {k for k, (_, _, _, version) in scope.ITEMS.items() if version != "0.0.1"}
-        self.assertEqual(deferred, {f"J{i}" for i in range(19, 36)})
+        self.assertEqual(deferred, set())
         self.assertEqual(set(scope.ITEMS), {f"J{i:02}" for i in range(1, 100)}
                          | {f"K{i:02}" for i in range(1, 5)}
-                         | {f"Y{i:02}" for i in range(1, 33)})
+                         | {f"Y{i:02}" for i in range(1, 33)} | {f"Q{i:02}" for i in range(1, 13)})
         # Neither a distribution nor an integration task can substitute for a security review.
         with self.assertRaisesRegex(ValueError, "incomplete security qualification"):
             scope.validate_review_batch({"J99", "K04", "Y32"}, {scope.ITEMS["J99"][1]})

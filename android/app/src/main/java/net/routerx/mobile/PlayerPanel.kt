@@ -34,6 +34,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
     var open by remember { mutableStateOf(false) }
     val title=if(support)t("درخواست‌های من","My tickets") else t("حساب بازیکن","Player account")
     OutlinedButton(onClick={open=true}) { Text(title) }
+    val approval=if(!support)LocalPhoneApproval.current ?: rememberPhoneApproval(player) else null
     if(!open)return
     val scope=rememberCoroutineScope()
     var action by remember { mutableStateOf(PlayerAction.Login) }
@@ -65,7 +66,9 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
         usage=null
         player.busy=true
         message=""
-        scope.launch {
+        // Test and preview compositions may supply a non-UI dispatcher.
+        // Resume on the owning looper after each blocking API operation.
+        scope.launch(Dispatchers.Main.immediate) {
             try { work() }
             catch(e:CancellationException){throw e}
             catch(e:AccountConflict){message=t("درخواست رد شد. پیش از تلاش دوباره، اطلاعات حساب را تازه کنید.","Request declined. Refresh your account before trying again.")}
@@ -130,6 +133,7 @@ internal fun PlayerPanel(fa:Boolean,player:PlayerSession,support:Boolean){
                         }
                         else->{
                             Text(player.name,style=MaterialTheme.typography.titleMedium)
+                            if(approval!=null)PhoneControls(fa,approval,busy,::submit)
                             if(support){
                                 OutlinedButton(enabled=!busy,onClick={submit{
                                     tickets=null

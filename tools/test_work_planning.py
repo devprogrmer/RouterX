@@ -14,7 +14,7 @@ class PlanningTests(unittest.TestCase):
         now, later = queue.split("## Extensions ·")
         active, future = mapping.split("## Later versions")
         # Only the reference columns confer coverage. Mentions in prose don't count.
-        for source, table, column, size in ((now, active, 1, 137), (later, future, 2, 17)):
+        for source, table, column, size in ((now, active, 1, 166), (later, future, 2, 0)):
             expected = re.findall(r"^- \[[ xX]\] (\w+) ·", source, re.M)
             self.assertEqual(len(expected), size)
             self.assertEqual(len(set(expected)), size)
@@ -90,3 +90,39 @@ class PlanningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scope.validate_evidence(set(evidence), evidence)
 
+
+    def test_first_release_mcp_contract(self):
+        from unittest.mock import patch
+        ids = {f"Q{i:02}" for i in range(1, 13)}
+        self.assertEqual(set(scope.MCP_PREDECESSORS), ids)
+        self.assertEqual(set().union(*scope.MCP_PREDECESSORS.values()), ids - {"Q12"})
+        mapping = Path("tasks/acceptance-map.md").read_text(encoding="utf-8").split("## Later versions")[0]
+        queue = Path("tasks/todo.md").read_text(encoding="utf-8").split("## Extensions ·")[0]
+        rows, evidence = {}, {}
+        for key in sorted(ids):
+            ref, owner, suites, version = scope.ITEMS[key]
+            self.assertEqual(version, "0.0.1")
+            parents = " ".join([owner, *sorted(scope.MCP_PREDECESSORS[key])])
+            self.assertIn(f"| {ref} | {key} · {parents} |", mapping)
+            self.assertIn(f" · {suites} |", next(line for line in mapping.splitlines()
+                                                if line.startswith(f"| {ref} |")))
+            self.assertIn(f"Requires {parents}.", next(line for line in queue.splitlines()
+                                                      if line[6:].startswith(f"{ref} · {key} ·")))
+            rows[owner] = ("group", "criterion", "V")
+            evidence[key] = dict.fromkeys(suites.split(","), "a")
+        scope.transition(rows, evidence, {})
+        for key in ids:
+            ref, owner, suites, _ = scope.ITEMS[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                scope.transition(rows | {owner: ("group", "criterion", "P")}, evidence, {})
+            with patch.dict(scope.ITEMS, {key: (ref, owner, suites, "0.1.0")}):
+                with self.assertRaises(ValueError):
+                    scope.catalog()
+            for parent in scope.MCP_PREDECESSORS[key]:
+                with self.assertRaises(ValueError):
+                    scope.transition(rows, {k: v for k, v in evidence.items() if k != parent}, {})
+            for suite in evidence[key]:
+                with self.assertRaises(ValueError):
+                    scope.transition(rows, evidence | {key: {s: "a" for s in evidence[key] if s != suite}}, {})
+                with self.assertRaises(ValueError):
+                    scope.transition(rows, evidence | {key: evidence[key] | {suite: "b"}}, {})

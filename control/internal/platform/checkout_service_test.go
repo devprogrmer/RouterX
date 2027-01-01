@@ -8,6 +8,23 @@ import (
     "time"
 )
 
+type fixtureInitiationReader struct {
+    testGatewayEndpoint
+    calls int
+}
+
+func (r *fixtureInitiationReader) lookup(_ context.Context, _ []byte, id checkoutIdentity) (checkoutIdentity, string, error) {
+    r.calls++
+    switch r.calls {
+    case 1: id.Toman++
+    case 2: id.Order = "different"
+    case 3: id.Provider = "nextpay"
+    case 4: id.Attempt = "wrong"
+    case 5: return id, "", context.DeadlineExceeded
+    }
+    return id, "271828", nil
+}
+
 func TestCheckoutService(t *testing.T){
     ctx:=t.Context()
     s:=database(t)
@@ -76,6 +93,34 @@ func TestCheckoutService(t *testing.T){
     _,err=s.startCheckout(ctx,raw,p);must(t,err)
     if got:=view(raw,p.Order);got.State!="pending_verification"||got.Continuation!=""{t.Fatal("timeout treated as failure")}
     if _,e:=s.startCheckout(ctx,raw,p);e==nil||sent.Load()!=2{t.Fatal("ambiguous retry")}
+    key:=digest(token())
+    reader:=&fixtureInitiationReader{testGatewayEndpoint:testGatewayEndpoint{want:key}}
+    s.gatewayConfig=gatewayRuntime{resolver:testGatewayVault{credentialRef("zibal"):key},
+        transports:map[string]gatewayTransport{"zibal":reader}}
+    allowPoll:=func(){
+        _,e:=s.db.ExecContext(ctx,`UPDATE rx_checkout SET dispatched=now()-interval '1 minute',
+            lookup_after=NULL WHERE sale=$1`,p.Order)
+        must(t,e)
+    }
+    allowPoll()
+    if _,err:=s.checkoutProgress(ctx,other,p);err==nil || reader.calls!=0{t.Fatal("foreign lookup")}
+    pending:=view(raw,p.Order)
+    for i:=1;i<=5;i++{
+        allowPoll()
+        for range 2 {
+            got,e:=s.checkoutProgress(ctx,raw,p)
+            must(t,e)
+            if got.State!="pending_verification" || got.Continuation!="" || reader.calls!=i{
+                t.Fatal("unverified lookup or duplicate poll")
+            }
+        }
+    }
+    allowPoll()
+    recovered,e:=s.checkoutProgress(ctx,raw,p)
+    must(t,e)
+    if recovered.State!="continue" || len(recovered.Continuation)!=36 || !recovered.Expires.Equal(*pending.Expires) ||
+        reader.calls!=6 || sent.Load()!=2 {t.Fatal("lost response not recovered in place")}
+    if _,e=s.startCheckout(ctx,raw,p);e==nil || sent.Load()!=2{t.Fatal("reconciliation repeated dispatch")}
     id=sale()
     must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
         _,e:=reserveCheckout(ctx,tx,a,id,"zibal")

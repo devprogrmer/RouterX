@@ -212,7 +212,7 @@ func (s *Store) dispatchCheckout(ctx context.Context,order,callback,attempt stri
     if err!=nil{return denied}
     ref:=adapter.reference(m)
     if !receiptID.MatchString(ref) || ref=="null"{return denied}
-    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reference=$2 WHERE sale=$1",order,ref)
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reference=$2 WHERE sale=$1 AND reference IS NULL",order,ref)
     return err
 }
 

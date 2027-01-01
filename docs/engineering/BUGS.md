@@ -1,5 +1,7 @@
 # Defects
 
+Y03 PR 21 at 624c85e. Register 53001530386 found two undocumented player operations. Added phone-challenge and phone-prove to the API inventory. The owner-only admin-phone operation goes through the versioned operator journal. Hosted rerun pending. No acceptance.
+
 Y01 closed the PowerShell bilingual label regression from Desktop 52987637408. Main Desktop 52995747143 passed the installed restart after restoring UTF-8 BOM and register 52995747031 passed the label contract.
 
 Y01 Desktop 52987637408 at 13c843f. After restart the third device call reused one active certificate. UI Automation then looked for a misdecoded middle dot because the script had lost its UTF-8 BOM. Restore the marker and add a hosted register assertion covering English and Persian labels. Pending rerun. Earlier CNG and Android checks passed on aacf814.
@@ -152,3 +154,5 @@ W02 3f18126 driver 50664581791 failed on queued UDP send despite zero delivery o
 U01 study. Corrected missing image pins, null provenance field serialization and relative Unix URI conversion. Remaining review limitations include approximate Persian transliteration, unresolved OCR and region joins, browser-dependent file URL storage, private collector path dependency and missing native performance evidence.
 
 U01 Frame. Run 52379291974 waited for a card after restoring an empty Favorites shelf. Preserve the empty-state assertion and explicitly reset before inspecting cards. 52379992605 passed. Corrected shelf dispatch, narrow search and selection clipping, RTL action overlap and wide word wrapping in subsequent passes. See U01_FRAME_REVIEW.md for the visual record and 52385602957 for regression evidence. Artwork-specific cropping and fallback repetition remain review limitations.
+
+Y03 Android UI regression observed on Y04 main 53011366288 attempt 2. ViewRootImpl reported a worker touching the main-thread hierarchy. Explicitly resume panel actions, foreground effects and review fixture work on Main.immediate while preserving network and file IO dispatch. Trace lacked application frames. Requalify before acceptance.

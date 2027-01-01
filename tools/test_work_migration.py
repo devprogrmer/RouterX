@@ -20,17 +20,17 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual((old, state), (self.old, self.state))
         self.assertEqual(scope.migrate(old, state), (self.body, self.new))
         self.assertEqual(self.body.split(work.LEDGER)[1], self.old.split(work.LEDGER)[1])
-        self.assertEqual(self.new["engineering_remaining"], 192)
-        self.assertEqual(self.new["active_engineering"], 175)
-        self.assertEqual(self.new["future_engineering"], 17)
+        self.assertEqual(self.new["engineering_remaining"], 204)
+        self.assertEqual(self.new["active_engineering"], 204)
+        self.assertEqual(self.new["future_engineering"], 0)
         self.assertEqual(self.new["external_remaining"], 8)
         with self.assertRaises(ValueError):
             scope.migrate(self.body, self.new)
 
     def test_reject_loss_reassignment_false_completion_and_bad_counts(self):
         for old, new in [("J01", "J02"), ("PAIR1 |", "PAIR2 |"), ("J01 | N", "J01 | V"),
-                         ("J19 | D", "J19 | V"), ("0.0.2 | FIX1", "0.0.1 | FIX1"),
-                         ("175 active", "74 active")]:
+                         ("J19 | N", "J19 | V"), ("0.0.1 | FIX1", "0.0.2 | FIX1"),
+                         ("204 active", "74 active")]:
             with self.subTest(old=old):
                 changed = self.body.replace(old, new, 1)
                 self.assertNotEqual(changed, self.body)
@@ -48,13 +48,13 @@ class MigrationTests(unittest.TestCase):
     def test_live_reader_and_restored_reader(self):
         baseline = work.git("show", f"{work.BASE}:{work.REGISTER}")
         old, state = scope.rollback(self.body, self.new)
-        summary = "192 engineering tasks and 8 external gates. 175 active, 17 future."
-        self.assertEqual(work.reconcile(baseline, self.body, self.new, [summary], Mock()), (192, 8))
+        summary = "204 engineering tasks and 8 external gates. 204 active, 0 future."
+        self.assertEqual(work.reconcile(baseline, self.body, self.new, [summary], Mock()), (204, 8))
         self.assertEqual(work.reconcile(baseline, old, state,
                                        ["57 engineering tasks and 8 external gates"], Mock()), (57, 8))
         for revised in (self.body.replace("J01 | N", "J01 | V"),
-                        self.body.replace("J19 | D", "J19 | V"),
-                        self.body.replace("175 active", "76 active")):
+                        self.body.replace("J19 | N", "J19 | V"),
+                        self.body.replace("204 active", "76 active")):
             with self.assertRaises(ValueError):
                 work.reconcile(baseline, revised, self.new, [summary], Mock())
 

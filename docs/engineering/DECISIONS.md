@@ -1,5 +1,16 @@
 # Accepted architecture decisions
 
+## Y03 managed phone enrollment
+
+The owner approved a manual decision in the management panel followed by automatic issuance by the existing trusted local issuer. Personal enrollment stays independent. No routine CLI handoff. Use disposable hosted credentials only.
+
+* Android retains its private key in Keystore. Authenticate the player and verify a fresh possession challenge before allowing a decision. Show the requester, device, SPKI fingerprint, request time, expiry and security status in Persian and English.
+* Require administrator authentication, role checks and an audit trail for approval, rejection and cancellation. Bind a decision to the request identity, account, exact key and expiration. Bound configurable request and approval lifetimes. Serialize decisions and revalidate commercial policy before issuance.
+* Keep issuer secrets outside the browser, API and device. Verify the issued certificate against the approved public key. Use the certificate fingerprint for an independently authorized route limited by account, device, entitlement and game scope. Preserve EnrollPhone verification. Do not activate or deliver setup without route authorization.
+* Recover idempotently after failures. Reconcile orphaned certificates. Cover replay, substitution, duplicate and concurrent approvals, denial, cancellation, expiry, issuer outage, partial provisioning, secure delivery, replacement, renewal, rotation and revocation in hosted tests.
+* J52–J59 retain the shared management requirements, including audited device controls under J59. This flow is LINK3 and creates no additional engineering row. No release authority.
+
+
 U05 Engineering Verified on integrated main 7ec27da0fa75fa2e8e27fee15b0b0e277db846ee (PR #8). Nine workflows passed. Desktop 52852720043, Android 52852720049, Transport 52852720145. Android quick UI 52852720113 passed on attempt 2 after an intermittent enabled-state assertion. See [U05 coverage](U05_COVERAGE.md). CheckPlan and Verify passed for 217 of 504 skills, with three receipts. U01–U04 remain V. 45 engineering tasks and 8 external gates. 28 active, 17 future. Hold further product work and release.
 
 U04 · Keep lobby checks within the signed session and show no recommendation on incomplete observations. Keep reports in memory and use explicit per-account consent for UTC usage. Retire denied sessions. Serialize Android measurement publication with teardown. See [U04](U04_COVERAGE.md).
@@ -108,6 +119,10 @@ P02 · Keep the original 99 criteria immutable. Add J01–J18 for new 0.0.1 obli
 U01 private review. Use stable title IDs and separate platform state. Keep source aliases, region spellings, edition uncertainty and original permission records private. Treat unknown availability as review candidates only. Preserve the existing delivery resolver and production registry. A private background does not become an approved delivery record. Hosted screenshots use disposable data and fallback typography.
 
 U01 Frame. Preserve the five destinations and a shared selection contract. Keep platform state separate and show companion preferences without granting routing consent. Keep the original collections entry in Menu. A local URL can supply a visual in private review only. Use hosted fixture captures for comparisons and separate physical qualification from browser results. See U01_FRAME_SYSTEM.md and U01_FRAME_SCREENS.md.
+
+## Y03 foreground approval and explicit installation
+
+Check only a pending authenticated enrollment on entry or foreground resume. Offer manual refresh and bound retries with cooldown, deduplication and exponential backoff. No background polling or automatic download. Show bilingual, accessible pending, approved, rejected, expired, revoked, installing, installed and recoverable states. Require explicit install confirmation, fresh possession of the requesting Keystore key, matching account, request, expiry and current authorization. Preserve valid configuration on failure and support safe recovery. Clear incompatible state on account changes. Keep personal enrollment independent. Exercise the production UI and negative paths in hosted tests.
 
 ## Y04 gateway credentials and operator controls
 

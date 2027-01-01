@@ -115,6 +115,14 @@ func(s *Store)deliverGrant(w http.ResponseWriter,r *http.Request){
 	ctx,cancel:=context.WithTimeout(r.Context(),2*time.Second)
 	defer cancel()
 	var proof,reference []byte
+    var device []byte
+    lookup:=s.db.QueryRowContext(ctx,`SELECT l.device FROM rx_grant_delivery d JOIN rx_leases l ON d.lease=l.id
+        WHERE d.relay=$1 AND l.expires>clock_timestamp()`,id[:]).Scan(&device)
+    if lookup!=nil || len(device)!=32 {w.WriteHeader(403);return}
+    scoped,scopeErr:=v.forPhone(ctx,s.db,[32]byte(device))
+    if scopeErr!=nil{w.WriteHeader(403);return}
+    q,ok=scoped.delivery[id]
+    if !ok || q.Peer!=[32]byte(device){w.WriteHeader(403);return}
 	err:=s.db.QueryRowContext(ctx,`SELECT d.proof,sha256(convert_to(l.id,'UTF8')) FROM rx_grant_delivery d
 	 JOIN rx_catalog c ON c.authority=d.authority AND c.revision=d.revision
 	 JOIN rx_leases l ON l.id=d.lease

@@ -1,8 +1,14 @@
 # Execution and requirement traceability
 
+0.0.1 requires [all 36 packages](tasks/future-releases.md) and [operator automation evidence](tasks/operator-automation.md) across every feature. This supersedes earlier scheduling only. Keep all independent gates.
+
+[Incremental release sequence](tasks/release-sequence.md) · 0.0.1 → 0.0.2 → 0.0.3 → … → 0.0.9 → 0.1.0 → 0.1.1. Milestone headings retain their original acceptance scope.
+
+0.0.1 · [MCP project control and engineering agents](tasks/mcp-agents.md) · Q01–Q12 are active release requirements. Extend them in later releases without postponing the first coding, test, PR and candidate workflow.
+
 [Site, administration and security](tasks/site-admin-security.md) · J44–J99 join the 0.0.1 queue alongside [Y01–Y32](docs/engineering/POST_U07.md). Share implementation evidence where applicable and assess each obligation independently.
 
-[Deferred plans for 0.0.2 through 2.0.0](tasks/future-releases.md) expand J19–J35 only. They add no requirements to 0.0.1.
+[All 36 packages](tasks/future-releases.md) are active in 0.0.1.
 
 For U02 and U03 use the [engineering and release evidence matrix](docs/engineering/ACCEPTANCE_LEVELS.md). Record the two results separately. Preserve the approved U01 prerequisite, U02 before U03 acceptance, the post-U07 reconciliation and all release dependencies.
 

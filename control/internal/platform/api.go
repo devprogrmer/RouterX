@@ -146,6 +146,8 @@ func (s *Store) Handler() http.Handler {
                 result,e=s.personalProof(ctx,tx,a,raw,op,input)
                 return e
             })
+        case "checkout-status":
+            result,err=s.checkoutProgress(ctx,raw,input)
         case "checkout":
             result,err=s.startCheckout(ctx,raw,input)
         case "register", "recover":
@@ -261,10 +263,16 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return summary, err
 	case "me":
 		return a, nil
-	case "submit-phone-key","cancel-phone-key","download-phone-key":
+	case "phone-challenge","phone-prove":
+        return phoneProof(ctx,tx,a,raw,op,p)
+    case "submit-phone-key","cancel-phone-key","download-phone-key":
         return phoneRequest(ctx,tx,a,op,p)
+    case "phone-status","phone-install":
+        return s.managedPhone(ctx,tx,a,raw,op,p)
     case "phone-setup":
-        return phoneSetup(ctx,tx,a,p.Device)
+        var managed bool
+        if tx.QueryRowContext(ctx,"SELECT EXISTS(SELECT FROM rx_phone_bindings WHERE encode(device,'hex')=lower($1))",p.Device).Scan(&managed)!=nil || managed{return nil,denied}
+        return s.phoneSetup(ctx,tx,a,p.Device)
     case "allow-mobile-start","cancel-mobile-start":
         return true,mobilePermission(ctx,tx,a,p.Device,raw,op=="allow-mobile-start")
     case "end-play":
@@ -390,11 +398,14 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
         "messages":`SELECT m.ticket,m.message,m.created,(m.actor<>t.account) AS staff FROM rx_thread m JOIN rx_tickets t ON t.id=m.ticket WHERE t.account=$1 OR $2 ORDER BY m.id DESC LIMIT 100`,
         "credits":"SELECT split_part(source,':',1) AS kind,seconds,earned,removed FROM rx_credits WHERE account=$1 ORDER BY earned DESC LIMIT 100",
         "referrals":"SELECT code FROM rx_codes WHERE account=$1",
-		"phone_requests":`SELECT r.reference,a.handle AS player,encode(sha256(r.public_key),'hex') AS key_hash,r.expires
+		"phone_requests":`SELECT r.reference,a.handle AS player,encode(sha256(r.public_key),'hex') AS key_hash,r.expires,
+            r.account,r.requested_at,r.verified_at IS NOT NULL AS proven,CASE WHEN r.decision='approved' AND r.approved_until<=clock_timestamp() THEN 'expired'
+            WHEN r.decision='approved' AND r.attempted_at IS NOT NULL THEN 'retry' ELSE r.decision END AS decision,
+            r.approved_until,'Android P-256' AS device_type
             FROM rx_phone_requests r JOIN rx_accounts a ON r.account=a.id
             WHERE (r.account=$1 OR $2) AND NOT a.blocked AND r.expires>clock_timestamp()
             ORDER BY r.expires LIMIT 100`,
-        "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
+        "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT EXISTS(SELECT FROM rx_phone_bindings b WHERE b.device=x.device) AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
         "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy,CASE WHEN $2 THEN credential_ok AND coalesce(credential_until>now(),false) END AS credential_valid,CASE WHEN $2 THEN reloaded_at END AS reloaded_at,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS reservation_minutes,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS continuation_minutes,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_reservation,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_continuation FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
         "payments": `SELECT sale,provider,dispatched,
             CASE WHEN paid IS NULL AND reversed IS NULL AND (dispatched IS NULL OR reference IS NOT NULL)
@@ -421,6 +432,7 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
 	}
 	if admin {
   views["releases"]="SELECT channel,revision,sequence,version,previous,author,actor,action,state,percent,reason,recorded FROM rx_releases ORDER BY recorded DESC,revision DESC LIMIT 100"
+  views["phone_policy"]="SELECT request_seconds,approval_seconds FROM rx_phone_policy WHERE singleton"
   views["journal"]=journalFields+" ORDER BY version DESC LIMIT 100"
   if scope!=""{
    allow:=" "+sections[scope]+" "

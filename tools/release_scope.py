@@ -34,23 +34,23 @@ J15 AUTO4 B02 windows,android,transport 0.0.1
 J16 AUTO5 M02 transport 0.0.1
 J17 AUTO6 U04 desktop,android,transport 0.0.1
 J18 AUTO7 V06 windows,desktop,android,transport 0.0.1
-J19 FIX1 V04 inventory 0.0.2
-J20 ISP1 R03 transport 0.1.0
-J21 ISP2 R04 transport 0.1.0
-J22 NET1 U04 transport 0.2.0
-J23 NET2 R01 transport 0.2.0
-J24 NET3 C04 transport 0.2.0
-J25 MODE1 U02 desktop,android 0.3.0
-J26 MODE2 M01 transport,android 0.3.0
-J27 AI1 I01 transport 0.4.0
-J28 AI2 B05 transport 0.4.0
-J29 TEAM1 G01 transport 0.5.0
-J30 TEAM2 B02 transport 0.5.0
-J31 TEAM3 H01 transport 0.5.0
-J32 STABLE1 Z03 inventory 1.0.0
-J33 PORT1 G01 transport 2.0.0
-J34 PORT2 X02 transport 2.0.0
-J35 PORT3 H01 transport 2.0.0
+J19 FIX1 V04 inventory 0.0.1
+J20 ISP1 R03 transport 0.0.1
+J21 ISP2 R04 transport 0.0.1
+J22 NET1 U04 transport 0.0.1
+J23 NET2 R01 transport 0.0.1
+J24 NET3 C04 transport 0.0.1
+J25 MODE1 U02 desktop,android 0.0.1
+J26 MODE2 M01 transport,android 0.0.1
+J27 AI1 I01 transport 0.0.1
+J28 AI2 B05 transport 0.0.1
+J29 TEAM1 G01 transport 0.0.1
+J30 TEAM2 B02 transport 0.0.1
+J31 TEAM3 H01 transport 0.0.1
+J32 STABLE1 Z03 inventory 0.0.1
+J33 PORT1 G01 transport 0.0.1
+J34 PORT2 X02 transport 0.0.1
+J35 PORT3 H01 transport 0.0.1
 J36 MULTI1 G01 windows,android,transport 0.0.1
 J37 MULTI2 B02 transport 0.0.1
 J38 MULTI3 W02 windows,driver,desktop 0.0.1
@@ -150,7 +150,19 @@ Y28 LINK28 H02 transport 0.0.1
 Y29 LINK29 H02 transport 0.0.1
 Y30 LINK30 H04 android,transport 0.0.1
 Y31 LINK31 D05 android,transport 0.0.1
-Y32 LINK32 G02 desktop,android,transport 0.0.1"""
+Y32 LINK32 G02 desktop,android,transport 0.0.1
+Q01 MCP1 I04 transport,assurance 0.0.1
+Q02 MCP2 H01 transport,assurance 0.0.1
+Q03 MCP3 I02 transport,assurance 0.0.1
+Q04 MCP4 A02 transport,work-register 0.0.1
+Q05 MCP5 I04 transport,assurance 0.0.1
+Q06 MCP6 I01 transport,assurance 0.0.1
+Q07 MCP7 V06 transport,assurance 0.0.1
+Q08 MCP8 V06 transport,work-register,assurance 0.0.1
+Q09 MCP9 V06 transport,assurance 0.0.1
+Q10 MCP10 H04 transport,inventory,assurance 0.0.1
+Q11 MCP11 O02 transport,assurance 0.0.1
+Q12 MCP12 I04 transport,assurance,work-register 0.0.1"""
 ITEMS = {key: (ref, owner, suites, version)
          for key, ref, owner, suites, version in (line.split() for line in SPEC.splitlines())}
 
@@ -174,6 +186,20 @@ MULTI_PREDECESSORS = {
 
 # Each integration task also requires its verified original owner.
 LINKS = {f"Y{i:02}" for i in range(1, 33)}
+MCP_PREDECESSORS = {
+    "Q01": set(),
+    "Q02": {"Q01"},
+    "Q03": {"Q01", "Q02"},
+    "Q04": {"Q01", "Q02"},
+    "Q05": {"Q03", "Q04"},
+    "Q06": {"Q03", "Q04"},
+    "Q07": {"Q05", "Q06"},
+    "Q08": {"Q07"},
+    "Q09": {"Q08"},
+    "Q10": {"Q09"},
+    "Q11": {"Q06"},
+    "Q12": {"Q10", "Q11"},
+}
 LINK_PREDECESSORS = {
     "Y05": {"Y04"},
     "Y06": {"Y05"},
@@ -189,6 +215,8 @@ LINK_PREDECESSORS = {
 
 
 def validate_evidence(done, evidence):
+    for key in done & MCP_PREDECESSORS.keys():
+        require(MCP_PREDECESSORS[key] <= done, f"missing MCP prerequisite for {key}")
     for key in done & LINKS:
         require(LINK_PREDECESSORS.get(key, set()) <= done, f"missing integration prerequisite for {key}")
     if "K04" in done:
@@ -224,9 +252,19 @@ DEPENDS = {
 
 
 def catalog():
-    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 135,
+    require(len(SPEC.splitlines()) == len(ITEMS) == len({v[0] for v in ITEMS.values()}) == 147,
             "duplicate or missing child")
-    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 100)} | {"K01", "K02", "K03", "K04"} | LINKS, "child IDs")
+    require(set(ITEMS) == {f"J{i:02}" for i in range(1, 100)} | {"K01", "K02", "K03", "K04"} | LINKS | MCP_PREDECESSORS.keys(), "child IDs")
+    require(set(MCP_PREDECESSORS) == {f"Q{i:02}" for i in range(1, 13)}, "MCP task IDs")
+    for key, parents in MCP_PREDECESSORS.items():
+        ref, owner, suites, version = ITEMS[key]
+        require(ref == f"MCP{int(key[1:])}" and owner not in ITEMS and version == "0.0.1",
+                "invalid MCP task")
+        names = suites.split(",")
+        require("transport" in names and len(names) == len(set(names))
+                and set(names) <= {"transport", "assurance", "work-register", "inventory"},
+                "invalid MCP suites")
+        require(all(p in MCP_PREDECESSORS and p < key for p in parents), "MCP dependency order")
     require(LINK_PREDECESSORS.keys() <= LINKS, "unknown integration task")
     for key in LINKS:
         ref, owner, suites, version = ITEMS[key]
@@ -248,7 +286,7 @@ def catalog():
     for i in range(1, 100):
         key = f"J{i:02}"
         ref, owner, suites, version = ITEMS[key]
-        require((version == "0.0.1") == (i <= 18 or i >= 36), "invalid deferral")
+        require(version == "0.0.1", "invalid deferral")
         require(len(set(suites.split(","))) == len(suites.split(",")), "duplicate suite")
         if i >= 44:
             family, start = ("SITE", 44) if i < 52 else (("ADM", 52) if i < 60 else ("SEC", 60))
@@ -289,6 +327,10 @@ def transition(rows, evidence, reviews):
     validate_evidence(done, evidence)
     verified = {k for k, row in rows.items() if row[-1] == "V"}
     validate_review_batch(done, verified)
+    for key in done & {f"J{i}" for i in range(19, 36)}:
+        require(ITEMS[key][1] in verified, f"missing feature owner for {key}")
+    for key in done & MCP_PREDECESSORS.keys():
+        require(ITEMS[key][1] in verified, f"missing MCP owner for {key}")
     for key in done & LINKS:
         require(ITEMS[key][1] in verified, f"missing integration owner for {key}")
     for key in done & DEPENDS.keys():

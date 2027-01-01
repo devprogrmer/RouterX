@@ -1,6 +1,6 @@
 # P02 planning crosswalk
 
-The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 62 references comprise 45 for 0.0.1 and 17 later extensions. Neither count measures engineering packages. At d2d0ced the original 99 IDs comprised 34 verified, 57 open engineering packages and 8 external gates. See [P02 accounting](../docs/engineering/P02_COVERAGE.md) for the combined 134 IDs. An extension of a verified package needs independent evidence under a new ID.
+The [queue](todo.md) supplies the full tests and dependencies for each reference below. This map accompanies the versioned register, with no change to [accepted history](../docs/engineering/REMAINING_WORK.md). The 62 references comprise 62 for 0.0.1. Neither count measures engineering packages. At d2d0ced the original 99 IDs comprised 34 verified, 57 open engineering packages and 8 external gates. See [P02 accounting](../docs/engineering/P02_COVERAGE.md) for the combined 134 IDs. An extension of a verified package needs independent evidence under a new ID.
 
 ## PLAN-001 · 0.0.1
 
@@ -156,23 +156,44 @@ See [architecture reconciliation](../docs/engineering/U01_MULTI.md). The overlay
 | LINK30 | Y30 · H04 | Android rollout targeting · android,transport |
 | LINK31 | Y31 · D05 Y30 | Android update discovery · android,transport |
 | LINK32 | Y32 · G02 | Display catalog delivery · desktop,android,transport |
+| MCP1 | Q01 · I04 | MCP service and policy boundary · transport,assurance |
+| MCP2 | Q02 · H01 Q01 | Owner console and agent identities · transport,assurance |
+| MCP3 | Q03 · I02 Q01 Q02 | Provider adapters and budgets · transport,assurance |
+| MCP4 | Q04 · A02 Q01 Q02 | Shared project memory · transport,work-register |
+| MCP5 | Q05 · I04 Q03 Q04 | Project management and scheduling · transport,assurance |
+| MCP6 | Q06 · I01 Q03 Q04 | Operational analysis and support · transport,assurance |
+| MCP7 | Q07 · V06 Q05 Q06 | Isolated coding and bug repair · transport,assurance |
+| MCP8 | Q08 · V06 Q07 | Pull requests and independent review · transport,work-register,assurance |
+| MCP9 | Q09 · V06 Q08 | CI diagnosis and optimization · transport,assurance |
+| MCP10 | Q10 · H04 Q09 | Release and update preparation · transport,inventory,assurance |
+| MCP11 | Q11 · O02 Q06 | Training and model lifecycle tools · transport,assurance |
+| MCP12 | Q12 · I04 Q10 Q11 | Integrated agent qualification · transport,assurance,work-register |
+
+## First release feature owners
+
+| Reference | Register and owner | Hosted suite and panel |
+|---|---|---|
+| FIX1 | J19 · V04 | inventory and [operator evidence](operator-automation.md) |
+| ISP1 | J20 · R03 | transport and [operator evidence](operator-automation.md) |
+| ISP2 | J21 · R04 | transport and [operator evidence](operator-automation.md) |
+| NET1 | J22 · U04 | transport and [operator evidence](operator-automation.md) |
+| NET2 | J23 · R01 | transport and [operator evidence](operator-automation.md) |
+| NET3 | J24 · C04 | transport and [operator evidence](operator-automation.md) |
+| MODE1 | J25 · U02 | desktop,android and [operator evidence](operator-automation.md) |
+| MODE2 | J26 · M01 | transport,android and [operator evidence](operator-automation.md) |
+| AI1 | J27 · I01 | transport and [operator evidence](operator-automation.md) |
+| AI2 | J28 · B05 | transport and [operator evidence](operator-automation.md) |
+| TEAM1 | J29 · G01 | transport and [operator evidence](operator-automation.md) |
+| TEAM2 | J30 · B02 | transport and [operator evidence](operator-automation.md) |
+| TEAM3 | J31 · H01 | transport and [operator evidence](operator-automation.md) |
+| STABLE1 | J32 · Z03 | inventory and [operator evidence](operator-automation.md) |
+| PORT1 | J33 · G01 | transport and [operator evidence](operator-automation.md) |
+| PORT2 | J34 · X02 | transport and [operator evidence](operator-automation.md) |
+| PORT3 | J35 · H01 | transport and [operator evidence](operator-automation.md) |
 
 ## Later versions
 
-Apply the [additional acceptance criteria by future parent](future-releases.md) alongside this table. Resolve overlaps against source and hosted evidence before implementation.
-
-These deferred planning references inherit the [queue controls](todo.md) and prior release gates. Future versions extend the current baseline without deferring Auto, controller safety, multipath or recovery.
-
-| Version | Reference and classification | Owner and path |
-|---|---|---|
-| 0.0.2 | FIX1 extension | V04 Z03 tests and lab |
-| 0.1.0 | ISP1 ISP2 extensions | R03 R04 O02 E05 control and monitoring |
-| 0.2.0 | NET1 NET2 NET3 extensions | U04 R01 T04 M02 C04 src and lab |
-| 0.3.0 | MODE1 MODE2 extensions | U02 U03 M01 D04 E03 desktop and android |
-| 0.4.0 | AI1 extension, AI2 new | I01–04 B05 control and web |
-| 0.5.0 | TEAM1 TEAM2 TEAM3 new | G01 B02 B04 H01 control and web |
-| 1.0.0 | STABLE1 extension | Ongoing compatibility and incident response under Z03 E07 E08 |
-| 2.0.0 | PORT1 PORT2 PORT3 new | G01 X02 H01 api, deploy and control |
+No reserved features.
 
 ## Migration boundary
 

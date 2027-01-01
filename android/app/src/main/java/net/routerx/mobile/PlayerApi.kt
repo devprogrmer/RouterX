@@ -32,6 +32,7 @@ internal fun sessionCookie(value: String): String {
 }
 
 internal enum class PlayerAction(val path:String) {
+    PhoneChallenge("phone-challenge"), PhoneProve("phone-prove"), PhoneSetup("phone-install"), PhoneStatus("phone-status"),
     Login("login"), Register("register"), Recover("recover"), Identity("me"),
     History("player-history"), EnableHistory("history-enable"), EraseHistory("history-erase"),
     Summary("player-summary"), Ticket("ticket"), FollowUp("follow-up"),
@@ -74,7 +75,8 @@ internal class PlayerApi(
             // once on the same managed host, never replay the rejected action.
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
                     PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
-                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp)){
+                    PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
+                    PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
                 val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
                     catch(expired:PlayerDenied){token=null;throw expired}
@@ -277,6 +279,30 @@ internal class PlayerApi(
         val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
         check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
     }
+    private fun phoneData(context:Context,ref:String?=null):JSONObject {
+        val key=android.util.Base64.encodeToString(DeviceKey.prepare(context),android.util.Base64.NO_WRAP)
+        return JSONObject().put("Device",key).also { if(ref!=null)it.put("Pair",ref) }
+    }
+    private fun provePhone(context:Context,ref:String?):JSONObject {
+        val data=phoneData(context,ref)
+        val nonce=JSONObject(call(PlayerAction.PhoneChallenge,data).body).getString("challenge")
+        val signature=DeviceKey.proveManagedEnrollment(nonce,ref)
+        return data.put("Challenge",nonce).put("Signature",android.util.Base64.encodeToString(signature,android.util.Base64.NO_WRAP))
+    }
+    fun managedSetup(context:Context,ref:String):Pair<ByteArray,String>{
+        val response=JSONObject(call(PlayerAction.PhoneSetup,provePhone(context,ref)).body)
+        return android.util.Base64.decode(response.getString("File"),android.util.Base64.NO_WRAP) to response.getString("Code")
+    }
+    fun managedStatus(context:Context,ref:String):String {
+        val result=call(PlayerAction.PhoneStatus,phoneData(context,ref))
+        return (org.json.JSONTokener(result.body).nextValue() as String).also {
+            require(it in setOf("pending","approved","expired","revoked","rejected"))
+        }
+    }
+    fun requestManagedPhone(context:Context):String {
+        val result=call(PlayerAction.PhoneProve,provePhone(context,null))
+        return java.util.UUID.fromString(org.json.JSONTokener(result.body).nextValue() as String).toString()
+    }
     fun logout(){check(call(PlayerAction.Logout).body.trim()=="true")}
 }
 
@@ -305,7 +331,7 @@ internal fun playerExchange(c:HttpsURLConnection,action:PlayerAction,data:JSONOb
         val status=c.responseCode
         if(status==403 || status==401)throw PlayerDenied()
         check(status==200 && c.contentType?.substringBefore(';')=="application/json")
-        val limit=if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
+        val limit=if(action==PlayerAction.PhoneSetup)90000 else if(action==PlayerAction.LoadDraft)20480 else if(action==PlayerAction.Center)4*1024*1024 else if(action==PlayerAction.Messages)1024*1024 else 16384
         val body=c.inputStream.use { stream ->
             val buf=ByteArray(limit+1)
             var n=0

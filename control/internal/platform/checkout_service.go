@@ -63,6 +63,73 @@ func (s *Store) startCheckout(ctx context.Context,raw string,p request)(string,e
     return provider,nil
 }
 
+// Only an authenticated provider can recover a missing initiation response.
+// Lookup is read-only. It must never dispatch, settle or extend the attempt.
+type checkoutIdentity struct {
+    Provider, Order, Attempt string
+    Toman int64
+}
+
+type initiationReader interface {
+    lookup(context.Context, []byte, checkoutIdentity) (checkoutIdentity, string, error)
+}
+
+func (s *Store) checkoutProgress(ctx context.Context, raw string, p request) (checkoutView, error) {
+    var view checkoutView
+    var target checkoutIdentity
+    read := func(tx *sql.Tx, a account) error {
+        value, err := s.operate(ctx, tx, a, "checkout-status", p, raw)
+        if err != nil { return err }
+        view = value.(checkoutView)
+        return nil
+    }
+    err := s.authorized(ctx, raw, false, func(tx *sql.Tx, a account) error {
+        if err := read(tx, a); err != nil { return err }
+        if view.State != "pending_verification" { return nil }
+        // Reserve one poll across concurrent sessions. Never hold a database
+        // transaction during provider I/O or trust a caller-supplied reference.
+        err := tx.QueryRowContext(ctx, `UPDATE rx_checkout c
+            SET lookup_after=clock_timestamp()+interval '30 seconds'
+            FROM rx_orders o WHERE c.sale=$1 AND o.id=c.sale AND o.account=$2
+            AND c.dispatched<=clock_timestamp()-interval '10 seconds'
+            AND c.reference IS NULL AND o.paid IS NULL AND o.reversed IS NULL
+            AND (c.lookup_after IS NULL OR c.lookup_after<=clock_timestamp())
+            RETURNING c.provider,c.sale,c.attempt::text,o.toman`, p.Order, a.ID).
+            Scan(&target.Provider, &target.Order, &target.Attempt, &target.Toman)
+        if err == sql.ErrNoRows { return nil }
+        return err
+    })
+    if err != nil { return checkoutView{}, denied }
+    if target.Order == "" { return view, nil }
+    g := s.gatewayConfig
+    transport := g.transports[target.Provider]
+    reader, ok := transport.(initiationReader)
+    if !ok || g.resolver == nil { return view, nil }
+    probe, cancel := context.WithTimeout(ctx, 2*time.Second)
+    defer cancel()
+    var ref string
+    until, err := g.resolver.WithCredential(probe, credentialRef(target.Provider), func(key []byte) error {
+        if transport.ready(probe, key) != nil { return denied }
+        match, value, err := reader.lookup(probe, key, target)
+        if err != nil || match != target || value == "null" || !receiptID.MatchString(value) { return denied }
+        ref = value
+        return nil
+    })
+    if err != nil || probe.Err() != nil || !until.After(time.Now()) || ref == "" { return view, nil }
+    err = s.authorized(ctx, raw, false, func(tx *sql.Tx, a account) error {
+        if a.Role != "player" { return denied }
+        _, err := tx.ExecContext(ctx, `UPDATE rx_checkout c SET reference=$1
+            FROM rx_orders o WHERE c.sale=$2 AND c.provider=$3 AND c.attempt::text=$4
+            AND o.id=c.sale AND o.account=$5 AND o.toman=$6 AND c.reference IS NULL
+            AND c.dispatched IS NOT NULL AND o.paid IS NULL AND o.reversed IS NULL`,
+            ref, target.Order, target.Provider, target.Attempt, a.ID, target.Toman)
+        if err != nil { return denied }
+        return read(tx, a)
+    })
+    if err != nil { return checkoutView{}, denied }
+    return view, nil
+}
+
 type checkoutView struct {
     State string
     ServerTime time.Time
