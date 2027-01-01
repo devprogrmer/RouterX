@@ -39,6 +39,7 @@ internal enum class PlayerAction(val path:String) {
     LoadDraft("player-draft"), SaveDraft("player-save"), DiscardDraft("player-discard"),
     Center("player-center"), ReadNotice("player-read"), Alerts("player-alerts"), Revoke("player-revoke"),
     SignOut("player-signout"), StopPlay("player-stop"), Order("order"), Checkout("checkout"),
+    PaymentStatus("checkout-status"), PaymentTicket("checkout-ticket"), PaymentOpen("checkout-open"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
 
@@ -76,6 +77,7 @@ internal class PlayerApi(
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
                     PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
                     PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
+                    PlayerAction.PaymentStatus,PlayerAction.PaymentTicket,PlayerAction.PaymentOpen,
                     PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
                 val identity=try {send(host,PlayerAction.Identity,JSONObject(),session)}
@@ -250,7 +252,7 @@ internal class PlayerApi(
                 require(consent && value.length in 1..128)
                 data.put("Plan",value).put("RequestKey",java.util.UUID.randomUUID().toString())
             }
-            PlayerAction.Checkout->{require(consent && secret.matches(value));data.put("Order",value)}
+            PlayerAction.Checkout->{require(consent && secret.matches(value));data.put("Order",value).put("Platform","android")}
             else->error("unsupported account action")
         }
         val body=call(action,data).body.trim()
@@ -259,6 +261,25 @@ internal class PlayerApi(
             PlayerAction.Checkout->require(org.json.JSONTokener(body).nextValue().let{it is String && it.isNotBlank()})
             else->check(body=="true")
         }
+    }
+    private fun payment(order:String):JSONObject{
+        require(secret.matches(order))
+        return JSONObject(call(PlayerAction.PaymentStatus,JSONObject().put("Order",order)).body)
+    }
+    fun paymentState(order:String)=payment(order).getString("State")
+    fun paymentLink(order:String,consent:Boolean):String{
+        require(consent)
+        val session=token?:throw PlayerDenied()
+        val view=payment(order)
+        check(view.getString("State")=="continue")
+        val attempt=view.getString("Continuation")
+        require(java.util.UUID.fromString(attempt).toString()==attempt)
+        val body=JSONObject().put("Order",order).put("RequestKey",attempt)
+        val code=JSONObject(call(PlayerAction.PaymentTicket,body).body).getString("Code")
+        require(secret.matches(code) && token==session)
+        val link=JSONObject(call(PlayerAction.PaymentOpen,body.put("Code",code)).body).getString("URL")
+        require(token==session && validPaymentLink(link))
+        return link
     }
     fun inbox():List<Notice> {
         val batch=org.json.JSONArray(call(PlayerAction.Inbox).body)

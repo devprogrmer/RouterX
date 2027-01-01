@@ -9,6 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,15 +48,51 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
         resume=index
         prefs.edit().putInt("section",index).apply()
     }
+    var outcomes by remember(api){mutableStateOf<Map<String,String>>(emptyMap())}
+    val owner=LocalView.current.findViewTreeLifecycleOwner()
     fun load(index:Int,change:CenterChange?=null){
         if(busy)return
         navigate(index)
         data=null
         submit {
             data=withContext(Dispatchers.IO){
-                if(change!=null)api.changeCenter(change.action,change.value,true)
+                if(change?.action==PlayerAction.PaymentOpen){
+                    val link=api.paymentLink(change.value,true)
+                    withContext(Dispatchers.Main.immediate){
+                        check(owner?.lifecycle?.currentState==Lifecycle.State.RESUMED)
+                        context.startActivity(externalPayment(link))
+                    }
+                }else if(change!=null && change.action!=PlayerAction.PaymentStatus){
+                    api.changeCenter(change.action,change.value,true)
+                }
                 api.center()
             }
+            if(index==0){
+                val orders=data?.getJSONArray("orders")?:return@submit
+                val active=(0 until orders.length()).map{orders.getJSONObject(it)}.filter{it.getString("state")=="reserved"}
+                val id=(active.firstOrNull{it.getString("id")==change?.value}?:active.firstOrNull())?.getString("id")
+                if(id!=null){
+                    val state=withContext(Dispatchers.IO){api.paymentState(id)}
+                    outcomes=outcomes+(id to state)
+                }
+            }
+        }
+    }
+    var foreground by remember{mutableStateOf(false)}
+    DisposableEffect(owner){
+        val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_RESUME)foreground=true
+            if(event==Lifecycle.Event.ON_PAUSE)foreground=false
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose{owner?.lifecycle?.removeObserver(observer)}
+    }
+    var refreshDue by remember(api){mutableStateOf(resume==0)}
+    LaunchedEffect(foreground,busy){
+        if(!foreground && page==0)refreshDue=true
+        if(foreground && !busy && refreshDue && resume==0 && pending==null){
+            refreshDue=false
+            load(0)
         }
     }
     if(page<0){
@@ -135,9 +175,26 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                 Text(reference+" · "+dates.format(Date(o.getLong("created")*1000)),style=MaterialTheme.typography.bodySmall)
                 Text("\u2066"+o.getString("plan")+"\u2069 · "+price(o))
                 Text(state,color=colors.primary)
+                if(o.getString("state")=="reserved"){
+                    val id=o.getString("id")
+                    val outcome=outcomes[id]
+                    Text(when(outcome){
+                        "continue"->t("آمادهٔ پرداخت","Ready to pay")
+                        "failed"->t("پرداخت ناموفق","Payment failed")
+                        "cancelled"->t("لغوشده","Cancelled")
+                        "expired"->t("مهلت تمام شد","Expired")
+                        "successful"->t("پرداخت تأیید شد","Verified")
+                        else->t("در حال بررسی","Checking payment")
+                    })
+                    if(outcome=="continue"){
+                        val label=t("ادامه در مرورگر","Continue in browser")
+                        OutlinedButton(enabled=!busy,onClick={pending=CenterChange(PlayerAction.PaymentOpen,id,label+" · "+reference+" · "+price(o))}){Text(label)}
+                    }
+                    OutlinedButton(enabled=!busy,onClick={load(0,CenterChange(PlayerAction.PaymentStatus,id,""))}){Text(t("بررسی وضعیت پرداخت","Check payment status"))}
+                }
                 if(o.getString("state")=="pending"){
                     val label=t("رزرو درگاه پرداخت","Reserve checkout")
-                    OutlinedButton(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Checkout,o.getString("id"),label+" · "+reference+" · "+price(o))}){Text(label)}
+                    OutlinedButton(enabled=!busy,onClick={pending=CenterChange(PlayerAction.Checkout,o.getString("id"),label+" · "+t("انتخاب خودکار درگاه","Automatic gateway selection")+" · "+reference+" · "+price(o))}){Text(label)}
                 }
             }
         }

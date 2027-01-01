@@ -97,6 +97,43 @@ class PlayerIntegrationTest {
         } finally { file.writeBytes(good) }
     }
 
+    @Test fun paymentReturnCannotAuthorizeOrRepeat(){
+        val attempt="11111111-1111-4111-8111-111111111111"
+        val order="a".repeat(64)
+        val url="https://gateway.invalid/pay/abcdef0123456789"
+        val returning=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://player.example/payment-return/"+attempt))
+        repeat(2){check(checkoutReturn(returning,"player.example"))}
+        check(!checkoutReturn(returning,"another.example"))
+        returning.data=android.net.Uri.parse("https://player.example/payment-return/"+attempt+"?paid=true")
+        check(!checkoutReturn(returning,"player.example"))
+        check(!validPaymentLink("https://gateway.invalid@other.example/pay/abcdef0123456789"))
+        var host="player.example"
+        var opens=0
+        val api=PlayerApi(host,{host}){_,action,p,_->
+            when(action){
+                PlayerAction.Login->PlayerReply("true","__Host-rx="+"1".repeat(64)+"; Path=/; Secure; HttpOnly; Max-Age=28800; SameSite=Strict")
+                PlayerAction.Identity->PlayerReply("""{"Role":"player","Name":"payer"}""")
+                PlayerAction.PaymentStatus->{
+                    if(p.getString("Order")!=order)throw PlayerDenied()
+                    PlayerReply("""{"State":"continue","Continuation":"$attempt"}""")
+                }
+                PlayerAction.PaymentTicket->PlayerReply(org.json.JSONObject().put("Code","b".repeat(64)).toString())
+                PlayerAction.PaymentOpen->{opens++;PlayerReply(org.json.JSONObject().put("URL",url).toString())}
+                else->error("unexpected initiation")
+            }
+        }
+        api.authenticate(PlayerAction.Login,"payer","1".repeat(16),"")
+        check(api.paymentLink(order,true)==url && opens==1)
+        repeat(2){check(api.paymentState(order)=="continue")}
+        check(runCatching{api.paymentLink("c".repeat(64),true)}.isFailure)
+        host="another.example"
+        check(runCatching{api.paymentLink(order,true)}.isFailure && opens==1)
+        check(runCatching{launchStorePayment(order,null)}.isFailure)
+        var requested=""
+        launchStorePayment(order){requested=it}
+        check(requested==order)
+    }
+
     @Test fun managedApprovalRecovery(){
         val app=InstrumentationRegistry.getInstrumentation().targetContext
         val pending=android.util.AtomicFile(java.io.File(app.noBackupFilesDir,"phone-request.v1"))

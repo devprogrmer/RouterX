@@ -164,6 +164,12 @@ func TestCheckoutService(t *testing.T){
     if got:=view(raw,id);got.State!="expired"||got.Continuation!=""{t.Fatal("expired continuation")}
     if _,e:=s.startCheckout(ctx,raw,p);e==nil{t.Fatal("expired dispatch repeated")}
     h:=s.Handler()
+    for suffix,want:=range map[string]int{"":303,"?paid=true":400}{
+        r:=httptest.NewRequest("GET","https://checkout.invalid/payment-return/"+v.Continuation+suffix,nil)
+        w:=httptest.NewRecorder()
+        h.ServeHTTP(w,r)
+        if w.Code!=want || want==303 && w.Header().Get("Location")!="/#"+v.Continuation{t.Fatal("unsafe app link fallback")}
+    }
     callback,ok:=issued.Load().(string)
     if !ok || callback!="https://checkout.invalid/return/"+v.Continuation{t.Fatal("attempt binding")}
     deliver:=func()int{
