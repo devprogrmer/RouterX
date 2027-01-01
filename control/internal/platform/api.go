@@ -328,7 +328,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return summary, err
 	case "me":
 		return a, nil
-	case "phone-challenge","phone-prove":
+	case "phone-challenge","phone-prove","trial-android":
         return phoneProof(ctx,tx,a,raw,op,p)
     case "submit-phone-key","cancel-phone-key","download-phone-key":
         return phoneRequest(ctx,tx,a,op,p)

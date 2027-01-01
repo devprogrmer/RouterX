@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y12 partial after a5d2327. Android trial claim binds a separate signed purpose to the authenticated challenge, installation and registered key. Added consent and cross-purpose tests. Hosted checks, full admission limits and client review pending. 105 verified, 133 remaining, 8 external gates.
+
 Y12 merged e9d0d11 locally after 0d9975c. Kept payment and trial IPC actions, manual resume and DR01 through DR15. Account 53201824519 passed backend lifecycle. Native client verification pending. 105 verified, 133 remaining, 8 external gates.
 
 Y12 partial after 3cd627a. Native account 53201824519 passed. Added Windows session binding, expiry view and explicit trial claim and paid conversion with Rust tests. Pending hosted validation, Android and admission policy limits. 105 verified, 133 remaining, 8 external gates.

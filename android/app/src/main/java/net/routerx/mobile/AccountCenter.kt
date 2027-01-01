@@ -89,6 +89,7 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
     }
     when(page){
         0->{
+            TrialControls(fa,api,busy,submit)
             val colors=MaterialTheme.colorScheme
             val valid=view.getBoolean("active")
             val until=view.getLong("until")
@@ -186,5 +187,51 @@ internal fun AccountCenter(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend
                 else TextButton(enabled=!busy,onClick={load(page,CenterChange(PlayerAction.ReadNotice,n.getLong("id").toString(),""))}){Text(t("خواندم","Mark as read"))}
             }
         }
+    }
+}
+
+@Composable
+private fun TrialControls(fa:Boolean,api:PlayerApi,busy:Boolean,submit:(suspend ()->Unit)->Unit){
+    val context=LocalContext.current
+    fun t(f:String,e:String)=if(fa)f else e
+    var status by remember(api){mutableStateOf<Pair<String,Long>?>(null)}
+    var confirming by remember(api){mutableStateOf(false)}
+    fun request(action:PlayerAction){
+        val consent=confirming
+        confirming=false
+        status=null
+        submit{status=withContext(Dispatchers.IO){api.trial(context,action,consent)}}
+    }
+    TextButton(enabled=!busy,onClick={request(PlayerAction.TrialStatus)}){
+        Text(t("بررسی دورهٔ آزمایشی","Check trial status"))
+    }
+    val (state,end)=status?:return
+    val label=when(state){
+        "available"->t("شرایط هنگام درخواست بررسی می‌شود.","Eligibility is checked on request.")
+        "active","granted"->t("دورهٔ آزمایشی فعال","Active trial")
+        "review"->t("در انتظار بررسی دستی","Pending manual review")
+        "declined"->t("درخواست رد شد. با پشتیبانی تماس بگیرید.","Request declined. Contact support.")
+        "queued"->t("اشتراک پس از پایان دوره شروع می‌شود.","Your paid plan starts when the trial ends.")
+        "converted"->t("اشتراک فعال شد.","Paid plan activated.")
+        "expired"->t("دوره پایان یافت.","Trial ended.")
+        "limit"->t("ظرفیت تکمیل است.","Trial capacity reached.")
+        else->t("دورهٔ آزمایشی در دسترس نیست.","Trial unavailable.")
+    }
+    Text(label)
+    if(end>0)Text(DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT,
+        Locale(if(fa)"fa" else "en")).format(Date(end*1000)))
+    if(state!="available" && state!="queued")return
+    val convert=state=="queued"
+    if(confirming){
+        Text(if(convert)t("زمان باقی‌ماندهٔ دوره از دست می‌رود. مدت کامل اشتراک از امروز شروع می‌شود.",
+            "You lose remaining trial time. Your full paid term starts today.")
+        else t("برای بررسی دستگاه مشترک، نشانه‌های مستعار شناسهٔ تصادفی نصب و کلید ثبت‌شده مقایسه می‌شوند.",
+            "Pseudonymous signals from a random installation ID and registered key are compared for shared device review."))
+        TextButton(enabled=!busy,onClick={confirming=false}){Text(t("انصراف","Cancel"))}
+        Button(enabled=!busy,onClick={request(if(convert)PlayerAction.TrialConvert else PlayerAction.TrialClaim)}){
+            Text(if(convert)t("پایان دوره و شروع اشتراک","End trial and activate paid plan") else t("موافقم، دوره شروع شود","Agree and start trial"))
+        }
+    }else OutlinedButton(enabled=!busy,onClick={confirming=true}){
+        Text(if(convert)t("شروع فوری اشتراک","Start paid plan now")else t("درخواست دوره","Request trial"))
     }
 }

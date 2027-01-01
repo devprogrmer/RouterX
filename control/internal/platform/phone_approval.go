@@ -28,13 +28,27 @@ func phoneProof(ctx context.Context,tx *sql.Tx,a account,raw,op string,p request
            digest(raw),digest(nonce),der)
         return map[string]string{"challenge":nonce},e
     }
-    if op!="phone-prove" || len(p.Challenge)!=64 || len(p.Signature)>100{return nil,denied}
+    if (op!="phone-prove" && op!="trial-android") || len(p.Challenge)!=64 || len(p.Signature)>100{return nil,denied}
     sig,e:=base64.StdEncoding.Strict().DecodeString(p.Signature)
-    sum:=sha256.Sum256([]byte("RouterX managed phone v1\n"+p.Challenge))
+    message:="RouterX managed phone v1\n"+p.Challenge
+    if op=="trial-android" {
+        if !p.Consent || len(p.RequestKey)!=64{return nil,denied}
+        message="RouterX Android trial v1\n"+p.RequestKey+"\n"+p.Challenge
+    }
+    sum:=sha256.Sum256([]byte(message))
     if e!=nil || !ecdsa.VerifyASN1(pub,sum[:],sig){return nil,denied}
     var consumed int
     if tx.QueryRowContext(ctx,`DELETE FROM rx_phone_challenges WHERE session_digest=$1 AND proof=$2
         AND public_key=$3 AND expires>clock_timestamp() RETURNING 1`,digest(raw),digest(p.Challenge),der).Scan(&consumed)!=nil{return nil,denied}
+    if op=="trial-android" {
+        var key []byte
+        if tx.QueryRowContext(ctx,`SELECT b.device FROM rx_phone_bindings b
+            JOIN rx_devices d ON d.account=b.account AND d.fingerprint=b.device
+            WHERE b.account=$1 AND b.key_hash=sha256($2::bytea) AND b.expires>clock_timestamp()
+            AND NOT d.revoked AND NOT d.suspended ORDER BY b.expires DESC LIMIT 1 FOR SHARE OF b,d`,
+            a.ID,der).Scan(&key)!=nil{return nil,denied}
+        return claimTrial(ctx,tx,a,p.RequestKey,key)
+    }
     var ref string
     // A fresh possession proof recovers a lost reply without another review.
     err:=tx.QueryRowContext(ctx,`SELECT reference::text FROM rx_phone_requests
