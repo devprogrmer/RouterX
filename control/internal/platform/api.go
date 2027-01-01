@@ -167,6 +167,8 @@ func (s *Store) Handler() http.Handler {
                 result,e=s.personalProof(ctx,tx,a,raw,op,input)
                 return e
             })
+        case "checkout-ticket", "checkout-open":
+            result,err=s.checkoutHandoff(ctx,raw,input,op=="checkout-open")
         case "checkout-status":
             result,err=s.checkoutProgress(ctx,raw,input)
         case "checkout":
@@ -455,7 +457,9 @@ func scopedSnapshot(ctx context.Context,tx *sql.Tx,id int64,admin bool,scope str
             ORDER BY r.expires LIMIT 100`,
         "devices": "SELECT account,encode(fingerprint,'hex') AS fingerprint,revoked,EXISTS(SELECT FROM rx_phone_setup x WHERE x.device=rx_devices.fingerprint AND NOT EXISTS(SELECT FROM rx_phone_bindings b WHERE b.device=x.device) AND NOT revoked AND NOT $2 AND x.expires>clock_timestamp()) AS setup_ready,(SELECT expires FROM rx_mobile_starts m WHERE m.device=rx_devices.fingerprint AND m.expires>clock_timestamp()) AS start_until FROM rx_devices WHERE account=$1 OR $2 ORDER BY account LIMIT 100",
         "gateways": "SELECT provider,priority,enabled,coalesce(healthy_until>now(),false) AS healthy,CASE WHEN $2 THEN credential_ok AND coalesce(credential_until>now(),false) END AS credential_valid,CASE WHEN $2 THEN reloaded_at END AS reloaded_at,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS reservation_minutes,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope=provider) END AS continuation_minutes,CASE WHEN $2 THEN (SELECT reservation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_reservation,CASE WHEN $2 THEN (SELECT continuation_minutes FROM rx_checkout_policy WHERE scope='global') END AS default_continuation FROM rx_gateways WHERE $2 OR (enabled AND healthy_until>now()) ORDER BY priority,provider",
-        "payments": `SELECT sale,provider,dispatched,
+        "payments": `SELECT sale,provider,dispatched,receipt,attempt::text AS attempt,
+            (reference IS NOT NULL AND continue_until>clock_timestamp() AND paid IS NULL AND reversed IS NULL) AS resumable,
+            (dispatched IS NULL AND reserved_until<=clock_timestamp() AND paid IS NULL AND reversed IS NULL) AS retryable,
             CASE WHEN paid IS NULL AND reversed IS NULL AND (dispatched IS NULL OR reference IS NOT NULL)
             THEN CASE WHEN dispatched IS NULL THEN reserved_until ELSE continue_until END END AS expires,
             CASE WHEN reversed IS NOT NULL THEN 'reversed' WHEN paid IS NOT NULL THEN 'paid' WHEN dispatched IS NOT NULL AND reference IS NULL THEN 'Pending verification' WHEN coalesce(continue_until,reserved_until)<=clock_timestamp() THEN 'Expired' ELSE 'Pending' END AS en,

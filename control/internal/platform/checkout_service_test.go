@@ -2,6 +2,10 @@ package platform
 
 import (
     "context"
+    "bytes"
+    "encoding/json"
+    "os/exec"
+    "strings"
     "database/sql"
     "sync/atomic"
     "net/http/httptest"
@@ -87,6 +91,43 @@ func TestCheckoutService(t *testing.T){
     if (first==nil)==(second==nil)||sent.Load()!=1{t.Fatal("duplicate or missing dispatch")}
     v:=view(raw,id)
     if v.State!="continue" || len(v.Continuation)!=36 || v.Expires==nil || v.Expires.Sub(v.ServerTime)>15*time.Minute{t.Fatal("continuation")}
+    nav:=&fixtureNavigator{link:"https://gateway.invalid/pay/abcdef1234567890"}
+    s.gatewayConfig.transports=map[string]gatewayTransport{"zibal":nav}
+    hand:=request{Order:id,RequestKey:v.Continuation}
+    issue:=func(){
+        ticket,e:=s.checkoutHandoff(ctx,raw,hand,false)
+        must(t,e)
+        hand.Code=ticket.(checkoutTicket).Code
+    }
+    issue()
+    if _,e:=s.checkoutHandoff(ctx,other,hand,true);e==nil{t.Fatal("foreign redemption")}
+    staleTicket:=hand
+    issue()
+    if _,e:=s.checkoutHandoff(ctx,raw,staleTicket,true);e==nil{t.Fatal("superseded proof")}
+    for range 2{go func(){_,e:=s.checkoutHandoff(ctx,raw,hand,true);results<-e}()}
+    first,second=<-results,<-results
+    if (first==nil)==(second==nil) || sent.Load()!=1{t.Fatal("handoff replay or new dispatch")}
+    issue()
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET handoff_until=now() WHERE sale=$1",id)
+    must(t,err)
+    if _,e:=s.checkoutHandoff(ctx,raw,hand,true);e==nil{t.Fatal("expired proof")}
+    browser:=func(paid bool){
+        server:=httptest.NewUnstartedServer(s.Handler())
+        defer server.Close()
+        origin:="https://localhost:"+strings.Split(server.Listener.Addr().String(),":")[1]
+        server.StartTLS()
+        input,e:=json.Marshal([]any{origin,raw,id,v.Continuation,paid})
+        must(t,e)
+        c,stop:=context.WithTimeout(ctx,45*time.Second)
+        defer stop()
+        cmd:=exec.CommandContext(c,"node","checkout-browser.mjs")
+        cmd.Dir="../../../web"
+        cmd.Stdin=bytes.NewReader(input)
+        var progress bytes.Buffer
+        cmd.Stdout=&progress
+        if e=cmd.Run();e!=nil{t.Fatalf("checkout browser after %d steps: %v",progress.Len(),e)}
+    }
+    browser(false)
     view(other,id)
     change:=func(r,c int)error{return s.transaction(ctx,func(tx *sql.Tx)error{
         return s.changeCheckoutPolicy(ctx,tx,request{Provider:"zibal",ReservationMinutes:r,ContinuationMinutes:c})
@@ -118,6 +159,7 @@ func TestCheckoutService(t *testing.T){
     must(t,s.db.QueryRowContext(ctx,`SELECT count(*) FROM rx_orders o JOIN rx_events e ON e.subject=o.account
         WHERE o.id=$1 AND o.receipt='zibal_314159' AND o.paid IS NOT NULL AND e.kind='subscription_paid'`,id).Scan(&events))
     if events!=1{t.Fatal("expected exactly one persisted grant")}
+    browser(true)
     p.Order=sale()
     _,err=s.startCheckout(ctx,raw,p);must(t,err)
     if got:=view(raw,p.Order);got.State!="pending_verification"||got.Continuation!=""{t.Fatal("timeout treated as failure")}
@@ -188,5 +230,22 @@ func TestCheckoutService(t *testing.T){
     must(t,err)
     if _,e:=s.startCheckout(ctx,raw,p);e==nil || sent.Load()!=3 || view(raw,id).State!="pending_verification"{
         t.Fatal("uncertain dispatch replaced after expiration")
+    }
+}
+type fixtureNavigator struct{
+    testGatewayEndpoint
+    link string
+}
+func (*fixtureNavigator) checkoutOrigin()string{return "https://gateway.invalid"}
+func (n *fixtureNavigator) navigation(_ context.Context,id checkoutIdentity,ref string,end time.Time)(string,error){
+    if id.Provider!="zibal" || id.Toman!=12000 || ref!="314159" || end.After(time.Now().Add(91*time.Second)){return "",denied}
+    return n.link,nil
+}
+func TestPaymentDestination(t *testing.T){
+    origin:="https://gateway.invalid"
+    path:="/pay/abcdef1234567890"
+    for _,link:=range []string{"http://gateway.invalid"+path,origin+".invalid"+path,origin+"@other.invalid"+path,
+        origin+path+"?redirect=x",origin+path+"#x",origin+"/pay/../"+path,origin+"/pay/%61bcdef1234567890"}{
+        if trustedPaymentURL(origin,link){t.Fatal("unsafe destination")}
     }
 }

@@ -253,6 +253,17 @@ function App(){
    }
    setPlayerClock(!staff&&Number.isFinite(server)?{server,monotonic:performance.now()}:undefined)
    setData(records);setAccount(user)
+   if(!staff&&fresh){
+     const attempt=location.hash.slice(1)
+     const match=records.payments?.find(row=>row.attempt===attempt)
+     if(match){
+       history.replaceState(null,'',location.pathname)
+       select('payments');filter(String(match.sale));return
+     }
+     if(records.payments?.some(row=>row.resumable||row.retryable)){
+       select('payments');filter('');return
+     }
+   }
    if(fresh||!records[tab])select(user.Scope?(Object.keys(tabs) as Tab[]).find(k=>records[k])||'plans':staff?'accounts':'plans')
  }
  useEffect(()=>{load(true).catch(e=>{if(e.message!=='403')notify(t('ارتباط برقرار نشد','Service unreachable'))}).finally(()=>working(false))},[])
@@ -272,6 +283,14 @@ function App(){
      }
      if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|notice-policy|notice-test|refund-policy|refund-own|refund-single|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
+     }
+     if(op==='checkout-ticket'){
+       const ticket=await api(op,p)
+       const opened=await api('checkout-open',{...p,Code:ticket.Code})
+       if(typeof opened.URL!=='string'||!/^https:\/\/[a-z0-9]+(?:[.-][a-z0-9]+)+\/pay\/[a-zA-Z0-9_-]{16,128}$/.test(opened.URL))throw Error('invalid')
+       history.replaceState(null,'','#'+String(p.RequestKey))
+       location.assign(opened.URL)
+       return
      }
      const result=await api(op,p)
      if(op==='login'&&result?.publicKey)await api('privileged/assert',{Response:await prove(result.publicKey)})
@@ -323,6 +342,7 @@ function App(){
      else if(op==='end-play'||op==='admin-end-play')notify(t('جایگاه آزاد شد. دسترسی آفلاین ممکن است تا انقضا ادامه یابد.','Seat released. Offline access may continue until expiry.'))
      else if(op!=='login')notify(t('ذخیره شد','Saved'))
      await load(op==='login')
+     if(op==='checkout'){select('payments');filter(String(p.Order))}
    }catch(e){
      const reason=(e as Error).message
      notify(reason==='key'?t('فقط فایل کلید عمومی ذخیره‌شده در برنامه را انتخاب کنید.','Select the public key file saved by RouterX.'):reason==='429'?t('کمی بعد تلاش کنید','Too many requests. Try again shortly.'):reason==='403'?t('درخواست پذیرفته نشد. اطلاعات و دسترسی را بررسی کنید.','Request denied. Check your details and permissions.'):t('ارتباط با سرویس برقرار نشد','Service unreachable'))
@@ -359,7 +379,7 @@ function App(){
    if(!confirm(question))return
    void action('admin-release',{Name:name,Channel:channel,Target:release.sequence,Revision:release.revision,Reason:reason,Percent})
  }
- const keys=Object.keys(rows[0]||{}).filter(k=>k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
+ const keys=Object.keys(rows[0]||{}).filter(k=>!['attempt','retryable','resumable'].includes(k)&&k!=='setup_ready'&&k!=='reservation'&&k!=='fresh_until'&&k!=='renewal_version'&&k!==(fa?'en':'fa'))
  const active=data.incidents?.filter(r=>r.revision!==3)||[]
  const visible=rows.filter(row=>keys.some(k=>String(row[k]).toLowerCase().includes(query.toLowerCase())))
  const money=(n:number)=>n.toLocaleString(fa?'fa-IR':'en-US')+t(' تومان',' Toman')
@@ -415,6 +435,8 @@ function App(){
      onClick={()=>void action('admin-refund-finance',{RequestKey:row.request_id,Order:row.sale,Toman:row.toman,Provider:row.provider})}>
      {t('تأیید مالی با کلید امنیتی','Approve as finance with security key')}</button>
    if(tab==='payments'&&!admin)return <>
+     {row.resumable===true&&<button disabled={busy} onClick={()=>void action('checkout-ticket',{Order:row.sale,RequestKey:row.attempt})}>{t('ادامهٔ پرداخت در درگاه','Continue to payment')}</button>}
+     {row.retryable===true&&<button disabled={busy} onClick={()=>void action('checkout',{Order:row.sale,Provider:row.provider})}>{t('رزرو دوبارهٔ پرداخت','Reserve payment again')}</button>}
      {playerClock&&row.expires!=null&&<CheckoutTimer expiry={Date.parse(String(row.expires))} clock={playerClock} fa={fa}/>}
      <button disabled={busy} onClick={()=>void action('checkout-status',{Order:row.sale})}>{t('بررسی وضعیت پرداخت','Refresh payment status')}</button></>
    if(tab==='gateways'&&admin)return <><button disabled={busy} onClick={()=>void action('admin-gateway-reload',{Provider:row.provider})}>{t('بارگذاری مجدد کلید','Reload credential')}</button>{row.enabled===true&&<button disabled={busy} onClick={()=>void action('admin-gateway',{Provider:row.provider,Priority:row.priority,Available:false})}>{t('غیرفعال‌سازی','Disable gateway')}</button>}</>

@@ -646,3 +646,7 @@ CREATE TABLE IF NOT EXISTS rx_expired_checkouts (
  continuation_minutes integer NOT NULL CHECK(continuation_minutes BETWEEN 5 AND 60),
  expired_at timestamptz NOT NULL DEFAULT clock_timestamp() CHECK(expired_at>=reserved_until)
 );
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_proof bytea;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_session bytea;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_until timestamptz;
+ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS handoff_toman bigint;
