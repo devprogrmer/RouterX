@@ -1,6 +1,6 @@
 # Release gates
 
-0.0.1 requires [all 36 packages](tasks/future-releases.md) and [operator automation evidence](tasks/operator-automation.md) across every feature. This supersedes earlier scheduling only. Keep all independent gates.
+0.0.1 requires [all 36 packages](tasks/future-releases.md) and [operator automation evidence](tasks/operator-automation.md) across every feature. This supersedes earlier scheduling only. Keep all independent gates. Native Windows requires [DR01–DR15](tasks/driver-acceptance.md) evidence mapped to W01, W02 and W06 at 0.0.1.
 
 Use the [version proposal and approval policy](tasks/release-sequence.md) for Q10 and H04. Keep candidate labels separate from signed sequence counters and require independent publication approval.
 

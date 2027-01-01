@@ -48,6 +48,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
    </button>
  }
  const active=useRef(false)
+ const browserOrder=useRef<string|undefined>(undefined)
  const [outcomes,updatePayments]=useState<Record<string,string>>({})
  const paymentText:Record<string,string>={
    reserved:t('Awaiting dispatch','در انتظار ارسال'),continue:t('Ready to pay','آمادهٔ پرداخت'),
@@ -68,6 +69,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      if(change&&change.action!=='payment'){
        const ack=await request({...change,consent:true})
        if(ack.state!=='sent')throw Error()
+       if(change.action==='pay')browserOrder.current=change.text
        if(change.action==='followup'||change.action==='ticket')setDraft(undefined)
      }
      const reply=await request({action:'center'})
@@ -94,7 +96,13 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      restored.current=true
      if(resume==='plan')void refresh('plan')
    }
-   const returned=()=>{if(!busy&&page==='plan'&&!pending)void refresh('plan')}
+   // Ordinary WebView focus changes must not tear down an order confirmation.
+   const returned=()=>{
+     const order=browserOrder.current
+     if(!order||active.current||busy||page!=='plan'||pending)return
+     browserOrder.current=undefined
+     void refresh('plan',{action:'payment',text:order})
+   }
    window.addEventListener('focus',returned)
    return ()=>window.removeEventListener('focus',returned)
  },[busy,page,pending,host])

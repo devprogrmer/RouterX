@@ -27,7 +27,7 @@ Targets windows/service, desktop/src and control/internal/platform. Hosted Windo
 - [x] WIN4 · W03–05. Complete protected enrollment, grant expiry, reconnect, tray and startup preferences. Simulate sleep, interface loss, crash, reboot and uninstall. Compare routes, DNS, filters, processes and adapters before and after. Require E02 for physical sessions and anti-cheat.
 - [ ] WIN5 · W06/E01. Exercise Store eligibility and service packaging decision, installer migration, tamper rejection, interrupted upgrade, predecessor restoration and update key rotation. Verify app and installer trust separately. Hold Windows distribution if no eligible path passes.
 
-**Mandatory 0.0.1 Native work under WIN1, WIN2 and WIN5.** Follow the [driver checklist](windows-driver-001.md) for W01, W02 and W06. Complete integration, transparent routing, installer and signing preparation before pre-release procurement. Keep blocked live tests visible.
+**Mandatory 0.0.1 Native work under WIN1, WIN2 and WIN5.** Follow [DR01–DR15](driver-acceptance.md) and the [driver checklist](windows-driver-001.md) for W01, W02 and W06. Complete integration, transparent routing, installer and signing preparation before pre-release procurement. Keep blocked live tests visible.
 
 ## Android · M4, G01, shared transport
 
