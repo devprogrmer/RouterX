@@ -39,6 +39,7 @@ POST /v1/privileged/enrollment
 POST /v1/privileged/replacement
 POST /v1/privileged/assert
 POST /v1/privileged/security
+GET /payment-return/{attempt}
 GET /return/{attempt}
 POST /return/{attempt}
 GET /health

@@ -1,5 +1,8 @@
 # Handover · Frame review
 
+Y11 on e9d0d11. Android 53198572474 passed API 29 through 35 on attempt 2. API 29 previously timed out installing the old fixture, API 33 had a corrupt SDK download. Give one non-replayed install a bounded 120 seconds. Desktop 53198572463 last failed WebView readiness before integrating Y10. Full checks pending. 105 verified, 133 remaining, 8 external gates.
+
+Y11 PR 44. Run 53170077005 saw no predecessor UI on API 35. Keep the hosted emulator awake before signing and require foreground focus before checking the unchanged locale fixture. Integrated da6539c. CheckPlan 113/504. Hosted regression pending. 105 verified, 133 remaining, 8 external gates.
 Y10 after 787bca6. Installed player 53198543125 passed Create order and Confirm, then missed Resume. Automatic plan restore hid the explicit action. Restore the section on user Resume and read current authenticated orders. No test changes. Hosted checks pending. 105 verified, 133 remaining, 8 external gates.
 
 Y10 PR 43. Installed run 53169225307 lost Confirm after Create order. Restrict focus refresh to the order opened in the browser. Keep UIA checks intact. Integrated da6539c. CheckPlan 113/504. Hosted regression pending. 105 verified, 133 remaining, 8 external gates.
@@ -888,6 +891,9 @@ Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session,
 
 Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.
 
+Y11 starts on f34dcb2. CheckPlan 113/504. Android direct distribution, external browser and return hints, synthetic store boundary only. No live store signing or verified domain enrollment. 103 verified, 135 remaining, 8 external gates.
+
+Y11 partial on f34dcb2. Android external browser, status refresh after resume and matching verified-host return filter with safe web fallback. Store contract disabled unless enrolled. Synthetic tests pending. Real domain association, signing and merchant operations remain external. Graphify refresh recovered after confirmed branch-related shrink, prior index preserved. Six SQL and four parser limitations remain. 103 verified, 135 remaining, 8 external gates.
 Y10 starts on f34dcb2 pending Y09. Y08 integrated at 8d2191f and Transport 53168502149 pending. Y10 CheckPlan 113/504. Scope Windows session-bound handoff and return. 103 verified, 135 remaining, 8 external gates.
 
 Y10 partial on f34dcb2. Windows account center checks server checkout status after restoring subscription view, on focus and before explicit launch. Native tests inject the opener and reject untrusted destinations and stale attempts. No OS or merchant qualification claimed. Hosted checks pending. Graphify fallback for six SQL and four partially parsed sources. 103 verified, 135 remaining, 8 external gates.

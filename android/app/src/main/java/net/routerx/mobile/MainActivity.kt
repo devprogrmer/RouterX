@@ -46,6 +46,11 @@ internal fun filterGames(games: List<GameChoice>, query: String): List<GameChoic
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A repeat link can only select the subscription view. Never persist
+        // the URI, account or payment result. Re-read the signed-in account.
+        if(checkoutReturn(intent,BuildConfig.ACCOUNT_HOST)){
+            getSharedPreferences("account_navigation",MODE_PRIVATE).edit().putInt("section",0).apply()
+        }
         // Keep both system bars on the same ink backdrop after a modal closes.
         val bars=SystemBarStyle.dark(0xFF080B12.toInt())
         enableEdgeToEdge(statusBarStyle=bars,navigationBarStyle=bars)
