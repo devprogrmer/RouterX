@@ -96,6 +96,13 @@ func (s *Store) Handler() http.Handler {
     mux.HandleFunc("POST /v1/privileged/assert",s.finishPrivilegedLogin)
     mux.HandleFunc("POST /v1/privileged/security",s.securityManagement)
     returns := new(limit)
+    mux.HandleFunc("GET /payment-return/{attempt}", func(w http.ResponseWriter,r *http.Request){
+        w.Header().Set("Cache-Control","no-store")
+        w.Header().Set("Referrer-Policy","no-referrer")
+        attempt:=r.PathValue("attempt")
+        if r.TLS==nil || r.URL.RawQuery!="" || !checkoutAttempt.MatchString(attempt){w.WriteHeader(400);return}
+        http.Redirect(w,r,"/#"+attempt,http.StatusSeeOther)
+    })
     mux.HandleFunc("GET /return/{attempt}", s.checkoutReturn(returns))
     mux.HandleFunc("POST /return/{attempt}", s.checkoutReturn(returns))
  mux.HandleFunc("GET /metrics",s.metrics)

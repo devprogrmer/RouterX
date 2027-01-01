@@ -26,6 +26,7 @@ android {
             label.length in 1..63 && label.first() != '-' && label.last() != '-' &&
                 label.all { it in 'a'..'z' || it in '0'..'9' || it == '-' }
         })) { "Invalid build-time account hostname" }
+    defaultConfig.manifestPlaceholders["checkoutHost"] = accountHost.ifEmpty { "checkout.invalid" }
     defaultConfig.buildConfigField("String", "ACCOUNT_HOST", "\"$accountHost\"")
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {

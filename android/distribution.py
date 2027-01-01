@@ -110,6 +110,15 @@ def installed(code, label="فارسی"):
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("am", "force-stop", APP)
     require("Status: ok" in shell("am", "start", "-W", "-n", APP+"/.MainActivity"), "Launch failed")
+    # ActivityManager can report launch success while System UI still owns focus.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        windows = shell("dumpsys", "window")
+        if any("mCurrentFocus=" in line and APP + "/" in line for line in windows.splitlines()):
+            break
+        time.sleep(.5)
+    else:
+        raise RuntimeError(f"Migration version {code} did not acquire window focus")
     language(label)
     require("10.90.0.1/" not in shell("ip", "addr") and "fd00:90::1/" not in shell("ip", "addr"),
             "Unexpected tunnel after migration")
@@ -123,6 +132,9 @@ def migrate(folder):
             and shell("getprop", "ro.kernel.qemu") == "1"
             and shell("getprop", "ro.product.cpu.abi") == "x86_64"
             and APP not in shell("pm", "list", "packages", APP), "Expected fresh hosted emulator")
+    # Keep the disposable emulator awake across signing and package transitions.
+    shell("svc", "power", "stayon", "true")
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
     key, env = fixture_key(folder)
     wrong = folder/"other"
     wrong.mkdir()
@@ -150,7 +162,12 @@ def migrate(folder):
         # Never replay a mutation with an unknown commit outcome.
         ready(api)
         print(f"Migration API {api} installing {path.stem}", flush=True)
-        require("Success" in run("adb", "install", "--no-streaming", "--no-incremental", "-r", path),
+        # A cold API 29 package manager can exceed the shared 60s command
+        # timeout after transfer. Bound this one call without replaying it.
+        result = subprocess.check_output(
+            ["adb", "install", "--no-streaming", "--no-incremental", "-r", path],
+            timeout=120, text=True)
+        require("Success" in result,
                 "Install failed")
 
     def uninstall():
