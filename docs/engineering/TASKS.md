@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y12 d70ddd7 PostgreSQL 53214307655 passed TestTrialQuota. Trace 53214307614 correctly reported missing quota window table in the implementation inventory. Documented the schema without changing contract assertions. Integrated validation pending. 105 verified, 133 remaining, 8 external gates.
+
 Y12 partial on 5a8d100. Hosted Android 53212098447 rejected dark-fa-home before a valid capture. Require complete PNG and bounded reacquisition. Quota snapshot and transaction tests added for concurrent windows, replay and worker replacement. Relay enforcement, final accounting, paid transition, cost, notifications and client display pending. CheckPlan 138/496. Graphify omits six SQL sources, reviewed 002.sql directly. 105 verified, 133 remaining, 8 external gates.
 
 Y12 merge of 1f3dd28 into be42b50 preserves trial and checkout actions, authenticated host checks and both Android tests. Pre-merge Android 53208542961 passed. Merged checks pending. Reconciled duplicate aliases. CheckPlan passed for Y10 and Y11 (113/496 each) and Y12 (130/496). Verify lacks application evidence. No new acceptance. 105 verified, 133 remaining, 8 external gates.
