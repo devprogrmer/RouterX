@@ -1,5 +1,7 @@
 # Progress
 
+Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
+
 Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
 
 Y05 PR 24 reconciles e554eee (35 passing checks) with 60b0331. Preserve Y03 phone restrictions and Y05 checkout policy across the API, owner permission map and console. Retain Q01–Q12 and OP01–OP12. 99 verified, 139 engineering tasks and 8 external gates. 139 active, 0 future. CheckPlan structural pass 85/504. Requalify the merged source. Offline Graphify still has incomplete SQL parsing for 001, 002, billing, support and reverse-indexes. Review source and hosted database results.

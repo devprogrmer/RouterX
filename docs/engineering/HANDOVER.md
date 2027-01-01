@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
+
 Y05 integrated at 0093a72b44e8ea1154ef052311653df7eae3669c. PR 24 retained 35 original checks and passed 35 again after integration. Transport 53080253168 exercises checkout with disposable PostgreSQL and synthetic adapters. No live merchant. CheckPlan and Verify passed structurally for 85 of 504 skills. See Y05_COVERAGE.md and sanitized receipts for run IDs and skill selections. 100 verified. 138 engineering tasks and 8 external gates. 138 active, 0 future.
 
 Y05 checkout status now reconciles a missing initiation reference by optional authenticated provider lookup. An owner-only order query claims a 30-second cooldown. An exact provider, order, attempt and Toman match is required. No redispatch, settlement or deadline extension. TestCheckoutService adds mismatch, timeout, duplicate poll and recovery cases. Hosted results pending. 139 engineering tasks and 8 external gates.
