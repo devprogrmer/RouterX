@@ -163,11 +163,18 @@ func(s *Store) trusteeAction(ctx context.Context,tx *sql.Tx,a account,raw string
         if e!=nil{return nil,e}
         ready,e:=refreshRecovery(ctx,tx,id)
         if e!=nil{return nil,e}
-        e=tx.QueryRowContext(ctx,`SELECT q.window_start,count(p.delivered),count(p.approved) FILTER(WHERE p.withdrawn IS NULL
+        e=tx.QueryRowContext(ctx,`SELECT q.window_start,count(p.delivered) FILTER(WHERE p.receipt_id IS NOT NULL
+            AND octet_length(p.receipt_key)=32 AND octet_length(p.receipt_signature)=64),count(p.approved) FILTER(WHERE p.withdrawn IS NULL
             AND p.approved+interval '168 hours'>clock_timestamp()) FROM rx_owner_recoveries q JOIN rx_recovery_recipients p
             ON p.request_id=q.id WHERE q.id=$1 GROUP BY q.window_start`,id).Scan(&start,&deliveries,&votes)
         if e!=nil{return nil,e}
-        return map[string]any{"Roster":roster,"ID":id,"Delivered":deliveries,"Votes":votes,"Window":start,"Ready":ready},nil
+        result:=map[string]any{"Roster":roster,"ID":id,"Delivered":deliveries,"Votes":votes,"Window":start,"Ready":ready}
+        if a.ID==owner{
+            slots,err:=recoveryDeliveryStatus(ctx,tx,id)
+            if err!=nil{return nil,err}
+            result["DeliverySlots"]=slots
+        }
+        return result,nil
     }
     if a.ID==owner || !checkoutAttempt.MatchString(cmd.Target){return nil,denied}
     if cmd.Action=="recovery-start" && cmd.Target!=roster{return nil,denied}

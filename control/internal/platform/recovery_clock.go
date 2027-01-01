@@ -51,12 +51,14 @@ func refreshRecovery(ctx context.Context,tx *sql.Tx,id string)(bool,error){
     if e!=nil{return false,e}
     var now time.Time
     if e=tx.QueryRowContext(ctx,"SELECT clock_timestamp()").Scan(&now);e!=nil{return false,e}
-    rows,e:=tx.QueryContext(ctx,`SELECT p.recipient,p.delivered,p.approved,p.withdrawn FROM rx_recovery_recipients p
+    rows,e:=tx.QueryContext(ctx,`SELECT p.recipient,CASE WHEN p.receipt_id IS NOT NULL AND octet_length(p.receipt_key)=32
+        AND octet_length(p.receipt_signature)=64 THEN p.delivered END,p.approved,p.withdrawn FROM rx_recovery_recipients p
         JOIN rx_owner_recoveries q ON q.id=p.request_id JOIN rx_trustee_rosters r ON r.id=q.roster
         JOIN rx_accounts a ON a.id=p.recipient
         WHERE p.request_id=$1 AND NOT a.blocked AND (p.recipient=q.owner_id OR (a.role='player'
         AND a.privileged_enrolled_at IS NULL AND EXISTS(SELECT FROM rx_identity_cases c
-        WHERE c.case_id IN(r.first_case,r.second_case,r.third_case) AND c.account=a.id AND c.revoked IS NULL)))`,id)
+        WHERE c.case_id IN(r.first_case,r.second_case,r.third_case) AND c.account=a.id AND c.revoked IS NULL
+            AND NOT EXISTS(SELECT FROM rx_identity_officers o WHERE o.case_id=c.case_id AND o.status<>'revoked'))))`,id)
     if e!=nil{return false,e}
     defer rows.Close()
     var people []recoveryRecipient

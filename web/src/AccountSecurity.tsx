@@ -198,7 +198,7 @@ export function Invitations({t,api,owner}:Pick<Props,'t'|'api'>&{owner:boolean})
  </details>
 }
 
-type RecoveryStatus={Roster:string,ID?:string,Delivered:number,Votes:number,Window?:{Time:string,Valid:boolean},Ready:boolean}
+type RecoveryStatus={Roster:string,ID?:string,Delivered:number,DeliverySlots?:boolean[],Votes:number,Window?:{Time:string,Valid:boolean},Ready:boolean}
 export function TrusteePanel({t,owner,api}:Pick<Props,'t'|'api'>&{owner:boolean}){
  const [members,setMembers]=useState(['','',''])
  const [status,setStatus]=useState<RecoveryStatus>()
@@ -248,6 +248,11 @@ export function TrusteePanel({t,owner,api}:Pick<Props,'t'|'api'>&{owner:boolean}
    </>}
    {status?.ID&&<>
      <p>{t('تحویل تأییدشده','Confirmed deliveries')} {status.Delivered}/4 · {t('تأییدهای معتبر','Valid approvals')} {status.Votes}/2</p>
+     {owner&&status.DeliverySlots&&<ul aria-label={t('وضعیت تحویل پیام بازیابی','Recovery notice delivery')}>
+       {status.DeliverySlots.map((confirmed,i)=><li key={i}>
+         {i===0?t('مالک','Owner'):t('امین','Trustee')+' '+i} · {confirmed?t('تحویل تأیید شد','Delivery confirmed'):t('در انتظار تأیید تحویل','Awaiting delivery confirmation')}
+       </li>)}
+     </ul>}
      <p>{status.Window?.Valid?t('آغاز مهلت ۴۸ ساعتهٔ اعتراض','Start of the 48-hour objection period')+' '+new Date(status.Window.Time).toLocaleString():t('مهلت اعتراض هنوز شروع نشده است.','The objection period has not started.')}</p>
      {!owner&&<>
        {button('recovery-approve',status.ID,t('تأیید مستقل هفت‌روزه','Approve separately for seven days'))}

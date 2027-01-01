@@ -521,3 +521,14 @@ CREATE TABLE IF NOT EXISTS rx_recovery_recipients (
  withdrawn timestamptz,
  PRIMARY KEY(request_id,recipient)
 );
+
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_id uuid;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_key bytea;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_signature bytea;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_recovery_receipt_once ON rx_recovery_recipients(receipt_id)
+ WHERE receipt_id IS NOT NULL;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_key bytea;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_attempts integer NOT NULL DEFAULT 0 CHECK(dispatch_attempts BETWEEN 0 AND 6);
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS next_dispatch timestamptz NOT NULL DEFAULT clock_timestamp();
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_state text NOT NULL DEFAULT 'pending'
+ CHECK(dispatch_state IN ('pending','submitted','unconfirmed','delivered'));

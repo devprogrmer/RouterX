@@ -1,6 +1,9 @@
 package platform
 
 import (
+    "context"
+    "crypto/ed25519"
+    "crypto/rand"
     "database/sql"
     "testing"
     "time"
@@ -110,6 +113,100 @@ func TestTrusteeRecovery(t *testing.T){
     var opened sql.NullTime
     must(t,s.db.QueryRowContext(ctx,"SELECT window_start FROM rx_owner_recoveries WHERE id=$1",id).Scan(&opened))
     if opened.Valid{t.Fatal("missing delivery treated as success")}
+    public, private, err := ed25519.GenerateKey(rand.Reader)
+    must(t,err)
+    receiver := recoveryReceiver{public:public}
+    var receipts []deliveryConfirmation
+    for _, person := range append(persons[:],owner) {
+        c := deliveryConfirmation{Request:id, Recipient:person, Outcome:"delivered"}
+        must(t,s.db.QueryRowContext(ctx,`SELECT delivery_id::text,gen_random_uuid()::text
+            FROM rx_recovery_recipients WHERE request_id=$1 AND recipient=$2`,id,person).Scan(&c.Delivery,&c.Receipt))
+        receipts = append(receipts,c)
+    }
+    confirm := func(c deliveryConfirmation) error {
+        return receiver.confirm(ctx,s,c,ed25519.Sign(private,c.message()))
+    }
+    if confirm(receipts[0])==nil { t.Fatal("confirmation before dispatch") }
+    sent:=lostSubmission{}
+    dispatch:=func(want bool){
+        t.Helper()
+        ok,e:=receiver.dispatch(ctx,s,sent)
+        must(t,e)
+        if ok!=want { t.Fatal("unexpected delivery claim") }
+    }
+    for range receipts { dispatch(true) }
+    dispatch(false)
+    if len(sent)!=4 { t.Fatal("missing dispatch") }
+    for _,r:=range receipts{
+        n:=sent[r.Delivery]
+        if n.Request!=id || n.Recipient!=r.Recipient || n.English=="" || n.Persian=="" { t.Fatal("incorrect notice binding") }
+    }
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_recovery_recipients SET next_dispatch=clock_timestamp() WHERE delivery_id=$1",receipts[0].Delivery)
+    must(t,err)
+    dispatch(true)
+    dispatch(false)
+    if len(sent)!=4 { t.Fatal("retry changed idempotency key") }
+    for attempt:=3;attempt<=6;attempt++{
+        _,err=s.db.ExecContext(ctx,"UPDATE rx_recovery_recipients SET next_dispatch=clock_timestamp() WHERE delivery_id=$1",receipts[0].Delivery)
+        must(t,err)
+        dispatch(true)
+    }
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_recovery_recipients SET next_dispatch=clock_timestamp() WHERE delivery_id=$1",receipts[0].Delivery)
+    must(t,err)
+    dispatch(false)
+    var exhausted bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT dispatch_attempts=6 AND delivered IS NULL AND
+        EXISTS(SELECT FROM rx_events WHERE subject=recipient AND kind='recovery_review_required')
+        FROM rx_recovery_recipients WHERE delivery_id=$1`,receipts[0].Delivery).Scan(&exhausted))
+    if !exhausted {t.Fatal("retry limit or review event missing")}
+    otherPublic,otherPrivate,err:=ed25519.GenerateKey(rand.Reader)
+    must(t,err)
+    other:=recoveryReceiver{public:otherPublic}
+    if other.confirm(ctx,s,receipts[0],ed25519.Sign(otherPrivate,receipts[0].message()))==nil { t.Fatal("unbound provider") }
+    bad := receipts[0]
+    bad.Outcome = "accepted"
+    if confirm(bad)==nil { t.Fatal("submission mistaken for delivery") }
+    bad = receipts[0]
+    bad.Recipient = persons[1]
+    if confirm(bad)==nil { t.Fatal("delivery redirected") }
+    if receiver.confirm(ctx,s,receipts[0],make([]byte,ed25519.SignatureSize))==nil { t.Fatal("unsigned receipt") }
+    for _, i := range []int{2,0,1} {
+        must(t,confirm(receipts[i]))
+    }
+    must(t,s.db.QueryRowContext(ctx,"SELECT window_start FROM rx_owner_recoveries WHERE id=$1",id).Scan(&opened))
+    if opened.Valid { t.Fatal("missing owner delivery") }
+    must(t,s.transaction(ctx,func(tx *sql.Tx)error{
+        slots,e:=recoveryDeliveryStatus(ctx,tx,id)
+        if e==nil && slots!=([4]bool{false,true,true,true}){return denied}
+        return e
+    }))
+    bad = receipts[3]
+    bad.Receipt = receipts[0].Receipt
+    if confirm(bad)==nil { t.Fatal("receipt reused") }
+    results := make(chan error,2)
+    for i:=0;i<2;i++ { go func(){results<-confirm(receipts[3])}() }
+    for i:=0;i<2;i++ { must(t,<-results) }
+    must(t,s.db.QueryRowContext(ctx,"SELECT window_start FROM rx_owner_recoveries WHERE id=$1",id).Scan(&opened))
+    if !opened.Valid { t.Fatal("confirmed delivery did not open window") }
+    must(t,confirm(receipts[0]))
+    var unchanged bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT window_start=$2 AND completed IS NULL AND
+        (SELECT count(*) FROM rx_events WHERE kind='recovery_delivered' AND subject IN
+         (SELECT recipient FROM rx_recovery_recipients WHERE request_id=$1))=4
+        FROM rx_owner_recoveries WHERE id=$1`,id,opened.Time).Scan(&unchanged))
+    if !unchanged { t.Fatal("duplicate changed window or history") }
     decide(persons[2],"recovery-object",true)
+    if confirm(receipts[3])==nil { t.Fatal("receipt after objection") }
     decide(initiator,"recovery-withdraw",false)
+}
+
+// Simulate an idempotent provider losing the response after accepting a send.
+type lostSubmission map[string]recoveryNotice
+func (m lostSubmission) Submit(ctx context.Context,n recoveryNotice)error{
+    if previous,ok:=m[n.Delivery];ok{
+        if previous!=n { return denied }
+        return nil
+    }
+    m[n.Delivery]=n
+    return context.DeadlineExceeded
 }
