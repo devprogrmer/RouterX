@@ -74,6 +74,8 @@ func TestReleaseLifecycle(t *testing.T){
  }
  author,adminRaw:=actor("admin")
  reviewer,raw:=actor("player")
+ publisherKeys,_:=fixtureCredentials(t)
+ must(t,fixtureSession(ctx,tx,raw,"publisher",publisherKeys))
  visitor,visitorRaw:=actor("player")
  p:=request{Name:"prepare",Target:21,Reason:"policy",Channel:"hosted-lab"}
  attempt:=func(a account,session string,want bool){

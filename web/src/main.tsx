@@ -1,3 +1,5 @@
+import {AccountSecurity,IdentityCase,OfficerActions,Invitations,TrusteePanel} from './AccountSecurity'
+import OwnerSetup,{prove} from './OwnerSetup'
 import {FormEvent,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {KeyRound,Network,RadioTower,Languages,LogOut,RefreshCw,ShieldCheck,ArrowUpRight,Gamepad2,Activity,Ticket,Users,Wallet,Monitor,Route,History} from 'lucide-react'
@@ -56,7 +58,19 @@ const reviews:Record<string,[string,string]>={
 }
 type Tab=keyof typeof tabs
 async function api(action:string,body:Input={},serverTime?:(value:number)=>void){
- const response=await fetch('/v1/'+action,{method:'POST',headers:{'X-RouterX':'1','Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=JSON.stringify(body)
+ const headers:Record<string,string>={'X-RouterX':'1','Content-Type':'application/json'}
+ const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
+ if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
+     'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-stop-renewal',
+     'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
+   headers['X-RouterX-Proof']='begin'
+   const challenge=await send()
+   if(!challenge.ok)throw Error(String(challenge.status))
+   headers['X-RouterX-Proof']=btoa(JSON.stringify(await prove((await challenge.json()).publicKey)))
+ }
+ const response=await send()
  if(!response.ok)throw Error(String(response.status))
  serverTime?.(Date.parse(response.headers.get('Date')||''))
  return response.json()
@@ -84,6 +98,7 @@ function App(){
  const [fa,language]=useState(localStorage.getItem('language')!=='en')
  const t=(f:string,e:string)=>fa?f:e
  const [mode,setMode]=useState('login')
+ const [replaceOwner,setReplaceOwner]=useState(location.hash==='#owner-recovery')
  const [account,setAccount]=useState<User>()
  const [tab,select]=useState<Tab>('plans')
  const [data,setData]=useState<Data>({})
@@ -258,6 +273,7 @@ function App(){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      const result=await api(op,p)
+     if(op==='login'&&result?.publicKey)await api('privileged/assert',{Response:await prove(result.publicKey)})
      if(op==='desk-code'){setDesk(result);return}
      if(op==='download-phone-key'){
        if(typeof result!=='string'||result.length!==124)throw Error('invalid')
@@ -453,7 +469,7 @@ function App(){
  <h1>{t('مسیر مخصوص','A private route')}<br/><em>{t('بازی تو','for your game')}</em></h1>
  <p>{t('شبکه اختصاصی بازی برای ویندوز و اندروید. فقط بازی‌های تأییدشده از مسیر بازی عبور می‌کنند.','A dedicated gaming network for Windows and Android. Only approved game traffic uses the game route.')}</p></div></article>
  <aside>
- {recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
+ {location.hash==='#owner-setup'||replaceOwner?<OwnerSetup t={t} replacement={replaceOwner}/>:recovery?<><h2>{t('کد بازیابی را نگه دارید','Save your recovery code')}</h2><p>{t('این کد فقط یک بار نمایش داده می‌شود. آن را در جای امن نگه دارید.','This code appears once. Keep it in a safe place.')}</p><code dir="ltr">{recovery}</code><button className="primary" onClick={()=>show('')}>{t('ذخیره کردم','Saved it')}</button></>:
  <><small><ShieldCheck size={18}/>{t('حساب روترایکس','RouterX account')}</small><h2>{mode==='login'?login:mode==='register'?register:reset}</h2>
  <form key={mode} onSubmit={submit(mode)}>
  <label>{t('نام کاربری','Username')}<input name="Name" autoComplete="username" required pattern={"[a-z0-9][a-z0-9_\\-]{2,31}"} dir="ltr" placeholder="player_01"/></label>
@@ -461,12 +477,17 @@ function App(){
  {mode==='recover'&&<label>{t('کد بازیابی','Recovery code')}<input name="Recovery" type="password" dir="ltr" required/></label>}
  <label>{t('گذرواژه','Password')}<input type="password" name="Password" required minLength={12} dir="ltr" autoComplete={mode==='login'?'current-password':'new-password'} placeholder={t('حداقل ۱۲ نویسه','12 or more characters')}/></label>
  <button disabled={busy} className="primary">{mode==='login'?login:mode==='register'?register:reset}<ArrowUpRight size={19}/></button>
- </form><div className="links">{['login','register','recover'].filter(op=>op!==mode).map(op=><button key={op} disabled={busy} onClick={()=>{setMode(op);notify('')}}>{op==='login'?login:op==='register'?register:reset}</button>)}</div></>}
+ </form><div className="links">{['login','register','recover'].filter(op=>op!==mode).map(op=><button key={op} disabled={busy} onClick={()=>{setMode(op);notify('')}}>{op==='login'?login:op==='register'?register:reset}</button>)}</div>{mode==='recover'&&<button type="button" onClick={()=>setReplaceOwner(true)}>{t('بازیابی مالک با امین‌ها','Recover owner credentials with trustees')}</button>}</>}
  </aside></section>:<section className="console">
  <div className="bar"><div><small dir="ltr">{admin?'ROUTERX / OPS':'ROUTERX / PLAYER'} · {account.Name}</small>
  <h2>{admin?t('مدیریت شبکه','Network operations'):t('حساب بازی','Game account')}</h2>
  {!admin&&<p>{paid?t('پایان اشتراک ','Active until ')+value('active_until',account.Until):t('اشتراک فعال ندارید','No active subscription')}</p>}</div>
  <button disabled={busy} onClick={()=>{working(true);notify('');load().catch(()=>notify(t('به‌روزرسانی انجام نشد','Refresh failed'))).finally(()=>working(false))}}><RefreshCw size={17}/>{t('به‌روزرسانی','Refresh')}</button></div>
+ {!admin&&location.hash==='#staff-identity'&&<IdentityCase t={t} api={api}/> }
+ {(account.Role==='admin'||location.hash==='#identity-review')&&<OfficerActions owner={account.Role==='admin'} t={t} api={api}/> }
+ {(account.Role==='admin'||location.hash==='#staff-identity')&&<Invitations owner={account.Role==='admin'} t={t} api={api}/> }
+ {(account.Role==='admin'||location.hash==='#trustee')&&<TrusteePanel owner={account.Role==='admin'} t={t} api={api}/> }
+ {admin&&<AccountSecurity fa={fa} t={t} api={api}/>}
  {admin?<label>{t('دلیل تغییر','Change reason')}
  <select value={reason} onChange={e=>setReason(e.target.value)}>
  <option value="review">{t('بازبینی','Review')}</option><option value="support">{t('درخواست پشتیبانی','Support request')}</option>

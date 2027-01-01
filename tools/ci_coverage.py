@@ -9,6 +9,10 @@ STAGES = ("installer", "updater", "uninstaller", "repair-recovery", "upgrade-mat
 ROOT = Path(".github/workflows")
 # A shared input can require more than one producer. Unknown roots must be mapped.
 RULES = {
+    ".github/dependabot.yml": "auth-dependencies:modules ci-coverage:coverage",
+    ".github/workflows/auth-dependencies.yml": "auth-dependencies:modules",
+    "control/go.mod": "auth-dependencies:modules",
+    "control/go.sum": "auth-dependencies:modules",
     "tools/frame_review.py": "desktop:frame-review android:frame-review",
     "tools/frame_review.html": "desktop:frame-review android:frame-review",
     "docs/engineering/visual-references/u06": "desktop:frame-review android:frame-review",
@@ -20,12 +24,14 @@ RULES = {
     "windows/service": "windows:verify desktop:package",
     "android": "android:mobile android:qualify android:migration android:screens android:frame",
     "android/app": "android-ui:compose android-ui:player",
+    "android/ci_offline_restart.sh": "android-ui:player",
     "android/test_frame_directory.py": "android-ui:compose",
     "android/frame_captures.py": "android-ui:compose",
     "control/registry/directory.json": "android-ui:compose android:frame",
     "control/internal/platform": "account:postgres android:mobile android:qualify android-ui:player",
     "api": "transport:verify",
     "web": "transport:verify", "deploy": "transport:verify",
+    "lab/staff_assertion.py": "transport:verify android:qualify",
     "lab": "transport:verify", "examples": "transport:verify",
     "ops": "transport:verify", "tests": "transport:verify", "transports": "transport:native-udp",
     "monitoring": "monitoring:verify", "studies/U01": "visual:compare",

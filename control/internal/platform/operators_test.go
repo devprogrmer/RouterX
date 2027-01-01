@@ -30,6 +30,10 @@ func TestOperatorBoundaries(t *testing.T) {
   if (e==nil)!=want{t.Fatalf("%s allowed=%t err=%v",op,want,e)}
   return result
  }
+ if assignScope(ctx,tx,request{Target:staff.ID,Scope:"subscriptions",Code:deskCode(raw)})==nil{t.Fatal("unenrolled staff accepted")}
+ u,_:=fixtureCredentials(t)
+ must(t,fixtureSession(ctx,tx,raw,"subscriptions",u))
+ if assignScope(ctx,tx,request{Target:staff.ID,Scope:"publisher",Code:deskCode(raw)})==nil{t.Fatal("different scope accepted")}
  var base int64
  must(t,tx.QueryRowContext(ctx,"SELECT version FROM rx_operator_head").Scan(&base))
  grant:=request{Version:base,Target:staff.ID,Scope:"subscriptions",Reason:"review",Code:deskCode(raw)}
@@ -67,6 +71,8 @@ func TestOperatorBoundaries(t *testing.T) {
  for scope,allowed:=range sections{
   grant.Version++
   grant.Scope=scope
+  _,err=tx.ExecContext(ctx,"UPDATE rx_accounts SET enrolled_scope=$1 WHERE id=$2",scope,staff.ID)
+  must(t,err)
   call(root,"admin-grant",grant,true)
   view:=call(staff,"admin-overview",request{},true).(map[string]json.RawMessage)
   if len(view)!=len(strings.Fields(allowed))+1{t.Fatalf("extra view for %s",scope)}
@@ -94,6 +100,7 @@ func TestOperatorConcurrentCredit(t *testing.T){
  // Two independent authorized transactions use the same observed revision.
  done:=make(chan error,2)
  for range 2{
+  credentials,_:=fixtureCredentials(t)
   go func(){
    done<-s.transaction(ctx,func(tx *sql.Tx)error{
     var actor int64
@@ -102,6 +109,7 @@ func TestOperatorConcurrentCredit(t *testing.T){
     raw:=token()
     if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_sessions VALUES($1,$2,now()+interval '1 hour')",digest(raw),actor);err!=nil{return err}
     if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_staff VALUES($1,'subscriptions',now()+interval '1 hour')",digest(raw));err!=nil{return err}
+    if e:=fixtureSession(ctx,tx,raw,"subscriptions",credentials);e!=nil{return e}
     _,err:=s.operate(ctx,tx,account{ID:actor,Role:"player"},"admin-subscription",request{Version:head,Target:player,Reason:"support",Days:1},raw)
     return err
    })

@@ -2,7 +2,7 @@ name: Android quick UI
 on:
   push:
     branches: [main, 'review/u03-*', review/frame-acceptance]
-    paths: ['control/internal/platform/**', 'android/hosted_adb.py', 'android/app/**', 'android/test_frame_directory.py', 'android/frame_captures.py', '.github/workflows/android.yml', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
+    paths: ['control/internal/platform/**', 'android/hosted_adb.py', 'android/ci_offline_restart.sh', 'android/app/**', 'android/test_frame_directory.py', 'android/frame_captures.py', '.github/workflows/android.yml', 'control/registry/directory.json', 'android/*.gradle*', 'android/gradle.properties', '.github/workflows/android-ui.yml']
   pull_request:
     paths: ['control/internal/platform/**', 'android/**', 'control/registry/directory.json', '.github/workflows/android*.yml']
   workflow_dispatch:
@@ -55,9 +55,9 @@ jobs:
             adb install android/app/build/outputs/apk/debug/app-debug.apk
             adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell cmd connectivity airplane-mode enable
-            adb shell am instrument -w -e rxOffline fresh -e class net.routerx.mobile.PlayerIntegrationTest#offlinePersonalRestart net.routerx.mobile.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
+            bash android/ci_offline_restart.sh fresh
             adb shell am force-stop net.routerx.mobile
-            adb shell am instrument -w -e rxOffline restart -e class net.routerx.mobile.PlayerIntegrationTest#offlinePersonalRestart net.routerx.mobile.test/androidx.test.runner.AndroidJUnitRunner | grep -F 'OK (1 test)'
+            bash android/ci_offline_restart.sh restart
             adb shell cmd connectivity airplane-mode disable
             go -C control test -mod=readonly -tags android_player -count=1 -timeout 9m -v -run '^TestAndroidPlayer$' ./internal/platform > "$RUNNER_TEMP/player.log" 2>&1 || { cat "$RUNNER_TEMP/player.log"; exit 1; }
             grep -F -- '--- PASS: TestAndroidPlayer ' "$RUNNER_TEMP/player.log"

@@ -238,6 +238,8 @@ out/routerx-platform migrate "$work/platform"
 bash deploy/administrator.sh "$PWD/out/routerx-platform" "$work/platform" operator
 if bash deploy/administrator.sh "$PWD/out/routerx-platform" "$work/platform" operator; then exit 1; fi
 mv "$work/platform/initial-password" "$work/checkout-pass"
+(cd control && go test -c -tags hosted_staff -o "$work/staff.test" ./internal/platform)
+RX_STAFF_LAB="$work" RX_STAFF_ACTOR=checkout "$work/staff.test" -test.run '^TestHostedStaffSetup$'
 [[ $(stat -c %a "$work/platform/initial-recovery") == 600 ]]
 if { printf 'operator\n'; cat "$work/checkout-pass"; } | out/routerx-platform bootstrap "$work/platform"; then exit 1; fi
 sudo install -d -m700 /etc/routerx/platform
@@ -262,7 +264,7 @@ echo 'X05 rejected release pin and seed reuse and unsafe credential permissions'
 # Fixture-only inference endpoint. The platform must remain independently usable.
 override=/run/systemd/system/routerx-platform.service.d
 sudo mkdir "$override"
-printf "%s\n" "[Service]" "Environment=RX_MODEL_PROVIDER=local RX_MODEL_URL=http://127.0.0.1:39548 RX_MODEL_NAME=outage" | sudo tee "$override/fixture.conf" >/dev/null
+printf "%s\n" "[Service]" "Environment=RX_PRIVILEGED_ORIGIN=https://relay.routerx.test:39502 RX_MODEL_PROVIDER=local RX_MODEL_URL=http://127.0.0.1:39548 RX_MODEL_NAME=outage" | sudo tee "$override/fixture.conf" >/dev/null
 run_installer install platform "$work/good" "$GITHUB_SHA"
 repair_service platform
 probe_platform(){

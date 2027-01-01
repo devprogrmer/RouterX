@@ -181,6 +181,32 @@ func(s *Store) uploadCatalog(w http.ResponseWriter,r *http.Request){
 	if e!=nil{w.WriteHeader(http.StatusBadRequest);return}
 	ctx,cancel:=context.WithTimeout(r.Context(),5*time.Second)
 	defer cancel()
+    if r.URL.Path!="/v1/admin-catalog-preview" {
+        p:=s.privileged
+        op:=strings.TrimPrefix(r.URL.Path,"/v1/")
+        proof:=r.Header.Get("X-RouterX-Proof")
+        if p==nil || r.URL.RawQuery!="" || "https://"+r.Host!=p.origin || r.Header.Get("Origin")!=p.origin ||
+            len(r.Header.Values("X-RouterX-Proof"))!=1 || len(proof)>8192 || proof==""{
+            w.WriteHeader(http.StatusForbidden);return
+        }
+        field:="If-Match"
+        budget:=&p.catalogPublish
+        if proof!="begin"{budget=&p.catalogPublishProof}
+        if op=="admin-catalog-approve" || op=="admin-catalog-withdraw" {
+            field="X-RouterX-Game"
+            budget=&p.catalogReview
+            if proof!="begin"{budget=&p.catalogReviewProof}
+        }else if op!="admin-catalog"{w.WriteHeader(http.StatusForbidden);return}
+        if len(r.Header.Values(field))!=1 || !budget.allow(r.RemoteAddr){w.WriteHeader(http.StatusForbidden);return}
+        binding,_:=json.Marshal([]any{field,r.Header.Get(field),digest(string(raw))})
+        options,err:=s.boundProof(ctx,r,c.Value,op,binding,proof)
+        if err!=nil{w.WriteHeader(http.StatusForbidden);return}
+        if options!=nil{
+            w.Header().Set("Content-Type","application/json")
+            json.NewEncoder(w).Encode(options)
+            return
+        }
+    }
     if r.URL.Path=="/v1/admin-catalog-approve" || r.URL.Path=="/v1/admin-catalog-withdraw" {
         games:=r.Header.Values("X-RouterX-Game")
         if len(games)!=1 || s.decideTitle(ctx,c.Value,raw,games[0],r.URL.Path=="/v1/admin-catalog-approve")!=nil {

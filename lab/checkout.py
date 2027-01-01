@@ -11,6 +11,7 @@ import ssl
 import subprocess
 import sys
 import time
+from staff_assertion import staff_assertion
 
 if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted" or os.environ.get("GITHUB_ACTIONS") != "true":
     raise SystemExit("disposable hosted VM required")
@@ -53,6 +54,11 @@ def setup():
 
 
 def request(action, payload=None, session=None, expected=200, identity="client", change=None, conditions=None):
+    if action=="admin-plan" and conditions is None:
+        conditions={"Origin":"https://relay.routerx.test:39502","X-RouterX-Proof":"begin"}
+        options=request(action,payload,session,conditions=conditions)
+        signed=staff_assertion(work,"operator",options)
+        conditions["X-RouterX-Proof"]=base64.b64encode(json.dumps(signed).encode()).decode("ascii")
     portal = sys.argv[2]=="portal-game"
     port = 39509 if portal else 39502
     context = ssl.create_default_context(cafile=str(work/("web.crt" if portal else "server.crt")))
@@ -78,7 +84,11 @@ def request(action, payload=None, session=None, expected=200, identity="client",
                 if resp.getheader("Content-Type")!="application/octet-stream" or resp.getheader("Cache-Control")!="no-store":
                     raise RuntimeError("unsafe profile delivery")
                 return raw,resp.getheader("ETag")
-            if action=="login":
+            if action=="login" and payload.get("Name")=="operator":
+                raw_session=resp.getheader("Set-Cookie").split(";",1)[0]
+                return request("privileged/assert",dict(Response=staff_assertion(work,"operator",json.loads(raw))),raw_session,
+                               conditions={"Origin":"https://relay.routerx.test:39502"})
+            if action in ("login","privileged/assert"):
                 return resp.getheader("Set-Cookie").split(";",1)[0]
             return json.loads(raw)
         finally:

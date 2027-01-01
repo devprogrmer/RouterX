@@ -39,7 +39,11 @@ func deskScope(ctx context.Context,tx *sql.Tx,a account,raw string)(string,error
  if a.Role=="admin"{return "owner",nil}
  var role string
  err:=tx.QueryRowContext(ctx,`SELECT scope FROM rx_staff JOIN rx_sessions ON digest=session_digest
- WHERE account=$1 AND digest=$2 AND until_at>clock_timestamp() FOR SHARE OF rx_staff`,a.ID,digest(raw)).Scan(&role)
+ WHERE account=$1 AND digest=$2 AND until_at>clock_timestamp() AND expires>clock_timestamp()
+ AND verified_at IS NOT NULL AND privileged_challenge IS NULL
+ AND EXISTS(SELECT FROM rx_accounts a JOIN rx_privileged_keys k ON k.account=a.id
+   WHERE a.id=$1 AND a.enrolled_scope=rx_staff.scope AND a.privileged_enrolled_at IS NOT NULL
+   AND k.credential_id=rx_sessions.verified_key AND k.revoked IS NULL) FOR SHARE OF rx_staff`,a.ID,digest(raw)).Scan(&role)
  if err==sql.ErrNoRows{return "",nil}
  if err!=nil||sections[role]==""{return "",denied}
  return role,nil
@@ -58,7 +62,11 @@ func assignScope(ctx context.Context,tx *sql.Tx,p request)error{
  if len(p.Code)!=24{return denied}
  // Compare only a domain-separated digest derived from the session digest.
  res,err=tx.ExecContext(ctx,`INSERT INTO rx_staff(session_digest,scope,until_at) SELECT digest,$1,least(expires,clock_timestamp()+interval '1 hour')
- FROM rx_sessions WHERE account=$2 AND expires>clock_timestamp()
+ FROM rx_sessions s WHERE account=$2 AND expires>clock_timestamp()
+ AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL
+ AND EXISTS(SELECT FROM rx_accounts a JOIN rx_privileged_keys k ON k.account=a.id
+     WHERE a.id=$2 AND a.enrolled_scope=$1 AND a.privileged_enrolled_at IS NOT NULL
+     AND k.credential_id=s.verified_key AND k.revoked IS NULL)
  AND left(encode(sha256(convert_to('desk/','UTF8')||digest),'hex'),24)=$3`,p.Scope,id,p.Code)
  if err!=nil{return err}
  if n,e:=res.RowsAffected();e!=nil||n!=1{return denied}

@@ -77,6 +77,10 @@ type request struct {
 func (s *Store) Handler() http.Handler {
 	var attempts, enrollments limit
 	mux := http.NewServeMux()
+    mux.HandleFunc("POST /v1/privileged/enrollment",s.enrollOwner)
+    mux.HandleFunc("POST /v1/privileged/replacement",s.replaceOwner)
+    mux.HandleFunc("POST /v1/privileged/assert",s.finishPrivilegedLogin)
+    mux.HandleFunc("POST /v1/privileged/security",s.securityManagement)
     returns := new(limit)
     mux.HandleFunc("GET /return/{attempt}", s.checkoutReturn(returns))
     mux.HandleFunc("POST /return/{attempt}", s.checkoutReturn(returns))
@@ -134,6 +138,11 @@ func (s *Store) Handler() http.Handler {
 		op := r.PathValue("action")
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
+        if protectedMutation(op) {
+            options,e:=s.operationProof(ctx,r,raw,op,body)
+            if e!=nil { w.WriteHeader(403);return }
+            if options!=nil { json.NewEncoder(w).Encode(options);return }
+        }
 		var result any = struct{}{}
 		if op == "register" || op == "login" || op == "recover" {
 			if !attempts.allow(r.RemoteAddr) {
@@ -163,6 +172,7 @@ func (s *Store) Handler() http.Handler {
 			result = map[string]string{"recovery": code}
 		case "login":
 			raw, err = s.login(ctx, input.Name, input.Password)
+            if err==nil{result,err=s.beginPrivilegedLogin(ctx,raw)}
 		case "lease","device","admission":
 			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
 				w.WriteHeader(403)

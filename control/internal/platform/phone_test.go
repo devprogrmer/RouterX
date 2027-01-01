@@ -35,6 +35,7 @@ func TestManagedPhoneEnrollment(t *testing.T) {
         return session
     }
     playerSession,admin:=register(player),register(op)
+    qualifyFixtureSession(t,s,admin,"")
     _,err:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle=$1",op)
     must(t,err)
 
@@ -239,6 +240,7 @@ func TestManagedPhoneDecisions(t *testing.T) {
         return session
     }
     player,other,admin:=register("proof-player"),register("proof-other"),register("proof-admin")
+    qualifyFixtureSession(t,s,admin,"")
     _,err:=s.db.ExecContext(ctx,"UPDATE rx_accounts SET role='admin' WHERE handle='proof-admin'")
     must(t,err)
     key,err:=ecdsa.GenerateKey(elliptic.P256(),rand.Reader);must(t,err)

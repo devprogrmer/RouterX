@@ -9,6 +9,12 @@ import work_register as work
 
 
 class Distribution(unittest.TestCase):
+    def test_auth_dependency_coverage(self):
+        for path in (".github/dependabot.yml", ".github/workflows/auth-dependencies.yml",
+                     "control/go.mod", "control/go.sum"):
+            self.assertIn("auth-dependencies:modules", ci.validate([path]))
+        self.assertIn("transport:verify", ci.owners("control/go.mod"))
+
     def test_scope_and_dependency_fanout(self):
         for path in ['desktop/src-tauri/hooks.nsh','Cargo.lock','windows/driver/x.c',
                      'control/internal/platform/renew_test.go','.github/workflows/updater.yml']:

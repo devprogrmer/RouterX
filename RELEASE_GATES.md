@@ -16,3 +16,5 @@ For 0.0.1 require [PLAN-DRIVER](tasks/windows-driver-001.md) engineering. Keep J
 - Native installer, update, uninstall, permissions, signed artifacts, physical-device and real game/ISP verification as applicable; pending external tests block claims of production readiness.
 - UI FA/EN and RTL, accessibility, performance and real telemetry acceptance; documented baseline and limitations.
 - No public deployment, release, spending or paid signing without owner approval. Distinguish local alpha, field-test candidate and production ready.
+
+Before 0.0.1 operation, require the [J56 and J59 notification and recovery checks](tasks/site-admin-security.md) including separately authorized real adapter connection and delivery evidence. Synthetic receiver tests do not meet this prerequisite. No live send, service activation or purchase is authorized by this requirement. Keep E01 through E08 unchanged.

@@ -1,6 +1,16 @@
 import {FormEvent,useState} from 'react'
 import {FileCheck2,ShieldCheck,Upload} from 'lucide-react'
 
+import {prove} from './OwnerSetup'
+
+async function confirmedUpload(url:string,headers:Headers,body:ArrayBuffer){
+  headers.set('X-RouterX-Proof','begin')
+  const challenge=await fetch(url,{method:'POST',headers,body})
+  if(challenge.status!==200)throw Error('challenge')
+  const assertion=await prove((await challenge.json()).publicKey)
+  headers.set('X-RouterX-Proof',btoa(JSON.stringify(assertion)))
+  return fetch(url,{method:'POST',headers,body})
+}
 type Props={
   reviewer:boolean,
   fa:boolean,busy:boolean,working:(busy:boolean)=>void,notify:(message:string)=>void,
@@ -61,7 +71,7 @@ export default function CatalogUpload({fa,busy,working,notify,refresh,reviewer}:
     working(true)
     try{
       const headers={'X-RouterX':'1','Content-Type':'application/octet-stream','X-RouterX-Game':row.Game}
-      const response=await fetch('/v1/admin-catalog-'+(row.Approved?'withdraw':'approve'),{method:'POST',headers,body:review.body})
+      const response=await confirmedUpload('/v1/admin-catalog-'+(row.Approved?'withdraw':'approve'),new Headers(headers),review.body)
       if(response.status!==204)throw Error()
       setReview({...review,Titles:review.Titles?.map(t=>t.Game===row.Game?{...t,Approved:!row.Approved}:t)??null})
       notify(t('تصمیم ثبت شد.','Decision recorded.'))
@@ -85,7 +95,7 @@ export default function CatalogUpload({fa,busy,working,notify,refresh,reviewer}:
       const body=review?.body??await file!.arrayBuffer()
       const headers=new Headers({'X-RouterX':'1','Content-Type':'application/octet-stream'})
       if(review)headers.set('If-Match','"'+review.Current+'"')
-      const response=await fetch('/v1/admin-catalog'+(review?'':'-preview'),{method:'POST',headers,body})
+      const response=review?await confirmedUpload('/v1/admin-catalog',headers,body):await fetch('/v1/admin-catalog-preview',{method:'POST',headers,body})
       if(response.status!==(review?204:200)){
         setReview(undefined)
         notify(review?t('نسخه تازه را دریافت و دوباره بررسی کنید.','Refresh the catalog and review the change again.'):reject)

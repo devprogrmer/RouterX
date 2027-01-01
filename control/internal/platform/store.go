@@ -34,6 +34,7 @@ var denied = errors.New("request denied")
 var handle = regexp.MustCompile("^[a-z0-9][a-z0-9_-]{2,31}$")
 
 type Store struct {
+ privileged *privilegedService
  personal *tls.Certificate
  personalNow func()time.Time
  releases *releasePolicy
@@ -163,7 +164,10 @@ func (s *Store) register(ctx context.Context, name, password, referrer string, a
 		if err := tx.QueryRowContext(ctx, "INSERT INTO rx_accounts(handle,salt,digest,recovery,role,invited_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING id", name, salt, hash, digest(recovery), role, sponsor).Scan(&id); err != nil {
 			return err
 		}
-		return audit(ctx, tx, id, id, "registered")
+		if admin {
+            if _,err:=tx.ExecContext(ctx,"INSERT INTO rx_initial_owner(account) VALUES($1)",id);err!=nil{return err}
+        }
+        return audit(ctx, tx, id, id, "registered")
 	})
 	if err != nil {
 		return "", err
@@ -219,7 +223,7 @@ func (s *Store) recover(ctx context.Context, name, code, password string) (strin
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
 		var id int64
-		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET salt=$1,digest=$2,recovery=$3 WHERE handle=$4 AND recovery=$5 AND NOT blocked RETURNING id", salt, hash, digest(next), name, digest(code)).Scan(&id); err != nil {
+		if err := tx.QueryRowContext(ctx, "UPDATE rx_accounts SET salt=$1,digest=$2,recovery=$3 WHERE handle=$4 AND recovery=$5 AND NOT blocked AND role='player' AND privileged_enrolled_at IS NULL RETURNING id", salt, hash, digest(next), name, digest(code)).Scan(&id); err != nil {
 			return denied
 		}
 		if err := invalidate(ctx, tx, id); err != nil {
@@ -250,7 +254,8 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 	if len(raw) != 64 {
 		return denied
 	}
-	return s.transaction(ctx, func(tx *sql.Tx) error {
+	var refused bool
+    err:=s.transaction(ctx, func(tx *sql.Tx) error {
 		var a account
 		// Lock the account first, then recheck the session after any competing revocation.
 		if err := tx.QueryRowContext(ctx, "SELECT id,handle,role,active_until,seats FROM rx_accounts WHERE id=(SELECT account FROM rx_sessions WHERE digest=$1) AND NOT blocked FOR UPDATE", digest(raw)).Scan(&a.ID, &a.Name, &a.Role, &a.Until, &a.Seats); err != nil || (admin && a.Role != "admin") {
@@ -260,6 +265,20 @@ func (s *Store) authorized(ctx context.Context, raw string, admin bool, fn func(
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT FROM rx_sessions WHERE digest=$1 AND account=$2 AND expires>clock_timestamp())", digest(raw), a.ID).Scan(&live); err != nil || !live {
 			return denied
 		}
-		return fn(tx, a)
+		        var requires,verified bool
+        if err:=tx.QueryRowContext(ctx,`SELECT a.role='admin' OR a.privileged_enrolled_at IS NOT NULL,
+            EXISTS(SELECT FROM rx_privileged_keys k WHERE k.account=a.id AND k.credential_id=s.verified_key
+                AND k.revoked IS NULL AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL)
+            FROM rx_accounts a JOIN rx_sessions s ON a.id=s.account WHERE a.id=$1 AND s.digest=$2`,
+            a.ID,digest(raw)).Scan(&requires,&verified);err!=nil{return denied}
+        if requires && !verified{
+            // Commit the denial alone. Never call the requested operation,
+            // including if the audit write or its commit fails.
+            refused=true
+            return audit(ctx,tx,a.ID,a.ID,"privileged_session_denied")
+        }
+        return fn(tx, a)
 	})
+    if refused{return denied}
+    return err
 }

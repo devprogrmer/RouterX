@@ -2,7 +2,9 @@ package platform
 
 import (
 	"bytes"
-	"encoding/json"
+    "database/sql"
+	"encoding/base64"
+    "encoding/json"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -22,7 +24,14 @@ func TestPlatformHTTP(t *testing.T) {
 	if _, err = s.Bootstrap(t.Context(), "other", pass); err == nil {
 		t.Fatal("second bootstrap")
 	}
-	srv := httptest.NewTLSServer(s.Handler())
+	must(t,s.ConfigurePrivileged(fixtureOrigin))
+    ownerKeys,signers:=fixtureCredentials(t)
+    must(t,s.transaction(t.Context(),func(tx *sql.Tx)error{
+        var id int64
+        if e:=tx.QueryRow("SELECT account FROM rx_initial_owner").Scan(&id);e!=nil{return e}
+        return storeFixtureCredentials(t.Context(),tx,id,"",ownerKeys)
+    }))
+    srv := httptest.NewTLSServer(s.Handler())
 	defer srv.Close()
 	client := srv.Client()
 	client.Jar, _ = cookiejar.New(nil)
@@ -41,7 +50,45 @@ func TestPlatformHTTP(t *testing.T) {
 		req.Header.Set("X-RouterX", "1")
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Origin", srv.URL)
-		resp, err := client.Do(req)
+        transport:=client
+        if protectedMutation(op) && (code==200 || op=="admin-stop-renewal" && p.Revision!=1 || op=="admin-revoke" && p.Device!="") {
+            // Login used the loopback test server. Forward its current secure
+            // session only to the same TLS server with the configured RP Host.
+            var session *http.Cookie
+            for _,c:=range client.Jar.Cookies(req.URL){if c.Name==cookie{session=c}}
+            if session==nil{t.Fatal("missing test session")}
+            req.AddCookie(session)
+            transport=&http.Client{Transport:client.Transport,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+            req.Host="relay.routerx.test:39509"
+            req.Header.Set("Origin",fixtureOrigin)
+            attempt:=func(payload []byte, proof string, want int)string{
+                t.Helper()
+                q:=req.Clone(t.Context())
+                q.Body=io.NopCloser(bytes.NewReader(payload))
+                q.ContentLength=int64(len(payload))
+                if proof!=""{q.Header.Set("X-RouterX-Proof",proof)}
+                res,e:=transport.Do(q)
+                must(t,e)
+                defer res.Body.Close()
+                if res.StatusCode!=want{t.Fatalf("%s proof begin=%t status %d want %d",op,proof=="begin",res.StatusCode,want)}
+                if proof!="begin"{return ""}
+                var opts struct{PublicKey struct{Challenge string}}
+                must(t,json.NewDecoder(res.Body).Decode(&opts))
+                return base64.StdEncoding.EncodeToString(signers[0].answer(t,opts.PublicKey.Challenge,false,5))
+            }
+            attempt(data,"",403)
+            if op=="admin-plan"{
+                stale:=attempt(data,"begin",200)
+                changed:=p
+                changed.Toman++
+                altered,e:=json.Marshal(changed)
+                must(t,e)
+                attempt(altered,stale,403)
+                attempt(data,stale,403)
+            }
+            req.Header.Set("X-RouterX-Proof",attempt(data,"begin",200))
+        }
+		resp, err := transport.Do(req)
 		must(t, err)
 		defer resp.Body.Close()
 		if resp.StatusCode != code {
@@ -55,7 +102,26 @@ func TestPlatformHTTP(t *testing.T) {
 		}
 		out, err := io.ReadAll(resp.Body)
 		must(t, err)
-		return out
+		if op=="login" && code==200{
+            if p.Name=="operator"{
+                var opts struct{PublicKey struct{Challenge string}}
+                must(t,json.Unmarshal(out,&opts))
+                if opts.PublicKey.Challenge==""{t.Fatal("missing owner assertion")}
+                proof:=signers[0].answer(t,opts.PublicKey.Challenge,false,5)
+                body,e:=json.Marshal(map[string]any{"Response":proof})
+                must(t,e)
+                req:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/assert",bytes.NewReader(body))
+                req.Header.Set("Content-Type","application/json")
+                req.Header.Set("Origin",fixtureOrigin)
+                req.Header.Set("X-RouterX","1")
+                req.AddCookie(resp.Cookies()[0])
+                w:=httptest.NewRecorder()
+                s.Handler().ServeHTTP(w,req)
+                if w.Code!=200{t.Fatalf("owner assertion status %d",w.Code)}
+                client.Jar.SetCookies(resp.Request.URL,w.Result().Cookies())
+            }
+        }
+        return out
 	}
 	player := request{Name: "second-player", Password: token()}
 	call("register", player, 200)
@@ -70,6 +136,10 @@ func TestPlatformHTTP(t *testing.T) {
 	var me account
 	must(t, json.Unmarshal(call("me", request{}, 200), &me))
 	call("dashboard", request{}, 200)
+ // The ordinary session alone must not qualify for staff access.
+ location,e:=http.NewRequest("GET",srv.URL,nil);must(t,e)
+ raw:=client.Jar.Cookies(location.URL)[0].Value
+ qualifyFixtureSession(t,s,raw,"audit")
  var staffCode string
  must(t,json.Unmarshal(call("desk-code",request{},200),&staffCode))
  playerJar:=client.Jar

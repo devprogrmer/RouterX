@@ -368,3 +368,193 @@ ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continuation_minutes integer CH
 ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS continue_until timestamptz;
 ALTER TABLE rx_checkout ADD COLUMN IF NOT EXISTS lookup_after timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS rx_checkout_attempt ON rx_checkout(attempt);
+
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS privileged_enrolled_at timestamptz;
+CREATE TABLE IF NOT EXISTS rx_owner_permits (
+ account bigint PRIMARY KEY REFERENCES rx_accounts,
+ process bytea UNIQUE NOT NULL CHECK(octet_length(process)=32),
+ permit bytea UNIQUE CHECK(octet_length(permit)=32),
+ enrollment bytea UNIQUE CHECK(octet_length(enrollment)=32),
+ expires timestamptz NOT NULL,
+ CHECK ((permit IS NULL) <> (enrollment IS NULL))
+);
+ALTER TABLE rx_owner_permits ADD COLUMN IF NOT EXISTS ceremony bytea;
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS privileged_handle bytea UNIQUE;
+CREATE TABLE IF NOT EXISTS rx_privileged_keys (
+ credential_id bytea PRIMARY KEY,
+ account bigint NOT NULL REFERENCES rx_accounts,
+ credential bytea NOT NULL,
+ backup boolean NOT NULL,
+ tested timestamptz NOT NULL,
+ revoked timestamptz
+);
+CREATE INDEX IF NOT EXISTS rx_live_keys ON rx_privileged_keys(account) WHERE revoked IS NULL;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS privileged_challenge bytea;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_key bytea REFERENCES rx_privileged_keys(credential_id);
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS verified_at timestamptz;
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS public_id uuid UNIQUE NOT NULL DEFAULT gen_random_uuid();
+ALTER TABLE rx_privileged_keys ADD COLUMN IF NOT EXISTS public_id uuid UNIQUE NOT NULL DEFAULT gen_random_uuid();
+CREATE TABLE IF NOT EXISTS rx_security_requests (
+ session_digest bytea PRIMARY KEY REFERENCES rx_sessions(digest) ON DELETE CASCADE,
+ action text NOT NULL,
+ target text NOT NULL,
+ ceremony bytea NOT NULL,
+ expires timestamptz NOT NULL
+);
+
+-- Only trusted initial bootstrap can assign this identity. A role change never
+-- elects another owner. A pre-upgrade database must have exactly one admin.
+DO $bootstrap$
+BEGIN
+ IF to_regclass('rx_initial_owner') IS NULL THEN
+   CREATE TABLE rx_initial_owner (
+     singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+     account bigint NOT NULL UNIQUE REFERENCES rx_accounts
+   );
+   INSERT INTO rx_initial_owner(account)
+     SELECT min(id) FROM rx_accounts WHERE role='admin' HAVING count(*)=1;
+ END IF;
+END
+$bootstrap$;
+
+-- An opt-in personal authenticator is separate from both privileged keys.
+-- A pending case confers no desk or operator rights.
+CREATE TABLE IF NOT EXISTS rx_identity_cases (
+ case_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ account bigint NOT NULL REFERENCES rx_accounts,
+ user_handle bytea NOT NULL UNIQUE CHECK(octet_length(user_handle)=32),
+ key_id bytea NOT NULL UNIQUE,
+ key_fingerprint bytea NOT NULL UNIQUE CHECK(octet_length(key_fingerprint)=32),
+ credential bytea NOT NULL,
+ registered timestamptz NOT NULL DEFAULT clock_timestamp(),
+ revoked timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_identity_live ON rx_identity_cases(account) WHERE revoked IS NULL;
+
+CREATE TABLE IF NOT EXISTS rx_identity_officers (
+ case_id uuid PRIMARY KEY REFERENCES rx_identity_cases,
+ appointed_by bigint NOT NULL REFERENCES rx_accounts,
+ status text NOT NULL CHECK(status IN ('active','suspended','revoked')),
+ generation bigint NOT NULL DEFAULT 1 CHECK(generation>0),
+ changed timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+CREATE TABLE IF NOT EXISTS rx_identity_attestations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ subject_case uuid NOT NULL REFERENCES rx_identity_cases,
+ officer_case uuid NOT NULL REFERENCES rx_identity_officers,
+ generation bigint NOT NULL,
+ subject_key bytea NOT NULL CHECK(octet_length(subject_key)=32),
+ verified_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ challenge text NOT NULL UNIQUE,
+ assertion bytea NOT NULL,
+ CHECK(subject_case<>officer_case),
+ UNIQUE(subject_case,officer_case,generation)
+);
+CREATE OR REPLACE FUNCTION rx_protect_attestation() RETURNS trigger LANGUAGE plpgsql AS $fn$
+BEGIN
+ RAISE EXCEPTION 'identity attestations are append-only';
+END
+$fn$;
+CREATE OR REPLACE TRIGGER rx_attestation_history BEFORE UPDATE OR DELETE OR TRUNCATE
+ ON rx_identity_attestations FOR EACH STATEMENT EXECUTE FUNCTION rx_protect_attestation();
+
+CREATE TABLE IF NOT EXISTS rx_staff_invitations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ issuer bigint NOT NULL REFERENCES rx_accounts,
+ recipient bigint NOT NULL REFERENCES rx_accounts,
+ attestation uuid NOT NULL REFERENCES rx_identity_attestations,
+ scope text NOT NULL,
+ issued timestamptz NOT NULL DEFAULT clock_timestamp(),
+ expires timestamptz NOT NULL,
+ claimed timestamptz,
+ claim_session bytea,
+ ceremony bytea,
+ revoked timestamptz,
+ activated timestamptz,
+ CHECK(issuer<>recipient),
+ CHECK(activated IS NULL OR (claimed IS NOT NULL AND revoked IS NULL)),
+ CHECK(expires<=issued+interval '10 minutes')
+);
+CREATE INDEX IF NOT EXISTS rx_invite_recipient ON rx_staff_invitations(recipient,issued DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_invite_pending ON rx_staff_invitations(recipient)
+ WHERE revoked IS NULL AND activated IS NULL;
+
+-- Scope is assigned only by completed invited enrollment. A desk grant
+-- remains session-specific, time limited and separately revocable.
+ALTER TABLE rx_accounts ADD COLUMN IF NOT EXISTS enrolled_scope text;
+
+CREATE TABLE IF NOT EXISTS rx_trustee_rosters (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ first_case uuid NOT NULL REFERENCES rx_identity_cases,
+ second_case uuid NOT NULL REFERENCES rx_identity_cases,
+ third_case uuid NOT NULL REFERENCES rx_identity_cases,
+ proposed timestamptz NOT NULL DEFAULT clock_timestamp(),
+ active_at timestamptz,
+ retired timestamptz,
+ CHECK(first_case<>second_case AND first_case<>third_case AND second_case<>third_case),
+ CHECK(active_at IS NULL OR active_at>=proposed+interval '168 hours')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_roster_active ON rx_trustee_rosters(owner_id) WHERE retired IS NULL AND active_at IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_roster_wait ON rx_trustee_rosters(owner_id) WHERE retired IS NULL AND active_at IS NULL;
+CREATE TABLE IF NOT EXISTS rx_owner_recoveries (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ roster uuid NOT NULL REFERENCES rx_trustee_rosters,
+ initiator bigint NOT NULL REFERENCES rx_accounts,
+ opened timestamptz NOT NULL DEFAULT clock_timestamp(),
+ window_start timestamptz,
+ quorum_until timestamptz,
+ objected timestamptz,
+ completed timestamptz,
+ CHECK(owner_id<>initiator),
+ CHECK(completed IS NULL OR (objected IS NULL AND window_start IS NOT NULL
+     AND completed>=window_start+interval '48 hours' AND quorum_until>completed))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rx_one_recovery ON rx_owner_recoveries(owner_id) WHERE objected IS NULL AND completed IS NULL;
+CREATE TABLE IF NOT EXISTS rx_recovery_recipients (
+ request_id uuid NOT NULL REFERENCES rx_owner_recoveries,
+ recipient bigint NOT NULL REFERENCES rx_accounts,
+ delivery_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+ delivered timestamptz,
+ approved timestamptz,
+ withdrawn timestamptz,
+ PRIMARY KEY(request_id,recipient)
+);
+
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_id uuid;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_key bytea;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS receipt_signature bytea;
+CREATE UNIQUE INDEX IF NOT EXISTS rx_recovery_receipt_once ON rx_recovery_recipients(receipt_id)
+ WHERE receipt_id IS NOT NULL;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_key bytea;
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_attempts integer NOT NULL DEFAULT 0 CHECK(dispatch_attempts BETWEEN 0 AND 6);
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS next_dispatch timestamptz NOT NULL DEFAULT clock_timestamp();
+ALTER TABLE rx_recovery_recipients ADD COLUMN IF NOT EXISTS dispatch_state text NOT NULL DEFAULT 'pending'
+ CHECK(dispatch_state IN ('pending','submitted','unconfirmed','delivered'));
+
+-- The pairing digest is public to the in-person reviewer. Only the owner's
+-- original HttpOnly cookie can redeem it. Keep the signed decision immutable.
+CREATE TABLE IF NOT EXISTS rx_replacement_reviews (
+ pairing text PRIMARY KEY CHECK(length(pairing)=64),
+ request_id uuid NOT NULL REFERENCES rx_owner_recoveries,
+ owner_id bigint NOT NULL REFERENCES rx_accounts,
+ officer_case uuid NOT NULL REFERENCES rx_identity_officers,
+ generation bigint NOT NULL,
+ window_start timestamptz NOT NULL,
+ issued timestamptz NOT NULL DEFAULT clock_timestamp(),
+ challenge text UNIQUE NOT NULL,
+ assertion bytea NOT NULL
+);
+CREATE OR REPLACE TRIGGER rx_replacement_history BEFORE UPDATE OR DELETE OR TRUNCATE
+ ON rx_replacement_reviews FOR EACH STATEMENT EXECUTE FUNCTION rx_protect_attestation();
+
+CREATE TABLE IF NOT EXISTS rx_replacement_grants (
+ pairing text PRIMARY KEY REFERENCES rx_replacement_reviews,
+ expires timestamptz NOT NULL DEFAULT (clock_timestamp()+interval '15 minutes'),
+ session_digest bytea UNIQUE CHECK(octet_length(session_digest)=32),
+ ceremony bytea,
+ claimed timestamptz,
+ closed timestamptz,
+ CHECK(closed IS NULL OR (ceremony IS NULL AND session_digest IS NULL))
+);

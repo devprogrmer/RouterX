@@ -138,6 +138,18 @@ Require audited administrator authorization for reload, activation, deactivation
 * Bind approval to the immutable original transaction, account, provider, amount and request. Reject changed details, stale approvals, role loss, duplicate or concurrent execution and over-refunds. Require authoritative confirmation before adjusting credits or entitlements. Reconcile ambiguity before retry. Preserve the original history. Disable unsupported providers and partial refunds unless both provider and commercial authorization permit them.
 * Map management settings, authorizations, provider limits, approval expiry, audit and reconciliation views to J52, J57 and J59. No additional task IDs. Cover negative cases on free hosted runners using disposable fixtures only. E06 stays separate.
 
+## Y17 and SEC20 owner amendments, 2027-01-01
+
+Use pinned github.com/go-webauthn/webauthn after hosted dependency and license review. Monitor security updates and require compatibility checks before upgrades. No external authentication service. Require user verification for every ceremony. The primary may sync. The backup must have BE=0 and BS=0, independent enrollment, owner approval, physical separation acknowledgment and a successful assertion before activation. Physical separation is owner attestation only. Hardware attestation is optional and the owner can strengthen policy. Permit status, testing, replacement and revocation in the panel. Never remove the last valid backup without replacement.
+
+Only an authenticated server console can issue a first-owner enrollment permit. Bind it to owner and ceremony for at most ten minutes. Require password reentry and registration and testing of both keys before normal administrative access. Never persist the raw permit or expose it to logs, CI, panel or MCP. Audit attempts, deny concurrent, expired and replayed permits and permanently close bootstrap after enrollment. Never substitute it for recovery. Include server installation instructions and hosted synthetic tests.
+
+## Y12 owner trial policy, 2027-01-01
+
+Default off until configured. Require no successful purchase and no prior trial. Detect repeated claims across accounts with privacy safeguards and review of suspicious cases. Allow an authorized exception with a recorded reason. Default to paid service after trial. Offer immediate paid activation only after explicit confirmation of a warning about losing remaining trial time. Preserve the full purchased duration.
+
+Owner controls include activation, duration in minutes/hours/days, devices, concurrent games, volume and traffic, games, servers, regions, features, daily/monthly/lifetime grant caps, eligibility and purchase policy. Schedule campaigns and report trial-to-purchase conversion. Automate activation, expiration, advance notice and abuse review. Require atomic concurrent claims and full grant and change history. All are 0.0.1 requirements.
+
 ## Y17 / SEC20 owner decisions, 2027-01-01
 
 Require WebAuthn with user verification for administrators, owners and publishers. Enroll a primary credential and an independent backup. Support compatible platform authenticators (Windows Hello, fingerprint and Face ID) and hardware keys. Require fresh verification for financial actions, access changes, releases and security key changes. No bypass via TOTP alone, SMS, email, support or MCP. Panel policies may strengthen the minimum. Include key and session inventory, revocation and forced sign-out everywhere.
@@ -145,3 +157,27 @@ Require WebAuthn with user verification for administrators, owners and publisher
 Require reauthentication, independent control and protected audit history for recovery. For the last owner, preregister three independent trustees without administrative access, each with their own passkey. Notify the owner and all trustees immediately on request. Require two distinct expiring, single-use approvals and a 48-hour objection window. An objection stops recovery. Only authorize new owner credential enrollment. Revoke all old credentials and sessions upon recovery. Require strong owner verification and a waiting period to change trustees. No single administrator, support operator or MCP agent can recover access.
 
 Design-only alternative for a sole owner pending security review before activation. Require a single-use offline recovery code plus one trustee and the same 48-hour delay. Exercise synthetic positive, failure, abuse, stolen session, lost key, objection, expiry, revocation and recovery scenarios in hosted Actions. These decisions do not establish implementation or acceptance.
+
+## Recovery delivery and timing approved 2027-01-01
+
+J56 owns the shared inbox and verified email, SMS and push outbox. J59 and Y17 own recovery security. See tasks/site-admin-security.md for binding 0.0.1 acceptance. Require confirmed delivery to the owner and three trustees independently from approval. Seven-day trustee changes, seven-day approvals and a full 48-hour objection window use server UTC. Start only with two approvals having more than 48 hours remaining. Freeze changes during recovery, invalidate on roster changes and restart the clock after quorum loss. Synthetic adapters only until separate owner approval.
+
+## Y17 existing privileged accounts · 2027-01-01
+
+Only the owner may issue a single-use enrollment invitation after fresh WebAuthn verification for that action. Bind it to the intended verified account, require independent recipient identity verification and expire it after ten minutes. Prevent delegation, replay and concurrent redemption. The owner may revoke immediately. Administrators and publishers cannot authorize their own enrollment. Deny privileged access until both independent credentials have been registered and tested. Audit each step and notify both parties upon success. Preserve first-owner console bootstrap and the separate trustee recovery policy.
+
+For privileged access only, establish identity independently of the inviter before issuance. Bind a personal WebAuthn credential to that identity beforehand and require user verification at redemption. Pin the invitation to the person, role and exact scope. Missing, changed or revoked evidence fails closed. Email, phone, SMS or device ownership alone never suffices. Provide separate identity and personal key onboarding for new candidates. Require both tested privileged keys after redemption. Ordinary player registration remains unchanged. No administrative or MCP override.
+
+## Y17 independent identity officers · 2027-01-01
+
+The strongly reauthenticated owner appoints the first identity officer after an in-person check and registration of the officer's personal key. Keep this narrow role separate from administration, publishing and finance. Support appointment, suspension and revocation from the panel. For each subsequent privileged enrollment require three distinct people as inviter, recipient and officer. Require a signed in-person outcome bound to the case ID, recipient identity, personal key and time. Stop new privileged enrollment without an independent active officer. AI and MCP cannot certify identity. Protect the audit history. Retain no document image, national identifier or unnecessary sensitive data. Allow future trusted providers without requiring one now. Exclude ordinary players, buyers and subscribers.
+
+## Trustee initiation · 2027-01-01
+
+Only one of the three current trustees may start the sole active recovery for an owner, using fresh WebAuthn with user verification. Starting is not a vote. The initiator may approve separately with new proof. Require distinct voters, verified delivery to all four, a full objection period, protection against concurrent and repeated requests and independent owner identity proof at re-enrollment. Existing role, objection, timing and anti-bypass rules remain binding. Trustees receive no administrative power. Completion only authorizes replacing the owner's credentials.
+
+## Y17 full owner credential loss · 2027-01-01
+
+When the password and both keys are lost, permit replacement only after two valid votes from three trustees, four confirmed deliveries, the entire 48-hour objection window and independent owner identity verification. Revalidate every condition at issuance and completion. Bind a single-use 15-minute authorization to this owner and recovery case. Its only powers are choosing a new password and registering and testing a new primary key and a new independent backup. It grants no panel session or administrative operation.
+
+Activate all three changes atomically after both tests pass. Failure leaves no partial activation. Invalidate all previous owner passwords, keys, sessions and authentication tokens. Require a new login with the replacement password and key. Notify the owner and all trustees of the outcome and audit each step without secrets or unnecessary personal data. Trustees have no access to replacement credentials. Preserve the trustee roster and owner privileges. Keep bootstrap closed. No administrator or MCP override is permitted. Require hosted positive, failure, expiration, concurrent and replay coverage.
