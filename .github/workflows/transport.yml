@@ -116,7 +116,7 @@ jobs:
           grep -F 'O01 ' "$log"
           grep -F 'O02 healthy=' "$log"
           grep -F 'G01 history_rows=' "$log"
-          for test in TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods TestPersonalEnrollment TestPersonalIngress TestManagedPhoneDecisions TestManagedPhoneEnrollment TestISPConsentWithSignedDelivery TestISPCohorts TestMonitoringBudget TestLinkBackpressure; do
+          for test in TestCheckoutService TestGatewayContracts TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods TestPersonalEnrollment TestPersonalIngress TestManagedPhoneDecisions TestManagedPhoneEnrollment TestISPConsentWithSignedDelivery TestISPCohorts TestMonitoringBudget TestLinkBackpressure; do
             grep -F -- "--- PASS: $test " "$log"
           done
           for test in TestTraceBoundary TestTraceIsolation TestTLSDistribution; do
@@ -131,10 +131,15 @@ jobs:
           done
           grep -q 'PASS: TestPairFailover ' "$log"
           grep -q 'PASS: TestPairCreateRecover ' "$log"
-          go test -run '^$' -fuzz '^FuzzSnapshot$' -fuzztime=15s -parallel=2 ./internal/fabric
-          go test -run '^$' -fuzz '^FuzzCatalogContract$' -fuzztime=5s -parallel=2 ./internal/catalog
-          go test -run '^$' -fuzz '^FuzzRequestContract$' -fuzztime=5s -parallel=2 ./internal/platform
-          go test -run '^$' -fuzz '^FuzzFleetContract$' -fuzztime=5s -parallel=2 ./cmd/routerx-install
+          # Two independent lanes of two fuzz workers. Join both even on failure.
+          go test -run '^$' -fuzz '^FuzzSnapshot$' -fuzztime=15s -parallel=2 ./internal/fabric &
+          snapshot_pid=$!
+          fuzz_status=0
+          go test -run '^$' -fuzz '^FuzzCatalogContract$' -fuzztime=5s -parallel=2 ./internal/catalog || fuzz_status=1
+          go test -run '^$' -fuzz '^FuzzRequestContract$' -fuzztime=5s -parallel=2 ./internal/platform || fuzz_status=1
+          go test -run '^$' -fuzz '^FuzzFleetContract$' -fuzztime=5s -parallel=2 ./cmd/routerx-install || fuzz_status=1
+          wait "$snapshot_pid" || fuzz_status=1
+          if (( fuzz_status != 0 )); then exit 1; fi
           go build -o "$RUNNER_TEMP/labgrant" ./cmd/labgrant
           echo "LAB_GRANT=$RUNNER_TEMP/labgrant" >> "$GITHUB_ENV"
       - name: Retain numeric contract counterexamples
@@ -143,6 +148,7 @@ jobs:
         with:
           name: contract-seeds
           path: |
+            control/internal/fabric/testdata/fuzz/FuzzSnapshot/*
             control/internal/catalog/testdata/fuzz/FuzzCatalogContract/*
             control/internal/platform/testdata/fuzz/FuzzRequestContract/*
             control/cmd/routerx-install/testdata/fuzz/FuzzFleetContract/*
