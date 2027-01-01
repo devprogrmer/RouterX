@@ -164,6 +164,17 @@ func TestCheckoutService(t *testing.T){
     p.Order=id
     if _,e:=s.startCheckout(ctx,other,p);e==nil{t.Fatal("foreign replacement")}
     if _,e:=s.startCheckout(ctx,raw,request{Order:id,Provider:"disabled"});e==nil{t.Fatal("invalid replacement")}
+    // Pause the new worker before dispatch. The stale worker must be denied
+    // by identity, even while the new reservation is otherwise dispatchable.
+    must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        _,e:=reserveCheckout(ctx,tx,a,id,"zibal")
+        return e
+    }))
+    if view(raw,id).State!="reserved" || s.dispatchCheckout(ctx,id,"",stale)==nil || sent.Load()!=2{
+        t.Fatal("stale worker claimed the new reservation")
+    }
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now() WHERE sale=$1",id)
+    must(t,err)
     // Both tabs see the same expired reservation after reopening checkout.
     for range 2{go func(){_,e:=s.startCheckout(ctx,raw,p);results<-e}()}
     first,second=<-results,<-results

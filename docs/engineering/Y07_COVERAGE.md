@@ -1,6 +1,6 @@
 # Y07 · Refund and reversal handling
 
-Engineering verification pending. PR 39 uses disposable PostgreSQL and synthetic gateway credentials. E06 remains independent. No production payment transport or external notification provider is enrolled.
+Engineering verified at 5198cbc03e2eb9df617d42037ceba5fa30209ac7 in Transport 53164267331. PR 39 uses disposable PostgreSQL and synthetic gateway credentials. E06 remains independent. No production payment transport or external notification provider is enrolled.
 
 ## Trust and failure boundaries
 
@@ -22,4 +22,4 @@ Engineering verification pending. PR 39 uses disposable PostgreSQL and synthetic
 | Delivery failure, safe fallback, submission versus delivery and schedules | TestAlertFallback |
 | Real TLS portal, virtual WebAuthn, owner controls and language switching | TestOwnerBrowser |
 
-Review Transport logs and the exact integrated revision before recording acceptance. The offline graph excludes six SQL sources because tree_sitter_sql is unavailable. Review 002.sql, support.sql and alerts.sql directly together with store.go migration order and operatorSchema. No local compilation or test execution.
+The integrated tree matches PR 39 at 24edd01. CheckPlan and Verify passed for 90 of 504 entries. The receipt records the skill names. The hosted contract inventory passed after the policy action and schema corrections. The offline graph excludes six SQL sources because tree_sitter_sql is unavailable. Review 002.sql, support.sql and alerts.sql directly together with store.go migration order and operatorSchema. No local compilation or test execution.

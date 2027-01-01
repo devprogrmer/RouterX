@@ -1,6 +1,8 @@
 {
+  "y08_merge": "Y08 PR 40 after main 2ead6bb. Transport 53164905931 passed the Go step on 0f8612d. Extended the stale-worker check before any new dispatch. Android quick 53164905965 failed at PlayerIntegrationTest.kt:45 and passed unchanged on attempt 2. Android 53164905866 API 29 adb install exited 224. Causes unconfirmed. Recovered clean committed work into a stable linked tree after temporary directory disappeared. Offline Graphify missing six SQL sources and partial Frame.kt, PlayerPanel.kt, inventory.gradle and stage.h. Inspected 002.sql directly. 103 verified, 135 remaining, 8 external gates.",
   "y08_implementation": "Y08 implementation on 5198cbc. TestCheckoutService now covers failed and concurrent replacements, archived attempts and uncertain timeout. Hosted checks pending. Y16 owner closure and minimal retention decisions recorded. Graphify lacks six SQL ASTs, reviewed 002.sql directly. 102 verified, 136 remaining, 8 external gates.",
   "y08_recovery": "Y08 recovery on 5198cbc after PR 39. Y07 PR CheckPlan and Verify 90/504, 36 passing checks. Main Transport 53164267331 pending. Y08 CheckPlan 46/504. Next exercise expired reservation replacement and stale attempt fencing. Offline Graphify missing six SQL ASTs, inspect 002.sql directly. 102 verified, 136 remaining, 8 external gates.",
+  "y07_integrated": "Y07 integrated at 5198cbc03e2eb9df617d42037ceba5fa30209ac7. Transport 53164267331 passed. PR 39 covers owner-approved reversals, concurrent quota, uncertain dispatch and signed reconciliation. Synthetic adapters only. CheckPlan and Verify passed structurally for 90/504. See Y07_COVERAGE.md and sanitized receipt. 103 verified. 135 engineering tasks and 8 external gates. 135 active, 0 future.",
   "y07_contract": "PR 39 770a0d5 Transport 53160824880 Control and browser steps passed including TestRefundConcurrentLimits, TestAlertFallback and the extended owner browser. Acceptance register 53160824835 failed test_platform missing admin-refund-policy in docs/IMPLEMENTATION.md. Reconciled the action, separate operator dispatcher and six SQL tables. No test changes. CheckPlan passed 90/496. Verify, full hosted checks and integrated main remain pending. 102 verified, 136 engineering remaining, 8 external gates.",
   "y07_exception": "Y07 after 5a67799. Transport 53159721353 passed Go, browser, concurrent and fallback assertions before latest edits. Added explicit below-threshold owner exception, reason codes, rolling split guard, policy and notice browser journey, optional schedule and append-only history. Saturday weekly start. Hosted verification pending. SQL parser unavailable for six sources. 102 verified, 136 engineering remaining, 8 external gates.",
   "y07_delivery": "Y07 additional coverage after 4c19d71. Transport 53158524481 passed Control and browser steps before this change. CheckPlan 90/496 for expanded shared notification scope. Added TestRefundConcurrentLimits, signed reconciliation, TestAlertFallback and workflow evidence. Pending checks. No live channels or merchant. Graphify has no SQL parser; inspect alerts.sql, support.sql and 002.sql directly. 102 verified, 136 engineering remaining, 8 external gates.",
@@ -229,7 +231,7 @@
   "auto_planning": "PLAN-AUTO J12-J18. T04 remains independent.",
   "fabric_planning": "PLAN-T04 J04-J11. No qualification inherited.",
   "planning_followup": "PLAN-DRIVER supersedes PLAN-001. After current evidence, resume W01/W02/W06 Native engineering for 0.0.1. Standard is separate. Defer only certificate purchase until pre-release approval.",
-  "branch": "engineering/y17-evidence",
+  "branch": "engineering/y07-evidence",
   "y03_prior_current": "Y03 PR 21 integrates worker bab7248 with Y02 PR 20 main 1fdc9bc. All nine Y02 PR workflows passed. Main register 53002846876 passed, other main jobs pending. Next inspect hosted worker and Android results. Keep both Y02 and Y03 open until acceptance. 130 engineering tasks and 8 external gates. 113 active, 17 future.",
 
   "admin_plan_snapshot": "ADMIN-PLAN · 141 engineering tasks and 8 external gates. 141 active, 0 future. 97 verified. J19–J35 and 36 packages move to 0.0.1. OP01–OP12 extend J52–J59 across every feature. Preserve Y work and Q01–Q12. No acceptance or release.",
@@ -239,7 +241,7 @@
   "U04_checkpoint": "U04 Engineering Verified · PR #6 merged at b13ca056134842329af1e0a034bc9f2293b84833. Desktop 52833088036, Android 52833088137 and Transport 52833088169. See U04_COVERAGE.md and the three U04 receipts for the 206 skills selected from 504. CheckPlan and Verify passed. U01–U03 retain V. 46 engineering tasks and 8 external gates. 29 active, 17 future. Hold U05, K work and production release.",
   "x02_checkpoint": "X02 partial. Platform jobs passed at bae81e3. History passed at f3aad0a. Full assurance failed SEC-2. See X02_COVERAGE.md.",
   "x04_checkpoint": "X04 partial on main at 70cb0c5. Inventory 51656159075 and register 51656159025 passed. All 406 delivery inputs have text across 13 profiles. 25 require specific review. CheckPlan and Verify passed for 51 skills. No success receipt. See [coverage](X04_COVERAGE.md) and [commercial review](X04_COMMERCIAL_REVIEW.md). E07 independent review, E01 signed files and E08 release approval pending. SEC-2 open. 85 engineering tasks and 8 external gates remain (68 active, 17 future).",
-  "next_action": "Confirm Y17 evidence on main then start Y07 and continue through Y16 in order.",
+  "next_action": "Verify PR 40 and Y08 on integrated main. Continue Y09 through Y16.",
 
   "planning_next_action": "Reconcile active Y branches with the expanded register. Q01 starts the MCP project control track. Preserve single-agent execution.",
   "x04_next_action": "X04 waits for E07 decisions and a protected review channel. After findings are resolved, reconcile actual E01 signed inputs and E08 recipient evidence. Preserve P02 and external gates. No X03 or X05.",
@@ -260,9 +262,9 @@
   "updated_at": "2027-01-01",
   "ci_delivery_policy": "AGENTS.md applies V06 to every task. Measure 5/15/30 minute targets separately. No release authorization or task status changes.",
   "synthetic_game_ci": "See GAME_QUALIFICATION.md. Manual main run required. Controlled endpoints only. No commercial acceptance.",
-  "engineering_remaining": 136,
+  "engineering_remaining": 135,
   "external_remaining": 8,
-  "active_engineering": 136,
+  "active_engineering": 135,
   "future_engineering": 0,
   "register_version": 2
 }

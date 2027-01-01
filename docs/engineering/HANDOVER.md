@@ -1,5 +1,7 @@
 # Handover · Frame review
 
+Y07 integrated at 5198cbc03e2eb9df617d42037ceba5fa30209ac7. Transport 53164267331 passed. PR 39 covers owner-approved reversals, concurrent quota, uncertain dispatch and signed reconciliation. Synthetic adapters only. CheckPlan and Verify passed structurally for 90/504. See Y07_COVERAGE.md and sanitized receipt. 103 verified. 135 engineering tasks and 8 external gates. 135 active, 0 future.
+
 Y17 integrated via PR 33 at 1019dc8b85efd3d978238acd26cf82b2e296395b. Transport 53148586937 and Source assurance 53148586945 passed. CheckPlan and Verify passed structurally for 89 of 504 entries. See Y17_COVERAGE.md and both sanitized receipts. Synthetic recipients only. 102 verified. 136 engineering tasks and 8 external gates. 136 active, 0 future.
 
 Y06 integrated via PR 31 at 65455fd1fb434992ccd5089942da69da69fc1ab2. Transport 53113899974 verified late returns and one persisted grant under concurrency with synthetic adapters. CheckPlan and Verify passed structurally for 44 of 504 skill entries. See Y06_COVERAGE.md and the sanitized receipt. 101 verified. 137 engineering tasks and 8 external gates. 137 active, 0 future.
@@ -867,3 +869,5 @@ PR 39 770a0d5 Transport 53160824880 Control and browser steps passed including T
 Y08 recovery on 5198cbc after PR 39. Y07 PR CheckPlan and Verify 90/504, 36 passing checks. Main Transport 53164267331 pending. Y08 CheckPlan 46/504. Next exercise expired reservation replacement and stale attempt fencing. Offline Graphify missing six SQL ASTs, inspect 002.sql directly. 102 verified, 136 remaining, 8 external gates.
 
 Y08 implementation on 5198cbc. TestCheckoutService now covers failed and concurrent replacements, archived attempts and uncertain timeout. Hosted checks pending. Y16 owner closure and minimal retention decisions recorded. Graphify lacks six SQL ASTs, reviewed 002.sql directly. 102 verified, 136 remaining, 8 external gates.
+
+Y08 PR 40 after main 2ead6bb. Transport 53164905931 passed the Go step on 0f8612d. Extended the stale-worker check before any new dispatch. Android quick 53164905965 failed at PlayerIntegrationTest.kt:45 and passed unchanged on attempt 2. Android 53164905866 API 29 adb install exited 224. Causes unconfirmed. Recovered clean committed work into a stable linked tree after temporary directory disappeared. Offline Graphify missing six SQL sources and partial Frame.kt, PlayerPanel.kt, inventory.gradle and stage.h. Inspected 002.sql directly. 103 verified, 135 remaining, 8 external gates.
