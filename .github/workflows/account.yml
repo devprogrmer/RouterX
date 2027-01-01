@@ -48,7 +48,7 @@ jobs:
           set -euo pipefail
           go mod verify
           log="$RUNNER_TEMP/account.log"
-          go test -mod=readonly -count=1 -timeout 120s -v -run '^Test(ManagedPhoneEnrollment|ManagedPhoneDecisions|PlayerCenter(HTTPS)?|PersonalEnrollment|PersonalIngress|PolicyReplacementAndInheritance|PolicyConcurrentRegistration|DeviceSeatDowngrade|VerifiedPaymentsAndReversals|QueuedSubscriptionPeriods)$' ./internal/platform | tee "$log"
-          for test in TestManagedPhoneEnrollment TestManagedPhoneDecisions TestPlayerCenter TestPlayerCenterHTTPS TestPersonalEnrollment TestPersonalIngress TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods; do
+          go test -mod=readonly -count=1 -timeout 120s -v -run '^Test(ManagedPhoneEnrollment|ManagedPhoneDecisions|PlayerCenter(HTTPS)?|PersonalEnrollment|PersonalIngress|PolicyReplacementAndInheritance|PolicyConcurrentRegistration|DeviceSeatDowngrade|VerifiedPaymentsAndReversals|QueuedSubscriptionPeriods|TrialSignals|TrialClaims|TrialEligibility|TrialAdministration|TrialQuota)$' ./internal/platform | tee "$log"
+          for test in TestManagedPhoneEnrollment TestManagedPhoneDecisions TestPlayerCenter TestPlayerCenterHTTPS TestPersonalEnrollment TestPersonalIngress TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods TestTrialSignals TestTrialClaims TestTrialEligibility TestTrialAdministration TestTrialQuota; do
             grep -Fq -- "--- PASS: $test (" "$log" || { echo "::error::Missing $test evidence"; exit 1; }
           done

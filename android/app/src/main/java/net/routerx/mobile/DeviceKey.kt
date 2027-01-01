@@ -57,6 +57,16 @@ internal object DeviceKey {
         }
     }
 
+    fun proveTrial(challenge:String, installation:String):ByteArray {
+        val token=Regex("[0-9a-f]{64}")
+        require(token.matches(challenge) && token.matches(installation))
+        return Signature.getInstance("SHA256withECDSA").run {
+            initSign(store().getKey(ALIAS,null) as PrivateKey)
+            update("RouterX Android trial v1\n$installation\n$challenge".toByteArray())
+            sign()
+        }
+    }
+
     fun handshake(data: ByteArray): ByteArray {
         // TLS 1.3 client CertificateVerify with a SHA-256 or SHA-384 transcript.
         val prefix = ByteArray(64) { 32 } + "TLS 1.3, client CertificateVerify".toByteArray() + byteArrayOf(0)

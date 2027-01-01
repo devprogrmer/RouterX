@@ -126,6 +126,7 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
        {page==='plan'&&<>
          <h4>{data.active?t('Active until','معتبر تا'):data.until>0?t('Expired on','پایان اعتبار'):t('Inactive subscription','اشتراک غیرفعال')} {data.until>0&&date(data.until)}</h4>
          <p>{t('Seats','ظرفیت')} · {num(data.seats)}</p>
+         <TrialPanel fa={fa} host={host} busy={busy} lock={lock} reload={()=>void refresh('plan')} expired={expired}/>
          <h4>{t('Renew subscription','تمدید اشتراک')}</h4>
          {!data.plans.length&&empty}
          {data.plans.map(p=>{
@@ -192,4 +193,58 @@ export default function AccountCenter({fa,host,busy,lock,expired}:{fa:boolean,ho
      </>}
    </>}
  </fieldset>
+}
+
+function TrialPanel({fa,host,busy,lock,reload,expired}:{fa:boolean,host:string,busy:boolean,lock:(v:boolean)=>void,reload:()=>void,expired:()=>void}){
+ const t=(en:string,ir:string)=>fa?ir:en
+ const [view,setView]=useState<{outcome:string,until:number}>()
+ const [confirm,setConfirm]=useState(false)
+ const blocked=useRef(false)
+ const labels:Record<string,string>={
+   available:t('Check eligibility when you start.','هنگام شروع، شرایط شما بررسی می‌شود.'),
+   unavailable:t('No trial is available now.','اکنون دورهٔ آزمایشی در دسترس نیست.'),
+   active:t('Active trial','دورهٔ آزمایشی فعال'),granted:t('Trial started','دوره شروع شد'),
+   expired:t('Trial ended','دوره پایان یافت'),converted:t('Paid plan active','اشتراک خریداری‌شده فعال است'),
+   review:t('Waiting for manual review.','در انتظار بررسی دستی.'),
+   declined:t('Request declined. Contact support for help.','درخواست رد شد. برای راهنمایی با پشتیبانی تماس بگیرید.'),
+   ineligible:t('Not eligible for a trial.','شرایط دورهٔ آزمایشی را ندارید.'),
+   limit:t('Trial capacity reached.','ظرفیت دورهٔ آزمایشی تکمیل است.'),
+   queued:t('Your paid plan starts when the trial ends.','اشتراک شما پس از پایان دورهٔ آزمایشی شروع می‌شود.'),
+   unknown:t('Check the status again before retrying.','پیش از تلاش دوباره وضعیت را بررسی کنید.')
+ }
+ async function check(action:'trial'|'claimtrial'|'converttrial'){
+   if(busy||blocked.current)return
+   blocked.current=true;lock(true);setConfirm(false)
+   let updated=false
+   try{
+     let key=''
+     if(action==='claimtrial'){
+       key=localStorage.getItem('frame.trial.install')??''
+       if(!key){
+         key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')
+         localStorage.setItem('frame.trial.install',key)
+       }
+     }
+     const result=await invoke<{state:string,outcome:string,until:number}>('account',{input:{expected:host,action,key,consent:action!=='trial'}})
+     if(result.state==='sent')setView({outcome:'converted',until:0})
+     else if(result.state==='trial')setView(result)
+     else throw Error()
+     updated=result.state==='sent'||result.outcome==='granted'
+   }catch(e){
+     if(e==='changed')expired()
+     else setView({outcome:'unknown',until:0})
+   }finally{blocked.current=false;lock(false)}
+   if(updated)reload()
+ }
+ const queued=view?.outcome==='queued'
+ return <details><summary>{t('Free trial','دورهٔ آزمایشی')}</summary>
+ <button type="button" onClick={()=>void check('trial')}>{t('Check trial status','بررسی وضعیت دوره')}</button>
+ {view&&<p role="status">{labels[view.outcome]} {view.until>0&&new Date(view.until*1000).toLocaleString(fa?'fa-IR':'en')}</p>}
+ {(queued||view?.outcome==='available')&&(confirm?<section>
+ <p>{queued?t('Starting now forfeits all remaining trial time. Your full paid term starts today.','با شروع فوری، باقی‌ماندهٔ دوره از دست می‌رود. مدت کامل اشتراک از امروز شروع می‌شود.'):
+ t('A random installation ID and your registered key are compared using pseudonymous signals to identify shared devices for review.','برای بررسی دستگاه مشترک، شناسهٔ تصادفی نصب و کلید ثبت‌شده با نشانه‌های مستعار مقایسه می‌شوند.')}</p>
+ <button type="button" onClick={()=>setConfirm(false)}>{t('Cancel','انصراف')}</button>
+ <button type="button" onClick={()=>void check(queued?'converttrial':'claimtrial')}>{queued?t('End trial and activate paid plan','پایان دوره و فعال‌سازی اشتراک'):t('Agree and start trial','موافقم، دوره شروع شود')}</button>
+ </section>:<button type="button" onClick={()=>setConfirm(true)}>{queued?t('Start paid plan now','شروع فوری اشتراک'):t('Request trial','درخواست دورهٔ آزمایشی')}</button>)}
+ </details>
 }

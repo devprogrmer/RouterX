@@ -86,13 +86,19 @@ func projectPurchases(ctx context.Context,tx *sql.Tx,account int64)error{
 }
 
 func rebuildPeriods(ctx context.Context,tx *sql.Tx,account int64,update bool)error{
+ until,seats:=time.Unix(0,0).UTC(),1
+ // Preserve the complete purchased term even when settlement precedes trial expiry.
+ var trialEnd time.Time
+ var trialSeats int
+ if e:=tx.QueryRowContext(ctx,"SELECT coalesce(stopped,ends),seats FROM rx_trial_grants WHERE account=$1",account).Scan(&trialEnd,&trialSeats);e==nil{
+    until,seats=trialEnd.UTC(),trialSeats
+ }else if e!=sql.ErrNoRows{return e}
  rows,err:=tx.QueryContext(ctx,`SELECT paid,days::bigint*86400 AS seconds,seats,months,id FROM rx_orders
      WHERE account=$1 AND paid IS NOT NULL AND reversed IS NULL
      UNION ALL SELECT earned,seconds,0,0,source FROM rx_credits WHERE account=$1 AND removed IS NULL
      ORDER BY paid,id`,account)
  if err!=nil{return err}
  defer rows.Close()
- until,seats:=time.Unix(0,0).UTC(),1
  type period struct{ sale string; start,end time.Time }
  var periods []period
  for rows.Next(){

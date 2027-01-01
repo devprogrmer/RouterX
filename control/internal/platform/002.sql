@@ -668,3 +668,70 @@ ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS fee_bps integer NOT NULL DEFAUL
 ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS surface text NOT NULL DEFAULT 'all' CHECK(surface IN ('all','web','windows','android'));
 ALTER TABLE rx_gateways ADD COLUMN IF NOT EXISTS distribution text NOT NULL DEFAULT 'direct' CHECK(distribution IN ('direct','store'));
 CREATE INDEX IF NOT EXISTS rx_expired_by_sale ON rx_expired_checkouts(sale);
+
+-- Trial evidence is separate from the permanent grant ledger so expiry
+-- never re-enables a second grant to the same account.
+CREATE TABLE IF NOT EXISTS rx_trial_signals (
+ account bigint PRIMARY KEY REFERENCES rx_accounts ON DELETE CASCADE,
+ installation bytea NOT NULL CHECK(octet_length(installation)=32),
+ registered_key bytea NOT NULL CHECK(octet_length(registered_key)=32),
+ expires timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS rx_trial_installations ON rx_trial_signals(installation,expires);
+CREATE INDEX IF NOT EXISTS rx_trial_keys ON rx_trial_signals(registered_key,expires);
+CREATE INDEX IF NOT EXISTS rx_trial_cleanup ON rx_trial_signals(expires);
+CREATE TABLE IF NOT EXISTS rx_trial_policy (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ enabled boolean NOT NULL DEFAULT false, revision bigint NOT NULL DEFAULT 0,
+ starts timestamptz NOT NULL DEFAULT 'epoch', ends timestamptz NOT NULL DEFAULT 'epoch',
+ minutes integer NOT NULL DEFAULT 60 CHECK(minutes>0),
+ devices integer NOT NULL DEFAULT 1 CHECK(devices BETWEEN 1 AND 10),
+ seats integer NOT NULL DEFAULT 1 CHECK(seats BETWEEN 1 AND devices),
+ daily bigint NOT NULL DEFAULT 0 CHECK(daily>=0),
+ monthly bigint NOT NULL DEFAULT 0 CHECK(monthly>=0),
+ lifetime bigint NOT NULL DEFAULT 0 CHECK(lifetime>=0),
+ retention integer NOT NULL DEFAULT 90 CHECK(retention BETWEEN 30 AND 180),
+ threshold integer NOT NULL DEFAULT 1 CHECK(threshold>0),
+ CHECK(NOT enabled OR ends>starts)
+);
+INSERT INTO rx_trial_policy(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS rx_trial_grants (
+ account bigint PRIMARY KEY REFERENCES rx_accounts, revision bigint NOT NULL,
+ starts timestamptz NOT NULL, ends timestamptz NOT NULL CHECK(ends>starts),
+ devices integer NOT NULL CHECK(devices>0), seats integer NOT NULL CHECK(seats BETWEEN 1 AND devices),
+ stopped timestamptz CHECK(stopped BETWEEN starts AND ends)
+);
+CREATE INDEX IF NOT EXISTS rx_trial_started ON rx_trial_grants(starts);
+CREATE TABLE IF NOT EXISTS rx_trial_reviews (
+ account bigint PRIMARY KEY REFERENCES rx_accounts, opened timestamptz NOT NULL,
+ decision boolean, reason text, decided timestamptz, reviewer bigint REFERENCES rx_accounts,
+ CHECK(decision IS NULL OR (reviewer IS NOT NULL AND decided IS NOT NULL AND reason IS NOT NULL AND length(trim(reason)) BETWEEN 1 AND 500))
+);
+CREATE TABLE IF NOT EXISTS rx_trial_history (
+ revision bigint PRIMARY KEY, actor bigint NOT NULL REFERENCES rx_accounts,
+ changed timestamptz NOT NULL DEFAULT clock_timestamp(), policy jsonb NOT NULL
+);
+-- Only the device established with a client certificate in this session
+-- can back a Windows claim. A new sign-in must bind again.
+ALTER TABLE rx_sessions ADD COLUMN IF NOT EXISTS trial_device bytea CHECK(octet_length(trial_device)=32);
+
+-- Campaign revisions are immutable in rx_trial_history. Snapshot the
+-- allowance at grant time so a later campaign cannot reprice active play.
+ALTER TABLE rx_trial_policy
+ ADD COLUMN IF NOT EXISTS quota_mb bigint NOT NULL DEFAULT 0 CHECK(quota_mb BETWEEN 0 AND 9000000000),
+ ADD COLUMN IF NOT EXISTS warn_first integer NOT NULL DEFAULT 80 CHECK(warn_first BETWEEN 1 AND 98),
+ ADD COLUMN IF NOT EXISTS warn_last integer NOT NULL DEFAULT 95 CHECK(warn_last BETWEEN 2 AND 99);
+ALTER TABLE rx_trial_grants
+ ADD COLUMN IF NOT EXISTS quota_bytes bigint NOT NULL DEFAULT 0 CHECK(quota_bytes BETWEEN 0 AND 9000000000000000),
+ ADD COLUMN IF NOT EXISTS warn_first integer NOT NULL DEFAULT 80,
+ ADD COLUMN IF NOT EXISTS warn_last integer NOT NULL DEFAULT 95,
+ ADD COLUMN IF NOT EXISTS used_bytes bigint NOT NULL DEFAULT 0 CHECK(used_bytes>=0),
+ ADD COLUMN IF NOT EXISTS held_bytes bigint NOT NULL DEFAULT 0 CHECK(held_bytes>=0);
+CREATE TABLE IF NOT EXISTS rx_trial_windows (
+ account bigint NOT NULL REFERENCES rx_trial_grants(account) ON DELETE CASCADE,
+ worker bytea NOT NULL CHECK(octet_length(worker)=32),
+ consumed bigint NOT NULL CHECK(consumed>=0),
+ ceiling bigint NOT NULL CHECK(ceiling>=consumed),
+ closed boolean NOT NULL,
+ PRIMARY KEY(account,worker)
+);

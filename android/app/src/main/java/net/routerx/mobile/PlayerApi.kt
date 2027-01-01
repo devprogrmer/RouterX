@@ -39,6 +39,7 @@ internal enum class PlayerAction(val path:String) {
     LoadDraft("player-draft"), SaveDraft("player-save"), DiscardDraft("player-discard"),
     Center("player-center"), ReadNotice("player-read"), Alerts("player-alerts"), Revoke("player-revoke"),
     SignOut("player-signout"), StopPlay("player-stop"), Order("order"), Checkout("checkout"),
+    TrialStatus("trial-status"),TrialClaim("trial-android"),TrialConvert("trial-activate-paid"),
     PaymentStatus("checkout-status"), PaymentTicket("checkout-ticket"), PaymentOpen("checkout-open"),
     Inbox("inbox"), Ack("ack"), Messages("dashboard"), Logout("logout")
 }
@@ -78,6 +79,7 @@ internal class PlayerApi(
             if(session!=null && action in setOf(PlayerAction.SaveDraft,PlayerAction.DiscardDraft,
                     PlayerAction.Revoke,PlayerAction.StopPlay,PlayerAction.SignOut,PlayerAction.Alerts,
                     PlayerAction.ReadNotice,PlayerAction.Order,PlayerAction.Checkout,PlayerAction.FollowUp,
+                    PlayerAction.TrialClaim,PlayerAction.TrialConvert,
                     PlayerAction.PaymentStatus,PlayerAction.PaymentTicket,PlayerAction.PaymentOpen,
                     PlayerAction.PhoneProve,PlayerAction.PhoneSetup,PlayerAction.PhoneStatus)){
                 checkHost()
@@ -302,6 +304,37 @@ internal class PlayerApi(
         val reply=call(PlayerAction.Ack,JSONObject().put("Target",id))
         check(java.time.Instant.parse(org.json.JSONTokener(reply.body).nextValue() as String).epochSecond>0)
     }
+    fun trial(context:Context,action:PlayerAction,confirmed:Boolean):Pair<String,Long>{
+        require(action==PlayerAction.TrialStatus || confirmed)
+        val reply=when(action){
+            PlayerAction.TrialStatus->call(action)
+            PlayerAction.TrialConvert->{
+                require(call(action,JSONObject().put("Consent",true)).body.trim()=="true")
+                call(PlayerAction.TrialStatus)
+            }
+            PlayerAction.TrialClaim->{
+                val prefs=context.getSharedPreferences("trial",Context.MODE_PRIVATE)
+                val installation=prefs.getString("installation",null)?:ByteArray(32).also {
+                    java.security.SecureRandom().nextBytes(it)
+                }.joinToString(""){"%02x".format(java.util.Locale.ROOT,it.toInt() and 255)}.also {
+                    check(prefs.edit().putString("installation",it).commit())
+                }
+                val data=phoneData(context)
+                val nonce=JSONObject(call(PlayerAction.PhoneChallenge,data).body).getString("challenge")
+                val proof=DeviceKey.proveTrial(nonce,installation)
+                call(action,data.put("Consent",true).put("RequestKey",installation).put("Challenge",nonce)
+                    .put("Signature",android.util.Base64.encodeToString(proof,android.util.Base64.NO_WRAP)))
+            }
+            else->error("trial action")
+        }
+        val result=JSONObject(reply.body)
+        val state=result.getString("State")
+        val until=result.getLong("Until")
+        require(state in setOf("active","available","unavailable","expired","converted","queued","review","declined",
+            "limit","granted","ineligible") && until in 0..253402300799L)
+        return state to until
+    }
+
     private fun phoneData(context:Context,ref:String?=null):JSONObject {
         val key=android.util.Base64.encodeToString(DeviceKey.prepare(context),android.util.Base64.NO_WRAP)
         return JSONObject().put("Device",key).also { if(ref!=null)it.put("Pair",ref) }

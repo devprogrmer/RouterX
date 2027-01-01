@@ -13,7 +13,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Action { Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Renew, Checkout, Payment, Pay, Loaddraft, Savedraft, Discarddraft }
+pub(super) enum Action { Trial, Claimtrial, Converttrial, Status, Login, Register, Recover, Logout, Summary, History, Enablehistory, Erasehistory, Ticket, Inbox, Ack, Center, Revoke, Signout, Stopplay, Readnotice, Alerts, Followup, Renew, Checkout, Payment, Pay, Loaddraft, Savedraft, Discarddraft }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -68,6 +68,7 @@ pub(super) struct Notice {
 #[derive(Serialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub(super) enum View {
+    Trial { outcome:String, until:i64 },
     History { data:UsageHistory },
     Overview { data:Summary },
     Draft { text:String, target:i64, version:i64 },
@@ -134,6 +135,31 @@ fn run(slot:&mut Option<Session>, host:Option<String>, input:Input, send:&mut Se
     if slot.as_ref().is_some_and(|s| Some(&s.host)!=host.as_ref()) { *slot=None; }
     let Some(host)=host else {return Ok(View::Unconfigured)};
     match input.action {
+        Action::Trial | Action::Claimtrial | Action::Converttrial => {
+            let session=slot.as_ref().ok_or("denied")?;
+            if input.expected.as_ref()!=Some(&host){return Err("changed")}
+            let (path,body)=match input.action {
+                Action::Trial=>("/v1/trial-status",serde_json::json!({})),
+                Action::Claimtrial if input.consent && secret(&input.key)=>
+                    ("/v1/trial-windows",serde_json::json!({"Consent":true,"RequestKey":input.key})),
+                Action::Converttrial if input.consent=>
+                    ("/v1/trial-activate-paid",serde_json::json!({"Consent":true})),
+                _=>return Err("invalid")
+            };
+            let reply=send(&host,path,&serde_json::to_vec(&body).map_err(|_|"invalid")?,Some(&session.token))?;
+            if matches!(input.action,Action::Converttrial){
+                return if matches!(serde_json::from_slice::<bool>(&reply.body),Ok(true)){Ok(View::Sent)}else{Err("response")}
+            }
+            #[derive(Deserialize)]
+            #[serde(rename_all="PascalCase")]
+            struct TrialReply {state:String,until:i64}
+            let trial:TrialReply=serde_json::from_slice(&reply.body).map_err(|_|"response")?;
+            if !(0..=253402300799).contains(&trial.until) || !matches!(trial.state.as_str(),
+                "available"|"unavailable"|"review"|"declined"|"active"|"queued"|"granted"|"ineligible"|"expired"|"converted"|"limit"){
+                return Err("response")
+            }
+            Ok(View::Trial{outcome:trial.state,until:trial.until})
+        }
         Action::Status => {
             let Some(session)=slot else {return Ok(View::Guest{host})};
             match identity(&host,&session.token,send) {

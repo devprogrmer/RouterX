@@ -97,6 +97,32 @@ class PlayerIntegrationTest {
         } finally { file.writeBytes(good) }
     }
 
+    @Test fun trialConsentAndStatus(){
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        var grants=0
+        val api=PlayerApi("player.example",{"player.example"}){_,action,data,_->
+            when(action){
+                PlayerAction.Login->PlayerReply("true","__Host-rx="+"1".repeat(64)+"; Path=/; Secure; HttpOnly; Max-Age=28800; SameSite=Strict")
+                PlayerAction.Identity->PlayerReply("""{"Role":"player","Name":"trial_player"}""")
+                PlayerAction.PhoneChallenge->PlayerReply(org.json.JSONObject().put("challenge","2".repeat(64)).toString())
+                PlayerAction.TrialClaim->{
+                    check(data.getBoolean("Consent") && data.getString("Signature").isNotEmpty())
+                    check(data.getString("RequestKey").matches(Regex("[0-9a-f]{64}")))
+                    grants++
+                    PlayerReply("""{"State":"review","Until":0}""")
+                }
+                PlayerAction.TrialStatus->PlayerReply("""{"State":"queued","Until":1700000000}""")
+                else->error("unexpected operation")
+            }
+        }
+        api.authenticate(PlayerAction.Login,"trial_player",java.util.UUID.randomUUID().toString(),"")
+        check(runCatching{api.trial(app,PlayerAction.TrialClaim,false)}.isFailure)
+        check(runCatching{api.trial(app,PlayerAction.TrialConvert,false)}.isFailure)
+        check(grants==0)
+        check(api.trial(app,PlayerAction.TrialClaim,true).first=="review" && grants==1)
+        check(api.trial(app,PlayerAction.TrialStatus,false).first=="queued" && grants==1)
+    }
+
     @Test fun paymentReturnCannotAuthorizeOrRepeat(){
         val attempt="11111111-1111-4111-8111-111111111111"
         val order="a".repeat(64)

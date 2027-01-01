@@ -66,7 +66,7 @@ async function api(action:string,body:Input={},serverTime?:(value:number)=>void)
  const send=()=>fetch('/v1/'+action,{method:'POST',headers,body:data})
  if(['admin-plan','admin-discount','admin-expire-discount','admin-campaign',
      'admin-grant','admin-block','admin-revoke','admin-subscription','admin-release',
-     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-notice-policy','admin-notice-test','admin-refund-policy','admin-refund-own','admin-refund-single','admin-refund-dispatch','admin-refund-approve','admin-refund-submit','admin-refund-initiate','admin-refund-finance','admin-stop-renewal',
+     'admin-gateway','admin-gateway-reload','admin-checkout-policy','admin-trial-policy','admin-trial-review','admin-notice-policy','admin-notice-test','admin-refund-policy','admin-refund-own','admin-refund-single','admin-refund-dispatch','admin-refund-approve','admin-refund-submit','admin-refund-initiate','admin-refund-finance','admin-stop-renewal',
      'admin-approve-relief','admin-relief','admin-end-play','admin-phone','admin-phone-policy'].includes(action)){
    headers['X-RouterX-Proof']='begin'
    const challenge=await send()
@@ -284,7 +284,7 @@ function App(){
        if(canonical!==encode(raw))throw Error('key')
        p={Device:canonical}
      }
-     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|notice-policy|notice-test|refund-policy|refund-own|refund-single|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
+     if(/^admin-(grant|subscription|block|revoke|phone|phone-policy|plan|discount|expire-discount|gateway|gateway-reload|checkout-policy|trial-policy|trial-review|notice-policy|notice-test|refund-policy|refund-own|refund-single|refund-dispatch|refund-approve|refund-submit|refund-initiate|refund-finance|reply|resolve|campaign)$/.test(op)){
        p={...p,Reason:reason,Version:data.head?.[0]?.version}
      }
      if(op==='checkout-ticket'){
@@ -356,7 +356,7 @@ function App(){
    const form=event.currentTarget
    const values:Input={...extra}
    for(const input of Array.from(form.elements)){
-     if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='checkbox'&&(op==='admin-notice-policy'||op==='admin-refund-policy'||op==='admin-checkout-policy')?input.checked:input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
+     if(input instanceof HTMLInputElement && input.name&&!input.disabled)values[input.name]=input.type==='checkbox'&&(op==='admin-notice-policy'||op==='admin-refund-policy'||op==='admin-checkout-policy'||op==='admin-trial-policy')?input.checked:input.type==='number'?input.valueAsNumber:input.type==='datetime-local'?new Date(input.value).toISOString():input.value
      if(input instanceof HTMLSelectElement && input.name)values[input.name]=['Months','ReservationMinutes','ContinuationMinutes'].includes(input.name)?Number(input.value):input.value
    }
    if(op==='checkout'&&values.Provider==='auto')values.Provider=''
@@ -392,6 +392,12 @@ function App(){
    schedule()
    return ()=>{stopped=true;window.clearTimeout(timer)}
  },[watching,account?.ID])
+ const trial=data.trial_policy?.[0]
+ const trialTime=(date:unknown)=>{
+   const d=new Date(String(date))
+   if(!Number.isFinite(d.getTime())||d.getTime()<=0)return ''
+   return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+ }
  const refundCapacity=data.refund_capacity?.[0]
  const route=data.notice_route?.[0]
  const channel=data.release_policy?.[0]?.channel
@@ -718,6 +724,38 @@ function App(){
  <label key={name}>{label}<input type="number" required name={name} min={min} max={max} defaultValue={Number(route[key])}/></label>)}
  <button disabled={busy}>{t('تأیید و ذخیره تنظیمات','Authenticate and save settings')}</button></form>
  <button disabled={busy} onClick={()=>void action('admin-notice-test')}>{t('ارسال اعلان آزمایشی','Send test alert')}</button></>}
+ {tab==='gateways'&&account?.Role==='admin'&&trial&&<section>
+ <h2>{t('دورهٔ آزمایشی','Free trial')}</h2>
+ <p>{t('دوره‌های اعطاشده','Grants')} {String(trial.grants)} · {t('تبدیل به خرید','Conversions')} {String(trial.conversions)}</p>
+ <form key={'trial-'+trial.revision} onSubmit={submit('admin-trial-policy')}>
+ <label>{t('حجم دوره (صفر یعنی نامحدود)','Trial volume (zero for unlimited)')}
+ <input required type="number" name="TrialVolume" min={0} max={9000000000} defaultValue={Number(trial.quota_mb)}/></label>
+ <label>{t('واحد حجم','Volume unit')}<select name="TrialUnit"><option>MB</option><option>GB</option></select></label>
+ <label><input type="checkbox" name="Available" defaultChecked={trial.enabled===true}/>{t('فعال در بازهٔ تعیین‌شده','Enable during this window')}</label>
+ <label>{t('شروع به وقت محلی','Local start')}<input required name="Starts" type="datetime-local" defaultValue={trialTime(trial.starts)}/></label>
+ <label>{t('پایان به وقت محلی','Local end')}<input required name="Ends" type="datetime-local" defaultValue={trialTime(trial.ends)}/></label>
+ {([
+ ['TrialWarnFirst','warn_first',t('هشدار اول مصرف (درصد)','First usage warning (%)')],
+ ['TrialWarnLast','warn_last',t('هشدار دوم مصرف (درصد)','Second usage warning (%)')],
+ ['TrialMinutes','minutes',t('مدت به دقیقه','Duration in minutes')],
+ ['TrialDevices','devices',t('سقف دستگاه','Device limit')],
+ ['Seats','seats',t('بازی هم‌زمان','Concurrent games')],
+ ['TrialDaily','daily',t('سقف روزانه','Daily cap')],
+ ['TrialMonthly','monthly',t('سقف ماهانه','Monthly cap')],
+ ['TrialLifetime','lifetime',t('سقف کل','Lifetime cap')],
+ ['TrialThreshold','threshold',t('آستانهٔ بررسی دستگاه مشترک','Shared device review threshold')],
+ ['TrialRetention','retention',t('نگهداری نشانه‌ها به روز','Signal retention in days')]
+ ] as const).map(([name,field,label])=><label key={name}>{label}
+ <input required name={name} type="number" min={field==='retention'?30:1} max={field==='retention'?180:field==='devices'||field==='seats'?10:undefined} defaultValue={Number(trial[field])||undefined}/></label>)}
+ <button disabled={reason!=='policy'}>{t('ذخیره با دلیل «سیاست»','Save with policy reason')}</button>
+ </form>
+ {data.trial_queue?.map(item=><article key={String(item.account)}>
+ <p>{t('درخواست بررسی حساب','Account review request')} #{String(item.account)}</p>
+ {([true,false] as const).map(allow=><form key={String(allow)} onSubmit={submit('admin-trial-review',{Target:item.account,Available:allow})}>
+ <button disabled={!['review','support','abuse'].includes(reason)}>{allow?t('تأیید استثنا','Approve exception'):t('رد درخواست','Decline request')}</button>
+ </form>)}
+ </article>)}
+ </section>}
  {tab==='gateways'&&account?.Role==='admin'&&data.refund_policy?.[0]&&
  <form key={String(data.refund_policy[0].revision)} onSubmit={submit('admin-refund-policy')}>
  <h3>{t('سیاست بازپرداخت','Refund policy')}</h3>

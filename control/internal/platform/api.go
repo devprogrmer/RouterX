@@ -46,6 +46,11 @@ func (l *limit) allow(addr string) bool {
 }
 
 type request struct {
+ TrialMinutes,TrialDevices,TrialThreshold,TrialRetention,TrialDaily,TrialMonthly int
+ TrialLifetime int64
+ TrialVolume int64
+ TrialUnit string
+ TrialWarnFirst,TrialWarnLast int
  Challenge,PublicKey,Signature string
  Scope,Reason,Code,Channel,Platform string
  Version int64
@@ -194,7 +199,7 @@ func (s *Store) Handler() http.Handler {
 		case "login":
 			raw, err = s.login(ctx, input.Name, input.Password)
             if err==nil{result,err=s.beginPrivilegedLogin(ctx,raw)}
-		case "lease","device","admission":
+		case "lease","device","admission","trial-claim":
 			if len(r.TLS.VerifiedChains) == 0 || len(r.TLS.PeerCertificates) == 0 {
 				w.WriteHeader(403)
 				return
@@ -204,10 +209,19 @@ func (s *Store) Handler() http.Handler {
  if s.issuer!=nil{if _,relay:=s.issuer.delivery[[32]byte(key)];relay{w.WriteHeader(403);return}}
  if [32]byte(key)==s.observation.fingerprint{w.WriteHeader(403);return}
  switch op{
+ case "trial-claim":
+    if !input.Consent || input.Device!="" {w.WriteHeader(403);return}
+    err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        var e error
+        result,e=claimTrial(ctx,tx,a,input.RequestKey,key)
+        return e
+    })
  case "admission": result,err=s.admit(ctx,raw,leaf,input)
  case "device":
  if input.Device!=""{w.WriteHeader(403);return}
- err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{return s.bindClient(ctx,tx,a,leaf)})
+ err=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{if e:=s.bindClient(ctx,tx,a,leaf);e!=nil{return e}
+    _,e:=tx.ExecContext(ctx,"UPDATE rx_sessions SET trial_device=$1 WHERE digest=$2 AND account=$3",key,digest(raw),a.ID)
+    return e})
  default:result,err=s.Acquire(ctx,raw,[32]byte(key))
  }
 		default:
@@ -273,7 +287,19 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return playerHistory(ctx, tx, a.ID)
 	case "player-draft", "player-save", "player-discard", "player-center", "player-alerts", "player-read", "player-signout", "player-revoke", "player-stop":
 		return playerCenter(ctx, tx, a, op, p, raw)
-	case "player-summary":
+	case "trial-windows":
+        if !p.Consent || p.Device!="" || a.Role!="player"{return nil,denied}
+        var key []byte
+        if err:=tx.QueryRowContext(ctx,`SELECT s.trial_device FROM rx_sessions s
+            JOIN rx_personal_keys k ON k.fingerprint=s.trial_device AND k.account=s.account AND k.registered
+            WHERE s.account=$1 AND s.digest=$2 AND s.expires>clock_timestamp()`,a.ID,digest(raw)).Scan(&key);err!=nil{return nil,denied}
+        return claimTrial(ctx,tx,a,p.RequestKey,key)
+    case "trial-status":
+        if a.Role!="player"{return nil,denied}
+        return trialStatus(ctx,tx,a.ID)
+    case "trial-activate-paid":
+        return true,activatePurchased(ctx,tx,a,p.Consent)
+    case "player-summary":
 		if a.Role != "player" {
 			return nil, denied
 		}
@@ -312,7 +338,7 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
 		return summary, err
 	case "me":
 		return a, nil
-	case "phone-challenge","phone-prove":
+	case "phone-challenge","phone-prove","trial-android":
         return phoneProof(ctx,tx,a,raw,op,p)
     case "submit-phone-key","cancel-phone-key","download-phone-key":
         return phoneRequest(ctx,tx,a,op,p)
@@ -362,6 +388,10 @@ func (s *Store) execute(ctx context.Context, tx *sql.Tx, a account, op string, p
             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,p.Version,p.NormalMinutes,p.SensitiveMinutes,
             p.HighToman,p.TransactionToman,p.DailyToman,p.MonthlyToman,p.DailyCount,p.MonthlyCount,p.CalendarName,p.ZoneName,p.StartMinute,p.SingleOwner)
         return true,err
+    case "admin-trial-policy":
+        return true,changeTrialPolicy(ctx,tx,a,p)
+    case "admin-trial-review":
+        return true,decideTrial(ctx,tx,a,p)
     case "admin-checkout-policy":
         return true,s.changeCheckoutPolicy(ctx,tx,p)
     case "admin-gateway-reload":

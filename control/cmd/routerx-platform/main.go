@@ -216,6 +216,9 @@ func run() error {
         if s.RefreshGateways(probe)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"gateway refresh failed")}
         stop()
     case now:=<-cleanup.C:
+        trials,finishTrials:=context.WithTimeout(ctx,3*time.Second)
+        if s.SweepTrials(trials)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"trial retention and reminder sweep failed")}
+        finishTrials()
         refunds,release:=context.WithTimeout(ctx,3*time.Second)
         if s.ExpireRefunds(refunds)!=nil && ctx.Err()==nil {fmt.Fprintln(os.Stderr,"refund expiry sweep failed")}
         release()

@@ -1,5 +1,28 @@
 # Verification ledger
 
+Y12 d70ddd7 PostgreSQL 53214307655 passed TestTrialQuota. Trace 53214307614 correctly reported missing quota window table in the implementation inventory. Documented the schema without changing contract assertions. Integrated validation pending. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial on 5a8d100. Hosted Android 53212098447 rejected dark-fa-home before a valid capture. Require complete PNG and bounded reacquisition. Quota snapshot and transaction tests added for concurrent windows, replay and worker replacement. Relay enforcement, final accounting, paid transition, cost, notifications and client display pending. CheckPlan 138/496. Graphify omits six SQL sources, reviewed 002.sql directly. 105 verified, 133 remaining, 8 external gates.
+
+Y12 merge of 1f3dd28 into be42b50 preserves trial and checkout actions, authenticated host checks and both Android tests. Pre-merge Android 53208542961 passed. Merged checks pending. Reconciled duplicate aliases. CheckPlan passed for Y10 and Y11 (113/496 each) and Y12 (130/496). Verify lacks application evidence. No new acceptance. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after a5d2327. Android trial claim binds a separate signed purpose to the authenticated challenge, installation and registered key. Added consent and cross-purpose tests. Hosted checks, full admission limits and client review pending. 105 verified, 133 remaining, 8 external gates.
+
+Y12 merged e9d0d11 locally after 0d9975c. Kept payment and trial IPC actions, manual resume and DR01 through DR15. Account 53201824519 passed backend lifecycle. Native client verification pending. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after 3cd627a. Native account 53201824519 passed. Added Windows session binding, expiry view and explicit trial claim and paid conversion with Rust tests. Pending hosted validation, Android and admission policy limits. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after dc096d9. Account 53201105560 and trace 53201105591 passed. Added mTLS trial claim, status, separate consent for early paid activation, retention and expiry reminders. Await hosted tests, client integration and scope controls. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after 30712a8. PostgreSQL 53200473322 passed. Transport 53200473305 failed in the owner browser. Trial and refund caps shared field names. Separate names and require trial controls alongside the unchanged refund flow. Hosted recheck pending. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after 74bf2f0. Native account PostgreSQL 53200034671 passed trial regression and queued conversion. Added owner-only policy, review, audit and conversion views with bilingual controls. Pending hosted verification, native lifecycle, expiry cleanup and additional restrictions. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after 00844c7. Account 53199718529 failed with a busy PostgreSQL connection in four regression tests. Read the trial before opening payment rows and require all three trial tests in the account suite. Hosted recheck pending. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial after 8d1c162. Trace 53199076355 found a missing table in the implementation contract. Listed all trial tables and added serialized grant, caps, review and queued conversion tests. No public claim route. Pending hosted evidence, controls, cleanup, admission limits and clients. 105 verified, 133 remaining, 8 external gates.
+
+Y12 partial on 9a17831. CheckPlan 130/504. Added eligibility windows and caps, account-bound trial signal checks and expiry tests. No public entry. Pending hosted Transport, campaign locking, grants, administration, cleanup and clients. Y09 integrated register 53198385969 passed. 105 verified, 133 remaining, 8 external gates.
 Y11 correction from 1f3dd28. Reject stale session responses, isolate account UI state and test emulator process termination, synthetic recovery, interrupted network, late status and post-settlement ownership. Hosted checks and skill application evidence pending. 105 verified, 133 remaining, 8 external gates.
 
 Y11 on e9d0d11. Android 53198572474 passed API 29 through 35 on attempt 2. API 29 previously timed out installing the old fixture, API 33 had a corrupt SDK download. Give one non-replayed install a bounded 120 seconds. Desktop 53198572463 last failed WebView readiness before integrating Y10. Full checks pending. 105 verified, 133 remaining, 8 external gates.
@@ -1608,6 +1631,7 @@ Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session,
 
 Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.
 
+Y12 on b3d0631. CheckPlan 130/504. Owner approved 90-day pseudonymous install and registered key signals with review, no hardware tracking. Trial policy remains disabled until configured. No Y12 verification. 104 verified, 134 remaining, 8 external gates.
 Y11 starts on f34dcb2. CheckPlan 113/504. Android direct distribution, external browser and return hints, synthetic store boundary only. No live store signing or verified domain enrollment. 103 verified, 135 remaining, 8 external gates.
 
 Y11 partial on f34dcb2. Android external browser, status refresh after resume and matching verified-host return filter with safe web fallback. Store contract disabled unless enrolled. Synthetic tests pending. Real domain association, signing and merchant operations remain external. Graphify refresh recovered after confirmed branch-related shrink, prior index preserved. Six SQL and four parser limitations remain. 103 verified, 135 remaining, 8 external gates.

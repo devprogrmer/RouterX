@@ -34,7 +34,7 @@ var permissions=map[string]string{
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
- "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-refund-policy":"owner","admin-checkout-policy":"owner","admin-phone":"owner","admin-phone-policy":"owner",
+ "admin-grant":"owner","admin-gateway":"owner","admin-gateway-reload":"owner","admin-refund-policy":"owner","admin-checkout-policy":"owner","admin-trial-policy":"owner","admin-trial-review":"owner","admin-phone":"owner","admin-phone-policy":"owner",
 }
 var sections=map[string]string{
  "catalog-review":"catalog",
@@ -106,6 +106,7 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   var views map[string]json.RawMessage
   if role=="owner"{views,err=s.overview(ctx,tx,a.ID)}else{views,err=scopedSnapshot(ctx,tx,a.ID,true,role)}
   if err==nil && role=="owner"{
+   if err=trialOverview(ctx,tx,views);err!=nil{return nil,err}
    var policy json.RawMessage
    err=tx.QueryRowContext(ctx,`SELECT json_agg(p) FROM (SELECT * FROM rx_refund_policy ORDER BY revision DESC LIMIT 1) p`).Scan(&policy)
    if err==nil{
@@ -228,6 +229,8 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-discount"{detail=decimal(int64(p.Percent))+"% / "+decimal(int64(p.Days))+"d"}
   if op=="admin-campaign"{detail=decimal(int64(p.Inviter))+" / "+decimal(int64(p.Invited))+" / "+decimal(int64(p.Monthly))}
   if op=="admin-refund-policy"{detail="refund policy revision "+decimal(p.Version)}
+  if op=="admin-trial-policy"{detail="trial policy "+decimal(p.Version)}
+  if op=="admin-trial-review"{detail="trial declined";if p.Available{detail="trial exception"}}
   if op=="admin-checkout-policy"{detail=p.Provider+" / reservation "+decimal(int64(p.ReservationMinutes))+" / continuation "+decimal(int64(p.ContinuationMinutes))
     if p.RetrySeconds!=0 || p.FailureThreshold!=0{
       policy,err:=json.Marshal([]any{p.RetryLimit,p.RetrySeconds,p.SuggestAlternative,p.FailureThreshold,p.CooldownSeconds,p.MinToman,p.MaxToman,p.FeeBps,p.Platform,p.Channel})
@@ -240,7 +243,7 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
   if op=="admin-campaign"&&!p.Available{detail="disable"}
  }
  if err!=nil{return nil,err}
- if op=="admin-refund-policy" || op=="admin-notice-policy"{
+ if op=="admin-refund-policy" || op=="admin-notice-policy" || op=="admin-trial-policy"{
   if _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('policy',$1,'A protected policy changed. Review the audit log.','سیاست محافظت‌شده تغییر کرد. سابقه تغییرات را بررسی کنید.')`,decimal(p.Version));err!=nil{return nil,err}
  }
  if err=logOperation(ctx,tx,a.ID,op,p,detail);err!=nil{return nil,err}

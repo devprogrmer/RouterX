@@ -120,6 +120,10 @@ try {
   if(!replacement){
     checkpoint()
     await click('Gateways')
+    await expect(page.getByRole('heading',{name:'Free trial',exact:true})).toBeVisible()
+    await expect(page.locator('[name=TrialRetention]')).toHaveValue('90')
+    await expect(page.locator('[name=TrialDaily]')).toHaveCount(1)
+    await expect(page.locator('[name=TrialMonthly]')).toHaveCount(1)
     await expect(page.locator('[name=NormalMinutes]')).toHaveValue('1440')
     await expect(page.locator('[name=ZoneName]')).toHaveValue('Asia/Tehran')
     await expect(page.locator('[name=CalendarName]')).toHaveValue('jalali')

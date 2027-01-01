@@ -272,6 +272,17 @@ func TestManagedPhoneDecisions(t *testing.T) {
         call(player,"phone-prove",p,false)
         p.Signature=base64.StdEncoding.EncodeToString(sig)
         call(other,"phone-prove",p,false)
+        trial:=p
+        trial.RequestKey=token()
+        trial.Consent=true
+        call(player,"trial-android",trial,false)
+        separate:=sha256.Sum256([]byte("RouterX Android trial v1\n"+trial.RequestKey+"\n"+trial.Challenge))
+        proof,signErr:=ecdsa.SignASN1(rand.Reader,key,separate[:]);must(t,signErr)
+        trial.Signature=base64.StdEncoding.EncodeToString(proof)
+        call(player,"phone-prove",trial,false)
+        call(other,"trial-android",trial,false)
+        trial.Consent=false
+        call(player,"trial-android",trial,false)
         if decision=="rejected"{
             _,err=s.db.ExecContext(ctx,"UPDATE rx_phone_challenges SET expires=now() WHERE session_digest=$1",digest(player));must(t,err)
             call(player,"phone-prove",p,false)
