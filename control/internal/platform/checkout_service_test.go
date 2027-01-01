@@ -159,4 +159,34 @@ func TestCheckoutService(t *testing.T){
     must(t,s.db.QueryRowContext(ctx,`UPDATE rx_checkout SET reserved_until=clock_timestamp()
         WHERE sale=$1 AND reserved_until<=clock_timestamp()+interval '5 minutes' RETURNING continuation_minutes`,id).Scan(&minutes))
     if minutes!=60 || s.initiate(ctx,id,"")==nil || sent.Load()!=2{t.Fatal("expired reservation")}
+    var stale string
+    must(t,s.db.QueryRowContext(ctx,"SELECT attempt::text FROM rx_checkout WHERE sale=$1",id).Scan(&stale))
+    p.Order=id
+    if _,e:=s.startCheckout(ctx,other,p);e==nil{t.Fatal("foreign replacement")}
+    if _,e:=s.startCheckout(ctx,raw,request{Order:id,Provider:"disabled"});e==nil{t.Fatal("invalid replacement")}
+    // Pause the new worker before dispatch. The stale worker must be denied
+    // by identity, even while the new reservation is otherwise dispatchable.
+    must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        _,e:=reserveCheckout(ctx,tx,a,id,"zibal")
+        return e
+    }))
+    if view(raw,id).State!="reserved" || s.dispatchCheckout(ctx,id,"",stale)==nil || sent.Load()!=2{
+        t.Fatal("stale worker claimed the new reservation")
+    }
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now() WHERE sale=$1",id)
+    must(t,err)
+    // Both tabs see the same expired reservation after reopening checkout.
+    for range 2{go func(){_,e:=s.startCheckout(ctx,raw,p);results<-e}()}
+    first,second=<-results,<-results
+    if (first==nil)==(second==nil) || sent.Load()!=3{t.Fatal("expected one replacement dispatch")}
+    var archived int
+    must(t,s.db.QueryRowContext(ctx,`SELECT count(*) FROM rx_expired_checkouts h JOIN rx_checkout c USING(sale)
+        WHERE h.sale=$1 AND h.attempt::text=$2 AND h.provider='zibal' AND h.continuation_minutes=60
+        AND h.expired_at>=h.reserved_until AND c.attempt<>h.attempt AND c.dispatched IS NOT NULL`,id,stale).Scan(&archived))
+    if archived!=1 || s.dispatchCheckout(ctx,id,"",stale)==nil{t.Fatal("expired attempt not retired")}
+    _,err=s.db.ExecContext(ctx,"UPDATE rx_checkout SET reserved_until=now(),continue_until=now() WHERE sale=$1",id)
+    must(t,err)
+    if _,e:=s.startCheckout(ctx,raw,p);e==nil || sent.Load()!=3 || view(raw,id).State!="pending_verification"{
+        t.Fatal("uncertain dispatch replaced after expiration")
+    }
 }
