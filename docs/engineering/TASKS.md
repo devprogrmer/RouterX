@@ -1,5 +1,7 @@
 # Task registry · 0.0.1
 
+Y12 merged e9d0d11 locally after 0d9975c. Kept payment and trial IPC actions, manual resume and DR01 through DR15. Account 53201824519 passed backend lifecycle. Native client verification pending. 105 verified, 133 remaining, 8 external gates.
+
 Y12 partial after 3cd627a. Native account 53201824519 passed. Added Windows session binding, expiry view and explicit trial claim and paid conversion with Rust tests. Pending hosted validation, Android and admission policy limits. 105 verified, 133 remaining, 8 external gates.
 
 Y12 partial after dc096d9. Account 53201105560 and trace 53201105591 passed. Added mTLS trial claim, status, separate consent for early paid activation, retention and expiry reminders. Await hosted tests, client integration and scope controls. 105 verified, 133 remaining, 8 external gates.
@@ -13,6 +15,9 @@ Y12 partial after 00844c7. Account 53199718529 failed with a busy PostgreSQL con
 Y12 partial after 8d1c162. Trace 53199076355 found a missing table in the implementation contract. Listed all trial tables and added serialized grant, caps, review and queued conversion tests. No public claim route. Pending hosted evidence, controls, cleanup, admission limits and clients. 105 verified, 133 remaining, 8 external gates.
 
 Y12 partial on 9a17831. CheckPlan 130/504. Added eligibility windows and caps, account-bound trial signal checks and expiry tests. No public entry. Pending hosted Transport, campaign locking, grants, administration, cleanup and clients. Y09 integrated register 53198385969 passed. 105 verified, 133 remaining, 8 external gates.
+Y10 after 787bca6. Installed player 53198543125 passed Create order and Confirm, then missed Resume. Automatic plan restore hid the explicit action. Restore the section on user Resume and read current authenticated orders. No test changes. Hosted checks pending. 105 verified, 133 remaining, 8 external gates.
+
+Y10 PR 43. Installed run 53169225307 lost Confirm after Create order. Restrict focus refresh to the order opened in the browser. Keep UIA checks intact. Integrated da6539c. CheckPlan 113/504. Hosted regression pending. 105 verified, 133 remaining, 8 external gates.
 
 Y09 integrated at b3d0631c810f609b4daa4888b7e7e0d024dcbc6d. Transport 53170674469 passed. PR 42 covers signed-in checkout continuation, cancellation and verified payment. Synthetic gateway only. CheckPlan and Verify passed structurally for 95/504. See Y09_COVERAGE.md and the sanitized receipt. 105 verified. 133 engineering tasks and 8 external gates. 133 active, 0 future.
 
@@ -1133,3 +1138,6 @@ Y09 partial after 36d69e3. Added checkout-ticket and checkout-open with session,
 Y09 after 2d6c23a. Transport 53167076339 passed control including synthetic checkout browser. Android 53167076263 API 29 failed uiautomator dump exit 137. Added owner-approved retry, selection, cooldown, metrics, polling and automatic verification. Hosted validation pending. Graphify SQL fallback remains direct inspection. 103 verified, 135 remaining, 8 external gates.
 
 Y12 on b3d0631. CheckPlan 130/504. Owner approved 90-day pseudonymous install and registered key signals with review, no hardware tracking. Trial policy remains disabled until configured. No Y12 verification. 104 verified, 134 remaining, 8 external gates.
+Y10 starts on f34dcb2 pending Y09. Y08 integrated at 8d2191f and Transport 53168502149 pending. Y10 CheckPlan 113/504. Scope Windows session-bound handoff and return. 103 verified, 135 remaining, 8 external gates.
+
+Y10 partial on f34dcb2. Windows account center checks server checkout status after restoring subscription view, on focus and before explicit launch. Native tests inject the opener and reject untrusted destinations and stale attempts. No OS or merchant qualification claimed. Hosted checks pending. Graphify fallback for six SQL and four partially parsed sources. 103 verified, 135 remaining, 8 external gates.
