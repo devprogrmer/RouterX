@@ -4,6 +4,7 @@ import (
     "context"
     "database/sql"
     "sync/atomic"
+    "net/http/httptest"
     "testing"
     "time"
 )
@@ -65,9 +66,16 @@ func TestCheckoutService(t *testing.T){
         return v
     }
     var sent atomic.Int32
+    var issued atomic.Value
+    var confirmed atomic.Bool
     s.gateways=map[string]exchange{"zibal":func(_ context.Context,path string,p params)(int,[]byte,error){
+        if path=="/v1/verify" && p["trackId"]==int64(314159) {
+            if !confirmed.Load(){return 200,[]byte(`{"amount":119999,"result":100,"status":1}`),nil}
+            return 200,[]byte(`{"amount":120000,"result":100,"status":1}`),nil
+        }
         if path!="/v1/request" || p["amount"]!=int64(120000){return 0,nil,denied}
         if sent.Add(1)>1{return 0,nil,context.DeadlineExceeded}
+        issued.Store(p["callbackUrl"])
         return 200,[]byte(`{"trackId":314159,"result":100}`),nil
     }}
     id:=sale()
@@ -89,6 +97,27 @@ func TestCheckoutService(t *testing.T){
     _,err=s.db.ExecContext(ctx,`UPDATE rx_checkout SET continue_until=clock_timestamp() WHERE sale=$1`,id);must(t,err)
     if got:=view(raw,id);got.State!="expired"||got.Continuation!=""{t.Fatal("expired continuation")}
     if _,e:=s.startCheckout(ctx,raw,p);e==nil{t.Fatal("expired dispatch repeated")}
+    h:=s.Handler()
+    callback,ok:=issued.Load().(string)
+    if !ok || callback!="https://checkout.invalid/return/"+v.Continuation{t.Fatal("attempt binding")}
+    deliver:=func()int{
+        req:=httptest.NewRequest("GET",callback+"?success=1&trackId=314159",nil)
+        w:=httptest.NewRecorder()
+        h.ServeHTTP(w,req)
+        return w.Code
+    }
+    if deliver()!=400{t.Fatal("provider amount mismatch")}
+    var unpaid bool
+    must(t,s.db.QueryRowContext(ctx,"SELECT paid IS NULL AND receipt IS NULL FROM rx_orders WHERE id=$1",id).Scan(&unpaid))
+    if !unpaid{t.Fatal("mismatch changed order")}
+    confirmed.Store(true)
+    returnCodes:=make(chan int,6)
+    for range 6{go func(){returnCodes<-deliver()}()}
+    for range 6{if <-returnCodes!=204{t.Error("concurrent return")}}
+    var events int
+    must(t,s.db.QueryRowContext(ctx,`SELECT count(*) FROM rx_orders o JOIN rx_events e ON e.subject=o.account
+        WHERE o.id=$1 AND o.receipt='zibal_314159' AND o.paid IS NOT NULL AND e.kind='subscription_paid'`,id).Scan(&events))
+    if events!=1{t.Fatal("expected exactly one persisted grant")}
     p.Order=sale()
     _,err=s.startCheckout(ctx,raw,p);must(t,err)
     if got:=view(raw,p.Order);got.State!="pending_verification"||got.Continuation!=""{t.Fatal("timeout treated as failure")}

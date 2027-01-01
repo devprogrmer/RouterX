@@ -1502,3 +1502,9 @@ Y03 d7aca96 Android quick 53011351702 passed the four-state recovery exercise bu
 Y04 first slice adds TestGatewayFileCredentials for Linux synthetic envelope integrity, six references, rejected paths, mode, revocation, interrupted staging, expiry, isolation and concurrent replacement. Hosted race run pending. No runtime wiring or acceptance yet.
 
 Y04 register 53008648378 identified the missing admin-gateway-reload action in IMPLEMENTATION.md. Added the exact action. No test change. Rerun required.
+
+Recovery on engineering/y06-integration at ef99f1d. Y06 callback route missing. See DECISIONS.md for owner-approved Y17/SEC20 before Y07. Y06 Discover 504. CheckPlan pending. No new hosted tests. Main register 53082592200 and lifecycle 53082592054 passed. 100 verified, 138 remaining, 8 external gates. Graphify missed five SQL files. Retry extraction and inspect SQL directly. Next review Y06 skill plan and checkout_service.go.
+
+Y06 in progress. CheckPlan structural pass 44/504. Added GET and POST /return/{attempt}, gateway contract and concurrent late return tests. Hosted transport pending. Direct SQL inspection covers 001.sql orders/events, 002.sql unique attempt and provider/reference, billing.sql credits. No checkout matches in support.sql or deploy/reverse-indexes.sql. Offline tree_sitter_sql unavailable on retry. No acceptance. 100 verified, 138 remaining, eight external gates.
+
+PR 31, 99cb4c0. Register 53110618800 identified missing route documentation. Native account 53110618793 exposed a redeclared results channel in the new test. Transport 53110618820 failed during Go qualification. Documented both routes and separated HTTP codes from dispatch errors. Hosted rerun pending. Y06 unverified. 100 verified, 138 remaining and eight external gates.
