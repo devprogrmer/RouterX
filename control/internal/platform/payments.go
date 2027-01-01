@@ -93,6 +93,12 @@ func rebuildPeriods(ctx context.Context,tx *sql.Tx,account int64,update bool)err
  if err!=nil{return err}
  defer rows.Close()
  until,seats:=time.Unix(0,0).UTC(),1
+ // Preserve the complete purchased term even when settlement precedes trial expiry.
+ var trialEnd time.Time
+ var trialSeats int
+ if e:=tx.QueryRowContext(ctx,"SELECT coalesce(stopped,ends),seats FROM rx_trial_grants WHERE account=$1",account).Scan(&trialEnd,&trialSeats);e==nil{
+    until,seats=trialEnd.UTC(),trialSeats
+ }else if e!=sql.ErrNoRows{return e}
  type period struct{ sale string; start,end time.Time }
  var periods []period
  for rows.Next(){

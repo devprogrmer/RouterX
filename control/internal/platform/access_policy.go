@@ -26,12 +26,14 @@ func accessFor(ctx context.Context, tx *sql.Tx, id int64) (accessPolicy, error) 
         WHERE r.account=$1 AND r.starts<=statement_timestamp() AND r.ends>statement_timestamp()
           AND o.paid IS NOT NULL AND o.reversed IS NULL
     )
-    SELECT coalesce(u.devices,b.devices,g.devices),
-           coalesce(u.seats,o.seats,b.seats,plan.seats,g.seats),
+    SELECT least(t.devices,coalesce(u.devices,b.devices,g.devices)),
+           least(t.seats,coalesce(u.seats,o.seats,b.seats,plan.seats,g.seats)),
            coalesce(u.replacements,b.replacements,g.replacements),
            coalesce(u.window_seconds,b.window_seconds,g.window_seconds),
            coalesce(u.cooldown_seconds,b.cooldown_seconds,g.cooldown_seconds)
     FROM rx_accounts a CROSS JOIN rx_access_policy g
+    LEFT JOIN rx_trial_grants t ON t.account=a.id AND t.starts<=statement_timestamp()
+        AND coalesce(t.stopped,t.ends)>statement_timestamp()
     LEFT JOIN active o ON a.active_until>statement_timestamp()
     LEFT JOIN rx_policy_membership m ON m.account=a.id AND m.expires>statement_timestamp()
         AND a.active_until>statement_timestamp()

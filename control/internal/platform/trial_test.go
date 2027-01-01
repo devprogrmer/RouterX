@@ -2,6 +2,7 @@ package platform
 
 import (
     "bytes"
+    "database/sql"
     "strings"
     "testing"
     "time"
@@ -77,4 +78,71 @@ func TestTrialSignals(t *testing.T) {
     if _, err := trialEvidence(ctx, tx, id, installation, key); err != denied {
         t.Fatal("revoked key accepted")
     }
+}
+
+func TestTrialClaims(t *testing.T) {
+    ctx := t.Context()
+    s := database(t)
+    password, name := token(), "trial-"+token()[:12]
+    _, err := s.register(ctx,name,password,"",false)
+    must(t,err)
+    raw, err := s.login(ctx,name,password)
+    must(t,err)
+    installation, key := token(),digest(token())
+    var id int64
+    must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        id=a.ID
+        _, e:=tx.ExecContext(ctx,"INSERT INTO rx_devices(fingerprint,account) VALUES($1,$2)",key,id)
+        return e
+    }))
+    claim:=func()(trialResult,error){
+        var out trialResult
+        e:=s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+            var problem error
+            out,problem=claimTrial(ctx,tx,a,installation,key)
+            return problem
+        })
+        return out,e
+    }
+    before,e:=claim()
+    must(t,e)
+    if before.State!="unavailable"{ t.Fatal("default enabled") }
+    _,err=s.db.ExecContext(ctx,`UPDATE rx_trial_policy SET enabled=true, revision=1,
+        starts=now()-interval '1 hour', ends=now()+interval '1 day',daily=1,monthly=2,lifetime=3`)
+    must(t,err)
+    defer func(){
+        _,e:=s.db.ExecContext(ctx,"UPDATE rx_trial_policy SET enabled=false")
+        must(t,e)
+    }()
+    type outcome struct{ result trialResult; err error }
+    results:=make(chan outcome,8)
+    for range 8 {
+        go func(){
+            r,e:=claim()
+            results<-outcome{r,e}
+        }()
+    }
+    grants:=0
+    for range 8 {
+        got:=<-results
+        must(t,got.err)
+        switch got.result.State {
+        case "granted": grants++
+        case "active":
+        default: t.Fatal(got.result.State)
+        }
+    }
+    if grants!=1{t.Fatalf("grants %d",grants)}
+    var sale Settlement
+    must(t,s.authorized(ctx,raw,false,func(tx *sql.Tx,a account)error{
+        if _,e:=tx.ExecContext(ctx,"INSERT INTO rx_plans(code,toman,days,seats) VALUES('trial-convert',1000,7,2)");e!=nil{return e}
+        ref,amount,e:=order(ctx,tx,a,"trial-convert","")
+        sale=Settlement{ref,"trial-conversion",amount}
+        return e
+    }))
+    must(t,s.applyPayment(ctx,sale,false))
+    var queued bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT p.starts=t.ends AND p.ends-p.starts=interval '7 days'
+        FROM rx_paid_periods p JOIN rx_trial_grants t USING(account) WHERE p.account=$1`,id).Scan(&queued))
+    if !queued{t.Fatal("paid duration lost")}
 }

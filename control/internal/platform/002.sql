@@ -680,3 +680,30 @@ CREATE TABLE IF NOT EXISTS rx_trial_signals (
 CREATE INDEX IF NOT EXISTS rx_trial_installations ON rx_trial_signals(installation,expires);
 CREATE INDEX IF NOT EXISTS rx_trial_keys ON rx_trial_signals(registered_key,expires);
 CREATE INDEX IF NOT EXISTS rx_trial_cleanup ON rx_trial_signals(expires);
+CREATE TABLE IF NOT EXISTS rx_trial_policy (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ enabled boolean NOT NULL DEFAULT false, revision bigint NOT NULL DEFAULT 0,
+ starts timestamptz NOT NULL DEFAULT 'epoch', ends timestamptz NOT NULL DEFAULT 'epoch',
+ minutes integer NOT NULL DEFAULT 60 CHECK(minutes>0),
+ devices integer NOT NULL DEFAULT 1 CHECK(devices BETWEEN 1 AND 10),
+ seats integer NOT NULL DEFAULT 1 CHECK(seats BETWEEN 1 AND devices),
+ daily bigint NOT NULL DEFAULT 0 CHECK(daily>=0),
+ monthly bigint NOT NULL DEFAULT 0 CHECK(monthly>=0),
+ lifetime bigint NOT NULL DEFAULT 0 CHECK(lifetime>=0),
+ retention integer NOT NULL DEFAULT 90 CHECK(retention BETWEEN 30 AND 180),
+ threshold integer NOT NULL DEFAULT 1 CHECK(threshold>0),
+ CHECK(NOT enabled OR ends>starts)
+);
+INSERT INTO rx_trial_policy(singleton) VALUES(true) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS rx_trial_grants (
+ account bigint PRIMARY KEY REFERENCES rx_accounts, revision bigint NOT NULL,
+ starts timestamptz NOT NULL, ends timestamptz NOT NULL CHECK(ends>starts),
+ devices integer NOT NULL CHECK(devices>0), seats integer NOT NULL CHECK(seats BETWEEN 1 AND devices),
+ stopped timestamptz CHECK(stopped BETWEEN starts AND ends)
+);
+CREATE INDEX IF NOT EXISTS rx_trial_started ON rx_trial_grants(starts);
+CREATE TABLE IF NOT EXISTS rx_trial_reviews (
+ account bigint PRIMARY KEY REFERENCES rx_accounts, opened timestamptz NOT NULL,
+ decision boolean, reason text, decided timestamptz, reviewer bigint REFERENCES rx_accounts,
+ CHECK(decision IS NULL OR (reviewer IS NOT NULL AND decided IS NOT NULL AND reason IS NOT NULL AND length(trim(reason)) BETWEEN 1 AND 500))
+);
