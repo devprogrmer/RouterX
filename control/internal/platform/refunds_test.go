@@ -36,11 +36,34 @@ func TestRefundReservation(t *testing.T){
         ON CONFLICT(provider) DO UPDATE SET enabled=true,healthy_until=excluded.healthy_until`)
     exec(`INSERT INTO rx_refund_policy(revision,high_toman,transaction_toman,daily_toman,monthly_toman,daily_count,monthly_count)
         VALUES(900000,100,100,100,100,1,1)`)
-    p:=request{Order:token(),Toman:100,Provider:"zarinpal"}
+    p:=request{RefundReason:"service",Order:token(),Toman:100,Provider:"zarinpal"}
     ref:=token()
     exec(`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid,receipt)
         VALUES($1,$2,'refund-fixture',100,1,1,now(),$3)`,p.Order,buyer.ID,"zarinpal_"+ref)
     exec("INSERT INTO rx_checkout(sale,provider,reference,dispatched) VALUES($1,'zarinpal',$2,now())",p.Order,ref)
+    exec("SAVEPOINT ordinary")
+    if _,err:=submitRefund(ctx,tx,owner,p);err==nil{t.Fatal("single owner enabled by default")}
+    exec("ROLLBACK TO ordinary")
+    exec(`INSERT INTO rx_refund_policy(revision,high_toman,transaction_toman,daily_toman,monthly_toman,daily_count,monthly_count,single_owner)
+        VALUES(900001,200,150,500,1000,5,10,true)`)
+    invalid:=p
+    invalid.RefundReason=""
+    if _,err:=submitRefund(ctx,tx,owner,invalid);err==nil{t.Fatal("missing refund reason")}
+    own:=p
+    own.RequestKey,e=submitRefund(ctx,tx,owner,own)
+    must(t,e)
+    if authorizeRefund(ctx,tx,owner,own,ownerRaw)==nil{t.Fatal("single-owner request treated as dual")}
+    must(t,authorizeRefundMode(ctx,tx,owner,own,ownerRaw,true))
+    other:=p
+    other.Order=token()
+    secondRef:=token()
+    exec(`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid,receipt)
+        VALUES($1,$2,'refund-fixture',100,1,1,now(),$3)`,other.Order,buyer.ID,"zarinpal_"+secondRef)
+    exec("INSERT INTO rx_checkout(sale,provider,reference,dispatched) VALUES($1,'zarinpal',$2,now())",other.Order,secondRef)
+    other.RequestKey,e=submitRefund(ctx,tx,owner,other)
+    must(t,e)
+    if authorizeRefundMode(ctx,tx,owner,other,ownerRaw,true)==nil{t.Fatal("split refund reached high threshold")}
+    exec("ROLLBACK TO ordinary")
     p.RequestKey,e=submitRefund(ctx,tx,finance,p)
     must(t,e)
     exec("INSERT INTO rx_refund_policy(revision) VALUES(900001)")
@@ -95,7 +118,7 @@ func TestRefundConcurrentLimits(t *testing.T){
         VALUES('zarinpal',true,1,now()+interval '1 hour')`)
     makeRequest:=func()request{
         t.Helper()
-        p:=request{Order:token(),Toman:100,Provider:"zarinpal"}
+        p:=request{RefundReason:"service",Order:token(),Toman:100,Provider:"zarinpal"}
         ref:=token()
         exec(`INSERT INTO rx_orders(id,account,plan,toman,days,seats,paid,receipt)
             VALUES($1,$2,'refund-race',100,1,1,now(),$3)`,p.Order,buyer.ID,"zarinpal_"+ref)

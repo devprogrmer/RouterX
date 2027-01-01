@@ -48,6 +48,13 @@ func TestOwnerBrowser(t *testing.T) {
     var tested int
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=$1 AND tested IS NOT NULL AND revoked IS NULL",id).Scan(&tested))
     if tested!=2{t.Fatal("expected two tested browser credentials")}
+    var protected bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT
+       (SELECT count(*) FROM rx_operator_log WHERE actor=$1 AND action IN ('admin-refund-policy','admin-notice-policy','admin-notice-test'))=3
+       AND EXISTS(SELECT FROM rx_refund_policy WHERE daily_toman=120000 AND sensitive_minutes=45)
+       AND EXISTS(SELECT FROM rx_notice_routes WHERE reminders=2)
+       AND NOT EXISTS(SELECT FROM rx_refunds)`,id).Scan(&protected))
+    if !protected{t.Fatal("protected financial policy journey missing")}
 }
 
 // Exercise the same signed recovery flow from two isolated browser contexts.

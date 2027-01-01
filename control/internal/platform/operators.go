@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS rx_operator_log(
  detail text NOT NULL, recorded timestamptz NOT NULL DEFAULT clock_timestamp());`
 
 var permissions=map[string]string{
- "admin-notice-policy":"owner","admin-notice-test":"owner","admin-refund-dispatch":"owner","admin-refund-approve":"owner","admin-refund-submit":"support","admin-refund-initiate":"billing","admin-refund-finance":"billing",
+ "admin-notice-policy":"owner","admin-notice-test":"owner","admin-refund-own":"owner","admin-refund-single":"owner","admin-refund-dispatch":"owner","admin-refund-approve":"owner","admin-refund-submit":"support","admin-refund-initiate":"billing","admin-refund-finance":"billing",
  "admin-block":"users","admin-subscription":"subscriptions","admin-revoke":"devices",
  "admin-plan":"billing","admin-discount":"billing","admin-expire-discount":"billing",
  "admin-campaign":"referrals","admin-reply":"support","admin-resolve":"support",
@@ -175,14 +175,19 @@ func (s *Store) operate(ctx context.Context,tx *sql.Tx,a account,op string,p req
  detail:=required
  var result any=true
  switch op{
- case "admin-refund-submit","admin-refund-initiate":
+ case "admin-refund-single":
+  err=authorizeRefundMode(ctx,tx,a,p,raw,true)
+  detail=p.RequestKey
+ case "admin-refund-own","admin-refund-submit","admin-refund-initiate":
   if role!=required{return nil,denied}
   detail,err=submitRefund(ctx,tx,a,p)
   result=detail
  case "admin-notice-policy":
   if strings.TrimSpace(p.English)=="" || strings.TrimSpace(p.Persian)==""{return nil,denied}
-  _,err=tx.ExecContext(ctx,`INSERT INTO rx_notice_routes(revision,channel,fallback,audience,quiet_start,quiet_end,repeat_minutes,reminders,en,fa)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,p.Version,p.Channel,p.Fallback,p.Audience,p.QuietStart,p.QuietEnd,p.RepeatMinutes,p.Reminders,p.English,p.Persian)
+  _,err=tx.ExecContext(ctx,`INSERT INTO rx_notice_routes(revision,channel,fallback,audience,quiet_start,quiet_end,repeat_minutes,reminders,en,fa,
+      schedule_minute,daily,weekly,monthly,summary,analytics,near_limit)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,p.Version,p.Channel,p.Fallback,p.Audience,p.QuietStart,p.QuietEnd,p.RepeatMinutes,p.Reminders,p.English,p.Persian,
+      p.ScheduleMinute,p.DailyReport,p.WeeklyReport,p.MonthlyReport,p.ActivitySummary,p.AnalyticsReport,p.NearLimit)
   detail="notice policy revision "+decimal(p.Version)
  case "admin-notice-test":
   _,err=tx.ExecContext(ctx,`SELECT rx_critical_alert('test',$1,'Test notification.','پیام آزمایشی.')`,decimal(p.Version))

@@ -9,6 +9,7 @@ import (
 // Select the original receipt and policy in one statement. The request ID
 // identifies this snapshot, never a mutable order supplied by the browser.
 func submitRefund(ctx context.Context,tx *sql.Tx,a account,p request)(string,error){
+    switch p.RefundReason{case "duplicate","service","purchase_error","customer_request":default:return "",denied}
     var id string
     e:=tx.QueryRowContext(ctx,`WITH policy AS (
         SELECT * FROM rx_refund_policy ORDER BY revision DESC LIMIT 1
@@ -18,13 +19,15 @@ func submitRefund(ctx context.Context,tx *sql.Tx,a account,p request)(string,err
             r.sensitive_minutes,r.normal_minutes,statement_timestamp() AS created
         FROM rx_checkout c JOIN rx_orders o ON o.id=c.sale CROSS JOIN policy r
         WHERE c.sale=$1 AND o.account<>$2 AND o.paid IS NOT NULL AND o.reversed IS NULL
+        AND (NOT $4::boolean OR (r.single_owner AND o.toman<r.high_toman AND o.toman<=r.transaction_toman
+             AND r.daily_toman>0 AND r.monthly_toman>0 AND r.daily_count>0 AND r.monthly_count>0))
         AND c.provider IN ('zarinpal','nextpay') AND c.reversal_dispatched IS NULL
         AND o.receipt=c.provider||'_'||c.reference AND o.toman=$3
         FOR UPDATE OF o,c
-    ) INSERT INTO rx_refunds(sale,buyer,provider,reference,toman,policy,sensitive,requester,requested,expires,state)
+    ) INSERT INTO rx_refunds(sale,buyer,provider,reference,toman,policy,sensitive,requester,requested,expires,state,refund_reason)
         SELECT sale,account,provider,reference,toman,revision,sensitive,$2,created,
-        created+make_interval(mins=>CASE WHEN sensitive THEN sensitive_minutes ELSE normal_minutes END),'review'
-        FROM source RETURNING request_id::text`,p.Order,a.ID,p.Toman).Scan(&id)
+        created+make_interval(mins=>CASE WHEN sensitive THEN sensitive_minutes ELSE normal_minutes END),'review',$5
+        FROM source RETURNING request_id::text`,p.Order,a.ID,p.Toman,a.Role=="admin",p.RefundReason).Scan(&id)
     if e!=nil{return "",denied}
     return id,notice(ctx,tx,a.ID,"refund.submitted."+id,"Refund submitted for independent review.","درخواست بازپرداخت برای بررسی مستقل ثبت شد.")
 }
@@ -42,7 +45,7 @@ func (s *Store) ExpireRefunds(ctx context.Context)error{
         _,e:=tx.ExecContext(ctx,`WITH invalid AS (
             SELECT r.request_id FROM rx_refunds r WHERE r.state IN ('finance','approved')
             AND r.expires>statement_timestamp() AND (
-                NOT EXISTS(SELECT FROM rx_live_refund_finance f WHERE f.grant_id=r.finance_grant AND f.account=r.finance)
+                (NOT r.solo AND NOT EXISTS(SELECT FROM rx_live_refund_finance f WHERE f.grant_id=r.finance_grant AND f.account=r.finance))
                 OR (r.state='approved' AND (r.approved+interval '15 minutes'<=statement_timestamp()
                     OR NOT EXISTS(SELECT FROM rx_sessions s JOIN rx_accounts a ON a.id=s.account
                         JOIN rx_privileged_keys k ON k.account=a.id AND k.credential_id=s.verified_key
@@ -51,7 +54,7 @@ func (s *Store) ExpireRefunds(ctx context.Context)error{
                         AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL))))
             LIMIT 200 FOR UPDATE SKIP LOCKED
         ), reset AS (
-            UPDATE rx_refunds r SET state='review',finance=NULL,finance_grant=NULL,owner_id=NULL,
+            UPDATE rx_refunds r SET state='review',solo=false,finance=NULL,finance_grant=NULL,owner_id=NULL,
                 owner_session=NULL,approved=NULL,day_release=NULL,month_release=NULL
             FROM invalid i WHERE r.request_id=i.request_id RETURNING r.request_id,r.requester
         ) INSERT INTO rx_notices(account,event,en,fa)
@@ -133,23 +136,42 @@ func (c refundCapacity) accepts(amount int64)bool{
 }
 
 func authorizeRefund(ctx context.Context,tx *sql.Tx,a account,p request,raw string)error{
+    return authorizeRefundMode(ctx,tx,a,p,raw,false)
+}
+
+func authorizeRefundMode(ctx context.Context,tx *sql.Tx,a account,p request,raw string,solo bool)error{
     if a.Role!="admin"{return denied}
     var policy int64
-    if tx.QueryRowContext(ctx,"SELECT policy FROM rx_refunds WHERE request_id=$1 AND state='finance'",p.RequestKey).Scan(&policy)!=nil{return denied}
+    stage:="finance"
+    if solo{stage="review"}
+    if tx.QueryRowContext(ctx,"SELECT policy FROM rx_refunds WHERE request_id=$1 AND state=$2",p.RequestKey,stage).Scan(&policy)!=nil{return denied}
     c,e:=capacity(ctx,tx,policy,true)
     if e!=nil || !c.accepts(p.Toman){return denied}
+    if solo{
+        // Global aggregation includes other buyers, providers and policies.
+        // Keep both rolling and civil day bounds against split requests.
+        var allowed bool
+        e=tx.QueryRowContext(ctx,`SELECT single_owner AND transaction_toman>0 AND high_toman>$2::bigint
+          AND $3::bigint<high_toman-$2 AND high_toman-$2>(
+            SELECT coalesce(sum(toman),0) FROM rx_refunds
+            WHERE state IN ('approved','uncertain') OR (state='confirmed' AND closed>clock_timestamp()-interval '24 hours'))
+          FROM rx_refund_policy WHERE revision=$1`,policy,p.Toman,c.DayUsed).Scan(&allowed)
+        if e!=nil || !allowed{return denied}
+    }
     var requester int64
-    e=tx.QueryRowContext(ctx,`UPDATE rx_refunds r SET owner_id=$1,owner_session=s.public_id,approved=clock_timestamp(),
+    e=tx.QueryRowContext(ctx,`UPDATE rx_refunds r SET solo=$10,owner_id=$1,owner_session=s.public_id,approved=clock_timestamp(),
         state='approved',day_release=$7,month_release=$8
         FROM rx_sessions s,rx_orders o,rx_checkout c
         WHERE r.request_id=$2 AND r.sale=$3 AND r.toman=$4 AND r.provider=$5 AND s.digest=$6
-        AND s.account=$1 AND s.expires>clock_timestamp() AND r.state='finance' AND r.expires>clock_timestamp()
-        AND r.policy=$9 AND r.finance<>$1 AND r.requester<>$1 AND r.buyer<>$1
+        AND s.account=$1 AND s.expires>clock_timestamp() AND r.state=$11 AND r.expires>clock_timestamp()
+        AND r.policy=$9 AND r.buyer<>$1
         AND o.id=r.sale AND o.account=r.buyer AND o.toman=r.toman AND o.paid IS NOT NULL AND o.reversed IS NULL
         AND c.sale=r.sale AND c.provider=r.provider AND c.reference=r.reference AND c.reversal_dispatched IS NULL
         AND o.receipt=r.provider||'_'||r.reference AND clock_timestamp()<least($7::timestamptz,$8::timestamptz)
-        AND EXISTS(SELECT FROM rx_live_refund_finance f WHERE f.grant_id=r.finance_grant AND f.account=r.finance)
-        RETURNING r.requester`,a.ID,p.RequestKey,p.Order,p.Toman,p.Provider,digest(raw),c.DayEnd,c.MonthEnd,policy).Scan(&requester)
+        AND (($10::boolean AND NOT r.sensitive AND r.finance IS NULL)
+          OR (NOT $10 AND r.finance<>$1 AND r.requester<>$1 AND EXISTS(
+            SELECT FROM rx_live_refund_finance f WHERE f.grant_id=r.finance_grant AND f.account=r.finance)))
+        RETURNING r.requester`,a.ID,p.RequestKey,p.Order,p.Toman,p.Provider,digest(raw),c.DayEnd,c.MonthEnd,policy,solo,stage).Scan(&requester)
     if e!=nil{return denied}
     if c.DayUsed+p.Toman>=c.DayLimit || c.MonthUsed+p.Toman>=c.MonthLimit || c.DayCount+1>=c.DayMax || c.MonthCount+1>=c.MonthMax{
         if _,e=tx.ExecContext(ctx,`SELECT rx_critical_alert('refund.limit',$1,'A refund limit was reached.','سقف بازپرداخت تکمیل شد.')`,p.RequestKey);e!=nil{return e}
@@ -163,8 +185,12 @@ func (s *Store) claimRefund(ctx context.Context,tx *sql.Tx,a account,p request,r
     var c checkout
     if a.Role!="admin" || s.gateways[p.Provider]==nil{return c,denied}
     var grant int64
-    e:=tx.QueryRowContext(ctx,`SELECT f.grant_id FROM rx_live_refund_finance f JOIN rx_refunds r
-        ON r.finance_grant=f.grant_id AND r.finance=f.account WHERE r.request_id=$1 FOR SHARE OF f`,p.RequestKey).Scan(&grant)
+    var solo bool
+    e:=tx.QueryRowContext(ctx,"SELECT solo FROM rx_refunds WHERE request_id=$1 AND state='approved' FOR UPDATE",p.RequestKey).Scan(&solo)
+    if e==nil && !solo{
+        e=tx.QueryRowContext(ctx,`SELECT f.grant_id FROM rx_live_refund_finance f JOIN rx_refunds r
+            ON r.finance_grant=f.grant_id AND r.finance=f.account WHERE r.request_id=$1 FOR SHARE OF f`,p.RequestKey).Scan(&grant)
+    }
     if e!=nil{return c,denied}
     e=tx.QueryRowContext(ctx,`SELECT r.sale,r.provider,r.reference,r.toman
         FROM rx_refunds r JOIN rx_checkout c ON c.sale=r.sale JOIN rx_orders o ON o.id=r.sale
@@ -172,7 +198,7 @@ func (s *Store) claimRefund(ctx context.Context,tx *sql.Tx,a account,p request,r
         JOIN rx_privileged_keys k ON k.account=s.account AND k.credential_id=s.verified_key
         WHERE r.request_id=$1 AND r.sale=$2 AND r.provider=$3 AND r.toman=$4 AND r.owner_id=$5
         AND s.digest=$6 AND s.account=$5 AND s.verified_at IS NOT NULL AND s.privileged_challenge IS NULL
-        AND s.expires>clock_timestamp() AND k.revoked IS NULL AND r.finance_grant=$7 AND r.state='approved'
+        AND s.expires>clock_timestamp() AND k.revoked IS NULL AND ((r.solo AND $7::bigint=0) OR r.finance_grant=$7) AND r.state='approved'
         AND c.provider=r.provider AND c.reference=r.reference AND c.reversal_dispatched IS NULL
         AND o.account=r.buyer AND o.toman=r.toman AND o.paid IS NOT NULL AND o.reversed IS NULL
         AND o.receipt=r.provider||'_'||r.reference AND g.enabled AND g.healthy_until>clock_timestamp()
@@ -184,7 +210,7 @@ func (s *Store) claimRefund(ctx context.Context,tx *sql.Tx,a account,p request,r
         UPDATE rx_refunds SET dispatched=clock_timestamp(),state='uncertain'
         WHERE request_id=$1 AND state='approved' AND expires>clock_timestamp()
         AND approved+interval '15 minutes'>clock_timestamp()
-        AND EXISTS(SELECT FROM rx_live_refund_finance WHERE grant_id=$2)
+        AND (solo OR EXISTS(SELECT FROM rx_live_refund_finance WHERE grant_id=$2))
         AND EXISTS(SELECT FROM rx_sessions WHERE digest=$3 AND expires>clock_timestamp())
         RETURNING sale,dispatched
     ) UPDATE rx_checkout c SET reversal_dispatched=r.dispatched FROM claimed r

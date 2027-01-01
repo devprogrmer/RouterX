@@ -81,3 +81,10 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER rx_record_delivery AFTER INSERT OR UPDATE OF status,channel ON rx_notice_delivery
  FOR EACH ROW EXECUTE FUNCTION rx_record_delivery();
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS schedule_minute integer NOT NULL DEFAULT 540 CHECK(schedule_minute BETWEEN 0 AND 1439);
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS daily boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS weekly boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS monthly boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS summary boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS analytics boolean NOT NULL DEFAULT false;
+ALTER TABLE rx_notice_routes ADD COLUMN IF NOT EXISTS near_limit boolean NOT NULL DEFAULT false;

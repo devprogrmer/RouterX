@@ -41,4 +41,10 @@ func TestAlertFallback(t *testing.T){
     must(t,s.DeliverAlerts(ctx))
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*)=1 FROM rx_notice_delivery WHERE status='submitted'").Scan(&ok))
     if !ok || push.calls!=1{t.Fatal("submission is not delivery")}
+    exec(`INSERT INTO rx_notice_routes(revision,channel,fallback,audience,quiet_start,quiet_end,repeat_minutes,reminders,en,fa,schedule_minute,daily,weekly,monthly)
+        VALUES(2,'inbox','inbox','owner',0,0,10,0,'Review the inbox.','صندوق را بررسی کنید.',0,true,true,true)`)
+    must(t,s.DeliverAlerts(ctx))
+    must(t,s.DeliverAlerts(ctx))
+    must(t,s.db.QueryRowContext(ctx,`SELECT count(*)=3 FROM rx_notice_delivery WHERE NOT critical AND status='inbox'`).Scan(&ok))
+    if !ok{t.Fatal("optional report schedule missing or duplicated")}
 }
