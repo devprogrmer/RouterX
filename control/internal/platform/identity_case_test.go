@@ -4,12 +4,16 @@ import (
     "bytes"
     "database/sql"
     "encoding/json"
+    "errors"
     "net/http"
     "net/http/httptest"
     "testing"
 )
 
-func TestIdentityCase(t *testing.T){
+func TestIdentityCase(t *testing.T){exerciseIdentityCase(t,false)}
+func TestInvitationBrowser(t *testing.T){exerciseIdentityCase(t,true)}
+
+func exerciseIdentityCase(t *testing.T,browser bool){
     ctx:=t.Context()
     s:=ownerDatabase(t)
     must(t,s.ConfigurePrivileged(fixtureOrigin))
@@ -110,6 +114,10 @@ func TestIdentityCase(t *testing.T){
     signed:=officer.answer(t,challenge,false,5)
     call(officerSession,"attest-in-person",signed,200)
     call(officerSession,"attest-in-person",signed,403)
+    if browser{
+        exerciseInvitationBrowser(t,s,owner,id,k,password)
+        return
+    }
     exerciseInvitations(t,s,owner,staff,id,k,first,second,officerSession)
     transition(owner,"revoke-officer",true)
     transition(owner,"resume-officer",false)
@@ -200,7 +208,27 @@ func exerciseInvitations(t *testing.T,s *Store,owner,officer int64,caseID string
     var keys int
     must(t,s.db.QueryRowContext(ctx,"SELECT count(*) FROM rx_privileged_keys WHERE account=(SELECT recipient FROM rx_staff_invitations WHERE id=$1)",id).Scan(&keys))
     if keys!=0{t.Fatal("access before backup proof")}
-    call(first,"staff-test-backup",backup.answer(t,challenge,false,5),true)
+    // Fail after all activation writes, just before the transaction commits.
+    // The same session and unconsumed assertion must still work after rollback.
+    proof:=backup.answer(t,challenge,false,5)
+    abort:=errors.New("abort invitation activation")
+    r:=httptest.NewRequest("POST",fixtureOrigin+"/v1/privileged/security",nil)
+    r.Header.Set("Origin",fixtureOrigin)
+    e=s.authorized(ctx,first,false,func(tx *sql.Tx,a account)error{
+        out,err:=s.redeemInvitation(ctx,tx,a,first,securityCommand{Action:"staff-test-backup",Target:id,Response:proof},r)
+        if err!=nil{return err}
+        if view,ok:=out.(ceremonyView);!ok || view.Stage!="complete"{return errors.New("activation did not reach commit")}
+        return abort
+    })
+    if e!=abort{t.Fatalf("expected precommit abort, got %v",e)}
+    var intact bool
+    must(t,s.db.QueryRowContext(ctx,`SELECT i.activated IS NULL AND i.revoked IS NULL
+        AND a.privileged_enrolled_at IS NULL AND a.enrolled_scope IS NULL
+        AND NOT EXISTS(SELECT FROM rx_privileged_keys WHERE account=a.id)
+        AND NOT EXISTS(SELECT FROM rx_notices WHERE event=$2)
+        FROM rx_staff_invitations i JOIN rx_accounts a ON a.id=i.recipient WHERE i.id=$1`,id,"enrolled-"+id).Scan(&intact))
+    if !intact{t.Fatal("partial invitation activation survived rollback")}
+    call(first,"staff-test-backup",proof,true)
     var enrolledScope string
     must(t,s.db.QueryRowContext(ctx,"SELECT enrolled_scope FROM rx_accounts WHERE id=(SELECT recipient FROM rx_staff_invitations WHERE id=$1)",id).Scan(&enrolledScope))
     if enrolledScope!="publisher"{t.Fatal("invitation scope lost")}

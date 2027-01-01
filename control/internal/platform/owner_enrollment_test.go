@@ -166,6 +166,21 @@ func exerciseOwnerCeremony(t *testing.T,rotate bool){
         answer=backup.answer(t,opts.PublicKey.Challenge,false,5)
         manage("test-key",target,answer,200)
         manage("test-key",target,answer,403)
+
+        raw,nonce=attempt()
+        other:=assert(raw,primary.answer(t,nonce,false,5),200)
+        must(t,json.Unmarshal(manage("list","",nil,200),&inventory))
+        if len(inventory.Sessions)!=2 || !access(other){t.Fatal("second session missing")}
+        var remote string
+        for _,session:=range inventory.Sessions{
+            if !session.Current{remote=session.ID}
+        }
+        if remote==""{t.Fatal("missing remote session identifier")}
+        must(t,json.Unmarshal(manage("revoke-session",remote,nil,200),&opts))
+        answer=backup.answer(t,opts.PublicKey.Challenge,false,5)
+        manage("revoke-session",remote,answer,200)
+        manage("revoke-session",remote,answer,403)
+        if access(other) || !access(verified){t.Fatal("incorrect session revoked")}
     }else{
         // Registration alone must never activate a new credential.
         var oldPrimary string

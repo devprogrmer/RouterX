@@ -1,7 +1,7 @@
 import {chromium,expect} from '@playwright/test'
 import {readFileSync} from 'node:fs'
 
-const [origin,name,password,permit,replacement]=JSON.parse(readFileSync(0,'utf8'))
+const [origin,name,password,permit,replacement,invitation]=JSON.parse(readFileSync(0,'utf8'))
 const browser=await chromium.launch({channel:'chrome'})
 const checkpoint=()=>process.stdout.write('.')
 try {
@@ -17,6 +17,34 @@ try {
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   const fill=(key,value)=>page.locator('input[name="'+key+'"]').fill(value)
   const first=await add()
+  if(invitation){
+    await cdp.send('WebAuthn.addCredential',{...first,credential:{
+      ...invitation,rpId:'localhost',isResidentCredential:true,signCount:20
+    }})
+    await page.goto(origin+'/#staff-identity')
+    await click('English')
+    await fill('Name',name)
+    await fill('Password',password)
+    await click('Sign in')
+    await page.getByText('Privileged invitations',{exact:true}).click()
+    await click('Load invitation history')
+    await expect(page.getByText(/Publishing · Pending/)).toBeVisible()
+    checkpoint()
+    await click('Accept with personal key')
+    await expect(page.getByRole('button',{name:'Register primary key',exact:true})).toBeVisible()
+    await cdp.send('WebAuthn.removeVirtualAuthenticator',first)
+    const primary=await add()
+    await click('Register primary key')
+    await click('Test primary key')
+    await click('I will store my backup separately')
+    checkpoint()
+    await cdp.send('WebAuthn.removeVirtualAuthenticator',primary)
+    await add()
+    await click('Register device-bound backup')
+    await click('Test backup and complete enrollment')
+    await expect(page.locator('input[name=Password]')).toBeVisible()
+    checkpoint()
+  }else{
   if(replacement){
     await page.goto(origin+'/#owner-recovery')
     await expect(page.locator('html')).toHaveAttribute('dir','rtl')
@@ -90,6 +118,7 @@ try {
   await expect(revoke.first()).toBeDisabled()
   await expect(revoke.last()).toBeDisabled()
   checkpoint()
+  }
 } finally {
   await browser.close()
 }

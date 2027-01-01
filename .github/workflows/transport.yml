@@ -116,7 +116,7 @@ jobs:
           grep -F 'O01 ' "$log"
           grep -F 'O02 healthy=' "$log"
           grep -F 'G01 history_rows=' "$log"
-          for test in TestRecoveryClock TestTrusteeRecovery TestOwnerReplacement TestReplacementBrowser TestEnrolledOperatorFlow TestIdentityCase TestOwnerPermit TestOwnerCeremony TestOwnerBrowser TestPrivilegedKeyPolicy TestCheckoutService TestGatewayContracts TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods TestPersonalEnrollment TestPersonalIngress TestManagedPhoneDecisions TestManagedPhoneEnrollment TestISPConsentWithSignedDelivery TestISPCohorts TestMonitoringBudget TestLinkBackpressure; do
+          for test in TestRecoveryClock TestTrusteeRecovery TestOwnerReplacement TestReplacementBrowser TestEnrolledOperatorFlow TestIdentityCase TestInvitationBrowser TestOwnerPermit TestOwnerCeremony TestOwnerBrowser TestPrivilegedKeyPolicy TestCheckoutService TestGatewayContracts TestPolicyReplacementAndInheritance TestPolicyConcurrentRegistration TestDeviceSeatDowngrade TestVerifiedPaymentsAndReversals TestQueuedSubscriptionPeriods TestPersonalEnrollment TestPersonalIngress TestManagedPhoneDecisions TestManagedPhoneEnrollment TestISPConsentWithSignedDelivery TestISPCohorts TestMonitoringBudget TestLinkBackpressure; do
             grep -F -- "--- PASS: $test " "$log"
           done
           for test in TestTraceBoundary TestTraceIsolation TestTLSDistribution; do
